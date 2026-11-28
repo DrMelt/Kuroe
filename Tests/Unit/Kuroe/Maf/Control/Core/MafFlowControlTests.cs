@@ -12,6 +12,8 @@ using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Flow.TestSupport;
@@ -34,6 +36,36 @@ public sealed class MafFlowControlTests
         Assert.Equal(2, harness.Work.Executions.Count);
         Assert.All(harness.Work.Executions, execution => Assert.Equal(ExecutionState.Succeeded, execution.State));
         Assert.Equal(["第一步", "第二步"], harness.Work.Executions.Select(execution => execution.Request.Step.Value));
+    }
+
+    [Fact(DisplayName = "步骤模型取步骤输入")]
+    public async Task Step_model_comes_from_the_step_input()
+    {
+        List<string> models = [];
+        MafStep step = new(
+            new MafStepId("唯一"),
+            "唯一",
+            [new PortName("输出")],
+            new RecordingInvocationFactory(models),
+            new ModelPlans())
+        {
+            ModelPort = MafFlowDefinition.ModelPort,
+            NeedsFlowModel = false,
+        };
+        MafFlowDefinition definition = new(
+            new FlowName("模型"),
+            [new MafStartPort(MafFlowDefinition.ModelPort)],
+            [step],
+            []);
+        Harness harness = new(
+            definition: definition,
+            inputs: new StartInputs([new StartInput(MafFlowDefinition.ModelPort, "flow-model")]));
+
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        Assert.Equal(2, models.Count);
+        Assert.Equal("step-model", models[^1]);
     }
 
     [Fact(DisplayName = "控制为存档留下检查点")]
@@ -258,9 +290,39 @@ public sealed class MafFlowControlTests
         return created;
     }
 
+    private sealed class RecordingInvocationFactory(List<string> models) : IMafStepInvocationFactory
+    {
+        public ErrorOr<ExecutionInvocation> Create(
+            MafStepId step,
+            string model,
+            ExecutionParameterContext context)
+        {
+            models.Add(model);
+
+            return new ExecutionInvocation(step.ToExecutionStepId(), TestFlow.Factory, EmptyExecutionParameters.Instance);
+        }
+    }
+
+    private sealed class ModelPlans : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context) =>
+        [
+            new MafStepInput(
+                MafFlowDefinition.ModelPort,
+                ExecutionPortKind.Text,
+                ExecutionPortRole.Configuration,
+                Required: false,
+                DefaultText: null,
+                Source: null,
+                SourceKey: null,
+                "step-model",
+                UpstreamStep: null),
+        ];
+    }
+
     private sealed class Harness
     {
-        internal Harness(FakeRunnerFactory? runners = null, MafFlowDefinition? definition = null)
+        internal Harness(FakeRunnerFactory? runners = null, MafFlowDefinition? definition = null, StartInputs? inputs = null)
         {
             FakeRunnerFactory factory = runners ?? new FakeRunnerFactory(() => new FakeRunner());
             MafFlowDefinition flow = definition ?? TestFlow.Definition(factory);
@@ -281,7 +343,7 @@ public sealed class MafFlowControlTests
                 new MafFlowRecordSource());
 
             FlowSubmission submission = new MafFlowSubmission(flows, Gateway)
-                .Prepare(new TaskId(1), TestFlow.Name, TestFlow.Inputs(), "标题")
+                .Prepare(new TaskId(1), flow.Name, inputs ?? TestFlow.Inputs(), "标题")
                 .Value;
             Work = new WorkTask(
                 Registry,

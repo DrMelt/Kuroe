@@ -143,4 +143,6 @@
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Runner/Llm/Core/Kuroe.Host.Ability.Runner.Llm.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Console/Kuroe.Console.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Cli/Kuroe.Cli.Tests.csproj" />
+    <Project Path="Source/Kuroe/Host/FlowIntegration/HostInputs/Core/Kuroe.Host.FlowIntegration.HostInputs.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Host/FlowIntegration/HostInputs/Core/Kuroe.Host.FlowIntegration.HostInputs.Tests.csproj" />
 </Solution>

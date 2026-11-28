@@ -26,6 +26,22 @@ public sealed class MafStepNodeTests
         Assert.Equal(1, recorder.Count("乙"));
     }
 
+    [Fact(DisplayName = "开始即可启动的步骤不等待上游消息")]
+    public async Task Starts_on_start_step_runs_without_an_entry()
+    {
+        RunRecorder recorder = new();
+        MafStep first = Step("甲", new EmptyPlans(), recorder);
+        MafStep second = Step("乙", new EmptyPlans(), recorder) with { StartsOnStart = true };
+        MafFlowDefinition definition = Definition(
+            [first, second],
+            [Edge(first.Id, second.Id), Edge(second.Id, first.Id)]);
+
+        await RunAsync(definition, recorder);
+
+        Assert.Equal(1, recorder.Count("乙"));
+        Assert.Equal("乙", recorder.Order()[0]);
+    }
+
     [Fact(DisplayName = "汇合步骤等待全部组来源并聚合文本")]
     public async Task Join_step_waits_for_all_sources_and_aggregates_text()
     {
@@ -186,6 +202,7 @@ public sealed class MafStepNodeTests
     {
         private readonly Lock _gate = new();
         private readonly Dictionary<string, List<IReadOnlyList<MafStepInput>>> _runs = [];
+        private readonly List<string> _order = [];
 
         internal bool Fires { get; } = fires;
 
@@ -202,6 +219,7 @@ public sealed class MafStepNodeTests
                 }
 
                 values.Add(inputs);
+                _order.Add(step.Value);
             }
         }
 
@@ -220,6 +238,14 @@ public sealed class MafStepNodeTests
                 return _runs.TryGetValue(step, out List<IReadOnlyList<MafStepInput>>? values)
                     ? [.. values]
                     : [];
+            }
+        }
+
+        internal IReadOnlyList<string> Order()
+        {
+            lock (_gate)
+            {
+                return [.. _order];
             }
         }
     }

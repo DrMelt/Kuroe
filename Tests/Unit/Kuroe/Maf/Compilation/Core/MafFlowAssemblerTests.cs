@@ -1,5 +1,8 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Node.Approval;
+using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
+using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -23,7 +26,75 @@ public sealed class MafFlowAssemblerTests
     private static readonly PortName Input = new("输入");
     private static readonly PortName Result = new("结果");
     private static readonly PortName Outline = new("大纲");
+    private static readonly PortName Plan = new("计划");
     private static readonly PortName WorkPath = new("TASK_WORK_PATH");
+
+    [Fact(DisplayName = "固定模型由步骤输入给出，流程级模型不要求")]
+    public void Fixed_model_does_not_require_a_flow_model()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(FixedModel());
+
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        Assert.False(flow.RequiresModel);
+        Assert.DoesNotContain(flow.StartPorts, port => port.Name == MafFlowDefinition.ModelPort);
+        MafStep step = Assert.Single(flow.Steps);
+        Assert.False(step.NeedsFlowModel);
+        Assert.Equal("fixed-model", ModelStepInput(step).Text);
+    }
+
+    [Fact(DisplayName = "模型绑定别名开始端口时取该端口值")]
+    public void Alias_model_takes_the_start_port_value()
+    {
+        PortName model = new("模型");
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(AliasModel());
+
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        Assert.False(flow.RequiresModel);
+        Assert.Contains(flow.StartPorts, port => port.Name == model);
+        Assert.DoesNotContain(flow.StartPorts, port => port.Name == MafFlowDefinition.ModelPort);
+        MafStep step = Assert.Single(flow.Steps);
+        Assert.False(step.NeedsFlowModel);
+        Assert.Equal("alias-model", ModelStepInput(step, MafFlowDefinition.ModelPort, model, "alias-model").Text);
+    }
+
+    [Fact(DisplayName = "存在开始组与上游组的步骤进入初始步骤")]
+    public void A_step_with_a_start_group_is_an_initial_step()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(StartGroup());
+
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafStep selector = flow.Steps.Single(step => step.Label == "选择");
+        Assert.True(selector.StartsOnStart);
+        Assert.Contains(flow.StartSteps(), step => step.Label == "选择");
+        Assert.DoesNotContain(flow.Entries(), step => step.Label == "选择");
+    }
+
+    [Fact(DisplayName = "装配等待外部输入的步骤")]
+    public void Assembles_a_waiting_input_step()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(WaitingInput());
+
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafStep step = Assert.Single(flow.Steps);
+        Assert.Equal("等待", step.Label);
+        Assert.Contains(step, flow.StartSteps());
+    }
+
+    [Fact(DisplayName = "装配审批节点并派生输出")]
+    public void Assembles_approval_with_derived_outputs()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Approval());
+
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafStep step = Assert.Single(flow.Steps);
+        Assert.Equal("计划", Assert.Single(step.OutputPlan).Name.Value);
+        Assert.True(step.StartsOnStart);
+    }
 
     [Fact(DisplayName = "装配单链步骤与连接")]
     public void Assembles_a_single_chain()
@@ -178,12 +249,161 @@ public sealed class MafFlowAssemblerTests
     {
         MafNodeExecutions executions = new();
         executions.Register(LlmNodeTypes.Name, type => LlmNodeExecution.Bind(type, TestTypeFiles.Runners));
+        executions.Register(InputNodeTypes.Name, type => InputNodeExecution.Bind(type, TestTypeFiles.Runners));
+        executions.Register(ApprovalNodeTypes.Name, type => ApprovalNodeExecution.Bind(type, TestTypeFiles.Runners));
 
         return executions;
     }
 
     private static string Describe(IReadOnlyList<Error> errors) =>
         string.Join("；", errors.Select(error => error.Description));
+
+    private static MafStepInput ModelStepInput(MafStep step) =>
+        step.Inputs.Assemble(new MafStepInputContext(
+            new ExecutionOwnerId("1"),
+            step.Id,
+            [],
+            new Dictionary<PortName, string>(),
+            string.Empty)).Single(input => input.Port == MafFlowDefinition.ModelPort);
+
+    private static MafStepInput ModelStepInput(MafStep step, PortName modelPort, PortName startPort, string text) =>
+        step.Inputs.Assemble(new MafStepInputContext(
+            new ExecutionOwnerId("1"),
+            step.Id,
+            [],
+            new Dictionary<PortName, string> { [startPort] = text },
+            text)).Single(input => input.Port == modelPort);
+
+    private static FlowDescriptionSet FixedModel() => new(
+        [],
+        [
+            new FlowEntry("固定模型", null,
+                [new PortDescription(MafFlowDefinition.ModelPort.Value, "Text", PortModeDescription.Constant, Value: "fixed-model")],
+                new NodeDefinitionDescription
+                {
+                    Name = "整体",
+                    Kind = "Container",
+                    Inputs = [ModelInput()],
+                    Bindings = ModelBinding(),
+                    Nodes =
+                    [
+                        new NodeDefinitionDescription
+                        {
+                            Name = "执行",
+                            Kind = "Llm",
+                            Inputs = [ModelInput()],
+                            Bindings = ModelBinding(),
+                            Outputs = [new PortDescription(Result.Value, "Text")],
+                        },
+                    ],
+                }),
+        ]);
+
+    private static FlowDescriptionSet AliasModel() => new(
+        [],
+        [
+            new FlowEntry("别名模型", null,
+                [new PortDescription("模型", "Text", PortModeDescription.Constant)],
+                new NodeDefinitionDescription
+                {
+                    Name = "整体",
+                    Kind = "Container",
+                    Inputs = [new InputPortDescription("模型", "Text", PortModeDescription.Constant)],
+                    Bindings = new Dictionary<string, string> { ["模型"] = "@模型" },
+                    Nodes =
+                    [
+                        new NodeDefinitionDescription
+                        {
+                            Name = "执行",
+                            Kind = "Llm",
+                            Inputs = [ModelInput()],
+                            Bindings = new Dictionary<string, string>
+                            {
+                                [MafFlowDefinition.ModelPort.Value] = "@模型",
+                            },
+                            Outputs = [new PortDescription(Result.Value, "Text")],
+                        },
+                    ],
+                }),
+        ]);
+
+    private static FlowDescriptionSet StartGroup() => new(
+        [],
+        [
+            new FlowEntry("开始组", null, [new PortDescription(Goal.Value, "Text"), ModelPort()], new NodeDefinitionDescription
+            {
+                Name = "整体",
+                Kind = "Container",
+                Inputs = [new InputPortDescription(Goal.Value, "Text"), ModelInput()],
+                Bindings = ModelBinding(),
+                From = [new FromGroupDescription([new FromLinkDescription(Goal.Value, $"@{Goal.Value}")])],
+                Nodes =
+                [
+                    new NodeDefinitionDescription
+                    {
+                        Name = "甲",
+                        Kind = "Llm",
+                        Inputs = [ModelInput()],
+                        Bindings = ModelBinding(),
+                        Outputs = [new PortDescription(Result.Value, "Text")],
+                    },
+                    new NodeDefinitionDescription
+                    {
+                        Name = "选择",
+                        Kind = "Llm",
+                        Inputs = [new InputPortDescription(Input.Value, "Text"), ModelInput()],
+                        Bindings = ModelBinding(),
+                        From =
+                        [
+                            new FromGroupDescription([new FromLinkDescription(Input.Value, $"@{Goal.Value}")]),
+                            new FromGroupDescription([new FromLinkDescription(Input.Value, $"甲@{Result.Value}")]),
+                        ],
+                        Outputs = [new PortDescription(Result.Value, "Text")],
+                    },
+                ],
+            }),
+        ]);
+
+    private static FlowDescriptionSet WaitingInput() => new(
+        [],
+        [
+            new FlowEntry("等待输入", null, [], new NodeDefinitionDescription
+            {
+                Name = "整体",
+                Kind = "Container",
+                Nodes =
+                [
+                    new NodeDefinitionDescription
+                    {
+                        Name = "等待",
+                        Kind = "Input",
+                        Outputs = [new PortDescription("回答", "Text")],
+                    },
+                ],
+            }),
+        ]);
+
+    private static FlowDescriptionSet Approval() => new(
+        [],
+        [
+            new FlowEntry("审批", null, [new PortDescription(Goal.Value, "Text")], new NodeDefinitionDescription
+            {
+                Name = "整体",
+                Kind = "Container",
+                Inputs = [new InputPortDescription(Goal.Value, "Text")],
+                From = [new FromGroupDescription([new FromLinkDescription(Goal.Value, $"@{Goal.Value}")])],
+                Nodes =
+                [
+                    new NodeDefinitionDescription
+                    {
+                        Name = "批准",
+                        Kind = "Approval",
+                        Inputs = [new InputPortDescription(Plan.Value, "Text")],
+                        From = [new FromGroupDescription([new FromLinkDescription(Plan.Value, $"@{Goal.Value}")])],
+                    },
+                ],
+            }),
+        ]);
 
     private static FlowDescriptionSet Chain() => new(
         [],

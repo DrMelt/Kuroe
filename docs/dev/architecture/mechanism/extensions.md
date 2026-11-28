@@ -25,7 +25,7 @@
 | 输入通道 | `IInputChannel`、`IInputDelivery`、`InputReceiver` |
 | 执行运行器 | `IExecutionRunner`、`IExecutionRunnerFactory`、`IExecutionBinder`、`IExecutionRestorer`、`ExecutionInvocation`、`IExecutionRequestEntry` |
 | 图节点能力 | `IGraphNodeCapabilities`、`INodeOutputProjection`、`INodeRuntimeFactory` |
-| MAF 步骤能力 | `IMafNodeExecutions`、`IMafStepInvocationFactory` |
+| MAF 步骤能力 | `IMafNodeExecutions`、`IMafStepInvocationFactory`、`IMafStepOutputProjection` |
 | MAF 步骤执行装配 | `IMafStepInvocationFactory`、`MafStepInvocationFactory` |
 | 任务表现 | `IFlowPresentation`、`IFlowView`、`ITaskFlowView`、`TaskSnapshotFactory` |
 | 流程记录 | `IFlowRecordSource`、`IFlowDefinitionRecord`、`IFlowStateRecord` |

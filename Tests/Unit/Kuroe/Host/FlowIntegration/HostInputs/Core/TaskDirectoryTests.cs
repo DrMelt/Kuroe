@@ -1,12 +1,10 @@
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Host.Platform;
-using Kuroe.Host.Composition.Tests.Support;
-using Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
 using Kuroe.TestSupport;
 using Xunit;
 
-namespace Kuroe.Host.Composition.Tests.Workflows.Tasks;
+namespace Kuroe.Host.FlowIntegration.HostInputs.Tests;
 
 /// <summary>任务工作目录的命名与建立。</summary>
 public sealed class TaskDirectoryTests
@@ -24,7 +22,7 @@ public sealed class TaskDirectoryTests
         TaskDirectory directory = TaskDirectory.Create(_root, _files).Value;
         TaskId id = new(5);
 
-        string prepared = directory.Prepare(id).ThrowIfError();
+        string prepared = directory.Prepare(id).Value;
 
         Assert.Equal(Path.Combine(_root, id.Value), prepared);
         Assert.Equal(3, _files.Directories(_root).Count);
@@ -36,7 +34,7 @@ public sealed class TaskDirectoryTests
     public void An_occupied_name_reports_a_conflict()
     {
         TaskDirectory directory = TaskDirectory.Create(_root, _files).Value;
-        directory.Prepare(new TaskId(1)).ThrowIfError();
+        _ = directory.Prepare(new TaskId(1)).Value;
 
         ErrorOr<string> second = directory.Prepare(new TaskId(1));
 

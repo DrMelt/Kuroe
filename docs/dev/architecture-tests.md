@@ -18,7 +18,7 @@
 | `FlowDescriptionBoundaryTests` | 描述、定义、语义与编译四个共享层逐层引用，语义共享层只依赖定义，编译核心只依赖语义共享层，JSON 层只依赖描述层与格式契约 |
 | `InjectionBoundaryTests` | 目标实现不构造语义实现，语义实现只由宿主组合根提供 |
 | `NodeRunnerTests` | 节点引用自身运行器实现、共享节点不引用流程实现、图流程装配引用输入与审批运行器、运行器不引用节点与图、运行期能力中性、运行器共享契约无项目引用 |
-| `HostAndToolBoundaryTests` | 除 Console 外宿主入口不引用图运行期与图共享层、Console 只引用图共享层与图契约层、文件访问共享项不依赖同模块核心 |
+| `HostAndToolBoundaryTests` | 除 Console 外宿主入口不引用图运行期与图共享层、Console 只引用图共享层与图契约层、文件访问共享项不依赖同模块核心、宿主开始输入只引用中性契约 |
 | `AssistantBoundaryTests` | 助手宿主只依赖代码流程、对话宿主与代码流程分区 |
 | `MafBoundaryTests` | MAF 与 Kernel 契约的引用关系、MAF 运行期不引用流程区域、MAF 装配不引用宿主装配、MAF 流程实现不引用图流程区域、文档装配只引用流程描述的定义、编译与语义 |
 | `GlobalStateTests` | 静态成员只允许不可变常量与纯函数、时钟随机源与环境只在系统适配器与组合根读取、按源码路径豁免 |

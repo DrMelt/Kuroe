@@ -52,7 +52,8 @@ public sealed class GraphFlowSubmission(
         NodeGraph graph = flow.Graph;
 
         // 宿主输入表在提交时解析，流程编译不涉及这份配置
-        ErrorOr<IReadOnlyDictionary<PortName, string>> resolved = hostStartInputs.Resolve(flow.Definition);
+        ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
+            hostStartInputs.Resolve(flow.Definition.Name, HostPorts(flow.Definition.StartPorts));
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
@@ -212,6 +213,10 @@ public sealed class GraphFlowSubmission(
 
         return input;
     }
+    /// <summary>宿主开始输入解析使用的开始端口：名称、固定值与是否承载文本。</summary>
+    private static IReadOnlyList<HostStartPort> HostPorts(IReadOnlyList<Port> ports) =>
+        [.. ports.Select(port => new HostStartPort(port.Name, port.Value, PortRules.CarriesText(port.Type)))];
+
     /// <summary>开始输入必须覆盖承载内容、不带固定值、不带默认值且未绑定宿主输入的开始端口，且只落在用户端口上。</summary>
     private static List<Error> CheckInputs(
         IReadOnlyList<Port> ports,

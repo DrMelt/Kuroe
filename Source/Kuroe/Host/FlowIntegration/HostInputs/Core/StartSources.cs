@@ -1,4 +1,4 @@
-namespace Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
+namespace Kuroe.Host.FlowIntegration.HostInputs;
 
 /// <summary>Kuroe 提供的宿主开始输入名。宿主开始输入表的值引用这些名字。</summary>
 public static class StartSources

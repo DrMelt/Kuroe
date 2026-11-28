@@ -18,12 +18,20 @@ public sealed record MafFlowDefinition(
     /// <summary>流程说明。</summary>
     public string? Description { get; init; }
 
-    /// <summary>流程是否需要模型：任一步骤声明模型端口时需要。</summary>
-    public bool RequiresModel => Steps.Any(step => step.ModelPort is not null);
+    /// <summary>流程是否需要流程级模型：任一步骤声明模型端口且模型来自流程级模型时需要。</summary>
+    public bool RequiresModel => Steps.Any(step => step.ModelPort is not null && step.NeedsFlowModel);
 
     /// <summary>入口步骤：没有入边的步骤，按步骤声明序。</summary>
     public IReadOnlyList<MafStep> Entries() =>
         [.. Steps.Where(step => Edges.All(edge => edge.To != step.Id))];
+
+    /// <summary>初始步骤：开始执行器发送初始消息的步骤，包含入口步骤与开始即可启动的步骤。</summary>
+    public IReadOnlyList<MafStep> StartSteps() =>
+        [
+            .. Steps
+                .Where(step => step.StartsOnStart || Edges.All(edge => edge.To != step.Id))
+                .DistinctBy(step => step.Id),
+        ];
 
     /// <summary>按步骤标识取步骤，不存在时为空。</summary>
     public MafStep? Find(MafStepId id) =>
@@ -85,6 +93,11 @@ public sealed record MafFlowDefinition(
         if (entries.Count == 0)
         {
             errors.Add(FlowErrors.Body(Name.Value, "流程没有入口步骤。"));
+        }
+
+        if (StartSteps().Count == 0)
+        {
+            errors.Add(FlowErrors.Body(Name.Value, "流程没有初始步骤。"));
         }
 
         if (entries.Count > 0 && errors.Count == 0)
@@ -161,6 +174,15 @@ public sealed record MafStep(
 
     /// <summary>步骤使用的模型端口，类型不需要模型时为空。</summary>
     public PortName? ModelPort { get; init; }
+
+    /// <summary>步骤的模型是否来自流程级模型。为真时流程要求开始端口并提供模型值；为假时模型来自步骤输入。</summary>
+    public bool NeedsFlowModel { get; init; } = true;
+
+    /// <summary>步骤在任务启动时即可评估：存在只由开始输入组成的启动组。</summary>
+    public bool StartsOnStart { get; init; }
+
+    /// <summary>步骤输出投影，未给出时直接使用执行契约输出。</summary>
+    public IMafStepOutputProjection? OutputProjection { get; init; }
 
     /// <summary>生效的输出端口计划：未显式给出时把 <see cref="Outputs"/> 按文本端口补齐。</summary>
     public IReadOnlyList<MafOutputPort> OutputPorts() =>

@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Shared;
 
-namespace Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+namespace Kuroe.Kernel.Control.Shared;
 
 /// <summary>任务启动时提供开始端口值的钩子：宿主开始输入表里的端口由此解析并给值。</summary>
 public interface IHostTaskStart

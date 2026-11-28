@@ -1,10 +1,8 @@
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Host.Composition.Tests.Support;
-using Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
 using Xunit;
 
-namespace Kuroe.Host.Composition.Tests.Workflows.Tasks;
+namespace Kuroe.Host.FlowIntegration.HostInputs.Tests;
 
 /// <summary>宿主开始输入：模型输入取当前选择，未选择时拒绝。输入名是否受支持由宿主开始输入表判定。</summary>
 public sealed class KuroeTaskStartTests
@@ -14,9 +12,7 @@ public sealed class KuroeTaskStartTests
     [Fact(DisplayName = "模型输入采用当前选择")]
     public void Model_input_takes_the_current_selection()
     {
-        ModelServiceFixture fixture = ModelServiceFixture.Create();
-
-        ErrorOr<IPortTexts> values = Start(fixture).Prepare(
+        ErrorOr<IPortTexts> values = Start(() => "fake").Prepare(
             new TaskId(1),
             new Dictionary<PortName, string> { [Model] = StartSources.Model });
 
@@ -27,9 +23,7 @@ public sealed class KuroeTaskStartTests
     [Fact(DisplayName = "没有选择时模型输入被拒绝")]
     public void Model_input_without_a_selection_is_rejected()
     {
-        ModelServiceFixture fixture = ModelServiceFixture.Create(selectModel: false);
-
-        ErrorOr<IPortTexts> values = Start(fixture).Prepare(
+        ErrorOr<IPortTexts> values = Start(() => null).Prepare(
             new TaskId(1),
             new Dictionary<PortName, string> { [Model] = StartSources.Model });
 
@@ -40,9 +34,7 @@ public sealed class KuroeTaskStartTests
     [Fact(DisplayName = "未知的宿主输入名返回错误，不抛异常")]
     public void Unknown_host_input_is_rejected()
     {
-        ModelServiceFixture fixture = ModelServiceFixture.Create();
-
-        ErrorOr<IPortTexts> values = Start(fixture).Prepare(
+        ErrorOr<IPortTexts> values = Start(() => "fake").Prepare(
             new TaskId(1),
             new Dictionary<PortName, string> { [Model] = "NOPE" });
 
@@ -50,6 +42,6 @@ public sealed class KuroeTaskStartTests
         Assert.Contains("未知的宿主开始输入 NOPE", values.FirstError.Description, StringComparison.Ordinal);
     }
 
-    private static KuroeTaskStart Start(ModelServiceFixture fixture) =>
-        new(Path.GetTempPath(), null, fixture.Models);
+    private static KuroeTaskStart Start(Func<string?> currentModel) =>
+        new(Path.GetTempPath(), null, currentModel);
 }

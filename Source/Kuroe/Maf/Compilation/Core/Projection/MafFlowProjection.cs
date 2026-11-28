@@ -33,8 +33,13 @@ internal static class MafFlowProjection
 
         Dictionary<NodePath, MafStepId> ids = StepIds(executables, flow.Name, errors);
         Dictionary<NodePath, MafStepPlan> plans = Plans(executables, flow, ids, errors);
-        bool requiresModel = executables.Any(executable => executable.Spec.Type?.ModelPort is not null);
-        IReadOnlyList<MafStartPort> startPorts = StartPorts(flow, requiresModel, errors);
+        HashSet<NodePath> flowModelSteps =
+        [
+            .. executables
+                .Where(executable => NeedsFlowModel(executable, plans.GetValueOrDefault(executable.Path)))
+                .Select(executable => executable.Path),
+        ];
+        IReadOnlyList<MafStartPort> startPorts = StartPorts(flow, flowModelSteps.Count > 0, errors);
 
         List<MafStep> steps = [];
         List<MafEdge> edges = [];
@@ -65,6 +70,9 @@ internal static class MafFlowProjection
                 new MafStepInputAssembler(plan.Inputs))
             {
                 ModelPort = type.ModelPort,
+                NeedsFlowModel = flowModelSteps.Contains(executable.Path),
+                StartsOnStart = StartsOnStart(executable),
+                OutputProjection = executions.Projection(type),
                 OutputPlan =
                 [
                     .. outputs.Select(port => new MafOutputPort(
@@ -158,24 +166,9 @@ internal static class MafFlowProjection
         string label = Label(executable, ids);
         NodeTypeShape? shape = executable.Spec.Type?.Shape;
 
-        if (shape is { AwaitsExternalInput: true })
-        {
-            errors.Add(FlowErrors.Body(name.Value, $"步骤 {label} 的节点类型等待外部输入，第一阶段不支持。"));
-        }
-
-        if (shape is { StartsUnaided: true })
-        {
-            errors.Add(FlowErrors.Body(name.Value, $"步骤 {label} 的节点类型不依赖环外来源启动，第一阶段不支持。"));
-        }
-
         if (shape is { DispatchesExecutions: false })
         {
             errors.Add(FlowErrors.Body(name.Value, $"步骤 {label} 的节点类型不派发执行，第一阶段不支持。"));
-        }
-
-        if (shape?.Outputs is OutputDeclaration.DerivedFromInputs)
-        {
-            errors.Add(FlowErrors.Body(name.Value, $"步骤 {label} 的输出从输入派生，第一阶段不支持。"));
         }
     }
 
@@ -265,6 +258,37 @@ internal static class MafFlowProjection
         }
     }
 
+    private static bool NeedsFlowModel(FlowSemanticNode executable, MafStepPlan? plan)
+    {
+        if (executable.Spec.Type?.ModelPort is not { } modelPort)
+        {
+            return false;
+        }
+
+        if (plan is null)
+        {
+            return true;
+        }
+
+        bool found = false;
+        foreach (MafInputPlan input in plan.Inputs.Where(input => input.Port.Name == modelPort))
+        {
+            found = true;
+            if (input.Kind == MafInputKind.StartInput && input.StartPort == MafFlowDefinition.ModelPort)
+            {
+                return true;
+            }
+        }
+
+        return !found;
+    }
+
+    private static bool StartsOnStart(FlowSemanticNode executable) =>
+        executable.Inputs
+            .Where(input => input.IsLinked)
+            .GroupBy(input => input.Group)
+            .Any(group => group.All(input => input.Binding is { IsStart: true }));
+
     private static List<MafStartPort> StartPorts(
         FlowDefinition flow,
         bool requiresModel,
@@ -283,7 +307,7 @@ internal static class MafFlowProjection
                 if (port.Value is { Length: > 0 })
                 {
                     errors.Add(FlowErrors.Body(flow.Name.Value,
-                        $"开始端口 {port.Name} 不能是固定值，MAF 由提交给出模型。"));
+                        $"开始端口 {port.Name} 不能是固定值，流程级模型由提交或当前模型给出。"));
                     continue;
                 }
 
@@ -307,11 +331,6 @@ internal static class MafFlowProjection
                 Mode = ModeOf(port.Mode),
                 RequiresInput = PortRules.CarriesContent(port.Type),
             });
-        }
-
-        if (requiresModel && ports.All(port => port.Name != MafFlowDefinition.ModelPort))
-        {
-            ports.Add(new MafStartPort(MafFlowDefinition.ModelPort));
         }
 
         return ports;

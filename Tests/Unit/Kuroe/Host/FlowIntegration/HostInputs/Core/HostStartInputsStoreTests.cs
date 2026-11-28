@@ -1,10 +1,8 @@
 using ErrorOr;
-using Kuroe.Host.Composition.Tests.Support;
-using Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
 using Kuroe.TestSupport;
 using Xunit;
 
-namespace Kuroe.Host.Composition.Tests.Workflows.Flows.Files;
+namespace Kuroe.Host.FlowIntegration.HostInputs.Tests;
 
 /// <summary>hostStartInputs.json 的读取：文件不存在或空对象没有表项，结构、名字与值的问题一次给全。</summary>
 public sealed class HostStartInputsStoreTests
@@ -106,7 +104,7 @@ public sealed class HostStartInputsStoreTests
             _files.WriteTextAtomic(FilePath, json);
         }
 
-        return new HostStartInputsStore(FilePath, _files).Load().ThrowIfError();
+        return new HostStartInputsStore(FilePath, _files).Load().Value;
     }
 
     private ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> TryLoad(string json)

@@ -21,6 +21,43 @@ public sealed class HostAndToolBoundaryTests
         Assert.Contains(shared, ProjectReferences(core));
     }
 
+    [Fact(DisplayName = "宿主开始输入项目只引用中性契约")]
+    public void Host_start_inputs_reference_only_neutral_contracts()
+    {
+        string project = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "HostInputs",
+            "Core",
+            "Kuroe.Host.FlowIntegration.HostInputs.csproj");
+        string host = Path.Combine(KuroeRoot, "Host");
+        string platform = Path.Combine(host, "Platform");
+        string runnerShared = Path.Combine(AbilityRoot, "Runner", "Shared");
+        string files = Path.Combine(SourceRoot, "Files");
+        IReadOnlyList<string> references = ProjectReferences(project);
+
+        Assert.NotEmpty(references);
+        Assert.All(
+            references,
+            reference => Assert.True(
+                IsUnder(reference, platform)
+                    || IsUnder(reference, runnerShared)
+                    || IsUnder(reference, files)
+                    || IsUnder(reference, KernelRoot),
+                $"{project} 引用了 {reference}。"));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(host, "Composition")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(host, "FlowIntegration", "GraphFlow")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(host, "FlowIntegration", "Maf")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(KuroeRoot, "Flow")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(KuroeRoot, "Maf")));
+    }
+
     [Fact(DisplayName = "除 Console 外宿主不引用图运行期与图共享层")]
     public void Hosts_do_not_reference_graph_runtime_or_node_shared()
     {

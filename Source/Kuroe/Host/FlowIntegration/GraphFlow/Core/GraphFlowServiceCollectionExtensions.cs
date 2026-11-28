@@ -14,7 +14,7 @@ using Kuroe.Flow.Control.Runtime.Engine;
 using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Library;
 using Kuroe.Flow.Library.Files;
-using Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
+using Kuroe.Host.FlowIntegration.HostInputs;
 using Kuroe.FlowDescription.Json;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.FlowDescription.Semantics.Shared;
@@ -58,12 +58,13 @@ public sealed record GraphFlowOptions
     public FlowNodeExecutionRunners? ExecutionRunners { get; init; }
 }
 
-/// <summary>图流程装配结果：流程库、流程目录、流程描述编译器与执行运行器，供同一宿主装配其他流程实现。</summary>
+/// <summary>图流程装配结果：流程库、流程目录、流程描述编译器、执行运行器与宿主开始输入，供同一宿主装配其他流程实现。</summary>
 public sealed record GraphFlowComposition(
     FlowLibrary Library,
     FlowCatalog Catalog,
     IFlowSemanticCompiler Compiler,
-    FlowNodeExecutionRunners Runners);
+    FlowNodeExecutionRunners Runners,
+    IHostStartInputs HostStartInputs);
 
 /// <summary>图流程装配入口：注册流程库、节点类型、图流程实现与图记录编解码。</summary>
 public static class GraphFlowServiceCollectionExtensions
@@ -154,7 +155,9 @@ public static class GraphFlowServiceCollectionExtensions
         services.AddSingleton(hostStartInputs.Value);
         services.AddSingleton<IHostStartInputs>(hostStartInputs.Value);
         services.AddSingleton<IHostTaskStart>(sp => new KuroeTaskStart(
-            paths.WorkingDirectory, taskDirectory.Value, sp.GetRequiredService<ModelService>()));
+            paths.WorkingDirectory,
+            taskDirectory.Value,
+            () => sp.GetRequiredService<ModelService>().Current?.Value));
         services.AddSingleton(descriptionCompiler);
         services.AddSingleton<IFlowDescriptionCompiler>(descriptionCompiler);
         services.AddSingleton<IFlowSemanticCompiler>(descriptionCompiler);
@@ -186,7 +189,12 @@ public static class GraphFlowServiceCollectionExtensions
             new GraphFlowPresentation(),
             new GraphFlowRecordSource()));
 
-        return new GraphFlowComposition(flows.Value, catalog, descriptionCompiler, runners);
+        return new GraphFlowComposition(
+            flows.Value,
+            catalog,
+            descriptionCompiler,
+            runners,
+            hostStartInputs.Value);
     }
 
     /// <summary>在核心装配之后并入图流程。核心不引用图流程实现。</summary>

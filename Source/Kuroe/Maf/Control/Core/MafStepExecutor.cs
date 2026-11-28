@@ -25,7 +25,7 @@ internal sealed class MafStepExecutor(
     ITaskFlowContext task,
     ITaskExecutionGateway gateway,
     MafStep step,
-    string model,
+    string flowModel,
     IMafStepRunControl control)
 {
     /// <summary>执行一次步骤，把交回的端口作为上游产出交给下游。</summary>
@@ -40,6 +40,7 @@ internal sealed class MafStepExecutor(
 
         ExecutionStepId stepId = step.ExecutionStepId;
         int attempt = task.Executions.Count(execution => execution.Request.Step == stepId) + 1;
+        string model = ModelOf(inputs);
         ExecutionRequest request = Request(inputs);
         ExecutionParameterContext context = new(
             request.Owner,
@@ -93,6 +94,25 @@ internal sealed class MafStepExecutor(
         }
 
         return Output(snapshot, inputs);
+    }
+
+    /// <summary>本次执行使用的模型：取步骤模型端口输入，缺少时回落到流程级模型。</summary>
+    private string ModelOf(IReadOnlyList<MafStepInput> inputs)
+    {
+        if (step.ModelPort is not { } modelPort)
+        {
+            return flowModel;
+        }
+
+        foreach (MafStepInput input in inputs)
+        {
+            if (input.Port == modelPort && input.Text.Length > 0)
+            {
+                return input.Text;
+            }
+        }
+
+        return flowModel;
     }
 
     /// <summary>本次执行的请求：输入按端口聚合，步骤输出端口要求交回。</summary>
@@ -197,7 +217,11 @@ internal sealed class MafStepExecutor(
             });
         }
 
-        return new MafStepMessage(step.Id, values);
+        IReadOnlyList<MafStepOutput> projected = step.OutputProjection is { } projection
+            ? projection.Project(step, inputs, snapshot, values)
+            : values;
+
+        return new MafStepMessage(step.Id, projected);
     }
 
     /// <summary>Context 输出从执行输入的 Context 内容透传，来源随内容保留。</summary>

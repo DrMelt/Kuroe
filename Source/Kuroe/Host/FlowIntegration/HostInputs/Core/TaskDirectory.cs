@@ -3,7 +3,7 @@ using Files.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Host.Platform;
 
-namespace Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
+namespace Kuroe.Host.FlowIntegration.HostInputs;
 
 /// <summary>任务工作目录：以任务键给目录命名，在启动目录下建立。</summary>
 public sealed class TaskDirectory

@@ -21,7 +21,7 @@ internal static class MafWorkflow
             .ToDictionary(step => step.Id, nodes);
         MafStartExecutor start = new();
         WorkflowBuilder builder = new(start);
-        foreach (MafStep entry in definition.Entries())
+        foreach (MafStep entry in definition.StartSteps())
         {
             builder.AddEdge(start, executors[entry.Id]);
         }

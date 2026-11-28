@@ -1,11 +1,9 @@
-using Kuroe.Kernel.Tasks.Shared;
 using System.Collections.ObjectModel;
 using ErrorOr;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Tasks.Shared;
 
-namespace Kuroe.Host.FlowIntegration.GraphFlow.HostInputs;
+namespace Kuroe.Host.FlowIntegration.HostInputs;
 
 /// <summary>宿主维护的开始输入表：一条流程一项，键是开始端口名，值是宿主输入名。
 /// 表项之外承载内容的开始端口按用户输入处理，不承载内容的开始端口不进入提交，表项之内的开始端口由宿主给值，不依赖端口命名。
@@ -60,9 +58,11 @@ public sealed class HostStartInputs(
         _entries.TryGetValue(flow, out IReadOnlyDictionary<PortName, string>? entry) ? entry : Empty;
 
     /// <inheritdoc/>
-    public ErrorOr<IReadOnlyDictionary<PortName, string>> Resolve(FlowDefinition flow)
+    public ErrorOr<IReadOnlyDictionary<PortName, string>> Resolve(
+        FlowName flow,
+        IReadOnlyList<HostStartPort> ports)
     {
-        if (!_entries.TryGetValue(flow.Name, out IReadOnlyDictionary<PortName, string>? entry))
+        if (!_entries.TryGetValue(flow, out IReadOnlyDictionary<PortName, string>? entry))
         {
             return new Dictionary<PortName, string>();
         }
@@ -71,27 +71,28 @@ public sealed class HostStartInputs(
         Dictionary<PortName, string> bindings = [];
         foreach ((PortName port, string input) in entry)
         {
-            if (flow.StartPorts.Find(port) is not { } declared)
+            HostStartPort? declared = ports.FirstOrDefault(candidate => candidate.Name == port);
+            if (declared is null)
             {
-                errors.Add(HostStartInputsErrors.UndeclaredPort(flow.Name.Value, port.Value));
+                errors.Add(HostStartInputsErrors.UndeclaredPort(flow.Value, port.Value));
                 continue;
             }
 
             if (declared.Value is not null)
             {
-                errors.Add(HostStartInputsErrors.ConstantPort(flow.Name.Value, port.Value));
+                errors.Add(HostStartInputsErrors.ConstantPort(flow.Value, port.Value));
                 continue;
             }
 
-            if (!PortRules.CarriesText(declared.Type))
+            if (!declared.CarriesText)
             {
-                errors.Add(HostStartInputsErrors.NonTextPort(flow.Name.Value, port.Value));
+                errors.Add(HostStartInputsErrors.NonTextPort(flow.Value, port.Value));
                 continue;
             }
 
             if (!_supportedInputs.Contains(input))
             {
-                errors.Add(HostStartInputsErrors.UnsupportedInput(flow.Name.Value, port.Value, input));
+                errors.Add(HostStartInputsErrors.UnsupportedInput(flow.Value, port.Value, input));
                 continue;
             }
 

@@ -64,7 +64,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 
 ## 流程支持范围
 
-CLI 只支持 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command` 节点。包含 `Input` 或 `Approval` 的流程仍可出现在 `.kuroe/flows.json`，`flow list` 把它们列在「不可用流程」下并给出原因，`flow show` 与 `run` 返回不可用原因。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/nodes.json`。
+CLI 注册的图流程节点为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`。包含 `Input` 或 `Approval` 的流程由图流程与 MAF 各装配一次，图流程变体不可用，MAF 变体可用；`flow list` 显示 MAF 变体，`flow show` 与 `run` 必须选择 `--engine maf`。CLI 不提供回答等待的命令，`run` 提交后进程退出，等待步骤在 Console 中回答。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/nodes.json`。
 
 流程有多个变体时，`run` 与 `flow show` 用 `--engine graph` 或 `--engine maf` 选择实现。只有一个变体时可以省略。存在多个变体且未给 `--engine` 时命令返回可用实现列表。
 

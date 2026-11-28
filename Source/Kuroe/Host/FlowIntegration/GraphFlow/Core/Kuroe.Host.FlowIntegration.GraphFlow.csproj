@@ -12,6 +12,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\Composition\Core\Kuroe.Host.Composition.csproj" />
+        <ProjectReference Include="..\..\HostInputs\Core\Kuroe.Host.FlowIntegration.HostInputs.csproj" />
         <ProjectReference Include="..\..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
         <ProjectReference Include="..\..\..\Ability\Node\File\Core\Kuroe.Host.Ability.Node.File.csproj" />

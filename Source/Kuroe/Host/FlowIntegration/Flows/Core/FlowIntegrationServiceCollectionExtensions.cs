@@ -1,6 +1,8 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Command;
 using Kuroe.Host.Ability.Node.File;
+using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Catalogs;
@@ -51,7 +53,8 @@ public static class FlowIntegrationServiceCollectionExtensions
         services.AddKuroeMafFlows(
             composition.FlowTemplates,
             maf.Value,
-            provider => provider.GetRequiredService<ModelService>().Current?.Value);
+            provider => provider.GetRequiredService<ModelService>().Current?.Value,
+            graph.Value.HostStartInputs);
 
         return Availability(graph.Value, maf.Value);
     }
@@ -63,6 +66,14 @@ public static class FlowIntegrationServiceCollectionExtensions
         executions.Register(CommandNodeTypes.Name, type => CommandNodeExecution.Bind(type, runners.Command));
         executions.Register(FileReadNodeTypes.Name, type => FileNodeExecution.BindRead(type, runners.FileRead));
         executions.Register(FileWriteNodeTypes.Name, type => FileNodeExecution.BindWrite(type, runners.FileWrite));
+        executions.Register(
+            InputNodeTypes.Name,
+            type => InputNodeExecution.Bind(type, runners.Input),
+            type => type is InputNodeType ? new MafInputOutputProjection() : null);
+        executions.Register(
+            ApprovalNodeTypes.Name,
+            type => ApprovalNodeExecution.Bind(type, runners.Approval),
+            type => type is ApprovalNodeType ? new MafApprovalOutputProjection() : null);
 
         return executions;
     }

@@ -29,7 +29,9 @@ public static class MafServiceCollectionExtensions
         IFlowSemanticCompiler compiler,
         IMafNodeExecutions executions,
         FlowDescriptionSet document,
-        Func<IServiceProvider, string?>? currentModel = null)
+        Func<IServiceProvider, string?>? currentModel = null,
+        IHostStartInputs? hostStartInputs = null,
+        IHostTaskStart? hostTaskStart = null)
     {
         ErrorOr<MafDocumentFlowSource> source = MafDocumentFlowSource.Create(
             new MafFlowAssembler(compiler, executions),
@@ -39,7 +41,7 @@ public static class MafServiceCollectionExtensions
             return source.ErrorsOrEmptyList;
         }
 
-        services.AddKuroeMafFlows(registrar, source.Value, currentModel);
+        services.AddKuroeMafFlows(registrar, source.Value, currentModel, hostStartInputs, hostTaskStart);
 
         return Result.Success;
     }
@@ -49,25 +51,42 @@ public static class MafServiceCollectionExtensions
         this IServiceCollection services,
         IFlowTemplateRegistrar registrar,
         IMafFlowSource flows,
-        Func<IServiceProvider, string?>? currentModel = null)
+        Func<IServiceProvider, string?>? currentModel = null,
+        IHostStartInputs? hostStartInputs = null,
+        IHostTaskStart? hostTaskStart = null)
     {
-        MafFlowTemplates templates = new(flows, hostModel: currentModel is not null);
+        IFlowTemplateSource templates = new MafFlowTemplates(flows, hostModel: currentModel is not null);
+        if (hostStartInputs is not null)
+        {
+            templates = new MafHostTemplates(templates, hostStartInputs);
+        }
+
         registrar.Register(templates);
         services.AddSingleton<ICheckpointIdSource, GuidCheckpointIdSource>();
         services.AddSingleton(flows);
-        services.AddSingleton<IFlowTemplateSource>(templates);
-        services.AddSingleton(sp => new FlowProvider(
-            new MafFlowIdentity(flows),
-            new MafFlowSubmission(
+        services.AddSingleton(templates);
+        services.AddSingleton(sp =>
+        {
+            IFlowSubmission submission = new MafFlowSubmission(
                 flows,
                 sp.GetRequiredService<ITaskExecutionGateway>(),
-                currentModel is null ? null : () => currentModel(sp)),
-            null,
-            new MafFlowControlFactory(
-                sp.GetRequiredService<ITaskExecutionGateway>(),
-                sp.GetRequiredService<ICheckpointIdSource>()),
-            new MafFlowPresentation(),
-            new MafFlowRecordSource()));
+                currentModel is null ? null : () => currentModel(sp));
+            IHostTaskStart? taskStart = hostTaskStart ?? sp.GetService<IHostTaskStart>();
+            if (hostStartInputs is not null && taskStart is not null)
+            {
+                submission = new MafHostSubmission(submission, flows, hostStartInputs, taskStart);
+            }
+
+            return new FlowProvider(
+                new MafFlowIdentity(flows),
+                submission,
+                null,
+                new MafFlowControlFactory(
+                    sp.GetRequiredService<ITaskExecutionGateway>(),
+                    sp.GetRequiredService<ICheckpointIdSource>()),
+                new MafFlowPresentation(),
+                new MafFlowRecordSource());
+        });
         services.AddSingleton<IFlowRecordCodec, MafFlowRecordCodec>();
 
         return services;
