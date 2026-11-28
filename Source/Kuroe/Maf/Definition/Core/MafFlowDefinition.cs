@@ -89,22 +89,17 @@ public sealed record MafFlowDefinition(
             }
         }
 
-        IReadOnlyList<MafStep> entries = Entries();
-        if (entries.Count == 0)
-        {
-            errors.Add(FlowErrors.Body(Name.Value, "流程没有入口步骤。"));
-        }
-
-        if (StartSteps().Count == 0)
+        IReadOnlyList<MafStep> starts = StartSteps();
+        if (starts.Count == 0)
         {
             errors.Add(FlowErrors.Body(Name.Value, "流程没有初始步骤。"));
         }
 
-        if (entries.Count > 0 && errors.Count == 0)
+        if (starts.Count > 0 && errors.Count == 0)
         {
-            foreach (MafStepId unreachable in Unreachable(entries.Select(step => step.Id), ids))
+            foreach (MafStepId unreachable in Unreachable(starts.Select(step => step.Id), ids))
             {
-                errors.Add(FlowErrors.Body(Name.Value, $"步骤「{unreachable.Value}」从入口不可达。"));
+                errors.Add(FlowErrors.Body(Name.Value, $"步骤「{unreachable.Value}」从初始步骤不可达。"));
             }
         }
 
@@ -180,6 +175,15 @@ public sealed record MafStep(
 
     /// <summary>步骤在任务启动时即可评估：存在只由开始输入组成的启动组。</summary>
     public bool StartsOnStart { get; init; }
+
+    /// <summary>步骤由外部激活启动，不受启动组驱动。</summary>
+    public bool ExternalStart { get; init; }
+
+    /// <summary>同一执行路径的最高执行次数，达到后不再启动新执行。</summary>
+    public int MaxExecutions { get; init; } = 1;
+
+    /// <summary>步骤的产出模式。</summary>
+    public MafEmission Emission { get; init; } = MafEmission.Repeated;
 
     /// <summary>步骤输出投影，未给出时直接使用执行契约输出。</summary>
     public IMafStepOutputProjection? OutputProjection { get; init; }

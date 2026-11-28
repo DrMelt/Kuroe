@@ -49,7 +49,14 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                 Validate();
             }
 
-            return new FlowSemantics(_flow, _nodes, _diagnostics);
+            FlowPlans plans = FlowActivationPlanner.Build(_nodes);
+
+            return new FlowSemantics(
+                _flow,
+                _nodes,
+                plans.Activations,
+                plans.Containers,
+                _diagnostics);
         }
 
         private FlowSemanticNode Result(Entry entry)

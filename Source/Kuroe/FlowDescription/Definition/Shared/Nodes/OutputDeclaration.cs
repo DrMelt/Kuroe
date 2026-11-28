@@ -12,7 +12,7 @@ public abstract record OutputDeclaration
         public static Declared Instance { get; } = new();
     }
 
-    /// <summary>对外端口取自身输入端口，只有不派发执行的类型成立。</summary>
+    /// <summary>对外端口取自身输入端口。派发执行与不派发执行的类型都可以使用，输出只转发输入内容。</summary>
     public sealed record DerivedFromInputs : OutputDeclaration
     {
         /// <summary>派生模式的共享实例。</summary>

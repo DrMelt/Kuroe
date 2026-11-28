@@ -9,7 +9,7 @@ internal delegate ValueTask<MafStepMessage> MafStepRun(
     IReadOnlyList<MafStepInput> inputs,
     CancellationToken cancellationToken);
 
-/// <summary>MAF 步骤节点：按输入计划累积消息，组齐备后只执行一次。</summary>
+/// <summary>MAF 步骤节点：按输入计划累积来源、按启动组判定齐备，执行次数与发布状态保存到工作流状态。</summary>
 internal sealed class MafStepNode(
     MafStep step,
     Func<IReadOnlyList<MafStepOutput>, IReadOnlyList<MafStepInput>> plans,
@@ -19,7 +19,10 @@ internal sealed class MafStepNode(
     private const string FiresPrefix = "fires:";
     private const string ContextPrefix = "context:";
     private const string SeenPrefix = "seen:";
-    private const string DoneKey = "done";
+    private const string RevisionPrefix = "rev:";
+    private const string ConsumedPrefix = "use:";
+    private const string CountKey = "count";
+    private const string PublishedKey = "published";
     private const char KeySeparator = '|';
 
     private IReadOnlyList<MafStepInput> _current = [];
@@ -34,11 +37,6 @@ internal sealed class MafStepNode(
         IWorkflowContext context,
         CancellationToken cancellationToken = default)
     {
-        if (await DoneAsync(context, cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
         IReadOnlyList<MafStepInput> current = plans(message.Outputs);
         _current = current;
         for (int index = 0; index < current.Count; index++)
@@ -61,6 +59,7 @@ internal sealed class MafStepNode(
             await context.QueueStateUpdateAsync(TextKey(key), output.Text, InputScope, cancellationToken).ConfigureAwait(false);
             await context.QueueStateUpdateAsync(FiresKey(key), output.Fires, InputScope, cancellationToken).ConfigureAwait(false);
             await context.QueueStateUpdateAsync(ContextKey(key), values, InputScope, cancellationToken).ConfigureAwait(false);
+            await context.QueueStateUpdateAsync(RevisionKey(key), output.Revision > 0 ? output.Revision : 1, InputScope, cancellationToken).ConfigureAwait(false);
             await context.QueueStateUpdateAsync(SeenKey(key), true, InputScope, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -69,12 +68,12 @@ internal sealed class MafStepNode(
         IWorkflowContext context,
         CancellationToken cancellationToken = default)
     {
-        if (await DoneAsync(context, cancellationToken).ConfigureAwait(false))
+        IReadOnlyList<MafStepInput> current = _current;
+        if (await StoppedAsync(context, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
-        IReadOnlyList<MafStepInput> current = _current;
         if (current.Count == 0)
         {
             await ExecuteAsync([], context, cancellationToken).ConfigureAwait(false);
@@ -89,7 +88,7 @@ internal sealed class MafStepNode(
             if (input.UpstreamStep is null)
             {
                 available[index] = true;
-                accepted[index] = input.Condition == MafTriggerCondition.Positive;
+                accepted[index] = !input.CarriesTrigger || input.Condition == MafTriggerCondition.Positive;
                 continue;
             }
 
@@ -105,7 +104,8 @@ internal sealed class MafStepNode(
                 .ReadStateAsync<bool>(FiresKey(Key(input)), InputScope, cancellationToken)
                 .ConfigureAwait(false);
             available[index] = true;
-            accepted[index] = input.Condition == MafTriggerCondition.Negative ? !fires : fires;
+            accepted[index] = !input.CarriesTrigger
+                || (input.Condition == MafTriggerCondition.Negative ? !fires : fires);
         }
 
         bool staticReady = true;
@@ -119,29 +119,97 @@ internal sealed class MafStepNode(
             }
         }
 
-        IGrouping<int, (MafStepInput Input, int Index)>? group = current
-            .Select((input, index) => (Input: input, Index: index))
-            .Where(item => item.Input.Group >= 0)
-            .GroupBy(item => item.Input.Group)
-            .Where(candidate => candidate.All(item => available[item.Index] && accepted[item.Index]))
-            .OrderBy(candidate => candidate.Key)
-            .FirstOrDefault();
-
-        bool hasDynamic = current.Any(input => input.Group >= 0);
-        if ((hasDynamic && group is null) || !staticReady)
+        if (!staticReady)
         {
+            return;
+        }
+
+        if (step.ExternalStart)
+        {
+            List<int> all = [.. Enumerable.Range(0, current.Count).Where(index => available[index] && accepted[index])];
+            await ExecuteAsync(all, context, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        int? group = await DrivenGroupAsync(current, available, accepted, context, cancellationToken).ConfigureAwait(false);
+        if (group is null)
+        {
+            if (!current.Any(input => input.Group >= 0))
+            {
+                await ExecuteAsync(
+                    [.. Enumerable.Range(0, current.Count).Where(index => current[index].Group < 0)],
+                    context,
+                    cancellationToken).ConfigureAwait(false);
+            }
+
             return;
         }
 
         List<int> selected =
         [
-            .. current.Select((input, index) => (input, index))
-                .Where(item => item.input.Group < 0)
-                .Select(item => item.index),
-            .. group?.Select(item => item.Index) ?? [],
+            .. Enumerable.Range(0, current.Count).Where(index => current[index].Group < 0),
+            .. Enumerable.Range(0, current.Count).Where(index => current[index].Group == group),
         ];
-
         await ExecuteAsync(selected, context, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>按启动组选择首个有新版本驱动的齐备组。组内信号输入存在时只认信号来源的新版本。</summary>
+    private async ValueTask<int?> DrivenGroupAsync(
+        IReadOnlyList<MafStepInput> current,
+        bool[] available,
+        bool[] accepted,
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        int count = await context
+            .ReadStateAsync<int>(CountKey, MetaScope, cancellationToken)
+            .ConfigureAwait(false);
+        IEnumerable<int> groups = current
+            .Where(input => input.Group >= 0)
+            .Select(input => input.Group)
+            .Distinct()
+            .Order();
+        foreach (int group in groups)
+        {
+            int[] indices = [.. Enumerable.Range(0, current.Count).Where(index => current[index].Group == group)];
+            if (!indices.All(index => available[index] && accepted[index]))
+            {
+                continue;
+            }
+
+            MafStepInput[] inputs = [.. indices.Select(index => current[index])];
+            MafStepInput[] upstream = [.. inputs.Where(input => input.UpstreamStep is not null)];
+            if (upstream.Length == 0)
+            {
+                if (count == 0)
+                {
+                    return group;
+                }
+
+                continue;
+            }
+
+            MafStepInput[] driving = inputs.Any(input => input.Signal)
+                ? [.. upstream.Where(input => input.Signal)]
+                : upstream;
+            foreach (MafStepInput input in driving)
+            {
+                long revision = Math.Max(
+                    await context
+                        .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
+                        .ConfigureAwait(false),
+                    1);
+                long consumed = await context
+                    .ReadStateAsync<long>(ConsumedKey(Key(input)), InputScope, cancellationToken)
+                    .ConfigureAwait(false);
+                if (revision > consumed)
+                {
+                    return group;
+                }
+            }
+        }
+
+        return null;
     }
 
     private async ValueTask ExecuteAsync(
@@ -149,11 +217,17 @@ internal sealed class MafStepNode(
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
-        if (await DoneAsync(context, cancellationToken).ConfigureAwait(false))
+        if (await StoppedAsync(context, cancellationToken).ConfigureAwait(false))
         {
-            await context.QueueClearScopeAsync(InputScope, cancellationToken).ConfigureAwait(false);
             return;
         }
+
+        int count = await context
+            .ReadStateAsync<int>(CountKey, MetaScope, cancellationToken)
+            .ConfigureAwait(false);
+        int next = count + 1;
+        await context.QueueStateUpdateAsync(CountKey, next, MetaScope, cancellationToken).ConfigureAwait(false);
+        await ConsumeAsync(_current, context, cancellationToken).ConfigureAwait(false);
 
         List<MafStepInput> inputs = [];
         foreach (int index in selected.Distinct().Order())
@@ -162,9 +236,46 @@ internal sealed class MafStepNode(
         }
 
         MafStepMessage output = await run(step, inputs, cancellationToken).ConfigureAwait(false);
-        await context.QueueStateUpdateAsync(DoneKey, true, MetaScope, cancellationToken).ConfigureAwait(false);
-        await context.QueueClearScopeAsync(InputScope, cancellationToken).ConfigureAwait(false);
-        await context.SendMessageAsync(output, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (step.Emission == MafEmission.Once)
+        {
+            await context.QueueStateUpdateAsync(PublishedKey, true, MetaScope, cancellationToken).ConfigureAwait(false);
+        }
+
+        MafStepMessage published = new(output.Step, [.. output.Outputs.Select(value => value with { Revision = next })]);
+        await context.SendMessageAsync(published, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>启动时消费全部组的当前版本，避免同一版本重复驱动。</summary>
+    private async ValueTask ConsumeAsync(
+        IReadOnlyList<MafStepInput> current,
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        foreach (MafStepInput input in current.Where(input => input.UpstreamStep is not null))
+        {
+            long revision = await context
+                .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
+                .ConfigureAwait(false);
+            await context
+                .QueueStateUpdateAsync(ConsumedKey(Key(input)), revision, InputScope, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private async ValueTask<bool> StoppedAsync(IWorkflowContext context, CancellationToken cancellationToken)
+    {
+        int count = await context
+            .ReadStateAsync<int>(CountKey, MetaScope, cancellationToken)
+            .ConfigureAwait(false);
+        if (count >= step.MaxExecutions)
+        {
+            return true;
+        }
+
+        return step.Emission == MafEmission.Once
+            && await context
+                .ReadStateAsync<bool>(PublishedKey, MetaScope, cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private async ValueTask<MafStepInput> MaterializeAsync(
@@ -192,11 +303,6 @@ internal sealed class MafStepNode(
         };
     }
 
-    private async ValueTask<bool> DoneAsync(IWorkflowContext context, CancellationToken cancellationToken) =>
-        await context
-            .ReadStateAsync<bool>(DoneKey, MetaScope, cancellationToken)
-            .ConfigureAwait(false);
-
     /// <summary>输入绑定的状态键：目标端口、来源步骤与来源端口确定一条绑定。</summary>
     private static string Key(MafStepInput input) =>
         string.Join(
@@ -212,4 +318,8 @@ internal sealed class MafStepNode(
     private static string ContextKey(string binding) => $"{ContextPrefix}{binding}";
 
     private static string SeenKey(string binding) => $"{SeenPrefix}{binding}";
+
+    private static string RevisionKey(string binding) => $"{RevisionPrefix}{binding}";
+
+    private static string ConsumedKey(string binding) => $"{ConsumedPrefix}{binding}";
 }

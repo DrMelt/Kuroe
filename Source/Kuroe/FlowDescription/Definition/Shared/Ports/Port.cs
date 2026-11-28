@@ -52,7 +52,7 @@ public readonly record struct Port
     /// <summary>同一节点内部作用域中的来源端口。</summary>
     public PortRef? Ref { get; init; }
 
-    /// <summary>动态产出是否携带触发值供下游启动组门控。</summary>
+    /// <summary>动态产出是否携带触发值，供下游承载触发的输入门控启动组。</summary>
     public bool Trigger => Mode == PortMode.Trigger;
 
     /// <summary>是否为常量端口：值在任务内确定一次，只供下游 <see cref="NodeSpec.Bindings"/> 读取。</summary>

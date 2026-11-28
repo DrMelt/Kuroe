@@ -32,7 +32,8 @@ internal static class MafFlowProjection
         }
 
         Dictionary<NodePath, MafStepId> ids = StepIds(executables, flow.Name, errors);
-        Dictionary<NodePath, MafStepPlan> plans = Plans(executables, flow, ids, errors);
+        CheckContainers(compilation, flow.Name, errors);
+        Dictionary<NodePath, MafStepPlan> plans = Plans(executables, compilation.Activations, flow, ids, errors);
         HashSet<NodePath> flowModelSteps =
         [
             .. executables
@@ -71,7 +72,10 @@ internal static class MafFlowProjection
             {
                 ModelPort = type.ModelPort,
                 NeedsFlowModel = flowModelSteps.Contains(executable.Path),
-                StartsOnStart = StartsOnStart(executable),
+                StartsOnStart = plan.StartsOnStart,
+                ExternalStart = plan.ExternalStart,
+                MaxExecutions = plan.MaxExecutions,
+                Emission = plan.Emission,
                 OutputProjection = executions.Projection(type),
                 OutputPlan =
                 [
@@ -87,11 +91,6 @@ internal static class MafFlowProjection
             {
                 edges.Add(new MafEdge(upstream, id));
             }
-        }
-
-        if (HasCycle(steps, edges))
-        {
-            errors.Add(FlowErrors.Body(flow.Name.Value, "流程包含环，第一阶段不支持。"));
         }
 
         if (errors.Count > 0)
@@ -136,22 +135,36 @@ internal static class MafFlowProjection
         return ids;
     }
     private static Dictionary<NodePath, MafStepPlan> Plans(
-            IReadOnlyList<FlowSemanticNode> executables,
-            FlowDefinition flow,
-            IReadOnlyDictionary<NodePath, MafStepId> ids,
-            List<Error> errors)
+        IReadOnlyList<FlowSemanticNode> executables,
+        IReadOnlyDictionary<NodePath, FlowActivationPlan> activations,
+        FlowDefinition flow,
+        IReadOnlyDictionary<NodePath, MafStepId> ids,
+        List<Error> errors)
     {
         Dictionary<NodePath, MafStepPlan> plans = [];
         foreach (FlowSemanticNode executable in executables)
         {
             CheckShape(executable, ids, flow.Name, errors);
-            List<MafInputPlan> inputs = Inputs(executable, flow, ids, errors);
+            if (!activations.TryGetValue(executable.Path, out FlowActivationPlan? activation))
+            {
+                errors.Add(FlowErrors.Body(flow.Name.Value,
+                    $"步骤 {Label(executable, ids)} 缺少启动计划，编译产物不完整。"));
+                continue;
+            }
+
+            List<MafInputPlan> inputs = Inputs(activation, flow, ids, errors);
             MafStepId[] upstreams = [.. inputs
                 .Select(input => input.UpstreamStep)
                 .OfType<MafStepId>()
                 .Distinct()];
 
-            plans[executable.Path] = new MafStepPlan(inputs, upstreams);
+            plans[executable.Path] = new MafStepPlan(
+                inputs,
+                upstreams,
+                activation.StartsOnStart,
+                activation.StartMode == FlowStartMode.External,
+                activation.MaxExecutions,
+                activation.Emission == NodeEmission.Once ? MafEmission.Once : MafEmission.Repeated);
         }
 
         return plans;
@@ -168,22 +181,49 @@ internal static class MafFlowProjection
 
         if (shape is { DispatchesExecutions: false })
         {
-            errors.Add(FlowErrors.Body(name.Value, $"步骤 {label} 的节点类型不派发执行，第一阶段不支持。"));
+            errors.Add(FlowErrors.Body(name.Value, $"步骤 {label} 的节点类型不派发执行，目标不支持。"));
+        }
+    }
+
+    /// <summary>容器目标能力：门控、发布上限与多成员输出齐备需要容器发布节点。</summary>
+    private static void CheckContainers(
+        FlowSemantics compilation,
+        FlowName name,
+        List<Error> errors)
+    {
+        foreach ((NodePath path, FlowContainerPlan plan) in compilation.Containers)
+        {
+            if (plan.Gates.Count > 0)
+            {
+                errors.Add(FlowErrors.Body(name.Value, $"容器 {path} 的触发门控目标不支持。"));
+            }
+
+            if (plan.MaxExecutions != int.MaxValue)
+            {
+                errors.Add(FlowErrors.Body(name.Value, $"容器 {path} 的发布上限目标不支持。"));
+            }
+
+            FlowSemanticNode? container = compilation.Find(path);
+            if (container is not null && plan.Members.Count > 1 && container.Spec.Outputs.Count > 0)
+            {
+                errors.Add(FlowErrors.Body(name.Value, $"容器 {path} 的多成员输出齐备目标不支持。"));
+            }
         }
     }
 
     private static List<MafInputPlan> Inputs(
-        FlowSemanticNode executable,
+        FlowActivationPlan activation,
         FlowDefinition flow,
         IReadOnlyDictionary<NodePath, MafStepId> ids,
         List<Error> errors)
     {
         List<MafInputPlan> plans = [];
-        string label = Label(executable, ids);
+        string label = Label(activation.Path, ids);
 
-        foreach (FlowSemanticInput input in executable.Inputs)
+        int order = 0;
+        foreach (FlowSemanticInput input in activation.Inputs)
         {
-            AddPlan(input, flow, plans, errors, label, ids);
+            AddPlan(input, order++, flow, plans, errors, label, ids);
         }
 
         return plans;
@@ -191,6 +231,7 @@ internal static class MafFlowProjection
 
     private static void AddPlan(
             FlowSemanticInput input,
+            int order,
             FlowDefinition flow,
             List<MafInputPlan> plans,
             List<Error> errors,
@@ -204,7 +245,7 @@ internal static class MafFlowProjection
             case FlowSourceKind.StartFixed:
             case FlowSourceKind.NodeConstant:
             case FlowSourceKind.Default:
-                plans.Add(MafInputPlan.Constant(port, source.Text ?? string.Empty));
+                plans.Add(MafInputPlan.Constant(port, source.Text ?? string.Empty, order));
                 return;
 
             case FlowSourceKind.StartInput:
@@ -212,7 +253,8 @@ internal static class MafFlowProjection
                     port,
                     source.Port ?? port.Name,
                     input.Group,
-                    ConditionOf(input.Condition)));
+                    ConditionOf(input.Condition),
+                    order));
                 return;
 
             case FlowSourceKind.NodeOutput:
@@ -225,7 +267,8 @@ internal static class MafFlowProjection
                         step,
                         sourcePort,
                         input.Group,
-                        ConditionOf(input.Condition)));
+                        ConditionOf(input.Condition),
+                        order));
                     return;
                 }
 
@@ -243,12 +286,16 @@ internal static class MafFlowProjection
                         constantStep,
                         constantPort,
                         input.Group,
-                        ConditionOf(input.Condition)));
+                        ConditionOf(input.Condition),
+                        order));
                     return;
                 }
 
                 errors.Add(FlowErrors.Body(flow.Name.Value,
                     $"步骤 {label} 的输入 {port.Name} 来源 {source.Display} 不是执行步骤端口。"));
+                return;
+
+            case FlowSourceKind.Missing when port.Role == InputRole.Control:
                 return;
 
             default:
@@ -282,12 +329,6 @@ internal static class MafFlowProjection
 
         return !found;
     }
-
-    private static bool StartsOnStart(FlowSemanticNode executable) =>
-        executable.Inputs
-            .Where(input => input.IsLinked)
-            .GroupBy(input => input.Group)
-            .Any(group => group.All(input => input.Binding is { IsStart: true }));
 
     private static List<MafStartPort> StartPorts(
         FlowDefinition flow,
@@ -337,7 +378,10 @@ internal static class MafFlowProjection
     }
 
     private static string Label(FlowSemanticNode executable, IReadOnlyDictionary<NodePath, MafStepId> ids) =>
-        ids.TryGetValue(executable.Path, out MafStepId id) ? id.Value : executable.Path.Value;
+        Label(executable.Path, ids);
+
+    private static string Label(NodePath path, IReadOnlyDictionary<NodePath, MafStepId> ids) =>
+        ids.TryGetValue(path, out MafStepId id) ? id.Value : path.Value;
 
     private static ExecutionPortKind KindOf(PortType type) => type.Semantics switch
     {
@@ -355,33 +399,4 @@ internal static class MafFlowProjection
 
     private static MafTriggerCondition ConditionOf(TriggerCondition condition) =>
         condition == TriggerCondition.Negative ? MafTriggerCondition.Negative : MafTriggerCondition.Positive;
-
-    private static bool HasCycle(List<MafStep> steps, IReadOnlyList<MafEdge> edges)
-    {
-        Dictionary<MafStepId, int> incoming = steps.ToDictionary(step => step.Id, _ => 0);
-        foreach (MafEdge edge in edges.Where(edge => incoming.ContainsKey(edge.From) && incoming.ContainsKey(edge.To)))
-        {
-            incoming[edge.To]++;
-        }
-
-        Queue<MafStepId> ready = new(incoming.Where(pair => pair.Value == 0).Select(pair => pair.Key));
-        int visited = 0;
-        while (ready.TryDequeue(out MafStepId current))
-        {
-            visited++;
-            foreach (MafStepId target in edges
-                .Where(edge => edge.From == current)
-                .Select(edge => edge.To)
-                .Where(incoming.ContainsKey))
-            {
-                incoming[target]--;
-                if (incoming[target] == 0)
-                {
-                    ready.Enqueue(target);
-                }
-            }
-        }
-
-        return visited < steps.Count;
-    }
 }

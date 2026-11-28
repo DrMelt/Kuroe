@@ -48,7 +48,7 @@ public readonly record struct InputPort
     /// <summary>常量模式的静态输入：值来自 <see cref="NodeSpec.Bindings"/> 绑定或默认值，不进入 <see cref="NodeSpec.From"/>、版本、就绪与触发。</summary>
     public bool IsStatic => Mode == PortMode.Constant;
 
-    /// <summary>动态绑定是否使用来源触发值门控启动组。</summary>
+    /// <summary>动态绑定是否使用来源触发值门控启动组。触发条件只作用于承载触发的输入绑定。</summary>
     public bool Trigger => Mode == PortMode.Trigger;
 
     /// <summary>端口名的文本形式。</summary>

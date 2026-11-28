@@ -64,6 +64,7 @@ internal static class TestFlow
         new(new MafStepId(id), id, [new PortName("输出")], Invocation(factory), MafUpstreamInputs.Instance)
         {
             ModelPort = MafFlowDefinition.ModelPort,
+            OutputPlan = [new MafOutputPort(new PortName("输出"), ExecutionPortKind.Text, Required: false)],
         };
 
     internal static MafEdge Edge(string from, string to) =>
@@ -119,6 +120,8 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
 {
     internal bool Block { get; set; }
 
+    internal string? Content { get; set; }
+
     internal Error? Failure { get; set; }
 
     internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -156,7 +159,14 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
             await Release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        return Failure is { } failure ? failure : ExecutionOutput.FromPorts([]);
+        if (Failure is { } failure)
+        {
+            return failure;
+        }
+
+        return Content is { } content
+            ? ExecutionOutput.FromContent(content)
+            : ExecutionOutput.FromPorts([]);
     }
 }
 

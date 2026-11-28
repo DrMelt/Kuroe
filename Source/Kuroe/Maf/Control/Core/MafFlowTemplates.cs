@@ -36,7 +36,7 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
                 [],
                 [.. step.OutputPorts().Select(MafPortView.Output)],
                 [],
-                int.MaxValue))],
+                step.MaxExecutions))],
             [])
         {
             Engine = "MAF 流程",

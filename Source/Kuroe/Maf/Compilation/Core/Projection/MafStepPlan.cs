@@ -4,10 +4,14 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Maf.Compilation.Projection;
 
-/// <summary>执行步骤的装配计划：输入取用与全部上游步骤。</summary>
+/// <summary>执行步骤的装配计划：输入取用、全部上游步骤、启动方式、执行上限与产出模式。</summary>
 internal sealed record MafStepPlan(
     IReadOnlyList<MafInputPlan> Inputs,
-    IReadOnlyList<MafStepId> Upstreams);
+    IReadOnlyList<MafStepId> Upstreams,
+    bool StartsOnStart,
+    bool ExternalStart,
+    int MaxExecutions,
+    MafEmission Emission);
 
 /// <summary>一个输入绑定的取值计划。</summary>
 internal sealed record MafInputPlan(
@@ -18,15 +22,18 @@ internal sealed record MafInputPlan(
     MafStepId? UpstreamStep,
     PortName? UpstreamPort,
     int Group,
-    MafTriggerCondition Condition)
+    MafTriggerCondition Condition,
+    int Order,
+    bool CarriesTrigger,
+    bool Signal)
 {
     /// <summary>取值在装配期确定的输入。</summary>
-    internal static MafInputPlan Constant(InputPort port, string text) =>
-        new(port, MafInputKind.Constant, text, null, null, null, -1, MafTriggerCondition.Positive);
+    internal static MafInputPlan Constant(InputPort port, string text, int order) =>
+        new(port, MafInputKind.Constant, text, null, null, null, -1, MafTriggerCondition.Positive, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
 
     /// <summary>取值来自流程开始输入的输入。</summary>
-    internal static MafInputPlan Start(InputPort port, PortName startPort, int group, MafTriggerCondition condition) =>
-        new(port, MafInputKind.StartInput, null, startPort, null, null, group, condition);
+    internal static MafInputPlan Start(InputPort port, PortName startPort, int group, MafTriggerCondition condition, int order) =>
+        new(port, MafInputKind.StartInput, null, startPort, null, null, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
 
     /// <summary>取值来自上游步骤交回端口的输入。</summary>
     internal static MafInputPlan Upstream(
@@ -34,8 +41,9 @@ internal sealed record MafInputPlan(
         MafStepId step,
         PortName upstreamPort,
         int group,
-        MafTriggerCondition condition) =>
-        new(port, MafInputKind.Upstream, null, null, step, upstreamPort, group, condition);
+        MafTriggerCondition condition,
+        int order) =>
+        new(port, MafInputKind.Upstream, null, null, step, upstreamPort, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
 
     /// <summary>取值来自唯一一次执行产出的运行期常量。</summary>
     internal static MafInputPlan RuntimeConstant(
@@ -43,8 +51,9 @@ internal sealed record MafInputPlan(
         MafStepId step,
         PortName upstreamPort,
         int group,
-        MafTriggerCondition condition) =>
-        new(port, MafInputKind.RuntimeConstant, null, null, step, upstreamPort, group, condition);
+        MafTriggerCondition condition,
+        int order) =>
+        new(port, MafInputKind.RuntimeConstant, null, null, step, upstreamPort, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
 }
 
 /// <summary>输入取用的来源种类。</summary>

@@ -40,7 +40,7 @@ public sealed class FlowSourceTests
             [],
             new NodeSpec { Label = new NodeLabel("整体") });
 
-        FlowSemantics semantics = new(flow, [], []);
+        FlowSemantics semantics = new(flow, [], new Dictionary<NodePath, FlowActivationPlan>(), new Dictionary<NodePath, FlowContainerPlan>(), []);
 
         Assert.True(semantics.IsValid);
         Assert.Empty(semantics.Executables);

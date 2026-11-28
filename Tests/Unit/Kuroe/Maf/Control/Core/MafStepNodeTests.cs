@@ -118,11 +118,44 @@ public sealed class MafStepNodeTests
             input => Assert.Equal(MafTriggerCondition.Negative, input.Condition));
     }
 
+    [Fact(DisplayName = "非触发输入不按来源触发位抑制")]
+    public async Task Non_trigger_input_ignores_fires()
+    {
+        RunRecorder recorder = new(fires: false);
+        MafStep source = Step("来源", new EmptyPlans(), recorder);
+        MafStep target = Step("下游", new UpstreamPlan(source.Id), recorder);
+        MafFlowDefinition definition = Definition([source, target], [Edge(source.Id, target.Id)]);
+
+        await RunAsync(definition, recorder);
+
+        Assert.Equal(1, recorder.Count("下游"));
+    }
+
+    [Fact(DisplayName = "环按执行上限重复推进")]
+    public async Task Loop_runs_until_the_execution_limit()
+    {
+        RunRecorder recorder = new();
+        MafStep first = Step("甲", new LoopPlans(start: false, upstream: new MafStepId("乙")), recorder, max: 2);
+        MafStep second = Step("乙", new LoopPlans(start: true, upstream: first.Id), recorder, max: 2) with
+        {
+            StartsOnStart = true,
+        };
+        MafFlowDefinition definition = Definition(
+            [first, second],
+            [Edge(first.Id, second.Id), Edge(second.Id, first.Id)]);
+
+        await RunAsync(definition, recorder);
+
+        Assert.True(recorder.Count("甲") == 2, $"甲 {recorder.Count("甲")} 乙 {recorder.Count("乙")}");
+        Assert.Equal(2, recorder.Count("乙"));
+    }
+
     private static MafStep Step(
         string id,
         IMafStepInputAssembler inputs,
         RunRecorder recorder,
-        ExecutionPortKind kind = ExecutionPortKind.Text)
+        ExecutionPortKind kind = ExecutionPortKind.Text,
+        int max = 1)
     {
         _ = recorder;
 
@@ -134,6 +167,7 @@ public sealed class MafStepNodeTests
             inputs)
         {
             OutputPlan = [new MafOutputPort(Output, kind)],
+            MaxExecutions = max,
         };
     }
 
@@ -314,8 +348,84 @@ public sealed class MafStepNodeTests
                 Group = group,
                 UpstreamPort = Output,
                 Condition = negative ? MafTriggerCondition.Negative : MafTriggerCondition.Positive,
+                CarriesTrigger = negative,
             };
         }
+    }
+
+    private sealed class UpstreamPlan(MafStepId source) : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
+        {
+            MafStepOutput? output = context.Upstream.FirstOrDefault(candidate =>
+                candidate.Step == source && candidate.Port == Output);
+
+            return
+            [
+                new MafStepInput(
+                    InputName,
+                    ExecutionPortKind.Text,
+                    ExecutionPortRole.Content,
+                    Required: true,
+                    DefaultText: null,
+                    Source: null,
+                    SourceKey: null,
+                    output?.Text ?? string.Empty,
+                    source)
+                {
+                    Group = 0,
+                    UpstreamPort = Output,
+                },
+            ];
+        }
+    }
+
+    private sealed class LoopPlans(bool start, MafStepId upstream) : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
+        {
+            MafStepOutput? output = context.Upstream.FirstOrDefault(candidate =>
+                candidate.Step == upstream && candidate.Port == Output);
+            List<MafStepInput> inputs = [];
+            if (start)
+            {
+                inputs.Add(StartInput());
+            }
+
+            inputs.Add(UpstreamInput(output));
+            return inputs;
+        }
+
+        private static MafStepInput StartInput() =>
+            new(
+                InputName,
+                ExecutionPortKind.Text,
+                ExecutionPortRole.Content,
+                Required: true,
+                DefaultText: null,
+                Source: "开始",
+                SourceKey: null,
+                "开始",
+                UpstreamStep: null)
+            {
+                Group = 0,
+            };
+
+        private MafStepInput UpstreamInput(MafStepOutput? output) =>
+            new(
+                InputName,
+                ExecutionPortKind.Text,
+                ExecutionPortRole.Content,
+                Required: true,
+                DefaultText: null,
+                Source: null,
+                SourceKey: null,
+                output?.Text ?? string.Empty,
+                upstream)
+            {
+                Group = 1,
+                UpstreamPort = Output,
+            };
     }
 
     private sealed class MemoryCheckpoints : IMafWorkflowCheckpoints

@@ -35,8 +35,8 @@ internal sealed class MafFlowControl(
     /// <summary>流程推进失败后停在阻塞。</summary>
     public bool HasBlocked => _failed;
 
-    /// <summary>是否还有未走完的步骤。</summary>
-    public bool HasWork => !_failed && !_stopped && state.PendingSteps.Count > 0;
+    /// <summary>是否还有未完成的流程推进。</summary>
+    public bool HasWork => !_failed && !_stopped && !_completed;
 
     /// <summary>MAF 流程不保留可恢复的阻塞，中断恢复从入口重新执行。</summary>
     public bool HasRestores => false;

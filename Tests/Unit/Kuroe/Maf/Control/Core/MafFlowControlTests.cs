@@ -51,6 +51,7 @@ public sealed class MafFlowControlTests
         {
             ModelPort = MafFlowDefinition.ModelPort,
             NeedsFlowModel = false,
+            OutputPlan = [new MafOutputPort(new PortName("输出"), ExecutionPortKind.Text, Required: false)],
         };
         MafFlowDefinition definition = new(
             new FlowName("模型"),
@@ -269,6 +270,45 @@ public sealed class MafFlowControlTests
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "内容产出映射为文本端口并放行信号端口")]
+    public async Task Content_output_maps_text_and_signal_ports()
+    {
+        PortName output = new("输出");
+        PortName completed = new("完成");
+        List<IReadOnlyList<MafStepOutput>> received = [];
+        FakeRunnerFactory runners = new(() => new FakeRunner { Content = "命令输出" });
+        MafStep command = new(
+            new MafStepId("命令"),
+            "命令",
+            [output, completed],
+            TestFlow.Invocation(runners),
+            new EmptyPlans())
+        {
+            OutputPlan =
+            [
+                new MafOutputPort(output, ExecutionPortKind.Text),
+                new MafOutputPort(completed, ExecutionPortKind.Signal),
+            ],
+        };
+        MafStep downstream = new(
+            new MafStepId("下游"),
+            "下游",
+            [],
+            TestFlow.Invocation(runners),
+            new RecordingPlans(received));
+        MafFlowDefinition definition = TestFlow.Definition(
+            [command, downstream],
+            [TestFlow.Edge("命令", "下游")]);
+        Harness harness = new(runners, definition);
+
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        IReadOnlyList<MafStepOutput> outputs = Assert.Single(received);
+        Assert.Contains(outputs, value => value.Port == output && value.Text == "命令输出");
+        Assert.Contains(outputs, value => value.Port == completed && value.Text.Length == 0);
+    }
+
     private static async Task<FakeRunner> WaitForRunner(FakeRunnerFactory runners, int index)
     {
         ChangeWaiter waiter = new();
@@ -288,6 +328,20 @@ public sealed class MafFlowControlTests
         await created.Started.Task.WaitAsync(TestTimeouts.HangGuard);
 
         return created;
+    }
+
+    private sealed class EmptyPlans : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context) => [];
+    }
+
+    private sealed class RecordingPlans(List<IReadOnlyList<MafStepOutput>> received) : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
+        {
+            received.Add([.. context.Upstream]);
+            return [];
+        }
     }
 
     private sealed class RecordingInvocationFactory(List<string> models) : IMafStepInvocationFactory

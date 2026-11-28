@@ -16,7 +16,7 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
     {
         MafStepOutput? upstream = Upstream(plan, context);
 
-        return new MafStepInput(
+        MafStepInput input = new(
             plan.Port.Name,
             KindOf(plan.Port),
             RoleOf(plan.Port.Role),
@@ -31,7 +31,12 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
             Condition = plan.Condition,
             UpstreamPort = plan.UpstreamPort,
             Context = Context(plan, context, upstream),
+            CarriesTrigger = plan.CarriesTrigger,
+            Signal = plan.Signal,
+            Order = plan.Order,
         };
+
+        return input;
     }
 
     /// <summary>取端口文本：装配期常量直接给出，开始输入与上游端口按上下文取。</summary>

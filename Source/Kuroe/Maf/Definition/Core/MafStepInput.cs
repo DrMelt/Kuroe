@@ -35,4 +35,13 @@ public sealed record MafStepInput(
 
     /// <summary>Context 输入携带的内容，非 Context 输入为空。</summary>
     public IReadOnlyList<MafContextValue> Context { get; init; } = [];
+
+    /// <summary>输入端口是否承载触发值，只有承载触发的绑定按触发条件门控。</summary>
+    public bool CarriesTrigger { get; init; }
+
+    /// <summary>输入是否为信号语义，信号输入不进入内容。</summary>
+    public bool Signal { get; init; }
+
+    /// <summary>输入在本次执行内容中的顺序。</summary>
+    public int Order { get; init; }
 }

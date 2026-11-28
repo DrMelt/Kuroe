@@ -26,6 +26,16 @@ public enum MafTriggerCondition
     Negative,
 }
 
+/// <summary>步骤的产出模式：逐次发布或首次发布后冻结。</summary>
+public enum MafEmission
+{
+    /// <summary>每次执行都发布一次产出。</summary>
+    Repeated,
+
+    /// <summary>首次成功发布后冻结，不再执行。</summary>
+    Once,
+}
+
 /// <summary>执行步骤的输出端口计划：名字、取值种类、触发标记与是否要求交回。</summary>
 public sealed record MafOutputPort(
     PortName Name,

@@ -46,7 +46,7 @@ public sealed class MafFlowPresentation : IFlowPresentation
             [],
             [.. step.OutputPorts().Select(MafPortView.Output)],
             executions,
-            int.MaxValue)
+            step.MaxExecutions)
         {
             Block = last is { Failures.Count: > 0 } ? last.Failures[0] : null,
         };
