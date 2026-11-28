@@ -309,6 +309,36 @@ public sealed class MafFlowControlTests
         Assert.Contains(outputs, value => value.Port == completed && value.Text.Length == 0);
     }
 
+    [Fact(DisplayName = "输出投影负责产出完整性，空产出可以收口")]
+    public async Task Output_projection_owns_completeness()
+    {
+        PortName output = new("输出");
+        MafStep step = new(
+            new MafNodeId("投影"),
+            "投影",
+            [output],
+            TestFlow.Invocation(TestFlow.Factory),
+            new EmptyPlans())
+        {
+            OutputPlan = [new MafOutputPort(output, ExecutionPortKind.Text)],
+            OutputProjection = new EmptyProjection(),
+        };
+        MafFlowDefinition definition = new(
+            new FlowName("投影"),
+            [],
+            [step],
+            []);
+        Harness harness = new(definition: definition, inputs: new StartInputs([]));
+
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        Assert.True(harness.Work.Completed);
+        Assert.Equal(
+            ExecutionState.Succeeded,
+            Assert.Single(harness.Work.Executions).State);
+    }
+
     private static async Task<FakeRunner> WaitForRunner(FakeRunnerFactory runners, int index)
     {
         ChangeWaiter waiter = new();
@@ -333,6 +363,15 @@ public sealed class MafFlowControlTests
     private sealed class EmptyPlans : IMafStepInputAssembler
     {
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context) => [];
+    }
+
+    private sealed class EmptyProjection : IMafStepOutputProjection
+    {
+        public IReadOnlyList<MafStepOutput> Project(
+            MafStep step,
+            IReadOnlyList<MafStepInput> inputs,
+            ExecutionSnapshot snapshot,
+            IReadOnlyList<MafStepOutput> outputs) => [];
     }
 
     private sealed class RecordingPlans(List<IReadOnlyList<MafStepOutput>> received) : IMafStepInputAssembler

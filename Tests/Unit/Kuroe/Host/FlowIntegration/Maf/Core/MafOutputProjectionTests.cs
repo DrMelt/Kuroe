@@ -30,6 +30,18 @@ public sealed class MafOutputProjectionTests
         Assert.Equal("回答内容", Assert.Single(outputs).Text);
     }
 
+    [Fact(DisplayName = "空回答投影为空产出")]
+    public void Empty_answer_projects_no_output()
+    {
+        MafStep step = Step(Answer);
+        ExecutionSnapshot snapshot = Snapshot(ExecutionOutput.FromContent(string.Empty));
+
+        IReadOnlyList<MafStepOutput> outputs =
+            new MafInputOutputProjection().Project(step, [], snapshot, []);
+
+        Assert.Empty(outputs);
+    }
+
     [Fact(DisplayName = "审批停驻输入投影为同名输出")]
     public void Approval_input_becomes_same_name_output()
     {

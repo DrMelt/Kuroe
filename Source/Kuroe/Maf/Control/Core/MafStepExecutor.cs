@@ -195,24 +195,26 @@ internal sealed class MafStepExecutor(
             ? MafRecordSources.Write(new MafStepOutput(upstream, input.UpstreamPort ?? input.Port, input.Text))
             : null);
 
-    /// <summary>本次执行的产出作为下游消息。内容产出写入承载文本的端口，端口契约产出按交回值构造。</summary>
+    /// <summary>本次执行的产出作为下游消息。登记输出投影时由投影负责产出完整性，空集合表示本次不产生端口产出。</summary>
     private MafStepMessage Output(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs)
     {
-        List<MafStepOutput> values = [];
-        if (step.OutputProjection is null)
-        {
-            values = snapshot.Output is { Kind: ExecutionOutputKind.Content } content
-                ? ContentOutputs(content.Content, inputs)
-                : ContractOutputs(snapshot, inputs);
-        }
+        IReadOnlyList<MafStepOutput> outputs = step.OutputProjection is { } projection
+            ? projection.Project(step, inputs, snapshot, [])
+            : Outputs(snapshot, inputs);
 
-        IReadOnlyList<MafStepOutput> projected = step.OutputProjection is { } projection
-            ? projection.Project(step, inputs, snapshot, values)
-            : values;
+        return new MafStepMessage(step.Id, outputs);
+    }
 
-        ValidateOutputs(projected);
+    /// <summary>未登记输出投影时的产出：内容产出写入承载文本的端口，端口契约产出按交回值构造。</summary>
+    private List<MafStepOutput> Outputs(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs)
+    {
+        List<MafStepOutput> values = snapshot.Output is { Kind: ExecutionOutputKind.Content } content
+            ? ContentOutputs(content.Content, inputs)
+            : ContractOutputs(snapshot, inputs);
 
-        return new MafStepMessage(step.Id, projected);
+        ValidateOutputs(values);
+
+        return values;
     }
 
     /// <summary>内容产出的端口发布：文本端口取内容，Context 按输入透传，其余端口只发布放行。</summary>

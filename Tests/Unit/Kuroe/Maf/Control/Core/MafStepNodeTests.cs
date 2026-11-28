@@ -150,6 +150,22 @@ public sealed class MafStepNodeTests
         Assert.Equal(2, recorder.Count("乙"));
     }
 
+    [Fact(DisplayName = "开始信号与上游输入同组时由开始版本驱动")]
+    public async Task Start_signal_with_an_upstream_input_drives_the_group()
+    {
+        RunRecorder recorder = new();
+        MafStep source = Step("来源", new EmptyPlans(), recorder);
+        MafStep target = Step("等待", new StartSignalPlans(source.Id), recorder);
+        MafFlowDefinition definition = Definition([source, target], [Edge(source.Id, target.Id)]);
+
+        await RunAsync(definition, recorder);
+
+        Assert.Equal(1, recorder.Count("等待"));
+        MafStepInput[] inputs = [.. Assert.Single(recorder.Inputs("等待"))];
+        Assert.Contains(inputs, input => input.Kind == ExecutionPortKind.Signal);
+        Assert.Contains(inputs, input => input.UpstreamNode == source.Id);
+    }
+
     private static MafStep Step(
         string id,
         IMafStepInputAssembler inputs,
@@ -351,6 +367,47 @@ public sealed class MafStepNodeTests
                 Condition = negative ? MafTriggerCondition.Negative : MafTriggerCondition.Positive,
                 CarriesTrigger = negative,
             };
+        }
+    }
+
+    private sealed class StartSignalPlans(MafNodeId source) : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
+        {
+            MafStepOutput? output = context.Upstream.FirstOrDefault(candidate =>
+                candidate.Step == source && candidate.Port == Output);
+
+            return
+            [
+                new MafStepInput(
+                    InputName,
+                    ExecutionPortKind.Signal,
+                    ExecutionPortRole.Control,
+                    Required: false,
+                    DefaultText: null,
+                    Source: "开始",
+                    SourceKey: null,
+                    "开始",
+                    UpstreamNode: null)
+                {
+                    Group = 0,
+                    Signal = true,
+                },
+                new MafStepInput(
+                    InputName,
+                    ExecutionPortKind.Text,
+                    ExecutionPortRole.Content,
+                    Required: true,
+                    DefaultText: null,
+                    Source: null,
+                    SourceKey: null,
+                    output?.Text ?? string.Empty,
+                    source)
+                {
+                    Group = 0,
+                    UpstreamPort = Output,
+                },
+            ];
         }
     }
 

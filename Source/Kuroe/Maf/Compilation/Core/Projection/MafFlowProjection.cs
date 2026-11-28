@@ -460,9 +460,11 @@ internal static class MafFlowProjection
                 return;
 
             case FlowSourceKind.StartInput:
+                PortName startPort = source.Port ?? port.Name;
                 plans.Add(MafInputPlan.Start(
                     port,
-                    source.Port ?? port.Name,
+                    startPort,
+                    flow.StartPorts.Find(startPort)?.Value,
                     input.Group,
                     ConditionOf(input.Condition),
                     order));
@@ -564,30 +566,23 @@ internal static class MafFlowProjection
         foreach (Port port in flow.StartPorts)
         {
             bool fixedValue = port.Value is { Length: > 0 };
-            if (port.Name == MafFlowDefinition.ModelPort)
+            bool flowModelPort = requiresModel && port.Name == MafFlowDefinition.ModelPort;
+            if (flowModelPort)
             {
-                if (requiresModel)
+                if (fixedValue)
                 {
-                    if (fixedValue)
-                    {
-                        errors.Add(FlowErrors.Body(flow.Name.Value,
-                            $"开始端口 {port.Name} 不能是固定值，流程级模型由提交或当前模型给出。"));
-                        continue;
-                    }
-
-                    ports.Add(new MafStartPort(port.Name, port.Default)
-                    {
-                        Kind = KindOf(port.Type),
-                        Mode = ModeOf(port.Mode),
-                        RequiresInput = true,
-                    });
+                    errors.Add(FlowErrors.Body(flow.Name.Value,
+                        $"开始端口 {port.Name} 不能是固定值，流程级模型由提交或当前模型给出。"));
                     continue;
                 }
 
-                if (!fixedValue)
+                ports.Add(new MafStartPort(port.Name, port.Default)
                 {
-                    continue;
-                }
+                    Kind = KindOf(port.Type),
+                    Mode = ModeOf(port.Mode),
+                    RequiresInput = true,
+                });
+                continue;
             }
 
             if (fixedValue)

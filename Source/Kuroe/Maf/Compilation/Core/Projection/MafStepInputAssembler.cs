@@ -39,7 +39,7 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
         return input;
     }
 
-    /// <summary>取端口文本：装配期常量直接给出，开始输入与上游端口按上下文取。</summary>
+    /// <summary>取端口文本：装配期常量与固定值开始端口直接给出，其余开始输入与上游端口按上下文取。</summary>
     private static string Text(
         MafInputPlan plan,
         MafStepInputContext context,
@@ -47,7 +47,7 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
         {
             MafInputKind.Constant => plan.Text ?? string.Empty,
             MafInputKind.StartInput => plan.StartPort is { } port
-                ? context.StartInputs.GetValueOrDefault(port) ?? string.Empty
+                ? plan.Text ?? context.StartInputs.GetValueOrDefault(port) ?? string.Empty
                 : string.Empty,
             MafInputKind.Upstream or MafInputKind.RuntimeConstant => upstream?.Text ?? string.Empty,
             _ => string.Empty,
@@ -73,7 +73,7 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
         {
             MafInputKind.Constant => plan.Text ?? string.Empty,
             MafInputKind.StartInput => plan.StartPort is { } port
-                ? context.StartInputs.GetValueOrDefault(port) ?? string.Empty
+                ? plan.Text ?? context.StartInputs.GetValueOrDefault(port) ?? string.Empty
                 : string.Empty,
             _ => upstream?.Text ?? string.Empty,
         };

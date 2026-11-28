@@ -153,7 +153,8 @@ internal sealed class MafStepNode(
         await ExecuteAsync(selected, context, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>按启动组选择首个有新版本驱动的齐备组。组内信号输入存在时只认信号来源的新版本。</summary>
+    /// <summary>按启动组选择首个有新版本驱动的齐备组。组内信号输入存在时只认信号来源的新版本。
+    /// 开始端口来源在步骤首次执行前为任务启动版本 1，首次执行消费全部开始来源版本。</summary>
     private async ValueTask<int?> DrivenGroupAsync(
         IReadOnlyList<MafStepInput> current,
         bool[] available,
@@ -178,30 +179,13 @@ internal sealed class MafStepNode(
             }
 
             MafStepInput[] inputs = [.. indices.Select(index => current[index])];
-            MafStepInput[] upstream = [.. inputs.Where(input => input.UpstreamNode is not null)];
-            if (upstream.Length == 0)
-            {
-                if (count == 0)
-                {
-                    return group;
-                }
-
-                continue;
-            }
-
             MafStepInput[] driving = inputs.Any(input => input.Signal)
-                ? [.. upstream.Where(input => input.Signal)]
-                : upstream;
+                ? [.. inputs.Where(input => input.Signal)]
+                : inputs;
             foreach (MafStepInput input in driving)
             {
-                long revision = Math.Max(
-                    await context
-                        .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
-                        .ConfigureAwait(false),
-                    1);
-                long consumed = await context
-                    .ReadStateAsync<long>(ConsumedKey(Key(input)), InputScope, cancellationToken)
-                    .ConfigureAwait(false);
+                long revision = await RevisionAsync(input, count, context, cancellationToken).ConfigureAwait(false);
+                long consumed = await ConsumedAsync(input, context, cancellationToken).ConfigureAwait(false);
                 if (revision > consumed)
                 {
                     return group;
@@ -210,6 +194,41 @@ internal sealed class MafStepNode(
         }
 
         return null;
+    }
+
+    /// <summary>输入来源的当前版本：上游取发布版本，开始来源在步骤首次执行前取任务启动版本。</summary>
+    private async ValueTask<long> RevisionAsync(
+        MafStepInput input,
+        int executions,
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        if (input.UpstreamNode is null)
+        {
+            return executions == 0 ? 1 : 0;
+        }
+
+        return Math.Max(
+            await context
+                .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
+                .ConfigureAwait(false),
+            1);
+    }
+
+    /// <summary>输入来源的已消费版本：开始来源由首次执行统一消费，不单独记录。</summary>
+    private async ValueTask<long> ConsumedAsync(
+        MafStepInput input,
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        if (input.UpstreamNode is null)
+        {
+            return 0;
+        }
+
+        return await context
+            .ReadStateAsync<long>(ConsumedKey(Key(input)), InputScope, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async ValueTask ExecuteAsync(
@@ -248,7 +267,7 @@ internal sealed class MafStepNode(
         await context.SendMessageAsync(published, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>启动时消费全部组的当前版本，避免同一版本重复驱动。</summary>
+    /// <summary>启动时消费全部组的当前版本，避免同一版本重复驱动。开始来源版本由步骤首次执行统一消费，不单独记录。</summary>
     private async ValueTask ConsumeAsync(
         IReadOnlyList<MafStepInput> current,
         IWorkflowContext context,

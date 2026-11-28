@@ -770,6 +770,88 @@ public sealed class MafFlowAssemblerTests
         Assert.Equal("/tmp/work", input.Text);
     }
 
+    [Fact(DisplayName = "普通用途的 MODEL_NAME 开始端口进入定义")]
+    public void Ordinary_model_name_start_port_is_kept()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ModelNameInput());
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafStartPort port = Assert.Single(flow.StartPorts,
+            candidate => candidate.Name == MafFlowDefinition.ModelPort);
+        Assert.True(port.RequiresInput);
+        MafStep step = Assert.Single(flow.Steps);
+        MafStepInput input = step.Inputs.Assemble(new MafStepInputContext(
+            new ExecutionOwnerId("1"),
+            step.Id,
+            [],
+            new Dictionary<PortName, string> { [MafFlowDefinition.ModelPort] = "输入值" },
+            string.Empty)).Single(item => item.Port == Goal);
+
+        Assert.Equal("输入值", input.Text);
+    }
+
+    [Fact(DisplayName = "非常量开始端口带固定值时步骤输入取声明值")]
+    public void Value_start_port_supplies_the_declared_value()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ValueStart());
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafStartPort port = Assert.Single(flow.StartPorts, candidate => candidate.Name == new PortName("背景"));
+        Assert.Equal("固定背景", port.Value);
+        Assert.False(port.RequiresInput);
+        MafStep step = Assert.Single(flow.Steps);
+        MafStepInput input = step.Inputs.Assemble(new MafStepInputContext(
+            new ExecutionOwnerId("1"),
+            step.Id,
+            [],
+            new Dictionary<PortName, string>(),
+            string.Empty)).Single(item => item.Port == Goal);
+
+        Assert.Equal("固定背景", input.Text);
+    }
+
+    private static FlowDescriptionSet ModelNameInput() => new(
+        [],
+        [
+            new FlowEntry("模型名输入", null,
+                [new PortDescription(MafFlowDefinition.ModelPort.Value, "Text")],
+                new NodeDefinitionDescription
+                {
+                    Name = "确认",
+                    Kind = "Approval",
+                    Inputs = [new InputPortDescription(Goal.Value, "Text")],
+                    From =
+                    [
+                        new FromGroupDescription(
+                        [
+                            new FromLinkDescription(Goal.Value, $"@{MafFlowDefinition.ModelPort.Value}"),
+                        ]),
+                    ],
+                }),
+        ]);
+
+    private static FlowDescriptionSet ValueStart() => new(
+        [],
+        [
+            new FlowEntry("固定开始", null,
+                [new PortDescription("背景", "Text", Value: "固定背景")],
+                new NodeDefinitionDescription
+                {
+                    Name = "确认",
+                    Kind = "Approval",
+                    Inputs = [new InputPortDescription(Goal.Value, "Text")],
+                    From =
+                    [
+                        new FromGroupDescription(
+                        [
+                            new FromLinkDescription(Goal.Value, "@背景"),
+                        ]),
+                    ],
+                }),
+        ]);
+
     private static FlowDescriptionSet StartConstant() => new(
         [],
         [
