@@ -16,6 +16,9 @@ public sealed class MafFlowPresentation : IFlowPresentation
     private static FlowView View(ITaskFlowView task)
     {
         MafFlowState state = MafFlowAccess.State(task);
+        List<FlowStepView> steps = [.. state.Definition.Steps.Select(step => Step(step, task))];
+        Dictionary<string, FlowItemState> stepStates = steps.ToDictionary(step => step.Path, step => step.State);
+        IReadOnlyList<MafGrouping.Group> groups = MafGrouping.Build(state.Definition);
 
         return new FlowView(
             state.Definition.Name.Value,
@@ -23,8 +26,8 @@ public sealed class MafFlowPresentation : IFlowPresentation
             state.Definition.Description,
             [.. state.Definition.StartPorts.Select(port =>
                 MafPortView.Start(port, state.StartTexts.Text(port.Name)))],
-            [.. state.Definition.Steps.Select(step => Step(step, task))],
-            []);
+            steps,
+            MafGrouping.Views(groups, stepStates, state.ContainerPublications));
     }
 
     private static FlowStepView Step(MafStep step, ITaskFlowView task)
@@ -48,6 +51,7 @@ public sealed class MafFlowPresentation : IFlowPresentation
             executions,
             step.MaxExecutions)
         {
+            GroupPath = step.GroupPath,
             Block = last is { Failures.Count: > 0 } ? last.Failures[0] : null,
         };
     }

@@ -135,7 +135,7 @@ public sealed class MafStepNodeTests
     public async Task Loop_runs_until_the_execution_limit()
     {
         RunRecorder recorder = new();
-        MafStep first = Step("甲", new LoopPlans(start: false, upstream: new MafStepId("乙")), recorder, max: 2);
+        MafStep first = Step("甲", new LoopPlans(start: false, upstream: new MafNodeId("乙")), recorder, max: 2);
         MafStep second = Step("乙", new LoopPlans(start: true, upstream: first.Id), recorder, max: 2) with
         {
             StartsOnStart = true,
@@ -160,7 +160,7 @@ public sealed class MafStepNodeTests
         _ = recorder;
 
         return new MafStep(
-            new MafStepId(id),
+            new MafNodeId(id),
             id,
             [Output],
             TestFlow.Invocation(TestFlow.Factory),
@@ -180,7 +180,7 @@ public sealed class MafStepNodeTests
             steps,
             edges);
 
-    private static MafEdge Edge(MafStepId from, MafStepId to) => new(from, to);
+    private static MafEdge Edge(MafNodeId from, MafNodeId to) => new(from, to);
 
     private static async Task RunAsync(MafFlowDefinition definition, RunRecorder recorder)
     {
@@ -191,6 +191,7 @@ public sealed class MafStepNodeTests
         await using IMafWorkflowRun run = await MafWorkflowRunner.StartAsync(
             definition,
             step => Node(step, recorder),
+            container => new MafContainerNode(container),
             "test",
             checkpoints,
             ids,
@@ -242,7 +243,7 @@ public sealed class MafStepNodeTests
 
         internal IReadOnlyList<MafContextValue> Context { get; } = context ?? [];
 
-        internal void Record(MafStepId step, IReadOnlyList<MafStepInput> inputs)
+        internal void Record(MafNodeId step, IReadOnlyList<MafStepInput> inputs)
         {
             lock (_gate)
             {
@@ -289,7 +290,7 @@ public sealed class MafStepNodeTests
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context) => [];
     }
 
-    private sealed class ContextPlans(MafStepId source) : IMafStepInputAssembler
+    private sealed class ContextPlans(MafNodeId source) : IMafStepInputAssembler
     {
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
         {
@@ -318,8 +319,8 @@ public sealed class MafStepNodeTests
     }
 
     private sealed class JoinPlans(
-        MafStepId first,
-        MafStepId second,
+        MafNodeId first,
+        MafNodeId second,
         bool orGroups = false,
         bool negative = false) : IMafStepInputAssembler
     {
@@ -329,7 +330,7 @@ public sealed class MafStepNodeTests
             Input(context, second, orGroups ? 1 : 0),
         ];
 
-        private MafStepInput Input(MafStepInputContext context, MafStepId source, int group)
+        private MafStepInput Input(MafStepInputContext context, MafNodeId source, int group)
         {
             MafStepOutput? output = context.Upstream.FirstOrDefault(candidate =>
                 candidate.Step == source && candidate.Port == Output);
@@ -353,7 +354,7 @@ public sealed class MafStepNodeTests
         }
     }
 
-    private sealed class UpstreamPlan(MafStepId source) : IMafStepInputAssembler
+    private sealed class UpstreamPlan(MafNodeId source) : IMafStepInputAssembler
     {
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
         {
@@ -380,7 +381,7 @@ public sealed class MafStepNodeTests
         }
     }
 
-    private sealed class LoopPlans(bool start, MafStepId upstream) : IMafStepInputAssembler
+    private sealed class LoopPlans(bool start, MafNodeId upstream) : IMafStepInputAssembler
     {
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
         {
@@ -406,7 +407,7 @@ public sealed class MafStepNodeTests
                 Source: "开始",
                 SourceKey: null,
                 "开始",
-                UpstreamStep: null)
+                UpstreamNode: null)
             {
                 Group = 0,
             };

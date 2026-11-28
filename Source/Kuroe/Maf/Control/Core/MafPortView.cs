@@ -15,7 +15,7 @@ internal static class MafPortView
     };
 
     internal static FlowPortView Start(MafStartPort port, string? text) =>
-        new(port.Name.Value, Kind(port.Kind), text)
+        new(port.Name.Value, Kind(port.Kind), text ?? port.Value)
         {
             Constant = port.Mode == MafPortMode.Constant,
         };
@@ -23,7 +23,11 @@ internal static class MafPortView
     internal static FlowStartPortView Template(MafStartPort port, bool hostBound)
     {
         FlowStartKind kind = FlowStartKind.Content;
-        if (!port.RequiresInput)
+        if (port.Value is not null)
+        {
+            kind = FlowStartKind.Fixed;
+        }
+        else if (!port.RequiresInput)
         {
             kind = FlowStartKind.Automatic;
         }
@@ -37,9 +41,9 @@ internal static class MafPortView
             Kind(port.Kind),
             null,
             port.Default,
-            null,
+            port.Value,
             kind,
-            hostBound ? "当前模型" : null)
+            hostBound && port.Value is null ? "当前模型" : null)
         {
             Constant = port.Mode == MafPortMode.Constant,
         };

@@ -12,7 +12,11 @@ internal sealed record MafFlowStateData(
     string? CheckpointSession,
     string? CheckpointId,
     string? CheckpointData,
-    List<string>? PendingSteps);
+    List<string>? PendingSteps,
+    List<ContainerPublicationData>? ContainerPublications);
+
+/// <summary>容器发布次数的存档形状。</summary>
+internal sealed record ContainerPublicationData(string? Node, int Count);
 
 /// <summary>任务开始状态的形状。</summary>
 internal sealed record TaskStartData(List<StartInputData>? Inputs, Dictionary<string, string>? StartTexts);

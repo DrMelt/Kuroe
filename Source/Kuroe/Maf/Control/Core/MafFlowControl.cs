@@ -48,6 +48,7 @@ internal sealed class MafFlowControl(
         {
             state.PendingSteps.Clear();
             state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
+            state.ContainerPublications.Clear();
             _paused = false;
             Launch();
         }
@@ -128,6 +129,7 @@ internal sealed class MafFlowControl(
             state.Checkpoint = null;
             state.PendingSteps.Clear();
             state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
+            state.ContainerPublications.Clear();
             cancel = _cancel;
             loop = Loop;
             task.AppendInfo("MAF 流程从入口重新执行。");
@@ -284,6 +286,7 @@ internal sealed class MafFlowControl(
             runHandle = await MafWorkflowRunner.StartAsync(
                 state.Definition,
                 step => Node(run, step),
+                container => new MafContainerNode(container),
                 task.Id.Value,
                 _checkpoints,
                 ids,
@@ -409,6 +412,7 @@ internal sealed class MafFlowControl(
             state.Checkpoint = null;
             state.PendingSteps.Clear();
             state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
+            state.ContainerPublications.Clear();
             cancel = _cancel;
         }
 
@@ -485,6 +489,42 @@ internal sealed class MafFlowControl(
 
                     _failed = true;
                     task.AppendError($"MAF 步骤 {failed.Step.Label} 失败：{failed.Reason}");
+                }
+
+                task.NotifyChanged();
+                break;
+
+            case MafContainerPublished published:
+                bool publishedNow;
+                lock (task.Gate)
+                {
+                    int current = state.ContainerPublications.GetValueOrDefault(published.Container.Id);
+                    publishedNow = published.Count > current;
+                    if (publishedNow)
+                    {
+                        state.ContainerPublications[published.Container.Id] = published.Count;
+                        task.AppendInfo($"MAF 容器 {published.Container.Label} 发布。");
+                        task.Touch();
+                    }
+                }
+
+                if (publishedNow)
+                {
+                    task.NotifyChanged();
+                }
+
+                break;
+
+            case MafContainerFailed failed:
+                lock (task.Gate)
+                {
+                    if (Halted)
+                    {
+                        return;
+                    }
+
+                    _failed = true;
+                    task.AppendError($"MAF 容器 {failed.Container.Label} 失败：{failed.Reason}");
                 }
 
                 task.NotifyChanged();

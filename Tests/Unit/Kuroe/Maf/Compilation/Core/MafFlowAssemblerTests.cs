@@ -37,7 +37,11 @@ public sealed class MafFlowAssemblerTests
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
         MafFlowDefinition flow = Assert.Single(assembled.Value);
         Assert.False(flow.RequiresModel);
-        Assert.DoesNotContain(flow.StartPorts, port => port.Name == MafFlowDefinition.ModelPort);
+        MafStartPort fixedModel = Assert.Single(
+            flow.StartPorts,
+            port => port.Name == MafFlowDefinition.ModelPort);
+        Assert.Equal("fixed-model", fixedModel.Value);
+        Assert.False(fixedModel.RequiresInput);
         MafStep step = Assert.Single(flow.Steps);
         Assert.False(step.NeedsFlowModel);
         Assert.Equal("fixed-model", ModelStepInput(step).Text);
@@ -126,7 +130,7 @@ public sealed class MafFlowAssemblerTests
 
         MafStepInput input = Single(second, Input, [new MafStepOutput(first.Id, Output, "计划")]);
         Assert.Equal("计划", input.Text);
-        Assert.Equal(first.Id, input.UpstreamStep);
+        Assert.Equal(first.Id, input.UpstreamNode);
     }
 
     [Fact(DisplayName = "文档来源按名提供装配结果")]
@@ -220,7 +224,7 @@ public sealed class MafFlowAssemblerTests
         Assert.All(merged, input => Assert.Equal(MafTriggerCondition.Positive, input.Condition));
         Assert.Equal("甲值", merged.Single(input => input.Port.Value == "甲纲").Text);
         Assert.Equal("乙值", merged.Single(input => input.Port.Value == "乙纲").Text);
-        Assert.All(merged, input => Assert.True(input.UpstreamStep is not null));
+        Assert.All(merged, input => Assert.True(input.UpstreamNode is not null));
     }
 
     private static MafStepInput Single(
@@ -585,7 +589,7 @@ public sealed class MafFlowAssemblerTests
             "test-model")).Single(item => item.Port == Input);
 
         Assert.Equal("固定值", input.Text);
-        Assert.Null(input.UpstreamStep);
+        Assert.Null(input.UpstreamNode);
     }
 
     [Fact(DisplayName = "装配多个入口步骤")]
@@ -654,7 +658,9 @@ public sealed class MafFlowAssemblerTests
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
         MafFlowDefinition flow = Assert.Single(assembled.Value);
 
-        Assert.DoesNotContain(flow.StartPorts, port => port.Name == WorkPath);
+        MafStartPort fixedPort = Assert.Single(flow.StartPorts, port => port.Name == WorkPath);
+        Assert.Equal("/tmp/work", fixedPort.Value);
+        Assert.False(fixedPort.RequiresInput);
         MafStepInput input = flow.Steps[0].Inputs.Assemble(new MafStepInputContext(
             new ExecutionOwnerId("1"),
             flow.Steps[0].Id,
@@ -671,9 +677,8 @@ public sealed class MafFlowAssemblerTests
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
         MafFlowDefinition flow = Assert.Single(assembled.Value);
         Assert.Equal(2, flow.Steps.Count);
-        MafEdge edge = Assert.Single(flow.Edges);
-        Assert.Equal(flow.Steps[0].Id, edge.From);
-        Assert.Contains("撰写", edge.From.Value, StringComparison.Ordinal);
+        Assert.Equal(2, flow.Containers.Count);
+        Assert.Contains(flow.Edges, edge => edge.From == flow.Steps[0].Id);
 
         PortName body = new("正文");
         MafStepInput input = flow.Steps[1].Inputs.Assemble(new MafStepInputContext(

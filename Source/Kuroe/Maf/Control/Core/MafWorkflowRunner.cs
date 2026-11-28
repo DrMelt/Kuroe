@@ -8,13 +8,14 @@ internal static class MafWorkflowRunner
 {
     internal static Task<IMafWorkflowRun> StartAsync(
         MafFlowDefinition definition,
-        Func<MafStep, MafStepNode> nodes,
+        Func<MafStep, MafStepNode> steps,
+        Func<MafContainer, MafContainerNode> containers,
         string session,
         IMafWorkflowCheckpoints checkpoints,
         ICheckpointIdSource ids,
         CancellationToken cancellationToken)
     {
-        MafWorkflowGraph graph = MafWorkflow.Build(definition, nodes);
+        MafWorkflowGraph graph = MafWorkflow.Build(definition, steps, containers);
         MafWorkflowCheckpointStore store = new(checkpoints, ids);
 
         return store.Current is { } checkpoint
@@ -37,7 +38,7 @@ internal static class MafWorkflowRunner
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return new MafWorkflowRun(run, graph.Steps, graph.StartId);
+        return new MafWorkflowRun(run, graph.Nodes, graph.StartId);
     }
 
     private static async Task<IMafWorkflowRun> ResumeAsync(
@@ -54,6 +55,6 @@ internal static class MafWorkflowRunner
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return new MafWorkflowRun(run, graph.Steps, graph.StartId);
+        return new MafWorkflowRun(run, graph.Nodes, graph.StartId);
     }
 }

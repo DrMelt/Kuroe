@@ -25,7 +25,7 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
             Source(plan),
             SourceKey: null,
             Text(plan, context, upstream),
-            plan.UpstreamStep)
+            plan.UpstreamNode)
         {
             Group = plan.Group,
             Condition = plan.Condition,
@@ -87,10 +87,10 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
         return text.Length == 0 ? [] : [new MafContextValue(name, text, Source(plan))];
     }
 
-    /// <summary>按步骤标识与端口取上游产出，未交回时为空。</summary>
+    /// <summary>按节点标识与端口取上游产出，未交回时为空。</summary>
     private static MafStepOutput? Upstream(MafInputPlan plan, MafStepInputContext context)
     {
-        if (plan.UpstreamStep is not { } step || plan.UpstreamPort is not { } port)
+        if (plan.UpstreamNode is not { } step || plan.UpstreamPort is not { } port)
         {
             return null;
         }
@@ -110,10 +110,10 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
     private static string Source(MafInputPlan plan) => plan.Kind switch
     {
         MafInputKind.StartInput => plan.StartPort is { } port ? $"流程开始端口「{port}」" : string.Empty,
-        MafInputKind.Upstream => plan.UpstreamStep is { } step && plan.UpstreamPort is { } port
+        MafInputKind.Upstream => plan.UpstreamNode is { } step && plan.UpstreamPort is { } port
             ? $"步骤「{step}」的端口「{port}」产出"
             : string.Empty,
-        MafInputKind.RuntimeConstant => plan.UpstreamStep is { } step && plan.UpstreamPort is { } port
+        MafInputKind.RuntimeConstant => plan.UpstreamNode is { } step && plan.UpstreamPort is { } port
             ? $"步骤「{step}」的运行期常量「{port}」"
             : string.Empty,
         _ => $"输入端口「{plan.Port.Name}」的固定值",

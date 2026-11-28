@@ -4,10 +4,10 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Maf.Compilation.Projection;
 
-/// <summary>执行步骤的装配计划：输入取用、全部上游步骤、启动方式、执行上限与产出模式。</summary>
+/// <summary>执行步骤的装配计划：输入取用、全部上游节点、启动方式、执行上限与产出模式。</summary>
 internal sealed record MafStepPlan(
     IReadOnlyList<MafInputPlan> Inputs,
-    IReadOnlyList<MafStepId> Upstreams,
+    IReadOnlyList<MafNodeId> Upstreams,
     bool StartsOnStart,
     bool ExternalStart,
     int MaxExecutions,
@@ -19,7 +19,7 @@ internal sealed record MafInputPlan(
     MafInputKind Kind,
     string? Text,
     PortName? StartPort,
-    MafStepId? UpstreamStep,
+    MafNodeId? UpstreamNode,
     PortName? UpstreamPort,
     int Group,
     MafTriggerCondition Condition,
@@ -35,10 +35,10 @@ internal sealed record MafInputPlan(
     internal static MafInputPlan Start(InputPort port, PortName startPort, int group, MafTriggerCondition condition, int order) =>
         new(port, MafInputKind.StartInput, null, startPort, null, null, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
 
-    /// <summary>取值来自上游步骤交回端口的输入。</summary>
+    /// <summary>取值来自上游节点交回端口的输入。</summary>
     internal static MafInputPlan Upstream(
         InputPort port,
-        MafStepId step,
+        MafNodeId step,
         PortName upstreamPort,
         int group,
         MafTriggerCondition condition,
@@ -48,7 +48,7 @@ internal sealed record MafInputPlan(
     /// <summary>取值来自唯一一次执行产出的运行期常量。</summary>
     internal static MafInputPlan RuntimeConstant(
         InputPort port,
-        MafStepId step,
+        MafNodeId step,
         PortName upstreamPort,
         int group,
         MafTriggerCondition condition,
@@ -65,7 +65,7 @@ internal enum MafInputKind
     /// <summary>取值来自流程开始输入。</summary>
     StartInput,
 
-    /// <summary>取值来自上游步骤交回的端口。</summary>
+    /// <summary>取值来自上游节点交回的端口。</summary>
     Upstream,
 
     /// <summary>取值来自唯一一次执行产出的运行期常量。</summary>

@@ -56,7 +56,11 @@ public sealed class MafFlowRecordCodec : IFlowRecordCodec
                 dto.CheckpointSession,
                 dto.CheckpointId,
                 dto.CheckpointData,
-                dto.PendingSteps ?? []);
+                dto.PendingSteps ?? [],
+                [.. (dto.ContainerPublications ?? []).Select(publication =>
+                    new MafContainerPublicationRecord(
+                        RequiredText(publication.Node, "容器节点"),
+                        publication.Count))]);
         }
         catch (FormatException ex)
         {
@@ -86,7 +90,9 @@ public sealed class MafFlowRecordCodec : IFlowRecordCodec
                     mafState.CheckpointSession,
                     mafState.CheckpointId,
                     mafState.CheckpointData,
-                    [.. mafState.PendingSteps]),
+                    [.. mafState.PendingSteps],
+                    [.. (mafState.ContainerPublications ?? []).Select(publication =>
+                        new ContainerPublicationData(publication.Node, publication.Count))]),
                 MafFlowRecordJson.Default.MafFlowStateData));
     }
 

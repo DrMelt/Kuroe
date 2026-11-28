@@ -9,7 +9,7 @@ public interface IMafStepInvocationFactory
 {
     /// <summary>建立步骤的执行装配结果。装配结果的步骤标识必须与步骤标识一致。</summary>
     ErrorOr<ExecutionInvocation> Create(
-        MafStepId step,
+        MafNodeId step,
         string model,
         ExecutionParameterContext context);
 }
@@ -21,7 +21,7 @@ public sealed record MafStepInvocationFactory(
 {
     /// <inheritdoc/>
     public ErrorOr<ExecutionInvocation> Create(
-        MafStepId step,
+        MafNodeId step,
         string model,
         ExecutionParameterContext context)
     {

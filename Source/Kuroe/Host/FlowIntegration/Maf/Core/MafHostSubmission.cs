@@ -73,5 +73,8 @@ internal sealed class MafHostSubmission(
     public ErrorOr<FlowRestore> Restore(TaskRecord record) => submission.Restore(record);
 
     private static IReadOnlyList<HostStartPort> HostPorts(IReadOnlyList<MafStartPort> ports) =>
-        [.. ports.Select(port => new HostStartPort(port.Name, null, port.Kind == ExecutionPortKind.Text))];
+        [.. ports.Select(port => new HostStartPort(
+            port.Name,
+            port.Value,
+            port.Kind == ExecutionPortKind.Text && port.Value is null))];
 }

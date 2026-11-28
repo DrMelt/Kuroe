@@ -13,4 +13,5 @@ namespace Kuroe.Maf.Persistence;
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(MafFlowDefinitionData))]
 [JsonSerializable(typeof(MafFlowStateData))]
+[JsonSerializable(typeof(ContainerPublicationData))]
 internal sealed partial class MafFlowRecordJson : JsonSerializerContext;

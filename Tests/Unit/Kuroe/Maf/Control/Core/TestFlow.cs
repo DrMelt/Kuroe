@@ -61,14 +61,14 @@ internal static class TestFlow
         [Edge("起点", "左"), Edge("起点", "右")]);
 
     internal static MafStep Step(string id, FakeRunnerFactory factory) =>
-        new(new MafStepId(id), id, [new PortName("输出")], Invocation(factory), MafUpstreamInputs.Instance)
+        new(new MafNodeId(id), id, [new PortName("输出")], Invocation(factory), MafUpstreamInputs.Instance)
         {
             ModelPort = MafFlowDefinition.ModelPort,
             OutputPlan = [new MafOutputPort(new PortName("输出"), ExecutionPortKind.Text, Required: false)],
         };
 
     internal static MafEdge Edge(string from, string to) =>
-        new(new MafStepId(from), new MafStepId(to));
+        new(new MafNodeId(from), new MafNodeId(to));
 
     internal static MafStepInvocationFactory Invocation(FakeRunnerFactory factory) =>
         new(factory, _ => EmptyExecutionParameters.Instance);

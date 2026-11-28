@@ -12,7 +12,7 @@ namespace Kuroe.Maf.Definition;
 /// <param name="Source">来源描述，未给出时由流程控制按上游端口给出。</param>
 /// <param name="SourceKey">执行记录使用的来源标识，未给出时使用来源描述。</param>
 /// <param name="Text">取到的内容。</param>
-/// <param name="UpstreamStep">取值来自的上游步骤，取值不来自步骤时为空。</param>
+/// <param name="UpstreamNode">取值来自的上游节点，取值不来自节点时为空。</param>
 public sealed record MafStepInput(
     PortName Port,
     ExecutionPortKind Kind,
@@ -22,7 +22,7 @@ public sealed record MafStepInput(
     string? Source,
     string? SourceKey,
     string Text,
-    MafStepId? UpstreamStep)
+    MafNodeId? UpstreamNode)
 {
     /// <summary>启动组号，静态输入为负。</summary>
     public int Group { get; init; } = -1;
@@ -30,7 +30,7 @@ public sealed record MafStepInput(
     /// <summary>来源触发条件。</summary>
     public MafTriggerCondition Condition { get; init; } = MafTriggerCondition.Positive;
 
-    /// <summary>取值来自的上游端口，取值不来自步骤端口时为空。</summary>
+    /// <summary>取值来自的上游端口，取值不来自节点端口时为空。</summary>
     public PortName? UpstreamPort { get; init; }
 
     /// <summary>Context 输入携带的内容，非 Context 输入为空。</summary>

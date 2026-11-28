@@ -30,7 +30,9 @@ public sealed class MafFlowAssembler(
             if (compilation.Diagnostics.Count > 0)
             {
                 errors.AddRange(compilation.Diagnostics.Select(diagnostic =>
-                    FlowErrors.Body(compilation.Definition.Name.Value, diagnostic.Message)));
+                    FlowErrors.Body(
+                        compilation.Definition.Name.Value,
+                        $"节点 {diagnostic.Path}：{diagnostic.Message}")));
                 continue;
             }
 

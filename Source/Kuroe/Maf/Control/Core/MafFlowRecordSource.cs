@@ -27,6 +27,8 @@ public sealed class MafFlowRecordSource : IFlowRecordSource
                 checkpoint?.Session,
                 checkpoint?.Id,
                 checkpoint?.Data,
-                pending));
+                pending,
+                [.. state.ContainerPublications.Select(pair =>
+                    new MafContainerPublicationRecord(pair.Key.Value, pair.Value))]));
     }
 }

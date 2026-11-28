@@ -138,6 +138,14 @@ public sealed class MafFlowSubmission(
         {
             Checkpoint = checkpoint,
         };
+        foreach (MafContainerPublicationRecord publication in saved.ContainerPublications ?? [])
+        {
+            ErrorOr<MafNodeId> id = MafNodeId.Create(publication.Node);
+            if (id.IsSuccess)
+            {
+                state.ContainerPublications[id.Value] = publication.Count;
+            }
+        }
 
         List<IExecution> restored = [];
         foreach (ExecutionRecord execution in record.Executions)
@@ -167,10 +175,10 @@ public sealed class MafFlowSubmission(
             state.Checkpoint = null;
         }
 
-        IReadOnlyList<MafStepId> pending = interrupted
+        IReadOnlyList<MafNodeId> pending = interrupted
             ? [.. flow.Steps.Select(step => step.Id)]
             : [.. saved.PendingSteps
-                .Select(value => MafStepId.Create(value))
+                .Select(value => MafNodeId.Create(value))
                 .Where(result => result.IsSuccess)
                 .Select(result => result.Value)];
 
@@ -287,7 +295,7 @@ public sealed class MafFlowSubmission(
         return errors.Count > 0 ? errors : Result.Success;
     }
 
-    /// <summary>提交输入必须覆盖全部不带默认值的开始端口，不能重复，也不能落在未声明的端口上。</summary>
+    /// <summary>提交输入必须覆盖全部不带默认值的开始端口，不能重复，也不能落在不可提交的端口上。</summary>
     private static List<Error> CheckInputs(MafFlowDefinition definition, StartInputs inputs) =>
     [
         .. inputs.Values
@@ -295,12 +303,21 @@ public sealed class MafFlowSubmission(
             .Where(group => group.Count() > 1)
             .Select(group => DuplicateInput(group.Key)),
         .. inputs.Values
-            .Where(input => definition.StartPorts.All(port => port.Name != input.Port))
+            .Where(input => Match(definition, input.Port) is null)
             .Select(input => UnknownInput(input.Port)),
+        .. inputs.Values
+            .Where(input => Match(definition, input.Port) is { Value: not null })
+            .Select(input => FixedInput(input.Port)),
+        .. inputs.Values
+            .Where(input => Match(definition, input.Port) is { Value: null, RequiresInput: false })
+            .Select(input => NonContentInput(input.Port)),
         .. definition.StartPorts
             .Where(port => port.RequiresInput && port.Default is null && inputs.Text(port.Name) is null)
             .Select(port => MissingInput(port.Name)),
     ];
+
+    private static MafStartPort? Match(MafFlowDefinition definition, PortName port) =>
+        definition.StartPorts.FirstOrDefault(candidate => candidate.Name == port);
 
     /// <summary>把省略的默认值端口补进开始输入。</summary>
     private static StartInputs FillDefaults(MafFlowDefinition definition, StartInputs inputs)
@@ -330,4 +347,10 @@ public sealed class MafFlowSubmission(
 
     private static Error DuplicateInput(PortName port) =>
         Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的输入重复。");
+
+    private static Error FixedInput(PortName port) =>
+        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 是固定值，不接受提交输入。");
+
+    private static Error NonContentInput(PortName port) =>
+        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 不承载内容，不接受提交输入。");
 }

@@ -21,14 +21,11 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
         return found.IsError ? found.ErrorsOrEmptyList : Template(found.Value);
     }
 
-    private FlowTemplateView Template(MafFlowDefinition definition) =>
-        new(
-            definition.Name.Value,
-            definition.Description,
-            [.. definition.StartPorts.Select(port => MafPortView.Template(
-                port,
-                hostModel && definition.RequiresModel && port.Name == MafFlowDefinition.ModelPort))],
-            [.. definition.Steps.Select(step => new FlowStepView(
+    private FlowTemplateView Template(MafFlowDefinition definition)
+    {
+        List<FlowStepView> steps =
+        [
+            .. definition.Steps.Select(step => new FlowStepView(
                 step.Id.Value,
                 step.Label,
                 "Maf",
@@ -36,10 +33,27 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
                 [],
                 [.. step.OutputPorts().Select(MafPortView.Output)],
                 [],
-                step.MaxExecutions))],
-            [])
+                step.MaxExecutions)
+            {
+                GroupPath = step.GroupPath,
+            }),
+        ];
+        Dictionary<string, FlowItemState> states = steps.ToDictionary(
+            step => step.Path,
+            _ => FlowItemState.Pending);
+        IReadOnlyList<MafGrouping.Group> groups = MafGrouping.Build(definition);
+
+        return new FlowTemplateView(
+            definition.Name.Value,
+            definition.Description,
+            [.. definition.StartPorts.Select(port => MafPortView.Template(
+                port,
+                hostModel && definition.RequiresModel && port.Name == MafFlowDefinition.ModelPort))],
+            steps,
+            MafGrouping.Views(groups, states))
         {
             Engine = "MAF 流程",
             Implementation = new FlowImplementation(MafFlowIdentity.Implementation),
         };
+    }
 }

@@ -43,7 +43,7 @@ public sealed class MafOutputProjectionTests
             Source: "开始",
             SourceKey: null,
             "计划内容",
-            UpstreamStep: null);
+            UpstreamNode: null);
         ExecutionSnapshot snapshot = Snapshot(ExecutionOutput.FromPorts([]));
 
         IReadOnlyList<MafStepOutput> outputs =
@@ -53,7 +53,7 @@ public sealed class MafOutputProjectionTests
     }
 
     private static MafStep Step(PortName port) =>
-        new(new MafStepId("步骤"), "步骤", [port], new DummyInvocationFactory(), MafUpstreamInputs.Instance)
+        new(new MafNodeId("步骤"), "步骤", [port], new DummyInvocationFactory(), MafUpstreamInputs.Instance)
         {
             OutputPlan = [new MafOutputPort(port, ExecutionPortKind.Text)],
         };
@@ -84,7 +84,7 @@ public sealed class MafOutputProjectionTests
     private sealed class DummyInvocationFactory : IMafStepInvocationFactory
     {
         public ErrorOr<ExecutionInvocation> Create(
-            MafStepId step,
+            MafNodeId step,
             string model,
             ExecutionParameterContext context) =>
             [Error.Failure("Test.Invocation", "测试不建立执行装配。")];

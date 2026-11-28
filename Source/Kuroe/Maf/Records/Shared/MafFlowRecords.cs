@@ -8,7 +8,7 @@ public sealed record MafFlowDefinitionRecord(
     string Implementation,
     string Flow) : IFlowDefinitionRecord;
 
-/// <summary>MAF 流程的存档状态：开始状态、模型、运行期检查点与未走完的步骤。</summary>
+/// <summary>MAF 流程的存档状态：开始状态、模型、运行期检查点、未走完的步骤与容器发布次数。</summary>
 public sealed record MafFlowStateRecord(
     StartInputs Inputs,
     FlowTexts StartTexts,
@@ -16,4 +16,8 @@ public sealed record MafFlowStateRecord(
     string? CheckpointSession,
     string? CheckpointId,
     string? CheckpointData,
-    IReadOnlyList<string> PendingSteps) : IFlowStateRecord;
+    IReadOnlyList<string> PendingSteps,
+    IReadOnlyList<MafContainerPublicationRecord>? ContainerPublications = null) : IFlowStateRecord;
+
+/// <summary>一个容器的发布次数。</summary>
+public sealed record MafContainerPublicationRecord(string Node, int Count);

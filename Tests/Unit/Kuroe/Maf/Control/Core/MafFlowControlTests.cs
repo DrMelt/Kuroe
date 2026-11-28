@@ -43,7 +43,7 @@ public sealed class MafFlowControlTests
     {
         List<string> models = [];
         MafStep step = new(
-            new MafStepId("唯一"),
+            new MafNodeId("唯一"),
             "唯一",
             [new PortName("输出")],
             new RecordingInvocationFactory(models),
@@ -278,7 +278,7 @@ public sealed class MafFlowControlTests
         List<IReadOnlyList<MafStepOutput>> received = [];
         FakeRunnerFactory runners = new(() => new FakeRunner { Content = "命令输出" });
         MafStep command = new(
-            new MafStepId("命令"),
+            new MafNodeId("命令"),
             "命令",
             [output, completed],
             TestFlow.Invocation(runners),
@@ -291,7 +291,7 @@ public sealed class MafFlowControlTests
             ],
         };
         MafStep downstream = new(
-            new MafStepId("下游"),
+            new MafNodeId("下游"),
             "下游",
             [],
             TestFlow.Invocation(runners),
@@ -347,7 +347,7 @@ public sealed class MafFlowControlTests
     private sealed class RecordingInvocationFactory(List<string> models) : IMafStepInvocationFactory
     {
         public ErrorOr<ExecutionInvocation> Create(
-            MafStepId step,
+            MafNodeId step,
             string model,
             ExecutionParameterContext context)
         {
@@ -370,7 +370,7 @@ public sealed class MafFlowControlTests
                 Source: null,
                 SourceKey: null,
                 "step-model",
-                UpstreamStep: null),
+                UpstreamNode: null),
         ];
     }
 

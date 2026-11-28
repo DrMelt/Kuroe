@@ -184,14 +184,14 @@ internal sealed class MafStepExecutor(
             }
         }
 
-        return input.Source ?? (input.UpstreamStep is { } upstream
+        return input.Source ?? (input.UpstreamNode is { } upstream
             ? MafRecordSources.Display(new MafStepOutput(upstream, input.UpstreamPort ?? input.Port, input.Text))
             : null);
     }
 
     /// <summary>输入取用的记录标识，未给出时按上游端口给出。</summary>
     private static string? RecordKey(MafStepInput input) =>
-        input.SourceKey ?? (input.UpstreamStep is { } upstream
+        input.SourceKey ?? (input.UpstreamNode is { } upstream
             ? MafRecordSources.Write(new MafStepOutput(upstream, input.UpstreamPort ?? input.Port, input.Text))
             : null);
 
@@ -283,11 +283,13 @@ internal sealed class MafStepExecutor(
         }
     }
 
-    /// <summary>Context 输出从执行输入的 Context 内容透传，来源随内容保留。</summary>
+    /// <summary>Context 输出按全部内容输入透传，来源随内容保留。控制与配置输入不进入内容。</summary>
     private static List<MafContextValue> ContextValues(IReadOnlyList<MafStepInput> inputs)
     {
         List<MafContextValue> values = [];
-        foreach (MafStepInput input in inputs.Where(input => input.Kind == ExecutionPortKind.Context))
+        foreach (MafStepInput input in inputs
+            .Where(input => input.Role == ExecutionPortRole.Content)
+            .OrderBy(input => input.Order))
         {
             if (input.Context.Count > 0)
             {
@@ -297,7 +299,7 @@ internal sealed class MafStepExecutor(
 
             if (input.Text.Length > 0)
             {
-                values.Add(new MafContextValue(input.Port, input.Text, input.Source));
+                values.Add(new MafContextValue(input.Port, input.Text, SourceText(input)));
             }
         }
 

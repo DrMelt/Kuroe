@@ -26,13 +26,22 @@ public sealed class MafFlowSubmissionTests
     [InlineData("甲/乙", Label = "含斜杠")]
     public void Step_id_rejects_invalid_text(string value)
     {
-        Assert.True(MafStepId.Create(value).IsError);
+        Assert.True(MafNodeId.Create(value).IsError);
     }
 
     [Fact(DisplayName = "步骤标识去掉两侧空白")]
     public void Step_id_trims_text()
     {
-        Assert.Equal("甲", MafStepId.Create(" 甲 ").Value.Value);
+        Assert.Equal("甲", MafNodeId.Create(" 甲 ").Value.Value);
+    }
+
+    [Fact(DisplayName = "路径不同的节点标识不会拼接成同一标识")]
+    public void Node_ids_from_paths_do_not_collide()
+    {
+        MafNodeId left = MafNodeId.FromPath(MafPath.Of("甲·乙", "丙"));
+        MafNodeId right = MafNodeId.FromPath(MafPath.Of("甲", "乙·丙"));
+
+        Assert.NotEqual(left, right);
     }
 
     [Fact(DisplayName = "准备要求每个没有默认值的开始端口")]
@@ -104,6 +113,23 @@ public sealed class MafFlowSubmissionTests
         Assert.Equal("当前模型", port.HostInput);
     }
 
+    [Fact(DisplayName = "模板把固定开始端口标为固定值")]
+    public void Template_marks_a_fixed_start_port()
+    {
+        MafFlowDefinition definition = new(
+            new FlowName("测试"),
+            [new MafStartPort(new PortName("固定")) { Value = "固定值", RequiresInput = false }],
+            [Step("唯一")],
+            []);
+        FlowTemplateView template = new MafFlowTemplates(new MafFlowCatalog([definition]))
+            .Find(definition.Name).Value;
+
+        FlowStartPortView port = Assert.Single(template.StartPorts);
+
+        Assert.Equal(FlowStartKind.Fixed, port.InputKind);
+        Assert.Equal("固定值", port.Value);
+    }
+
     [Fact(DisplayName = "记录编解码往返定义与状态")]
     public void Record_codec_round_trips_definition_and_state()
     {
@@ -121,7 +147,8 @@ public sealed class MafFlowSubmissionTests
             "session",
             "checkpoint",
             "{}",
-            ["第二步"]);
+            ["第二步"],
+            [new MafContainerPublicationRecord("容器", 2)]);
 
         MafFlowRecordCodec codec = new();
         FlowRecordData data = codec.Write(submission.Definition!, state).Value;
@@ -134,6 +161,8 @@ public sealed class MafFlowSubmissionTests
         Assert.Equal("session", roundTripped.CheckpointSession);
         Assert.Equal("checkpoint", roundTripped.CheckpointId);
         Assert.Equal(["第二步"], roundTripped.PendingSteps);
+        IReadOnlyList<MafContainerPublicationRecord> publications = roundTripped.ContainerPublications ?? [];
+        Assert.Equal(2, Assert.Single(publications).Count);
         Assert.Equal("做点事", roundTripped.Inputs.Text(new PortName("目标")));
     }
 
@@ -168,7 +197,7 @@ public sealed class MafFlowSubmissionTests
     public void Prepare_rejects_target_factory_errors()
     {
         MafStep step = new(
-            new MafStepId("步骤"),
+            new MafNodeId("步骤"),
             "步骤",
             [new PortName("输出")],
             new FailingInvocationFactory(),
@@ -184,7 +213,7 @@ public sealed class MafFlowSubmissionTests
     public void Prepare_rejects_target_id_mismatch()
     {
         MafStep step = new(
-            new MafStepId("步骤"),
+            new MafNodeId("步骤"),
             "步骤",
             [new PortName("输出")],
             new MismatchedInvocationFactory(),
@@ -244,7 +273,7 @@ public sealed class MafFlowSubmissionTests
     public void Prepare_allows_a_flow_without_model()
     {
         MafStep step = new(
-            new MafStepId("唯一"),
+            new MafNodeId("唯一"),
             "唯一",
             [new PortName("输出")],
             Invocation(),
@@ -264,7 +293,7 @@ public sealed class MafFlowSubmissionTests
     public void Prepare_does_not_require_an_automatic_start_port()
     {
         MafStep step = new(
-            new MafStepId("唯一"),
+            new MafNodeId("唯一"),
             "唯一",
             [new PortName("输出")],
             Invocation(),
@@ -278,6 +307,52 @@ public sealed class MafFlowSubmissionTests
         ErrorOr<FlowSubmission> prepared = Submit(definition, []);
 
         Assert.False(prepared.IsError);
+    }
+
+    [Fact(DisplayName = "固定开始端口拒绝提交输入")]
+    public void Prepare_rejects_input_for_a_fixed_start_port()
+    {
+        MafFlowDefinition definition = new(
+            new FlowName("测试"),
+            [
+                new MafStartPort(new PortName("固定")) { Value = "固定值", RequiresInput = false },
+                new MafStartPort(MafFlowDefinition.ModelPort),
+            ],
+            [Step("唯一")],
+            []);
+
+        ErrorOr<FlowSubmission> prepared = Submit(definition,
+        [
+            new StartInput(new PortName("固定"), "用户值"),
+            new StartInput(MafFlowDefinition.ModelPort, "test-model"),
+        ]);
+
+        Assert.True(prepared.IsError);
+        Assert.Contains(prepared.ErrorsOrEmptyList,
+            error => error.Description.Contains("固定值", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "不承载内容的开始端口拒绝提交输入")]
+    public void Prepare_rejects_input_for_a_non_content_start_port()
+    {
+        MafFlowDefinition definition = new(
+            new FlowName("测试"),
+            [
+                new MafStartPort(new PortName("放行")) { RequiresInput = false },
+                new MafStartPort(MafFlowDefinition.ModelPort),
+            ],
+            [Step("唯一")],
+            []);
+
+        ErrorOr<FlowSubmission> prepared = Submit(definition,
+        [
+            new StartInput(new PortName("放行"), "用户值"),
+            new StartInput(MafFlowDefinition.ModelPort, "test-model"),
+        ]);
+
+        Assert.True(prepared.IsError);
+        Assert.Contains(prepared.ErrorsOrEmptyList,
+            error => error.Description.Contains("不承载内容", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "准备拒绝从入口不可达的步骤")]
@@ -345,26 +420,26 @@ public sealed class MafFlowSubmissionTests
         [Edge("第一步", "第二步")]);
 
     private static MafStep Step(string id, string? label = null) =>
-        new(new MafStepId(id), label ?? id, [new PortName("输出")], Invocation(), MafUpstreamInputs.Instance)
+        new(new MafNodeId(id), label ?? id, [new PortName("输出")], Invocation(), MafUpstreamInputs.Instance)
         {
             ModelPort = MafFlowDefinition.ModelPort,
         };
 
     private static MafEdge Edge(string from, string to) =>
-        new(new MafStepId(from), new MafStepId(to));
+        new(new MafNodeId(from), new MafNodeId(to));
 
     private static MafStepInvocationFactory Invocation() =>
         new(TestRunner, _ => EmptyExecutionParameters.Instance);
 
     private sealed class FailingInvocationFactory : IMafStepInvocationFactory
     {
-        public ErrorOr<ExecutionInvocation> Create(MafStepId step, string model, ExecutionParameterContext context) =>
+        public ErrorOr<ExecutionInvocation> Create(MafNodeId step, string model, ExecutionParameterContext context) =>
             Error.Validation("Maf.Invocation", "没有执行装配。");
     }
 
     private sealed class MismatchedInvocationFactory : IMafStepInvocationFactory
     {
-        public ErrorOr<ExecutionInvocation> Create(MafStepId step, string model, ExecutionParameterContext context) =>
+        public ErrorOr<ExecutionInvocation> Create(MafNodeId step, string model, ExecutionParameterContext context) =>
             new ExecutionInvocation(
                 new ExecutionStepId("其他"),
                 TestRunner,

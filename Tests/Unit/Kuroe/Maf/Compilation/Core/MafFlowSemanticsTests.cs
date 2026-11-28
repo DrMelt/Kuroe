@@ -39,24 +39,28 @@ public sealed class MafFlowSemanticsTests
         Assert.Equal(2, Assert.Single(assembled.Value).Steps.Count);
     }
 
-    [Fact(DisplayName = "容器触发门控给出目标诊断")]
-    public void Container_gate_reports_a_target_diagnostic()
+    [Fact(DisplayName = "容器触发门控装配为容器定义")]
+    public void Container_gate_assembles_as_a_container()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ContainerGate());
 
-        Assert.True(assembled.IsError);
-        Assert.Contains(assembled.ErrorsOrEmptyList,
-            error => error.Description.Contains("触发门控目标不支持", StringComparison.Ordinal));
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafContainer container = Assert.Single(flow.Containers);
+        Assert.Single(container.Gates);
+        Assert.Equal(5, container.MaxExecutions);
     }
 
-    [Fact(DisplayName = "多成员容器输出给出目标诊断")]
-    public void Multi_member_container_output_reports_a_target_diagnostic()
+    [Fact(DisplayName = "多成员容器输出装配为容器发布节点")]
+    public void Multi_member_container_output_assembles_as_a_publishing_node()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(MultiMemberContainerOutput());
 
-        Assert.True(assembled.IsError);
-        Assert.Contains(assembled.ErrorsOrEmptyList,
-            error => error.Description.Contains("多成员输出齐备目标不支持", StringComparison.Ordinal));
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafContainer container = Assert.Single(flow.Containers);
+        Assert.Equal(2, container.Members.Count);
+        Assert.Single(container.Outputs);
     }
 
     private static ErrorOr<IReadOnlyList<MafFlowDefinition>> Assemble(FlowDescriptionSet document)
@@ -151,6 +155,7 @@ public sealed class MafFlowSemanticsTests
             {
                 Name = "整体",
                 Kind = "Container",
+                MaxExecutions = 5,
                 Inputs =
                 [
                     new InputPortDescription("把关", "Text", PortModeDescription.Trigger),

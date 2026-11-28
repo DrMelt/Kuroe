@@ -10,7 +10,7 @@ internal sealed class MafStepInvocation(IExecutionBinder binder) : IMafStepInvoc
 {
     /// <inheritdoc/>
     public ErrorOr<ExecutionInvocation> Create(
-        MafStepId step,
+        MafNodeId step,
         string model,
         ExecutionParameterContext context)
     {

@@ -42,7 +42,7 @@ internal sealed class MafStepNode(
         for (int index = 0; index < current.Count; index++)
         {
             MafStepInput input = current[index];
-            if (input.UpstreamStep is not { } upstream || input.UpstreamPort is not { } port)
+            if (input.UpstreamNode is not { } upstream || input.UpstreamPort is not { } port)
             {
                 continue;
             }
@@ -85,7 +85,7 @@ internal sealed class MafStepNode(
         for (int index = 0; index < current.Count; index++)
         {
             MafStepInput input = current[index];
-            if (input.UpstreamStep is null)
+            if (input.UpstreamNode is null)
             {
                 available[index] = true;
                 accepted[index] = !input.CarriesTrigger || input.Condition == MafTriggerCondition.Positive;
@@ -112,7 +112,7 @@ internal sealed class MafStepNode(
         for (int index = 0; index < current.Count; index++)
         {
             MafStepInput input = current[index];
-            if (input.Group < 0 && input.UpstreamStep is not null && (!available[index] || !accepted[index]))
+            if (input.Group < 0 && input.UpstreamNode is not null && (!available[index] || !accepted[index]))
             {
                 staticReady = false;
                 break;
@@ -178,7 +178,7 @@ internal sealed class MafStepNode(
             }
 
             MafStepInput[] inputs = [.. indices.Select(index => current[index])];
-            MafStepInput[] upstream = [.. inputs.Where(input => input.UpstreamStep is not null)];
+            MafStepInput[] upstream = [.. inputs.Where(input => input.UpstreamNode is not null)];
             if (upstream.Length == 0)
             {
                 if (count == 0)
@@ -241,7 +241,10 @@ internal sealed class MafStepNode(
             await context.QueueStateUpdateAsync(PublishedKey, true, MetaScope, cancellationToken).ConfigureAwait(false);
         }
 
-        MafStepMessage published = new(output.Step, [.. output.Outputs.Select(value => value with { Revision = next })]);
+        MafStepMessage published = new(output.Step, [.. output.Outputs.Select(value => value with { Revision = next })])
+        {
+            Revision = next,
+        };
         await context.SendMessageAsync(published, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
@@ -251,7 +254,7 @@ internal sealed class MafStepNode(
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
-        foreach (MafStepInput input in current.Where(input => input.UpstreamStep is not null))
+        foreach (MafStepInput input in current.Where(input => input.UpstreamNode is not null))
         {
             long revision = await context
                 .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
@@ -284,7 +287,7 @@ internal sealed class MafStepNode(
         CancellationToken cancellationToken)
     {
         MafStepInput input = _current[index];
-        if (input.UpstreamStep is null)
+        if (input.UpstreamNode is null)
         {
             return input;
         }
@@ -308,7 +311,7 @@ internal sealed class MafStepNode(
         string.Join(
             KeySeparator,
             input.Port.Value,
-            input.UpstreamStep?.Value ?? string.Empty,
+            input.UpstreamNode?.Value ?? string.Empty,
             input.UpstreamPort?.Value ?? string.Empty);
 
     private static string TextKey(string binding) => $"{TextPrefix}{binding}";

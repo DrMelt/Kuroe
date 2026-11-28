@@ -11,7 +11,7 @@ internal sealed class MafStartExecutor() : Executor<MafStartMessage>(IdValue)
 {
     internal const string IdValue = "__maf_start";
 
-    internal static MafStepId StartStepId { get; } = new(IdValue);
+    internal static MafNodeId StartStepId { get; } = new(IdValue);
 
     [SendsMessage(typeof(MafStepMessage))]
     public override async ValueTask HandleAsync(

@@ -30,7 +30,10 @@ internal sealed class MafFlowState(
     internal bool FreezeCheckpoint { get; set; }
 
     /// <summary>尚未走完的步骤标识。</summary>
-    internal List<MafStepId> PendingSteps { get; } = [];
+    internal List<MafNodeId> PendingSteps { get; } = [];
+
+    /// <summary>容器发布次数，按节点标识。</summary>
+    internal Dictionary<MafNodeId, int> ContainerPublications { get; } = [];
 }
 
 /// <summary>MAF 流程状态的读取。</summary>

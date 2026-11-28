@@ -2,7 +2,7 @@ using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;
 
-/// <summary>步骤产出与执行记录来源标识之间的转换。标识由本类解释。</summary>
+/// <summary>节点产出与执行记录来源标识之间的转换。标识由本类解释。</summary>
 internal static class MafRecordSources
 {
     private const char Separator = ':';
@@ -29,5 +29,5 @@ internal static class MafRecordSources
         return Display(Uri.UnescapeDataString(parts[0]), Uri.UnescapeDataString(parts[1]));
     }
 
-    private static string Display(string step, string port) => $"步骤「{step}」的端口「{port}」";
+    private static string Display(string node, string port) => $"节点「{node}」的端口「{port}」";
 }

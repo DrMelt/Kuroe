@@ -2,5 +2,9 @@ using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;
 
-/// <summary>MAF 流程步骤之间传递的消息：上游步骤与它交回的端口文本。</summary>
-internal sealed record MafStepMessage(MafStepId Step, IReadOnlyList<MafStepOutput> Outputs);
+/// <summary>MAF 流程节点之间传递的消息：来源节点、发布版本与它交回的端口文本。</summary>
+internal sealed record MafStepMessage(MafNodeId Step, IReadOnlyList<MafStepOutput> Outputs)
+{
+    /// <summary>本次发布的版本，0 表示开始消息。</summary>
+    public long Revision { get; init; }
+}

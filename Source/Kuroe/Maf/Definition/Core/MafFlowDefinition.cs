@@ -5,7 +5,7 @@ using Kuroe.Kernel.Execution.Shared.Identity;
 
 namespace Kuroe.Maf.Definition;
 
-/// <summary>MAF 流程定义：流程名、开始端口、步骤与连接。定义由宿主的代码给出。</summary>
+/// <summary>MAF 流程定义：流程名、开始端口、步骤、容器发布节点与连接。定义由宿主以代码给出或由流程描述装配。</summary>
 public sealed record MafFlowDefinition(
     FlowName Name,
     IReadOnlyList<MafStartPort> StartPorts,
@@ -17,6 +17,9 @@ public sealed record MafFlowDefinition(
 
     /// <summary>流程说明。</summary>
     public string? Description { get; init; }
+
+    /// <summary>容器发布节点。容器不建立执行，按直接成员齐备与门控发布输出。</summary>
+    public IReadOnlyList<MafContainer> Containers { get; init; } = [];
 
     /// <summary>流程是否需要流程级模型：任一步骤声明模型端口且模型来自流程级模型时需要。</summary>
     public bool RequiresModel => Steps.Any(step => step.ModelPort is not null && step.NeedsFlowModel);
@@ -33,13 +36,17 @@ public sealed record MafFlowDefinition(
                 .DistinctBy(step => step.Id),
         ];
 
-    /// <summary>按步骤标识取步骤，不存在时为空。</summary>
-    public MafStep? Find(MafStepId id) =>
+    /// <summary>按节点标识取步骤，不存在时为空。</summary>
+    public MafStep? Find(MafNodeId id) =>
         Steps.FirstOrDefault(step => step.Id == id);
 
-    /// <summary>按步骤标识文本取步骤，不存在时为空。</summary>
+    /// <summary>按节点标识文本取步骤，不存在时为空。</summary>
     public MafStep? Find(string id) =>
         Steps.FirstOrDefault(step => step.Id.Value == id);
+
+    /// <summary>按节点标识取容器发布节点，不存在时为空。</summary>
+    public MafContainer? FindContainer(MafNodeId id) =>
+        Containers.FirstOrDefault(container => container.Id == id);
 
     /// <summary>校验流程结构：步骤与输出端口、连接端点、入口存在、全部步骤从任一入口可达、开始端口声明。</summary>
     public IReadOnlyList<Error> Validate()
@@ -50,10 +57,10 @@ public sealed record MafFlowDefinition(
             errors.Add(FlowErrors.Body(Name.Value, "没有步骤。"));
         }
 
-        HashSet<MafStepId> ids = [];
+        HashSet<MafNodeId> ids = [];
         foreach (MafStep step in Steps)
         {
-            ErrorOr<MafStepId> id = MafStepId.Create(step.Id.Value);
+            ErrorOr<MafNodeId> id = MafNodeId.Create(step.Id.Value);
             if (id.IsError)
             {
                 errors.Add(id.FirstError);
@@ -62,7 +69,7 @@ public sealed record MafFlowDefinition(
 
             if (!ids.Add(step.Id))
             {
-                errors.Add(FlowErrors.Body(Name.Value, $"步骤标识「{step.Id.Value}」重复。"));
+                errors.Add(FlowErrors.Body(Name.Value, $"节点标识「{step.Id.Value}」重复。"));
             }
 
             if (step.Outputs.Any(port => string.IsNullOrWhiteSpace(port.Value)))
@@ -73,6 +80,72 @@ public sealed record MafFlowDefinition(
             if (step.Outputs.GroupBy(port => port).Any(group => group.Count() > 1))
             {
                 errors.Add(FlowErrors.Body(Name.Value, $"步骤「{step.Id.Value}」的输出端口重复。"));
+            }
+        }
+
+        HashSet<MafNodeId> known = [.. ids, .. Containers.Select(container => container.Id)];
+        HashSet<MafNodeId> all = [.. ids];
+        foreach (MafContainer container in Containers)
+        {
+            ErrorOr<MafNodeId> id = MafNodeId.Create(container.Id.Value);
+            if (id.IsError)
+            {
+                errors.Add(id.FirstError);
+                continue;
+            }
+
+            if (!all.Add(container.Id))
+            {
+                errors.Add(FlowErrors.Body(Name.Value, $"节点标识「{container.Id.Value}」重复。"));
+            }
+            else if (container.Publishes)
+            {
+                ids.Add(container.Id);
+            }
+
+            if (container.Members.Count == 0)
+            {
+                errors.Add(FlowErrors.Body(Name.Value, $"容器「{container.Id.Value}」没有直接成员。"));
+            }
+
+            foreach (MafNodeId member in container.Members.Where(member => !Steps.Any(step => step.Id == member)
+                && Containers.All(candidate => candidate.Id != member)))
+            {
+                errors.Add(FlowErrors.Body(Name.Value,
+                    $"容器「{container.Id.Value}」的成员「{member.Value}」不在流程中。"));
+            }
+
+            if (container.Outputs.GroupBy(output => output.Port).Any(group => group.Count() > 1))
+            {
+                errors.Add(FlowErrors.Body(Name.Value, $"容器「{container.Id.Value}」的输出端口重复。"));
+            }
+
+            foreach (MafContainerOutput output in container.Outputs.Where(output => !output.Constant))
+            {
+                if (output.SourceNode is not { } source || output.SourcePort is null)
+                {
+                    errors.Add(FlowErrors.Body(Name.Value,
+                        $"容器「{container.Id.Value}」的动态输出「{output.Port}」没有来源。"));
+                }
+                else if (!known.Contains(source))
+                {
+                    errors.Add(FlowErrors.Body(Name.Value,
+                        $"容器「{container.Id.Value}」的动态输出「{output.Port}」来源「{source.Value}」不在流程中。"));
+                }
+            }
+
+            foreach (MafContainerGate gate in container.Gates.Where(gate => gate.StartPort is null))
+            {
+                if (gate.UpstreamNode is not { } source || gate.UpstreamPort is null)
+                {
+                    errors.Add(FlowErrors.Body(Name.Value,
+                        $"容器「{container.Id.Value}」的门控「{gate.Port}」没有来源。"));
+                }
+                else if (!known.Contains(source))
+                {
+                    errors.Add(FlowErrors.Body(Name.Value,
+                        $"容器「{container.Id.Value}」的门控「{gate.Port}」来源「{source.Value}」不在流程中。"));
+                }
             }
         }
 
@@ -97,9 +170,9 @@ public sealed record MafFlowDefinition(
 
         if (starts.Count > 0 && errors.Count == 0)
         {
-            foreach (MafStepId unreachable in Unreachable(starts.Select(step => step.Id), ids))
+            foreach (MafNodeId unreachable in Unreachable(starts.Select(step => step.Id), ids))
             {
-                errors.Add(FlowErrors.Body(Name.Value, $"步骤「{unreachable.Value}」从初始步骤不可达。"));
+                errors.Add(FlowErrors.Body(Name.Value, $"节点「{unreachable.Value}」从初始步骤不可达。"));
             }
         }
 
@@ -122,9 +195,9 @@ public sealed record MafFlowDefinition(
     }
 
     /// <summary>步骤中从入口不可达的标识。</summary>
-    private IEnumerable<MafStepId> Unreachable(IEnumerable<MafStepId> entries, HashSet<MafStepId> ids)
+    private IEnumerable<MafNodeId> Unreachable(IEnumerable<MafNodeId> entries, HashSet<MafNodeId> ids)
     {
-        HashSet<MafStepId> reached = [.. entries];
+        HashSet<MafNodeId> reached = [.. entries];
         bool grew = true;
         while (grew)
         {
@@ -150,12 +223,15 @@ public sealed record MafStartPort(PortName Name, string? Default = null)
 
     /// <summary>提交时是否要求给出取值。不承载内容的开始端口自动放行。</summary>
     public bool RequiresInput { get; init; } = true;
+
+    /// <summary>固定值。给出时端口是装配期常量，不接受提交与宿主绑定。</summary>
+    public string? Value { get; init; }
 }
 
-/// <summary>MAF 流程的步骤：标识、标签、输出端口、执行装配工厂与输入装配。
-/// 步骤标识同时是执行步骤标识；步骤的输入由输入装配按上游产出与流程开始输入给出。</summary>
+/// <summary>MAF 流程的步骤：节点标识、标签、输出端口、执行装配工厂与输入装配。
+/// 节点标识同时是执行步骤标识；步骤的输入由输入装配按上游产出与流程开始输入给出。</summary>
 public sealed record MafStep(
-    MafStepId Id,
+    MafNodeId Id,
     string Label,
     IReadOnlyList<PortName> Outputs,
     IMafStepInvocationFactory InvocationFactory,
@@ -163,6 +239,12 @@ public sealed record MafStep(
 {
     /// <summary>步骤对应的执行步骤标识。</summary>
     public ExecutionStepId ExecutionStepId => Id.ToExecutionStepId();
+
+    /// <summary>步骤在来源流程中的路径，未给出时按标签构造单段路径。</summary>
+    public MafPath Path { get; init; } = MafPath.Of(Label);
+
+    /// <summary>所属容器的展示路径，根级步骤为空。</summary>
+    public string? GroupPath => Path.Parent?.Value;
 
     /// <summary>输出端口计划，未给出时由 <see cref="Outputs"/> 按文本端口补齐。</summary>
     public IReadOnlyList<MafOutputPort> OutputPlan { get; init; } = [];
@@ -195,5 +277,5 @@ public sealed record MafStep(
             : [.. Outputs.Select(port => new MafOutputPort(port, ExecutionPortKind.Text))];
 }
 
-/// <summary>步骤之间的连接。</summary>
-public sealed record MafEdge(MafStepId From, MafStepId To);
+/// <summary>节点之间的连接。</summary>
+public sealed record MafEdge(MafNodeId From, MafNodeId To);
