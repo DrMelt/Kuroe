@@ -7,6 +7,8 @@
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
 
+        <InvariantGlobalization>true</InvariantGlobalization>
+
         <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
         <CompilerGeneratedFilesOutputPath>obj\generated</CompilerGeneratedFilesOutputPath>
     </PropertyGroup>

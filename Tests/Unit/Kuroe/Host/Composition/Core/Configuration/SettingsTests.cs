@@ -45,7 +45,7 @@ public sealed class SettingsTests
         {
             IEnumerable<string> settings = Properties(library, $"Kuroe.Host.Composition.Configuration.Model.{section.Name}Settings");
             IEnumerable<string> shape = Properties(library, $"Kuroe.Host.Composition.Configuration.Model.{section.Name}SectionDto");
-            IEnumerable<string> declared = section.Entries.Select(entry => entry.Name).Order();
+            IEnumerable<string> declared = section.Entries.Select(entry => entry.Name).Order(StringComparer.Ordinal);
 
             Assert.Equal(settings, declared);
             Assert.Equal(settings, shape);
@@ -78,7 +78,7 @@ public sealed class SettingsTests
 
         return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Select(property => property.Name)
-            .Order();
+            .Order(StringComparer.Ordinal);
     }
 
     [Fact(DisplayName = "路径解析只认已定义的设置项，大小写不敏感")]

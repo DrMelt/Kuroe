@@ -56,7 +56,10 @@ public sealed class MafStepNodeTests
         await RunAsync(definition, recorder);
 
         IReadOnlyList<MafStepInput> inputs = Assert.Single(recorder.Inputs("汇合"));
-        Assert.Equal(["甲", "乙"], inputs.Select(input => input.Text).Order());
+        string[] expected = ["甲", "乙"];
+        Assert.Equal(
+            expected.Order(StringComparer.Ordinal),
+            inputs.Select(input => input.Text).Order(StringComparer.Ordinal));
         Assert.Single(recorder.Events.OfType<MafStepStarted>(), started => started.Step.Id.Value == "汇合");
         Assert.Single(recorder.Events.OfType<MafStepCompleted>(), completed => completed.Step.Id.Value == "汇合");
     }
