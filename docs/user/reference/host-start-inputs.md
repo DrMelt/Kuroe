@@ -5,8 +5,8 @@
 ```json
 {
   "HostStartInputs": {
-    "实施与检查": { "启动路径": "WORKSPACE_PATH", "模型": "MODEL" },
-    "仓库实施与检查": { "任务目录": "TASK_WORK_PATH", "MODEL_NAME": "MODEL" }
+    "目标拆解与推进": { "工作区路径": "WORKSPACE_PATH", "MODEL_NAME": "MODEL" },
+    "仓库分支实施": { "工作区路径": "WORKSPACE_PATH", "任务目录": "TASK_WORK_PATH", "MODEL_NAME": "MODEL" }
   }
 }
 ```
