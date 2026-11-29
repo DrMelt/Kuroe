@@ -19,7 +19,10 @@ public sealed class MafFlowRecordSource : IFlowRecordSource
 
         return new FlowRecord(
             new FlowIdentity(state.Definition.Name, MafFlowKind.Value, MafFlowIdentity.Implementation),
-            new MafFlowDefinitionRecord(MafFlowIdentity.Implementation, state.Definition.Name.Value),
+            new MafFlowDefinitionRecord(
+                MafFlowIdentity.Implementation,
+                state.Definition.Name.Value,
+                state.Definition.Fingerprint),
             new MafFlowStateRecord(
                 state.Inputs,
                 state.StartTexts,

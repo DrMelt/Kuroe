@@ -14,8 +14,11 @@ internal static class MafPortView
         _ => "Text",
     };
 
+    internal static string TypeName(string? typeName, ExecutionPortKind kind) =>
+        string.IsNullOrWhiteSpace(typeName) ? Kind(kind) : typeName;
+
     internal static FlowPortView Start(MafStartPort port, string? text) =>
-        new(port.Name.Value, Kind(port.Kind), text ?? port.Value)
+        new(port.Name.Value, TypeName(port.TypeName, port.Kind), text ?? port.Value)
         {
             Constant = port.Mode == MafPortMode.Constant,
         };
@@ -38,8 +41,8 @@ internal static class MafPortView
 
         return new(
             port.Name.Value,
-            Kind(port.Kind),
-            null,
+            TypeName(port.TypeName, port.Kind),
+            port.Description,
             port.Default,
             port.Value,
             kind,
@@ -49,6 +52,23 @@ internal static class MafPortView
         };
     }
 
+    internal static FlowPortView Input(MafInputPort port) =>
+        new(
+            port.Name.Value,
+            TypeName(port.TypeName, port.Kind),
+            port.Source ?? port.DefaultText ?? port.Description,
+            port.Trigger)
+        {
+            Static = port.Static,
+        };
+
     internal static FlowPortView Output(MafOutputPort port) =>
-        new(port.Name.Value, Kind(port.Kind), null, port.Trigger);
+        new(
+            port.Name.Value,
+            TypeName(port.TypeName, port.Kind),
+            port.Description ?? port.Value,
+            port.Trigger)
+        {
+            Constant = port.Constant,
+        };
 }

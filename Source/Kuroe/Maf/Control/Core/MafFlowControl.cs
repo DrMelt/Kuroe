@@ -46,9 +46,7 @@ internal sealed class MafFlowControl(
     {
         lock (task.Gate)
         {
-            state.PendingSteps.Clear();
-            state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
-            state.ContainerPublications.Clear();
+            state.ResetForEntry(freeze: false);
             _paused = false;
             Launch();
         }
@@ -125,11 +123,7 @@ internal sealed class MafFlowControl(
             _failed = false;
             _interrupted = false;
             _paused = true;
-            state.FreezeCheckpoint = true;
-            state.Checkpoint = null;
-            state.PendingSteps.Clear();
-            state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
-            state.ContainerPublications.Clear();
+            state.ResetForEntry(freeze: true);
             cancel = _cancel;
             loop = Loop;
             task.AppendInfo("MAF 流程从入口重新执行。");
@@ -176,10 +170,7 @@ internal sealed class MafFlowControl(
             cancel = _cancel;
             if (task.Executions.Any(execution => execution.IsLive))
             {
-                state.FreezeCheckpoint = true;
-                state.Checkpoint = null;
-                state.PendingSteps.Clear();
-                state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
+                state.ResetForEntry(freeze: true);
             }
         }
 
@@ -408,11 +399,7 @@ internal sealed class MafFlowControl(
 
             _interrupted = true;
             _interruptReason = reason;
-            state.FreezeCheckpoint = true;
-            state.Checkpoint = null;
-            state.PendingSteps.Clear();
-            state.PendingSteps.AddRange(state.Definition.Steps.Select(step => step.Id));
-            state.ContainerPublications.Clear();
+            state.ResetForEntry(freeze: true);
             cancel = _cancel;
         }
 

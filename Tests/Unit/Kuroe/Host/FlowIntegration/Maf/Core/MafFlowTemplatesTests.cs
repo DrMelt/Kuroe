@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Presentation.Shared;
@@ -35,6 +36,30 @@ public sealed class MafFlowTemplatesTests
             MafUpstreamInputs.Instance)
         {
             Path = MafPath.Of("整体", "甲"),
+            Kind = "Llm",
+            InputPorts =
+            [
+                new MafInputPort(
+                    new PortName("输入"),
+                    ExecutionPortKind.Text,
+                    ExecutionPortRole.Content,
+                    Required: true,
+                    Static: false,
+                    Trigger: false,
+                    DefaultText: null,
+                    Source: "上游@输出",
+                    Description: "输入说明"),
+            ],
+            OutputPlan =
+            [
+                new MafOutputPort(new PortName("输出"), ExecutionPortKind.Text)
+                {
+                    Constant = true,
+                    Value = "固定值",
+                    Description = "输出说明",
+                    TypeName = "Text",
+                },
+            ],
         };
         MafContainer container = new(
             new MafNodeId("整体"),
@@ -52,11 +77,18 @@ public sealed class MafFlowTemplatesTests
         MafFlowTemplates templates = new(new MafFlowCatalog([definition]));
 
         FlowTemplateView view = Assert.Single(templates.All());
+        FlowStepView stepView = Assert.Single(view.Steps);
 
-        Assert.Equal("整体", Assert.Single(view.Steps).GroupPath);
+        Assert.Equal("整体", stepView.GroupPath);
+        Assert.Equal("整体/甲", stepView.Path);
+        Assert.Equal("Llm", stepView.Kind);
+        Assert.Equal("上游@输出", Assert.Single(stepView.Inputs).Text);
+        FlowPortView output = Assert.Single(stepView.Outputs);
+        Assert.True(output.Constant);
+        Assert.Equal("输出说明", output.Text);
         FlowGroupView group = Assert.Single(view.Groups);
         Assert.Equal("整体", group.Path);
-        Assert.Equal([step.Id.Value], group.Members);
+        Assert.Equal([step.Path.Value], group.Members);
     }
 
     private sealed class DummyInvocationFactory : IMafStepInvocationFactory

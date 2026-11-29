@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Shared.Flow;
 using Kuroe.FlowDescription.Definition.Shared.Model;
@@ -77,8 +79,15 @@ internal static class MafFlowProjection
                 new MafStepInvocation(binder),
                 new MafStepInputAssembler(plan.Inputs))
             {
+                Kind = type.Kind.Value,
+                InputPorts = plan.DeclaredInputs,
+                Attributes =
+                [
+                    .. type.Attributes.Select(attribute => new MafNodeAttribute(attribute.Name, attribute.Value)),
+                ],
                 Path = PathOf(executable.Path),
                 ModelPort = type.ModelPort,
+                ModelSource = plan.ModelSource,
                 NeedsFlowModel = flowModelSteps.Contains(executable.Path),
                 StartsOnStart = plan.StartsOnStart,
                 ExternalStart = plan.ExternalStart,
@@ -91,7 +100,13 @@ internal static class MafFlowProjection
                         port.Name,
                         KindOf(port.Type),
                         port.Trigger,
-                        PortRules.RequiresSubmission(port, emission))),
+                        PortRules.RequiresSubmission(port, emission))
+                    {
+                        Constant = port.IsConstant,
+                        Value = port.Value,
+                        Description = port.Description,
+                        TypeName = port.Type.Name,
+                    }),
                 ],
             });
 
@@ -130,7 +145,152 @@ internal static class MafFlowProjection
             return [.. invalid];
         }
 
-        return definition;
+        return definition with
+        {
+            Fingerprint = Fingerprint(definition),
+        };
+    }
+
+    private static string Fingerprint(MafFlowDefinition flow)
+    {
+        StringBuilder text = new();
+        void Line(params object?[] values) =>
+            text.AppendJoin('\u001f', values).Append('\n');
+
+        Line("flow", flow.Name.Value, flow.Description);
+        foreach (MafStartPort port in flow.StartPorts)
+        {
+            Line(
+                "start",
+                port.Name.Value,
+                port.Kind,
+                port.Mode,
+                port.RequiresInput,
+                port.Default,
+                port.Value,
+                port.TypeName,
+                port.Description);
+        }
+
+        foreach (MafStep step in flow.Steps)
+        {
+            Line(
+                "step",
+                step.Id.Value,
+                step.Label,
+                step.Path.Value,
+                step.Kind,
+                step.ModelPort?.Value,
+                step.ModelSource,
+                step.NeedsFlowModel,
+                step.StartsOnStart,
+                step.ExternalStart,
+                step.MaxExecutions,
+                step.Emission);
+            foreach (MafInputPort input in step.InputPorts)
+            {
+                Line(
+                    "input",
+                    input.Name.Value,
+                    input.Kind,
+                    input.Role,
+                    input.Required,
+                    input.Static,
+                    input.Trigger,
+                    input.DefaultText,
+                    input.Source,
+                    input.Description,
+                    input.TypeName);
+            }
+
+            foreach (MafOutputPort output in step.OutputPorts())
+            {
+                Line(
+                    "output",
+                    output.Name.Value,
+                    output.Kind,
+                    output.Trigger,
+                    output.Required,
+                    output.Constant,
+                    output.Value,
+                    output.Description,
+                    output.TypeName);
+            }
+
+            foreach (MafNodeAttribute attribute in step.Attributes)
+            {
+                Line("attribute", attribute.Name, attribute.Value);
+            }
+        }
+
+        foreach (MafContainer container in flow.Containers)
+        {
+            Line(
+                "container",
+                container.Id.Value,
+                container.Label,
+                container.Path.Value,
+                container.TypeName,
+                container.MaxExecutions,
+                container.Publishes);
+            foreach (MafInputPort input in container.Inputs)
+            {
+                Line(
+                    "container-input",
+                    input.Name.Value,
+                    input.Kind,
+                    input.Role,
+                    input.Required,
+                    input.Static,
+                    input.Trigger,
+                    input.DefaultText,
+                    input.Source,
+                    input.Description,
+                    input.TypeName);
+            }
+
+            foreach (MafNodeId member in container.Members)
+            {
+                Line("member", member.Value);
+            }
+
+            foreach (MafContainerGate gate in container.Gates)
+            {
+                Line(
+                    "gate",
+                    gate.Port.Value,
+                    gate.StartPort?.Value,
+                    gate.UpstreamNode?.Value,
+                    gate.UpstreamPort?.Value,
+                    gate.CarriesTrigger,
+                    gate.Condition,
+                    gate.Kind);
+            }
+
+            foreach (MafContainerOutput output in container.Outputs)
+            {
+                Line(
+                    "container-output",
+                    output.Port.Value,
+                    output.Kind,
+                    output.Trigger,
+                    output.Constant,
+                    output.SourceNode?.Value,
+                    output.SourcePort?.Value,
+                    output.Value,
+                    output.Description,
+                    output.TypeName);
+            }
+        }
+
+        foreach (MafEdge edge in flow.Edges
+            .OrderBy(edge => edge.From.Value, StringComparer.Ordinal)
+            .ThenBy(edge => edge.To.Value, StringComparer.Ordinal))
+        {
+            Line("edge", edge.From.Value, edge.To.Value);
+        }
+
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
 
     private static Dictionary<NodePath, MafNodeId> NodeIds(
@@ -183,14 +343,18 @@ internal static class MafFlowProjection
                 .Select(input => input.UpstreamNode)
                 .OfType<MafNodeId>()
                 .Distinct()];
+            IReadOnlyList<MafInputPort> declaredInputs = DeclaredInputs(executable, activation);
+            string? modelSource = ModelSource(executable, activation);
 
             plans[executable.Path] = new MafStepPlan(
                 inputs,
+                declaredInputs,
                 upstreams,
                 activation.StartsOnStart,
                 activation.StartMode == FlowStartMode.External,
                 activation.MaxExecutions,
-                activation.Emission == NodeEmission.Once ? MafEmission.Once : MafEmission.Repeated);
+                activation.Emission == NodeEmission.Once ? MafEmission.Once : MafEmission.Repeated,
+                modelSource);
         }
 
         return plans;
@@ -312,8 +476,20 @@ internal static class MafFlowProjection
                     port.Trigger,
                     constant,
                     sourceNode,
-                    sourcePort));
+                    sourcePort)
+                {
+                    Value = port.Value,
+                    Description = port.Description,
+                    TypeName = port.Type.Name,
+                });
             }
+
+            IReadOnlyList<MafInputPort> inputs =
+            [
+                .. container.Spec.EffectiveInputs.Select(port => InputMetadata(
+                    port,
+                    container.Inputs.Where(input => input.Port.Name == port.Name))),
+            ];
 
             result[container.Path] = new MafContainer(
                 id,
@@ -323,6 +499,7 @@ internal static class MafFlowProjection
                 outputs)
             {
                 Path = PathOf(container.Path),
+                Inputs = inputs,
                 MaxExecutions = plan.MaxExecutions,
                 TypeName = container.Spec.Type?.Kind.Value ?? "Container",
             };
@@ -532,6 +709,66 @@ internal static class MafFlowProjection
         }
     }
 
+    private static IReadOnlyList<MafInputPort> DeclaredInputs(
+        FlowSemanticNode executable,
+        FlowActivationPlan activation) =>
+        [
+            .. executable.Spec.EffectiveInputs.Select(port => InputMetadata(
+                port,
+                activation.Inputs.Where(input => input.Port.Name == port.Name))),
+        ];
+
+    private static MafInputPort InputMetadata(InputPort port, IEnumerable<FlowSemanticInput> inputs)
+    {
+        string source = string.Join(
+            "、",
+            inputs.Select(SourceLabel).OfType<string>().Distinct());
+
+        return new MafInputPort(
+            port.Name,
+            KindOf(port.Type),
+            RoleOf(port.Role),
+            port.Role == InputRole.Content,
+            port.IsStatic,
+            port.Trigger,
+            port.Default,
+            source.Length == 0 ? null : source,
+            port.Description)
+        {
+            TypeName = port.Type.Name,
+        };
+    }
+
+    private static string? ModelSource(FlowSemanticNode executable, FlowActivationPlan activation)
+    {
+        if (executable.Spec.Type?.ModelPort is not { } modelPort)
+        {
+            return null;
+        }
+
+        FlowSemanticInput? input = activation.Inputs.FirstOrDefault(candidate =>
+            candidate.Port.Name == modelPort);
+
+        return input is null ? null : SourceLabel(input);
+    }
+
+    private static string? SourceLabel(FlowSemanticInput input)
+    {
+        if (input.Binding is { } binding)
+        {
+            return binding.Display;
+        }
+
+        return input.Source.IsMissing ? null : input.Source.Display;
+    }
+
+    private static ExecutionPortRole RoleOf(InputRole role) => role switch
+    {
+        InputRole.Configuration => ExecutionPortRole.Configuration,
+        InputRole.Control => ExecutionPortRole.Control,
+        _ => ExecutionPortRole.Content,
+    };
+
     private static bool NeedsFlowModel(FlowSemanticNode executable, MafStepPlan? plan)
     {
         if (executable.Spec.Type?.ModelPort is not { } modelPort)
@@ -579,6 +816,8 @@ internal static class MafFlowProjection
                 ports.Add(new MafStartPort(port.Name, port.Default)
                 {
                     Kind = KindOf(port.Type),
+                    TypeName = port.Type.Name,
+                    Description = port.Description,
                     Mode = ModeOf(port.Mode),
                     RequiresInput = true,
                 });
@@ -590,6 +829,8 @@ internal static class MafFlowProjection
                 ports.Add(new MafStartPort(port.Name)
                 {
                     Kind = KindOf(port.Type),
+                    TypeName = port.Type.Name,
+                    Description = port.Description,
                     Mode = ModeOf(port.Mode),
                     RequiresInput = false,
                     Value = port.Value,
@@ -600,6 +841,8 @@ internal static class MafFlowProjection
             ports.Add(new MafStartPort(port.Name, port.Default)
             {
                 Kind = KindOf(port.Type),
+                TypeName = port.Type.Name,
+                Description = port.Description,
                 Mode = ModeOf(port.Mode),
                 RequiresInput = PortRules.CarriesContent(port.Type),
             });

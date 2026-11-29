@@ -133,7 +133,7 @@ public sealed class MafContainerNodeTests
                         Fires = current.Id.Value != "闸门",
                     })];
 
-                return ValueTask.FromResult(new MafStepMessage(current.Id, outputs));
+                return ValueTask.FromResult(MafStepRunResult.Completed(new MafStepMessage(current.Id, outputs)));
             });
 
     private sealed class EmptyInputs : IMafStepInputAssembler

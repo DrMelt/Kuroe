@@ -42,16 +42,17 @@ public sealed class MafFlowPresentation : IFlowPresentation
             execution => execution.State is ExecutionState.Failed or ExecutionState.Interrupted);
 
         return new FlowStepView(
-            step.Id.Value,
+            step.Path.Value,
             step.Label,
-            "Maf",
+            step.Kind ?? "Maf",
             StepState(task, executions),
-            [],
+            [.. step.InputPorts.Select(MafPortView.Input)],
             [.. step.OutputPorts().Select(MafPortView.Output)],
             executions,
             step.MaxExecutions)
         {
             GroupPath = step.GroupPath,
+            ExecutionCount = executions.Count,
             Block = last is { Failures.Count: > 0 } ? last.Failures[0] : null,
         };
     }
@@ -83,21 +84,14 @@ public sealed class MafFlowPresentation : IFlowPresentation
             return FlowItemState.Canceled;
         }
 
-        if (executions.Any(execution => execution.State is ExecutionState.Queued or ExecutionState.Running))
-        {
-            return FlowItemState.Running;
-        }
+        FlowExecutionView? last = executions.OrderBy(execution => execution.Round).LastOrDefault();
 
-        if (executions.Any(execution => execution.State == ExecutionState.Succeeded))
+        return last?.State switch
         {
-            return FlowItemState.Done;
-        }
-
-        if (executions.Any(execution => execution.State is ExecutionState.Failed or ExecutionState.Interrupted))
-        {
-            return FlowItemState.Blocked;
-        }
-
-        return FlowItemState.Pending;
+            ExecutionState.Queued or ExecutionState.Running => FlowItemState.Running,
+            ExecutionState.Succeeded => FlowItemState.Done,
+            ExecutionState.Failed or ExecutionState.Interrupted => FlowItemState.Blocked,
+            _ => FlowItemState.Pending,
+        };
     }
 }

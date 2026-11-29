@@ -41,4 +41,36 @@ public sealed record MafOutputPort(
     PortName Name,
     ExecutionPortKind Kind,
     bool Trigger = false,
-    bool Required = true);
+    bool Required = true)
+{
+    /// <summary>端口是否为运行期常量。</summary>
+    public bool Constant { get; init; }
+
+    /// <summary>端口固定值，未给出时为空。</summary>
+    public string? Value { get; init; }
+
+    /// <summary>端口承载内容的说明，未写时为空。</summary>
+    public string? Description { get; init; }
+
+    /// <summary>端口类型名，展示使用。</summary>
+    public string? TypeName { get; init; }
+}
+
+/// <summary>输入端口声明与来源的展示形状。</summary>
+public sealed record MafInputPort(
+    PortName Name,
+    ExecutionPortKind Kind,
+    ExecutionPortRole Role,
+    bool Required,
+    bool Static,
+    bool Trigger,
+    string? DefaultText,
+    string? Source,
+    string? Description)
+{
+    /// <summary>端口类型名，展示使用。</summary>
+    public string? TypeName { get; init; }
+}
+
+/// <summary>节点类型提供的展示属性。</summary>
+public sealed record MafNodeAttribute(string Name, string Value);

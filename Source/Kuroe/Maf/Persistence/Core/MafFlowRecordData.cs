@@ -3,7 +3,8 @@ namespace Kuroe.Maf.Persistence;
 /// <summary>MAF 流程定义的存档形状。</summary>
 internal sealed record MafFlowDefinitionData(
     string? Implementation,
-    string? Flow);
+    string? Flow,
+    string? Fingerprint = null);
 
 /// <summary>MAF 流程状态的存档形状。</summary>
 internal sealed record MafFlowStateData(

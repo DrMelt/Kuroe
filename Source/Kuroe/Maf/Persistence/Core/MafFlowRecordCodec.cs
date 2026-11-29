@@ -25,7 +25,8 @@ public sealed class MafFlowRecordCodec : IFlowRecordCodec
 
             return new MafFlowDefinitionRecord(
                 RequiredText(dto.Implementation, "MAF 流程实现"),
-                RequiredText(dto.Flow, "MAF 流程名"));
+                RequiredText(dto.Flow, "MAF 流程名"),
+                dto.Fingerprint);
         }
         catch (FormatException ex)
         {
@@ -79,7 +80,10 @@ public sealed class MafFlowRecordCodec : IFlowRecordCodec
 
         return new FlowRecordData(
             JsonSerializer.SerializeToElement(
-                new MafFlowDefinitionData(mafDefinition.Implementation, mafDefinition.Flow),
+                new MafFlowDefinitionData(
+                    mafDefinition.Implementation,
+                    mafDefinition.Flow,
+                    mafDefinition.Fingerprint),
                 MafFlowRecordJson.Default.MafFlowDefinitionData),
             JsonSerializer.SerializeToElement(
                 new MafFlowStateData(

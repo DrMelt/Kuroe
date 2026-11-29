@@ -52,7 +52,12 @@ internal sealed class MafWorkflowCheckpointStore : ICheckpointStore<JsonElement>
                 _index[sessionId] = checkpoints;
             }
 
+            checkpoints.Clear();
             checkpoints.Add(info);
+            foreach (string checkpointId in _values.Keys.Where(candidate => candidate != info.CheckpointId).ToArray())
+            {
+                _values.Remove(checkpointId);
+            }
         }
 
         _checkpoints.Save(new MafWorkflowCheckpoint(sessionId, info.CheckpointId, value.GetRawText()));

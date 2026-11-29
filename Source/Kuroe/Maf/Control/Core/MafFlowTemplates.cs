@@ -21,21 +21,42 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
         return found.IsError ? found.ErrorsOrEmptyList : Template(found.Value);
     }
 
+    private static string? ModelOf(MafStep step)
+    {
+        if (step.ModelPort is null)
+        {
+            return null;
+        }
+
+        return step.NeedsFlowModel ? "流程级模型" : step.ModelSource;
+    }
+
     private FlowTemplateView Template(MafFlowDefinition definition)
     {
         List<FlowStepView> steps =
         [
             .. definition.Steps.Select(step => new FlowStepView(
-                step.Id.Value,
+                step.Path.Value,
                 step.Label,
-                "Maf",
+                step.Kind ?? "Maf",
                 FlowItemState.Pending,
-                [],
+                [.. step.InputPorts.Select(MafPortView.Input)],
                 [.. step.OutputPorts().Select(MafPortView.Output)],
                 [],
                 step.MaxExecutions)
             {
                 GroupPath = step.GroupPath,
+                Model = ModelOf(step),
+                Attributes =
+                [
+                    .. step.Attributes.Select(attribute => new FlowAttributeView(attribute.Name, attribute.Value)),
+                ],
+                SourceBindings =
+                [
+                    .. step.InputPorts
+                        .Where(input => input.Source is { Length: > 0 })
+                        .Select(input => $"{input.Name.Value}←{input.Source}"),
+                ],
             }),
         ];
         Dictionary<string, FlowItemState> states = steps.ToDictionary(

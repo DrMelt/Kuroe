@@ -11,6 +11,9 @@ public sealed record MafContainer(
     IReadOnlyList<MafContainerGate> Gates,
     IReadOnlyList<MafContainerOutput> Outputs)
 {
+    /// <summary>容器输入端口声明，展示使用。</summary>
+    public IReadOnlyList<MafInputPort> Inputs { get; init; } = [];
+
     /// <summary>容器在来源流程中的路径。</summary>
     public MafPath Path { get; init; } = MafPath.Of(Label);
 
@@ -61,4 +64,14 @@ public sealed record MafContainerOutput(
     bool Trigger,
     bool Constant,
     MafNodeId? SourceNode,
-    PortName? SourcePort);
+    PortName? SourcePort)
+{
+    /// <summary>端口固定值，未给出时为空。</summary>
+    public string? Value { get; init; }
+
+    /// <summary>端口承载内容的说明，未写时为空。</summary>
+    public string? Description { get; init; }
+
+    /// <summary>端口类型名，展示使用。</summary>
+    public string? TypeName { get; init; }
+}

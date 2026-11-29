@@ -1,3 +1,4 @@
+using Kuroe.Maf.Definition;
 using Microsoft.Agents.AI.Workflows;
 using Xunit;
 
@@ -20,6 +21,31 @@ public sealed class MafWorkflowEventTranslatorTests
             new ExecutorCompletedEvent(MafStartExecutor.IdValue, new object()),
             Nodes,
             MafStartExecutor.IdValue));
+    }
+
+    [Fact(DisplayName = "容器失败事件保留容器定位")]
+    public void Container_failure_keeps_the_container()
+    {
+        MafContainer container = new(
+            new MafNodeId("容器"),
+            "容器",
+            [],
+            [],
+            [])
+        {
+            Path = MafPath.Of("容器"),
+        };
+        Dictionary<string, MafWorkflowNode> nodes = new()
+        {
+            ["容器"] = new MafWorkflowNode(null, container),
+        };
+
+        MafWorkflowEvent? translated = MafWorkflowEventTranslator.Translate(
+            new WorkflowOutputEvent(new MafContainerFailed(container, "失败"), "容器"),
+            nodes,
+            MafStartExecutor.IdValue);
+
+        Assert.IsType<MafContainerFailed>(translated);
     }
 
     [Fact(DisplayName = "开始执行器失败转为流程错误")]

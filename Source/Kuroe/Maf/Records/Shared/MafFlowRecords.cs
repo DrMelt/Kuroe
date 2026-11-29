@@ -3,10 +3,11 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Maf.Records.Shared;
 
-/// <summary>MAF 流程的存档定义：实现标识与流程名。</summary>
+/// <summary>MAF 流程的存档定义：实现标识、流程名与定义指纹。</summary>
 public sealed record MafFlowDefinitionRecord(
     string Implementation,
-    string Flow) : IFlowDefinitionRecord;
+    string Flow,
+    string? Fingerprint = null) : IFlowDefinitionRecord;
 
 /// <summary>MAF 流程的存档状态：开始状态、模型、运行期检查点、未走完的步骤与容器发布次数。</summary>
 public sealed record MafFlowStateRecord(

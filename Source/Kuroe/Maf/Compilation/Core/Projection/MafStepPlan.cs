@@ -7,11 +7,13 @@ namespace Kuroe.Maf.Compilation.Projection;
 /// <summary>执行步骤的装配计划：输入取用、全部上游节点、启动方式、执行上限与产出模式。</summary>
 internal sealed record MafStepPlan(
     IReadOnlyList<MafInputPlan> Inputs,
+    IReadOnlyList<MafInputPort> DeclaredInputs,
     IReadOnlyList<MafNodeId> Upstreams,
     bool StartsOnStart,
     bool ExternalStart,
     int MaxExecutions,
-    MafEmission Emission);
+    MafEmission Emission,
+    string? ModelSource);
 
 /// <summary>一个输入绑定的取值计划。</summary>
 internal sealed record MafInputPlan(

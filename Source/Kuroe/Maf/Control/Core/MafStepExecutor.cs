@@ -29,13 +29,13 @@ internal sealed class MafStepExecutor(
     IMafStepRunControl control)
 {
     /// <summary>执行一次步骤，把交回的端口作为上游产出交给下游。</summary>
-    internal async ValueTask<MafStepMessage> HandleAsync(
+    internal async ValueTask<MafStepRunResult> HandleAsync(
         IReadOnlyList<MafStepInput> inputs,
         CancellationToken cancellationToken)
     {
         if (control.Halted)
         {
-            throw new InvalidOperationException($"步骤 {step.Id} 在流程停止后不再执行。");
+            return MafStepRunResult.Interrupted();
         }
 
         ExecutionStepId stepId = step.ExecutionStepId;
@@ -55,7 +55,7 @@ internal sealed class MafStepExecutor(
         ErrorOr<ExecutionInvocation> invocation = step.InvocationFactory.Create(step.Id, model, context);
         if (invocation.IsError)
         {
-            throw new InvalidOperationException(invocation.FirstError.Description);
+            return MafStepRunResult.Failed(invocation.FirstError.Description);
         }
 
         IExecution execution = gateway.Open(task, request);
@@ -75,7 +75,7 @@ internal sealed class MafStepExecutor(
             string reason = snapshot.Failures.Count > 0 ? snapshot.Failures[0] : "执行被中断。";
             control.Interrupt(reason);
 
-            throw new InvalidOperationException($"步骤 {step.Id} 被中断：{reason}");
+            return MafStepRunResult.Interrupted();
         }
 
         if (snapshot.State != ExecutionState.Succeeded)
@@ -90,10 +90,10 @@ internal sealed class MafStepExecutor(
                 reason = run.FirstError.Description;
             }
 
-            throw new InvalidOperationException($"步骤 {step.Id} 失败：{reason}");
+            return MafStepRunResult.Failed(reason);
         }
 
-        return Output(snapshot, inputs);
+        return MafStepRunResult.Completed(Output(snapshot, inputs));
     }
 
     /// <summary>本次执行使用的模型：取步骤模型端口输入，缺少时回落到流程级模型。</summary>

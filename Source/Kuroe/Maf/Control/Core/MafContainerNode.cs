@@ -14,7 +14,6 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
     private const string FiresPrefix = "fires:";
     private const string ContextPrefix = "context:";
     private const string ConsumedPrefix = "use:";
-    private const char KeySeparator = '|';
 
     private MafStepMessage? _current;
 
@@ -56,6 +55,23 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
     protected override async ValueTask OnMessageDeliveryFinishedAsync(
         IWorkflowContext context,
         CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await PublishAsync(context, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            await context
+                .AddEventAsync(
+                    new WorkflowOutputEvent(new MafContainerFailed(container, ex.Message), container.Id.Value),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            await context.RequestHaltAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async ValueTask PublishAsync(IWorkflowContext context, CancellationToken cancellationToken)
     {
         MafStepMessage? message = _current;
         if (message is null || message.Step == container.Id)
@@ -259,10 +275,7 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
     private static string RevisionKey(string source) => $"{RevisionPrefix}{source}";
 
     private static string Key(string source, PortName port) =>
-        string.Join(
-            KeySeparator,
-            Uri.EscapeDataString(source),
-            Uri.EscapeDataString(port.Value));
+        MafStateKey.Binding(source, port.Value);
 
     private static string TextKey(string binding) => $"{TextPrefix}{binding}";
 

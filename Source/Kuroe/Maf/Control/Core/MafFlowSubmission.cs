@@ -71,7 +71,10 @@ public sealed class MafFlowSubmission(
             state,
             TaskTitle.Compose(effective, name, title),
             state.StartTexts,
-            new MafFlowDefinitionRecord(MafFlowIdentity.Implementation, name.Value));
+            new MafFlowDefinitionRecord(
+                MafFlowIdentity.Implementation,
+                name.Value,
+                definition.Fingerprint));
     }
 
     /// <inheritdoc/>
@@ -98,6 +101,14 @@ public sealed class MafFlowSubmission(
         if (flow.Validate() is { Count: > 0 } invalid)
         {
             return [.. invalid];
+        }
+
+        if (definition.Fingerprint is { Length: > 0 } fingerprint
+            && fingerprint != flow.Fingerprint)
+        {
+            return [Error.Failure(
+                FlowErrorCodes.RecordFormat,
+                $"流程 {flow.Name.Value} 的定义已变化，不能恢复检查点。")];
         }
 
         string model = saved.Model ?? string.Empty;
@@ -172,7 +183,7 @@ public sealed class MafFlowSubmission(
             execution.Snapshot().State is ExecutionState.Queued or ExecutionState.Running or ExecutionState.Interrupted);
         if (interrupted)
         {
-            state.Checkpoint = null;
+            state.ResetForEntry(freeze: true);
         }
 
         IReadOnlyList<MafNodeId> pending = interrupted

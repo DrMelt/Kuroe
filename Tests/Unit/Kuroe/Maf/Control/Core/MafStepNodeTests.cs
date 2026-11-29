@@ -57,6 +57,83 @@ public sealed class MafStepNodeTests
 
         IReadOnlyList<MafStepInput> inputs = Assert.Single(recorder.Inputs("汇合"));
         Assert.Equal(["甲", "乙"], inputs.Select(input => input.Text).Order());
+        Assert.Single(recorder.Events.OfType<MafStepStarted>(), started => started.Step.Id.Value == "汇合");
+        Assert.Single(recorder.Events.OfType<MafStepCompleted>(), completed => completed.Step.Id.Value == "汇合");
+    }
+
+    [Fact(DisplayName = "输入不齐备时不产生步骤执行事件")]
+    public async Task A_step_without_ready_inputs_has_no_execution_events()
+    {
+        RunRecorder recorder = new();
+        MafStep silent = new(
+            new MafNodeId("静默"),
+            "静默",
+            [],
+            TestFlow.Invocation(TestFlow.Factory),
+            new EmptyPlans())
+        {
+            OutputPlan = [],
+        };
+        MafStep waiting = Step(
+            "等待",
+            new JoinPlans(silent.Id, new MafNodeId("缺失")),
+            recorder);
+        MafFlowDefinition definition = Definition(
+            [silent, waiting],
+            [Edge(silent.Id, waiting.Id)]);
+
+        await RunAsync(definition, recorder);
+
+        Assert.DoesNotContain(recorder.Events, update =>
+            update is MafStepStarted started && started.Step.Id.Value == "等待");
+        Assert.DoesNotContain(recorder.Events, update =>
+            update is MafStepCompleted completed && completed.Step.Id.Value == "等待");
+    }
+
+    [Fact(DisplayName = "外部激活只响应开始消息")]
+    public async Task External_step_runs_only_from_the_start_message()
+    {
+        RunRecorder recorder = new();
+        MafStep source = Step("来源", new EmptyPlans(), recorder);
+        MafStep external = Step("外部", new EmptyPlans(), recorder) with
+        {
+            ExternalStart = true,
+            StartsOnStart = true,
+        };
+        MafFlowDefinition definition = Definition(
+            [source, external],
+            [Edge(source.Id, external.Id)]);
+
+        await RunAsync(definition, recorder);
+
+        Assert.Equal(1, recorder.Count("外部"));
+        Assert.Single(recorder.Events.OfType<MafStepStarted>(), started => started.Step.Id.Value == "外部");
+        Assert.Single(recorder.Events.OfType<MafStepCompleted>(), completed => completed.Step.Id.Value == "外部");
+    }
+
+    [Fact(DisplayName = "步骤失败产生失败事件且不产生完成事件")]
+    public async Task A_failed_step_reports_failure_without_completion()
+    {
+        RunRecorder recorder = new(failure: "执行失败");
+        MafStep step = Step("失败", new EmptyPlans(), recorder);
+        MafFlowDefinition definition = Definition([step], []);
+
+        await RunAsync(definition, recorder);
+
+        Assert.Contains(recorder.Events, update =>
+            update is MafStepFailed failed
+            && failed.Step.Id.Value == "失败"
+            && failed.Reason.Contains("执行失败", StringComparison.Ordinal));
+        Assert.DoesNotContain(recorder.Events, update =>
+            update is MafStepCompleted completed && completed.Step.Id.Value == "失败");
+    }
+
+    [Fact(DisplayName = "状态键区分包含分隔符的不同绑定")]
+    public void State_keys_do_not_collide_on_separators()
+    {
+        Assert.NotEqual(
+            MafStateKey.Binding("a|b", "c", string.Empty),
+            MafStateKey.Binding("a", "b|c", string.Empty));
     }
 
     [Fact(DisplayName = "组 OR 先满足的组启动步骤且只执行一次")]
@@ -215,7 +292,7 @@ public sealed class MafStepNodeTests
 
         await foreach (MafWorkflowEvent update in run.WatchAsync(timeout.Token).ConfigureAwait(false))
         {
-            Consume(update);
+            recorder.Record(update);
         }
     }
 
@@ -231,12 +308,16 @@ public sealed class MafStepNodeTests
             (current, inputs, _) =>
             {
                 recorder.Record(current.Id, inputs);
+                if (recorder.Failure is { } failure)
+                {
+                    return ValueTask.FromResult(MafStepRunResult.Failed(failure));
+                }
 
                 string text = current.OutputPlan is [var first, ..] && first.Kind == ExecutionPortKind.Context
                     ? string.Join("\n\n", recorder.Context.Select(value => value.Text))
                     : current.Id.Value;
 
-                return ValueTask.FromResult(new MafStepMessage(
+                return ValueTask.FromResult(MafStepRunResult.Completed(new MafStepMessage(
                     current.Id,
                     [
                         new MafStepOutput(current.Id, Output, text)
@@ -244,20 +325,43 @@ public sealed class MafStepNodeTests
                             Fires = recorder.Fires,
                             Context = recorder.Context,
                         },
-                    ]));
+                    ])));
             });
 
-    private static void Consume(MafWorkflowEvent update) => _ = update;
-
-    private sealed class RunRecorder(bool fires = true, IReadOnlyList<MafContextValue>? context = null)
+    private sealed class RunRecorder(
+        bool fires = true,
+        IReadOnlyList<MafContextValue>? context = null,
+        string? failure = null)
     {
         private readonly Lock _gate = new();
         private readonly Dictionary<string, List<IReadOnlyList<MafStepInput>>> _runs = [];
         private readonly List<string> _order = [];
+        private readonly List<MafWorkflowEvent> _events = [];
 
         internal bool Fires { get; } = fires;
 
         internal IReadOnlyList<MafContextValue> Context { get; } = context ?? [];
+
+        internal string? Failure { get; } = failure;
+
+        internal IReadOnlyList<MafWorkflowEvent> Events
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return [.. _events];
+                }
+            }
+        }
+
+        internal void Record(MafWorkflowEvent update)
+        {
+            lock (_gate)
+            {
+                _events.Add(update);
+            }
+        }
 
         internal void Record(MafNodeId step, IReadOnlyList<MafStepInput> inputs)
         {

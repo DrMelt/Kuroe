@@ -35,7 +35,7 @@ internal static class MafGrouping
                 State = state,
                 TypeName = group.Container?.TypeName ?? "Container",
                 Inputs = group.Container is { } inputs
-                    ? [.. inputs.Gates.Select(Gate)]
+                    ? [.. inputs.Inputs.Select(MafPortView.Input)]
                     : [],
                 Outputs = group.Container is { } container
                     ? [.. container.Outputs.Select(Output)]
@@ -53,9 +53,9 @@ internal static class MafGrouping
     private static IReadOnlyList<Group> FromContainers(MafFlowDefinition definition)
     {
         Dictionary<MafNodeId, string> members = [];
-        foreach (MafNodeId id in definition.Steps.Select(step => step.Id))
+        foreach (MafStep step in definition.Steps)
         {
-            members[id] = id.Value;
+            members[step.Id] = step.Path.Value;
         }
 
         foreach (MafContainer container in definition.Containers)
@@ -94,11 +94,11 @@ internal static class MafGrouping
         Dictionary<string, List<string>> members = groups.ToDictionary(
             group => group.Path.Value,
             _ => new List<string>());
-        foreach (MafStep step in steps)
+        foreach (MafPath stepPath in steps.Select(step => step.Path))
         {
-            if (step.Path.Parent is { } parent)
+            if (stepPath.Parent is { } parent)
             {
-                Add(members, parent, step.Id.Value);
+                Add(members, parent, stepPath.Value);
             }
         }
 
@@ -115,11 +115,12 @@ internal static class MafGrouping
             .Select(group => new Group(group.Path, members[group.Path.Value]))];
     }
 
-    private static FlowPortView Gate(MafContainerGate gate) =>
-        new(gate.Port.Value, MafPortView.Kind(gate.Kind), null, gate.CarriesTrigger);
-
     private static FlowPortView Output(MafContainerOutput output) =>
-        new(output.Port.Value, MafPortView.Kind(output.Kind), null, output.Trigger)
+        new(
+            output.Port.Value,
+            MafPortView.TypeName(output.TypeName, output.Kind),
+            output.Description ?? output.Value,
+            output.Trigger)
         {
             Constant = output.Constant,
         };

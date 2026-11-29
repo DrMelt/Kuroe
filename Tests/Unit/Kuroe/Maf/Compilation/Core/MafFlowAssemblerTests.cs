@@ -116,6 +116,16 @@ public sealed class MafFlowAssemblerTests
         Assert.Equal([Output.Value], flow.Steps[0].Outputs.Select(port => port.Value));
     }
 
+    [Fact(DisplayName = "文档装配给出稳定的定义指纹")]
+    public void Document_assembly_gives_a_stable_fingerprint()
+    {
+        MafFlowDefinition first = Assert.Single(Assemble(Chain()).Value);
+        MafFlowDefinition second = Assert.Single(Assemble(Chain()).Value);
+
+        Assert.False(string.IsNullOrEmpty(first.Fingerprint));
+        Assert.Equal(first.Fingerprint, second.Fingerprint);
+    }
+
     [Fact(DisplayName = "输入装配取开始输入与上游端口")]
     public void Inputs_take_start_inputs_and_upstream_outputs()
     {

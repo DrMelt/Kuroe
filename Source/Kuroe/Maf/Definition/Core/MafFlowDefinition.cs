@@ -15,6 +15,12 @@ public sealed record MafFlowDefinition(
     /// <summary>执行使用的模型开始端口名。</summary>
     public static PortName ModelPort { get; } = new("MODEL_NAME");
 
+    /// <summary>流程定义指纹，文档装配给出，代码定义未给出时为空。</summary>
+    public string? Fingerprint { get; init; }
+
+    /// <summary>开始执行器的保留标识，节点标识不能与它相同。</summary>
+    public const string StartExecutorId = "__maf_start";
+
     /// <summary>流程说明。</summary>
     public string? Description { get; init; }
 
@@ -67,6 +73,11 @@ public sealed record MafFlowDefinition(
                 continue;
             }
 
+            if (step.Id.Value == StartExecutorId)
+            {
+                errors.Add(FlowErrors.Body(Name.Value, $"节点标识「{step.Id.Value}」是保留标识。"));
+            }
+
             if (!ids.Add(step.Id))
             {
                 errors.Add(FlowErrors.Body(Name.Value, $"节点标识「{step.Id.Value}」重复。"));
@@ -92,6 +103,11 @@ public sealed record MafFlowDefinition(
             {
                 errors.Add(id.FirstError);
                 continue;
+            }
+
+            if (container.Id.Value == StartExecutorId)
+            {
+                errors.Add(FlowErrors.Body(Name.Value, $"节点标识「{container.Id.Value}」是保留标识。"));
             }
 
             if (!all.Add(container.Id))
@@ -218,6 +234,12 @@ public sealed record MafStartPort(PortName Name, string? Default = null)
     /// <summary>端口取值种类。</summary>
     public ExecutionPortKind Kind { get; init; } = ExecutionPortKind.Text;
 
+    /// <summary>端口类型名，展示使用。</summary>
+    public string? TypeName { get; init; }
+
+    /// <summary>端口承载内容的说明，未写时为空。</summary>
+    public string? Description { get; init; }
+
     /// <summary>端口模式。</summary>
     public MafPortMode Mode { get; init; } = MafPortMode.Plain;
 
@@ -239,6 +261,18 @@ public sealed record MafStep(
 {
     /// <summary>步骤对应的执行步骤标识。</summary>
     public ExecutionStepId ExecutionStepId => Id.ToExecutionStepId();
+
+    /// <summary>节点类型名，展示使用。</summary>
+    public string? Kind { get; init; }
+
+    /// <summary>步骤输入端口声明，展示使用。</summary>
+    public IReadOnlyList<MafInputPort> InputPorts { get; init; } = [];
+
+    /// <summary>节点类型给出的属性，展示使用。</summary>
+    public IReadOnlyList<MafNodeAttribute> Attributes { get; init; } = [];
+
+    /// <summary>模型来源描述，步骤不需要模型时为空。</summary>
+    public string? ModelSource { get; init; }
 
     /// <summary>步骤在来源流程中的路径，未给出时按标签构造单段路径。</summary>
     public MafPath Path { get; init; } = MafPath.Of(Label);

@@ -4,7 +4,7 @@ using Microsoft.Agents.AI.Workflows;
 namespace Kuroe.Maf.Control;
 
 /// <summary>执行一个步骤：接收输入绑定、按启动组判定齐备、调用执行桥接并发送产出。</summary>
-internal delegate ValueTask<MafStepMessage> MafStepRun(
+internal delegate ValueTask<MafStepRunResult> MafStepRun(
     MafStep step,
     IReadOnlyList<MafStepInput> inputs,
     CancellationToken cancellationToken);
@@ -23,7 +23,7 @@ internal sealed class MafStepNode(
     private const string ConsumedPrefix = "use:";
     private const string CountKey = "count";
     private const string PublishedKey = "published";
-    private const char KeySeparator = '|';
+    private const string ActivatedKey = "activated";
 
     private IReadOnlyList<MafStepInput> _current = [];
 
@@ -39,6 +39,11 @@ internal sealed class MafStepNode(
     {
         IReadOnlyList<MafStepInput> current = plans(message.Outputs);
         _current = current;
+        if (step.ExternalStart && message.Step == MafStartExecutor.StartStepId)
+        {
+            await context.QueueStateUpdateAsync(ActivatedKey, true, MetaScope, cancellationToken).ConfigureAwait(false);
+        }
+
         for (int index = 0; index < current.Count; index++)
         {
             MafStepInput input = current[index];
@@ -69,6 +74,13 @@ internal sealed class MafStepNode(
         CancellationToken cancellationToken = default)
     {
         IReadOnlyList<MafStepInput> current = _current;
+        bool activated = !step.ExternalStart
+            || await context.ReadStateAsync<bool>(ActivatedKey, MetaScope, cancellationToken).ConfigureAwait(false);
+        if (!activated)
+        {
+            return;
+        }
+
         if (await StoppedAsync(context, cancellationToken).ConfigureAwait(false))
         {
             return;
@@ -76,6 +88,7 @@ internal sealed class MafStepNode(
 
         if (current.Count == 0)
         {
+            await ActivateAsync(context, cancellationToken).ConfigureAwait(false);
             await ExecuteAsync([], context, cancellationToken).ConfigureAwait(false);
             return;
         }
@@ -126,6 +139,7 @@ internal sealed class MafStepNode(
 
         if (step.ExternalStart)
         {
+            await ActivateAsync(context, cancellationToken).ConfigureAwait(false);
             List<int> all = [.. Enumerable.Range(0, current.Count).Where(index => available[index] && accepted[index])];
             await ExecuteAsync(all, context, cancellationToken).ConfigureAwait(false);
             return;
@@ -254,7 +268,42 @@ internal sealed class MafStepNode(
             inputs.Add(await MaterializeAsync(index, context, cancellationToken).ConfigureAwait(false));
         }
 
-        MafStepMessage output = await run(step, inputs, cancellationToken).ConfigureAwait(false);
+        await context
+            .AddEventAsync(new WorkflowOutputEvent(new MafStepStarted(step), step.Id.Value), cancellationToken)
+            .ConfigureAwait(false);
+
+        MafStepRunResult result;
+        try
+        {
+            result = await run(step, inputs, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            result = MafStepRunResult.Interrupted();
+        }
+        catch (Exception ex)
+        {
+            result = MafStepRunResult.Failed(ex.Message);
+        }
+
+        if (result.WasInterrupted)
+        {
+            return;
+        }
+
+        if (result.Message is not { } output)
+        {
+            await context
+                .AddEventAsync(
+                    new WorkflowOutputEvent(
+                        new MafStepFailed(step, result.FailureReason ?? "步骤没有产出。"),
+                        step.Id.Value),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            await context.RequestHaltAsync().ConfigureAwait(false);
+            return;
+        }
+
         if (step.Emission == MafEmission.Once)
         {
             await context.QueueStateUpdateAsync(PublishedKey, true, MetaScope, cancellationToken).ConfigureAwait(false);
@@ -265,6 +314,18 @@ internal sealed class MafStepNode(
             Revision = next,
         };
         await context.SendMessageAsync(published, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await context
+            .AddEventAsync(new WorkflowOutputEvent(new MafStepCompleted(step), step.Id.Value), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>外部激活只响应开始消息，消费后不再因上游消息重复执行。</summary>
+    private async ValueTask ActivateAsync(IWorkflowContext context, CancellationToken cancellationToken)
+    {
+        if (step.ExternalStart)
+        {
+            await context.QueueStateUpdateAsync(ActivatedKey, false, MetaScope, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>启动时消费全部组的当前版本，避免同一版本重复驱动。开始来源版本由步骤首次执行统一消费，不单独记录。</summary>
@@ -327,8 +388,7 @@ internal sealed class MafStepNode(
 
     /// <summary>输入绑定的状态键：目标端口、来源步骤与来源端口确定一条绑定。</summary>
     private static string Key(MafStepInput input) =>
-        string.Join(
-            KeySeparator,
+        MafStateKey.Binding(
             input.Port.Value,
             input.UpstreamNode?.Value ?? string.Empty,
             input.UpstreamPort?.Value ?? string.Empty);

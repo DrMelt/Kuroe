@@ -35,6 +35,12 @@ public sealed class MafFlowSubmissionTests
         Assert.Equal("甲", MafNodeId.Create(" 甲 ").Value.Value);
     }
 
+    [Fact(DisplayName = "步骤标识不能使用开始执行器的保留标识")]
+    public void Step_id_rejects_the_start_executor_id()
+    {
+        Assert.True(MafNodeId.Create(MafFlowDefinition.StartExecutorId).IsError);
+    }
+
     [Fact(DisplayName = "路径不同的节点标识不会拼接成同一标识")]
     public void Node_ids_from_paths_do_not_collide()
     {
@@ -164,6 +170,84 @@ public sealed class MafFlowSubmissionTests
         IReadOnlyList<MafContainerPublicationRecord> publications = roundTripped.ContainerPublications ?? [];
         Assert.Equal(2, Assert.Single(publications).Count);
         Assert.Equal("做点事", roundTripped.Inputs.Text(new PortName("目标")));
+    }
+
+    [Fact(DisplayName = "定义指纹不一致时拒绝恢复")]
+    public void Restore_rejects_a_changed_definition_fingerprint()
+    {
+        MafFlowDefinition flow = TestFlow.Definition();
+        MafFlowDefinitionRecord definition = new("maf", flow.Name.Value, "旧定义");
+        MafFlowStateRecord state = new(
+            new StartInputs([]),
+            new FlowTexts(new Dictionary<PortName, string>()),
+            "test-model",
+            null,
+            null,
+            null,
+            []);
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        TaskRecord record = new(
+            new TaskIdentity(new TaskId(1), "标题", now, now),
+            now,
+            TaskLifecycle.Active,
+            Completed: false,
+            new TaskJournalRecord([], 0),
+            new FlowRecord(
+                new FlowIdentity(flow.Name, MafFlowKind.Value, MafFlowIdentity.Implementation),
+                definition,
+                state),
+            []);
+
+        ErrorOr<FlowRestore> restored = new MafFlowSubmission(
+            new MafFlowCatalog([flow]),
+            new UnusedGateway()).Restore(record);
+
+        Assert.True(restored.IsError);
+        Assert.Contains(restored.ErrorsOrEmptyList, error =>
+            error.Description.Contains("定义已变化", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "记录编解码往返定义指纹")]
+    public void Record_codec_round_trips_the_definition_fingerprint()
+    {
+        MafFlowDefinitionRecord definition = new("maf", "流程", "定义指纹");
+        MafFlowStateRecord state = new(
+            new StartInputs([]),
+            new FlowTexts(new Dictionary<PortName, string>()),
+            null,
+            null,
+            null,
+            null,
+            []);
+
+        MafFlowRecordCodec codec = new();
+        FlowRecordData data = codec.Write(definition, state).Value;
+        MafFlowDefinitionRecord restored = Assert.IsType<MafFlowDefinitionRecord>(
+            codec.ReadDefinition(data).Value);
+
+        Assert.Equal("定义指纹", restored.Fingerprint);
+    }
+
+    [Fact(DisplayName = "回到入口状态清除检查点与容器发布次数")]
+    public void Reset_for_entry_clears_checkpoint_and_container_publications()
+    {
+        MafFlowDefinition definition = TestFlow.Definition();
+        MafFlowState state = new(
+            definition,
+            new StartInputs([]),
+            new FlowTexts(new Dictionary<PortName, string>()),
+            "model")
+        {
+            Checkpoint = new MafWorkflowCheckpoint("session", "id", "{}"),
+        };
+        state.ContainerPublications[new MafNodeId("容器")] = 3;
+
+        state.ResetForEntry(freeze: true);
+
+        Assert.Null(state.Checkpoint);
+        Assert.True(state.FreezeCheckpoint);
+        Assert.Empty(state.ContainerPublications);
+        Assert.Equal(definition.Steps.Count, state.PendingSteps.Count);
     }
 
     [Fact(DisplayName = "准备拒绝重复步骤标识")]

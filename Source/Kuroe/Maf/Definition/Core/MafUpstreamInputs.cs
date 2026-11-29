@@ -19,5 +19,8 @@ public sealed class MafUpstreamInputs : IMafStepInputAssembler
             Source: null,
             SourceKey: null,
             output.Text,
-            output.Step))];
+            output.Step)
+        {
+            UpstreamPort = output.Port,
+        })];
 }

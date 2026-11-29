@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.Agents.AI.Workflows;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Maf.Definition;
 using Kuroe.Kernel.Tasks.Shared;
@@ -40,6 +42,19 @@ public sealed class MafWorkflowRunnerTests
         Assert.Equal(ids.Issued[^1], saved.Id);
     }
 
+    [Fact(DisplayName = "检查点存储只保留最新检查点")]
+    public async Task Checkpoint_store_keeps_only_the_latest_checkpoint()
+    {
+        MafWorkflowCheckpointStore store = new(new MemoryCheckpoints(), new SequenceCheckpointIds());
+        using JsonDocument first = JsonDocument.Parse("{\"step\":1}");
+        using JsonDocument second = JsonDocument.Parse("{\"step\":2}");
+
+        await store.CreateCheckpointAsync("session", first.RootElement.Clone());
+        CheckpointInfo latest = await store.CreateCheckpointAsync("session", second.RootElement.Clone());
+
+        Assert.Equal(latest, Assert.Single(await store.RetrieveIndexAsync("session")));
+    }
+
     private static MafStepNode Node(MafStep step) =>
         new(
             step,
@@ -49,9 +64,9 @@ public sealed class MafWorkflowRunnerTests
                 upstream,
                 new Dictionary<PortName, string>(),
                 "test-model")),
-            (current, _, _) => ValueTask.FromResult(new MafStepMessage(
+            (current, _, _) => ValueTask.FromResult(MafStepRunResult.Completed(new MafStepMessage(
                 current.Id,
-                [new MafStepOutput(current.Id, new PortName("输出"), current.Id.Value)])));
+                [new MafStepOutput(current.Id, new PortName("输出"), current.Id.Value)]))));
 
     private static MafFlowDefinition Definition() =>
         new(
