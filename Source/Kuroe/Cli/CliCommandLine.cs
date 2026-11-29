@@ -91,7 +91,7 @@ internal static class CliCommandLine
 
     private static Command Flow(CliApplication application, Option<string?> workDirectory)
     {
-        Command group = new("flow", "查看与导入流程。");
+        Command group = new("flow", "查看与安装流程。");
 
         Command list = new("list", "列出流程与规模。");
         list.SetAction(parseResult => application.ExecuteAsync(
@@ -112,8 +112,11 @@ internal static class CliCommandLine
                 parseResult.GetValue(name) ?? string.Empty,
                 parseResult.GetValue(showEngine))));
 
-        Command add = new("add", "导入流程与节点库，同名覆盖。");
-        Argument<string> file = new("文件") { Description = "流程文件，相对工作目录解析" };
+        Command add = new("add", "安装节点或流程文件到 .kuroe，同名文件覆盖。");
+        Argument<string> file = new("文件")
+        {
+            Description = "节点或流程文件，后缀为 .node.json 或 .flow.json，相对工作目录解析",
+        };
         add.Arguments.Add(file);
         add.SetAction(parseResult => application.ExecuteAsync(
             parseResult.GetValue(workDirectory),

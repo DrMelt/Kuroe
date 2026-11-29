@@ -74,7 +74,7 @@ internal sealed class FlowCommands(CliSession session, CliOutput output)
             return ExitCodes.Failure;
         }
 
-        output.Line($"已从 {imported.Value.Source} 导入 {Summary(imported.Value)}。");
+        output.Line($"已安装 {imported.Value.Target}，导入 {Summary(imported.Value)}。");
         foreach (string note in imported.Value.Notes)
         {
             output.Hint(note);

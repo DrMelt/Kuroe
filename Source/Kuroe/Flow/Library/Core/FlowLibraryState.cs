@@ -1,10 +1,12 @@
 using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Library.Files;
 using Kuroe.FlowDescription.Description.Shared;
 
 namespace Kuroe.Flow.Library;
 
-/// <summary>流程库状态：描述文档、编译结果与不可用流程。导入时整体替换。</summary>
+/// <summary>流程库状态：文件集、描述文档、编译结果与不可用流程。导入与重新加载时整体替换。</summary>
 internal sealed record FlowLibraryState(
+    FlowFileSet Files,
     FlowDescriptionSet Document,
     IReadOnlyList<FlowGraph> Compiled,
     IReadOnlyList<FlowFailure> Failures);

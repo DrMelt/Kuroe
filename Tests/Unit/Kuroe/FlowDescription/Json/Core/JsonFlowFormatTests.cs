@@ -154,7 +154,7 @@ public sealed class JsonFlowFormatTests
 
         Assert.True(document.IsError);
         Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("节点库写在 nodes.json", StringComparison.Ordinal));
+            error => error.Description.Contains("流程文件只写 Flows", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "读取拒绝旧的常量字段")]

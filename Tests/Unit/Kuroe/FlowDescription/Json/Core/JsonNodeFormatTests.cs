@@ -34,7 +34,7 @@ public sealed class JsonNodeFormatTests
 
         Assert.True(document.IsError);
         Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("流程写在 flows.json", StringComparison.Ordinal));
+            error => error.Description.Contains("节点文件只写 Nodes", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "写入保留参数并往返")]

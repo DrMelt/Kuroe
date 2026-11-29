@@ -1,6 +1,6 @@
 # MAF 流程
 
-MAF 流程把步骤推进交给 Microsoft Agent Framework 运行期，步骤的每次运行仍是一次 Kuroe 执行。流程定义由宿主以代码给出，或由 `.kuroe/flows.json` 的流程描述装配，MAF 流程定义不写回工作目录。图流程与 MAF 各自装配同一份流程描述，装配成功的实现各提供一个流程变体，提交时按实现选择。流程定义类型位于 `Kuroe.Maf.Definition`，运行实例创建与任务控制位于 `Kuroe.Maf.Control`，文档装配位于 `Kuroe.Maf.Compilation`，装配入口 `AddKuroeMafFlows` 位于 `Kuroe.Host.FlowIntegration.Maf`。
+MAF 流程把步骤推进交给 Microsoft Agent Framework 运行期，步骤的每次运行仍是一次 Kuroe 执行。流程定义由宿主以代码给出，或由 `.kuroe/` 下的 `.flow.json` 流程描述装配，MAF 流程定义不写回工作目录。图流程与 MAF 各自装配同一份流程描述，装配成功的实现各提供一个流程变体，提交时按实现选择。流程定义类型位于 `Kuroe.Maf.Definition`，运行实例创建与任务控制位于 `Kuroe.Maf.Control`，文档装配位于 `Kuroe.Maf.Compilation`，装配入口 `AddKuroeMafFlows` 位于 `Kuroe.Host.FlowIntegration.Maf`。
 
 ## 宿主装配
 

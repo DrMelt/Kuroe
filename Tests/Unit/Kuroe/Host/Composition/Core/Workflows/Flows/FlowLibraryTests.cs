@@ -53,8 +53,8 @@ public sealed class FlowLibraryTests
         Action<FlowStore, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
     {
         string root = Path.Combine(Path.GetTempPath(), $"kuroe-isolation-{Guid.NewGuid():N}");
-        string nodesFile = Path.Combine(root, "nodes.json");
-        string flowsFile = Path.Combine(root, "flows.json");
+        string config = Path.Combine(root, ".kuroe");
+        string flowsFile = Path.Combine(config, "flows.flow.json");
         TestSupport.InMemoryWorkspaceFiles files = new();
         files.AddFile(flowsFile, Mixed);
 
@@ -67,16 +67,11 @@ public sealed class FlowLibraryTests
             new FlowGraphCompiler(semantics));
         JsonNodeFormat nodeFormat = new();
         JsonFlowFormat flowFormat = new();
-        JsonFlowImportReader importFormat = new(nodeFormat, flowFormat);
         FlowStore store = new(
-            nodesFile,
-            flowsFile,
+            config,
             root,
             nodeFormat,
-            nodeFormat,
             flowFormat,
-            flowFormat,
-            importFormat,
             files);
 
         check(store, compiler, files, root);

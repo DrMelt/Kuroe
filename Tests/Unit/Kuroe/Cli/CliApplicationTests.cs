@@ -47,7 +47,7 @@ public sealed class CliApplicationTests
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-cli-tests", Guid.NewGuid().ToString("N"));
         TestSupport.InMemoryWorkspaceFiles files = new();
-        files.AddFile(Path.Combine(root, ".kuroe", "flows.json"), CliFlows.Done);
+        files.AddFile(Path.Combine(root, ".kuroe", "flows.flow.json"), CliFlows.Done);
 
         StringWriter output = new();
         StringWriter error = new();

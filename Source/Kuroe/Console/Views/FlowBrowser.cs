@@ -17,7 +17,7 @@ internal sealed class FlowBrowser(
     private sealed record Item(string Label, string Action);
 
     private static readonly Item Back = new("← 返回", "back");
-    private static readonly Item Refresh = new("~ 刷新", "refresh");
+    private static readonly Item Refresh = new("~ 刷新", "reload");
 
     public void Browse()
     {
@@ -50,6 +50,10 @@ internal sealed class FlowBrowser(
                 {
                     case "show":
                         Show(all);
+                        break;
+
+                    case "reload":
+                        Reload();
                         break;
 
                     case "import":
@@ -99,7 +103,7 @@ internal sealed class FlowBrowser(
             step => StepLine(step)));
     }
 
-    /// <summary>从文件导入节点库或流程，同名覆盖。</summary>
+    /// <summary>把节点库或流程文件安装到配置目录，同名文件覆盖。</summary>
     public void Import(string file)
     {
         ErrorOr<FlowImport> imported = library.Import(file);
@@ -109,11 +113,24 @@ internal sealed class FlowBrowser(
             return;
         }
 
-        terminal.Ok($"已从 {imported.Value.Source} 导入 {Summary(imported.Value)}。");
+        terminal.Ok($"已安装 {imported.Value.Target}，导入 {Summary(imported.Value)}。");
         foreach (string note in imported.Value.Notes)
         {
             terminal.Hint($"  {note}");
         }
+    }
+
+    /// <summary>重新读取配置目录下的全部流程文件。</summary>
+    public void Reload()
+    {
+        ErrorOr<Success> reloaded = library.Reload();
+        if (reloaded.IsError)
+        {
+            results.Reject(reloaded.ErrorsOrEmptyList);
+            return;
+        }
+
+        terminal.Ok("已重新读取流程文件。");
     }
 
     private static string Summary(FlowImport imported)

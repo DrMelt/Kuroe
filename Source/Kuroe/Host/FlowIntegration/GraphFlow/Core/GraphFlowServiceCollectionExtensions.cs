@@ -111,7 +111,6 @@ public static class GraphFlowServiceCollectionExtensions
         NodeTypeDescriptionRegistry typeFiles = new();
         JsonNodeFormat nodeFormat = new();
         JsonFlowFormat flowFormat = new();
-        JsonFlowImportReader importFormat = new(nodeFormat, flowFormat);
         IFlowExpander expander = new NodeLibraryExpander();
         IFlowSemanticsAnalyzer semantics = new FlowSemanticsAnalyzer();
         FlowDescriptionCompiler descriptionCompiler = new(typeFiles, expander, semantics);
@@ -127,14 +126,10 @@ public static class GraphFlowServiceCollectionExtensions
 
         ErrorOr<FlowLibrary> flows = FlowLibrary.Create(
             new FlowStore(
-                paths.NodesFile,
-                paths.FlowsFile,
+                paths.ConfigDirectory,
                 paths.WorkingDirectory,
                 nodeFormat,
-                nodeFormat,
                 flowFormat,
-                flowFormat,
-                importFormat,
                 composition.Files),
             flowCompiler,
             graphOptions.AllowFlowFailures);

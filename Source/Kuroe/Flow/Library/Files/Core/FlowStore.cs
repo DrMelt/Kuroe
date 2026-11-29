@@ -6,25 +6,24 @@ using Kuroe.FlowDescription.Json.Shared;
 
 namespace Kuroe.Flow.Library.Files;
 
-/// <summary>nodes.json 与 flows.json 的文件存取：路径解析、读取与原子写入。文本与流程描述的转换由格式实现承担。</summary>
+/// <summary>配置目录下的流程文件存取：递归发现节点库与流程文件，逐文件读取并原子写入安装目标。
+/// 文本与流程描述的转换由格式实现承担。</summary>
 public sealed class FlowStore(
-    string nodesFile,
-    string flowsFile,
+    string configDirectory,
     string baseDirectory,
     INodeFormatReader nodeReader,
-    INodeFormatWriter nodeWriter,
     IFlowFormatReader flowReader,
-    IFlowFormatWriter flowWriter,
-    IFlowImportReader importReader,
     IWorkspaceFiles files)
 {
-    private readonly string _nodesFile = Path.GetFullPath(nodesFile);
-    private readonly string _flowsFile = Path.GetFullPath(flowsFile);
+    private readonly string _configDirectory = Path.GetFullPath(configDirectory);
     private readonly string _baseDirectory = Path.GetFullPath(baseDirectory);
     private readonly IWorkspaceFiles _files = files;
 
     /// <summary>工作目录根，用户给出的文件参数以此为基准。</summary>
     public string BaseDirectory => _baseDirectory;
+
+    /// <summary>配置目录，流程文件在其中按后缀与任意层级发现。</summary>
+    public string ConfigDirectory => _configDirectory;
 
     /// <summary>把文件参数解析为绝对路径，相对参数按工作目录解析。</summary>
     public ErrorOr<string> Resolve(string path)
@@ -39,94 +38,206 @@ public sealed class FlowStore(
         }
     }
 
-    /// <summary>读取节点库与流程文件，两个文件都不存在时为空。</summary>
-    public ErrorOr<FlowDescriptionSet?> Load()
+    /// <summary>递归读取配置目录下的全部流程文件。排除路径用于导入时替换目标文件，目录不存在或没有匹配文件时为空。</summary>
+    public ErrorOr<FlowFileSet?> Load(string? excludePath = null)
     {
-        bool hasNodes = _files.FileExists(_nodesFile);
-        bool hasFlows = _files.FileExists(_flowsFile);
-        if (!hasNodes && !hasFlows)
+        if (!_files.DirectoryExists(_configDirectory))
         {
-            return (FlowDescriptionSet?)null;
+            return (FlowFileSet?)null;
         }
 
-        List<NodeDefinitionDescription> nodes = [];
-        if (hasNodes)
+        List<FlowSourceFile> found = [];
+        List<Error> errors = [];
+        string? excluded = excludePath is null ? null : Path.GetFullPath(excludePath);
+        Walk(_configDirectory, excluded, found, errors);
+        if (errors.Count > 0)
         {
-            ErrorOr<string> text = ReadText(_nodesFile);
-            if (text.IsError)
-            {
-                return text.ErrorsOrEmptyList;
-            }
-
-            ErrorOr<IReadOnlyList<NodeDefinitionDescription>> read = nodeReader.Read(text.Value);
-            if (read.IsError)
-            {
-                return InFile(_nodesFile, read.ErrorsOrEmptyList);
-            }
-
-            nodes.AddRange(read.Value);
+            return errors;
         }
 
-        List<FlowEntry> flows = [];
-        if (hasFlows)
-        {
-            ErrorOr<string> text = ReadText(_flowsFile);
-            if (text.IsError)
-            {
-                return text.ErrorsOrEmptyList;
-            }
-
-            ErrorOr<IReadOnlyList<FlowEntry>> read = flowReader.Read(text.Value);
-            if (read.IsError)
-            {
-                return InFile(_flowsFile, read.ErrorsOrEmptyList);
-            }
-
-            flows.AddRange(read.Value);
-        }
-
-        return new FlowDescriptionSet(nodes, flows);
+        return found.Count == 0
+            ? (FlowFileSet?)null
+            : new FlowFileSet([.. found.OrderBy(file => file.DisplayPath, StringComparer.Ordinal)]);
     }
 
-    /// <summary>把节点库写回 nodes.json。</summary>
-    public ErrorOr<Success> SaveNodes(IReadOnlyList<NodeDefinitionDescription> nodes) =>
-        Save(_nodesFile, nodeWriter.Write(nodes));
-
-    /// <summary>把流程写回 flows.json。</summary>
-    public ErrorOr<Success> SaveFlows(IReadOnlyList<FlowEntry> flows) =>
-        Save(_flowsFile, flowWriter.Write(flows));
-
-    /// <summary>读取导入文件，按顶层字段判定节点库文件还是流程文件。</summary>
-    public ErrorOr<FlowImportContent> ReadFile(string path)
+    /// <summary>读取导入源文件并计算安装目标。源文件在配置目录内时原地安装，其余文件安装到配置目录根。</summary>
+    public ErrorOr<FlowFileInstall> ReadInstallSource(string source)
     {
+        ErrorOr<string> resolved = Resolve(source);
+        if (resolved.IsError)
+        {
+            return resolved.ErrorsOrEmptyList;
+        }
+
+        string path = resolved.Value;
+        if (!_files.FileExists(path))
+        {
+            return [FlowFileErrors.Read(path, "文件不存在。")];
+        }
+
+        try
+        {
+            if (IsReparsePointFile(path))
+            {
+                return [FlowFileErrors.Read(path, "重解析点文件不参与装配。")];
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [FlowFileErrors.Read(path, ex.Message)];
+        }
+
+        if (FlowFileNames.KindOf(path) is not { } kind)
+        {
+            return [FlowFileErrors.Kind(path)];
+        }
+
         ErrorOr<string> text = ReadText(path);
         if (text.IsError)
         {
             return text.ErrorsOrEmptyList;
         }
 
-        ErrorOr<FlowImportContent> content = importReader.Read(text.Value);
-
-        return content.IsError ? InFile(path, content.ErrorsOrEmptyList) : content;
-    }
-
-    private ErrorOr<Success> Save(string file, ErrorOr<string> rendered)
-    {
-        if (rendered.IsError)
+        ErrorOr<FlowSourceFile> parsed = Parse(path, kind, text.Value);
+        if (parsed.IsError)
         {
-            return rendered.ErrorsOrEmptyList;
+            return parsed.ErrorsOrEmptyList;
         }
 
+        bool inPlace = IsWithin(_configDirectory, path);
+        string target = inPlace
+            ? path
+            : Path.GetFullPath(Path.Combine(_configDirectory, Path.GetFileName(path)));
+        if (_files.FileExists(target))
+        {
+            try
+            {
+                if (IsReparsePointFile(target))
+                {
+                    return [FlowFileErrors.Read(target, "重解析点文件不参与装配。")];
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return [FlowFileErrors.Read(target, ex.Message)];
+            }
+        }
+
+        FlowSourceFile installed = parsed.Value with
+        {
+            Path = target,
+            DisplayPath = DisplayPath(target),
+        };
+
+        return new FlowFileInstall(installed, text.Value, inPlace);
+    }
+
+    /// <summary>原子写入安装目标。</summary>
+    public ErrorOr<Success> Write(string target, string text)
+    {
         try
         {
-            _files.WriteTextAtomic(file, rendered.Value);
+            _files.WriteTextAtomic(target, text);
 
             return Result.Success;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return [FlowFileErrors.Write(file, ex.Message)];
+            return [FlowFileErrors.Write(target, ex.Message)];
         }
+    }
+
+    private void Walk(
+        string directory,
+        string? excluded,
+        List<FlowSourceFile> found,
+        List<Error> errors)
+    {
+        IReadOnlyList<string> childFiles;
+        try
+        {
+            childFiles = _files.Files(directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            errors.Add(FlowFileErrors.Directory(directory, ex.Message));
+            return;
+        }
+
+        foreach (string path in childFiles)
+        {
+            if (excluded is not null && PathEquals(path, excluded))
+            {
+                continue;
+            }
+
+            if (FlowFileNames.KindOf(path) is not { } kind)
+            {
+                continue;
+            }
+
+            try
+            {
+                if (IsReparsePointFile(path))
+                {
+                    continue;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                errors.Add(FlowFileErrors.Read(path, ex.Message));
+                continue;
+            }
+
+            ErrorOr<FlowSourceFile> read = Parse(path, kind, ReadText(path));
+            if (read.IsError)
+            {
+                errors.AddRange(read.ErrorsOrEmptyList);
+                continue;
+            }
+
+            found.Add(read.Value);
+        }
+
+        IReadOnlyList<string> childDirectories;
+        try
+        {
+            childDirectories = _files.Directories(directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            errors.Add(FlowFileErrors.Directory(directory, ex.Message));
+            return;
+        }
+
+        foreach (string child in childDirectories.Where(child => !_files.IsReparsePoint(child)))
+        {
+            Walk(child, excluded, found, errors);
+        }
+    }
+
+    private ErrorOr<FlowSourceFile> Parse(string path, FlowFileKind kind, ErrorOr<string> text)
+    {
+        if (text.IsError)
+        {
+            return text.ErrorsOrEmptyList;
+        }
+
+        string display = DisplayPath(path);
+        if (kind == FlowFileKind.Nodes)
+        {
+            ErrorOr<IReadOnlyList<NodeDefinitionDescription>> nodes = nodeReader.Read(text.Value);
+
+            return nodes.IsError
+                ? InFile(path, nodes.ErrorsOrEmptyList)
+                : new FlowSourceFile(Path.GetFullPath(path), display, kind, nodes.Value, []);
+        }
+
+        ErrorOr<IReadOnlyList<FlowEntry>> flows = flowReader.Read(text.Value);
+
+        return flows.IsError
+            ? InFile(path, flows.ErrorsOrEmptyList)
+            : new FlowSourceFile(Path.GetFullPath(path), display, kind, [], flows.Value);
     }
 
     private ErrorOr<string> ReadText(string path)
@@ -142,6 +253,25 @@ public sealed class FlowStore(
             return [FlowFileErrors.Read(path, ex.Message)];
         }
     }
+
+    private bool IsReparsePointFile(string path) =>
+        (_files.Inspect(path).Attributes & FileAttributes.ReparsePoint) != 0;
+
+    private string DisplayPath(string path) => Path.GetRelativePath(_configDirectory, Path.GetFullPath(path));
+
+    private static bool IsWithin(string directory, string path)
+    {
+        string relative = Path.GetRelativePath(directory, path);
+
+        return !Path.IsPathRooted(relative)
+            && !relative.StartsWith("..", StringComparison.Ordinal);
+    }
+
+    private static bool PathEquals(string left, string right) =>
+        string.Equals(
+            Path.GetFullPath(left),
+            Path.GetFullPath(right),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     private static List<Error> InFile(string path, IReadOnlyList<Error> errors) =>
         [.. errors.Select(error => FlowFileErrors.Format($"{path}：{error.Description}"))];

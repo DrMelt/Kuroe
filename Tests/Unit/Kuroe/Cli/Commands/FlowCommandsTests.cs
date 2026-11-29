@@ -22,38 +22,39 @@ public sealed class FlowCommandsTests
         Assert.Contains("Input", output.ToString());
     }
 
-    [Fact(DisplayName = "流程添加只导入可编译流程")]
-    public async Task Flow_add_imports_only_compilable_flows()
+    [Fact(DisplayName = "文件含不可编译流程时整体不安装")]
+    public async Task Flow_add_rejects_a_file_with_an_uncompilable_flow()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Files.AddFile(Path.Combine(environment.Root, "mixed.json"), Mixed);
+        environment.Files.AddFile(Path.Combine(environment.Root, "mixed.flow.json"), Mixed);
         StringWriter output = new();
         StringWriter error = new();
 
-        int code = new FlowCommands(environment.Session, new CliOutput(output, error)).Add("mixed.json");
+        int code = new FlowCommands(environment.Session, new CliOutput(output, error)).Add("mixed.flow.json");
 
-        Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("导入 1 条流程", output.ToString());
-        Assert.Contains("未导入", error.ToString());
+        Assert.Equal(ExitCodes.Failure, code);
         Assert.Contains("待输入", error.ToString());
-        Assert.Contains(environment.Session.Templates.All(), flow => flow.Name == "可运行");
+        Assert.DoesNotContain(environment.Session.Templates.All(), flow => flow.Name == "可运行");
         Assert.DoesNotContain(environment.Session.Templates.All(), flow => flow.Name == "待输入");
+        Assert.False(environment.Files.FileExists(Path.Combine(environment.Root, ".kuroe", "mixed.flow.json")));
     }
 
-    [Fact(DisplayName = "只有不可编译流程时添加不保存")]
+    [Fact(DisplayName = "只有不可编译流程时添加不安装")]
     public async Task Flow_add_with_only_uncompilable_flows_saves_nothing()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Files.AddFile(Path.Combine(environment.Root, "input.json"), CliFlows.Input);
+        environment.Files.AddFile(
+            Path.Combine(environment.Root, "input.flow.json"),
+            CliFlows.Input.Replace("\"Name\": \"默认\"", "\"Name\": \"待输入\"", StringComparison.Ordinal));
         StringWriter output = new();
         StringWriter error = new();
 
-        int code = new FlowCommands(environment.Session, new CliOutput(output, error)).Add("input.json");
+        int code = new FlowCommands(environment.Session, new CliOutput(output, error)).Add("input.flow.json");
 
-        Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("导入 0 条流程", output.ToString());
-        Assert.Contains("未导入", error.ToString());
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.Contains("待输入", error.ToString());
         Assert.DoesNotContain(environment.Session.Templates.All(), flow => flow.Name == "待输入");
+        Assert.False(environment.Files.FileExists(Path.Combine(environment.Root, ".kuroe", "input.flow.json")));
     }
 
     [Fact(DisplayName = "流程查看打印节点树")]

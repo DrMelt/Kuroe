@@ -2,12 +2,15 @@ using ErrorOr;
 
 namespace Kuroe.Flow.Library;
 
-/// <summary>宿主可用的流程库操作：不可用流程与文件导入。</summary>
+/// <summary>宿主可用的流程库操作：不可用流程、文件安装导入与重新加载。</summary>
 public interface IFlowLibrary
 {
     /// <summary>不可用流程：流程名与编译错误，按文件顺序。</summary>
     IReadOnlyList<FlowFailure> Failures { get; }
 
-    /// <summary>从文件导入节点库或流程，同名覆盖。</summary>
+    /// <summary>安装节点库或流程文件并重新装配，校验失败时不写入。</summary>
     ErrorOr<FlowImport> Import(string source);
+
+    /// <summary>重新读取全部流程文件并装配，失败时保留当前状态。</summary>
+    ErrorOr<Success> Reload();
 }

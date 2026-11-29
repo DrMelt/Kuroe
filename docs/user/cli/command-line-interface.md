@@ -12,7 +12,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 
 `-d` 省略时用进程当前目录。`-h` 打印用法，参数错误以非零退出码结束。CLI 不读取 stdin，也不显示交互提示。
 
-参数值以连字符开头时用 `--` 结束选项解析，如 `flow add -- -流程.json`，全局选项写在 `--` 之前。解析失败时用法写 stderr，stdout 只承载命令结果。
+参数值以连字符开头时用 `--` 结束选项解析，如 `flow add -- -流程.flow.json`，全局选项写在 `--` 之前。解析失败时用法写 stderr，stdout 只承载命令结果。
 
 ## 命令
 
@@ -21,7 +21,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 | `run --flow <流程> [--engine <实现>] [--title <标题>] --input <端口>=<值>...` | 提交任务并在本进程内执行到结束 |
 | `flow list`                                                 | 列出流程变体、引擎与规模           |
 | `flow show <流程> [--engine <实现>]`                        | 打印流程字段与节点树               |
-| `flow add <文件>`                                           | 导入节点库或流程，可用的同名项覆盖 |
+| `flow add <文件>`                                           | 安装节点库或流程文件到 `.kuroe`，同名文件覆盖 |
 | `model list`                                                | 列出已注册模型并标记当前模型       |
 | `model use <模型>`                                          | 切换模型，要求已注册               |
 | `model none`                                                | 取消模型选择                       |
@@ -64,11 +64,11 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 
 ## 流程支持范围
 
-CLI 注册的图流程节点为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`。包含 `Input` 或 `Approval` 的流程由图流程与 MAF 各装配一次，图流程变体不可用，MAF 变体可用；`flow list` 显示 MAF 变体，`flow show` 与 `run` 必须选择 `--engine maf`。CLI 不提供回答等待的命令，`run` 提交后进程退出，等待步骤在 Console 中回答。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/nodes.json`。
+CLI 注册的图流程节点为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`。包含 `Input` 或 `Approval` 的流程由图流程与 MAF 各装配一次，图流程变体不可用，MAF 变体可用；`flow list` 显示 MAF 变体，`flow show` 与 `run` 必须选择 `--engine maf`。CLI 不提供回答等待的命令，`run` 提交后进程退出，等待步骤在 Console 中回答。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/` 下任意层级的 `.node.json` 文件。
 
 流程有多个变体时，`run` 与 `flow show` 用 `--engine graph` 或 `--engine maf` 选择实现。只有一个变体时可以省略。存在多个变体且未给 `--engine` 时命令返回可用实现列表。
 
-`flow add` 按文件顶层字段判定导入节点库还是流程。图流程导入只保存可用的流程，不可用的流程不导入，逐条写到 stderr，不影响同一文件里的其他流程；与已有流程同名但不可用时保留原流程。MAF 变体在下次启动重新装配。节点库导入要求节点库本身合法且不破坏当前可用的流程，否则整个导入不生效。
+`flow add` 按文件后缀判定节点库还是流程，源文件必须写成 `.node.json` 或 `.flow.json`。文件在 `.kuroe` 内时原地重新读取，其余文件安装到 `.kuroe` 根，同名文件覆盖。安装前校验候选文件集，节点名与流程名在整个 `.kuroe` 内唯一；导入的流程必须全部可编译，节点文件不能使原本可用的流程不可用，否则整个导入不生效。MAF 变体在下次启动重新装配。
 
 ## 输出
 

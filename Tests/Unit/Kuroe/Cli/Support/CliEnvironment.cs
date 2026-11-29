@@ -88,7 +88,7 @@ internal sealed class CliEnvironment : IAsyncDisposable
     /// <summary>把测试夹具按顶层字段写成流程文件与宿主开始输入表，其余内容整体写进流程文件。</summary>
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, string config, string text)
     {
-        string flowsFile = Path.Combine(config, "flows.json");
+        string flowsFile = Path.Combine(config, "flows.flow.json");
         try
         {
             using JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions

@@ -325,8 +325,9 @@ public sealed class TestEnvironment : IDisposable
     /// <summary>把测试夹具按顶层字段写成节点库、流程与宿主开始输入表，空对象不写文件。</summary>
     private static void WriteFlowFiles(KuroePaths paths, string text)
     {
-        System.IO.Directory.CreateDirectory(Path.GetDirectoryName(paths.FlowsFile)
-            ?? throw new InvalidOperationException($"流程文件 {paths.FlowsFile} 没有所在目录。"));
+        System.IO.Directory.CreateDirectory(paths.ConfigDirectory);
+        string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
+        string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");
 
         try
         {
@@ -343,12 +344,12 @@ public sealed class TestEnvironment : IDisposable
                 {
                     if (string.Equals(property.Name, "Nodes", StringComparison.OrdinalIgnoreCase))
                     {
-                        File.WriteAllText(paths.NodesFile, $"{{\"Nodes\":{property.Value.GetRawText()}}}");
+                        File.WriteAllText(nodesFile, $"{{\"Nodes\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                     else if (string.Equals(property.Name, "Flows", StringComparison.OrdinalIgnoreCase))
                     {
-                        File.WriteAllText(paths.FlowsFile, $"{{\"Flows\":{property.Value.GetRawText()}}}");
+                        File.WriteAllText(flowsFile, $"{{\"Flows\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                     else if (string.Equals(property.Name, "HostStartInputs", StringComparison.OrdinalIgnoreCase))
@@ -361,12 +362,12 @@ public sealed class TestEnvironment : IDisposable
 
             if (!written && text.Trim() is not "{}")
             {
-                File.WriteAllText(paths.FlowsFile, text);
+                File.WriteAllText(flowsFile, text);
             }
         }
         catch (JsonException)
         {
-            File.WriteAllText(paths.FlowsFile, text);
+            File.WriteAllText(flowsFile, text);
         }
     }
 

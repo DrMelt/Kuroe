@@ -1,13 +1,12 @@
 using ErrorOr;
-using Kuroe.Flow.Graph.Shared.StaticGraph;
 using Kuroe.Flow.Library.Files;
 using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Json.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.Library;
 
-/// <summary>运行期的流程模板库。流程描述是授权来源，编译结果是运行期来源，落盘交给 <see cref="FlowStore"/>。查询与快照由组合组件提供。</summary>
+/// <summary>运行期的流程模板库。流程文件是授权来源，编译结果是运行期来源，落盘交给 <see cref="FlowStore"/>。
+/// 流程文件集聚合为一份描述，查询与快照由组合组件提供。</summary>
 public sealed class FlowLibrary : IFlowLibrary
 {
     private readonly FlowStore _store;
@@ -40,33 +39,30 @@ public sealed class FlowLibrary : IFlowLibrary
         }
     }
 
-    /// <summary>从流程文件编译模板集合。严格模式任一条流程不合法时返回全部错误，宽容模式保留失败流程。</summary>
+    /// <summary>从流程文件存储读取全部流程文件并编译。严格模式任一条流程不合法时返回全部错误，宽容模式保留失败流程。</summary>
     public static ErrorOr<FlowLibrary> Create(
         FlowStore store,
         IFlowCompiler compiler,
         bool tolerateFailures)
     {
-        ErrorOr<FlowDescriptionSet?> loaded = store.Load();
+        ErrorOr<FlowFileSet?> loaded = store.Load();
         if (loaded.IsError)
         {
             return loaded.ErrorsOrEmptyList;
         }
 
-        FlowDescriptionSet document = loaded.Value ?? new FlowDescriptionSet([], []);
-        FlowLibrary library = new(store, compiler, tolerateFailures, new FlowLibraryState(document, [], []));
-        ErrorOr<FlowSetCompilation.CompileResult> compiled =
-            FlowSetCompilation.Compile(document, compiler);
-        if (compiled.IsError)
+        FlowLibrary library = new(
+            store,
+            compiler,
+            tolerateFailures,
+            new FlowLibraryState(FlowFileSet.Empty, new FlowDescriptionSet([], []), [], []));
+        ErrorOr<FlowLibraryState> state = library.Build(loaded.Value ?? FlowFileSet.Empty, null, null);
+        if (state.IsError)
         {
-            return compiled.ErrorsOrEmptyList;
+            return state.ErrorsOrEmptyList;
         }
 
-        if (!tolerateFailures && compiled.Value.Failures.Count > 0)
-        {
-            return [.. compiled.Value.Failures.SelectMany(failure => failure.Errors)];
-        }
-
-        library._state = new FlowLibraryState(document, compiled.Value.Flows, compiled.Value.Failures);
+        library._state = state.Value;
 
         return library;
     }
@@ -77,238 +73,218 @@ public sealed class FlowLibrary : IFlowLibrary
     /// <summary>不可用流程：流程名与编译错误，按文件顺序。</summary>
     public IReadOnlyList<FlowFailure> Failures => Current.Failures;
 
-    /// <summary>从文件导入：按顶层字段判定导入节点库还是流程。严格模式任一流程不合法即整体不生效；宽容模式只保存可编译流程。</summary>
+    /// <summary>安装节点库或流程文件：先装配候选文件集，通过后写入并替换状态。</summary>
     public ErrorOr<FlowImport> Import(string source)
     {
-        ErrorOr<string> resolved = _store.Resolve(source);
-        if (resolved.IsError)
+        ErrorOr<FlowFileInstall> install = _store.ReadInstallSource(source);
+        if (install.IsError)
         {
-            return resolved.ErrorsOrEmptyList;
+            return install.ErrorsOrEmptyList;
         }
 
-        ErrorOr<FlowImportContent> incoming = _store.ReadFile(resolved.Value);
-        if (incoming.IsError)
-        {
-            return incoming.ErrorsOrEmptyList;
-        }
-
-        return incoming.Value.Kind switch
-        {
-            FlowImportKind.Nodes => ImportNodes(resolved.Value, incoming.Value.Nodes),
-            FlowImportKind.Flows => _tolerateFailures
-                ? ImportFlowsTolerantly(resolved.Value, incoming.Value.Flows)
-                : ImportFlowsStrictly(resolved.Value, incoming.Value.Flows),
-            _ => throw new InvalidOperationException($"不认识的导入文件类别 {incoming.Value.Kind}。"),
-        };
-    }
-
-    /// <summary>导入节点库：节点库本身必须合法，且合并后不能破坏当前可用的流程。</summary>
-    private ErrorOr<FlowImport> ImportNodes(string source, IReadOnlyList<NodeDefinitionDescription> incoming)
-    {
         lock (_gate)
         {
-            FlowLibraryState state = _state;
-            List<Error> duplicates =
-            [
-                .. incoming
-                    .GroupBy(node => node.Name)
-                    .Where(group => group.Count() > 1)
-                    .SelectMany(group => group.Skip(1).Select(node =>
-                        Error.Validation(FlowErrorCodes.FlowEntry, $"节点库定义 {node.Name}：节点名重复。"))),
-            ];
-            if (duplicates.Count > 0)
+            ErrorOr<FlowFileSet?> loaded = _store.Load(install.Value.File.Path);
+            if (loaded.IsError)
             {
-                return duplicates;
+                return loaded.ErrorsOrEmptyList;
             }
 
-            List<NodeDefinitionDescription> nodes = MergeByName(state.Document.Nodes, incoming, node => node.Name);
-            ErrorOr<IReadOnlyList<FlowGraph>> library = _compiler.Compile(new FlowDescriptionSet(nodes, []));
-            if (library.IsError)
+            FlowSourceFile file = install.Value.File;
+            FlowFileSet files = (loaded.Value ?? FlowFileSet.Empty).Replace(file);
+            ErrorOr<FlowLibraryState> built = Build(files, file, _state);
+            if (built.IsError)
             {
-                return library.ErrorsOrEmptyList;
+                return built.ErrorsOrEmptyList;
             }
 
-            ErrorOr<FlowSetCompilation.CompileResult> compiled =
-                FlowSetCompilation.Compile(new FlowDescriptionSet(nodes, state.Document.Flows), _compiler);
-            if (compiled.IsError)
+            if (!install.Value.InPlace)
             {
-                return compiled.ErrorsOrEmptyList;
-            }
-
-            if (compiled.Value.Failures.Count > 0)
-            {
-                if (!_tolerateFailures)
+                ErrorOr<Success> written = _store.Write(file.Path, install.Value.Text);
+                if (written.IsError)
                 {
-                    return [.. compiled.Value.Failures.SelectMany(failure => failure.Errors)];
-                }
-
-                HashSet<FlowName> available = [.. state.Compiled.Select(flow => flow.Definition.Name)];
-                List<FlowFailure> broken =
-                    [.. compiled.Value.Failures.Where(failure => available.Contains(failure.Name))];
-                if (broken.Count > 0)
-                {
-                    return [.. broken.SelectMany(failure => failure.Errors)];
+                    return written.ErrorsOrEmptyList;
                 }
             }
 
-            List<string> notes =
-            [
-                .. incoming.Select(node => state.Document.Nodes.Any(existing => existing.Name == node.Name)
-                    ? $"覆盖节点 {node.Name}"
-                    : $"新增节点 {node.Name}"),
-            ];
+            FlowLibraryState previous = _state;
+            _state = built.Value;
 
-            ErrorOr<Success> saved = _store.SaveNodes(nodes);
-            if (saved.IsError)
-            {
-                return saved.ErrorsOrEmptyList;
-            }
-
-            _state = new FlowLibraryState(
-                new FlowDescriptionSet(nodes, state.Document.Flows),
-                compiled.Value.Flows,
-                compiled.Value.Failures);
-
-            return new FlowImport(source, [], [.. incoming.Select(node => node.Name)], notes);
+            return Imported(file, previous);
         }
     }
 
-    /// <summary>严格导入流程：合并节点库后的全部流程必须整体编译通过。</summary>
-    private ErrorOr<FlowImport> ImportFlowsStrictly(string source, IReadOnlyList<FlowEntry> incoming)
+    /// <summary>重新读取全部流程文件。失败时保留当前状态。</summary>
+    public ErrorOr<Success> Reload()
     {
-        List<Error> duplicates = [.. FlowSetCompilation.Duplicated(incoming)];
-        if (duplicates.Count > 0)
-        {
-            return duplicates;
-        }
-
         lock (_gate)
         {
-            FlowLibraryState state = _state;
-            List<FlowEntry> flows = MergeByName(state.Document.Flows, incoming, flow => flow.Name);
-            ErrorOr<IReadOnlyList<FlowGraph>> compiled =
-                _compiler.Compile(new FlowDescriptionSet(state.Document.Nodes, flows));
-            if (compiled.IsError)
+            ErrorOr<FlowFileSet?> loaded = _store.Load();
+            if (loaded.IsError)
             {
-                return compiled.ErrorsOrEmptyList;
+                return loaded.ErrorsOrEmptyList;
             }
 
-            List<string> notes =
-            [
-                .. incoming.Select(flow => state.Document.Flows.Any(existing => existing.Name == flow.Name)
-                    ? $"覆盖流程 {flow.Name}"
-                    : $"新增流程 {flow.Name}"),
-            ];
-
-            ErrorOr<Success> saved = _store.SaveFlows(flows);
-            if (saved.IsError)
+            ErrorOr<FlowLibraryState> built = Build(loaded.Value ?? FlowFileSet.Empty, null, null);
+            if (built.IsError)
             {
-                return saved.ErrorsOrEmptyList;
+                return built.ErrorsOrEmptyList;
             }
 
-            _state = new FlowLibraryState(
-                new FlowDescriptionSet(state.Document.Nodes, flows),
-                compiled.Value,
-                []);
+            _state = built.Value;
 
-            return new FlowImport(
-                source,
-                [.. incoming.Select(flow => new FlowName(flow.Name))],
-                [],
-                notes);
+            return Result.Success;
         }
     }
 
-    /// <summary>宽容导入流程：按当前节点库只合并可编译流程，不可编译流程丢弃并给出原因。</summary>
-    private ErrorOr<FlowImport> ImportFlowsTolerantly(string source, IReadOnlyList<FlowEntry> incoming)
+    private ErrorOr<FlowLibraryState> Build(
+        FlowFileSet files,
+        FlowSourceFile? imported,
+        FlowLibraryState? previous)
     {
-        lock (_gate)
+        List<Error> conflicts = FlowFileConflicts.Check(files);
+        if (conflicts.Count > 0)
         {
-            FlowLibraryState state = _state;
-            ErrorOr<FlowSetCompilation.CompileResult> checkedIncoming =
-                FlowSetCompilation.Compile(new FlowDescriptionSet(state.Document.Nodes, incoming), _compiler);
-            if (checkedIncoming.IsError)
-            {
-                return checkedIncoming.ErrorsOrEmptyList;
-            }
+            return conflicts;
+        }
 
-            HashSet<FlowName> accepted = [.. checkedIncoming.Value.Flows.Select(flow => flow.Definition.Name)];
-            List<FlowEntry> acceptedFlows =
-                [.. incoming.Where(flow => accepted.Contains(new FlowName(flow.Name.Trim())))];
+        FlowDescriptionSet document = Aggregate(files);
+        ErrorOr<FlowSetCompilation.CompileResult> compiled =
+            FlowSetCompilation.Compile(document, _compiler);
+        if (compiled.IsError)
+        {
+            return compiled.ErrorsOrEmptyList;
+        }
 
-            List<FlowEntry> flows = MergeByName(state.Document.Flows, acceptedFlows, flow => flow.Name);
-            ErrorOr<FlowSetCompilation.CompileResult> compiled =
-                FlowSetCompilation.Compile(new FlowDescriptionSet(state.Document.Nodes, flows), _compiler);
-            if (compiled.IsError)
-            {
-                return compiled.ErrorsOrEmptyList;
-            }
+        if (!_tolerateFailures && compiled.Value.Failures.Count > 0)
+        {
+            return [.. compiled.Value.Failures.SelectMany(failure => failure.Errors)];
+        }
 
-            HashSet<FlowName> knownFailures = [.. state.Failures.Select(failure => failure.Name)];
-            List<FlowFailure> rejected =
-            [
-                .. compiled.Value.Failures.Where(failure =>
-                    accepted.Contains(failure.Name) || !knownFailures.Contains(failure.Name)),
-            ];
+        if (imported is not null)
+        {
+            List<Error> rejected = ImportErrors(compiled.Value, imported, previous);
             if (rejected.Count > 0)
             {
-                return [.. rejected.SelectMany(failure => failure.Errors)];
+                return rejected;
             }
-
-            List<string> notes =
-            [
-                .. acceptedFlows.Select(flow => state.Document.Flows.Any(existing => existing.Name.Trim() == flow.Name.Trim())
-                    ? $"覆盖流程 {flow.Name.Trim()}"
-                    : $"新增流程 {flow.Name.Trim()}"),
-                .. checkedIncoming.Value.Failures.Select(failure =>
-                    state.Document.Flows.Any(existing => existing.Name.Trim() == failure.Name.Value)
-                        ? $"流程 {failure.Name.Value} 未导入：{Reason(failure)}；保留原流程。"
-                        : $"流程 {failure.Name.Value} 未导入：{Reason(failure)}"),
-            ];
-
-            ErrorOr<Success> saved = acceptedFlows.Count > 0 ? _store.SaveFlows(flows) : Result.Success;
-            if (saved.IsError)
-            {
-                return saved.ErrorsOrEmptyList;
-            }
-
-            _state = new FlowLibraryState(
-                new FlowDescriptionSet(state.Document.Nodes, flows),
-                compiled.Value.Flows,
-                compiled.Value.Failures);
-
-            return new FlowImport(
-                source,
-                [.. acceptedFlows.Select(flow => new FlowName(flow.Name.Trim()))],
-                [],
-                notes);
         }
+
+        return new FlowLibraryState(files, document, compiled.Value.Flows, compiled.Value.Failures);
     }
 
-    /// <summary>失败原因取第一条错误说明。</summary>
-    private static string Reason(FlowFailure failure) =>
-        failure.Errors.Count > 0 ? failure.Errors[0].Description : "流程不可用。";
+    private static FlowDescriptionSet Aggregate(FlowFileSet files) =>
+        new(
+            [.. files.Files.SelectMany(file => file.Nodes)],
+            [.. files.Files.SelectMany(file => file.Flows)]);
 
-    /// <summary>按名覆盖合并：同名后写覆盖先写并保留首次出现的位置，其余按原序。</summary>
-    private static List<T> MergeByName<T, TKey>(IReadOnlyList<T> current, IReadOnlyList<T> incoming, Func<T, TKey> key)
-        where TKey : notnull
+    /// <summary>导入校验：导入的流程必须可用，节点文件不能使原本可用的流程变为不可用。</summary>
+    private static List<Error> ImportErrors(
+        FlowSetCompilation.CompileResult compiled,
+        FlowSourceFile imported,
+        FlowLibraryState? previous)
     {
-        Dictionary<TKey, int> positions = [];
-        List<T> merged = [];
-        foreach (T item in current.Concat(incoming))
+        List<Error> errors = [];
+        if (imported.Kind == FlowFileKind.Flows)
         {
-            TKey itemKey = key(item);
-            if (positions.TryGetValue(itemKey, out int at))
+            HashSet<FlowName> available = [.. compiled.Flows.Select(flow => flow.Definition.Name)];
+            foreach (FlowEntry flow in imported.Flows)
             {
-                merged[at] = item;
+                FlowName name = NameOf(flow);
+                if (available.Contains(name))
+                {
+                    continue;
+                }
+
+                FlowFailure? failure = compiled.Failures.FirstOrDefault(candidate => candidate.Name == name);
+                if (failure is null)
+                {
+                    errors.Add(Error.Validation(
+                        FlowErrorCodes.FlowAssembly,
+                        $"导入的流程 {name} 不可用。"));
+                }
+                else
+                {
+                    errors.AddRange(failure.Errors);
+                }
+            }
+
+            return errors;
+        }
+
+        if (previous is null)
+        {
+            return errors;
+        }
+
+        HashSet<FlowName> before = [.. previous.Compiled.Select(flow => flow.Definition.Name)];
+        HashSet<FlowName> after = [.. compiled.Flows.Select(flow => flow.Definition.Name)];
+        foreach (FlowName name in before.Where(name => !after.Contains(name)))
+        {
+            FlowFailure? failure = compiled.Failures.FirstOrDefault(candidate => candidate.Name == name);
+            if (failure is null)
+            {
+                errors.Add(Error.Validation(
+                    FlowErrorCodes.FlowAssembly,
+                    $"节点文件使流程 {name} 不可用。"));
             }
             else
             {
-                positions[itemKey] = merged.Count;
-                merged.Add(item);
+                errors.AddRange(failure.Errors);
             }
         }
 
-        return merged;
+        return errors;
     }
+
+    private static FlowImport Imported(FlowSourceFile file, FlowLibraryState previous)
+    {
+        FlowSourceFile? before = previous.Files.Find(file.Path);
+        List<string> notes =
+        [
+            before is null ? $"新增文件 {file.DisplayPath}" : $"覆盖文件 {file.DisplayPath}",
+        ];
+        if (before is not null)
+        {
+            notes.AddRange(Removed(before.Flows, file.Flows, flow => NameOf(flow).Value, "流程"));
+            notes.AddRange(Removed(before.Nodes, file.Nodes, node => node.Name, "节点"));
+        }
+
+        notes.AddRange(file.Flows.Select(flow =>
+            before is not null && ContainsFlow(before, flow)
+                ? $"覆盖流程 {NameOf(flow)}"
+                : $"新增流程 {NameOf(flow)}"));
+        notes.AddRange(file.Nodes.Select(node =>
+            before is not null && before.Nodes.Any(existing => existing.Name == node.Name)
+                ? $"覆盖节点 {node.Name}"
+                : $"新增节点 {node.Name}"));
+
+        return new FlowImport(
+            file.Path,
+            [.. file.Flows.Select(NameOf)],
+            [.. file.Nodes.Select(node => node.Name)],
+            notes);
+    }
+
+    private static IEnumerable<string> Removed<T>(
+        IReadOnlyList<T> before,
+        IReadOnlyList<T> after,
+        Func<T, string> key,
+        string kind)
+    {
+        HashSet<string> remaining = [.. after.Select(key)];
+
+        return before
+            .Select(key)
+            .Where(name => !remaining.Contains(name))
+            .Select(name => $"移除{kind} {name}");
+    }
+
+    private static bool ContainsFlow(FlowSourceFile file, FlowEntry flow) =>
+        file.Flows.Any(existing => NameOf(existing) == NameOf(flow));
+
+    private static FlowName NameOf(FlowEntry flow) =>
+        FlowName.Create(flow.Name) is { IsError: false } name
+            ? name.Value
+            : new FlowName(flow.Name.Trim());
 }

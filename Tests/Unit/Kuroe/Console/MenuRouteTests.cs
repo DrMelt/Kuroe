@@ -343,7 +343,7 @@ public sealed class MenuRouteTests
     public void Flow_import_reports_new_flows_and_lists_them()
     {
         using ConsoleSession cli = new();
-        string file = Path.Combine(cli.Environment.Root, "extra.json");
+        string file = Path.Combine(cli.Environment.Root, "extra.flow.json");
         cli.Environment.Files.AddFile(file, ImportedFlow);
 
         cli.Flows.Import(file);
@@ -360,7 +360,7 @@ public sealed class MenuRouteTests
     public void Flow_import_from_the_menu_reads_the_file_path()
     {
         using ConsoleSession cli = new();
-        string file = Path.Combine(cli.Environment.Root, "extra.json");
+        string file = Path.Combine(cli.Environment.Root, "extra.flow.json");
         cli.Environment.Files.AddFile(file, ImportedFlow);
 
         // 流程库非空时依次是刷新、查看详情与导入

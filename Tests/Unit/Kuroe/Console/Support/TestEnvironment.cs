@@ -248,6 +248,8 @@ public sealed class TestEnvironment : IDisposable
     /// <summary>把测试夹具按顶层字段写成节点库、流程与宿主开始输入表，空对象不写文件。</summary>
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, KuroePaths paths, string text)
     {
+        string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
+        string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");
         try
         {
             using JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions
@@ -263,12 +265,12 @@ public sealed class TestEnvironment : IDisposable
                 {
                     if (string.Equals(property.Name, "Nodes", StringComparison.OrdinalIgnoreCase))
                     {
-                        files.WriteTextAtomic(paths.NodesFile, $"{{\"Nodes\":{property.Value.GetRawText()}}}");
+                        files.WriteTextAtomic(nodesFile, $"{{\"Nodes\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                     else if (string.Equals(property.Name, "Flows", StringComparison.OrdinalIgnoreCase))
                     {
-                        files.WriteTextAtomic(paths.FlowsFile, $"{{\"Flows\":{property.Value.GetRawText()}}}");
+                        files.WriteTextAtomic(flowsFile, $"{{\"Flows\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                     else if (string.Equals(property.Name, "HostStartInputs", StringComparison.OrdinalIgnoreCase))
@@ -281,12 +283,12 @@ public sealed class TestEnvironment : IDisposable
 
             if (!written && text.Trim() is not "{}")
             {
-                files.WriteTextAtomic(paths.FlowsFile, text);
+                files.WriteTextAtomic(flowsFile, text);
             }
         }
         catch (JsonException)
         {
-            files.WriteTextAtomic(paths.FlowsFile, text);
+            files.WriteTextAtomic(flowsFile, text);
         }
     }
 

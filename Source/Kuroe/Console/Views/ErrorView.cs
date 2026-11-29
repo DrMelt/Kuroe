@@ -75,7 +75,7 @@ internal sealed class ErrorView(Terminal terminal)
 
                 case FlowErrorCodes.FlowEntry or FlowErrorCodes.FlowComposition or FlowErrorCodes.FlowName
                     or FlowErrorCodes.FlowFormat:
-                    terminal.Hint("流程文件是工作目录 `.kuroe/` 下的 flows.json，改完在「流程」菜单确认是否加载成功。");
+                    terminal.Hint("流程文件是工作目录 `.kuroe/` 下任意层级的 `.node.json` 与 `.flow.json`，改完在「流程」菜单刷新。");
                     break;
 
                 case ErrorCodes.ToolDuplicate or ErrorCodes.ToolInvalid or ErrorCodes.ToolFormat:

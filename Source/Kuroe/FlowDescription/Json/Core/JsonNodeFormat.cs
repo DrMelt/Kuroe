@@ -20,7 +20,7 @@ public sealed class JsonNodeFormat : INodeFormatReader, INodeFormatWriter
         }
         catch (JsonException ex)
         {
-            return Error.Validation(FlowErrorCodes.FlowFormat, $"节点文件不是合法 JSON：{ex.Message}。节点文件只写 Nodes，流程写在 flows.json。");
+            return Error.Validation(FlowErrorCodes.FlowFormat, $"节点文件不是合法 JSON：{ex.Message}。节点文件只写 Nodes。");
         }
 
         if (file is null)
