@@ -1,6 +1,14 @@
+using Kuroe.Flow.Persistence.Serialization.Graph;
+using Kuroe.Flow.Records.Shared;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.Flow.Graph.Shared.Graph.Records;
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.Flow.Graph.Shared.StaticGraph;
 using Kuroe.Kernel.Tasks.Runtime;
+using Kuroe.Kernel.Tasks.Runtime.Persistence;
+using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
@@ -90,11 +98,103 @@ public sealed class ExecutionLimitTests
             .Single(node => node.Label.Value == "继承干活").MaxExecutions);
     }
 
+    [Fact(DisplayName = "容器每次外部触发建立新实例，成员执行上限分别计数")]
+    public void Container_trigger_creates_new_instance_with_separate_limit()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(ContainerRoundFlow);
+
+        TaskId id = environment.Submit("补齐 README");
+        TaskSnapshot done = environment.Settle(id);
+
+        WorkTask task = environment.Registry.Find(id).ThrowIfError();
+        Assert.Equal(TaskState.Done, done.State);
+        Assert.Equal(2, Executions(task, "轮次"));
+        Assert.Equal(2, Executions(task, "执行"));
+    }
+
+    [Fact(DisplayName = "容器实例记录随存档保留")]
+    public void Container_instances_are_captured()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(ContainerRoundFlow, persistTasks: true);
+
+        TaskId id = environment.Submit("补齐 README");
+        environment.Settle(id);
+
+        WorkTask task = environment.Registry.Find(id).ThrowIfError();
+        TaskRecord record = new TaskRecordCapture(task).CaptureRecord().ThrowIfError();
+        GraphFlowStateRecord state = Assert.IsType<GraphFlowStateRecord>(record.Flow.State);
+        ContainerNodeRecord container = state.Nodes
+            .OfType<ContainerNodeRecord>()
+            .Single(node => node.Path.Value == "整体/组");
+
+        Assert.Equal(2, container.Instances?.Count);
+        Assert.Equal("root/整体/组#1", container.Instances![0].Id.Text);
+        Assert.Equal("root/整体/组#2", container.Instances[1].Id.Text);
+        Assert.Equal(InstanceId.Root, container.Instances[0].Id.Parent);
+        Assert.Equal("整体/组", container.Instances[0].Id.ContainerPath?.Value);
+        Assert.Equal(1, container.Instances[0].Id.Sequence);
+        Assert.Contains(container.Instances[0].Nodes, node => node.Path.Value == "整体/组/执行" && node.Ports is { Count: > 0 });
+        Assert.Contains(container.Instances[1].Nodes, node => node.Path.Value == "整体/组/执行" && node.Ports is { Count: > 0 });
+        Assert.Contains(state.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#1");
+        Assert.Contains(state.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#2");
+
+        GraphFlowRecordCodec codec = new();
+        FlowRecordData data = codec.Write(record.Flow.Definition, state).ThrowIfError();
+        JsonObject archived = JsonNode.Parse(data.State.GetRawText())!.AsObject();
+        JsonObject archivedContainer = archived["Nodes"]!.AsArray()
+            .Select(node => node!.AsObject())
+            .Single(node =>
+            {
+                JsonArray levels = node["Path"]!["Levels"]!.AsArray();
+                return levels[levels.Count - 1]!.GetValue<string>() == "组";
+            });
+        JsonObject archivedInstance = archivedContainer["Instances"]!.AsArray()[0]!["Id"]!.AsObject();
+        Assert.Equal(InstanceId.Root.Sequence, archivedInstance["Parent"]!["Sequence"]!.GetValue<int>());
+        Assert.Equal(
+            "整体/组",
+            string.Join('/', archivedInstance["ContainerPath"]!["Levels"]!.AsArray().Select(level => level!.GetValue<string>())));
+        Assert.Equal(1, archivedInstance["Sequence"]!.GetValue<int>());
+
+        GraphFlowStateRecord read = Assert.IsType<GraphFlowStateRecord>(codec.ReadState(data).ThrowIfError());
+        ContainerNodeRecord roundTrip = read.Nodes
+            .OfType<ContainerNodeRecord>()
+            .Single(node => node.Path.Value == "整体/组");
+        Assert.Equal(2, roundTrip.Instances?.Count);
+        Assert.Equal("root/整体/组#1", roundTrip.Instances![0].Id.Text);
+        Assert.Equal("整体/组", roundTrip.Instances[0].Id.ContainerPath?.Value);
+        Assert.Equal(1, roundTrip.Instances[0].Id.Sequence);
+        Assert.Contains(read.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#1");
+        Assert.Contains(read.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#2");
+
+        JsonObject incomplete = JsonNode.Parse(data.State.GetRawText())!.AsObject();
+        incomplete.Remove("ExecutionInstances");
+        FlowRecordData missing = data with { State = JsonSerializer.SerializeToElement(incomplete) };
+        Assert.True(codec.ReadState(missing).IsError);
+
+        JsonObject malformed = JsonNode.Parse(data.State.GetRawText())!.AsObject();
+        JsonObject malformedExecution = malformed["ExecutionInstances"]!.AsArray()[0]!.AsObject();
+        malformedExecution["Instance"]!.AsObject().Remove("Sequence");
+        FlowRecordData invalid = data with { State = JsonSerializer.SerializeToElement(malformed) };
+        Assert.True(codec.ReadState(invalid).IsError);
+    }
+
     /// <summary>恒失败的单个节点，满 2 次后停在阻塞。</summary>
     private const string FailingNodeFlow = """
         {
           "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
             { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 2, "From": [ { "目标": "@目标" } ] }
+          ] } } ]
+        }
+        """;
+
+    /// <summary>容器每轮由外部 Trigger 启动，成员上限按实例分别计数。</summary>
+    private const string ContainerRoundFlow = """
+        {
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+            { "Name": "轮次", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 2, "Inputs": [{ "Name": "循环" }], "Outputs": [{ "Name": "触发", "Type": "Signal" }], "From": [ { "循环": "@目标" }, { "循环": "组@完成" } ] },
+            { "Name": "组", "Kind": "Container", "Inputs": [{ "Name": "启动", "Type": "Signal", "Mode": "Trigger" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "启动": "轮次@触发" } ], "Outputs": [{ "Name": "完成", "Type": "Text", "Ref": "执行@完成" }], "Nodes": [
+              { "Name": "执行", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 1, "Inputs": [{ "Name": "触发", "Type": "Signal" }], "Outputs": [{ "Name": "完成", "Type": "Text" }], "From": [ { "触发": "@启动" } ] }
+            ] }
           ] } } ]
         }
         """;

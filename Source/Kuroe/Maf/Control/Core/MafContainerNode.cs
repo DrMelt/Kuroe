@@ -7,7 +7,6 @@ namespace Kuroe.Maf.Control;
 /// <summary>MAF 容器发布节点：直接成员齐备、门控满足且成员有新版本时发布输出，不建立 Kuroe 执行。</summary>
 internal sealed class MafContainerNode(MafContainer container) : Executor<MafStepMessage>(container.Id.Value)
 {
-    private const string CountKey = "count";
     private const string SeenPrefix = "seen:";
     private const string RevisionPrefix = "rev:";
     private const string TextPrefix = "text:";
@@ -17,9 +16,9 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
 
     private MafStepMessage? _current;
 
-    private string InputScope => $"maf:{container.Id.Value}:inputs";
+    private string InputScope => MafStateKey.InputScope(container.Id);
 
-    private string MetaScope => $"maf:{container.Id.Value}:meta";
+    private string MetaScope => MafStateKey.MetaScope(container.Id);
 
     [SendsMessage(typeof(MafStepMessage))]
     public override async ValueTask HandleAsync(
@@ -79,8 +78,9 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             return;
         }
 
+        int round = await RoundAsync(context, cancellationToken).ConfigureAwait(false);
         int count = await context
-            .ReadStateAsync<int>(CountKey, MetaScope, cancellationToken)
+            .ReadStateAsync<int>(MafStateKey.ExecutionCount(round), MetaScope, cancellationToken)
             .ConfigureAwait(false);
         if (count >= container.MaxExecutions)
         {
@@ -111,19 +111,23 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         }
 
         int next = count + 1;
-        await context.QueueStateUpdateAsync(CountKey, next, MetaScope, cancellationToken).ConfigureAwait(false);
+        await context.QueueStateUpdateAsync(MafStateKey.ExecutionCount(round), next, MetaScope, cancellationToken).ConfigureAwait(false);
+        int outputRevision = await context
+            .ReadStateAsync<int>(MafStateKey.OutputRevision, MetaScope, cancellationToken)
+            .ConfigureAwait(false) + 1;
+        await context.QueueStateUpdateAsync(MafStateKey.OutputRevision, outputRevision, MetaScope, cancellationToken).ConfigureAwait(false);
         List<MafStepOutput> outputs = [];
         foreach (MafContainerOutput output in container.DynamicOutputs)
         {
-            outputs.Add(await OutputAsync(output, next, context, cancellationToken).ConfigureAwait(false));
+            outputs.Add(await OutputAsync(output, outputRevision, context, cancellationToken).ConfigureAwait(false));
         }
 
         await ConsumeAsync(members, context, cancellationToken).ConfigureAwait(false);
         MafStepMessage published = new(container.Id, outputs)
         {
-            Revision = next,
+            Revision = outputRevision,
         };
-        await context.AddEventAsync(new WorkflowOutputEvent(new MafContainerPublication(container.Id, next), container.Id.Value), cancellationToken).ConfigureAwait(false);
+        await context.AddEventAsync(new WorkflowOutputEvent(new MafContainerPublication(container.Id, outputRevision), container.Id.Value), cancellationToken).ConfigureAwait(false);
         await context.SendMessageAsync(published, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
@@ -268,6 +272,20 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
                 .QueueStateUpdateAsync(ConsumedKey(member), revision, InputScope, cancellationToken)
                 .ConfigureAwait(false);
         }
+    }
+
+    private async ValueTask<int> RoundAsync(IWorkflowContext context, CancellationToken cancellationToken)
+    {
+        if (container.ParentContainer is not { } parent || container.ParentGateSource is not { } gate)
+        {
+            return 0;
+        }
+
+        long revision = await context
+            .ReadStateAsync<long>(MafStateKey.Revision(gate.Value), MafStateKey.InputScope(parent), cancellationToken)
+            .ConfigureAwait(false);
+
+        return revision > int.MaxValue ? int.MaxValue : (int)revision;
     }
 
     private static string SeenKey(string source) => $"{SeenPrefix}{source}";

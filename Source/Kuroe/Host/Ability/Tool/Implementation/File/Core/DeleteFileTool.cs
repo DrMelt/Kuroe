@@ -5,7 +5,7 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>删除路径基准目录内文件或目录的工具。路径解析后必须落回工作区内，非空目录需要 recursive，路径基准目录本身拒绝删除。</summary>
+/// <summary>删除路径基准目录内文件或目录的工具。路径解析后必须落回工作路径内，非空目录需要 recursive，路径基准目录本身拒绝删除。</summary>
 public sealed class DeleteFileTool : ITool
 {
     private readonly IFileScope _scope;
@@ -18,20 +18,20 @@ public sealed class DeleteFileTool : ITool
         [
             new ToolParameter(new ToolName("path"), "相对路径基准目录的现有文件或目录路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName("recursive"), "删除目录时是否连同其内容一起删除，布尔，缺省为假", Flag: true),
-        ], [PathVariables.RootName]);
+        ], [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public DeleteFileTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), files)
+        : this(ToolBinding.Root(baseDirectory), Definition, files)
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，路径变量由工具自行读取。</summary>
-    public DeleteFileTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
+    public DeleteFileTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, definition, files), files)
     {
     }
 

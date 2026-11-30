@@ -2,18 +2,20 @@ using ErrorOr;
 
 namespace Kuroe.Host.Ability.Tool;
 
-/// <summary>工具函数的定义：路径、说明、参数、互斥参数组与路径变量。不含调用体与运行期状态。</summary>
+/// <summary>工具函数的定义：路径、说明、参数、互斥参数组、路径变量与工作路径。不含调用体与运行期状态。</summary>
 /// <param name="Path">函数在工具层级里的完整路径，模型按它调用，白名单按它匹配。</param>
 /// <param name="Description">给模型的说明。</param>
 /// <param name="Parameters">参数声明，宿主按它拼装 JSON Schema。</param>
 /// <param name="Variables">路径变量名，值由使用处的端口映射提供，对模型不可见。</param>
 /// <param name="Groups">互斥参数组，缺省时组内参数可以任意组合。</param>
+/// <param name="WorkingPath">程序工作目录的模板，可含路径变量；缺省时取路径变量 root 的值，没有时取工作区根。</param>
 public sealed record ToolDefinition(
     ToolPath Path,
     string Description,
     IReadOnlyList<ToolParameter> Parameters,
     IReadOnlyList<string>? Variables = null,
-    IReadOnlyList<ToolParameterGroup>? Groups = null)
+    IReadOnlyList<ToolParameterGroup>? Groups = null,
+    string? WorkingPath = null)
 {
     /// <summary>路径变量名集合，未声明时为空。</summary>
     public IReadOnlyList<string> PathVariables => Variables ?? [];

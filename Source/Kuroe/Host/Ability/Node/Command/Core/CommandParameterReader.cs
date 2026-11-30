@@ -4,10 +4,10 @@ using Kuroe.Host.Ability.Runner.Command;
 
 namespace Kuroe.Host.Ability.Node.Command;
 
-/// <summary>命令节点参数段的读取：Program 必填，执行目录保留原文，命令变量与解析边界由运行期使用。</summary>
+/// <summary>命令节点参数段的读取：Program 必填，工作路径保留原文，命令变量与解析边界由运行期使用。</summary>
 internal static class CommandParameterReader
 {
-    /// <summary>读出程序、参数、执行目录、命令变量、超时、输出上限与退出码策略，缺失或非法时经 <paramref name="fail"/> 报出。</summary>
+    /// <summary>读出程序、参数、工作路径、命令变量、超时、输出上限与退出码策略，缺失或非法时经 <paramref name="fail"/> 报出。</summary>
     internal static CommandExecutionParameters Read(
         IParameterReader values,
         ValidationMessageHandler fail,
@@ -24,7 +24,7 @@ internal static class CommandParameterReader
 
         IReadOnlyList<string> arguments = values.Texts(CommandParameterNames.Arguments);
 
-        string? directory = values.Text(CommandParameterNames.Directory);
+        string? workingPath = values.Text(CommandParameterNames.WorkingPath);
 
         int? timeout = values.Integer(CommandParameterNames.TimeoutSeconds);
         if (timeout is <= 0)
@@ -48,7 +48,7 @@ internal static class CommandParameterReader
         {
             Program = program,
             Arguments = arguments,
-            Directory = string.IsNullOrWhiteSpace(directory) ? null : directory,
+            WorkingPath = string.IsNullOrWhiteSpace(workingPath) ? null : workingPath,
             Variables = variables,
             RootDirectory = rootDirectory,
             TimeoutSeconds = timeout ?? CommandNodeTypes.DefaultTimeoutSeconds,
@@ -67,8 +67,8 @@ internal static class CommandParameterNames
     /// <summary>参数数组字段。</summary>
     internal const string Arguments = "Arguments";
 
-    /// <summary>执行目录字段。</summary>
-    internal const string Directory = "Directory";
+    /// <summary>工作路径字段。</summary>
+    internal const string WorkingPath = "WorkingPath";
 
     /// <summary>命令变量映射字段。</summary>
     internal const string Variables = "Variables";

@@ -23,6 +23,7 @@ public sealed class CommandToolValidationTests
                 new("--files={files}", null),
                 new("{revision}", null),
             ],
+            WorkingPath: "{root}",
             Variables: [PathVariables.RootName]);
 
         Assert.Empty(CommandToolValidation.TemplateReasons(definition));
@@ -100,8 +101,22 @@ public sealed class CommandToolValidationTests
         Assert.Empty(CommandToolValidation.TemplateReasons(definition));
     }
 
-    [Fact(DisplayName = "模板原因允许未被模板使用的根变量")]
-    public void Template_reasons_allow_root_variable_without_template_use()
+    [Fact(DisplayName = "模板原因接受工作路径引用的根变量")]
+    public void Template_reasons_accept_root_variable_used_by_working_path()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [],
+            [new("tool", null)],
+            WorkingPath: "{root}",
+            Variables: [PathVariables.RootName]);
+
+        Assert.Empty(CommandToolValidation.TemplateReasons(definition));
+    }
+
+    [Fact(DisplayName = "模板原因拒绝模板与工作路径都未使用的变量")]
+    public void Template_reasons_reject_a_variable_unused_by_template_or_working_path()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -110,6 +125,38 @@ public sealed class CommandToolValidationTests
             [new("tool", null)],
             Variables: [PathVariables.RootName]);
 
-        Assert.Empty(CommandToolValidation.TemplateReasons(definition));
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("没有被模板或 WorkingPath 引用", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "工作路径占位符必须声明为路径变量")]
+    public void Template_reasons_reject_a_working_path_placeholder_without_a_variable()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [],
+            [new("tool", null)],
+            WorkingPath: "{missing}");
+
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("WorkingPath 的占位符 {missing} 没有对应的路径变量声明", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "工作路径占位符不能是参数")]
+    public void Template_reasons_reject_a_parameter_in_the_working_path()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [new ToolParameter(new ToolName("src"), "路径")],
+            [new("tool", null), new("{src}", null)],
+            WorkingPath: "{src}");
+
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("是参数，不能作为程序工作目录", StringComparison.Ordinal));
     }
 }

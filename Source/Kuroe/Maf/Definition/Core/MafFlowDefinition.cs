@@ -277,6 +277,12 @@ public sealed record MafStep(
     /// <summary>步骤在来源流程中的路径，未给出时按标签构造单段路径。</summary>
     public MafPath Path { get; init; } = MafPath.Of(Label);
 
+    /// <summary>所属容器的标识，根级步骤为空。</summary>
+    public MafNodeId? ParentContainer { get; init; }
+
+    /// <summary>所属容器的 Trigger 门控来源，空表示没有实例轮次边界。</summary>
+    public MafNodeId? ParentGateSource { get; init; }
+
     /// <summary>所属容器的展示路径，根级步骤为空。</summary>
     public string? GroupPath => Path.Parent?.Value;
 

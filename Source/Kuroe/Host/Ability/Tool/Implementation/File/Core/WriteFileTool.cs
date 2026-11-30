@@ -6,7 +6,7 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>把文本覆盖写入路径基准目录内文件的工具。路径解析后必须落回工作区内，父目录缺失时自动创建。</summary>
+/// <summary>把文本覆盖写入路径基准目录内文件的工具。路径解析后必须落回工作路径内，父目录缺失时自动创建。</summary>
 public sealed class WriteFileTool : ITool
 {
     private readonly IFileScope _scope;
@@ -20,20 +20,20 @@ public sealed class WriteFileTool : ITool
             new ToolParameter(new ToolName("path"), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName("content"), $"要写入文件的文本，上限 {FileTools.ContentLimit} 字符", Required: true),
             new ToolParameter(new ToolName("encoding"), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
-        ], [PathVariables.RootName]);
+        ], [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public WriteFileTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), files)
+        : this(ToolBinding.Root(baseDirectory), Definition, files)
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，路径变量由工具自行读取。</summary>
-    public WriteFileTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
+    public WriteFileTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, definition, files), files)
     {
     }
 

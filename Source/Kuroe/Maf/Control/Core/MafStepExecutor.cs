@@ -31,6 +31,7 @@ internal sealed class MafStepExecutor(
     /// <summary>执行一次步骤，把交回的端口作为上游产出交给下游。</summary>
     internal async ValueTask<MafStepRunResult> HandleAsync(
         IReadOnlyList<MafStepInput> inputs,
+        int attempt,
         CancellationToken cancellationToken)
     {
         if (control.Halted)
@@ -38,8 +39,6 @@ internal sealed class MafStepExecutor(
             return MafStepRunResult.Interrupted();
         }
 
-        ExecutionStepId stepId = step.ExecutionStepId;
-        int attempt = task.Executions.Count(execution => execution.Request.Step == stepId) + 1;
         string model = ModelOf(inputs);
         ExecutionRequest request = Request(inputs);
         ExecutionParameterContext context = new(

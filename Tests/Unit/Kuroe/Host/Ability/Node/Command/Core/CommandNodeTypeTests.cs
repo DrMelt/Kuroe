@@ -15,7 +15,7 @@ public sealed class CommandNodeTypeTests
     {
         Program = "dotnet",
         Arguments = ["build"],
-        Directory = null,
+        WorkingPath = null,
         RootDirectory = Path.GetFullPath("."),
         TimeoutSeconds = CommandNodeTypes.DefaultTimeoutSeconds,
         MaxChars = CommandNodeTypes.DefaultMaxChars,
@@ -84,7 +84,7 @@ public sealed class CommandNodeTypeTests
     {
         CommandExecutionParameters parameters = Parameters with
         {
-            Directory = "{root}/src",
+            WorkingPath = "{root}/src",
             Variables = new Dictionary<string, string> { ["root"] = "任务路径" },
         };
         CommandNodeType type = new(parameters);
@@ -145,7 +145,7 @@ public sealed class CommandNodeTypeTests
         ];
 
         Assert.Contains(Failures(type, Node(inputs, type: type)),
-            error => error.EndsWith("命令变量 url 没有被 Directory 或 Arguments 引用。"));
+            error => error.EndsWith("命令变量 url 没有被 WorkingPath 或 Arguments 引用。"));
     }
 
     [Fact(DisplayName = "变量名不能包含空白")]

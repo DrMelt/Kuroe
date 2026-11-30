@@ -7,6 +7,7 @@ using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Flow.Records.Shared;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Tasks;
 
@@ -14,6 +15,7 @@ using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
 using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
@@ -146,7 +148,13 @@ public sealed class GraphFlowSubmission(
         };
 
         List<IExecution> units = [];
-        Dictionary<string, int> rounds = [];
+        Dictionary<ExecutionId, InstanceId> instances = [];
+        foreach (GraphExecutionInstanceRecord instance in saved.ExecutionInstances)
+        {
+            instances.TryAdd(instance.Id, instance.Instance);
+        }
+
+        Dictionary<(InstanceId Instance, string Step), int> rounds = [];
         try
         {
             foreach (ExecutionRecord executionRecord in record.Executions)
@@ -159,9 +167,16 @@ public sealed class GraphFlowSubmission(
                         $"存档执行节点 {path} 不在流程图中。")];
                 }
 
-                int attempt = rounds.GetValueOrDefault(executionRecord.Step.Value) + 1;
-                rounds[executionRecord.Step.Value] = attempt;
-                GraphExecutionInput input = BuildInput(record.Identity.Id, node, executionRecord, flow.Graph, attempt);
+                if (!instances.TryGetValue(executionRecord.Id, out InstanceId? instance))
+                {
+                    return [Error.Failure(
+                        GraphFlowErrors.RecordStepMismatch,
+                        $"存档执行 {executionRecord.Id.Value} 缺少实例归属。")];
+                }
+
+                int attempt = rounds.GetValueOrDefault((instance, executionRecord.Step.Value)) + 1;
+                rounds[(instance, executionRecord.Step.Value)] = attempt;
+                GraphExecutionInput input = BuildInput(record.Identity.Id, node, executionRecord, flow.Graph, attempt, instance);
                 GraphExecution execution = GraphExecution.Restore(executionRecord, input, executions, capabilities);
                 state.Bind(execution.Unit.Id, input, execution.ControlVersion);
                 units.Add(execution.Unit);
@@ -184,12 +199,14 @@ public sealed class GraphFlowSubmission(
         ExecutableNode node,
         ExecutionRecord saved,
         NodeGraph graph,
-        int attempt)
+        int attempt,
+        InstanceId instance)
     {
         GraphExecutionInput input = new()
         {
             Task = task,
             Node = node.Path,
+            Instance = instance,
             Type = node.Type,
             ExecutionCount = attempt,
             MaxAttempts = node.MaxExecutions,

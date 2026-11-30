@@ -50,27 +50,25 @@ public static class TaskRecordFixture
                                 revision: 2,
                                 lastInputGroup: 0,
                                 rerunRequested: false,
-                                activePublicationRevision: 2),
-                            [],
-                            null),
+                                activePublicationRevision: 2)),
                         new ExecutableNodeRecord(
                             read,
-                            Common(revision: 0, lastInputGroup: null, rerunRequested: false),
-                            [read],
-                            new NodeBlock("读取失败。", new ExecutionId(taskId * 10 + 2), At(3, 4, 22))),
+                            Common(
+                                revision: 0,
+                                lastInputGroup: null,
+                                rerunRequested: false,
+                                block: new NodeBlock("读取失败。", new ExecutionId(taskId * 10 + 2), At(3, 4, 22)),
+                                rerunTargets: [read])),
                         new ExecutableNodeRecord(
                             answer,
-                            Common(revision: 1, lastInputGroup: null, rerunRequested: false),
-                            [],
-                            null),
+                            Common(revision: 1, lastInputGroup: null, rerunRequested: false)),
                         new ExecutableNodeRecord(
                             approve,
-                            Common(revision: 1, lastInputGroup: 0, rerunRequested: false),
-                            [],
-                            null),
+                            Common(revision: 1, lastInputGroup: 0, rerunRequested: false)),
                         new ContainerNodeRecord(
                             container,
-                            Common(revision: 1, lastInputGroup: null, rerunRequested: false)),
+                            Common(revision: 1, lastInputGroup: null, rerunRequested: false),
+                            []),
                     ],
                     [
                         new PortPublicationRecord(
@@ -104,7 +102,8 @@ public static class TaskRecordFixture
                     [
                         new FlowStepPath([.. plan.Levels.Select(level => level.Value)]),
                         new FlowStepPath([.. read.Levels.Select(level => level.Value)]),
-                    ]))),
+                    ]),
+                    [new GraphExecutionInstanceRecord(new ExecutionId(taskId * 10 + 1), InstanceId.Root)])),
             [
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 1),
@@ -160,12 +159,17 @@ public static class TaskRecordFixture
         long revision,
         int? lastInputGroup,
         bool rerunRequested,
-        long? activePublicationRevision = null) =>
+        long? activePublicationRevision = null,
+        NodeBlock? block = null,
+        IReadOnlyList<NodePath>? rerunTargets = null) =>
         new(
             revision,
             1,
             lastInputGroup,
             [new ConsumedRevisionRecord(NodePath.Of("Start"), null, 1)],
             activePublicationRevision,
-            rerunRequested);
+            rerunRequested,
+            InstanceId.Root,
+            block,
+            rerunTargets);
 }

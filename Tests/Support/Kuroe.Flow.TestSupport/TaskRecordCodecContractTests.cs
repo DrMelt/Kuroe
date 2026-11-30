@@ -61,8 +61,8 @@ public abstract class TaskRecordCodecContractTests
         Assert.Null(Assert.IsType<ExecutableNodeRecord>(loadedNodes[1]).Common.ActivePublicationRevision);
         Assert.Null(loadedNodes[1].Common.LastInputGroup);
         Assert.Equal(
-            Assert.IsType<ExecutableNodeRecord>(nodes[1]).Block,
-            Assert.IsType<ExecutableNodeRecord>(loadedNodes[1]).Block);
+            Assert.IsType<ExecutableNodeRecord>(nodes[1]).Common.Block,
+            Assert.IsType<ExecutableNodeRecord>(loadedNodes[1]).Common.Block);
     }
 
     [Fact(DisplayName = "往返保留执行输入来源")]

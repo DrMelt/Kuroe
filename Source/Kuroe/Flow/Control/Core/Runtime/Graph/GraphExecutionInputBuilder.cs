@@ -102,6 +102,7 @@ internal static class GraphExecutionInputBuilder
         {
             Task = id,
             Node = node.Path,
+            Instance = node.Progress.Instance,
             Type = node.Executable.Type,
             Declaration = declaration,
             ExecutionCount = node.Executions + 1,

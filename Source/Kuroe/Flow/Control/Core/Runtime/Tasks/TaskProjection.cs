@@ -66,6 +66,7 @@ internal sealed class TaskProjection(
         {
             GroupPath = node.Path.Parent?.Value,
             ExecutionCount = materializer.Find(node.Path)?.Progress.Executions ?? 0,
+            Instance = materializer.Find(node.Path)?.Progress.Instance.Text ?? "root",
             CanRestore = state.CanRestore,
             Block = state.Block?.Summary,
         };
@@ -106,6 +107,9 @@ internal sealed class TaskProjection(
         {
             ParentGroupPath = container.Path.Parent?.Value,
             State = StateOf(state),
+            Instance = (materializer.Find(container.Path) as RuntimeContainer)?.Progress.Instance.Text ?? "root",
+            Instances = (materializer.Find(container.Path) as RuntimeContainer)?.Instances
+                .Select(instance => instance.Id.Text).ToArray() ?? [],
             Outputs = [.. container.Outputs.Select(Output)],
             MaxExecutions = LimitOf(container.Path) ?? container.MaxExecutions,
             PublicationCount = publicationCount,
@@ -149,6 +153,7 @@ internal sealed class TaskProjection(
         [])
     {
         Round = execution.Input.ExecutionCount,
+        Instance = execution.Input.Instance.Text,
         CreatedAt = execution.CreatedAt,
         StartedAt = execution.StartedAt,
         FinishedAt = execution.FinishedAt,

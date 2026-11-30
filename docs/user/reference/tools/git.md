@@ -1,6 +1,6 @@
 # git
 
-`git` 工具分 `git/read`、`git/write` 与 `git/branch` 三组，白名单写 `git` 放行三组。`git/read` 含暂存、提交与删除的只读预演函数。`git/write` 的写操作不改变当前检出的分支，只放行这组时模型只能在当前分支上改动；`git/branch` 放分支级操作。全部函数执行 PATH 中的 `git` 命令，命令在 `root` 变量给出的目录里执行。操作都是本地的，不含推送与抓取。
+`git` 工具分 `git/read`、`git/write` 与 `git/branch` 三组，白名单写 `git` 放行三组。`git/read` 含暂存、提交与删除的只读预演函数。`git/write` 的写操作不改变当前检出的分支，只放行这组时模型只能在当前分支上改动；`git/branch` 放分支级操作。全部函数执行 PATH 中的 `git` 命令，命令在工作路径里执行。操作都是本地的，不含推送与抓取。
 
 ## 函数
 
@@ -26,7 +26,7 @@
 
 ## 行为
 
-`paths`、`excludePaths` 与 `patch` 是路径参数，按 `root` 变量解析，越界或为空时调用被拒绝且不启动进程；展开进命令行的是解析后的绝对路径。路径参数以 `:` 开头时拒绝。`excludePaths` 的每一项展开为 `:(exclude)` 路径，通常与正向路径一起使用，正向路径写 `.` 表示根；`Commit` 与 `PreviewCommit` 的 `excludePaths` 只在给出 `paths` 时生效，单独给出时排除项不进入命令。
+`paths`、`excludePaths` 与 `patch` 是路径参数，按工作路径解析，越界或为空时调用被拒绝且不启动进程；展开进命令行的是解析后的绝对路径。路径参数以 `:` 开头时拒绝。`excludePaths` 的每一项展开为 `:(exclude)` 路径，通常与正向路径一起使用，正向路径写 `.` 表示根；`Commit` 与 `PreviewCommit` 的 `excludePaths` 只在给出 `paths` 时生效，单独给出时排除项不进入命令。
 
 筛选参数中，`diffFilter`、`author`、`grep`、`since`、`until` 是选项值，缺省时整个选项消失；`staged`、`stat`、`nameOnly`、`nameStatus`、`firstParent` 是开关，命令行文字由模板固定。`nameOnly` 与 `nameStatus` 只能给出一个。
 
@@ -38,4 +38,4 @@
 
 `PreviewAdd`、`PreviewCommit` 与 `PreviewRemove` 把 `--dry-run` 固定在模板里，没有关闭开关，不能改暂存区、生成提交或删除文件。`PreviewCommit` 不接收提交说明，命令固定为 `git commit --dry-run --short --branch`，输出是短格式状态列表，作为提交摘要。路径参数与对应的写函数使用同一套解析与排除规则。
 
-命令合并 stdout 与 stderr 交回，交回文本以实际执行的命令行开头，随后是输出与退出码。超时 120 秒，输出上限 8000 字符。输出颜色由 git 配置决定。路径基准见[内置工具](index.md)。
+命令合并 stdout 与 stderr 交回，交回文本以实际执行的命令行开头，随后是输出与退出码。超时 120 秒，输出上限 8000 字符。输出颜色由 git 配置决定。工作路径见[内置工具](index.md)。

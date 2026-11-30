@@ -14,7 +14,10 @@ public sealed record NodeCommonRecord(
     int? LastInputGroup,
     IReadOnlyList<ConsumedRevisionRecord> Consumed,
     long? ActivePublicationRevision,
-    bool ForceRerun);
+    bool ForceRerun,
+    InstanceId Instance,
+    NodeBlock? Block = null,
+    IReadOnlyList<NodePath>? RerunTargets = null);
 
 /// <summary>一次发布在一个输出端口上的持久记录。</summary>
 public sealed record PortPublicationRecord(
@@ -39,13 +42,24 @@ public sealed record ConsumedRevisionRecord(
 /// <summary>派发执行节点的持久状态。</summary>
 public sealed record ExecutableNodeRecord(
     NodePath Path,
-    NodeCommonRecord Common,
-    IReadOnlyList<NodePath> RerunTargets,
-    NodeBlock? Block)
-    : NodeRecord(Path, Common);
-
-/// <summary>容器的持久状态。内容就绪由成员状态推导，不单独保存。</summary>
-public sealed record ContainerNodeRecord(
-    NodePath Path,
     NodeCommonRecord Common)
     : NodeRecord(Path, Common);
+
+/// <summary>容器的持久状态。内容就绪由成员状态推导，不单独保存。旧实例保留子树节点记录。</summary>
+public sealed record ContainerNodeRecord(
+    NodePath Path,
+    NodeCommonRecord Common,
+    IReadOnlyList<ContainerInstanceRecord> Instances,
+    InstanceId? CurrentInstance = null)
+    : NodeRecord(Path, Common);
+
+/// <summary>一个旧容器实例：标识与子树节点的公共进展。</summary>
+public sealed record ContainerInstanceRecord(
+    InstanceId Id,
+    IReadOnlyList<InstanceNodeRecord> Nodes);
+
+/// <summary>旧实例中一个节点的路径与公共进展。</summary>
+public sealed record InstanceNodeRecord(
+    NodePath Path,
+    NodeCommonRecord Common,
+    IReadOnlyList<PortPublicationRecord> Ports);

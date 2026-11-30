@@ -61,6 +61,7 @@
         <ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Compilation\Core\Kuroe.FlowDescription.Compilation.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Runtime\Kuroe.Kernel.Tasks.Runtime.csproj" />
     <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Control\Core\Kuroe.Flow.Control.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Persistence\Serialization\Graph\Core\Kuroe.Flow.Persistence.Serialization.Graph.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\FlowIntegration\GraphFlow\Core\Kuroe.Host.FlowIntegration.GraphFlow.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Node\Container\Core\Kuroe.Host.Ability.Node.Container.csproj" />

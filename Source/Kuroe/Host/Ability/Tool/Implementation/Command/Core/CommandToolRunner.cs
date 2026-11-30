@@ -1,6 +1,5 @@
 using ErrorOr;
 using Process;
-using Kuroe.Host.Platform;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command;
@@ -24,40 +23,18 @@ internal sealed class CommandToolRunner
         _definition = definition;
         _process = process;
 
-        Dictionary<string, string> mapping = definition.PathVariables.ToDictionary(name => name, name => name);
-        ErrorOr<PathResolution> resolved = PathVariables.Resolve(mapping, binding.Variable, binding.WorkspaceDirectory);
-
-        Error? failure = null;
+        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
+            binding,
+            definition.WorkingPath,
+            definition.PathVariables);
         _variables = resolved.IsError ? new Dictionary<string, string>() : resolved.Value.Variables;
-        _workingDirectory = resolved.IsError ? binding.WorkspaceDirectory : resolved.Value.BaseDirectory;
-        if (resolved.IsError)
-        {
-            failure = ToolErrors.Path(resolved.FirstError.Description);
-        }
-        else if (definition.Directory is { Length: > 0 } directory)
-        {
-            ErrorOr<string> expanded = PathVariables.Expand(
-                directory,
-                _variables,
-                _workingDirectory,
-                binding.WorkspaceDirectory,
-                "Directory");
-            if (expanded.IsError)
-            {
-                failure = ToolErrors.Path(expanded.FirstError.Description);
-                _workingDirectory = resolved.Value.BaseDirectory;
-            }
-            else
-            {
-                _workingDirectory = expanded.Value;
-            }
-        }
+        _workingDirectory = resolved.IsError ? binding.WorkspaceDirectory : resolved.Value.Path;
+        _bindingError = resolved.IsError ? ToolErrors.Path(resolved.FirstError.Description) : null;
 
-        Paths = new ToolPathScope(_workingDirectory, binding.WorkspaceDirectory, "工作区");
-        _bindingError = failure;
+        Paths = new ToolPathScope(_workingDirectory, _workingDirectory, "工作路径");
     }
 
-    /// <summary>路径参数的解析范围：实参按执行目录解析，根目录是工作区根。</summary>
+    /// <summary>路径参数的解析范围：实参按工作路径解析，根目录也是工作路径。</summary>
     public ToolPathScope Paths { get; }
 
     /// <summary>展开模板并执行命令，结果交回文本，错误以 ErrorOr 表达。路径参数以解析后的绝对路径进入命令行。</summary>

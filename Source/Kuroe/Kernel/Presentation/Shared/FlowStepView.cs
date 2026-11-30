@@ -16,6 +16,9 @@ public sealed record FlowStepView(
     /// <summary>所属分组的路径，根级步骤为空。</summary>
     public string? GroupPath { get; init; }
 
+    /// <summary>该步骤当前进展所属的实例标识。</summary>
+    public string Instance { get; init; } = "root";
+
     /// <summary>该步骤已启动的执行数。</summary>
     public int ExecutionCount { get; init; }
 

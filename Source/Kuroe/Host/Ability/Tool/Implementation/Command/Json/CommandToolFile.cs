@@ -16,7 +16,7 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
     /// <summary>本文件层的文件名，位于配置目录下。</summary>
     public string FileName => "tools.json";
 
-    /// <summary>读取命令工具文件，文件不存在时得到空列表。workDirectory 用作相对执行目录的解析基准。</summary>
+    /// <summary>读取命令工具文件，文件不存在时得到空列表。</summary>
     public ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string configDirectory, string workDirectory)
     {
         string file = Path.Combine(configDirectory, FileName);
@@ -153,28 +153,15 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
             errors.Add(CommandToolErrors.Invalid(name, $"TimeoutSeconds 不能超过 {CommandToolTemplate.MaxTimeoutSeconds} 秒。"));
         }
 
-        ErrorOr<IReadOnlyList<string>> variables = ToVariables(name, dto.Variables, dto.Directory);
+        ErrorOr<IReadOnlyList<string>> variables = ToVariables(name, dto.Variables, dto.WorkingPath);
         if (variables.IsError)
         {
             errors.AddRange(variables.ErrorsOrEmptyList);
         }
 
-        if (dto.Directory is { Length: > 0 } directory && !HasPlaceholder(directory))
+        if (dto.WorkingPath is { } workingPath && string.IsNullOrWhiteSpace(workingPath))
         {
-            try
-            {
-                string executionDirectory = Path.GetFullPath(directory, workDirectory);
-                if (!ToolPathAccess.IsUnder(workDirectory, executionDirectory))
-                {
-                    errors.Add(CommandToolErrors.Invalid(
-                        name,
-                        $"执行目录 {dto.Directory} 必须在工作目录内。"));
-                }
-            }
-            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
-            {
-                errors.Add(CommandToolErrors.Invalid(name, $"Directory {directory} 无法解析为路径。"));
-            }
+            errors.Add(CommandToolErrors.Invalid(name, "WorkingPath 不能是空白。"));
         }
 
         ErrorOr<IReadOnlyList<ToolParameter>> parameters = ToParameters(name, dto.Parameters, workDirectory);
@@ -195,17 +182,17 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
             dto.Description ?? $"执行命令 {name}",
             parameters.Value,
             template.Value,
-            dto.Directory,
+            dto.WorkingPath,
             dto.TimeoutSeconds ?? CommandToolTemplate.DefaultTimeoutSeconds,
             dto.OutputLimit ?? CommandToolTemplate.DefaultOutputLimit,
             variables.Value);
     }
 
-    /// <summary>读出路径变量名并并入 Directory 的占位符，校验非空、不含空白与花括号、同一工具内唯一。</summary>
+    /// <summary>读出路径变量名并并入 WorkingPath 的占位符，校验非空、不含空白与花括号、同一工具内唯一。</summary>
     private static ErrorOr<IReadOnlyList<string>> ToVariables(
         string tool,
         List<string>? names,
-        string? directory)
+        string? workingPath)
     {
         List<Error> errors = [];
         List<string> variables = [];
@@ -238,17 +225,13 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
             Add(name);
         }
 
-        foreach (string name in PathTemplate.Placeholders(directory ?? string.Empty))
+        foreach (string name in PathTemplate.Placeholders(workingPath ?? string.Empty))
         {
             Add(name);
         }
 
         return errors.Count > 0 ? errors : variables;
     }
-
-    /// <summary>文本里是否含模板占位符。</summary>
-    private static bool HasPlaceholder(string text) =>
-        CommandToolTemplate.PlaceholdersOf(new CommandToolTemplateItem(text, null)).Count > 0;
 
     /// <summary>名字与可选分组拼出的工具路径，名字未给时为空。</summary>
     private static string? PathOf(CommandToolDto dto)
@@ -262,8 +245,11 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
     }
 
     /// <summary>装配参数声明：名字不能为空、不能含空白与花括号、不能重复，布尔与列表互斥，布尔开关不是必填参数。
-    /// 路径参数不能是布尔，也不能允许 - 开头的实参，路径规则条目必须在工作目录内。布尔开关不取文本值，不能允许 - 开头的实参。</summary>
-    private static ErrorOr<IReadOnlyList<ToolParameter>> ToParameters(string tool, List<CommandParameterDto>? dtos, string workDirectory)
+    /// 路径参数不能是布尔，也不能允许 - 开头的实参，路径规则条目必须是工作路径内的相对路径。布尔开关不取文本值，不能允许 - 开头的实参。</summary>
+    private static ErrorOr<IReadOnlyList<ToolParameter>> ToParameters(
+        string tool,
+        List<CommandParameterDto>? dtos,
+        string workDirectory)
     {
         List<Error> errors = [];
         List<ToolParameter> parameters = [];
@@ -368,8 +354,13 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
         return errors.Count > 0 ? errors : new ToolPathAccess(allow, deny);
     }
 
-    /// <summary>校验路径规则条目：非空、可解析且落在工作目录内。</summary>
-    private static List<string> Entries(string tool, string field, List<string>? entries, string workDirectory, List<Error> errors)
+    /// <summary>校验路径规则条目：非空、可解析、相对于工作路径、不含 ..。条目按工作路径解析，装载期不能确定最终目录。</summary>
+    private static List<string> Entries(
+        string tool,
+        string field,
+        List<string>? entries,
+        string workDirectory,
+        List<Error> errors)
     {
         if (entries is null)
         {
@@ -384,10 +375,9 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                 continue;
             }
 
-            string full;
             try
             {
-                full = Path.GetFullPath(entry, workDirectory);
+                _ = Path.GetFullPath(entry, workDirectory);
             }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
             {
@@ -395,9 +385,16 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                 continue;
             }
 
-            if (!ToolPathAccess.IsUnder(workDirectory, full))
+            if (Path.IsPathFullyQualified(entry) || entry[0] is '/' or '\\')
             {
-                errors.Add(CommandToolErrors.Invalid(tool, $"{field} 条目 {entry} 不在工作目录内。"));
+                errors.Add(CommandToolErrors.Invalid(tool, $"{field} 条目 {entry} 必须是工作路径内的相对路径。"));
+                continue;
+            }
+
+            if (entry.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.None)
+                .Any(segment => segment == ".."))
+            {
+                errors.Add(CommandToolErrors.Invalid(tool, $"{field} 条目 {entry} 不能含 ..。"));
             }
         }
 

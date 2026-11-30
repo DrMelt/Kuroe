@@ -82,7 +82,53 @@ public sealed class FileToolsTests
 
         string output = Call("ReadFile", ("path", relative));
 
-        Assert.Contains("不在工作区内", output);
+        Assert.Contains("不在工作路径内", output);
+    }
+
+    [Fact(DisplayName = "读取拒绝越出工作路径的工作区路径")]
+    public void ReadFile_rejects_a_workspace_path_outside_the_working_path()
+    {
+        _files.AddFile(PathOf("outside.txt"), "内容");
+
+        ExecutionPortName port = new("root");
+        ToolContext context = new(
+            new FixedPortAccess(port, PathOf("sub")),
+            new Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>>
+            {
+                ["file/read/ReadFile"] = new Dictionary<string, ExecutionPortName>
+                {
+                    [PathVariables.RootName] = port,
+                },
+            },
+            _root,
+            new UnusedEntry(),
+            1,
+            1,
+            [new ToolPath("file/read/ReadFile")]);
+
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
+            .Functions.Single()
+            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
+
+        Assert.Contains("不在工作路径内", output);
+    }
+
+    [Fact(DisplayName = "读取按定义的工作路径解析相对路径")]
+    public void ReadFile_resolves_relative_paths_against_the_defined_working_path()
+    {
+        _files.AddFile(PathOf(Path.Combine("sub", "inside.txt")), "子目录内容");
+        _files.AddFile(PathOf("outside.txt"), "工作路径外内容");
+        ToolDefinition definition = ReadFileTool.Definition with { WorkingPath = "sub" };
+
+        string inside = ToolResult.Render(new ReadFileTool(ToolBinding.Root(_root), definition, _files)
+            .Functions.Single()
+            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "inside.txt" })));
+        string outside = ToolResult.Render(new ReadFileTool(ToolBinding.Root(_root), definition, _files)
+            .Functions.Single()
+            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
+
+        Assert.Contains("子目录内容", inside);
+        Assert.Contains("不在工作路径内", outside);
     }
 
     [Fact(DisplayName = "读取截断超出默认总上限的内容")]
@@ -336,7 +382,7 @@ public sealed class FileToolsTests
     {
         string output = Call("SearchText", ("pattern", "x"), ("paths", ParentPath));
 
-        Assert.Contains("不在工作区内", output);
+        Assert.Contains("不在工作路径内", output);
     }
 
     [Fact(DisplayName = "文件工具搜索跳过禁止目录")]
@@ -558,7 +604,7 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "列目录拒绝越出工作目录的路径")]
     public void ListDirectory_rejects_path_escaping_working_directory()
     {
-        Assert.Contains("不在工作区内", Call("ListDirectory", ("path", "..")));
+        Assert.Contains("不在工作路径内", Call("ListDirectory", ("path", "..")));
     }
 
     [Fact(DisplayName = "写文件创建含内容的文件")]
@@ -612,7 +658,7 @@ public sealed class FileToolsTests
     {
         string output = Call("WriteFile", ("path", ".."), ("content", "x"));
 
-        Assert.Contains("不在工作区内", output);
+        Assert.Contains("不在工作路径内", output);
     }
 
     [Fact(DisplayName = "写文件在目标是目录时拒绝")]
@@ -713,7 +759,7 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "文件信息拒绝越出工作目录的路径")]
     public void GetFileInfo_rejects_path_escaping_working_directory()
     {
-        Assert.Contains("不在工作区内", Call("GetFileInfo", ("path", "..")));
+        Assert.Contains("不在工作路径内", Call("GetFileInfo", ("path", "..")));
     }
 
     [Fact(DisplayName = "移动文件就地重命名")]
@@ -783,8 +829,8 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
-        Assert.Contains("不在工作区内", Call("MoveFile", ("source", ".."), ("target", "b.txt")));
-        Assert.Contains("不在工作区内", Call("MoveFile", ("source", "a.txt"), ("target", "../b.txt")));
+        Assert.Contains("不在工作路径内", Call("MoveFile", ("source", ".."), ("target", "b.txt")));
+        Assert.Contains("不在工作路径内", Call("MoveFile", ("source", "a.txt"), ("target", "../b.txt")));
         Assert.True(_files.FileExists(PathOf("a.txt")));
     }
 
@@ -876,7 +922,7 @@ public sealed class FileToolsTests
 
         string output = Call("DeleteFile", ("path", ".."));
 
-        Assert.Contains("不在工作区内", output);
+        Assert.Contains("不在工作路径内", output);
         Assert.True(_files.FileExists(PathOf("a.txt")));
     }
 
@@ -1317,7 +1363,7 @@ public sealed class FileToolsTests
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _files)
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
             .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" })));
 
@@ -1336,11 +1382,11 @@ public sealed class FileToolsTests
             1,
             []);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _files)
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
             .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
 
-        Assert.Contains("路径变量 root 未映射或端口为空", output);
+        Assert.Contains("路径变量 root 未连接或为空", output);
     }
 
     private string PathOf(string relative) => Path.Combine(_root, relative);

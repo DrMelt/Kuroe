@@ -14,6 +14,9 @@ public sealed record FlowExecutionView(
     /// <summary>该节点上的轮次，从 1 起。</summary>
     public int Round { get; init; }
 
+    /// <summary>本次执行所属的实例标识。</summary>
+    public string Instance { get; init; } = "root";
+
     /// <summary>执行建立时刻。</summary>
     public DateTimeOffset CreatedAt { get; init; }
 

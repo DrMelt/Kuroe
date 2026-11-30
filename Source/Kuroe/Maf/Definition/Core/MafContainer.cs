@@ -20,6 +20,12 @@ public sealed record MafContainer(
     /// <summary>所属容器的展示路径，根级容器为空。</summary>
     public string? GroupPath => Path.Parent?.Value;
 
+    /// <summary>所属容器的标识，根级容器为空。</summary>
+    public MafNodeId? ParentContainer { get; init; }
+
+    /// <summary>所属容器的 Trigger 门控来源，空表示没有父实例轮次边界。</summary>
+    public MafNodeId? ParentGateSource { get; init; }
+
     /// <summary>容器自身发布次数上限，未给出时没有上限。</summary>
     public int MaxExecutions { get; init; } = int.MaxValue;
 

@@ -19,7 +19,10 @@ internal static class GraphFlowRecordMapping
                 ToData(state.Start.StartTexts)),
             [.. state.Nodes.Select(ToData)],
             [.. state.Ports.Select(ToData)],
-            new SchedulerSeedData([.. state.Pending.Steps.Select(step => ToData(NodePath.Of([.. step.Levels])))]));
+            new SchedulerSeedData([.. state.Pending.Steps.Select(step => ToData(NodePath.Of([.. step.Levels])))]),
+            [.. state.ExecutionInstances.Select(instance => new ExecutionInstanceData(
+                instance.Id.Value,
+                ToData(instance.Instance)))]);
 
     private static ContextSourceData ToData(ContextSourceRecord source) =>
         new(
@@ -34,16 +37,14 @@ internal static class GraphFlowRecordMapping
             ExecutableNodeRecord executable => new NodeData(
                 Kind: "Executable",
                 Path: ToData(executable.Path),
-                Common: ToData(executable.Common),
-                Block: ToData(executable.Block),
-                RerunTargets: [.. executable.RerunTargets.Select(ToData)]),
+                Common: ToData(executable.Common)),
 
             ContainerNodeRecord container => new NodeData(
                 Kind: "Container",
                 Path: ToData(container.Path),
                 Common: ToData(container.Common),
-                Block: null,
-                RerunTargets: null),
+                Instances: [.. container.Instances.Select(ToData)],
+                CurrentInstance: container.CurrentInstance is { } current ? ToData(current) : null),
             _ => throw new NotSupportedException($"不认识的节点记录 {node.GetType().Name}。"),
         };
 
@@ -57,7 +58,18 @@ internal static class GraphFlowRecordMapping
                 entry.Port?.Value,
                 entry.Revision))],
             common.ActivePublicationRevision,
-            common.ForceRerun);
+            common.ForceRerun,
+            ToData(common.Instance),
+            ToData(common.Block),
+            [.. (common.RerunTargets ?? []).Select(ToData)]);
+
+    private static ContainerInstanceData ToData(ContainerInstanceRecord instance) =>
+        new(
+            ToData(instance.Id),
+            [.. instance.Nodes.Select(node => new InstanceNodeData(
+                ToData(node.Path),
+                ToData(node.Common),
+                [.. node.Ports.Select(ToData)]))]);
 
     private static PortPublicationData ToData(PortPublicationRecord record) =>
         new(
@@ -75,6 +87,12 @@ internal static class GraphFlowRecordMapping
 
     private static NodePathData ToData(NodePath path) =>
         new([.. path.Levels.Select(level => level.Value)]);
+
+    private static InstanceData ToData(InstanceId instance) =>
+        new(
+            instance.Parent is { } parent ? ToData(parent) : null,
+            instance.ContainerPath is { } path ? ToData(path) : null,
+            instance.Sequence);
 
     private static Dictionary<string, string> ToData(IReadOnlyDictionary<PortName, string> values) =>
         values.ToDictionary(pair => pair.Key.Value, pair => pair.Value);

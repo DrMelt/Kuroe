@@ -1,6 +1,8 @@
 using ErrorOr;
 using Kuroe.Flow.Graph.Shared.Graph.Records;
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
@@ -9,12 +11,16 @@ namespace Kuroe.Flow.Records.Shared;
 /// <summary>图驱动流程的持久定义：流程名、节点库文本与流程文本。</summary>
 public sealed record GraphFlowDefinitionRecord(FlowName Name, string Nodes, string Flow) : IFlowDefinitionRecord;
 
-/// <summary>图驱动流程的持久状态：开始快照、节点状态、端口发布历史与调度种子。</summary>
+/// <summary>图驱动流程的持久状态：开始快照、节点状态、端口发布历史、调度种子与执行实例归属。</summary>
 public sealed record GraphFlowStateRecord(
     TaskStartSnapshot Start,
     IReadOnlyList<NodeRecord> Nodes,
     IReadOnlyList<PortPublicationRecord> Ports,
-    FlowSeed Pending) : IFlowStateRecord;
+    FlowSeed Pending,
+    IReadOnlyList<GraphExecutionInstanceRecord> ExecutionInstances) : IFlowStateRecord;
+
+/// <summary>一次图执行所属的实例。</summary>
+public sealed record GraphExecutionInstanceRecord(ExecutionId Id, InstanceId Instance);
 
 /// <summary>任务开始时锁定的输入：提交的开始输入与宿主开始端口文本。</summary>
 public sealed record TaskStartSnapshot(

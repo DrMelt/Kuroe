@@ -202,8 +202,58 @@ public sealed class CommandToolRunnerTests
             process);
 
         Assert.True(result.IsError);
-        Assert.Contains("不在工作区内", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("不在工作路径内", result.FirstError.Description, StringComparison.Ordinal);
         Assert.False(process.Called);
+    }
+
+    [Fact(DisplayName = "执行拒绝工作路径越出工作区")]
+    public void Execute_rejects_a_working_path_outside_the_workspace()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Execution"),
+            "说明",
+            [],
+            [new("cmd", null)],
+            "../escape",
+            5,
+            200);
+        FakeProcessRunner process = new();
+
+        ErrorOr<string> result = Invoke(definition, Root(), Given(), process);
+
+        Assert.True(result.IsError);
+        Assert.Contains(
+            "工作路径 ../escape 不是工作区内的合法路径",
+            result.FirstError.Description,
+            StringComparison.Ordinal);
+        Assert.False(process.Called);
+    }
+
+    [Fact(DisplayName = "执行按工作路径解析准入规则")]
+    public void Execute_applies_access_rules_relative_to_the_working_path()
+    {
+        string root = Root();
+        CommandToolDefinition definition = new(
+            new ToolPath("Execution"),
+            "说明",
+            [new ToolParameter(new ToolName("path"), "路径", Path: true, PathAccess: new ToolPathAccess(["src"], []))],
+            [new("cmd", null), new("{path}", null)],
+            "sub",
+            5,
+            200);
+        FakeProcessRunner allowed = new();
+
+        ErrorOr<string> result = Invoke(definition, root, Given(("path", "src/a.txt")), allowed);
+
+        Assert.False(result.IsError);
+        Assert.Equal([Path.GetFullPath(Path.Combine("sub", "src", "a.txt"), root)], allowed.Arguments);
+
+        FakeProcessRunner denied = new();
+        ErrorOr<string> blocked = Invoke(definition, root, Given(("path", "docs/b.txt")), denied);
+
+        Assert.True(blocked.IsError);
+        Assert.Contains("白名单", blocked.FirstError.Description, StringComparison.Ordinal);
+        Assert.False(denied.Called);
     }
 
     [Fact(DisplayName = "执行在启动进程前拒绝超出允许范围的路径列表项")]
@@ -225,8 +275,8 @@ public sealed class CommandToolRunnerTests
         Assert.False(process.Called);
     }
 
-    [Fact(DisplayName = "执行从根变量解析工作目录")]
-    public void Execute_resolves_working_directory_from_the_root_variable()
+    [Fact(DisplayName = "执行从根变量解析声明工作路径")]
+    public void Execute_resolves_the_declared_working_path_from_the_root_variable()
     {
         string root = Root();
         CommandToolDefinition definition = new(
@@ -234,7 +284,7 @@ public sealed class CommandToolRunnerTests
             "说明",
             [],
             [new("cmd", null)],
-            "{root}/src",
+            "src",
             5,
             200,
             ["root"]);

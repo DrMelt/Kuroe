@@ -34,10 +34,10 @@ internal sealed class CommandExecutionRunner(
         }
 
         string workingDirectory = variables.Value.BaseDirectory;
-        if (parameters.Directory is { Length: > 0 } directory)
+        if (parameters.WorkingPath is { Length: > 0 } workingPath)
         {
-            ErrorOr<string> expanded = CommandVariableExpansion.ExpandDirectory(
-                directory,
+            ErrorOr<string> expanded = CommandVariableExpansion.ExpandWorkingPath(
+                workingPath,
                 variables.Value,
                 parameters.RootDirectory);
             if (expanded.IsError)

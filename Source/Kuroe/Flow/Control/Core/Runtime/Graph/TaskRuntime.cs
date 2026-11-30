@@ -375,8 +375,48 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         bool Restart = false);
 
     /// <summary>执行收口：等待节点的中断按重新派发处理，其余未启动的中断单独分类，失败与未收口先停驻阻塞，
-    /// 通过后发布产出并给出下游通知。接收器先经 <see cref="RuntimeExecutable.ReleaseActive"/> 再进入。终止任务的收口只通知等待方，不再阻塞或发布。</summary>
+    /// 通过后发布产出并给出下游通知。接收器先经 <see cref="RuntimeExecutable.ReleaseActive"/> 再进入。终止任务的收口只通知等待方，不再阻塞或发布。
+    /// 执行属于旧实例时临时切换到旧实例记录收口，完成后恢复当前实例。</summary>
     public SettlePlan Settle(RuntimeExecutable node, GraphExecution execution, bool restartOnInterrupt = false)
+    {
+        InputProgress current = node.Progress;
+        InputProgress? instance = execution.Input.Instance == current.Instance
+            ? null
+            : InstanceProgress(node.Path, execution.Input.Instance);
+        if (instance is null)
+        {
+            return SettleCore(node, execution, restartOnInterrupt);
+        }
+
+        node.SwitchProgress(instance);
+        try
+        {
+            return SettleCore(node, execution, restartOnInterrupt);
+        }
+        finally
+        {
+            node.SwitchProgress(current);
+        }
+    }
+
+    /// <summary>按实例标识取旧实例的节点进展，找不到时为空。</summary>
+    internal InputProgress? InstanceProgress(NodePath path, InstanceId instance)
+    {
+        foreach (RuntimeContainer container in _materializer.Materialized.OfType<RuntimeContainer>())
+        {
+            foreach (RuntimeContainer.ContainerInstance record in container.Instances)
+            {
+                if (record.Id == instance && record.Nodes.TryGetValue(path, out InputProgress? progress))
+                {
+                    return progress;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private SettlePlan SettleCore(RuntimeExecutable node, GraphExecution execution, bool restartOnInterrupt)
     {
         if (_task.Lifecycle == TaskLifecycle.Terminated)
         {
@@ -506,6 +546,25 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return new EvaluateResult([]);
         }
 
+        List<NodePath> startedInstances = [];
+        foreach (NodePath containerPath in AncestorContainers(node.Path).Reverse())
+        {
+            if (Materialized(containerPath) is RuntimeContainer ancestor && ancestor.BeginInstance(this))
+            {
+                startedInstances.AddRange(ancestor.TakeInstanceNotifications());
+            }
+        }
+
+        if (startedInstances.Count > 0)
+        {
+            return new EvaluateResult([.. startedInstances.Distinct()]);
+        }
+
+        if (node is RuntimeContainer container && container.BeginInstance(this))
+        {
+            return new EvaluateResult(container.TakeInstanceNotifications());
+        }
+
         if (!shape.DispatchesExecutions)
         {
             if (node.Canceled || node.Snapshot().State == NodeState.Blocked)
@@ -581,7 +640,13 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
 
             _task.Touch();
 
-            return new EvaluateResult(Notify([node.Path]), ActivationKind.Published);
+            List<NodePath> notifications = [.. Notify([node.Path])];
+            if (node is RuntimeContainer completedContainer)
+            {
+                notifications.AddRange(completedContainer.TakeInstanceNotifications());
+            }
+
+            return new EvaluateResult(notifications, ActivationKind.Published);
         }
 
         if (node is not RuntimeExecutable executable)

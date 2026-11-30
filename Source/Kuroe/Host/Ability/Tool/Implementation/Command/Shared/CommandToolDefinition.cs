@@ -10,7 +10,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 /// <param name="Description">给模型的说明。</param>
 /// <param name="Parameters">参数声明。</param>
 /// <param name="Template">命令行模板，数组每一项是一个参数项。</param>
-/// <param name="Directory">命令执行目录，相对执行基准；未给时执行目录即基准。</param>
+/// <param name="WorkingPath">程序工作目录的模板，可含路径变量；缺省时取路径变量 root 的值，没有时取工作区根。</param>
 /// <param name="TimeoutSeconds">命令超时秒数。</param>
 /// <param name="OutputLimit">命令输出上限。</param>
 /// <param name="Variables">路径变量名，值由使用处的端口映射提供。</param>
@@ -20,7 +20,7 @@ public sealed record CommandToolDefinition(
     string Description,
     IReadOnlyList<ToolParameter> Parameters,
     IReadOnlyList<CommandToolTemplateItem> Template,
-    string? Directory = null,
+    string? WorkingPath = null,
     int TimeoutSeconds = CommandToolTemplate.DefaultTimeoutSeconds,
     int OutputLimit = CommandToolTemplate.DefaultOutputLimit,
     IReadOnlyList<string>? Variables = null,
@@ -29,8 +29,8 @@ public sealed record CommandToolDefinition(
     /// <summary>路径变量名集合，未声明时为空。</summary>
     public IReadOnlyList<string> PathVariables => Variables ?? [];
 
-    /// <summary>交给工具契约的函数定义：路径、说明、参数、变量与互斥参数组。</summary>
-    public ToolDefinition Definition => new(Path, Description, Parameters, PathVariables, Groups);
+    /// <summary>交给工具契约的函数定义：路径、说明、参数、变量、互斥参数组与工作路径。</summary>
+    public ToolDefinition Definition => new(Path, Description, Parameters, PathVariables, Groups, WorkingPath);
 
     /// <summary>按模板与实参展开命令行，第一项是程序本身。返回非空表示实参缺项或模板不合法。</summary>
     public ErrorOr<IReadOnlyList<string>> CommandLine(ToolArguments arguments) =>

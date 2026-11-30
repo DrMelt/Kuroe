@@ -1,6 +1,5 @@
 using System.Text;
 using ErrorOr;
-using Kuroe.Host.Platform;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess;
 
@@ -12,21 +11,25 @@ internal static class FileTools
     /// <summary>一次写入的字符上限，超出整段拒绝。</summary>
     internal const int ContentLimit = 40000;
 
-    /// <summary>文件工具共用的路径准入：拒绝工作区根下的配置与仓库内部目录。</summary>
+    /// <summary>文件工具共用的路径准入：拒绝工作路径下的配置与仓库内部目录。</summary>
     internal static ToolPathAccess PathAccess { get; } = new([], [".kuroe", ".git"]);
 
-    /// <summary>按执行绑定读取路径变量 <see cref="PathVariables.RootName"/>，建立文件访问作用域。缺变量时作用域返回绑定错误。</summary>
-    internal static FileScope Scope(ToolBinding binding, IWorkspaceFiles files)
-    {
-        string? root = binding.Variable(PathVariables.RootName);
-        if (string.IsNullOrWhiteSpace(root))
-        {
-            return Failed(binding, $"路径变量 {PathVariables.RootName} 未映射或端口为空。", files);
-        }
+    /// <summary>按定义的工作路径建立文件访问作用域，工作路径同时是路径基准与边界。</summary>
+    internal static FileScope Scope(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files) =>
+        Scope(binding, definition.WorkingPath, definition.PathVariables, files);
 
-        return WorkspacePath.TryResolve(binding.WorkspaceDirectory, root, out string baseDirectory)
-            ? new FileScope(baseDirectory, binding.WorkspaceDirectory, "路径基准", "工作区", files)
-            : Failed(binding, $"路径变量 {PathVariables.RootName} 的值 {root} 不是工作区内的合法路径。", files);
+    /// <summary>解析工作路径并建立作用域，解析失败时作用域返回绑定错误。</summary>
+    private static FileScope Scope(
+        ToolBinding binding,
+        string? workingPath,
+        IReadOnlyList<string> variables,
+        IWorkspaceFiles files)
+    {
+        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(binding, workingPath, variables);
+
+        return resolved.IsError
+            ? Failed(binding, resolved.FirstError.Description, files)
+            : new FileScope(resolved.Value.Path, resolved.Value.Path, "路径基准", "工作路径", files);
     }
 
     /// <summary>建立带绑定错误的空作用域，根取工作区根。</summary>

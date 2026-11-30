@@ -53,7 +53,7 @@ public sealed class RunArchiveTests
         TaskRecord record = Kuroe.Flow.TestSupport.TaskRecordCodecs.Codec().Read(environment.Files.ReadText(recordFile)).ThrowIfError();
 
         Assert.False(record.Completed);
-        Assert.Contains(State(record).Nodes, node => node is ExecutableNodeRecord { Block: not null });
+        Assert.Contains(State(record).Nodes, node => node is ExecutableNodeRecord { Common.Block: not null });
     }
 
     private static GraphFlowStateRecord State(TaskRecord record) =>

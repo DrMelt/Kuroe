@@ -63,12 +63,12 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
 
         TaskRecordWrite write = await _store.NextWrite(saved =>
             saved.Identity.Id == id
-            && State(saved).Nodes.OfType<ExecutableNodeRecord>().Any(node => node.Block is not null));
+            && State(saved).Nodes.OfType<ExecutableNodeRecord>().Any(node => node.Common.Block is not null));
 
         ExecutableNodeRecord blocked = Assert.Single(
             State(write.Record).Nodes.OfType<ExecutableNodeRecord>(),
-            node => node.Block is not null);
-        NodeBlock block = Assert.IsType<NodeBlock>(blocked.Block);
+            node => node.Common.Block is not null);
+        NodeBlock block = Assert.IsType<NodeBlock>(blocked.Common.Block);
         Assert.Contains("未交回", block.Summary);
     }
 

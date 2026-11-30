@@ -6,5 +6,10 @@ public sealed class ToolContractCatalog(IEnumerable<ToolDefinition> definitions)
 {
     /// <inheritdoc/>
     public IReadOnlyList<ToolContract> Contracts { get; } =
-        [.. definitions.Select(definition => new ToolContract(definition.Path.Value, definition.PathVariables))];
+        [
+            .. definitions.Select(definition => new ToolContract(
+                definition.Path.Value,
+                definition.PathVariables,
+                definition.WorkingPath)),
+        ];
 }

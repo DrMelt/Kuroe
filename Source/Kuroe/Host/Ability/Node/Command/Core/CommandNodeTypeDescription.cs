@@ -5,7 +5,7 @@ using Kuroe.FlowDescription.Definition.Shared.Nodes;
 
 namespace Kuroe.Host.Ability.Node.Command;
 
-/// <summary>命令节点的描述契约：声明程序、参数、执行目录、超时与输出上限，未知字段与形状由构造层报出。</summary>
+/// <summary>命令节点的描述契约：声明程序、参数、工作路径、超时与输出上限，未知字段与形状由构造层报出。</summary>
 internal sealed class CommandNodeTypeDescription(string rootDirectory) : INodeTypeDescription
 {
     /// <summary>形状所属的节点类型名。</summary>
@@ -19,7 +19,7 @@ internal sealed class CommandNodeTypeDescription(string rootDirectory) : INodeTy
     [
         new(CommandParameterNames.Program, ParameterValueKind.Text),
         new(CommandParameterNames.Arguments, ParameterValueKind.Texts),
-        new(CommandParameterNames.Directory, ParameterValueKind.Text),
+        new(CommandParameterNames.WorkingPath, ParameterValueKind.Text),
         new(CommandParameterNames.Variables, ParameterValueKind.Map),
         new(CommandParameterNames.TimeoutSeconds, ParameterValueKind.Integer),
         new(CommandParameterNames.MaxChars, ParameterValueKind.Integer),

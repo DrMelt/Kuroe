@@ -30,9 +30,6 @@ internal sealed class RuntimeExecutable(
     /// <summary>该节点使用的输出投影，未注册时为空。</summary>
     private readonly INodeOutputProjection? _projection = capabilities.Projection(executable.Type);
 
-    /// <summary>重新执行目标的后备存储。</summary>
-    private readonly List<NodePath> _rerunTargets = [];
-
     private bool _canceled;
 
     /// <summary>在跑的执行数。推进时经 <see cref="AddActive"/> 与 <see cref="ReleaseActive"/> 改动。</summary>
@@ -45,13 +42,13 @@ internal sealed class RuntimeExecutable(
     public int Executions => Progress.Executions;
 
     /// <summary>停在阻塞时的原因，未阻塞时为空。</summary>
-    public NodeBlock? Block { get; private set; }
+    public NodeBlock? Block => Progress.Block;
 
     /// <summary>当前阻塞是否已有可派发的恢复计划。</summary>
     public bool HasRestorePlan { get; set; }
 
     /// <summary>停在本节点时记下的重新执行目标，全部处理后解除阻塞。</summary>
-    public IReadOnlyList<NodePath> RerunTargets => _rerunTargets;
+    public IReadOnlyList<NodePath> RerunTargets => Progress.RerunTargets;
 
     /// <summary>随任务取消。</summary>
     public override bool Canceled => _canceled;
@@ -90,11 +87,15 @@ internal sealed class RuntimeExecutable(
             return;
         }
 
-        Block = block;
-        foreach (NodePath target in targets.Where(target => !_rerunTargets.Contains(target)))
+        List<NodePath> merged = [.. Progress.RerunTargets];
+        foreach (NodePath target in targets.Where(target => !merged.Contains(target)))
         {
-            _rerunTargets.Add(target);
+            merged.Add(target);
         }
+
+        Progress.Block = block;
+        Progress.RerunTargets.Clear();
+        Progress.RerunTargets.AddRange(merged);
     }
 
     /// <summary>移除本次重新执行处理的目标，全部处理后解除阻塞。</summary>
@@ -102,28 +103,28 @@ internal sealed class RuntimeExecutable(
     {
         foreach (NodePath target in handled)
         {
-            _rerunTargets.Remove(target);
+            Progress.RerunTargets.Remove(target);
         }
 
-        if (_rerunTargets.Count == 0)
+        if (Progress.RerunTargets.Count == 0)
         {
-            Block = null;
+            Progress.Block = null;
         }
     }
 
     /// <summary>解除阻塞并清空重新执行目标，恢复开始与任务取消时使用。</summary>
     public void ClearBlock()
     {
-        _rerunTargets.Clear();
-        Block = null;
+        Progress.RerunTargets.Clear();
+        Progress.Block = null;
     }
 
     /// <summary>当前阻塞不再关联可恢复的执行，阻塞原因与时刻保留。</summary>
     public void InvalidateRestore()
     {
-        if (Block is { } block)
+        if (Progress.Block is { } block)
         {
-            Block = block with { Execution = null };
+            Progress.Block = block with { Execution = null };
         }
     }
 
@@ -249,11 +250,7 @@ internal sealed class RuntimeExecutable(
 
     /// <summary>捕获执行节点的进展、发布与阻塞状态。</summary>
     public override NodeRecord? CaptureRecord() =>
-        new ExecutableNodeRecord(
-            Path,
-            CaptureProgress(),
-            [.. _rerunTargets],
-            Block);
+        new ExecutableNodeRecord(Path, CaptureProgress());
 
     /// <summary>从存档恢复执行节点的进展、发布与阻塞状态。</summary>
     public override void RestoreRecord(NodeRecord record, INodeRestoreContext context)
@@ -264,9 +261,6 @@ internal sealed class RuntimeExecutable(
         }
 
         RestoreProgress(state.Common);
-        _rerunTargets.Clear();
-        _rerunTargets.AddRange(state.RerunTargets);
-        Block = state.Block;
         HasRestorePlan = false;
     }
 

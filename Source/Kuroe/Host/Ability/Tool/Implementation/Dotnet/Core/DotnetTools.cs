@@ -32,8 +32,11 @@ public static class DotnetTools
             AddPackage.Definition with { Variables = [PathVariables.RootName] },
         ];
 
-        CommandToolValidation.EnsureValid(definitions);
+        IReadOnlyList<CommandToolDefinition> withWorkingPath =
+            [.. definitions.Select(definition => definition with { WorkingPath = "{root}" })];
 
-        return definitions;
+        CommandToolValidation.EnsureValid(withWorkingPath);
+
+        return withWorkingPath;
     }
 }

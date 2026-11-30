@@ -186,7 +186,7 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("Directory {root}/../escape 不是工作区内的合法路径", result.FirstError.Description);
+        Assert.Contains("WorkingPath {root}/../escape 不是工作区内的合法路径", result.FirstError.Description);
         Assert.Equal(0, process.Calls);
     }
 
@@ -299,7 +299,7 @@ public sealed class CommandExecutionRunnerTests
         {
             Program = "dotnet",
             Arguments = arguments ?? ["--version"],
-            Directory = directoryTemplate ?? (directory is null ? null : $"{{root}}/{directory}"),
+            WorkingPath = directoryTemplate ?? (directory is null ? null : $"{{root}}/{directory}"),
             Variables = variables ?? new Dictionary<string, string> { ["root"] = "任务路径" },
             RootDirectory = Root,
             TimeoutSeconds = 5,

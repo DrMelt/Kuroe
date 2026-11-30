@@ -308,7 +308,7 @@ public sealed class MafStepNodeTests
                 upstream,
                 new Dictionary<PortName, string>(),
                 "test-model")),
-            (current, inputs, _) =>
+            (current, inputs, _, _) =>
             {
                 recorder.Record(current.Id, inputs);
                 if (recorder.Failure is { } failure)

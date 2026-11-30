@@ -21,7 +21,7 @@ public sealed class CommandNodeTypeDescriptionTests
             [
                 new ParameterField("Program", ParameterValueKind.Text),
                 new ParameterField("Arguments", ParameterValueKind.Texts),
-                new ParameterField("Directory", ParameterValueKind.Text),
+                new ParameterField("WorkingPath", ParameterValueKind.Text),
                 new ParameterField("Variables", ParameterValueKind.Map),
                 new ParameterField("TimeoutSeconds", ParameterValueKind.Integer),
                 new ParameterField("MaxChars", ParameterValueKind.Integer),
@@ -44,7 +44,7 @@ public sealed class CommandNodeTypeDescriptionTests
         Assert.Empty(failures);
         Assert.Equal("dotnet", parameters.Program);
         Assert.Equal(["build", "--no-restore"], parameters.Arguments);
-        Assert.Equal("{root}/src", parameters.Directory);
+        Assert.Equal("{root}/src", parameters.WorkingPath);
         Assert.Equal(new Dictionary<string, string> { ["root"] = "任务路径" }, parameters.Variables);
         Assert.Equal(Root, parameters.RootDirectory);
         Assert.Equal(30, parameters.TimeoutSeconds);
@@ -92,7 +92,7 @@ public sealed class CommandNodeTypeDescriptionTests
             Assert.IsType<CommandExecutionParameters>(Assert.IsType<CommandNodeType>(type).Parameters);
 
         Assert.Empty(failures);
-        Assert.Null(parameters.Directory);
+        Assert.Null(parameters.WorkingPath);
         Assert.Equal(Root, parameters.RootDirectory);
         Assert.Equal(CommandNodeTypes.DefaultTimeoutSeconds, parameters.TimeoutSeconds);
         Assert.Equal(CommandNodeTypes.DefaultMaxChars, parameters.MaxChars);
@@ -122,7 +122,7 @@ public sealed class CommandNodeTypeDescriptionTests
         public string? Text(string name) => name switch
         {
             "Program" => program,
-            "Directory" => directory,
+            "WorkingPath" => directory,
             _ => null,
         };
 

@@ -38,28 +38,42 @@ public sealed class GraphFlowStateBinder : IFlowStateBinder
         {
             GraphExecutionSnapshot snapshot = execution.Snapshot();
             RuntimeExecutable node = runtime.Executable(execution.Input.Node);
-            if (node.Block is null && state.Flow.Graph.ShapeOf(node.Path)?.AwaitsExternalInput == true)
+            InputProgress current = node.Progress;
+            InputProgress? instance = runtime.InstanceProgress(node.Path, execution.Input.Instance);
+            if (instance is not null && instance != current)
             {
-                node.RequestRerun();
-                continue;
+                node.SwitchProgress(instance);
             }
 
-            if (snapshot.StartedAt is null)
+            try
             {
-                if (node.Block?.Execution == execution.Id)
+                if (node.Block is null && state.Flow.Graph.ShapeOf(node.Path)?.AwaitsExternalInput == true)
                 {
-                    node.ClearBlock();
+                    node.RequestRerun();
+                    continue;
                 }
 
-                node.RequestRerun();
-                continue;
-            }
+                if (snapshot.StartedAt is null)
+                {
+                    if (node.Block?.Execution == execution.Id)
+                    {
+                        node.ClearBlock();
+                    }
 
-            if (node.Block is null)
+                    node.RequestRerun();
+                    continue;
+                }
+
+                if (node.Block is null)
+                {
+                    node.EnterBlocked(
+                        [node.Path],
+                        new NodeBlock("进程退出前未收口。", execution.Id, state.SavedAt));
+                }
+            }
+            finally
             {
-                node.EnterBlocked(
-                    [node.Path],
-                    new NodeBlock("进程退出前未收口。", execution.Id, state.SavedAt));
+                node.SwitchProgress(current);
             }
         }
 

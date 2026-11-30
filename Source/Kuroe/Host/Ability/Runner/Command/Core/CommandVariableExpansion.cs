@@ -40,8 +40,8 @@ internal static class CommandVariableExpansion
         return new CommandVariableValues(values, baseDirectory);
     }
 
-    /// <summary>展开命令的执行目录：<see cref="PathVariables.RootName"/> 替换为工作区内的绝对基准，其他变量保持原文，结果必须落在工作区根内。</summary>
-    internal static ErrorOr<string> ExpandDirectory(
+    /// <summary>展开命令的工作路径：<see cref="PathVariables.RootName"/> 替换为工作区内的绝对基准，其他变量保持原文，结果必须落在工作区根内。</summary>
+    internal static ErrorOr<string> ExpandWorkingPath(
         string template,
         CommandVariableValues values,
         string rootDirectory)
@@ -57,7 +57,7 @@ internal static class CommandVariableExpansion
             variables[PathVariables.RootName] = values.BaseDirectory;
         }
 
-        return PathVariables.Expand(template, variables, values.BaseDirectory, rootDirectory, "Directory");
+        return PathVariables.Expand(template, variables, values.BaseDirectory, rootDirectory, "WorkingPath");
     }
 
     /// <summary>展开命令参数，含未映射占位符的参数给出错误。</summary>

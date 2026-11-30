@@ -1,3 +1,4 @@
+using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Readiness;
 using Kuroe.Flow.Graph.Shared.StaticGraph;
@@ -6,12 +7,24 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 
-/// <summary>节点输入侧的运行期进展：已消费版本、执行次数、上次启动组、重跑意图、当前发布与发布历史。
+/// <summary>一个容器实例内节点的运行期进展：实例标识、已消费版本、执行次数、上次启动组、重跑意图、阻塞原因、重新执行目标、当前发布与发布历史。
 /// 发布是不可变快照，进展由节点在发布与作废点改动，读写都要求持有任务串行锁。</summary>
-public sealed class InputProgress(TimeProvider time) : IInputProgress
+public sealed class InputProgress(TimeProvider time, InstanceId? instance = null) : IInputProgress
 {
     private readonly Dictionary<ConsumptionKey, long> _consumed = [];
     private readonly List<PublishedPorts> _history = [];
+
+    /// <summary>当前实例标识。</summary>
+    public InstanceId Instance { get; private set; } = instance ?? InstanceId.Root;
+
+    /// <summary>恢复当前实例标识。</summary>
+    public void RestoreInstance(InstanceId value) => Instance = value;
+
+    /// <summary>当前实例的阻塞原因。</summary>
+    public NodeBlock? Block { get; set; }
+
+    /// <summary>当前实例的重新执行目标。</summary>
+    public List<NodePath> RerunTargets { get; } = [];
 
     /// <summary>最近一次发布的版本，作废后不回退。</summary>
     public long Revision { get; private set; }
@@ -89,12 +102,17 @@ public sealed class InputProgress(TimeProvider time) : IInputProgress
         int? lastInputGroup,
         bool rerun,
         IEnumerable<KeyValuePair<ConsumptionKey, long>> consumed,
-        long? activePublicationRevision)
+        long? activePublicationRevision,
+        NodeBlock? block = null,
+        IReadOnlyList<NodePath>? rerunTargets = null)
     {
         Revision = revision;
         Executions = executions;
         LastInputGroup = lastInputGroup;
         ForceRerun = rerun;
+        Block = block;
+        RerunTargets.Clear();
+        RerunTargets.AddRange(rerunTargets ?? []);
         Publication = activePublicationRevision is { } active
             ? _history.FirstOrDefault(entry => entry.Publication.Revision == active)?.Publication
             : null;

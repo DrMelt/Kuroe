@@ -21,6 +21,12 @@ public sealed record FlowGroupView(
     /// <summary>分组输出端口。</summary>
     public IReadOnlyList<FlowPortView> Outputs { get; init; } = [];
 
+    /// <summary>分组当前进展所属的实例标识。</summary>
+    public string Instance { get; init; } = "root";
+
+    /// <summary>分组已建立的实例标识，按建立顺序。</summary>
+    public IReadOnlyList<string> Instances { get; init; } = [];
+
     /// <summary>分组的发布次数上限。</summary>
     public int MaxExecutions { get; init; } = int.MaxValue;
 

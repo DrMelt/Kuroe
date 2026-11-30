@@ -20,6 +20,10 @@ internal static class GraphFlowRecordReading
     {
         TaskStartData start = dto.Start ?? throw new FormatException("存档缺少开始状态。");
         SchedulerSeedData pending = dto.Pending ?? throw new FormatException("存档缺少调度种子。");
+        if (dto.ExecutionInstances is not { } instances)
+        {
+            throw new FormatException("存档缺少执行实例。");
+        }
 
         List<FlowStepPath> seed =
         [
@@ -38,27 +42,76 @@ internal static class GraphFlowRecordReading
                 ReadTexts(start.StartTexts)),
             [.. (dto.Nodes ?? []).Select(ReadNode)],
             [.. (dto.Ports ?? []).Select(ReadPortPublication)],
-            new FlowSeed([.. seed.Distinct()]));
+            new FlowSeed([.. seed.Distinct()]),
+            [.. instances.Select(instance => new GraphExecutionInstanceRecord(
+                new ExecutionId(instance.Execution),
+                ReadInstanceId(instance.Instance, "执行实例")))]);
     }
 
     private static NodeRecord ReadNode(NodeData dto)
     {
         NodePath path = ReadPath(dto.Path, "节点路径");
         NodeCommonRecord common = ReadCommon(dto.Common);
-        NodeBlock? block = ReadBlock(dto.Block);
 
         return dto.Kind switch
         {
-            "Executable" => new ExecutableNodeRecord(
-                path,
-                common,
-                [.. (dto.RerunTargets ?? []).Select(target => ReadPath(target, "重新执行目标"))],
-                block),
+            "Executable" => new ExecutableNodeRecord(path, common),
             "Container" => new ContainerNodeRecord(
                 path,
-                common),
+                common,
+                [.. (dto.Instances ?? throw new FormatException($"容器节点 {path} 缺少实例记录。")).Select(ReadContainerInstance)],
+                dto.CurrentInstance is { } current ? ReadInstanceId(current, "容器当前实例") : null),
             _ => throw new FormatException($"未知的节点记录种类 {dto.Kind}。"),
         };
+    }
+
+    private static ContainerInstanceRecord ReadContainerInstance(ContainerInstanceData dto)
+    {
+        InstanceId id = ReadInstanceId(dto.Id, "容器实例标识");
+        List<InstanceNodeRecord> nodes = [];
+        foreach (InstanceNodeData node in dto.Nodes ?? throw new FormatException($"容器实例 {id.Text} 缺少节点记录。"))
+        {
+            if (node.Ports is not { } ports)
+            {
+                throw new FormatException($"实例节点 {node.Path?.Levels?.LastOrDefault()} 缺少端口记录。");
+            }
+
+            nodes.Add(new InstanceNodeRecord(
+                ReadPath(node.Path, "实例节点路径"),
+                ReadCommon(node.Common),
+                [.. ports.Select(ReadPortPublication)]));
+        }
+
+        return new ContainerInstanceRecord(id, nodes);
+    }
+
+    /// <summary>按父实例、容器路径与序号还原实例标识。</summary>
+    private static InstanceId ReadInstanceId(InstanceData? dto, string field)
+    {
+        if (dto is null)
+        {
+            throw new FormatException($"存档缺少{field}。");
+        }
+
+        if (dto.Parent is null)
+        {
+            if (dto.ContainerPath is not null || dto.Sequence != 0)
+            {
+                throw new FormatException($"存档的{field}形状不合法。");
+            }
+
+            return InstanceId.Root;
+        }
+
+        if (dto.ContainerPath is not { } containerPath
+            || dto.Sequence is not { } sequence
+            || sequence <= 0)
+        {
+            throw new FormatException($"存档的{field}形状不合法。");
+        }
+
+        return ReadInstanceId(dto.Parent, field)
+            .Child(ReadPath(containerPath, $"{field}容器路径"), sequence);
     }
 
     private static NodeBlock? ReadBlock(NodeBlockData? dto)
@@ -90,7 +143,10 @@ internal static class GraphFlowRecordReading
                 entry.Port is null ? null : new PortName(entry.Port),
                 entry.Revision))],
             dto.ActivePublicationRevision,
-            dto.ForceRerun);
+            dto.ForceRerun,
+            ReadInstanceId(dto.Instance, "节点实例"),
+            ReadBlock(dto.Block),
+            [.. (dto.RerunTargets ?? []).Select(target => ReadPath(target, "重新执行目标"))]);
     }
 
     private static PortPublicationRecord ReadPortPublication(PortPublicationData dto) =>

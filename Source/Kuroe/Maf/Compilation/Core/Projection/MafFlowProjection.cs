@@ -72,6 +72,7 @@ internal static class MafFlowProjection
 
             IReadOnlyList<Port> outputs = executable.Spec.Outputs;
             NodeEmission emission = executable.Spec.Spec?.Emission ?? NodeEmission.Repeated;
+            (MafNodeId? parentContainer, MafNodeId? parentGate) = ParentScope(executable.Path, containerNodes);
             steps.Add(new MafStep(
                 id,
                 executable.Spec.Label.Value,
@@ -86,6 +87,8 @@ internal static class MafFlowProjection
                     .. type.Attributes.Select(attribute => new MafNodeAttribute(attribute.Name, attribute.Value)),
                 ],
                 Path = PathOf(executable.Path),
+                ParentContainer = parentContainer,
+                ParentGateSource = parentGate,
                 ModelPort = type.ModelPort,
                 ModelSource = plan.ModelSource,
                 NeedsFlowModel = flowModelSteps.Contains(executable.Path),
@@ -375,6 +378,23 @@ internal static class MafFlowProjection
         }
     }
 
+    /// <summary>步骤所属容器与容器的 Trigger 门控来源。</summary>
+    private static (MafNodeId? Container, MafNodeId? Gate) ParentScope(
+        NodePath path,
+        Dictionary<NodePath, MafContainer> containers)
+    {
+        if (path.Parent is not { } parentPath || !containers.TryGetValue(parentPath, out MafContainer? parent))
+        {
+            return (null, null);
+        }
+
+        MafContainerGate? gate = parent.Gates.FirstOrDefault(candidate =>
+            candidate.CarriesTrigger
+            && candidate.StartPort is null
+            && candidate.UpstreamNode is not null);
+        return (parent.Id, gate?.UpstreamNode);
+    }
+
     /// <summary>标记需要目标图节点的容器：有动态输出的容器以及发布容器的直接成员容器。</summary>
     private static void MarkPublishers(Dictionary<NodePath, MafContainer> containers)
     {
@@ -502,6 +522,16 @@ internal static class MafFlowProjection
                 Inputs = inputs,
                 MaxExecutions = plan.MaxExecutions,
                 TypeName = container.Spec.Type?.Kind.Value ?? "Container",
+            };
+        }
+
+        foreach ((NodePath path, MafContainer container) in result.ToArray())
+        {
+            (MafNodeId? parentContainer, MafNodeId? parentGate) = ParentScope(path, result);
+            result[path] = container with
+            {
+                ParentContainer = parentContainer,
+                ParentGateSource = parentGate,
             };
         }
 

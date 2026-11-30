@@ -30,8 +30,8 @@ internal sealed class CommandToolDto
     /// <summary>路径变量名，值由使用处的端口映射提供。变量名在模板与 Directory 中以 {名字} 引用。</summary>
     public List<string>? Variables { get; set; }
 
-    /// <summary>命令执行目录，相对路径基准；省略时用路径基准。</summary>
-    public string? Directory { get; set; }
+    /// <summary>程序工作目录的模板，可含路径变量；省略时取路径变量 root 的值，没有时取工作区根。</summary>
+    public string? WorkingPath { get; set; }
 
     /// <summary>命令超时秒数。</summary>
     public int? TimeoutSeconds { get; set; }
@@ -58,7 +58,7 @@ internal sealed class CommandParameterDto
     /// <summary>该参数是字符串列表，模型以数组给出。</summary>
     public bool List { get; set; }
 
-    /// <summary>该参数是路径，实参按执行目录解析并限制在工作区内。</summary>
+    /// <summary>该参数是路径，实参按工作路径解析并限制在工作路径内。</summary>
     public bool Path { get; set; }
 
     /// <summary>实参允许以 - 开头；只对非路径参数有效，路径参数进入命令行时解析为绝对路径。</summary>

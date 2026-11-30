@@ -6,7 +6,7 @@ using Kuroe.Host.Ability.Tool.Implementation.File.Output;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>取路径基准目录内文件的文件系统信息的工具。路径解析后必须落回工作区内，只受理文件。</summary>
+/// <summary>取路径基准目录内文件的文件系统信息的工具。路径解析后必须落回工作路径内，只受理文件。</summary>
 public sealed class GetFileInfoTool : ITool
 {
     private readonly IFileScope _scope;
@@ -17,20 +17,20 @@ public sealed class GetFileInfoTool : ITool
         new ToolPath("file/read/GetFileInfo"),
         "取路径基准目录内一个文件的文件系统信息：字节大小、创建/修改/访问时间、只读隐藏系统归档属性。只报文件系统事实，不判断内容；目录用 ListDirectory 列出条目。",
         [new ToolParameter(new ToolName("path"), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess)],
-        [PathVariables.RootName]);
+        [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public GetFileInfoTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), files)
+        : this(ToolBinding.Root(baseDirectory), Definition, files)
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，路径变量由工具自行读取。</summary>
-    public GetFileInfoTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
+    public GetFileInfoTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, definition, files), files)
     {
     }
 

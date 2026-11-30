@@ -1,3 +1,4 @@
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
@@ -14,6 +15,9 @@ public sealed record GraphExecutionInput : IPortTexts
 
     /// <summary>所属执行节点的路径。</summary>
     public required NodePath Node { get; init; }
+
+    /// <summary>本次执行所属的实例标识。</summary>
+    public InstanceId Instance { get; init; } = InstanceId.Root;
 
     /// <summary>本节点的类型描述，类型专属声明的取用口由类型自己给出。</summary>
     public required INodeType Type { get; init; }

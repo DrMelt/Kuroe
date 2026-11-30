@@ -86,6 +86,16 @@ internal sealed class TaskTreeView(Terminal terminal, PendingService pendings, T
             .Add(ViewLabels.Of(group.State), ViewLabels.StyleOf(group.State))
             .Add($"成员 {done}/{total} 完成", Styles.Hint);
 
+        if (group.Instance != "root")
+        {
+            line.Add($"实例 {group.Instance}", Styles.Hint);
+        }
+
+        if (group.Instances.Count > 1)
+        {
+            line.Add($"已建 {group.Instances.Count} 个实例", Styles.Hint);
+        }
+
         if (group.PublicationCount > 0 || group.MaxExecutions != int.MaxValue)
         {
             bool unlimited = group.MaxExecutions == int.MaxValue;
@@ -127,6 +137,11 @@ internal sealed class TaskTreeView(Terminal terminal, PendingService pendings, T
         if (step.CanRestore)
         {
             line.Add("可恢复", Styles.Success);
+        }
+
+        if (step.Instance != "root")
+        {
+            line.Add($"实例 {step.Instance}", Styles.Hint);
         }
 
         if (step.Inputs.FirstOrDefault(port => port.Name == LlmNodeTypes.ModelPort.Value) is { Text: { } model })

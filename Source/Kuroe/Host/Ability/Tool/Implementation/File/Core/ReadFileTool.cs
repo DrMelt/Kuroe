@@ -6,7 +6,7 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>读取路径基准目录内文本文件指定行号范围的工具。路径解析后必须落回工作区内。</summary>
+/// <summary>读取路径基准目录内文本文件指定行号范围的工具。路径解析后必须落回工作路径内。</summary>
 public sealed class ReadFileTool : ITool
 {
     private readonly IFileScope _scope;
@@ -22,20 +22,20 @@ public sealed class ReadFileTool : ITool
             new ToolParameter(new ToolName("lineNumbers"), "是否在每行前输出行号，布尔，缺省为真；为假时只输出行内容与原始换行符", Flag: true),
             new ToolParameter(new ToolName("maxChars"), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
             new ToolParameter(new ToolName("maxLineChars"), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
-        ], [PathVariables.RootName]);
+        ], [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public ReadFileTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), files)
+        : this(ToolBinding.Root(baseDirectory), Definition, files)
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，路径变量由工具自行读取。</summary>
-    public ReadFileTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files))
+    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
+    public ReadFileTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, definition, files))
     {
     }
 

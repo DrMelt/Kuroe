@@ -255,13 +255,13 @@ public sealed class CommandToolFileTests
         Assert.False(loaded.IsError);
     }
 
-    [Fact(DisplayName = "加载把目录占位符加入路径变量")]
+    [Fact(DisplayName = "加载把工作路径占位符加入路径变量")]
     public void Load_adds_directory_placeholders_to_the_path_variables()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
               "Tools": [
-                { "Name": "A", "Template": ["x"], "Directory": "{root}/src" }
+                { "Name": "A", "Template": ["x"], "WorkingPath": "{root}/src" }
               ]
             }
             """);
@@ -270,13 +270,13 @@ public sealed class CommandToolFileTests
         Assert.Equal(["root"], loaded.Value[0].Definition.PathVariables);
     }
 
-    [Fact(DisplayName = "加载接受声明的目录变量且只保留一次")]
+    [Fact(DisplayName = "加载接受声明的工作路径变量且只保留一次")]
     public void Load_accepts_a_declared_directory_variable_and_keeps_it_once()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
               "Tools": [
-                { "Name": "A", "Template": ["x"], "Variables": ["root"], "Directory": "{root}/src" }
+                { "Name": "A", "Template": ["x"], "Variables": ["root"], "WorkingPath": "{root}/src" }
               ]
             }
             """);
@@ -285,7 +285,7 @@ public sealed class CommandToolFileTests
         Assert.Equal(["root"], loaded.Value[0].Definition.PathVariables);
     }
 
-    [Fact(DisplayName = "加载接受执行目录位于工作目录内的路径参数")]
+    [Fact(DisplayName = "加载接受工作路径内的路径参数")]
     public void Load_accepts_path_parameter_with_execution_directory_inside_work_directory()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
@@ -293,7 +293,7 @@ public sealed class CommandToolFileTests
               "Tools": [
                 {
                   "Name": "A",
-                  "Directory": "src",
+                  "WorkingPath": "src",
                   "Template": ["git", "diff", "{path}"],
                   "Parameters": [ { "Name": "path", "Path": true } ]
                 }
@@ -308,13 +308,13 @@ public sealed class CommandToolFileTests
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p", "Flag": true, "Path": true } ] } ] }""", "不能同时是布尔与路径", Label = "不能同时是布尔与路径")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Allow": ["src"] } ] } ] }""", "不是路径参数", Label = "不是路径参数")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Allow": [""] } ] } ] }""", "Allow 条目不能为空", Label = "Allow 条目不能为空")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Deny": ["../outside"] } ] } ] }""", "不在工作目录内", Label = "不在工作目录内")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Deny": ["../outside"] } ] } ] }""", "不能含 ..", Label = "不能含 ..")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Allow": ["bad\u0000dir"] } ] } ] }""", "无法解析为路径", Label = "无法解析为路径")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Directory": "..", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true } ] } ] }""", "必须在工作目录内", Label = "必须在工作目录内")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Directory": "..", "Template": ["x"] } ] }""", "必须在工作目录内", Label = "必须在工作目录内")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "WorkingPath": "   ", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true } ] } ] }""", "WorkingPath 不能是空白", Label = "WorkingPath 不能是空白")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "WorkingPath": "{p}/src", "Template": ["x"], "Parameters": [ { "Name": "p" } ] } ] }""", "路径变量 p 与参数同名", Label = "路径变量 p 与参数同名")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{missing}"] } ] }""", "没有对应的参数或路径变量声明", Label = "没有对应的参数或路径变量声明")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Variables": ["extra"] } ] }""", "没有被模板或 Directory 引用", Label = "没有被模板或 Directory 引用")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Directory": "{p}/src", "Parameters": [ { "Name": "p" } ] } ] }""", "路径变量 p 与参数同名", Label = "路径变量 p 与参数同名")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Variables": ["extra"] } ] }""", "没有被模板或 WorkingPath 引用", Label = "没有被模板或 WorkingPath 引用")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "WorkingPath": "{p}/src", "Parameters": [ { "Name": "p" } ] } ] }""", "路径变量 p 与参数同名", Label = "路径变量 p 与参数同名")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p" } ] } ] }""", "没有出现在模板里", Label = "没有出现在模板里")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--flag", "OmitWhenMissing": "flag" }], "Parameters": [ { "Name": "flag", "Flag": true, "AllowLeadingDash": true } ] } ] }""", "不能允许 - 开头的实参", Label = "不能允许 - 开头的实参")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "AllowLeadingDash": true } ] } ] }""", "是路径参数", Label = "是路径参数")]
@@ -326,7 +326,6 @@ public sealed class CommandToolFileTests
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": [] } ] }""", "模板不能为空", Label = "模板不能为空")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["  "] } ] }""", "模板项不能为空字符串", Label = "模板项不能为空字符串")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "  "] } ] }""", "模板项不能为空字符串", Label = "模板项不能为空字符串")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Directory": "bad\u0000dir" } ] }""", "Directory bad\u0000dir 无法解析", Label = "Directory bad\u0000dir 无法解析")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"] }, { "Name": "A", "Template": ["y"] } ] }""", "路径重复", Label = "路径重复")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", null] } ] }""", "模板项不能是 null", Label = "模板项不能是 null")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [null] } ] }""", "参数条目是 null", Label = "参数条目是 null")]

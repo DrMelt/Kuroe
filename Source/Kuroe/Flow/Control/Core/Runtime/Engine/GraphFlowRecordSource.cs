@@ -31,6 +31,9 @@ public sealed class GraphFlowRecordSource : IFlowRecordSource
                     .OfType<NodeRecord>()],
                 [.. runtime.Materializer.Materialized
                     .SelectMany(node => ((IPortRecordSource)node).CapturePorts())],
-                seed));
+                seed,
+                [.. state.Executions.Select(execution => new GraphExecutionInstanceRecord(
+                    execution.Id,
+                    execution.Input.Instance))]));
     }
 }

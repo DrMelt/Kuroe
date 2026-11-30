@@ -20,7 +20,7 @@ internal static class CommandVariables
             parameters?.Variables ?? new Dictionary<string, string>();
         IReadOnlyList<string> placeholders = parameters is null
             ? []
-            : [.. PathTemplate.Placeholders(parameters.Directory ?? string.Empty)
+            : [.. PathTemplate.Placeholders(parameters.WorkingPath ?? string.Empty)
                 .Concat(parameters.Arguments.SelectMany(PathTemplate.Placeholders))
                 .Distinct()];
 
@@ -29,7 +29,7 @@ internal static class CommandVariables
             InputPort? port = node.Inputs.Find(new PortName(portName));
 
             return port is null ? null : PortRules.CarriesText(port.Value.Type);
-        }, "命令", "Directory 或 Arguments"))
+        }, "命令", "WorkingPath 或 Arguments"))
         {
             fail(error);
         }

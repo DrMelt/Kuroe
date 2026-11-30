@@ -6,7 +6,7 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>列出路径基准目录内目录条目的工具。路径解析后必须落回工作区内。</summary>
+/// <summary>列出路径基准目录内目录条目的工具。路径解析后必须落回工作路径内。</summary>
 public sealed class ListDirectoryTool : ITool
 {
     private readonly IFileScope _scope;
@@ -16,20 +16,20 @@ public sealed class ListDirectoryTool : ITool
         new ToolPath("file/read/ListDirectory"),
         "列出路径基准目录内一个目录的直接子项。",
         [new ToolParameter(new ToolName("path"), "相对路径基准目录的目录路径，缺省为路径基准目录", Path: true, PathAccess: FileTools.PathAccess)],
-        [PathVariables.RootName]);
+        [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public ListDirectoryTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), files)
+        : this(ToolBinding.Root(baseDirectory), Definition, files)
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，路径变量由工具自行读取。</summary>
-    public ListDirectoryTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files))
+    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
+    public ListDirectoryTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, definition, files))
     {
     }
 

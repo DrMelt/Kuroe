@@ -361,9 +361,9 @@ internal sealed class MafFlowControl(
         new(
             step,
             upstream => Inputs(step, upstream),
-            (current, inputs, cancellationToken) =>
+            (current, inputs, attempt, cancellationToken) =>
                 new MafStepExecutor(task, gateway, current, state.Model, new RunControl(this, run))
-                    .HandleAsync(inputs, cancellationToken));
+                    .HandleAsync(inputs, attempt, cancellationToken));
 
     /// <summary>按当前上游产出装配步骤输入绑定。</summary>
     private IReadOnlyList<MafStepInput> Inputs(MafStep step, IReadOnlyList<MafStepOutput> upstream) =>

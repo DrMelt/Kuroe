@@ -64,7 +64,7 @@ public sealed class MafWorkflowRunnerTests
                 upstream,
                 new Dictionary<PortName, string>(),
                 "test-model")),
-            (current, _, _) => ValueTask.FromResult(MafStepRunResult.Completed(new MafStepMessage(
+            (current, _, _, _) => ValueTask.FromResult(MafStepRunResult.Completed(new MafStepMessage(
                 current.Id,
                 [new MafStepOutput(current.Id, new PortName("输出"), current.Id.Value)]))));
 

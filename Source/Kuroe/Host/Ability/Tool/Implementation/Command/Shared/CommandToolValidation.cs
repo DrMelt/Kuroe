@@ -41,13 +41,24 @@ public static class CommandToolValidation
                 && parameters.All(parameter => parameter.Name.Value != placeholder))
             .Select(placeholder => $"模板占位符 {{{placeholder}}} 没有对应的参数或路径变量声明。"));
 
-        // root 是执行基准的保留变量，未写进模板也由命令执行读取。
-        IReadOnlyList<string> directoryVariables = [.. PathTemplate.Placeholders(definition.Directory ?? string.Empty)];
+        IReadOnlyList<string> workingPathVariables =
+            [.. PathTemplate.Placeholders(definition.WorkingPath ?? string.Empty)];
+        reasons.AddRange(workingPathVariables
+            .Where(variable => parameters.Any(parameter => parameter.Name.Value == variable))
+            .Select(variable => $"WorkingPath 的占位符 {{{variable}}} 是参数，不能作为程序工作目录。"));
+        reasons.AddRange(workingPathVariables
+            .Where(variable => !variables.Contains(variable))
+            .Select(variable => $"WorkingPath 的占位符 {{{variable}}} 没有对应的路径变量声明。"));
+
+        if (definition.WorkingPath is { Length: > 0 } workingPath && string.IsNullOrWhiteSpace(workingPath))
+        {
+            reasons.Add("WorkingPath 不能是空白。");
+        }
+
         reasons.AddRange(variables
-            .Where(variable => variable != PathVariables.RootName
-                && !placeholders.Contains(variable)
-                && !directoryVariables.Contains(variable))
-            .Select(variable => $"路径变量 {variable} 没有被模板或 Directory 引用。"));
+            .Where(variable => !placeholders.Contains(variable)
+                && !workingPathVariables.Contains(variable))
+            .Select(variable => $"路径变量 {variable} 没有被模板或 WorkingPath 引用。"));
 
         reasons.AddRange(parameters
             .Where(parameter => !parameter.Flag && !placeholders.Contains(parameter.Name.Value))

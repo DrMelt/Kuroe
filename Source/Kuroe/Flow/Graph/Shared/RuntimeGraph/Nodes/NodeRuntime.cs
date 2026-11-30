@@ -17,8 +17,11 @@ public abstract class NodeRuntime(GraphNode node, TimeProvider time) : ISourceSt
     /// <summary>节点路径，在本任务内唯一标识节点。</summary>
     public NodePath Path => Node.Path;
 
-    /// <summary>输入侧进展与最近一次发布。</summary>
-    public InputProgress Progress { get; } = new(time);
+    /// <summary>当前实例的进展与最近一次发布。</summary>
+    public InputProgress Progress { get; private set; } = new(time);
+
+    /// <summary>切换到指定实例的进展记录。旧记录由建立实例的容器保留。</summary>
+    public virtual void SwitchProgress(InputProgress progress) => Progress = progress;
 
     /// <summary>产出已放行：有已发布产出且当前可消费。</summary>
     public bool Released => Progress.Published && Consumable;

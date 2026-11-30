@@ -117,7 +117,7 @@ public sealed class MafContainerNodeTests
                 upstream,
                 new Dictionary<PortName, string>(),
                 "test-model")),
-            (current, inputs, _) =>
+            (current, inputs, _, _) =>
             {
                 recorder.Record(current.Id, inputs);
                 string text = current.Id.Value switch
