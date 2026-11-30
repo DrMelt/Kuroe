@@ -17,7 +17,7 @@ internal sealed class MafWorkflowCheckpointStore : ICheckpointStore<JsonElement>
     {
         _checkpoints = checkpoints;
         _ids = ids;
-        Manager = CheckpointManager.CreateJson(this, new JsonSerializerOptions(JsonSerializerDefaults.General));
+        Manager = CheckpointManager.CreateJson(this, MafCheckpointJson.Default.Options);
 
         if (checkpoints.Load() is not { } checkpoint)
         {
