@@ -17,6 +17,8 @@ public sealed class MafCheckpointJsonTests
         [
             typeof(MafStartMessage),
             typeof(MafStepMessage),
+            typeof(MafInstanceId),
+            typeof(MafInstanceId[]),
             typeof(MafContextValue[]),
             typeof(bool),
             typeof(int),
@@ -33,10 +35,11 @@ public sealed class MafCheckpointJsonTests
     [Fact(DisplayName = "检查点上下文往返步骤消息")]
     public void Context_round_trips_step_message()
     {
+        MafNodeId source = new("来源");
         MafStepMessage message = new(
-            new MafNodeId("上游"),
+            source,
             [
-                new MafStepOutput(new MafNodeId("上游"), new PortName("输出"), "文本")
+                new MafStepOutput(source, new PortName("输出"), "文本")
                 {
                     Fires = false,
                     Context = [new MafContextValue(new PortName("上下文"), "内容", "来源")],
@@ -55,7 +58,7 @@ public sealed class MafCheckpointJsonTests
         Assert.Equal(message.Step, roundTripped.Step);
         Assert.Equal(message.Revision, roundTripped.Revision);
         MafStepOutput output = Assert.Single(roundTripped.Outputs);
-        Assert.Equal("上游", output.Step.Value);
+        Assert.Equal(source, output.Step);
         Assert.Equal("输出", output.Port.Value);
         Assert.Equal("文本", output.Text);
         Assert.False(output.Fires);
@@ -64,5 +67,24 @@ public sealed class MafCheckpointJsonTests
         Assert.Equal("上下文", context.Port.Value);
         Assert.Equal("内容", context.Text);
         Assert.Equal("来源", context.Source);
+    }
+
+    [Fact(DisplayName = "检查点上下文往返实例标识")]
+    public void Context_round_trips_instance_id()
+    {
+        MafNodeId parent = new("父容器");
+        MafNodeId child = new("子容器");
+        MafInstanceId instance = MafInstanceId.Root
+            .Child(parent, 1)
+            .Child(child, 2);
+        JsonSerializerOptions options = MafCheckpointJson.Default.Options;
+
+        string json = JsonSerializer.Serialize(instance, options);
+        MafInstanceId? roundTripped = JsonSerializer.Deserialize<MafInstanceId>(json, options);
+
+        Assert.NotNull(roundTripped);
+        Assert.Equal(instance.Key, roundTripped.Key);
+        Assert.Equal(instance.Container, roundTripped.Container);
+        Assert.Equal(instance.Version, roundTripped.Version);
     }
 }

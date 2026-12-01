@@ -449,7 +449,7 @@ internal sealed class MafFlowControl(
                 lock (task.Gate)
                 {
                     state.PendingSteps.Remove(started.Step.Id);
-                    task.AppendInfo($"MAF 步骤 {started.Step.Label} 开始。");
+                    task.AppendInfo($"MAF 步骤 {started.Step.Label} 开始，实例 {started.Instance}。");
                     task.Touch();
                 }
 
@@ -459,7 +459,7 @@ internal sealed class MafFlowControl(
             case MafStepCompleted completed:
                 lock (task.Gate)
                 {
-                    task.AppendInfo($"MAF 步骤 {completed.Step.Label} 完成。");
+                    task.AppendInfo($"MAF 步骤 {completed.Step.Label} 完成，实例 {completed.Instance}。");
                     task.Touch();
                 }
 
@@ -475,31 +475,22 @@ internal sealed class MafFlowControl(
                     }
 
                     _failed = true;
-                    task.AppendError($"MAF 步骤 {failed.Step.Label} 失败：{failed.Reason}");
+                    task.AppendError($"MAF 步骤 {failed.Step.Label} 失败，实例 {failed.Instance}：{failed.Reason}");
                 }
 
                 task.NotifyChanged();
                 break;
 
             case MafContainerPublished published:
-                bool publishedNow;
                 lock (task.Gate)
                 {
                     int current = state.ContainerPublications.GetValueOrDefault(published.Container.Id);
-                    publishedNow = published.Count > current;
-                    if (publishedNow)
-                    {
-                        state.ContainerPublications[published.Container.Id] = published.Count;
-                        task.AppendInfo($"MAF 容器 {published.Container.Label} 发布。");
-                        task.Touch();
-                    }
+                    state.ContainerPublications[published.Container.Id] = current + 1;
+                    task.AppendInfo($"MAF 容器 {published.Container.Label} 发布，实例 {published.Instance}。");
+                    task.Touch();
                 }
 
-                if (publishedNow)
-                {
-                    task.NotifyChanged();
-                }
-
+                task.NotifyChanged();
                 break;
 
             case MafContainerFailed failed:
@@ -511,7 +502,7 @@ internal sealed class MafFlowControl(
                     }
 
                     _failed = true;
-                    task.AppendError($"MAF 容器 {failed.Container.Label} 失败：{failed.Reason}");
+                    task.AppendError($"MAF 容器 {failed.Container.Label} 失败，实例 {failed.Instance}：{failed.Reason}");
                 }
 
                 task.NotifyChanged();

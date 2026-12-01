@@ -108,12 +108,29 @@ public sealed class MafFlowAssemblerTests
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
         MafFlowDefinition flow = Assert.Single(assembled.Value);
         Assert.Equal(2, flow.Steps.Count);
-        MafEdge edge = Assert.Single(flow.Edges);
+        MafEdge edge = Assert.Single(flow.Edges, item => flow.Steps.Any(step => step.Id == item.To));
         Assert.Equal(flow.Steps[0].Id, edge.From);
         Assert.Equal(flow.Steps[1].Id, edge.To);
         Assert.Contains(flow.StartPorts, port => port.Name == Goal);
         Assert.Contains(flow.StartPorts, port => port.Name == MafFlowDefinition.ModelPort);
         Assert.Equal([Output.Value], flow.Steps[0].Outputs.Select(port => port.Value));
+    }
+
+    [Fact(DisplayName = "容器成员装配根实例边界")]
+    public void Container_members_have_root_instance_boundary()
+    {
+        ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Chain());
+
+        Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
+        MafFlowDefinition flow = Assert.Single(assembled.Value);
+        MafContainer container = Assert.Single(flow.Containers, item => item.InstanceBoundary is null);
+        Assert.All(flow.Steps, step =>
+        {
+            MafInstanceBoundary boundary = Assert.IsType<MafInstanceBoundary>(step.InstanceBoundary);
+            Assert.Equal(container.Id, boundary.ParentContainer);
+            Assert.Equal(container.Id, boundary.Container);
+            Assert.True(boundary.Root);
+        });
     }
 
     [Fact(DisplayName = "文档装配给出稳定的定义指纹")]
@@ -610,7 +627,7 @@ public sealed class MafFlowAssemblerTests
 
         MafFlowDefinition flow = Assert.Single(assembled.Value);
         Assert.Equal(2, flow.Steps.Count);
-        Assert.Empty(flow.Edges);
+        Assert.DoesNotContain(flow.Edges, item => flow.Steps.Any(step => step.Id == item.To));
         Assert.Equal(2, flow.Entries().Count);
         Assert.Contains(flow.Entries(), step => step.Label == "甲");
         Assert.Contains(flow.Entries(), step => step.Label == "乙");

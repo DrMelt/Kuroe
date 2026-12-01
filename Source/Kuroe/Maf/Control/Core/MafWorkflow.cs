@@ -30,7 +30,7 @@ internal static class MafWorkflow
             executors[step.Id] = steps(step);
         }
 
-        foreach (MafContainer container in definition.Containers.Where(container => container.Publishes))
+        foreach (MafContainer container in definition.Containers)
         {
             executors[container.Id] = containers(container);
         }
@@ -53,7 +53,7 @@ internal static class MafWorkflow
             nodes[step.Id.Value] = new MafWorkflowNode(step, null);
         }
 
-        foreach (MafContainer container in definition.Containers.Where(container => container.Publishes))
+        foreach (MafContainer container in definition.Containers)
         {
             nodes[container.Id.Value] = new MafWorkflowNode(null, container);
         }

@@ -41,7 +41,7 @@ public sealed class MafWorkflowEventTranslatorTests
         };
 
         MafWorkflowEvent? translated = MafWorkflowEventTranslator.Translate(
-            new WorkflowOutputEvent(new MafContainerFailed(container, "失败"), "容器"),
+            new WorkflowOutputEvent(new MafContainerFailed(container, "失败", MafInstanceId.Root), "容器"),
             nodes,
             MafStartExecutor.IdValue);
 

@@ -8,6 +8,8 @@ namespace Kuroe.Maf.Control;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(MafStartMessage))]
 [JsonSerializable(typeof(MafStepMessage))]
+[JsonSerializable(typeof(MafInstanceId))]
+[JsonSerializable(typeof(MafInstanceId[]))]
 [JsonSerializable(typeof(MafContextValue[]))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(int))]

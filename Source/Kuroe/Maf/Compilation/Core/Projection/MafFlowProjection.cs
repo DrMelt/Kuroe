@@ -40,7 +40,6 @@ internal static class MafFlowProjection
         Dictionary<NodePath, MafNodeId> ids = NodeIds(executables, containers, flow.Name, errors);
         Dictionary<NodePath, MafContainer> containerNodes =
             Containers(compilation, containers, ids, flow.Name, errors);
-        MarkPublishers(containerNodes);
         Dictionary<NodePath, MafStepPlan> plans =
             Plans(executables, compilation.Activations, flow, ids, containerNodes, errors);
         HashSet<NodePath> flowModelSteps =
@@ -72,7 +71,7 @@ internal static class MafFlowProjection
 
             IReadOnlyList<Port> outputs = executable.Spec.Outputs;
             NodeEmission emission = executable.Spec.Spec?.Emission ?? NodeEmission.Repeated;
-            (MafNodeId? parentContainer, MafNodeId? parentGate) = ParentScope(executable.Path, containerNodes);
+            MafInstanceBoundary? instance = MemberScope(executable.Path, containerNodes);
             steps.Add(new MafStep(
                 id,
                 executable.Spec.Label.Value,
@@ -87,8 +86,7 @@ internal static class MafFlowProjection
                     .. type.Attributes.Select(attribute => new MafNodeAttribute(attribute.Name, attribute.Value)),
                 ],
                 Path = PathOf(executable.Path),
-                ParentContainer = parentContainer,
-                ParentGateSource = parentGate,
+                InstanceBoundary = instance,
                 ModelPort = type.ModelPort,
                 ModelSource = plan.ModelSource,
                 NeedsFlowModel = flowModelSteps.Contains(executable.Path),
@@ -119,7 +117,7 @@ internal static class MafFlowProjection
             }
         }
 
-        foreach (MafContainer container in containerNodes.Values.Where(container => container.Publishes))
+        foreach (MafContainer container in containerNodes.Values)
         {
             foreach (MafNodeId member in container.Members)
             {
@@ -235,7 +233,7 @@ internal static class MafFlowProjection
                 container.Path.Value,
                 container.TypeName,
                 container.MaxExecutions,
-                container.Publishes);
+                container.Outputs.Count);
             foreach (MafInputPort input in container.Inputs)
             {
                 Line(
@@ -378,59 +376,71 @@ internal static class MafFlowProjection
         }
     }
 
-    /// <summary>步骤所属容器与容器的 Trigger 门控来源。</summary>
-    private static (MafNodeId? Container, MafNodeId? Gate) ParentScope(
+    /// <summary>步骤所属容器与实例边界。</summary>
+    private static MafInstanceBoundary? MemberScope(
         NodePath path,
         Dictionary<NodePath, MafContainer> containers)
     {
         if (path.Parent is not { } parentPath || !containers.TryGetValue(parentPath, out MafContainer? parent))
         {
-            return (null, null);
+            return null;
         }
 
-        MafContainerGate? gate = parent.Gates.FirstOrDefault(candidate =>
-            candidate.CarriesTrigger
-            && candidate.StartPort is null
-            && candidate.UpstreamNode is not null);
-        return (parent.Id, gate?.UpstreamNode);
+        (MafNodeId Source, PortName Port)? gate = FindGate(parentPath, containers);
+        return new MafInstanceBoundary(
+            parent.Id,
+            parent.Id,
+            gate?.Source,
+            gate?.Port,
+            parentPath.Depth == 1,
+            parentPath.Depth == 1);
     }
 
-    /// <summary>标记需要目标图节点的容器：有动态输出的容器以及发布容器的直接成员容器。</summary>
-    private static void MarkPublishers(Dictionary<NodePath, MafContainer> containers)
+    /// <summary>容器自身的实例边界。</summary>
+    private static MafInstanceBoundary? ContainerScope(
+        NodePath path,
+        Dictionary<NodePath, MafContainer> containers)
     {
-        Dictionary<MafNodeId, MafContainer> byId = containers.Values.ToDictionary(container => container.Id);
-        HashSet<MafNodeId> publishing =
-        [
-            .. containers.Values
-                .Where(container => container.DynamicOutputs.Any())
-                .Select(container => container.Id),
-        ];
-        bool grew = true;
-        while (grew)
+        if (path.Parent is not { } parentPath || !containers.TryGetValue(parentPath, out MafContainer? parent))
         {
-            grew = false;
-            foreach (MafNodeId id in publishing.ToArray())
-            {
-                if (!byId.TryGetValue(id, out MafContainer? container))
-                {
-                    continue;
-                }
+            return null;
+        }
 
-                foreach (MafNodeId member in container.Members.Where(byId.ContainsKey))
-                {
-                    grew |= publishing.Add(member);
-                }
+        MafContainer self = containers[path];
+        (MafNodeId Source, PortName Port)? gate = FindGate(path, containers);
+        return new MafInstanceBoundary(
+            parent.Id,
+            self.Id,
+            gate?.Source,
+            gate?.Port,
+            parentPath.Depth == 1,
+            false);
+    }
+
+    /// <summary>沿容器层级取最近的 Trigger 门控来源与端口。</summary>
+    private static (MafNodeId Source, PortName Port)? FindGate(
+        NodePath path,
+        Dictionary<NodePath, MafContainer> containers)
+    {
+        for (NodePath? current = path; current is { } candidate; current = candidate.Parent)
+        {
+            if (!containers.TryGetValue(candidate, out MafContainer? container))
+            {
+                continue;
+            }
+
+            MafContainerGate? gate = container.Gates.FirstOrDefault(item =>
+                item.CarriesTrigger
+                && item.StartPort is null
+                && item.UpstreamNode is not null
+                && item.UpstreamPort is not null);
+            if (gate is { UpstreamNode: { } source, UpstreamPort: { } port })
+            {
+                return (source, port);
             }
         }
 
-        foreach (NodePath path in containers.Keys.ToArray())
-        {
-            MafContainer container = containers[path];
-            if (publishing.Contains(container.Id))
-            {
-                containers[path] = container with { Publishes = true };
-            }
-        }
+        return null;
     }
 
     /// <summary>把容器计划投影为发布节点：直接成员、门控、动态输出与常量输出。</summary>
@@ -527,11 +537,9 @@ internal static class MafFlowProjection
 
         foreach ((NodePath path, MafContainer container) in result.ToArray())
         {
-            (MafNodeId? parentContainer, MafNodeId? parentGate) = ParentScope(path, result);
             result[path] = container with
             {
-                ParentContainer = parentContainer,
-                ParentGateSource = parentGate,
+                InstanceBoundary = ContainerScope(path, result),
             };
         }
 
