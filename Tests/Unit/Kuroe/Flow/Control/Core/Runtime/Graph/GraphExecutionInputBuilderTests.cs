@@ -50,7 +50,7 @@ public sealed class GraphExecutionInputBuilderTests
         PortName start = new("来源");
         PortName target = new("目标");
         ExecutableNode executable = StaticExecutable(
-            new InputPort(target, PortTypes.Text, mode: PortMode.Constant, role: InputRole.Content),
+            new InputPort(target, PortTypes.Text, role: InputRole.Content),
             new InputBinding(NodePath.Of("节点"), BindingSource.ForStart(start), target, Role: BindingRole.Static));
         NodeGraph graph = new(
             [new Port(start, PortTypes.Text, mode: PortMode.Constant)],
@@ -85,7 +85,7 @@ public sealed class GraphExecutionInputBuilderTests
             MaxExecutions = ExecutableSpec.DefaultMaxExecutions,
         };
         ExecutableNode executable = StaticExecutable(
-            new InputPort(target, PortTypes.Text, mode: PortMode.Constant, role: InputRole.Content),
+            new InputPort(target, PortTypes.Text, role: InputRole.Content),
             new InputBinding(NodePath.Of("节点"), BindingSource.ForNode(upstream.Path, output), target, Role: BindingRole.Static));
         NodeGraph graph = new(
             [],
@@ -111,7 +111,7 @@ public sealed class GraphExecutionInputBuilderTests
     {
         PortName target = new("目标");
         ExecutableNode executable = StaticExecutable(
-            new InputPort(target, PortTypes.Text, defaultValue: "兜底", mode: PortMode.Constant, role: InputRole.Content));
+            new InputPort(target, PortTypes.Text, defaultValue: "兜底", role: InputRole.Content));
         NodeGraph graph = new(
             [],
             [executable],
@@ -164,7 +164,7 @@ public sealed class GraphExecutionInputBuilderTests
         [
             new InputPort(Content),
             new InputPort(Fallback, PortTypes.Text, defaultValue: fallback),
-            new InputPort(Static, PortTypes.Text, mode: PortMode.Constant),
+            new InputPort(Static, PortTypes.Text, role: InputRole.Configuration),
         ],
         Outputs = [],
         MaxExecutions = ExecutableSpec.DefaultMaxExecutions,

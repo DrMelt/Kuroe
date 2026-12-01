@@ -119,7 +119,7 @@ internal sealed class RuntimeContainer(
             SwitchInstance(child, id, nodes, _pendingNotifications);
         }
 
-        _instances.Add(new ContainerInstance(id, nodes));
+        _instances.Add(new ContainerInstance(id, nodes, CaptureInputTexts(context)));
         if (Container.InputBindings is { } bindings)
         {
             InputGroup gates = new([.. bindings.Values.Where(binding => binding.Role == BindingRole.Gate)]);
@@ -127,6 +127,26 @@ internal sealed class RuntimeContainer(
         }
 
         return true;
+    }
+
+    /// <summary>实例建立时取定 Constant 转发输入的文本。</summary>
+    private Dictionary<PortName, string> CaptureInputTexts(INodeContext context)
+    {
+        Dictionary<PortName, string> texts = [];
+        foreach ((PortName port, InputBinding binding) in Container.InputBindings ?? new Dictionary<PortName, InputBinding>())
+        {
+            if (!Container.Forwarding.TryGetValue(port, out ForwardMode mode) || mode != ForwardMode.Constant)
+            {
+                continue;
+            }
+
+            if (ContextValues.Join(context.StaticValues(binding.Source)) is { } text)
+            {
+                texts[port] = text;
+            }
+        }
+
+        return texts;
     }
 
     /// <summary>外部 Trigger 绑定是否有未消费的新版本。</summary>
@@ -187,10 +207,11 @@ internal sealed class RuntimeContainer(
         }
     }
 
-    /// <summary>一个容器实例：标识与子树节点记录。</summary>
+    /// <summary>一个容器实例：标识、子树节点记录与 Constant 转发输入文本。</summary>
     public sealed record ContainerInstance(
         InstanceId Id,
-        IReadOnlyDictionary<NodePath, InputProgress> Nodes);
+        IReadOnlyDictionary<NodePath, InputProgress> Nodes,
+        IReadOnlyDictionary<PortName, string> InputTexts);
 
     /// <summary>随任务进入取消态。</summary>
     public override void Cancel() => _canceled = true;
@@ -205,7 +226,8 @@ internal sealed class RuntimeContainer(
                 [.. instance.Nodes.Select(node => new InstanceNodeRecord(
                     node.Key,
                     InputProgressRecords.Capture(node.Value),
-                    PortPublicationRecords.Capture(node.Key, node.Value.History)))]))],
+                    PortPublicationRecords.Capture(node.Key, node.Value.History)))],
+                instance.InputTexts))],
             _currentInstance);
 
     /// <summary>从存档恢复容器的进展与发布。</summary>
@@ -230,7 +252,7 @@ internal sealed class RuntimeContainer(
                 nodes[node.Path] = progress;
             }
 
-            _instances.Add(new ContainerInstance(instance.Id, nodes));
+            _instances.Add(new ContainerInstance(instance.Id, nodes, instance.InputTexts));
         }
     }
 

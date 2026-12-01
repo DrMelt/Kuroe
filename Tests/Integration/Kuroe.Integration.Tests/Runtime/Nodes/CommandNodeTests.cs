@@ -46,26 +46,26 @@ public sealed class CommandNodeTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "基准", "Type": "Text", "Mode": "Constant" }, { "Name": "目标" }], "From": [ { "目标": "@目标" } ], "Bindings": { "基准": "@基准" }, "Nodes": [
+                "Inputs": [{ "Name": "基准", "Type": "Text" }, { "Name": "目标" }], "From": [ { "目标": "@目标" } ], "Bindings": { "基准": "@基准" }, "Nodes": [
                   {
                     "Name": "版本",
                     "Kind": "Command",
                     "Parameters": { "Program": "dotnet", "Arguments": ["--version"] },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
                     "From": [{ "触发": "@目标" }]
                   },
                   {
                     "Name": "再次",
                     "Kind": "Command",
                     "Parameters": { "Program": "dotnet", "Arguments": ["--version"] },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
                     "From": [{ "触发": "版本@Completed" }]
                   },
                   {
                     "Name": "写出",
                     "Kind": "FileWrite",
                     "Parameters": { "Path": "{root}/out/version.txt", "Variables": { "root": "基准" } },
-                    "Inputs": [{ "Name": "正文" }, { "Name": "基准", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "正文" }, { "Name": "基准", "Type": "Text" }],
                     "Bindings": { "基准": "@基准" },
                     "From": [{ "正文": "版本@Output" }]
                   },
@@ -73,7 +73,7 @@ public sealed class CommandNodeTests
                     "Name": "写出完成",
                     "Kind": "FileWrite",
                     "Parameters": { "Path": "{root}/out/completed.txt", "Variables": { "root": "基准" } },
-                    "Inputs": [{ "Name": "正文" }, { "Name": "基准", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "正文" }, { "Name": "基准", "Type": "Text" }],
                     "Bindings": { "基准": "@基准" },
                     "From": [{ "正文": "再次@Output" }]
                   }
@@ -96,26 +96,26 @@ public sealed class CommandNodeTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "基准", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "基准": "@基准" }, "Nodes": [
+                "Inputs": [{ "Name": "目标" }, { "Name": "基准", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "基准": "@基准" }, "Nodes": [
                   {
                     "Name": "缺失",
                     "Kind": "Command",
                     "Parameters": { "Program": "kuroe-command-does-not-exist" },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
                     "From": [{ "触发": "@目标" }]
                   },
                   {
                     "Name": "再次",
                     "Kind": "Command",
                     "Parameters": { "Program": "dotnet", "Arguments": ["--version"] },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
                     "From": [{ "触发": "缺失@Completed" }]
                   },
                   {
                     "Name": "写出完成",
                     "Kind": "FileWrite",
                     "Parameters": { "Path": "{root}/out/completed.txt", "Variables": { "root": "基准" } },
-                    "Inputs": [{ "Name": "正文" }, { "Name": "基准", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "正文" }, { "Name": "基准", "Type": "Text" }],
                     "Bindings": { "基准": "@基准" },
                     "From": [{ "正文": "再次@Output" }]
                   }

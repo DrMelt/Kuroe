@@ -51,8 +51,10 @@ internal sealed class TaskProjection(
     private FlowStepView Step(ExecutableNode node, IReadOnlyList<GraphExecutionSnapshot> executions)
     {
         ExecutableStateSnapshot state = State(node.Path);
-        IPortTexts staticTexts = staticPorts.For(node);
-        IPortTexts constantTexts = staticPorts.ConstantsFor(node);
+        InstanceId instance =
+            materializer.Find(node.Path)?.Progress.Instance ?? Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root;
+        IPortTexts staticTexts = staticPorts.For(node, instance);
+        IPortTexts constantTexts = staticPorts.ConstantsFor(node, instance);
 
         return new FlowStepView(
             node.Path.Value,
@@ -129,7 +131,7 @@ internal sealed class TaskProjection(
         port.Name.Value,
         port.Type.Name,
         staticTexts.Text(port.Name) ?? port.Description ?? port.Default,
-        port.Trigger);
+        port.Role == InputRole.Control);
 
     private static FlowPortView Output(Port port) => new(
         port.Name.Value,

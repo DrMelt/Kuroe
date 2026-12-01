@@ -76,7 +76,7 @@ public sealed class ModelResolutionTests
         ExecutableNode executable = (ExecutableNode)graph[NodePath.Of("干活")];
 
         return new NodeModelResolver(environment.Catalog)
-            .For(executable, new StaticPortValues(graph, startTexts).For(executable));
+            .For(executable, new StaticPortValues(graph, startTexts).For(executable, Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root));
     }
 
     private static KuroeNodeDeclaration Declaration(ErrorOr<INodeDeclaration> resolved) =>
@@ -95,7 +95,7 @@ public sealed class ModelResolutionTests
             Path = NodePath.Of("干活"),
             Type = LlmNodeTypes.Create(null),
             Spec = new ExecutableSpec(),
-            Inputs = declare ? [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, mode: PortMode.Constant)] : [],
+            Inputs = declare ? [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, role: InputRole.Configuration)] : [],
             InputBindings = bind
                 ? new Dictionary<PortName, InputBinding>
                 {

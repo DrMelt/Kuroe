@@ -26,7 +26,7 @@ public static class LlmNodeTypes
         AcceptsInferredInputs = true,
         ContractInputs =
         [
-            new InputPort(ModelPort, PortTypes.Text, "执行使用的模型名，由任务启动时给出。", mode: PortMode.Constant),
+            new InputPort(ModelPort, PortTypes.Text, "执行使用的模型名，由任务启动时给出。", role: InputRole.Configuration),
         ],
         InputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
         OutputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],

@@ -27,4 +27,7 @@ public interface INodeContext : IReadinessSources
 
     /// <summary>来源端口的内容产出。开始来源读流程开始端口，节点来源读最近一次发布。</summary>
     IReadOnlyList<ContextValue> OutputValues(BindingSource source);
+
+    /// <summary>静态读取的来源取值：开始常量端口读任务启动时的固定文本，其余与 <see cref="OutputValues"/> 相同。</summary>
+    IReadOnlyList<ContextValue> StaticValues(BindingSource source) => OutputValues(source);
 }

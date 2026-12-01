@@ -73,7 +73,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             List<FlowSemanticInput> inputs = [];
             foreach (InputPort port in entry.Spec.EffectiveInputs)
             {
-                if (port.IsStatic)
+                if (entry.Spec.Bindings?.ContainsKey(port.Name) == true)
                 {
                     ResolvedRef resolved = ResolveStaticInput(entry, port, []);
                     inputs.Add(new FlowSemanticInput(
@@ -99,7 +99,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                 }
                 else if (port.Role == InputRole.Control)
                 {
-                    fallback = FlowSource.Missing();
+                    continue;
                 }
                 else
                 {
@@ -125,6 +125,15 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                 foreach (FromLink link in entry.Spec.From[group].Links.Where(link => link.Input == port.Name))
                 {
                     ResolvedRef resolved = ResolveRef(entry, link.Ref, []);
+                    if (resolved.Source.Kind == FlowSourceKind.Forwarded)
+                    {
+                        resolved = resolved with
+                        {
+                            Source = Missing(entry.Path,
+                                $"输入端口 {port.Name} 是 Constant 转发，只能经 Bindings 读取。"),
+                        };
+                    }
+
                     inputs.Add(new FlowSemanticInput(
                         port,
                         group,
@@ -151,7 +160,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             else
             {
                 return new ResolvedRef(null,
-                    Missing(owner.Path, $"静态输入端口 {port.Name} 没有绑定来源或默认值。"));
+                    Missing(owner.Path, $"输入端口 {port.Name} 没有绑定来源或默认值。"));
             }
 
             if (resolved.Source.Kind is FlowSourceKind.NodeOutput)
@@ -179,6 +188,11 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
 
         private ResolvedRef ResolveRef(Entry referrer, PortRef reference, HashSet<PortKey> visiting)
         {
+            if (reference.IsBoundary)
+            {
+                return ResolveBoundary(referrer, reference.Port, visiting);
+            }
+
             if (reference.IsStart)
             {
                 FlowBinding? binding = _flow.StartPorts.Find(reference.Port) is null
@@ -212,6 +226,51 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             return new ResolvedRef(
                 FlowBinding.ForNode(source.Path, reference.Port),
                 ResolveOutput(source, reference.Port, visiting));
+        }
+
+        /// <summary>边界引用解析到所属容器的传入端口，只接受 Constant 转发。</summary>
+        private ResolvedRef ResolveBoundary(Entry referrer, PortName port, HashSet<PortKey> visiting)
+        {
+            if (referrer.Parent is not { } container)
+            {
+                return new ResolvedRef(null,
+                    Missing(referrer.Path, $"输入端口 {port} 的转发引用不在容器内。"));
+            }
+
+            InputPort? input = container.Spec.FindInput(port);
+            if (input is null)
+            {
+                return new ResolvedRef(null,
+                    Missing(referrer.Path, $"容器 {container.Path} 没有输入端口 {port}。"));
+            }
+
+            ForwardMode mode;
+            if (container.Spec.Forwarding is { } forwarding && forwarding.TryGetValue(port, out ForwardMode declared))
+            {
+                mode = declared;
+            }
+            else
+            {
+                mode = container.Spec.Bindings?.ContainsKey(port) == true
+                    ? ForwardMode.Constant
+                    : ForwardMode.Signal;
+            }
+
+            if (mode != ForwardMode.Constant)
+            {
+                return new ResolvedRef(null,
+                    Missing(referrer.Path, $"容器输入端口 {port} 不是 Constant 转发，不能常量读取。"));
+            }
+
+            ResolvedRef inner = ResolveInputSource(container, input.Value, visiting);
+            if (inner.Source.Kind == FlowSourceKind.Missing)
+            {
+                return inner;
+            }
+
+            return new ResolvedRef(
+                inner.Binding,
+                FlowSource.Forwarded(container.Path, port, inner.Source));
         }
 
         private FlowSource ResolveStart(Entry referrer, PortName port)
@@ -327,7 +386,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
 
         private ResolvedRef ResolveInputSource(Entry owner, InputPort input, HashSet<PortKey> visiting)
         {
-            if (input.IsStatic)
+            if (owner.Spec.Bindings?.ContainsKey(input.Name) == true)
             {
                 return ResolveStaticInput(owner, input, visiting);
             }
@@ -620,7 +679,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             foreach (FlowSemanticNode node in executables)
             {
                 foreach (FlowSemanticInput input in node.Inputs.Where(input =>
-                    input.Port.IsStatic && input.Source.Kind == FlowSourceKind.RuntimeConstant))
+                    input.IsBound && input.Source.Kind == FlowSourceKind.RuntimeConstant))
                 {
                     if (input.Source.Node is not { } source)
                     {
@@ -644,7 +703,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             foreach (FlowSemanticNode node in executables)
             {
                 incoming[node.Path] += node.Inputs.Count(input =>
-                    input.Port.IsStatic && input.Source.Kind == FlowSourceKind.RuntimeConstant);
+                    input.IsBound && input.Source.Kind == FlowSourceKind.RuntimeConstant);
             }
 
             Queue<NodePath> ready = new([.. incoming.Where(pair => pair.Value == 0).Select(pair => pair.Key)]);
@@ -688,9 +747,9 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             }
 
             foreach (FlowSemanticNode node in executables
-                .Where(node => node.Inputs.All(input => input.Port.IsStatic))
+                .Where(node => node.Inputs.All(input => input.IsStatic))
                 .Where(node => !node.Inputs.Any(input =>
-                    input.Port.IsStatic && input.Source.Kind == FlowSourceKind.RuntimeConstant))
+                    input.IsBound && input.Source.Kind == FlowSourceKind.RuntimeConstant))
                 .Where(node => reached.Add(node.Path)))
             {
                 queue.Enqueue(node.Path);
@@ -739,7 +798,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                         {
                             origin = input.Binding?.Node;
                         }
-                        else if (input.Port.IsStatic && input.Source.Kind == FlowSourceKind.RuntimeConstant)
+                        else if (input.IsBound && input.Source.Kind == FlowSourceKind.RuntimeConstant)
                         {
                             origin = input.Source.Node;
                         }
@@ -835,17 +894,18 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                             continue;
                         }
 
-                        if (sourcePort.Type != input.Type)
+                        if (input.Type != sourcePort.Type)
                         {
                             AddDiagnostic(entry.Path,
                                 $"容器输入端口 {input.Name.Value} 的类型必须与来源 {binding.Display} 一致。");
                         }
 
-                        if (!input.IsStatic
-                            && record.Source.Kind is FlowSourceKind.NodeConstant or FlowSourceKind.RuntimeConstant)
+                        if (record.IsBound
+                            && entry.Spec.Forwarding?.TryGetValue(input.Name, out ForwardMode mode) == true
+                            && mode == ForwardMode.Signal)
                         {
                             AddDiagnostic(entry.Path,
-                                $"动态容器输入端口 {input.Name.Value} 不能连接常量来源 {binding.Display}。");
+                                $"Signal 转发容器输入端口 {input.Name.Value} 必须由 From 提供来源。");
                         }
                     }
                 }

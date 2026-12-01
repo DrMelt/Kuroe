@@ -1,6 +1,7 @@
 
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.Graph.Shared.StaticGraph;
 
@@ -34,7 +35,8 @@ public sealed record NodeInputPlan
         ExecutableSpec spec,
         IReadOnlyList<InputBinding> incoming,
         IReadOnlyList<InputPort> inputs,
-        IReadOnlyList<InputBinding> staticBindings) => new()
+        IReadOnlyList<InputBinding> staticBindings,
+        IReadOnlyList<PortName> boundInputs) => new()
         {
             Groups =
         [
@@ -48,7 +50,10 @@ public sealed record NodeInputPlan
             Emission = spec.Emission,
             StaticBindings = staticBindings,
             StartMode = incoming.Count == 0
-            && inputs.All(port => port.IsStatic)
+            && inputs.Where(port => port.Role != InputRole.Control).All(port =>
+                boundInputs.Contains(port.Name)
+                || staticBindings.Any(binding => binding.TargetInput == port.Name)
+                || port.Default is not null)
                 ? NodeStartMode.StaticOnly
                 : NodeStartMode.Driven,
         };

@@ -106,7 +106,7 @@ public sealed class GraphFlowSubmission(
                 continue;
             }
 
-            ErrorOr<INodeDeclaration> declaration = declarations.For(target, staticPorts.For(target));
+            ErrorOr<INodeDeclaration> declaration = declarations.For(target, staticPorts.For(target, InstanceId.Root));
             if (declaration.IsError)
             {
                 return declaration.ErrorsOrEmptyList;

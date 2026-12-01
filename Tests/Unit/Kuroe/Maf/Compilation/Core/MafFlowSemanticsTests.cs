@@ -90,6 +90,10 @@ public sealed class MafFlowSemanticsTests
                 Inputs = [new InputPortDescription(Goal.Value, "Text"), ModelInput()],
                 Bindings = ModelBinding(),
                 From = [new FromGroupDescription([new FromLinkDescription(Goal.Value, $"@{Goal.Value}")])],
+                Forwarding = new Dictionary<string, ForwardModeDescription>
+                {
+                    [Goal.Value] = ForwardModeDescription.Constant,
+                },
                 Nodes =
                 [
                     new NodeDefinitionDescription
@@ -102,8 +106,7 @@ public sealed class MafFlowSemanticsTests
                             new InputPortDescription(Goal.Value, "Text"),
                             ModelInput(),
                         ],
-                        Bindings = ModelBinding(),
-                        From = [new FromGroupDescription([new FromLinkDescription(Goal.Value, $"@{Goal.Value}")])],
+                        Bindings = GoalBinding(),
                         Outputs = [new PortDescription(Result.Value, "Text")],
                     },
                 ],
@@ -158,7 +161,7 @@ public sealed class MafFlowSemanticsTests
                 MaxExecutions = 5,
                 Inputs =
                 [
-                    new InputPortDescription("把关", "Text", PortModeDescription.Trigger),
+                    new InputPortDescription("把关", "Text", Role: InputRoleDescription.Control),
                     new InputPortDescription(Goal.Value, "Text"),
                     ModelInput(),
                 ],
@@ -171,6 +174,11 @@ public sealed class MafFlowSemanticsTests
                         new FromLinkDescription(Goal.Value, $"@{Goal.Value}"),
                     ]),
                 ],
+                Forwarding = new Dictionary<string, ForwardModeDescription>
+                {
+                    ["把关"] = ForwardModeDescription.Signal,
+                    [Goal.Value] = ForwardModeDescription.Constant,
+                },
                 Nodes =
                 [
                     new NodeDefinitionDescription
@@ -224,10 +232,10 @@ public sealed class MafFlowSemanticsTests
         new(MafFlowDefinition.ModelPort.Value, "Text", PortModeDescription.Constant);
 
     private static InputPortDescription GoalInput() =>
-        new(Goal.Value, "Text", PortModeDescription.Constant, Role: InputRoleDescription.Content);
+        new(Goal.Value, "Text", Role: InputRoleDescription.Content);
 
     private static InputPortDescription ModelInput() =>
-        new(MafFlowDefinition.ModelPort.Value, "Text", PortModeDescription.Constant);
+        new(MafFlowDefinition.ModelPort.Value, "Text", Role: InputRoleDescription.Configuration);
 
     private static Dictionary<string, string> GoalBinding() => new()
     {

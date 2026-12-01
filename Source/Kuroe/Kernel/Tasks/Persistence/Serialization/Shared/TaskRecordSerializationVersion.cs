@@ -4,7 +4,7 @@ namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
 public static class TaskRecordSerializationVersion
 {
     /// <summary>当前版本。</summary>
-    public const int Current = 18;
+    public const int Current = 19;
 
     /// <summary>给定版本是否为当前版本。</summary>
     public static bool IsReadable(int version) => version == Current;

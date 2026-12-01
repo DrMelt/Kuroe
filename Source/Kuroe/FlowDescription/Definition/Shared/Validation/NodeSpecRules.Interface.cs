@@ -23,21 +23,7 @@ public static partial class NodeSpecRules
             fail($"输入端口 {port.Value} 重复。");
         }
 
-        foreach (InputPort port in inputs.Where(port => !PortTypes.Supports(port.Type, port.Mode)))
-        {
-            fail($"输入端口 {port.Name.Value} 的类型 {port.Type} 不支持模式 {port.Mode}。");
-        }
-
-        foreach (InputPort port in inputs.Where(port => port.Role == InputRole.Control && port.IsStatic))
-        {
-            fail($"控制输入端口 {port.Name.Value} 不能是静态输入。");
-        }
-
-        foreach (InputPort port in inputs.Where(port =>
-            port.IsStatic && port.Type.Semantics == PortSemantics.Signal && port.Role != InputRole.Configuration))
-        {
-            fail($"Signal 静态输入端口 {port.Name.Value} 只能作为配置。");
-        }
+        CheckForwarding(node, inputs, container, fail);
 
         if (shape is { } declared)
         {
@@ -49,9 +35,9 @@ public static partial class NodeSpecRules
 
         if (container)
         {
-            foreach (InputPort port in inputs.Where(port => port.IsStatic && port.Default is not null))
+            foreach (InputPort port in inputs.Where(port => port.Default is not null))
             {
-                fail($"静态输入端口 {port.Name.Value} 在容器上不能声明默认值，值由引用处的绑定提供。");
+                fail($"容器输入端口 {port.Name.Value} 不能声明默认值，值由引用处的绑定或 From 提供。");
             }
         }
 
@@ -121,29 +107,19 @@ public static partial class NodeSpecRules
                 fail("Emission 为 Once 的节点的输出必须都是常量端口。");
             }
 
-            if (node.From.Count > 0 || node.EffectiveInputs.Any(port => !port.IsStatic))
+            if (node.From.Count > 0)
             {
-                fail("Emission 为 Once 的节点不能声明动态输入或 From。");
+                fail("Emission 为 Once 的节点不能声明 From。");
             }
         }
 
-        if (shape is { Organizes: false } executable)
+        if (shape is { Organizes: false })
         {
             foreach (InputPort port in inputs.Where(port => port.Default is not null))
             {
-                if (port.IsStatic)
+                if (port.Type != PortTypes.Text)
                 {
-                    if (string.IsNullOrWhiteSpace(port.Default))
-                    {
-                        fail($"静态输入端口 {port.Name.Value} 的默认值不能为空。");
-                    }
-
-                    continue;
-                }
-
-                if (!executable.DispatchesExecutions || port.Type != PortTypes.Text)
-                {
-                    fail($"输入端口 {port.Name.Value} 的默认值只用于派发执行的节点的 Text 输入端口。");
+                    fail($"输入端口 {port.Name.Value} 的默认值只用于 Text 输入端口。");
                 }
                 else if (string.IsNullOrWhiteSpace(port.Default))
                 {
@@ -198,9 +174,9 @@ public static partial class NodeSpecRules
 
             if (reference.Source is null)
             {
-                if (node.FindInput(reference.Port) is not { IsStatic: true } input)
+                if (node.FindInput(reference.Port) is not { } input || !IsOwnConstantInput(node, input.Name))
                 {
-                    fail($"常量输出端口 {name} 的来源 {reference.Display} 不是本节点的静态输入。");
+                    fail($"常量输出端口 {name} 的来源 {reference.Display} 不是本节点的 Constant 转发输入。");
                     return;
                 }
 
@@ -235,9 +211,9 @@ public static partial class NodeSpecRules
 
             if (reference.Source is null)
             {
-                if (node.FindInput(reference.Port) is not { IsStatic: true } input)
+                if (node.FindInput(reference.Port) is not { } input || !IsOwnConstantInput(node, input.Name))
                 {
-                    fail($"动态输出端口 {name} 的来源 {reference.Display} 不是本节点的静态输入。");
+                    fail($"动态输出端口 {name} 的来源 {reference.Display} 不是本节点的 Constant 转发输入。");
                     return;
                 }
 
@@ -255,6 +231,55 @@ public static partial class NodeSpecRules
             fail($"动态输出端口 {name} 不能写 Ref，执行产出由节点交回。");
         }
     }
+
+    /// <summary>容器转发表规则：只用于容器，键必须是已声明输入。未写条目按 Constant 转发。</summary>
+    private static void CheckForwarding(
+        NodeSpec node,
+        IReadOnlyList<InputPort> inputs,
+        bool container,
+        ValidationMessageHandler fail)
+    {
+        if (!container)
+        {
+            if (node.Forwarding is { Count: > 0 })
+            {
+                fail("执行节点不能声明 Forwarding，转发方式只属于容器。");
+            }
+
+            return;
+        }
+
+        if (node.Forwarding is not { Count: > 0 } forwarding)
+        {
+            return;
+        }
+
+        foreach (PortName name in forwarding.Keys.Where(name => inputs.All(input => input.Name != name)))
+        {
+            fail($"转发方式 {name.Value} 不是已声明的输入端口。");
+        }
+    }
+
+    /// <summary>输入是否为容器的 Constant 转发输入。</summary>
+    private static bool IsConstantForwarded(NodeSpec node, PortName name)
+    {
+        if (!node.IsContainer)
+        {
+            return false;
+        }
+
+        if (node.Forwarding is { } forwarding && forwarding.TryGetValue(name, out ForwardMode mode))
+        {
+            return mode == ForwardMode.Constant;
+        }
+
+        return node.Bindings?.ContainsKey(name) == true;
+    }
+
+    /// <summary>常量输出只能引用本节点的常量输入：执行节点的输入按引用处绑定，容器要求 Constant 转发。</summary>
+    private static bool IsOwnConstantInput(NodeSpec node, PortName name) =>
+        node.FindInput(name) is not null
+        && (!node.IsContainer || IsConstantForwarded(node, name));
 
     /// <summary>端口类型值域的展示文本。</summary>
     private static string Types(IReadOnlyList<PortType> types) => types.Count switch

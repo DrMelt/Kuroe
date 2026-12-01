@@ -38,7 +38,10 @@ internal sealed record NodeData(
     InstanceData? CurrentInstance = null);
 
 /// <summary>旧容器实例的形状。</summary>
-internal sealed record ContainerInstanceData(InstanceData? Id, List<InstanceNodeData> Nodes);
+internal sealed record ContainerInstanceData(
+    InstanceData? Id,
+    List<InstanceNodeData> Nodes,
+    Dictionary<string, string>? InputTexts = null);
 
 /// <summary>旧实例中一个节点的形状。</summary>
 internal sealed record InstanceNodeData(

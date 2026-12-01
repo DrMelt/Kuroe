@@ -1,6 +1,6 @@
 namespace Kuroe.FlowDescription.Json.Files;
 
-/// <summary>端口的对象形状：输出端口与输入端口共用条目。Type 写类型名，Mode 写 Plain、Trigger 或 Constant。</summary>
+/// <summary>端口的对象形状：输出端口与开始端口共用条目。Type 写类型名，Mode 写 Plain、Trigger 或 Constant。</summary>
 public sealed class PortEntryDto
 {
     /// <summary>端口名。</summary>

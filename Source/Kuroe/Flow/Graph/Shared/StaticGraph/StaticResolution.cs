@@ -5,7 +5,7 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.Flow.Graph.Shared.StaticGraph;
 
 /// <summary>静态输入与常量输出解析的终点。<see cref="StaticSourceKind.Missing"/> 带错误说明，其余带固定值、默认值、开始端口或运行期常量来源。</summary>
-public readonly record struct StaticResolution(
+public sealed record StaticResolution(
     StaticSourceKind Kind,
     BindingSource Source,
     PortName Port,
@@ -27,6 +27,13 @@ public readonly record struct StaticResolution(
     /// <summary><see cref="NodeEmission.Once"/> 节点唯一一次执行产出的常量。</summary>
     public static StaticResolution RuntimeConstant(NodePath node, PortName port) =>
         new(StaticSourceKind.RuntimeConstant, BindingSource.ForNode(node), port, null, null);
+
+    /// <summary>容器实例建立时取定的转发端口。</summary>
+    public static StaticResolution Forwarded(NodePath container, PortName port) =>
+        new(StaticSourceKind.Forwarded, BindingSource.ForNode(container), port, null, null);
+
+    /// <summary>容器输入端口的解析来源，实例文本不可用时回退。</summary>
+    public StaticResolution? Fallback { get; init; }
 
     /// <summary>静态输入的默认值。</summary>
     public static StaticResolution Default(NodePath node, PortName port, string text) =>
@@ -55,6 +62,9 @@ public enum StaticSourceKind
 
     /// <summary><see cref="NodeEmission.Once"/> 节点唯一一次执行产出的常量。</summary>
     RuntimeConstant,
+
+    /// <summary>容器实例建立时取定的转发端口。</summary>
+    Forwarded,
 
     /// <summary>静态输入的默认值。</summary>
     Default,

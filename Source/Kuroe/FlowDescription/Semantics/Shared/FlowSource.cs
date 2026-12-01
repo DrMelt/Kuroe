@@ -4,7 +4,7 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.FlowDescription.Semantics.Shared;
 
 /// <summary>来源终点：输入或输出端口最终取值的种类与载荷。</summary>
-public readonly record struct FlowSource
+public sealed record FlowSource
 {
     private FlowSource(FlowSourceKind kind, NodePath? node, PortName? port, string? text)
     {
@@ -29,18 +29,23 @@ public readonly record struct FlowSource
     /// <summary>是否无法解析。</summary>
     public bool IsMissing => Kind == FlowSourceKind.Missing;
 
+    /// <summary>来源字段，转发来源附带容器输入端口自身的解析来源。</summary>
+    public FlowSource? Inner { get; init; }
+
     /// <summary>是否在任务内确定一次的来源。</summary>
     public bool IsStatic => Kind is FlowSourceKind.StartFixed
         or FlowSourceKind.StartInput
         or FlowSourceKind.NodeConstant
         or FlowSourceKind.Default
-        or FlowSourceKind.RuntimeConstant;
+        or FlowSourceKind.RuntimeConstant
+        or FlowSourceKind.Forwarded;
 
     /// <summary>来源文本。</summary>
     public string Display => Kind switch
     {
         FlowSourceKind.StartFixed or FlowSourceKind.StartInput => $"@{Port}",
         FlowSourceKind.NodeOutput or FlowSourceKind.NodeConstant or FlowSourceKind.RuntimeConstant => $"{Node}@{Port}",
+        FlowSourceKind.Forwarded => $"{Node}@{Port}",
         FlowSourceKind.Default => "输入默认值",
         _ => "缺失",
     };
@@ -70,6 +75,10 @@ public readonly record struct FlowSource
     /// <summary>节点唯一一次执行产出的运行期常量。</summary>
     public static FlowSource RuntimeConstant(NodePath node, PortName port) =>
         new(FlowSourceKind.RuntimeConstant, node, port, null);
+
+    /// <summary>容器实例建立时取定的转发端口，附带容器输入端口的解析来源，供无实例视图回退。</summary>
+    public static FlowSource Forwarded(NodePath container, PortName port, FlowSource? inner = null) =>
+        new(FlowSourceKind.Forwarded, container, port, null) { Inner = inner };
 }
 
 /// <summary>来源终点的种类。</summary>
@@ -95,4 +104,7 @@ public enum FlowSourceKind
 
     /// <summary>节点唯一一次执行产出的运行期常量。</summary>
     RuntimeConstant,
+
+    /// <summary>容器实例建立时取定的转发端口。</summary>
+    Forwarded,
 }

@@ -31,7 +31,7 @@ internal sealed record MafInputPlan(
 {
     /// <summary>取值在装配期确定的输入。</summary>
     internal static MafInputPlan Constant(InputPort port, string text, int order) =>
-        new(port, MafInputKind.Constant, text, null, null, null, -1, MafTriggerCondition.Positive, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
+        new(port, MafInputKind.Constant, text, null, null, null, -1, MafTriggerCondition.Positive, order, port.Role == InputRole.Control, port.Type.Semantics == PortSemantics.Signal);
 
     /// <summary>取值来自流程开始输入的输入。开始端口带固定值时，固定值作为动态来源的取值。</summary>
     internal static MafInputPlan Start(
@@ -41,7 +41,7 @@ internal sealed record MafInputPlan(
         int group,
         MafTriggerCondition condition,
         int order) =>
-        new(port, MafInputKind.StartInput, text, startPort, null, null, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
+        new(port, MafInputKind.StartInput, text, startPort, null, null, group, condition, order, port.Role == InputRole.Control, port.Type.Semantics == PortSemantics.Signal);
 
     /// <summary>取值来自上游节点交回端口的输入。</summary>
     internal static MafInputPlan Upstream(
@@ -51,7 +51,7 @@ internal sealed record MafInputPlan(
         int group,
         MafTriggerCondition condition,
         int order) =>
-        new(port, MafInputKind.Upstream, null, null, step, upstreamPort, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
+        new(port, MafInputKind.Upstream, null, null, step, upstreamPort, group, condition, order, port.Role == InputRole.Control, port.Type.Semantics == PortSemantics.Signal);
 
     /// <summary>取值来自唯一一次执行产出的运行期常量。</summary>
     internal static MafInputPlan RuntimeConstant(
@@ -61,7 +61,7 @@ internal sealed record MafInputPlan(
         int group,
         MafTriggerCondition condition,
         int order) =>
-        new(port, MafInputKind.RuntimeConstant, null, null, step, upstreamPort, group, condition, order, port.Trigger, port.Type.Semantics == PortSemantics.Signal);
+        new(port, MafInputKind.RuntimeConstant, null, null, step, upstreamPort, group, condition, order, port.Role == InputRole.Control, port.Type.Semantics == PortSemantics.Signal);
 }
 
 /// <summary>输入取用的来源种类。</summary>

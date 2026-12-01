@@ -40,6 +40,7 @@ static class FlowFileWriter
         Inputs = WriteInputs(node.Inputs),
         Outputs = WritePorts(node.Outputs),
         From = WriteFrom(node.From),
+        Forwarding = WriteForwarding(node.Forwarding) ?? WriteForwarding(InferForwarding(node)),
         MaxExecutions = node.MaxExecutions,
         Bindings = WriteBindings(node.Bindings),
         Emission = node.Emission?.ToString(),
@@ -95,7 +96,6 @@ static class FlowFileWriter
                 {
                     Name = input.Name,
                     Type = input.Type,
-                    Mode = input.Mode?.ToString(),
                     Description = input.Description,
                     Default = input.Default,
                     Role = input.Role?.ToString(),
@@ -128,6 +128,62 @@ static class FlowFileWriter
                 new BindingEntryDto { Ref = link.Ref, Condition = condition.ToString() },
                 FlowJson.Default.BindingEntryDto),
         };
+
+    /// <summary>按容器输入与成员接线推断转发方式，只用于容器；执行节点返回空。</summary>
+    private static Dictionary<string, ForwardModeDescription>? InferForwarding(NodeDefinitionDescription node)
+    {
+        if (node.Inputs.Count == 0 || node.Nodes is not { Count: > 0 } members)
+        {
+            return null;
+        }
+
+        HashSet<string> bound = [.. members
+            .SelectMany(member => member.Bindings?.Values ?? [])
+            .Where(reference => reference.StartsWith('@'))
+            .Select(reference => reference[1..])];
+        HashSet<string> linked = [.. members
+            .SelectMany(member => member.From.SelectMany(group => group.Links))
+            .Select(link => link.Ref)
+            .Where(reference => reference.StartsWith('@'))
+            .Select(reference => reference[1..])];
+        bool wired = node.Bindings is { Count: > 0 } || node.From.Count > 0;
+        Dictionary<string, ForwardModeDescription> result = [];
+        foreach (string name in node.Inputs
+            .Select(input => input.Name)
+            .Where(name => node.Forwarding?.ContainsKey(name) != true))
+        {
+            ForwardModeDescription mode;
+            if (wired)
+            {
+                mode = node.Bindings?.ContainsKey(name) == true
+                    ? ForwardModeDescription.Constant
+                    : ForwardModeDescription.Signal;
+            }
+            else if (bound.Contains(name))
+            {
+                mode = ForwardModeDescription.Constant;
+            }
+            else if (linked.Contains(name))
+            {
+                mode = ForwardModeDescription.Signal;
+            }
+            else
+            {
+                mode = ForwardModeDescription.Constant;
+            }
+
+            result[name] = mode;
+        }
+
+        return result.Count > 0 ? result : null;
+    }
+
+    /// <summary>写容器转发表：只写非空条目，值按枚举名。</summary>
+    private static Dictionary<string, string>? WriteForwarding(
+        IReadOnlyDictionary<string, ForwardModeDescription>? forwarding) =>
+        forwarding is { Count: > 0 }
+            ? forwarding.ToDictionary(entry => entry.Key, entry => entry.Value.ToString())
+            : null;
 
     private static Dictionary<string, JsonElement>? WriteBindings(IReadOnlyDictionary<string, string>? bindings) =>
         bindings is { Count: > 0 }

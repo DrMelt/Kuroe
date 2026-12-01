@@ -54,7 +54,7 @@ public sealed class NodeSpecRulesWiringTests
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Input)],
             Bindings = Bindings(),
         };
 
@@ -67,7 +67,7 @@ public sealed class NodeSpecRulesWiringTests
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
-            Inputs = [new InputPort(Input, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Input)],
             Bindings = Bindings(),
         };
 
@@ -94,7 +94,7 @@ public sealed class NodeSpecRulesWiringTests
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Input)],
             Bindings = Bindings(),
         };
 

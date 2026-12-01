@@ -46,7 +46,7 @@ public sealed class JsonFlowFormatTests
             {
               "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Nodes": [
                 { "Name": "来源", "Kind": "Llm", "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Trigger" }, { "Name": "信号", "Type": "Signal", "Mode": "Trigger" }] },
-                { "Name": "下游", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Text", "Mode": "Trigger" }, { "Name": "信号", "Type": "Signal", "Mode": "Trigger" }] }
+                { "Name": "下游", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Text", "Role": "Control" }, { "Name": "信号", "Type": "Signal", "Role": "Control" }] }
               ] } } ]
             }
             """;
@@ -85,8 +85,8 @@ public sealed class JsonFlowFormatTests
               "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Nodes": [
                 { "Name": "来源", "Kind": "Llm",
                   "Inputs": [
-                    { "Name": "配置", "Type": "Text", "Mode": "Constant", "Role": "Configuration" },
-                    { "Name": "信号", "Type": "Signal", "Mode": "Plain" }
+                    { "Name": "配置", "Type": "Text", "Role": "Configuration" },
+                    { "Name": "信号", "Type": "Signal", "Role": "Control", "Mode": "Plain" }
                   ],
                   "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                   "Outputs": [
@@ -105,16 +105,14 @@ public sealed class JsonFlowFormatTests
         InputPortDescription signal = Assert.Single(source.Inputs, port => port.Name == "信号");
         Assert.Multiple(
             () => Assert.Equal(InputRoleDescription.Configuration, configured.Role),
-            () => Assert.Equal(PortModeDescription.Constant, configured.Mode),
-            () => Assert.Equal(PortModeDescription.Plain, signal.Mode),
+            () => Assert.Equal(InputRoleDescription.Control, signal.Role),
             () => Assert.Equal(PortModeDescription.Trigger, source.Outputs[0].Mode),
             () => Assert.Null(source.Outputs[1].Mode));
 
         string text = Ok(Format.Write(flows));
         Assert.Multiple(
             () => Assert.Contains("\"Role\": \"Configuration\"", text),
-            () => Assert.Contains("\"Mode\": \"Constant\"", text),
-            () => Assert.Contains("\"Mode\": \"Plain\"", text),
+            () => Assert.Contains("\"Role\": \"Control\"", text),
             () => Assert.Contains("\"Mode\": \"Trigger\"", text));
         Assert.Equal(text, Ok(Format.Write(Ok(Format.Read(text)))));
     }
@@ -189,7 +187,7 @@ public sealed class JsonFlowFormatTests
         const string flow = """
             {
               "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }], "From": [ { "目标": { "Ref": "@目标", "Condition": "Negative" } } ], "Nodes": [
-                { "Name": "实施", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Signal" }], "From": [ { "结论": { "Ref": "@目标", "Condition": "Negative" } } ] }
+                { "Name": "实施", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Signal", "Role": "Control" }], "From": [ { "结论": { "Ref": "@目标", "Condition": "Negative" } } ] }
               ] } } ]
             }
             """;
@@ -231,7 +229,7 @@ public sealed class JsonFlowFormatTests
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             {
-              "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标", "Type": "Text", "Mode": "Constant" }], "Bindings": { "目标": { "Ref": "@目标", "Condition": "Negative" } } } } ]
+              "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标", "Type": "Text" }], "Bindings": { "目标": { "Ref": "@目标", "Condition": "Negative" } } } } ]
             }
             """);
 

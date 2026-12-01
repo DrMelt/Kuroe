@@ -73,7 +73,7 @@ public sealed class FlowDescriptionSetTests
     public void Approval_output_port_is_plain()
     {
         ErrorOr<IReadOnlyList<FlowGraph>> compiled = GraphTestCompiler.Compile(FlowDescriptionSetSource.Read("""
-            { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Signal", "Mode": "Plain" }], "Root": { "Name": "审阅", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal" }], "From": [ { "结论": "@目标" } ] } } ] }
+            { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Signal", "Mode": "Plain" }], "Root": { "Name": "审阅", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal", "Role": "Control" }], "From": [ { "结论": "@目标" } ] } } ] }
             """).Value);
 
         Assert.False(compiled.IsError, string.Join("；", compiled.ErrorsOrEmptyList.Select(error => error.Description)));
@@ -87,9 +87,9 @@ public sealed class FlowDescriptionSetTests
         Assert.Equal(
             ["流程 默认 的节点 整体/接收：触发条件要求来源 整体/审阅@结论 是触发端口。"],
             Errors("""
-                { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Signal", "Mode": "Plain" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标", "Type": "Signal" }], "From": [ { "目标": "@目标" } ], "Nodes": [
-                  { "Name": "审阅", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal" }], "From": [ { "结论": "@目标" } ] },
-                  { "Name": "接收", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal", "Mode": "Trigger" }], "From": [ { "结论": { "Ref": "审阅@结论", "Condition": "Negative" } } ] }
+                { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Signal", "Mode": "Plain" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标", "Type": "Signal", "Role": "Control" }], "From": [ { "目标": "@目标" } ], "Nodes": [
+                  { "Name": "审阅", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal", "Role": "Control" }], "From": [ { "结论": "@目标" } ] },
+                  { "Name": "接收", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal", "Role": "Control" }], "From": [ { "结论": { "Ref": "审阅@结论", "Condition": "Negative" } } ] }
                 ] } } ] }
                 """));
 
@@ -191,13 +191,13 @@ public sealed class FlowDescriptionSetTests
     [Fact(DisplayName = "执行节点动态绑定被拒绝")]
     public void Execution_dynamic_binding_is_rejected() =>
         Assert.Equal(
-            ["流程 默认 的节点 实施：绑定目标 计划 不是静态输入端口，动态输入一律经 From 绑定。"],
+            ["流程 默认 的节点 实施：From 不能连接已由 Bindings 提供值的输入端口 计划。"],
             Errors(ExecutionWithDynamicBinding));
 
     [Fact(DisplayName = "输入节点动态绑定被拒绝")]
     public void Input_dynamic_binding_is_rejected() =>
         Assert.Equal(
-            ["流程 默认 的节点 收集：绑定目标 计划 不是静态输入端口，动态输入一律经 From 绑定。"],
+            ["流程 默认 的节点 收集：From 不能连接已由 Bindings 提供值的输入端口 计划。"],
             Errors(InputWithDynamicBinding));
 
     [Fact(DisplayName = "带输出的引用节点被拒绝")]
@@ -216,7 +216,7 @@ public sealed class FlowDescriptionSetTests
     public void Referenced_container_port_missing_is_rejected() =>
         Assert.Equal(
         [
-            "流程 默认 的节点 整体/交付：节点 整体/交付 没有输出端口 不存在。",
+            "节点库定义 交付：容器输出端口 结论 的绑定目标 实施@不存在 没有输出端口 不存在。",
         ], Errors(ContainerOutPortMissing));
 
     [Fact(DisplayName = "跨容器成员引用被拒绝")]
@@ -291,7 +291,7 @@ public sealed class FlowDescriptionSetTests
     [Fact(DisplayName = "节点输入上的值被拒绝")]
     public void Value_on_node_input_is_rejected() =>
         Assert.Equal(
-            ["流程 默认 的节点 干活：输入端口不认识键 Value，条目写 Name、Type、Mode、Description、Default 与 Role。"],
+            ["流程 默认 的节点 干活：输入端口不认识键 Value，条目写 Name、Type、Description、Default 与 Role。"],
             Errors(NodeInputWithValue));
 
     [Fact(DisplayName = "定义条目写了标签，节点名与标签的写位置互斥")]
@@ -329,7 +329,7 @@ public sealed class FlowDescriptionSetTests
 
     private const string SameLabelTwice = """
         { "Nodes": [ { "Name": "执行", "Kind": "Llm" } ],
-          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
             { "Label": "副本", "Use": "执行", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] },
             { "Label": "副本", "Use": "执行", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] }
           ] } } ] }
@@ -337,21 +337,21 @@ public sealed class FlowDescriptionSetTests
 
     private const string LabelLessReferenceFlow = """
         { "Nodes": [ { "Name": "执行", "Kind": "Llm" } ],
-          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
             { "Use": "执行", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] }
           ] } } ] }
         """;
 
     /// <summary>输入端口写了 Value，默认值只认 Default。</summary>
     private const string NodeInputWithValue = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
           { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "目标", "Value": "固定" }], "From": [ { "目标": "@目标" } ] }
         ] } } ] }
         """;
 
     /// <summary>执行节点的输出端口写了 Value，只属于开始端口。</summary>
     private const string NodeOutputWithValue = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
           { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text", "Value": "固定" }], "From": [ { "目标": "@目标" } ] }
         ] } } ] }
         """;
@@ -365,7 +365,7 @@ public sealed class FlowDescriptionSetTests
         """;
 
     private const string ContainerWithZeroMaxExecutions = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "MaxExecutions": 0, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "MaxExecutions": 0, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
           { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 5, "From": [ { "目标": "@目标" } ] }
         ] } } ] }
         """;
@@ -453,14 +453,14 @@ public sealed class FlowDescriptionSetTests
         """;
 
     private const string ExecutionWithDynamicBinding = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
           { "Name": "准备", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
           { "Name": "实施", "Kind": "Llm", "Inputs": [{ "Name": "计划" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME", "计划": "准备@结论" }, "From": [ { "计划": "准备@结论" } ] }
         ] } } ] }
         """;
 
     private const string InputWithDynamicBinding = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
           { "Name": "收集", "Kind": "Input", "Inputs": [{ "Name": "计划" }], "Bindings": { "计划": "准备@结论" }, "From": [ { "计划": "准备@结论" } ] },
           { "Name": "准备", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] }
         ] } } ] }
@@ -493,12 +493,12 @@ public sealed class FlowDescriptionSetTests
             {
               "Name": "交付",
               "Kind": "Container",
-              "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
-              "Outputs": [{ "Name": "结论", "Type": "Text", "Ref": "实施@结论" }],
+              "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
+              "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Constant", "Ref": "实施@不存在" }],
               "Nodes": [ { "Label": "实施", "Use": "允许工具", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] } ]
             }
           ],
-          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
             { "Label": "交付", "Use": "交付", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] },
             { "Name": "复盘", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "不存在": "交付@不存在" } ] }
           ] } } ]
@@ -511,12 +511,12 @@ public sealed class FlowDescriptionSetTests
             {
               "Name": "交付",
               "Kind": "Container",
-              "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+              "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
               "Outputs": [{ "Name": "结论", "Ref": "实施@结论" }],
               "Nodes": [ { "Label": "实施", "Use": "允许工具", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } ]
             }
           ],
-          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "结论" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "结论": "交付.实施@结论" } ], "Nodes": [
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "结论" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "结论": "交付.实施@结论" } ], "Nodes": [
             { "Label": "交付", "Use": "交付", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } },
             { "Name": "复盘", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "结论": "@结论" } ] }
           ] } } ]
@@ -525,8 +525,8 @@ public sealed class FlowDescriptionSetTests
 
     private const string ReferenceContainerFrom = """
         {
-          "Nodes": [ { "Name": "组", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Nodes": [ { "Name": "做", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Constant", "Value": "固定" }] } ] } ],
-          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+          "Nodes": [ { "Name": "组", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Nodes": [ { "Name": "做", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Constant", "Value": "固定" }] } ] } ],
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
             { "Label": "组实例", "Use": "组", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "做": "做@结论" } ] }
           ] } } ]
         }
@@ -537,12 +537,12 @@ public sealed class FlowDescriptionSetTests
         {
           "Flows": [
             { "Name": "默认", "Description": "结构覆盖", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }],
-              "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{ "Name": "结论", "Ref": "准备@结论" }], "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+              "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{ "Name": "结论", "Ref": "准备@结论" }], "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
               { "Name": "准备", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "Parameters": { "SystemPrompt": ["背景"] }, "MaxExecutions": 2, "From": [ { "目标": "@目标" } ] },
               { "Name": "规划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Parameters": { "Prompt": "写出计划" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
               { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "规划@计划" } ] },
               { "Name": "收尾", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
-                "Inputs": [{ "Name": "结论" }, { "Name": "信号", "Type": "Signal" }],
+                "Inputs": [{ "Name": "结论" }, { "Name": "信号", "Type": "Signal", "Role": "Control" }],
                 "From": [ { "结论": "准备@结论", "信号": "准备@结论" } ] }
             ] } }
           ]
@@ -610,7 +610,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "From": [ { "目标": "@目标" } ],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "Nodes": [
@@ -635,7 +635,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "From": [ { "目标": "@目标" } ],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "Nodes": [
@@ -643,7 +643,7 @@ public sealed class FlowDescriptionSetTests
                           {
                             "Name": "内层",
                             "Kind": "Container",
-                            "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                            "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                             "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                             "Nodes": [
                               { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [{ "结论": "准备@结论" }] }
@@ -667,14 +667,14 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "From": [ { "目标": "@目标" } ],
                         "Nodes": [
                           {
                             "Name": "内层",
                             "Kind": "Container",
-                            "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                            "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                             "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                             "From": [ { "计划": "@目标" } ],
                             "Nodes": [
@@ -699,7 +699,7 @@ public sealed class FlowDescriptionSetTests
                   "Root": {
                     "Name": "整体",
                     "Kind": "Container",
-                    "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                     "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                     "From": [ { "目标": "@目标" } ],
                     "Nodes": [
@@ -707,7 +707,7 @@ public sealed class FlowDescriptionSetTests
                       {
                         "Name": "内层",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "From": [ { "计划": "准备@结论" } ],
                         "Nodes": [
@@ -734,7 +734,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" },
                         "From": [ { "目标": "@目标" } ],
                         "Nodes": [
@@ -759,7 +759,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "目标" }, { "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "目标" }, { "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "From": [ { "目标": "@目标" } ],
                         "Nodes": [
@@ -786,7 +786,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "Nodes": [
                           { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [{ "目标": "@目标" }] }
@@ -810,7 +810,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "From": [ { "计划": "自造@计划" } ],
                         "Nodes": [
@@ -835,7 +835,7 @@ public sealed class FlowDescriptionSetTests
                       "Root": {
                         "Name": "整体",
                         "Kind": "Container",
-                        "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                        "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
                         "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                         "From": [ { "计划": "@计划" } ],
                         "Nodes": [
@@ -863,7 +863,7 @@ public sealed class FlowDescriptionSetTests
                 "Inputs": [
                   { "Name": "目标" },
                   { "Name": "分支" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
                 ],
                 "From": [ { "目标": "@目标", "分支": "@分支" } ],
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
@@ -977,7 +977,7 @@ public sealed class FlowDescriptionSetTests
     private const string GivenOutputLibraryFlow = """
         {
           "Nodes": [
-            { "Name": "库执行", "Kind": "Given", "Inputs": [{ "Name": "触发", "Type": "Signal" }] }
+            { "Name": "库执行", "Kind": "Given", "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }] }
           ],
           "Flows": [
             {
@@ -986,7 +986,7 @@ public sealed class FlowDescriptionSetTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标", "Type": "Signal" }],
+                "Inputs": [{ "Name": "目标", "Type": "Signal", "Role": "Control" }],
                 "From": [{ "目标": "@目标" }],
                 "Nodes": [
                   { "Label": "执行", "Use": "库执行", "From": [{ "触发": "@目标" }] }

@@ -13,8 +13,8 @@ public sealed class NodeSpecRulesBindingsTests
     private static readonly PortName Input = new("输入");
     private static readonly PortName Output = new("输出");
 
-    [Fact(DisplayName = "执行节点绑定目标必须是静态输入")]
-    public void Executable_binding_target_must_be_a_static_input()
+    [Fact(DisplayName = "执行节点绑定目标是已声明输入")]
+    public void Executable_binding_target_is_a_declared_input()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -26,9 +26,7 @@ public sealed class NodeSpecRulesBindingsTests
             },
         };
 
-        Assert.Equal(
-            ["绑定目标 输入 不是静态输入端口，动态输入一律经 From 绑定。"],
-            Errors(fail => node.CheckBindings(fail)));
+        Assert.Empty(Errors(fail => node.CheckBindings(fail)));
     }
 
     [Fact(DisplayName = "静态输入要求绑定或默认值")]
@@ -37,11 +35,11 @@ public sealed class NodeSpecRulesBindingsTests
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Input)],
         };
 
         Assert.Equal(
-            ["静态输入端口 输入 没有绑定来源或默认值。"],
+            ["输入端口 输入 没有来源。"],
             Errors(fail => node.CheckBindingCoverage(node.EffectiveInputs, container: false, fail)));
     }
 
@@ -51,7 +49,7 @@ public sealed class NodeSpecRulesBindingsTests
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input, mode: PortMode.Constant, defaultValue: "固定值")],
+            Inputs = [new InputPort(Input, defaultValue: "固定值")],
         };
 
         Assert.Empty(Errors(fail => node.CheckBindingCoverage(node.EffectiveInputs, container: false, fail)));
@@ -63,11 +61,11 @@ public sealed class NodeSpecRulesBindingsTests
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
-            Inputs = [new InputPort(Input, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Input)],
         };
 
         Assert.Equal(
-            ["静态输入端口 输入 没有绑定来源。"],
+            ["输入端口 输入 没有来源。"],
             Errors(fail => node.CheckBindingCoverage(node.EffectiveInputs, container: true, fail)));
     }
 

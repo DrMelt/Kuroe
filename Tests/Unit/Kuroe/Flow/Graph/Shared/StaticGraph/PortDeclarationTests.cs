@@ -22,16 +22,15 @@ public sealed class PortDeclarationTests
         Assert.Null(inputs.Find(new PortName("检查")));
     }
 
-    [Fact(DisplayName = "常量模式端口是静态且不触发")]
-    public void Constant_mode_ports_are_static_and_do_not_trigger()
+    [Fact(DisplayName = "常量模式输出不触发")]
+    public void Constant_mode_outputs_do_not_trigger()
     {
         Port output = new(new PortName("常量"), PortTypes.Text, mode: PortMode.Constant);
-        InputPort input = new(new PortName("配置"), PortTypes.Context, mode: PortMode.Constant);
+        InputPort input = new(new PortName("配置"), PortTypes.Context, role: InputRole.Configuration);
 
         Assert.True(output.IsConstant);
         Assert.False(output.Trigger);
-        Assert.True(input.IsStatic);
-        Assert.False(input.Trigger);
+        Assert.Equal(InputRole.Configuration, input.Role);
     }
 
     [Fact(DisplayName = "端口把名称渲染为文本")]

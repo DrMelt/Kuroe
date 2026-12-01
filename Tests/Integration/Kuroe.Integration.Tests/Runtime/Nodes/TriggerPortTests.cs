@@ -283,6 +283,29 @@ public sealed class TriggerPortTests
             && entry.Text.Contains("来源@结论", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "容器建立新实例时丢弃旧实例成员的收口结果")]
+    public async Task Container_instance_switch_discards_inflight_member_result()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(ContainerInputTriggerFlow);
+        environment.Runner.PortValuesJsonFor = execution => execution.Input.Node.Label.Value switch
+        {
+            "来源" => """{ "结论": { "text": "继续", "trigger": true } }""",
+            "实施" => """{ "结论": "箱内内容" }""",
+            _ => null,
+        };
+        NodePath member = NodePath.Of("整体", "测试组", "实施");
+        environment.Runner.Gate.Hold(member);
+
+        TaskId id = environment.Submit("目标");
+        await environment.Runner.Gate.Entered(member);
+        await environment.WaitAsync(id, current => environment.GraphExecutions(current, "来源").Count == 1);
+
+        environment.Runner.Gate.ClearHolds();
+        TaskSnapshot done = await environment.SettleAsync(id);
+
+        Assert.Single(environment.GraphExecutions(done, "下游"));
+    }
+
     [Theory]
     [InlineData(false, Label = "触发为假")]
     [InlineData(true, Label = "触发为真")]

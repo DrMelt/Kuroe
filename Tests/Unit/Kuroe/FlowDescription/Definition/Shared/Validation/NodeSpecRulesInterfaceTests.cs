@@ -47,7 +47,7 @@ public sealed class NodeSpecRulesInterfaceTests
         };
 
         Assert.Equal(
-            ["输入端口 背景 的默认值只用于派发执行的节点的 Text 输入端口。"],
+            ["输入端口 背景 的默认值只用于 Text 输入端口。"],
             Errors(node, Shape()));
     }
 
@@ -61,12 +61,12 @@ public sealed class NodeSpecRulesInterfaceTests
                 Organizes = true,
                 InputTypes = [PortTypes.Text],
             }),
-            Inputs = [new InputPort(Input, PortTypes.Text, mode: PortMode.Constant, defaultValue: "固定值")],
+            Inputs = [new InputPort(Input, PortTypes.Text, defaultValue: "固定值")],
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };
 
         Assert.Equal(
-            ["静态输入端口 输入 在容器上不能声明默认值，值由引用处的绑定提供。"],
+            ["容器输入端口 输入 不能声明默认值，值由引用处的绑定或 From 提供。"],
             Errors(node, node.Type?.Shape));
     }
 
@@ -80,7 +80,8 @@ public sealed class NodeSpecRulesInterfaceTests
                 Organizes = true,
                 InputTypes = [PortTypes.Text],
             }),
-            Inputs = [new InputPort(Input, PortTypes.Text, mode: PortMode.Trigger)],
+            Inputs = [new InputPort(Input, PortTypes.Text, role: InputRole.Control)],
+            Forwarding = new Dictionary<PortName, ForwardMode> { [Input] = ForwardMode.Signal },
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };
 
@@ -127,7 +128,8 @@ public sealed class NodeSpecRulesInterfaceTests
                 InputTypes = [PortTypes.Text],
                 OutputTypes = [PortTypes.Text],
             }),
-            Inputs = [new InputPort(input, PortTypes.Text, mode: PortMode.Constant)],
+            Inputs = [new InputPort(input, PortTypes.Text)],
+            Forwarding = new Dictionary<PortName, ForwardMode> { [input] = ForwardMode.Constant },
             Outputs = [new Port(new PortName("结果"), PortTypes.Text, reference: PortRef.Bound(input), mode: outputMode)],
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };
@@ -144,14 +146,14 @@ public sealed class NodeSpecRulesInterfaceTests
                 OutputTypes = [PortTypes.Text],
             }),
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input, PortTypes.Context, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Input, PortTypes.Context)],
             Outputs = [new Port(new PortName("输出"), PortTypes.Text, value: "固定", mode: PortMode.Constant)],
         };
 
         Assert.Empty(Errors(node, node.Type?.Shape));
     }
 
-    [Fact(DisplayName = "端口模式必须被其类型支持")]
+    [Fact(DisplayName = "输出端口模式必须被其类型支持")]
     public void Port_mode_must_be_supported_by_its_type()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
@@ -160,14 +162,14 @@ public sealed class NodeSpecRulesInterfaceTests
             {
                 DispatchesExecutions = true,
                 InputTypes = [PortTypes.Context],
-                OutputTypes = [PortTypes.Text],
+                OutputTypes = [PortTypes.Context],
             }),
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input, PortTypes.Context, mode: PortMode.Trigger)],
+            Outputs = [new Port(new PortName("输出"), PortTypes.Context, mode: PortMode.Trigger)],
         };
 
         Assert.Equal(
-            ["输入端口 输入 的类型 Context 不支持模式 Trigger。"],
+            ["输出端口 输出 的类型 Context 不支持模式 Trigger。"],
             Errors(node, node.Type?.Shape));
     }
 

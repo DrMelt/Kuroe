@@ -30,9 +30,12 @@ public sealed class NodeDto
     /// <summary>同一执行路径的最高执行次数，未写时取默认值。</summary>
     public int? MaxExecutions { get; set; }
 
-    /// <summary>输入端口条目：执行节点与容器共用，写 Name 与可选 Type、Mode、Description、Default、Role。
-    /// 值由节点自身的 <see cref="Bindings"/> 绑定提供，或由 <see cref="From"/> 提供。Mode 为 Constant 时是静态输入。</summary>
+    /// <summary>输入端口条目：执行节点与容器共用，写 Name 与可选 Type、Description、Default、Role。
+    /// 值由节点自身的 <see cref="Bindings"/> 提供，或由 <see cref="From"/> 提供。</summary>
     public List<JsonElement>? Inputs { get; set; }
+
+    /// <summary>容器传入端口对成员的转发方式：键是输入端口名，值写 Constant 或 Signal。只用于容器。</summary>
+    public Dictionary<string, string>? Forwarding { get; set; }
 
     /// <summary>产出模式：Repeated 逐次发布，Once 首次发布后冻结。</summary>
     public string? Emission { get; set; }

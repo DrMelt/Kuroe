@@ -41,7 +41,7 @@ internal static class MafFlowProjection
         Dictionary<NodePath, MafContainer> containerNodes =
             Containers(compilation, containers, ids, flow.Name, errors);
         Dictionary<NodePath, MafStepPlan> plans =
-            Plans(executables, compilation.Activations, flow, ids, containerNodes, errors);
+            Plans(executables, compilation, flow, ids, containerNodes, errors);
         HashSet<NodePath> flowModelSteps =
         [
             .. executables
@@ -322,7 +322,7 @@ internal static class MafFlowProjection
         new([.. path.Levels.Select(level => level.Value)]);
     private static Dictionary<NodePath, MafStepPlan> Plans(
         IReadOnlyList<FlowSemanticNode> executables,
-        IReadOnlyDictionary<NodePath, FlowActivationPlan> activations,
+        FlowSemantics compilation,
         FlowDefinition flow,
         IReadOnlyDictionary<NodePath, MafNodeId> ids,
         IReadOnlyDictionary<NodePath, MafContainer> containers,
@@ -332,14 +332,14 @@ internal static class MafFlowProjection
         foreach (FlowSemanticNode executable in executables)
         {
             CheckShape(executable, ids, flow.Name, errors);
-            if (!activations.TryGetValue(executable.Path, out FlowActivationPlan? activation))
+            if (!compilation.Activations.TryGetValue(executable.Path, out FlowActivationPlan? activation))
             {
                 errors.Add(FlowErrors.Body(flow.Name.Value,
                     $"步骤 {Label(executable, ids)} 缺少启动计划，编译产物不完整。"));
                 continue;
             }
 
-            List<MafInputPlan> inputs = Inputs(activation, flow, ids, containers, errors);
+            List<MafInputPlan> inputs = Inputs(activation, compilation, flow, ids, containers, errors);
             MafNodeId[] upstreams = [.. inputs
                 .Select(input => input.UpstreamNode)
                 .OfType<MafNodeId>()
@@ -592,7 +592,7 @@ internal static class MafFlowProjection
                 start.Port,
                 null,
                 null,
-                gate.Port.Trigger,
+                gate.Port.Role == InputRole.Control,
                 condition)
             {
                 Kind = KindOf(gate.Port.Type),
@@ -606,7 +606,7 @@ internal static class MafFlowProjection
                 gate.Source.Port ?? gate.Port.Name,
                 null,
                 null,
-                gate.Port.Trigger,
+                gate.Port.Role == InputRole.Control,
                 condition)
             {
                 Kind = KindOf(gate.Port.Type),
@@ -622,7 +622,7 @@ internal static class MafFlowProjection
                 null,
                 id,
                 value,
-                gate.Port.Trigger,
+                gate.Port.Role == InputRole.Control,
                 condition)
             {
                 Kind = KindOf(gate.Port.Type),
@@ -637,6 +637,7 @@ internal static class MafFlowProjection
 
     private static List<MafInputPlan> Inputs(
         FlowActivationPlan activation,
+        FlowSemantics compilation,
         FlowDefinition flow,
         IReadOnlyDictionary<NodePath, MafNodeId> ids,
         IReadOnlyDictionary<NodePath, MafContainer> containers,
@@ -648,7 +649,7 @@ internal static class MafFlowProjection
         int order = 0;
         foreach (FlowSemanticInput input in activation.Inputs)
         {
-            AddPlan(input, order++, flow, plans, errors, label, ids, containers);
+            AddPlan(input, order++, compilation, flow, plans, errors, label, ids, containers);
         }
 
         return plans;
@@ -657,6 +658,7 @@ internal static class MafFlowProjection
     private static void AddPlan(
             FlowSemanticInput input,
             int order,
+            FlowSemantics compilation,
             FlowDefinition flow,
             List<MafInputPlan> plans,
             List<Error> errors,
@@ -737,6 +739,30 @@ internal static class MafFlowProjection
                     $"步骤 {label} 的输入 {port.Name} 来源 {source.Display} 不是目标节点端口。"));
                 return;
 
+            case FlowSourceKind.Forwarded:
+                if (source.Node is { } containerPath
+                    && source.Port is { } boundaryPort
+                    && compilation.Find(containerPath) is { } containerNode
+                    && containerNode.Inputs.FirstOrDefault(candidate => candidate.Port.Name == boundaryPort) is { } boundary
+                    && boundary.Source.Kind != FlowSourceKind.Missing)
+                {
+                    AddPlan(
+                        new FlowSemanticInput(port, -1, TriggerCondition.Positive, boundary.Binding, boundary.Source),
+                        order,
+                        compilation,
+                        flow,
+                        plans,
+                        errors,
+                        label,
+                        ids,
+                        containers);
+                    return;
+                }
+
+                errors.Add(FlowErrors.Body(flow.Name.Value,
+                    $"步骤 {label} 的输入 {port.Name} 来源 {source.Display} 没有可装配的容器传入来源。"));
+                return;
+
             case FlowSourceKind.Missing when port.Role == InputRole.Control:
                 return;
 
@@ -762,13 +788,16 @@ internal static class MafFlowProjection
             "、",
             inputs.Select(SourceLabel).OfType<string>().Distinct());
 
+        IReadOnlyList<FlowSemanticInput> candidates = [.. inputs];
+        bool bound = candidates.Any(input => input.IsBound);
+
         return new MafInputPort(
             port.Name,
             KindOf(port.Type),
             RoleOf(port.Role),
             port.Role == InputRole.Content,
-            port.IsStatic,
-            port.Trigger,
+            bound,
+            port.Role == InputRole.Control,
             port.Default,
             source.Length == 0 ? null : source,
             port.Description)

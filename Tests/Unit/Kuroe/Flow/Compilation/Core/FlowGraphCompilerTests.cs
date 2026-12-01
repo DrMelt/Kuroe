@@ -23,7 +23,7 @@ public sealed class FlowGraphCompilerTests
         {
             Label = new NodeLabel("整体"),
             Type = ContainerNodeTypes.Type,
-            Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, mode: PortMode.Constant)],
+            Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, role: InputRole.Configuration)],
             Bindings = new Dictionary<PortName, PortRef> { [LlmNodeTypes.ModelPort] = PortRef.Start(LlmNodeTypes.ModelPort) },
             Nodes =
             [
@@ -31,7 +31,7 @@ public sealed class FlowGraphCompilerTests
                 {
                     Label = new NodeLabel("干活"),
                     Type = LlmNodeTypes.Create(null),
-                    Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, mode: PortMode.Constant)],
+                    Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, role: InputRole.Configuration)],
                     Bindings = new Dictionary<PortName, PortRef> { [LlmNodeTypes.ModelPort] = PortRef.Bound(LlmNodeTypes.ModelPort) },
                     Spec = new ExecutableSpec(),
                 },

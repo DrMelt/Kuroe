@@ -62,7 +62,7 @@ public sealed class CommandExecutionTests
                     "Name": "命令",
                     "Kind": "Command",
                     "Parameters": { "Program": "blocked" },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
                     "From": [{ "触发": "@目标" }]
                   }
                 ]

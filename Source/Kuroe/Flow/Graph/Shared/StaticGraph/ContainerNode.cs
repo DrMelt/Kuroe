@@ -22,6 +22,10 @@ public sealed record ContainerNode : GraphNode
     /// <summary>容器输出端口表。</summary>
     public override IReadOnlyList<Port> Outputs { get; init; } = [];
 
+    /// <summary>容器传入端口对成员的转发方式。</summary>
+    public IReadOnlyDictionary<PortName, ForwardMode> Forwarding { get; init; } =
+        new Dictionary<PortName, ForwardMode>();
+
     /// <summary>输出端口到子树内成员端口的映射，编译期解析成成员路径。未声明来源时为空。</summary>
     public override IReadOnlyDictionary<PortName, OutputBinding>? OutputBindings { get; init; }
 }

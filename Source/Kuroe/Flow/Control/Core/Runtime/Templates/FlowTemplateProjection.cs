@@ -110,9 +110,9 @@ public static class FlowTemplateProjection
             port.Name.Value,
             port.Type.Name,
             node.Bindings?.GetValueOrDefault(port.Name).Display ?? port.Default ?? port.Description,
-            port.Trigger)
+            port.Role == InputRole.Control)
         {
-            Static = port.IsStatic,
+            Static = node.Bindings?.ContainsKey(port.Name) == true,
         };
 
     private static FlowPortView Output(Port port) =>

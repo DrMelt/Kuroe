@@ -30,8 +30,8 @@
   "Kind": "FileWrite",
   "Parameters": { "Path": "{root}/定稿.md", "Variables": { "root": "任务路径" } },
   "Inputs": [
-    { "Name": "正文", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-    { "Name": "任务路径", "Type": "Text", "Mode": "Constant" }
+    { "Name": "正文", "Type": "Text", "Role": "Content" },
+    { "Name": "任务路径", "Type": "Text", "Role": "Configuration" }
   ],
   "Bindings": { "正文": "校对@定稿", "任务路径": "@任务路径" },
   "Outputs": [{ "Name": "完成", "Type": "Signal" }]

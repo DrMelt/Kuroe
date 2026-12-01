@@ -1,6 +1,7 @@
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.FlowDescription.Semantics.Shared;
 
 namespace Kuroe.FlowDescription.Semantics;
@@ -56,7 +57,7 @@ internal static class FlowActivationPlanner
             startsOnStart,
             ordered,
             groups,
-            [.. ordered.Where(input => input.Port.IsStatic)],
+            [.. ordered.Where(input => input.IsBound)],
             node.Spec.Spec?.MaxExecutions ?? ExecutableSpec.DefaultMaxExecutions,
             node.Spec.Spec?.Emission ?? NodeEmission.Repeated);
     }
@@ -66,7 +67,9 @@ internal static class FlowActivationPlanner
         new(
             node.Path,
             [.. (node.Spec.Nodes ?? []).Select(child => node.Path.Append(child.Label))],
-            [.. node.Inputs.Where(input => input.IsLinked && input.Port.Trigger)],
+            [.. node.Inputs.Where(input => input.IsLinked
+            && ForwardingOf(node, input.Port.Name) == ForwardMode.Signal
+            && input.Port.Role == InputRole.Control)],
             node.Spec.MaxExecutions ?? int.MaxValue);
 
     /// <summary>启动方式：外部激活优先，其次无动态连接且输入可静态确定，其余由来源驱动。</summary>
@@ -88,9 +91,22 @@ internal static class FlowActivationPlanner
     }
 
     /// <summary>输入是否不需要动态来源即可确定：静态输入、默认值、装配期常量、运行期常量或未接线的控制输入。</summary>
+    /// <summary>容器输入的转发方式：显式优先，未写按绑定提供值推断 Constant，其余按 Signal。</summary>
+    private static ForwardMode ForwardingOf(FlowSemanticNode node, PortName port)
+    {
+        if (node.Spec.Forwarding is { } forwarding && forwarding.TryGetValue(port, out ForwardMode mode))
+        {
+            return mode;
+        }
+
+        return node.Inputs.Any(input => input.Port.Name == port && input.IsBound)
+            ? ForwardMode.Constant
+            : ForwardMode.Signal;
+    }
+
     private static bool StaticSatisfied(FlowSemanticInput input)
     {
-        if (input.Port.IsStatic)
+        if (input.IsBound)
         {
             return true;
         }

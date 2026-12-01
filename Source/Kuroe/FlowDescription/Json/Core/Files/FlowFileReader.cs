@@ -140,6 +140,13 @@ static class FlowFileReader
             nodeErrors.AddRange(from.ErrorsOrEmptyList);
         }
 
+        ErrorOr<IReadOnlyDictionary<string, ForwardModeDescription>> forwarding =
+            ReadForwarding(dto.Forwarding, scope, label);
+        if (forwarding.IsError)
+        {
+            nodeErrors.AddRange(forwarding.ErrorsOrEmptyList);
+        }
+
         NodeEmissionDescription? emission = ReadEmission(dto, scope, label, nodeErrors);
         IReadOnlyDictionary<string, FlowValue>? parameters = ReadParameters(dto.Parameters, scope, label, nodeErrors);
 
@@ -174,6 +181,7 @@ static class FlowFileReader
             Nodes = children,
             Parameters = parameters is null ? NodeParameters.Empty : new NodeParameters(parameters),
             From = from.Value,
+            Forwarding = forwarding.Value,
             Emission = emission,
             MaxExecutions = dto.MaxExecutions,
         };
@@ -219,6 +227,11 @@ static class FlowFileReader
         if (dto.Inputs is { Count: > 0 })
         {
             referenceErrors.Add(scope.Node(label, "引用节点不能声明输入端口，端口声明属于被引用的定义。"));
+        }
+
+        if (dto.Forwarding is { Count: > 0 })
+        {
+            referenceErrors.Add(scope.Node(label, "引用节点不能声明转发方式，转发方式属于容器的定义。"));
         }
 
         if (dto.Outputs is { Count: > 0 })
@@ -454,10 +467,10 @@ static class FlowFileReader
 
             string? name = null;
             string? type = null;
-            PortModeDescription? mode = null;
             string? description = null;
             string? defaultValue = null;
             InputRoleDescription? role = null;
+            PortModeDescription? mode = null;
             bool invalid = false;
             foreach (JsonProperty property in entry.EnumerateObject())
             {
@@ -515,19 +528,6 @@ static class FlowFileReader
 
                         break;
 
-                    case "mode":
-                        if (!TryParseName(property.Value, out PortModeDescription parsedMode))
-                        {
-                            errors.Add(scope.Node(label, "输入端口的 Mode 应为 Plain、Trigger 或 Constant。"));
-                            invalid = true;
-                        }
-                        else
-                        {
-                            mode = parsedMode;
-                        }
-
-                        break;
-
                     case "role":
                         if (!TryParseName(property.Value, out InputRoleDescription parsedRole))
                         {
@@ -541,9 +541,22 @@ static class FlowFileReader
 
                         break;
 
+                    case "mode":
+                        if (!TryParseName(property.Value, out PortModeDescription parsedMode))
+                        {
+                            errors.Add(scope.Node(label, "输入端口的 Mode 应为 Plain、Trigger 或 Constant。"));
+                            invalid = true;
+                        }
+                        else
+                        {
+                            mode = parsedMode;
+                        }
+
+                        break;
+
                     default:
                         errors.Add(scope.Node(label,
-                            $"输入端口不认识键 {property.Name}，条目写 Name、Type、Mode、Description、Default 与 Role。"));
+                            $"输入端口不认识键 {property.Name}，条目写 Name、Type、Description、Default 与 Role。"));
                         invalid = true;
                         break;
                 }
@@ -551,7 +564,7 @@ static class FlowFileReader
 
             if (!invalid)
             {
-                result.Add(new InputPortDescription(name ?? string.Empty, type, mode, description, defaultValue, role));
+                result.Add(new InputPortDescription(name ?? string.Empty, type, description, defaultValue, role, mode));
             }
         }
 
@@ -629,6 +642,48 @@ static class FlowFileReader
         }
 
         return errors.Count > 0 ? errors : bindings;
+    }
+
+    /// <summary>读容器转发表：键是输入端口名，值写 Constant 或 Signal。</summary>
+    private static ErrorOr<IReadOnlyDictionary<string, ForwardModeDescription>> ReadForwarding(
+        Dictionary<string, string>? entries,
+        NodeScope scope,
+        string label)
+    {
+        if (entries is not { Count: > 0 })
+        {
+            return new Dictionary<string, ForwardModeDescription>();
+        }
+
+        Dictionary<string, ForwardModeDescription> result = [];
+        List<Error> errors = [];
+        foreach ((string name, string text) in entries)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                errors.Add(scope.Node(label, "转发方式的输入端口名不能为空。"));
+                continue;
+            }
+
+            if (!TryParseName(text, out ForwardModeDescription mode))
+            {
+                errors.Add(scope.Node(label,
+                    $"输入端口 {name} 的转发方式应为 Constant 或 Signal。"));
+                continue;
+            }
+
+            if (!result.TryAdd(name.Trim(), mode))
+            {
+                errors.Add(scope.Node(label, $"输入端口 {name} 的转发方式重复。"));
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        return result;
     }
 
     /// <summary>读一条 <see cref="NodeDto.From"/> 来源：字符串即引用文本，对象写 Ref 与可选 Condition。</summary>

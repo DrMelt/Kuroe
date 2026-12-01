@@ -249,7 +249,7 @@ public sealed class NodeReadinessTests
 
     /// <summary>按入边建立目标节点的输入侧方案。</summary>
     private static NodeInputPlan Plan(IReadOnlyList<InputBinding> incoming, int maxExecutions = 100) =>
-        NodeInputPlan.Of(new ExecutableSpec { MaxExecutions = maxExecutions }, incoming, [], []);
+        NodeInputPlan.Of(new ExecutableSpec { MaxExecutions = maxExecutions }, incoming, [], [], []);
 
     private static InputBinding Value(string from, string to, PortType type, PortName? input = null, int group = 0) =>
         new(NodePath.Of(to), BindingSource.ForNode(NodePath.Of(from), OutputPort), input ?? OutputPort, type, Group: group);

@@ -57,15 +57,20 @@ public sealed class LlmNodeType(
             fail(scope.Node(node.Label.Value, "MaxExecutions 必须是正整数。"));
         }
 
-        if (node.FindInput(LlmNodeTypes.ModelPort) is not { IsStatic: true, Role: InputRole.Configuration } model)
+        if (node.FindInput(LlmNodeTypes.ModelPort) is not { Role: InputRole.Configuration } model)
         {
             fail(scope.Node(node.Label.Value,
-                $"Llm 节点必须声明静态输入端口 {LlmNodeTypes.ModelPort.Value}，作为执行使用的模型配置。"));
+                $"Llm 节点必须声明角色为 Configuration 的输入端口 {LlmNodeTypes.ModelPort.Value}，作为执行使用的模型配置。"));
         }
         else if (model.Type != PortTypes.Text)
         {
             fail(scope.Node(node.Label.Value,
                 $"Llm 节点的模型输入 {LlmNodeTypes.ModelPort.Value} 类型只能是 Text。"));
+        }
+        else if (node.From.Any(group => group.Links.Any(link => link.Input == LlmNodeTypes.ModelPort)))
+        {
+            fail(scope.Node(node.Label.Value,
+                $"Llm 节点的模型输入 {LlmNodeTypes.ModelPort.Value} 只能经 Bindings 提供。"));
         }
 
         ToolPortRules.Validate(Parameters, node, Contracts, scope, fail);

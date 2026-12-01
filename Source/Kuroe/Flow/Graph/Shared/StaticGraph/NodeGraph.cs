@@ -110,14 +110,14 @@ public sealed class NodeGraph
     /// <summary>执行节点某静态输入的结构解析结果，未声明或未解析时为空。</summary>
     public StaticResolution? StaticInputResolution(NodePath node, PortName port) =>
         _staticInputs.TryGetValue(node, out IReadOnlyDictionary<PortName, StaticResolution>? inputs)
-        && inputs.TryGetValue(port, out StaticResolution resolution)
+        && inputs.TryGetValue(port, out StaticResolution? resolution)
             ? resolution
             : null;
 
     /// <summary>节点某常量输出的结构解析结果，未声明或未解析时为空。</summary>
     public StaticResolution? ConstantResolution(NodePath node, PortName port) =>
         _constantOutputs.TryGetValue(node, out IReadOnlyDictionary<PortName, StaticResolution>? outputs)
-        && outputs.TryGetValue(port, out StaticResolution resolution)
+        && outputs.TryGetValue(port, out StaticResolution? resolution)
             ? resolution
             : null;
 
@@ -159,22 +159,32 @@ public sealed class NodeGraph
         List<InputBinding> staticBindings = [];
         foreach (ExecutableNode executable in ExecutableNodes)
         {
-            if (!_staticInputs.TryGetValue(executable.Path, out IReadOnlyDictionary<PortName, StaticResolution>? inputs))
-            {
-                continue;
-            }
+            AddStaticBindings(staticBindings, executable.Path, executable);
+        }
 
-            staticBindings.AddRange(inputs
-                .Where(pair => pair.Value.Kind == StaticSourceKind.RuntimeConstant)
-                .Select(pair => new InputBinding(
-                    executable.Path,
-                    pair.Value.Source,
-                    pair.Key,
-                    executable.FindInput(pair.Key)?.Type,
-                    Role: BindingRole.Static)));
+        foreach (ContainerNode container in Containers)
+        {
+            AddStaticBindings(staticBindings, container.Path, container);
         }
 
         return [.. staticBindings.Distinct()];
+    }
+
+    private void AddStaticBindings(List<InputBinding> bindings, NodePath path, GraphNode node)
+    {
+        if (!_staticInputs.TryGetValue(path, out IReadOnlyDictionary<PortName, StaticResolution>? inputs))
+        {
+            return;
+        }
+
+        bindings.AddRange(inputs
+            .Where(pair => pair.Value.Kind == StaticSourceKind.RuntimeConstant)
+            .Select(pair => new InputBinding(
+                path,
+                pair.Value.Source,
+                pair.Key,
+                node.FindInput(pair.Key)?.Type,
+                Role: BindingRole.Static)));
     }
 
     /// <summary>按来源建立重新评估目标的反查：静态启动条件在前，容器门控输入在后。</summary>
@@ -233,13 +243,20 @@ public sealed class NodeGraph
 
             IReadOnlyList<InputBinding> staticBindings =
                 [.. StaticBindings.Where(binding => binding.Target == executable.Path)];
+            IReadOnlyList<PortName> boundInputs =
+                [.. executable.InputBindings?.Values
+                    .Where(binding => binding.Role == BindingRole.Static)
+                    .Select(binding => binding.TargetInput)
+                    .OfType<PortName>() ?? []];
             _plans[executable.Path] =
-                NodeInputPlan.Of(executable.Spec, executable.Incoming, executable.Inputs, staticBindings);
+                NodeInputPlan.Of(executable.Spec, executable.Incoming, executable.Inputs, staticBindings, boundInputs);
         }
 
         foreach (ContainerNode container in Containers)
         {
-            _plans[container.Path] = NodeInputPlan.Of(container);
+            IReadOnlyList<InputBinding> staticBindings =
+                [.. StaticBindings.Where(binding => binding.Target == container.Path)];
+            _plans[container.Path] = NodeInputPlan.Of(container) with { StaticBindings = staticBindings };
         }
     }
 

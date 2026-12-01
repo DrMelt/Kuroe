@@ -88,7 +88,7 @@ public sealed class InputBindingTests
             Trigger: true,
             Role: BindingRole.Gate);
 
-        NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [driven, gate], [], []);
+        NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [driven, gate], [], [], []);
 
         InputBinding planned = Assert.Single(Assert.Single(plan.Groups).Bindings);
         Assert.Equal(driven, planned);
@@ -111,7 +111,7 @@ public sealed class InputBindingTests
                     Spec = new ExecutableSpec(),
                 },
             ],
-            Inputs = [new InputPort(new PortName("把关"), PortTypes.Signal, mode: PortMode.Trigger)],
+            Inputs = [new InputPort(new PortName("把关"), PortTypes.Signal, role: InputRole.Control)],
             InputBindings = new Dictionary<PortName, InputBinding>
             {
                 [new PortName("把关")] = new(

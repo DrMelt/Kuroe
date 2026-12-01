@@ -1,6 +1,7 @@
 using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.FlowDescription.Definition.Shared.Ports;
 using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Ability.Runner.Shared;
@@ -17,7 +18,7 @@ public sealed class NodeModelResolver(IModelAccess access) : IExecutionNodeDecla
         ExecutableNode executable,
         IPortTexts portTexts)
     {
-        if (executable.FindInput(LlmNodeTypes.ModelPort) is not { IsStatic: true })
+        if (executable.FindInput(LlmNodeTypes.ModelPort) is not { Role: InputRole.Configuration })
         {
             return [ModelErrors.ModelMissing(executable.Label.Value)];
         }

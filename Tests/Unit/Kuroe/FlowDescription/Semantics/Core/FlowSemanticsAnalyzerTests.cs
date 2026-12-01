@@ -176,9 +176,7 @@ public sealed class FlowSemanticsAnalyzerTests
         FlowSemanticOutput output = Assert.IsType<FlowSemanticOutput>(parsed.FindOutput(new PortName(port)));
         FlowSource? source = output.Source;
 
-        Assert.True(source.HasValue);
-
-        return source.Value;
+        return Assert.IsType<FlowSource>(source);
     }
 
     private static NodeSpec Container(params NodeSpec[] children) => new()
@@ -211,7 +209,7 @@ public sealed class FlowSemanticsAnalyzerTests
         };
 
     private static InputPort StaticInput(string name) =>
-        new(new PortName(name), PortTypes.Text, mode: PortMode.Constant);
+        new(new PortName(name), PortTypes.Text);
 
     private static Dictionary<PortName, PortRef> Binding(string input, string source, string port) =>
         new()

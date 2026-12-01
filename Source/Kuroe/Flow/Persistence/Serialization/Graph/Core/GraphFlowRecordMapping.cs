@@ -69,7 +69,8 @@ internal static class GraphFlowRecordMapping
             [.. instance.Nodes.Select(node => new InstanceNodeData(
                 ToData(node.Path),
                 ToData(node.Common),
-                [.. node.Ports.Select(ToData)]))]);
+                [.. node.Ports.Select(ToData)]))],
+            instance.InputTexts.ToDictionary(pair => pair.Key.Value, pair => pair.Value));
 
     private static PortPublicationData ToData(PortPublicationRecord record) =>
         new(

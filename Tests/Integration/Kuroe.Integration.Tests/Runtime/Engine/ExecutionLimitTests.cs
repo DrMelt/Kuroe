@@ -128,11 +128,15 @@ public sealed class ExecutionLimitTests
             .Single(node => node.Path.Value == "整体/组");
 
         Assert.Equal(2, container.Instances?.Count);
-        Assert.Equal("root/整体/组#1", container.Instances![0].Id.Text);
-        Assert.Equal("root/整体/组#2", container.Instances[1].Id.Text);
-        Assert.Equal(InstanceId.Root, container.Instances[0].Id.Parent);
-        Assert.Equal("整体/组", container.Instances[0].Id.ContainerPath?.Value);
-        Assert.Equal(1, container.Instances[0].Id.Sequence);
+        IReadOnlyList<ContainerInstanceRecord> instances = container.Instances
+            ?? throw new InvalidOperationException("容器实例缺失。");
+        Assert.Equal("fake", instances[0].InputTexts[new PortName("MODEL_NAME")]);
+        Assert.Equal("fake", instances[1].InputTexts[new PortName("MODEL_NAME")]);
+        Assert.Equal("root/整体/组#1", instances[0].Id.Text);
+        Assert.Equal("root/整体/组#2", instances[1].Id.Text);
+        Assert.Equal(InstanceId.Root, instances[0].Id.Parent);
+        Assert.Equal("整体/组", instances[0].Id.ContainerPath?.Value);
+        Assert.Equal(1, instances[0].Id.Sequence);
         Assert.Contains(container.Instances[0].Nodes, node => node.Path.Value == "整体/组/执行" && node.Ports is { Count: > 0 });
         Assert.Contains(container.Instances[1].Nodes, node => node.Path.Value == "整体/组/执行" && node.Ports is { Count: > 0 });
         Assert.Contains(state.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#1");
@@ -160,9 +164,12 @@ public sealed class ExecutionLimitTests
             .OfType<ContainerNodeRecord>()
             .Single(node => node.Path.Value == "整体/组");
         Assert.Equal(2, roundTrip.Instances?.Count);
-        Assert.Equal("root/整体/组#1", roundTrip.Instances![0].Id.Text);
-        Assert.Equal("整体/组", roundTrip.Instances[0].Id.ContainerPath?.Value);
-        Assert.Equal(1, roundTrip.Instances[0].Id.Sequence);
+        IReadOnlyList<ContainerInstanceRecord> roundTripInstances = roundTrip.Instances
+            ?? throw new InvalidOperationException("容器实例缺失。");
+        Assert.Equal("fake", roundTripInstances[0].InputTexts[new PortName("MODEL_NAME")]);
+        Assert.Equal("root/整体/组#1", roundTripInstances[0].Id.Text);
+        Assert.Equal("整体/组", roundTripInstances[0].Id.ContainerPath?.Value);
+        Assert.Equal(1, roundTripInstances[0].Id.Sequence);
         Assert.Contains(read.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#1");
         Assert.Contains(read.ExecutionInstances, instance => instance.Instance.Text == "root/整体/组#2");
 

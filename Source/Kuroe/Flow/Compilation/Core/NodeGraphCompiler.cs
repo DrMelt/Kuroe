@@ -1,6 +1,7 @@
 using Kuroe.Flow.Graph.Shared.StaticGraph;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.FlowDescription.Semantics.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
@@ -105,7 +106,7 @@ internal sealed class NodeGraphCompiler
                 ToBindingSource(binding),
                 input.Port.Name,
                 input.Port.Type,
-                input.Port.Trigger,
+                input.Port.Role == InputRole.Control,
                 BindingRole.Static);
         }
     }
@@ -121,7 +122,7 @@ internal sealed class NodeGraphCompiler
                 ToBindingSource(binding),
                 input.Port.Name,
                 input.Port.Type,
-                input.Port.Trigger,
+                input.Port.Role == InputRole.Control,
                 BindingRole.Dynamic,
                 input.Group,
                 input.Condition));
@@ -139,8 +140,8 @@ internal sealed class NodeGraphCompiler
                 ToBindingSource(binding),
                 input.Port.Name,
                 input.Port.Type,
-                input.Port.Trigger,
-                input.Port.Trigger ? BindingRole.Gate : BindingRole.Alias,
+                input.Port.Role == InputRole.Control,
+                IsControlSignalForwarded(node, input.Port.Name) ? BindingRole.Gate : BindingRole.Alias,
                 Condition: input.Condition);
         }
     }
@@ -163,7 +164,8 @@ internal sealed class NodeGraphCompiler
     private void CollectResolutions(Pending pending, FlowSemanticNode node)
     {
         Dictionary<PortName, StaticResolution> inputs = [];
-        foreach (FlowSemanticInput input in node.Inputs.Where(input => input.Port.IsStatic))
+        foreach (FlowSemanticInput input in node.Inputs.Where(input =>
+            input.IsBound || (!input.IsLinked && input.Source.Kind == FlowSourceKind.Default)))
         {
             inputs[input.Port.Name] = ToResolution(pending.Path, input.Port.Name, input.Source);
         }
@@ -177,7 +179,7 @@ internal sealed class NodeGraphCompiler
         foreach (FlowSemanticOutput output in node.Outputs.Values.Where(output =>
             output.Port.IsConstant && output.Source is not null))
         {
-            outputs[output.Port.Name] = ToResolution(pending.Path, output.Port.Name, output.Source!.Value);
+            outputs[output.Port.Name] = ToResolution(pending.Path, output.Port.Name, output.Source!);
         }
 
         if (outputs.Count > 0)
@@ -203,9 +205,55 @@ internal sealed class NodeGraphCompiler
             FlowSourceKind.RuntimeConstant => StaticResolution.RuntimeConstant(
                 source.Node!.Value,
                 source.Port!.Value),
+            FlowSourceKind.Forwarded => StaticResolution.Forwarded(
+                source.Node!.Value,
+                source.Port!.Value) with
+            {
+                Fallback = source.Inner is { } inner ? ToResolution(owner, port, inner) : null,
+            },
             FlowSourceKind.Default => StaticResolution.Default(owner, port, source.Text!),
             _ => StaticResolution.Missing(owner, port, "静态来源无法解析。"),
         };
+
+    /// <summary>容器转发表：显式条目优先，未写条目按容器输入是否由 Bindings 提供值推断。</summary>
+    private static Dictionary<PortName, ForwardMode> ForwardingOfSpec(NodeSpec node)
+    {
+        bool wired = node.Bindings is { Count: > 0 } || node.From.Count > 0;
+
+        return node.Inputs
+            .GroupBy(input => input.Name)
+            .ToDictionary(group => group.Key, group => ModeOf(node, group.Key, wired));
+    }
+
+    /// <summary>一个输入的转发方式：显式条目优先，未写按绑定与 From 推断。</summary>
+    private static ForwardMode ModeOf(NodeSpec node, PortName name, bool wired)
+    {
+        if (node.Forwarding is { } forwarding && forwarding.TryGetValue(name, out ForwardMode mode))
+        {
+            return mode;
+        }
+
+        return !wired || node.Bindings?.ContainsKey(name) == true
+            ? ForwardMode.Constant
+            : ForwardMode.Signal;
+    }
+
+    private static ForwardMode ForwardingOf(FlowSemanticNode node, PortName port)
+    {
+        if (node.Spec.Forwarding is { } forwarding && forwarding.TryGetValue(port, out ForwardMode mode))
+        {
+            return mode;
+        }
+
+        return node.Inputs.Any(candidate => candidate.Port.Name == port && candidate.IsBound)
+            ? ForwardMode.Constant
+            : ForwardMode.Signal;
+    }
+
+    private static bool IsControlSignalForwarded(FlowSemanticNode node, PortName port) =>
+        node.Spec.Inputs.FirstOrDefault(input => input.Name == port) is { Role: InputRole.Control }
+        && node.Inputs.FirstOrDefault(input => input.Port.Name == port) is { IsLinked: true }
+        && ForwardingOf(node, port) == ForwardMode.Signal;
 
     /// <summary>子树按先根序展开，容器先于它的子节点。</summary>
     private static IEnumerable<Pending> Flatten(IReadOnlyList<Pending> nodes) =>
@@ -254,6 +302,7 @@ internal sealed class NodeGraphCompiler
             Children = children,
             Inputs = pending.Entry.EffectiveInputs,
             Outputs = pending.Entry.Outputs,
+            Forwarding = ForwardingOfSpec(pending.Entry),
             OutputBindings = pending.Bindings.Count > 0 ? pending.Bindings : null,
             InputBindings = pending.InputBindings.Count > 0 ? pending.InputBindings : null,
             MaxExecutions = pending.Entry.MaxExecutions ?? int.MaxValue,

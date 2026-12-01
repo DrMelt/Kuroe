@@ -43,7 +43,7 @@ public enum ExecutionInterruption
 /// <summary>按图驱动的执行推进：激活、发布、重新执行与会合。节点状态在运行时节点对象上，这里是图算法面。
 /// 启动条件按节点输入侧方案判定，不参与方案的节点在评估时按图上的常量依赖单独挡住。来源侧读数不创建节点。
 /// 所有方法都要求调用者持有所属任务的 <see cref="ITaskFlowContext.Gate"/>。</summary>
-internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeConstantSource
+internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeConstantSource, IForwardedTextSource
 {
     private readonly ITaskFlowContext _task;
     private readonly GraphFlowState _state;
@@ -63,7 +63,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         _state = state;
         _executions = executions;
         _materializer = new NodeMaterializer(state.Flow.Graph, this, state.Capabilities);
-        _staticPorts = new StaticPortValues(state.Flow.Graph, state.StartPorts, this);
+        _staticPorts = new StaticPortValues(state.Flow.Graph, state.StartPorts, this, this);
         _startSource = new RuntimeStartSource(state.Flow.Graph.StartPorts, state.StartPorts);
     }
 
@@ -147,6 +147,12 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         return [];
     }
 
+    /// <summary>静态读取的来源取值：开始常量端口读任务启动时的固定文本，其余与 <see cref="OutputValues"/> 相同。</summary>
+    public IReadOnlyList<ContextValue> StaticValues(BindingSource source) =>
+        source.IsStart && source.Port is { } startPort
+            ? _startSource.ConstantValues(startPort)
+            : OutputValues(source);
+
     /// <summary>已实例化的执行节点，按执行节点表顺序。判定与展示按它读数，不创建节点。</summary>
     private IEnumerable<RuntimeExecutable> MaterializedExecutables() => _materializer.Executables();
 
@@ -160,6 +166,14 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     string? IRuntimeConstantSource.Text(NodePath node, PortName port) =>
         Materialized(node) is RuntimeExecutable { Canceled: false } runtime && runtime.Progress.Published
             ? runtime.PortText(port)
+            : null;
+
+    /// <summary>取容器实例的转发文本，实例不存在或端口未转发时为空。</summary>
+    string? IForwardedTextSource.Text(InstanceId instance, NodePath container, PortName port) =>
+        Materialized(container) is RuntimeContainer runtime
+        && runtime.Instances.FirstOrDefault(record => record.Id == instance) is { } found
+        && found.InputTexts.TryGetValue(port, out string? text)
+            ? text
             : null;
 
     // ---- 就绪判定 ----
@@ -196,7 +210,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     {
         if (Graph.PlanOf(node.Path) is not { } plan)
         {
-            return WithStatic(node.Executable, NodeInputValues.Empty);
+            return WithStatic(node, NodeInputValues.Empty);
         }
 
         if (plan.StartMode == NodeStartMode.External)
@@ -204,7 +218,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             node.AddActive();
             node.ClearRerun();
 
-            return WithStatic(node.Executable, NodeInputValues.Empty);
+            return WithStatic(node, NodeInputValues.Empty);
         }
 
         if (plan.StaticOnly)
@@ -213,7 +227,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             node.ClearRerun();
             node.Consume(plan, this);
 
-            return WithStatic(node.Executable, NodeInputValues.Empty);
+            return WithStatic(node, NodeInputValues.Empty);
         }
 
         int? group = node.Progress.ForceRerun && node.Progress.LastInputGroup is { } last
@@ -231,12 +245,16 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         node.ClearRerun();
         node.Consume(plan, this);
 
-        return WithStatic(node.Executable, inputs);
+        return WithStatic(node, inputs);
     }
 
     /// <summary>把执行节点的静态端口文本附加到本次激活的输入。</summary>
-    private NodeInputValues WithStatic(ExecutableNode node, NodeInputValues inputs) =>
-        inputs.WithStatic(_staticPorts.For(node));
+    private NodeInputValues WithStatic(RuntimeExecutable node, NodeInputValues inputs) =>
+        WithStatic(node.Executable, node.Progress.Instance, inputs);
+
+    /// <summary>把执行节点的静态端口文本附加到本次激活的输入，按执行所属实例读取容器转发。</summary>
+    private NodeInputValues WithStatic(ExecutableNode node, InstanceId instance, NodeInputValues inputs) =>
+        inputs.WithStatic(_staticPorts.For(node, instance));
 
     // ---- 发布与作废 ----
 
@@ -380,12 +398,17 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     public SettlePlan Settle(RuntimeExecutable node, GraphExecution execution, bool restartOnInterrupt = false)
     {
         InputProgress current = node.Progress;
-        InputProgress? instance = execution.Input.Instance == current.Instance
-            ? null
-            : InstanceProgress(node.Path, execution.Input.Instance);
-        if (instance is null)
+        if (execution.Input.Instance == current.Instance)
         {
             return SettleCore(node, execution, restartOnInterrupt);
+        }
+
+        // 旧实例记录不再保留说明该实例已被容器替换，执行结果不得写入当前实例。
+        if (InstanceProgress(node.Path, execution.Input.Instance) is not { } instance)
+        {
+            _task.NotifyExecutionSettled(execution.Unit);
+
+            return new SettlePlan([]);
         }
 
         node.SwitchProgress(instance);
@@ -615,7 +638,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
 
             if (node.Node is ExecutableNode declared)
             {
-                inputs = WithStatic(declared, inputs);
+                inputs = WithStatic(declared, node.Progress.Instance, inputs);
             }
 
             long revision = node.Revision;

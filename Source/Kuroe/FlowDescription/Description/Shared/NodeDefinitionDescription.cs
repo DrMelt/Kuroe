@@ -15,6 +15,9 @@ public sealed record NodeDefinitionDescription : NodeDescription
     /// <summary>输出端口声明，容器按 Ref 写成员来源。</summary>
     public IReadOnlyList<PortDescription> Outputs { get; init; } = [];
 
+    /// <summary>容器传入端口对成员的转发方式。只用于容器，键是已声明的输入端口。</summary>
+    public IReadOnlyDictionary<string, ForwardModeDescription>? Forwarding { get; init; }
+
     /// <summary>子节点，非空即容器。</summary>
     public IReadOnlyList<NodeDescription>? Nodes { get; init; }
 

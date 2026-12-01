@@ -47,9 +47,12 @@ public sealed record NodeSpec
     /// 默认值在 <see cref="From"/> 组没有连接该端口时提供内容。</summary>
     public IReadOnlyList<InputPort> Inputs { get; init; } = [];
 
-    /// <summary>静态输入绑定：输入端口到来源端口引用，来源识别与 <see cref="From"/> 使用同一套作用域规则。
-    /// <see cref="PortMode.Constant"/> 端口在运行期沿绑定链取值，不进入版本。容器绑定的来源必须在容器外部；动态输入一律经 <see cref="From"/>。</summary>
+    /// <summary>输入绑定：输入端口到来源端口引用，来源识别与 <see cref="From"/> 使用同一套作用域规则。
+    /// 绑定是常量读取，来源必须是常量来源或父容器的 Constant 转发输入；版本读取一律经 <see cref="From"/>。</summary>
     public IReadOnlyDictionary<PortName, PortRef>? Bindings { get; init; }
+
+    /// <summary>容器传入端口对成员的转发方式：Constant 在实例建立时取定文本，Signal 保留版本与触发位。只用于容器。</summary>
+    public IReadOnlyDictionary<PortName, ForwardMode>? Forwarding { get; init; }
 
     /// <summary>上游 <see cref="From"/> 组：执行节点的组内输入全部齐备该组才成立，组间任一组成即可启动。
     /// 容器只有一组，作为成员的传入端口接线。触发门控条件随连接给出。库执行定义不写接线，由引用处注入；

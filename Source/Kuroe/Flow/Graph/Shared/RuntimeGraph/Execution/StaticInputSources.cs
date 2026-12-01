@@ -23,6 +23,8 @@ public static class StaticInputSources
                     ? new ContainerPortSource(source, resolution.Port)
                     : new ConstantSource(source, resolution.Port),
             StaticSourceKind.Default => DefaultValueSource(resolution, target, port),
+            StaticSourceKind.Forwarded when resolution.Fallback is { } fallback =>
+                Map(graph, target, port, fallback),
             _ => null,
         };
 

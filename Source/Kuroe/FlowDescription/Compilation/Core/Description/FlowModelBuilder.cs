@@ -190,6 +190,13 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             errors.AddRange(bindings.ErrorsOrEmptyList);
         }
 
+        ErrorOr<IReadOnlyDictionary<PortName, ForwardMode>> forwarding =
+            ToForwarding(document.Forwarding, scope, label);
+        if (forwarding.IsError)
+        {
+            errors.AddRange(forwarding.ErrorsOrEmptyList);
+        }
+
         INodeType? type = NodeParameterReader.Read(description, document.Parameters, scope, new NodeLabel(label), errors.Add);
 
         List<NodeSpec>? children = null;
@@ -211,6 +218,10 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             return errors;
         }
 
+        IReadOnlyDictionary<PortName, ForwardMode> forwardingValue = shape.Organizes
+            ? MergeForwarding(inputs.Value, document)
+            : forwarding.Value;
+
         return new NodeSpec
         {
             Name = new NodeName(label),
@@ -220,6 +231,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             Outputs = outputs,
             From = from.Value,
             Bindings = bindings.Value,
+            Forwarding = forwardingValue,
             Nodes = children,
             MaxExecutions = shape.Organizes ? document.MaxExecutions : null,
             Spec = shape.Organizes
@@ -295,13 +307,21 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                 type = parsed;
             }
 
+            InputRole? role = entry.Role is { } declaredRole
+                ? ToInputRole(declaredRole)
+                : entry.Mode switch
+                {
+                    PortModeDescription.Constant => InputRole.Configuration,
+                    PortModeDescription.Trigger => InputRole.Control,
+                    _ => null,
+                };
+
             result.Add(new InputPort(
                 name.Value,
                 type,
                 ToDescription(entry.Description),
                 entry.Default,
-                ToPortMode(entry.Mode),
-                ToInputRole(entry.Role)));
+                role));
         }
 
         return errors.Count > 0 ? errors : result;
@@ -351,10 +371,9 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
         return parsed.Value;
     }
 
-    /// <summary>派生对外端口：取自身非静态输入端口，只转发内容。批准事件不放行输入的触发值，输出不声明触发模式。</summary>
+    /// <summary>派生对外端口：取自身全部输入端口，只转发内容。批准事件不放行输入的触发值，输出不声明触发模式。</summary>
     private static IReadOnlyList<Port> ForwardedPorts(IReadOnlyList<InputPort> inputs) =>
-        [.. inputs.Where(input => !input.IsStatic)
-            .Select(input => new Port(
+        [.. inputs.Select(input => new Port(
                 input.Name,
                 input.Type,
                 input.Description,
@@ -485,6 +504,100 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
         }
 
         return Error.Validation(FlowErrorCodes.FlowEntry, $"端口引用 {text} 缺少 @，必须写 来源@端口 或 @端口。");
+    }
+
+    /// <summary>把容器转发表转成模型枚举，端口名不合法时给出作用域错误。</summary>
+    private static ErrorOr<IReadOnlyDictionary<PortName, ForwardMode>> ToForwarding(
+        IReadOnlyDictionary<string, ForwardModeDescription>? entries,
+        NodeScope scope,
+        string label)
+    {
+        if (entries is not { Count: > 0 })
+        {
+            return new Dictionary<PortName, ForwardMode>();
+        }
+
+        Dictionary<PortName, ForwardMode> result = [];
+        List<Error> errors = [];
+        foreach ((string name, ForwardModeDescription description) in entries)
+        {
+            ErrorOr<PortName> port = PortName.Create(name);
+            if (port.IsError)
+            {
+                errors.Add(scope.Node(label, port.Errors[0].Description));
+                continue;
+            }
+
+            result[port.Value] = description switch
+            {
+                ForwardModeDescription.Constant => ForwardMode.Constant,
+                ForwardModeDescription.Signal => ForwardMode.Signal,
+                _ => throw new InvalidOperationException($"不认识的转发方式描述取值 {description}。"),
+            };
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        return result;
+    }
+
+    /// <summary>容器转发表：显式条目优先，旧输入 Mode 次之，未写条目按容器自身接线推断；绑定提供值的输入按 Constant，From 接线的输入按 Signal。</summary>
+    private static Dictionary<PortName, ForwardMode> MergeForwarding(
+        IReadOnlyList<InputPort> inputs,
+        NodeDefinitionDescription document)
+    {
+        bool wired = document.Bindings is { Count: > 0 } || document.From is { Count: > 0 };
+        HashSet<string> memberBindings = [.. (document.Nodes ?? [])
+            .SelectMany(node => node.Bindings?.Values ?? [])
+            .Where(reference => reference.StartsWith('@'))
+            .Select(reference => reference[1..])];
+        HashSet<string> memberFrom = [.. (document.Nodes ?? [])
+            .SelectMany(node => node.From.SelectMany(group => group.Links))
+            .Select(link => link.Ref)
+            .Where(reference => reference.StartsWith('@'))
+            .Select(reference => reference[1..])];
+        Dictionary<PortName, ForwardMode> result = [];
+        for (int index = 0; index < inputs.Count; index++)
+        {
+            InputPort input = inputs[index];
+            PortModeDescription? legacy = document.Inputs is { } descriptions && index < descriptions.Count
+                ? descriptions[index].Mode
+                : null;
+            ForwardMode mode;
+            if (document.Forwarding?.TryGetValue(input.Name.Value, out ForwardModeDescription declared) == true)
+            {
+                mode = declared == ForwardModeDescription.Constant ? ForwardMode.Constant : ForwardMode.Signal;
+            }
+            else if (legacy is not null)
+            {
+                mode = legacy == PortModeDescription.Constant ? ForwardMode.Constant : ForwardMode.Signal;
+            }
+            else if (wired)
+            {
+                mode = document.Bindings?.ContainsKey(input.Name.Value) == true
+                    ? ForwardMode.Constant
+                    : ForwardMode.Signal;
+            }
+            else if (memberBindings.Contains(input.Name.Value))
+            {
+                mode = ForwardMode.Constant;
+            }
+            else if (memberFrom.Contains(input.Name.Value))
+            {
+                mode = ForwardMode.Signal;
+            }
+            else
+            {
+                mode = ForwardMode.Constant;
+            }
+
+            result[input.Name] = mode;
+        }
+
+        return result;
     }
 
     private static ErrorOr<Dictionary<PortName, PortRef>?> ToBindings(

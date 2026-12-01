@@ -23,7 +23,7 @@ public sealed class NodeSpecRulesFromTests
         };
 
         Assert.Equal(
-            ["容器声明动态输入端口时必须给出一组 From。"],
+            ["容器声明输入端口时必须给出一组 From。"],
             Errors(fail => node.CheckFrom(fail)));
     }
 
@@ -65,7 +65,7 @@ public sealed class NodeSpecRulesFromTests
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input), new InputPort(new PortName("触发"), PortTypes.Signal)],
+            Inputs = [new InputPort(Input), new InputPort(new PortName("触发"), PortTypes.Signal, role: InputRole.Control)],
             From = [new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("来源"), Output))])],
         };
 
@@ -82,7 +82,7 @@ public sealed class NodeSpecRulesFromTests
         };
 
         Assert.Equal(
-            ["声明动态输入端口的节点必须至少给出一组 From 启动条件。"],
+            ["输入端口没有绑定与默认值时必须给出一组 From 启动条件。"],
             Errors(fail => node.CheckFrom(fail)));
     }
 

@@ -13,4 +13,10 @@ public sealed record FlowSemanticInput(
 {
     /// <summary>是否来自动态连接。</summary>
     public bool IsLinked => Group >= 0;
+
+    /// <summary>是否由 Bindings 提供常量读取。</summary>
+    public bool IsBound => !IsLinked && Binding is not null;
+
+    /// <summary>是否由常量来源确定：绑定、默认值或装配期常量。</summary>
+    public bool IsStatic => IsBound || Source.IsStatic;
 }

@@ -82,7 +82,13 @@ internal static class GraphFlowRecordReading
                 [.. ports.Select(ReadPortPublication)]));
         }
 
-        return new ContainerInstanceRecord(id, nodes);
+        Dictionary<PortName, string> texts = [];
+        foreach ((string port, string text) in dto.InputTexts ?? [])
+        {
+            texts[ReadPort(port, "容器转发端口")] = text;
+        }
+
+        return new ContainerInstanceRecord(id, nodes, texts);
     }
 
     /// <summary>按父实例、容器路径与序号还原实例标识。</summary>

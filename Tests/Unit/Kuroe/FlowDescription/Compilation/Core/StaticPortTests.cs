@@ -66,7 +66,7 @@ public sealed class StaticPortTests
         Assert.False(compiled.IsError, string.Join("；", compiled.ErrorsOrEmptyList.Select(error => error.Description)));
 
         ExecutableNode check = compiled.Value.Graph.ExecutableNodes.Single(node => node.Label.Value == "检查");
-        IPortTexts view = new StaticPortValues(compiled.Value.Graph, PortTexts.Empty).For(check);
+        IPortTexts view = new StaticPortValues(compiled.Value.Graph, PortTexts.Empty).For(check, Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root);
 
         Assert.Equal("fake", view.Text(Model));
         Assert.Null(view.Text(Goal));
@@ -80,7 +80,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -88,7 +88,7 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("检查")) with
                     {
                         Type = TestNodeTypes.Executable,
-                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                         Bindings = new Dictionary<PortName, PortRef> { [Model] = PortRef.Start(Model) },
                         Spec = new ExecutableSpec(),
                         From =
@@ -102,7 +102,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        Assert.Contains(Errors(flow), error => error.Contains($"From 不能连接静态输入端口 {Model}"));
+        Assert.Contains(Errors(flow), error => error.Contains($"From 不能连接已由 Bindings 提供值的输入端口 {Model}"));
     }
 
     [Fact(DisplayName = "静态来源指向执行节点的动态输出时报错")]
@@ -122,7 +122,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -153,7 +153,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -211,8 +211,8 @@ public sealed class StaticPortTests
         Assert.Contains(Errors(flow), error => error.Contains($"常量输出端口 @{Model} 不进入 From"));
     }
 
-    [Fact(DisplayName = "开始端口只写 Value 不写 Mode 时仍不是静态端口，静态绑定读取时报错")]
-    public void Value_alone_does_not_make_a_static_start_port()
+    [Fact(DisplayName = "常量转发输入可以读取没有常量模式的开始端口，并在实例建立时取定")]
+    public void Constant_forwarded_input_can_read_a_dynamic_start_port()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, null, "fake")],
@@ -227,6 +227,11 @@ public sealed class StaticPortTests
                         new FromLink(Model, PortRef.Start(Model)),
                     ]),
                 ],
+                Forwarding = new Dictionary<PortName, ForwardMode>
+                {
+                    [Goal] = ForwardMode.Signal,
+                    [Model] = ForwardMode.Constant,
+                },
                 Nodes =
                 [
                     NodeSpec.Define(new NodeName("检查")) with
@@ -245,8 +250,7 @@ public sealed class StaticPortTests
         Assert.False(expanded.IsError,
             string.Join("；", expanded.ErrorsOrEmptyList.Select(error => error.Description)));
 
-        Assert.Contains(Errors(Assert.Single(expanded.Value)),
-            error => error.Contains($"开始端口 {Model} 不是常量端口"));
+        Assert.Empty(Errors(Assert.Single(expanded.Value)));
     }
 
     [Fact(DisplayName = "静态绑定形成环时编译报错")]
@@ -336,7 +340,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = new StaticContainerType(),
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                 From = [new FromGroup([new FromLink(Goal, PortRef.Start(Goal))])],
                 Nodes =
                 [
@@ -358,7 +362,7 @@ public sealed class StaticPortTests
         ErrorOr<FlowGraph> compiled = Compiler.Compile(Assert.Single(expanded.Value));
         Assert.True(compiled.IsError);
         Assert.Contains(compiled.ErrorsOrEmptyList,
-            error => error.Description.Contains($"静态输入端口 {Model} 没有绑定来源"));
+            error => error.Description.Contains($"From 组没有覆盖输入端口 {Model}"));
     }
 
     [Fact(DisplayName = "执行节点静态输入的默认值在读取端口时解析")]
@@ -396,7 +400,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -404,7 +408,7 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("检查")) with
                     {
                         Type = TestNodeTypes.Executable,
-                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
                         Bindings = new Dictionary<PortName, PortRef> { [Model] = PortRef.Bound(Model) },
                         Outputs = [new Port(Result, PortTypes.Text, mode: PortMode.Constant)],
                         Spec = new ExecutableSpec { Emission = NodeEmission.Once },
@@ -414,7 +418,7 @@ public sealed class StaticPortTests
             });
 
         Assert.Contains(Errors(flow),
-            error => error.Contains("Emission 为 Once 的节点不能声明动态输入或 From"));
+            error => error.Contains("Emission 为 Once 的节点不能声明 From"));
     }
 
     [Fact(DisplayName = "两个节点互相绑定对方的运行期常量时报出常量依赖环")]
@@ -424,7 +428,7 @@ public sealed class StaticPortTests
         NodeSpec Node(string name, string other) => NodeSpec.Define(new NodeName(name)) with
         {
             Type = TestNodeTypes.Executable,
-            Inputs = [new InputPort(source, PortTypes.Text, mode: PortMode.Constant)],
+            Inputs = [new InputPort(source, PortTypes.Text)],
             Outputs = [new Port(Result, PortTypes.Text, mode: PortMode.Constant)],
             Bindings = new Dictionary<PortName, PortRef>
             {
@@ -530,7 +534,7 @@ public sealed class StaticPortTests
         ExecutableNode node,
         PortName port,
         IPortTexts? startTexts = null) =>
-        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node).Text(port);
+        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
 
     private sealed class StaticContainerType : INodeType, INodeTypeValidation
     {
@@ -562,7 +566,7 @@ public sealed class StaticPortTests
     private static NodeSpec DeliveryDefinition() => NodeSpec.Define(new NodeName("交付")) with
     {
         Type = ContainerNodeTypes.Type,
-        Inputs = [new InputPort(Plan), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+        Inputs = [new InputPort(Plan), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
         Outputs =
         [
             new Port(Model, PortTypes.Text, reference: PortRef.Named(new NodeLabel("实施"), Model), mode: PortMode.Constant),
@@ -584,7 +588,7 @@ public sealed class StaticPortTests
         NodeSpec.Define(new NodeName("整体")) with
         {
             Type = ContainerNodeTypes.Type,
-            Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, mode: PortMode.Constant)],
+            Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
             Bindings = RootBindings(),
             From = [RootFrom()],
             Nodes =
@@ -642,8 +646,8 @@ public sealed class StaticPortTests
                         Inputs =
                         [
                             new InputPort(Goal),
-                            new InputPort(Model, PortTypes.Text, mode: PortMode.Constant),
-                            new InputPort(gate, mode: PortMode.Trigger),
+                            new InputPort(Model, PortTypes.Text, role: InputRole.Configuration),
+                            new InputPort(gate, role: InputRole.Control),
                         ],
                         Bindings = new Dictionary<PortName, PortRef>
                         {
@@ -710,7 +714,7 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("整体")) with
                     {
                         Type = ContainerNodeTypes.Type,
-                        Inputs = [new InputPort(gate, mode: PortMode.Trigger)],
+                        Inputs = [new InputPort(gate, role: InputRole.Control)],
                         From =
                         [
                             new FromGroup([

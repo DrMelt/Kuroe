@@ -139,25 +139,20 @@ public sealed class FlowRulesTests
     public void Node_with_start_label_is_accepted() =>
         Assert.Empty(Errors(Flow(Container("整体", Reference("Start", "干活")))));
 
-    [Fact(DisplayName = "无法从开始到达的节点被拒绝")]
-    public void Node_unreachable_from_start_is_rejected() =>
-        Assert.Equal(
-            [
-                MemberError("干活", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
-                MemberError("收尾", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
-            ],
-            Errors(Flow(
-                Container("整体",
-                    Exec("干活", new ExecutableSpec()) with
-                    {
-                        From = [],
-                        Inputs = [new InputPort(PN("目标"), PortTypes.Text, defaultValue: "默认")],
-                    },
-                    Exec("收尾", new ExecutableSpec()) with
-                    {
-                        From = [],
-                        Inputs = [new InputPort(PN("目标"), PortTypes.Text, defaultValue: "默认")],
-                    }))));
+    [Fact(DisplayName = "静态默认值使节点从开始可达")]
+    public void Node_with_static_default_is_reachable_from_start() =>
+        Assert.Empty(Errors(Flow(
+            Container("整体",
+                Exec("干活", new ExecutableSpec()) with
+                {
+                    From = [],
+                    Inputs = [new InputPort(PN("目标"), PortTypes.Text, defaultValue: "默认")],
+                },
+                Exec("收尾", new ExecutableSpec()) with
+                {
+                    From = [],
+                    Inputs = [new InputPort(PN("目标"), PortTypes.Text, defaultValue: "默认")],
+                }))));
 
     [Fact(DisplayName = "两个上下文端口被拒绝")]
     public void Two_context_ports_are_rejected() =>
@@ -285,7 +280,7 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "非触发目标上的来源条件被拒绝")]
     public void From_condition_on_a_non_trigger_target_is_rejected() =>
         Assert.Equal(
-            [NodeError("接收", "From 连接的目标输入端口 结论 的触发条件只用于触发端口。")],
+            [NodeError("接收", "From 连接的目标输入端口 结论 的触发条件只用于控制输入。")],
             Errors(Flow(
                 Container("整体",
                     Text("来源") with { Outputs = [P("结论")] },
@@ -312,7 +307,7 @@ public sealed class FlowRulesTests
                     Text("来源") with { Outputs = [P("结论")] },
                     Text("接收") with
                     {
-                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, mode: PortMode.Trigger)],
+                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, role: InputRole.Control)],
                         From =
                         [
                             new([
@@ -335,7 +330,7 @@ public sealed class FlowRulesTests
                     },
                     Text("接收") with
                     {
-                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, mode: PortMode.Trigger)],
+                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, role: InputRole.Control)],
                         From =
                         [
                             new([
@@ -491,14 +486,14 @@ public sealed class FlowRulesTests
                 Text("准备") with { Outputs = [P("结论")] },
                 Exec("实施", new ExecutableSpec()) with
                 {
-                    Inputs = [In("结论"), new InputPort(PN("触发"), PortTypes.Signal)],
+                    Inputs = [In("结论"), new InputPort(PN("触发"), PortTypes.Signal, role: InputRole.Control)],
                     From = [Ref("准备", "结论")],
                 }))));
 
     [Fact(DisplayName = "默认值只用于 Text 输入端口，Context 输入端口不能声明")]
     public void Default_on_context_input_is_rejected() =>
         Assert.Equal(
-            [NodeError("实施", "输入端口 结论 的默认值只用于派发执行的节点的 Text 输入端口。")],
+            [NodeError("实施", "输入端口 结论 的默认值只用于 Text 输入端口。")],
             Errors(Flow(
                 Container("整体",
                     Text("准备") with { Outputs = [P("结论")] },
@@ -511,7 +506,7 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "默认值只用于 Text 输入端口，Signal 输入端口不能声明")]
     public void Default_on_signal_input_is_rejected() =>
         Assert.Equal(
-            [NodeError("实施", "输入端口 结论 的默认值只用于派发执行的节点的 Text 输入端口。")],
+            [NodeError("实施", "输入端口 结论 的默认值只用于 Text 输入端口。")],
             Errors(Flow(
                 Container("整体",
                     Text("准备") with { Outputs = [P("结论")] },
@@ -537,7 +532,7 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "容器输入端口是绑定接口，不声明默认值")]
     public void Container_input_default_is_rejected() =>
         Assert.Equal(
-            [NodeError("整体", "容器输入端口 计划 不支持默认值。")],
+            [NodeError("整体", "容器输入端口 计划 不能声明默认值，值由引用处的绑定或 From 提供。")],
             Errors(Flow(
                 Container("整体", Text("干活")) with
                 {

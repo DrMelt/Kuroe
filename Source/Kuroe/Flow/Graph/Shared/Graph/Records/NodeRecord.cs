@@ -53,10 +53,11 @@ public sealed record ContainerNodeRecord(
     InstanceId? CurrentInstance = null)
     : NodeRecord(Path, Common);
 
-/// <summary>一个旧容器实例：标识与子树节点的公共进展。</summary>
+/// <summary>一个旧容器实例：标识、Constant 转发输入文本与子树节点的公共进展。</summary>
 public sealed record ContainerInstanceRecord(
     InstanceId Id,
-    IReadOnlyList<InstanceNodeRecord> Nodes);
+    IReadOnlyList<InstanceNodeRecord> Nodes,
+    IReadOnlyDictionary<PortName, string> InputTexts);
 
 /// <summary>旧实例中一个节点的路径与公共进展。</summary>
 public sealed record InstanceNodeRecord(

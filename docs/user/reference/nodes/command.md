@@ -42,7 +42,7 @@
     "TimeoutSeconds": 600
   },
   "Inputs": [
-    { "Name": "工作路径", "Type": "Text", "Mode": "Constant" },
+    { "Name": "工作路径", "Type": "Text", "Role": "Configuration" },
     { "Name": "触发", "Type": "Signal" }
   ],
   "Bindings": { "工作路径": "@工作路径" },
@@ -67,10 +67,10 @@
     }
   },
   "Inputs": [
-    { "Name": "任务路径", "Type": "Text", "Mode": "Constant" },
-    { "Name": "分支名", "Type": "Text", "Mode": "Constant" },
-    { "Name": "仓库地址", "Type": "Text", "Mode": "Constant" },
-    { "Name": "触发", "Type": "Signal" }
+    { "Name": "任务路径", "Type": "Text", "Role": "Configuration" },
+    { "Name": "分支名", "Type": "Text", "Role": "Configuration" },
+    { "Name": "仓库地址", "Type": "Text", "Role": "Configuration" },
+    { "Name": "触发", "Type": "Signal", "Role": "Control" }
   ],
   "Bindings": {
     "任务路径": "@任务路径",

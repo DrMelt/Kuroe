@@ -235,6 +235,8 @@ public sealed class DotnetToolsTests
             Assert.Single(definition.ParameterGroups).Parameters);
     }
 
+    private static readonly string[] stringArray = ["-d", "D:/work"];
+
     [Fact(DisplayName = "运行携带项目与应用参数")]
     public void Run_carries_project()
     {
@@ -246,7 +248,7 @@ public sealed class DotnetToolsTests
             ["dotnet", "run", "--project", "Source/Kuroe/Console", "--", "-d", "D:/work"],
             Argv("dotnet/write/Run", Given(
                 ("project", "Source/Kuroe/Console"),
-                ("arguments", new[] { "-d", "D:/work" }))));
+                ("arguments", stringArray))));
         Assert.Equal(
             ["dotnet", "run", "--", "serve"],
             Argv("dotnet/write/Run", Given(("arguments", "serve"))));

@@ -28,13 +28,15 @@ internal static class GraphExecutionInputBuilder
         foreach (NodeInputValue input in inputs.Ordered)
         {
             InputPort? declared = node.Executable.FindInput(input.TargetInput);
-            if (declared is { } control && control.Role == InputRole.Control)
+            if (declared is { Role: InputRole.Control, Type.Semantics: PortSemantics.Signal })
             {
                 continue;
             }
 
             InputValue value = new(input.TargetInput, input.Value);
-            if (declared is not { } role || role.Role == InputRole.Content)
+            if (declared is not { } role
+                || role.Role == InputRole.Content
+                || (role.Role == InputRole.Control && role.Type.Semantics == PortSemantics.Text))
             {
                 List<InputValue> target = input.Type.Semantics == PortSemantics.Context ? contextInput : values;
                 target.Add(value);
@@ -45,14 +47,14 @@ internal static class GraphExecutionInputBuilder
 
         foreach (InputPort port in node.Executable.Inputs)
         {
-            if (port.IsStatic)
+            if (inputs.Connected(port.Name))
             {
-                string? constant = inputs.Text(port.Name);
-                if (constant is null)
-                {
-                    continue;
-                }
+                continue;
+            }
 
+            string? constant = inputs.Text(port.Name);
+            if (constant is not null)
+            {
                 texts[port.Name] = constant;
                 if (port.Role == InputRole.Content)
                 {

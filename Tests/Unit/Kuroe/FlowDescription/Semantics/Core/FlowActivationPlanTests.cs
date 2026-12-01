@@ -30,8 +30,17 @@ public sealed class FlowActivationPlanTests
     [Fact(DisplayName = "静态输入就绪后执行一次")]
     public void Static_inputs_start_once()
     {
-        NodeSpec node = Executable("成员", [StaticInput("输入")], []);
-        FlowActivationPlan plan = Plan(Container(node), "成员");
+        NodeSpec node = Executable("成员", [StaticInput("输入")], []) with
+        {
+            Bindings = new Dictionary<PortName, PortRef>
+            {
+                [new PortName("输入")] = PortRef.Start(new PortName("目标")),
+            },
+        };
+        FlowActivationPlan plan = Plan(
+            Container(node),
+            "成员",
+            new Port(new PortName("目标"), PortTypes.Text, value: "固定值"));
 
         Assert.Equal(FlowStartMode.StaticOnly, plan.StartMode);
         Assert.True(plan.StartsOnStart);
@@ -96,13 +105,13 @@ public sealed class FlowActivationPlanTests
         NodeSpec source = Executable("来源", [], [DynamicOutput("结果")]);
         NodeSpec target = Executable(
             "下游",
-            [new InputPort(new PortName("输入"), PortTypes.Text, mode: PortMode.Trigger)],
+            [new InputPort(new PortName("输入"), PortTypes.Text, role: InputRole.Control)],
             [],
             [From(PortRef.Named(new NodeLabel("来源"), new PortName("结果")), "输入")]);
         FlowActivationPlan plan = Plan(Container(source, target), "下游");
 
         FlowSemanticInput input = Assert.Single(Assert.Single(plan.Groups).Inputs);
-        Assert.True(input.Port.Trigger);
+        Assert.Equal(InputRole.Control, input.Port.Role);
     }
 
     [Fact(DisplayName = "Context 输入排在输入顺序最前")]
@@ -110,7 +119,7 @@ public sealed class FlowActivationPlanTests
     {
         NodeSpec node = Executable(
             "成员",
-            [StaticInput("文本"), new InputPort(new PortName("上下文"), PortTypes.Context, mode: PortMode.Constant)],
+            [StaticInput("文本"), new InputPort(new PortName("上下文"), PortTypes.Context)],
             []);
         FlowActivationPlan plan = Plan(Container(node), "成员");
 
@@ -135,7 +144,8 @@ public sealed class FlowActivationPlanTests
         {
             Label = new NodeLabel("箱"),
             Type = ContainerType,
-            Inputs = [new InputPort(new PortName("把关"), PortTypes.Text, mode: PortMode.Trigger)],
+            Inputs = [new InputPort(new PortName("把关"), PortTypes.Text, role: InputRole.Control)],
+            Forwarding = new Dictionary<PortName, ForwardMode> { [new PortName("把关")] = ForwardMode.Signal },
             From = [From(PortRef.Start(new PortName("目标")), "把关")],
             Nodes = [member],
         };
@@ -143,7 +153,7 @@ public sealed class FlowActivationPlanTests
         FlowContainerPlan plan = Assert.IsType<FlowContainerPlan>(semantics.Container(NodePath.Of("整体", "箱")));
 
         Assert.Equal([NodePath.Of("整体", "箱", "成员")], plan.Members);
-        Assert.True(Assert.Single(plan.Gates).Port.Trigger);
+        Assert.Equal(InputRole.Control, Assert.Single(plan.Gates).Port.Role);
         Assert.Equal(int.MaxValue, plan.MaxExecutions);
     }
 
@@ -190,7 +200,7 @@ public sealed class FlowActivationPlanTests
         };
 
     private static InputPort StaticInput(string name) =>
-        new(new PortName(name), PortTypes.Text, mode: PortMode.Constant);
+        new(new PortName(name), PortTypes.Text);
 
     private static InputPort DynamicInput(string name) => new(new PortName(name));
 

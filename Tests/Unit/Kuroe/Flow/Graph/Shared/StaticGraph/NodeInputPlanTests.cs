@@ -61,7 +61,7 @@ public sealed class NodeInputPlanTests
             BindingSource.ForNode(NodePath.Of("成员"), new PortName("结果")),
             new PortName("目标"),
             PortTypes.Text);
-        NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [binding], [], []);
+        NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [binding], [], [], []);
 
         InputBinding planned = Assert.Single(Assert.Single(plan.Groups).Bindings);
         Assert.Equal(new PortName("目标"), planned.TargetInput);
@@ -73,7 +73,8 @@ public sealed class NodeInputPlanTests
         NodeInputPlan plan = NodeInputPlan.Of(
             new ExecutableSpec(),
             [],
-            [new InputPort(new PortName("配置"), PortTypes.Text, mode: PortMode.Constant)],
+            [new InputPort(new PortName("配置"), PortTypes.Text, defaultValue: "固定")],
+            [],
             []);
 
         Assert.True(plan.StaticOnly);
@@ -83,7 +84,7 @@ public sealed class NodeInputPlanTests
     [Fact(DisplayName = "没有输入时静态就绪")]
     public void No_inputs_are_static_ready()
     {
-        NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [], [], []);
+        NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [], [], [], []);
 
         Assert.True(plan.StaticOnly);
         Assert.Empty(plan.Groups);
@@ -96,6 +97,7 @@ public sealed class NodeInputPlanTests
             new ExecutableSpec(),
             [],
             [new InputPort(new PortName("目标"), PortTypes.Text)],
+            [],
             []);
 
         Assert.False(plan.StaticOnly);
