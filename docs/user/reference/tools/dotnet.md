@@ -14,13 +14,17 @@
 | `dotnet/write/Build`       | `project`、`configuration` 可选                | 600  | 8000     |
 | `dotnet/write/Test`        | `project`、`filter` 可选                       | 600  | 8000     |
 | `dotnet/write/TestMtp`     | `project` 与 `solution` 二选一                 | 600  | 8000     |
-| `dotnet/write/Run`         | `project` 可选                                 | 600  | 8000     |
+| `dotnet/write/Run`         | `project` 可选，`arguments` 可选列表           | 600  | 8000     |
 | `dotnet/write/Restore`     | `project` 可选                                 | 600  | 8000     |
 | `dotnet/write/Format`      | `project`、`severity` 可选                     | 600  | 8000     |
 | `dotnet/write/Publish`     | `project`、`configuration` 可选                | 600  | 8000     |
 | `dotnet/write/AddPackage`  | `project` 可选，`package` 必填，`version` 可选 | 300  | 8000     |
 
 `project` 与 `solution` 是路径参数，按工作路径解析，越出工作路径时调用被拒绝且不启动进程；展开进命令行的是解析后的绝对路径，命令回显与 dotnet 输出里的项目路径也是绝对路径。`package`、`configuration`、`filter`、`severity`、`version` 是模型给出的值，以 `-` 开头的实参在启动进程前被拒绝。
+
+`dotnet run` 的项目只能由 `--project` 指定，位置参数是传给应用的参数。`Run` 以 `--project` 传入 `project`，省略时不传该选项，由 `dotnet run` 在工作路径里查找项目。
+
+`arguments` 是传给应用的参数列表，写在 `--` 之后原样传入，允许以 `-` 开头，省略时不传 `--`。含空格的参数由模型按列表元素给出。
 
 ## 格式整理
 

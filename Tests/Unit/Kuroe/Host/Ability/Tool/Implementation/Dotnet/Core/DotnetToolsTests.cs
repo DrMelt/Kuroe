@@ -92,7 +92,14 @@ public sealed class DotnetToolsTests
             Template("dotnet/write/TestMtp"));
 
         Assert.Equal(
-            [new("dotnet", null), new("run", null), new("{project}", null)],
+            [
+                new("dotnet", null),
+                new("run", null),
+                new("--project", "project"),
+                new("{project}", null),
+                new("--", "arguments"),
+                new("{arguments}", null),
+            ],
             Template("dotnet/write/Run"));
 
         Assert.Equal(
@@ -228,11 +235,21 @@ public sealed class DotnetToolsTests
             Assert.Single(definition.ParameterGroups).Parameters);
     }
 
-    [Fact(DisplayName = "运行携带项目")]
+    [Fact(DisplayName = "运行携带项目与应用参数")]
     public void Run_carries_project()
     {
         Assert.Equal(["dotnet", "run"], Argv("dotnet/write/Run", Given()));
-        Assert.Equal(["dotnet", "run", "Source/Kuroe/Console"], Argv("dotnet/write/Run", Given(("project", "Source/Kuroe/Console"))));
+        Assert.Equal(
+            ["dotnet", "run", "--project", "Source/Kuroe/Console"],
+            Argv("dotnet/write/Run", Given(("project", "Source/Kuroe/Console"))));
+        Assert.Equal(
+            ["dotnet", "run", "--project", "Source/Kuroe/Console", "--", "-d", "D:/work"],
+            Argv("dotnet/write/Run", Given(
+                ("project", "Source/Kuroe/Console"),
+                ("arguments", new[] { "-d", "D:/work" }))));
+        Assert.Equal(
+            ["dotnet", "run", "--", "serve"],
+            Argv("dotnet/write/Run", Given(("arguments", "serve"))));
     }
 
     [Fact(DisplayName = "还原格式化与发布携带各自实参")]
@@ -301,8 +318,10 @@ public sealed class DotnetToolsTests
             "参数 project 的值不能以 - 开头。",
             Rejected("dotnet/write/TestMtp", Given(("project", "-x"))));
         Assert.All(
-            DotnetTools.Definitions.SelectMany(definition => definition.Parameters),
+            DotnetTools.Definitions.SelectMany(definition => definition.Parameters)
+                .Where(parameter => parameter.Name.Value != "arguments"),
             parameter => Assert.False(parameter.AllowLeadingDash));
+        Assert.True(Parameter(Definition("dotnet/write/Run"), "arguments").AllowLeadingDash);
     }
 
     [Fact(DisplayName = "dotnet 参数声明开关列表与必填值")]
@@ -320,7 +339,9 @@ public sealed class DotnetToolsTests
 
         CommandToolDefinition run = Definition("dotnet/write/Run");
 
-        Assert.Equal([new ToolName("project")], run.Parameters.Select(parameter => parameter.Name));
+        Assert.Equal([new ToolName("project"), new ToolName("arguments")], run.Parameters.Select(parameter => parameter.Name));
+        Assert.True(Parameter(run, "arguments").List);
+        Assert.False(Parameter(run, "arguments").Required);
 
         CommandToolDefinition addPackage = Definition("dotnet/write/AddPackage");
 
