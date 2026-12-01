@@ -98,7 +98,7 @@ static class FlowFileWriter
                     Type = input.Type,
                     Description = input.Description,
                     Default = input.Default,
-                    Role = input.Role?.ToString(),
+                    Optional = input.Optional ? true : null,
                 },
                 FlowJson.Default.PortEntryDto)),
         ];

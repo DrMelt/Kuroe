@@ -469,8 +469,7 @@ static class FlowFileReader
             string? type = null;
             string? description = null;
             string? defaultValue = null;
-            InputRoleDescription? role = null;
-            PortModeDescription? mode = null;
+            bool? optional = null;
             bool invalid = false;
             foreach (JsonProperty property in entry.EnumerateObject())
             {
@@ -528,35 +527,22 @@ static class FlowFileReader
 
                         break;
 
-                    case "role":
-                        if (!TryParseName(property.Value, out InputRoleDescription parsedRole))
+                    case "optional":
+                        if (property.Value.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
                         {
-                            errors.Add(scope.Node(label, "输入端口的 Role 应为 Content、Configuration 或 Control。"));
+                            errors.Add(scope.Node(label, "输入端口的 Optional 键必须是布尔值。"));
                             invalid = true;
                         }
                         else
                         {
-                            role = parsedRole;
-                        }
-
-                        break;
-
-                    case "mode":
-                        if (!TryParseName(property.Value, out PortModeDescription parsedMode))
-                        {
-                            errors.Add(scope.Node(label, "输入端口的 Mode 应为 Plain、Trigger 或 Constant。"));
-                            invalid = true;
-                        }
-                        else
-                        {
-                            mode = parsedMode;
+                            optional = property.Value.GetBoolean();
                         }
 
                         break;
 
                     default:
                         errors.Add(scope.Node(label,
-                            $"输入端口不认识键 {property.Name}，条目写 Name、Type、Description、Default 与 Role。"));
+                            $"输入端口不认识键 {property.Name}，条目写 Name、Type、Description、Default 与 Optional。"));
                         invalid = true;
                         break;
                 }
@@ -564,7 +550,7 @@ static class FlowFileReader
 
             if (!invalid)
             {
-                result.Add(new InputPortDescription(name ?? string.Empty, type, description, defaultValue, role, mode));
+                result.Add(new InputPortDescription(name ?? string.Empty, type, description, defaultValue, optional ?? false));
             }
         }
 

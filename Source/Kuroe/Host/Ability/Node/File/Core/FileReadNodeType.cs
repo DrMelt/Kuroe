@@ -4,6 +4,7 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Host.Ability.Runner.File;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.Ability.Node.File;
 
@@ -19,6 +20,10 @@ public sealed class FileReadNodeType(FileExecutionParameters? parameters)
 
     /// <summary>文件读取节点类型的静态形状。</summary>
     public NodeTypeShape Shape => FileReadNodeTypes.Shape;
+
+    /// <summary>路径变量映射到的输入端口，按名读取，不进入执行内容。</summary>
+    public IReadOnlyCollection<PortName> ParameterPorts =>
+        [.. (Parameters?.Variables.Values ?? []).Select(name => new PortName(name))];
 
     /// <summary>文件读取节点的类型规则：Path 的变量映射给出路径，其余输入只作触发，输出只承载读取内容，不接受执行方式。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)

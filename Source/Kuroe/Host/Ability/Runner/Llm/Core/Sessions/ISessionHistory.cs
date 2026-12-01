@@ -40,6 +40,11 @@ internal sealed class ExecutionHistory(ExecutionRequest request, LlmExecutionPar
     {
         foreach (ExecutionInputValue value in request.Inputs)
         {
+            if (value.Text.Length == 0)
+            {
+                continue;
+            }
+
             messages.Add(new ChatMessage(ChatRole.User, Text(value)));
         }
     }

@@ -80,7 +80,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -88,7 +88,7 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("检查")) with
                     {
                         Type = TestNodeTypes.Executable,
-                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                         Bindings = new Dictionary<PortName, PortRef> { [Model] = PortRef.Start(Model) },
                         Spec = new ExecutableSpec(),
                         From =
@@ -122,7 +122,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -153,7 +153,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -340,7 +340,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = new StaticContainerType(),
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                 From = [new FromGroup([new FromLink(Goal, PortRef.Start(Goal))])],
                 Nodes =
                 [
@@ -400,7 +400,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                 Bindings = RootBindings(),
                 From = [RootFrom()],
                 Nodes =
@@ -408,7 +408,7 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("检查")) with
                     {
                         Type = TestNodeTypes.Executable,
-                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+                        Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
                         Bindings = new Dictionary<PortName, PortRef> { [Model] = PortRef.Bound(Model) },
                         Outputs = [new Port(Result, PortTypes.Text, mode: PortMode.Constant)],
                         Spec = new ExecutableSpec { Emission = NodeEmission.Once },
@@ -566,7 +566,7 @@ public sealed class StaticPortTests
     private static NodeSpec DeliveryDefinition() => NodeSpec.Define(new NodeName("交付")) with
     {
         Type = ContainerNodeTypes.Type,
-        Inputs = [new InputPort(Plan), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+        Inputs = [new InputPort(Plan), new InputPort(Model, PortTypes.Text)],
         Outputs =
         [
             new Port(Model, PortTypes.Text, reference: PortRef.Named(new NodeLabel("实施"), Model), mode: PortMode.Constant),
@@ -588,7 +588,7 @@ public sealed class StaticPortTests
         NodeSpec.Define(new NodeName("整体")) with
         {
             Type = ContainerNodeTypes.Type,
-            Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text, role: InputRole.Configuration)],
+            Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
             Bindings = RootBindings(),
             From = [RootFrom()],
             Nodes =
@@ -636,7 +636,7 @@ public sealed class StaticPortTests
                         [
                             new Port(Goal, PortTypes.Text),
                             new Port(Model, PortTypes.Text, value: "fake", mode: PortMode.Constant),
-                            new Port(signal, PortTypes.Text, mode: PortMode.Trigger),
+                            new Port(signal, PortTypes.Signal, mode: PortMode.Trigger),
                         ],
                         Spec = new ExecutableSpec(),
                     },
@@ -646,8 +646,8 @@ public sealed class StaticPortTests
                         Inputs =
                         [
                             new InputPort(Goal),
-                            new InputPort(Model, PortTypes.Text, role: InputRole.Configuration),
-                            new InputPort(gate, role: InputRole.Control),
+                            new InputPort(Model, PortTypes.Text),
+                            new InputPort(gate, PortTypes.Signal, optional: true),
                         ],
                         Bindings = new Dictionary<PortName, PortRef>
                         {
@@ -714,7 +714,7 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("整体")) with
                     {
                         Type = ContainerNodeTypes.Type,
-                        Inputs = [new InputPort(gate, role: InputRole.Control)],
+                        Inputs = [new InputPort(gate, PortTypes.Signal, optional: true)],
                         From =
                         [
                             new FromGroup([

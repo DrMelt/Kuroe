@@ -7,8 +7,7 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.Control.Runtime.Graph;
 
-/// <summary>为执行节点装配执行输入：按输入端口的执行角色决定内容与配置，动态取值与常量取值使用同一份出处结构。
-/// Content 端口进入内容输入，Configuration 端口只进入文本视图，Control 端口只参与启动。
+/// <summary>为执行节点装配执行输入：参数端口只进入文本视图，其余输入进入内容与文本视图，可选 Signal 输入只参与启动。
 /// <see cref="PortTypes.Context"/> 内容端口置于内容输入最前，其余按组内连接序。
 /// 取值按上游发布原样进入，装配层不改变内容长度。</summary>
 internal static class GraphExecutionInputBuilder
@@ -28,15 +27,15 @@ internal static class GraphExecutionInputBuilder
         foreach (NodeInputValue input in inputs.Ordered)
         {
             InputPort? declared = node.Executable.FindInput(input.TargetInput);
-            if (declared is { Role: InputRole.Control, Type.Semantics: PortSemantics.Signal })
+            if (declared is { Optional: true, Type.Semantics: PortSemantics.Signal })
             {
                 continue;
             }
 
             InputValue value = new(input.TargetInput, input.Value);
-            if (declared is not { } role
-                || role.Role == InputRole.Content
-                || (role.Role == InputRole.Control && role.Type.Semantics == PortSemantics.Text))
+            if (declared is not { } port
+                || (!PortRules.IsParameterPort(node.Executable.Type, port.Name)
+                    && (!port.Optional || port.Type.Semantics == PortSemantics.Text)))
             {
                 List<InputValue> target = input.Type.Semantics == PortSemantics.Context ? contextInput : values;
                 target.Add(value);
@@ -56,7 +55,8 @@ internal static class GraphExecutionInputBuilder
             if (constant is not null)
             {
                 texts[port.Name] = constant;
-                if (port.Role == InputRole.Content)
+                if (!port.Optional
+                    && !PortRules.IsParameterPort(node.Executable.Type, port.Name))
                 {
                     ContextSource origin = StaticInputSources.Of(graph, node.Path, port.Name)
                         ?? new ConstantSource(node.Path, port.Name);
@@ -80,7 +80,8 @@ internal static class GraphExecutionInputBuilder
             InputValue value = new(
                 port.Name,
                 new ContextValue(new DefaultSource(node.Path, port.Name), text));
-            if (port.Role == InputRole.Content)
+            if (!port.Optional
+                && !PortRules.IsParameterPort(node.Executable.Type, port.Name))
             {
                 values.Add(value);
             }

@@ -19,8 +19,8 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
         MafStepInput input = new(
             plan.Port.Name,
             KindOf(plan.Port),
-            RoleOf(plan.Port.Role),
-            plan.Port.Role == InputRole.Content,
+            RoleOf(plan.Port, plan.Parameter),
+            !plan.Port.Optional && !plan.Parameter,
             plan.Port.Default,
             Source(plan),
             SourceKey: null,
@@ -126,10 +126,13 @@ internal sealed class MafStepInputAssembler(IReadOnlyList<MafInputPlan> plans) :
         _ => ExecutionPortKind.Text,
     };
 
-    private static ExecutionPortRole RoleOf(InputRole role) => role switch
+    private static ExecutionPortRole RoleOf(InputPort port, bool parameter)
     {
-        InputRole.Configuration => ExecutionPortRole.Configuration,
-        InputRole.Control => ExecutionPortRole.Control,
-        _ => ExecutionPortRole.Content,
-    };
+        if (parameter)
+        {
+            return ExecutionPortRole.Configuration;
+        }
+
+        return port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content;
+    }
 }

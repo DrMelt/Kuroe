@@ -4,6 +4,7 @@ using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
+using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
@@ -163,8 +164,8 @@ public sealed class GraphExecution : IGraphExecution
                 .. input.InputPorts.Select(port => new ExecutionInputPort(
                     new ExecutionPortName(port.Name.Value),
                     KindOf(port.Type),
-                    RoleOf(port.Role),
-                    port.Role == InputRole.Content,
+                    RoleOf(port, input.Type),
+                    !port.Optional && !PortRules.IsParameterPort(input.Type, port.Name),
                     port.Default)),
             ],
             [
@@ -221,12 +222,15 @@ public sealed class GraphExecution : IGraphExecution
             parameters.Value);
     }
 
-    private static ExecutionPortRole RoleOf(InputRole role) => role switch
+    private static ExecutionPortRole RoleOf(InputPort port, INodeType type)
     {
-        InputRole.Configuration => ExecutionPortRole.Configuration,
-        InputRole.Control => ExecutionPortRole.Control,
-        _ => ExecutionPortRole.Content,
-    };
+        if (PortRules.IsParameterPort(type, port.Name))
+        {
+            return ExecutionPortRole.Configuration;
+        }
+
+        return port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content;
+    }
 
     private static string? SourceOf(ContextSource source) => source switch
     {

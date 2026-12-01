@@ -29,7 +29,7 @@
       "Kind": "Llm",
       "Emission": "Once",
       "Parameters": { "Prompt": "按大纲撰写正文。" },
-      "Inputs": [{ "Name": "大纲", "Type": "Text", "Role": "Content" }],
+      "Inputs": [{ "Name": "大纲", "Type": "Text" }],
       "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]
     },
     {
@@ -38,8 +38,8 @@
       "Emission": "Once",
       "Parameters": { "Prompt": "写出可撰写的章节大纲。" },
       "Inputs": [
-        { "Name": "目标", "Type": "Text", "Role": "Content" },
-        { "Name": "风格", "Type": "Text", "Role": "Content" }
+        { "Name": "目标", "Type": "Text" },
+        { "Name": "风格", "Type": "Text" }
       ],
       "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }]
     },
@@ -48,15 +48,15 @@
       "Kind": "Llm",
       "Emission": "Once",
       "Parameters": { "Prompt": "校对全文，交回修正后的定稿。" },
-      "Inputs": [{ "Name": "全文", "Type": "Text", "Role": "Content" }],
+      "Inputs": [{ "Name": "全文", "Type": "Text" }],
       "Outputs": [{ "Name": "定稿", "Type": "Text", "Mode": "Constant" }]
     },
     {
       "Name": "成稿",
       "Kind": "Container",
       "Inputs": [
-        { "Name": "大纲", "Type": "Text", "Role": "Content" },
-        { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
+        { "Name": "大纲", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
       ],
       "Forwarding": { "大纲": "Constant", "MODEL_NAME": "Constant" },
       "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant", "Ref": "撰写@正文" }],
@@ -86,10 +86,10 @@
         "Name": "整体",
         "Kind": "Container",
         "Inputs": [
-          { "Name": "目标", "Type": "Text", "Role": "Content" },
-          { "Name": "风格", "Type": "Text", "Role": "Content" },
-          { "Name": "TASK_WORK_PATH", "Type": "Text", "Role": "Configuration" },
-          { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
+          { "Name": "目标", "Type": "Text" },
+          { "Name": "风格", "Type": "Text" },
+          { "Name": "TASK_WORK_PATH", "Type": "Text" },
+          { "Name": "MODEL_NAME", "Type": "Text" }
         ],
         "Forwarding": {
           "目标": "Constant",
@@ -112,8 +112,8 @@
             "Kind": "FileWrite",
             "Parameters": { "Path": "{root}/单线定稿.md", "Variables": { "root": "TASK_WORK_PATH" } },
             "Inputs": [
-              { "Name": "正文", "Type": "Text", "Role": "Content" },
-              { "Name": "TASK_WORK_PATH", "Type": "Text", "Role": "Configuration" }
+              { "Name": "正文", "Type": "Text" },
+              { "Name": "TASK_WORK_PATH", "Type": "Text" }
             ],
             "Bindings": { "正文": "校对@定稿", "TASK_WORK_PATH": "@TASK_WORK_PATH" }
           }
@@ -139,8 +139,8 @@
       "Emission": "Once",
       "Parameters": { "Prompt": "写出可撰写的章节大纲。" },
       "Inputs": [
-        { "Name": "目标", "Type": "Text", "Role": "Content" },
-        { "Name": "风格", "Type": "Text", "Role": "Content" }
+        { "Name": "目标", "Type": "Text" },
+        { "Name": "风格", "Type": "Text" }
       ],
       "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }]
     },
@@ -149,16 +149,16 @@
       "Kind": "Llm",
       "Emission": "Once",
       "Parameters": { "Prompt": "按大纲撰写正文。" },
-      "Inputs": [{ "Name": "大纲", "Type": "Text", "Role": "Content" }],
+      "Inputs": [{ "Name": "大纲", "Type": "Text" }],
       "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]
     },
     {
       "Name": "大纲稿",
       "Kind": "Container",
       "Inputs": [
-        { "Name": "目标", "Type": "Text", "Role": "Content" },
-        { "Name": "风格", "Type": "Text", "Role": "Content" },
-        { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
+        { "Name": "目标", "Type": "Text" },
+        { "Name": "风格", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
       ],
       "Forwarding": { "目标": "Constant", "风格": "Constant", "MODEL_NAME": "Constant" },
       "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant", "Ref": "拟定@大纲" }],
@@ -187,9 +187,9 @@
         "Name": "整体",
         "Kind": "Container",
         "Inputs": [
-          { "Name": "目标", "Type": "Text", "Role": "Content" },
-          { "Name": "风格", "Type": "Text", "Role": "Content" },
-          { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
+          { "Name": "目标", "Type": "Text" },
+          { "Name": "风格", "Type": "Text" },
+          { "Name": "MODEL_NAME", "Type": "Text" }
         ],
         "Forwarding": { "目标": "Constant", "风格": "Constant", "MODEL_NAME": "Constant" },
         "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" },
@@ -203,8 +203,8 @@
             "Bindings": { "甲纲": "甲纲@大纲", "乙纲": "乙纲@大纲", "MODEL_NAME": "@MODEL_NAME" },
             "Parameters": { "Prompt": "比较两版大纲，回复里给出选择理由；端口只交回选定的一版大纲原文。" },
             "Inputs": [
-              { "Name": "甲纲", "Type": "Text", "Role": "Content" },
-              { "Name": "乙纲", "Type": "Text", "Role": "Content" }
+              { "Name": "甲纲", "Type": "Text" },
+              { "Name": "乙纲", "Type": "Text" }
             ],
             "Outputs": [{ "Name": "选定大纲", "Type": "Text", "Mode": "Constant" }]
           },

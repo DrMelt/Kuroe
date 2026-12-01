@@ -46,7 +46,7 @@ public sealed class JsonFlowFormatTests
             {
               "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Nodes": [
                 { "Name": "来源", "Kind": "Llm", "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Trigger" }, { "Name": "信号", "Type": "Signal", "Mode": "Trigger" }] },
-                { "Name": "下游", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Text", "Role": "Control" }, { "Name": "信号", "Type": "Signal", "Role": "Control" }] }
+                { "Name": "下游", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Text", "Optional": true }, { "Name": "信号", "Type": "Signal", "Optional": true }] }
               ] } } ]
             }
             """;
@@ -77,16 +77,16 @@ public sealed class JsonFlowFormatTests
         Assert.Equal("unregistered", Assert.Single(root.Inputs).Type);
     }
 
-    [Fact(DisplayName = "输入角色与显式触发往返")]
-    public void Input_role_and_explicit_trigger_round_trip()
+    [Fact(DisplayName = "输入可选性与显式触发往返")]
+    public void Input_optionality_and_explicit_trigger_round_trip()
     {
         const string flow = """
             {
               "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Nodes": [
                 { "Name": "来源", "Kind": "Llm",
                   "Inputs": [
-                    { "Name": "配置", "Type": "Text", "Role": "Configuration" },
-                    { "Name": "信号", "Type": "Signal", "Role": "Control", "Mode": "Plain" }
+                    { "Name": "配置", "Type": "Text" },
+                    { "Name": "信号", "Type": "Signal", "Optional": true }
                   ],
                   "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                   "Outputs": [
@@ -104,16 +104,16 @@ public sealed class JsonFlowFormatTests
         InputPortDescription configured = Assert.Single(source.Inputs, port => port.Name == "配置");
         InputPortDescription signal = Assert.Single(source.Inputs, port => port.Name == "信号");
         Assert.Multiple(
-            () => Assert.Equal(InputRoleDescription.Configuration, configured.Role),
-            () => Assert.Equal(InputRoleDescription.Control, signal.Role),
+            () => Assert.False(configured.Optional),
+            () => Assert.True(signal.Optional),
             () => Assert.Equal(PortModeDescription.Trigger, source.Outputs[0].Mode),
             () => Assert.Null(source.Outputs[1].Mode));
 
         string text = Ok(Format.Write(flows));
         Assert.Multiple(
-            () => Assert.Contains("\"Role\": \"Configuration\"", text),
-            () => Assert.Contains("\"Role\": \"Control\"", text),
+            () => Assert.Contains("\"Optional\": true", text),
             () => Assert.Contains("\"Mode\": \"Trigger\"", text));
+        Assert.DoesNotContain("\"Role\"", text);
         Assert.Equal(text, Ok(Format.Write(Ok(Format.Read(text)))));
     }
 
@@ -187,7 +187,7 @@ public sealed class JsonFlowFormatTests
         const string flow = """
             {
               "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }], "From": [ { "目标": { "Ref": "@目标", "Condition": "Negative" } } ], "Nodes": [
-                { "Name": "实施", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Signal", "Role": "Control" }], "From": [ { "结论": { "Ref": "@目标", "Condition": "Negative" } } ] }
+                { "Name": "实施", "Kind": "Llm", "Inputs": [{ "Name": "结论", "Type": "Signal", "Optional": true }], "From": [ { "结论": { "Ref": "@目标", "Condition": "Negative" } } ] }
               ] } } ]
             }
             """;

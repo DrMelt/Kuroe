@@ -69,7 +69,7 @@ internal static class PortValues
     private static ErrorOr<ExecutionOutputValue> Read(ExecutionOutputPort port, JsonElement element) =>
         port.CarriesTrigger ? ReadObject(port, element) : ReadText(port, element);
 
-    /// <summary>普通端口取值：只接受文本。承载内容的端口保留文本，不承载内容的端口丢弃文本。</summary>
+    /// <summary>普通端口取值：只接受文本。承载文本的端口保留文本，内容为空的端口丢弃文本。</summary>
     private static ErrorOr<ExecutionOutputValue> ReadText(ExecutionOutputPort port, JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.String)

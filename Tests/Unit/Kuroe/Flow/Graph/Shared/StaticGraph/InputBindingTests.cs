@@ -111,7 +111,7 @@ public sealed class InputBindingTests
                     Spec = new ExecutableSpec(),
                 },
             ],
-            Inputs = [new InputPort(new PortName("把关"), PortTypes.Signal, role: InputRole.Control)],
+            Inputs = [new InputPort(new PortName("把关"), PortTypes.Signal, optional: true)],
             InputBindings = new Dictionary<PortName, InputBinding>
             {
                 [new PortName("把关")] = new(

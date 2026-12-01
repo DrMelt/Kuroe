@@ -65,7 +65,7 @@ public sealed class NodeSpecRulesFromTests
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Inputs = [new InputPort(Input), new InputPort(new PortName("触发"), PortTypes.Signal, role: InputRole.Control)],
+            Inputs = [new InputPort(Input), new InputPort(new PortName("触发"), PortTypes.Signal, optional: true)],
             From = [new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("来源"), Output))])],
         };
 

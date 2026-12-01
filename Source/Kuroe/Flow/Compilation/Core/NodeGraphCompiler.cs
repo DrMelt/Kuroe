@@ -106,7 +106,7 @@ internal sealed class NodeGraphCompiler
                 ToBindingSource(binding),
                 input.Port.Name,
                 input.Port.Type,
-                input.Port.Role == InputRole.Control,
+                false,
                 BindingRole.Static);
         }
     }
@@ -122,7 +122,7 @@ internal sealed class NodeGraphCompiler
                 ToBindingSource(binding),
                 input.Port.Name,
                 input.Port.Type,
-                input.Port.Role == InputRole.Control,
+                input.Port.Optional || input.Condition != TriggerCondition.Positive,
                 BindingRole.Dynamic,
                 input.Group,
                 input.Condition));
@@ -140,8 +140,8 @@ internal sealed class NodeGraphCompiler
                 ToBindingSource(binding),
                 input.Port.Name,
                 input.Port.Type,
-                input.Port.Role == InputRole.Control,
-                IsControlSignalForwarded(node, input.Port.Name) ? BindingRole.Gate : BindingRole.Alias,
+                input.Port.Optional || input.Condition != TriggerCondition.Positive,
+                IsForwardedGate(node, input.Port.Name) ? BindingRole.Gate : BindingRole.Alias,
                 Condition: input.Condition);
         }
     }
@@ -250,8 +250,10 @@ internal sealed class NodeGraphCompiler
             : ForwardMode.Signal;
     }
 
-    private static bool IsControlSignalForwarded(FlowSemanticNode node, PortName port) =>
-        node.Spec.Inputs.FirstOrDefault(input => input.Name == port) is { Role: InputRole.Control }
+    private static bool IsForwardedGate(FlowSemanticNode node, PortName port) =>
+        node.Spec.Inputs.FirstOrDefault(input => input.Name == port) is { } declared
+        && (declared.Optional
+            || node.Inputs.FirstOrDefault(input => input.Port.Name == port)?.Condition != TriggerCondition.Positive)
         && node.Inputs.FirstOrDefault(input => input.Port.Name == port) is { IsLinked: true }
         && ForwardingOf(node, port) == ForwardMode.Signal;
 

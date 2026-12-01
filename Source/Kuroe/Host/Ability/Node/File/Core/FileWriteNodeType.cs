@@ -4,6 +4,7 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Host.Ability.Runner.File;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.Ability.Node.File;
 
@@ -19,6 +20,10 @@ public sealed class FileWriteNodeType(FileExecutionParameters? parameters)
 
     /// <summary>文件写入节点类型的静态形状。</summary>
     public NodeTypeShape Shape => FileWriteNodeTypes.Shape;
+
+    /// <summary>路径变量映射到的输入端口，按名读取，不进入执行内容。</summary>
+    public IReadOnlyCollection<PortName> ParameterPorts =>
+        [.. (Parameters?.Variables.Values ?? []).Select(name => new PortName(name))];
 
     /// <summary>文件写入节点的类型规则：一个内容 <see cref="PortTypes.Text"/> 输入加若干路径变量 <see cref="PortTypes.Text"/> 输入，输出可选，不接受执行方式。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)

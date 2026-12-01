@@ -26,11 +26,11 @@ public sealed class PortDeclarationTests
     public void Constant_mode_outputs_do_not_trigger()
     {
         Port output = new(new PortName("常量"), PortTypes.Text, mode: PortMode.Constant);
-        InputPort input = new(new PortName("配置"), PortTypes.Context, role: InputRole.Configuration);
+        InputPort input = new(new PortName("配置"), PortTypes.Context);
 
         Assert.True(output.IsConstant);
         Assert.False(output.Trigger);
-        Assert.Equal(InputRole.Configuration, input.Role);
+        Assert.False(input.Optional);
     }
 
     [Fact(DisplayName = "端口把名称渲染为文本")]

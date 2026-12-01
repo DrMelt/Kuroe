@@ -29,6 +29,12 @@ public sealed class LlmNodeType(
     /// <summary>模型名静态输入端口。</summary>
     public PortName? ModelPort => LlmNodeTypes.ModelPort;
 
+    /// <summary>工具路径变量映射到的输入端口，按名读取，不进入执行内容。</summary>
+    public IReadOnlyCollection<PortName> ParameterPorts =>
+        [.. (Parameters?.ToolPorts.Values ?? [])
+            .SelectMany(ports => ports.Values)
+            .Select(name => new PortName(name))];
+
     /// <summary>节点声明的工具与系统指令块。</summary>
     public IReadOnlyList<NodeAttribute> Attributes
     {
@@ -57,10 +63,10 @@ public sealed class LlmNodeType(
             fail(scope.Node(node.Label.Value, "MaxExecutions 必须是正整数。"));
         }
 
-        if (node.FindInput(LlmNodeTypes.ModelPort) is not { Role: InputRole.Configuration } model)
+        if (node.FindInput(LlmNodeTypes.ModelPort) is not { } model)
         {
             fail(scope.Node(node.Label.Value,
-                $"Llm 节点必须声明角色为 Configuration 的输入端口 {LlmNodeTypes.ModelPort.Value}，作为执行使用的模型配置。"));
+                $"Llm 节点必须声明输入端口 {LlmNodeTypes.ModelPort.Value}，作为执行使用的模型配置。"));
         }
         else if (model.Type != PortTypes.Text)
         {

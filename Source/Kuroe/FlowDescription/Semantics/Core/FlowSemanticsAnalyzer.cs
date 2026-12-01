@@ -97,7 +97,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                 {
                     fallback = FlowSource.Default(text);
                 }
-                else if (port.Role == InputRole.Control)
+                else if (port.Optional)
                 {
                     continue;
                 }

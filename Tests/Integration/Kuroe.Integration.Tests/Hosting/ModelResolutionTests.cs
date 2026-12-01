@@ -95,7 +95,7 @@ public sealed class ModelResolutionTests
             Path = NodePath.Of("干活"),
             Type = LlmNodeTypes.Create(null),
             Spec = new ExecutableSpec(),
-            Inputs = declare ? [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, role: InputRole.Configuration)] : [],
+            Inputs = declare ? [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text)] : [],
             InputBindings = bind
                 ? new Dictionary<PortName, InputBinding>
                 {

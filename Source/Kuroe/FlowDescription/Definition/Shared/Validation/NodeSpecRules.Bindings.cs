@@ -4,7 +4,7 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.FlowDescription.Definition.Shared.Validation;
 
-/// <summary>输入绑定规则：绑定是常量读取，目标是已声明的非控制输入。容器只有 Constant 转发输入可以绑定。
+/// <summary>输入绑定规则：绑定是常量读取，目标是已声明的输入。容器只有 Constant 转发输入可以绑定。
 /// 覆盖要求按引用判定：每个输入要有 Bindings、默认值或 From 来源。</summary>
 public static partial class NodeSpecRules
 {
@@ -31,11 +31,6 @@ public static partial class NodeSpecRules
                 continue;
             }
 
-            if (target.Value.Role == InputRole.Control)
-            {
-                fail($"绑定目标 {name.Value} 是控制输入，控制输入只能经 From 接线。");
-            }
-
             if (node.IsContainer && !IsConstantForwarded(node, name))
             {
                 fail($"容器输入端口 {name.Value} 不是 Constant 转发，不能绑定常量读取。");
@@ -55,7 +50,7 @@ public static partial class NodeSpecRules
             return;
         }
 
-        foreach (InputPort input in inputs.Where(input => input.Role != InputRole.Control))
+        foreach (InputPort input in inputs.Where(input => !input.Optional))
         {
             bool bound = node.Bindings?.ContainsKey(input.Name) == true;
             bool linked = node.From.SelectMany(group => group.Links).Any(link => link.Input == input.Name);
@@ -69,9 +64,7 @@ public static partial class NodeSpecRules
                 continue;
             }
 
-            fail(input.Role == InputRole.Control
-                ? $"控制输入端口 {input.Name.Value} 没有 From 连接。"
-                : $"输入端口 {input.Name.Value} 没有来源。");
+            fail($"输入端口 {input.Name.Value} 没有来源。");
         }
     }
 }

@@ -212,7 +212,7 @@ internal sealed class RuntimeExecutable(
     }
 
     /// <summary>按这次执行构造一次发布：承载触发的端口取交回触发位，动态 <see cref="PortTypes.Context"/> 端口转发来源输入内容，
-    /// 承载内容的端口取交回文本，其余端口不承载内容。</summary>
+    /// 承载文本的端口取交回文本，内容为空的端口只发布触发位与版本。</summary>
     private Publication CreatePublication(GraphExecution execution, long revision)
     {
         Dictionary<PortName, bool> triggers = [];
@@ -227,8 +227,7 @@ internal sealed class RuntimeExecutable(
                 continue;
             }
 
-            if (PortRules.CarriesContent(port.Type)
-                && submitted is { Text: { Length: > 0 } text })
+            if (submitted is { Text: { Length: > 0 } text })
             {
                 content[port.Name] = [new ContextValue(new ExecutionSource(execution.Id, Path, port.Name), text)];
             }

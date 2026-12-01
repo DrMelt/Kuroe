@@ -34,8 +34,8 @@
     "MaxChars": 12000
   },
   "Inputs": [
-    { "Name": "任务路径", "Type": "Text", "Role": "Configuration" },
-    { "Name": "触发", "Type": "Signal", "Role": "Control" }
+    { "Name": "任务路径", "Type": "Text" },
+    { "Name": "触发", "Type": "Signal", "Optional": true }
   ],
   "Bindings": { "任务路径": "@任务路径" },
   "From": [{ "触发": "计划@结论" }],

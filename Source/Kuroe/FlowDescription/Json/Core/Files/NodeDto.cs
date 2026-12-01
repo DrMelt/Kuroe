@@ -30,7 +30,7 @@ public sealed class NodeDto
     /// <summary>同一执行路径的最高执行次数，未写时取默认值。</summary>
     public int? MaxExecutions { get; set; }
 
-    /// <summary>输入端口条目：执行节点与容器共用，写 Name 与可选 Type、Description、Default、Role。
+    /// <summary>输入端口条目：执行节点与容器共用，写 Name 与可选 Type、Description、Default、Optional。
     /// 值由节点自身的 <see cref="Bindings"/> 提供，或由 <see cref="From"/> 提供。</summary>
     public List<JsonElement>? Inputs { get; set; }
 

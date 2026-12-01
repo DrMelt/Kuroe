@@ -16,9 +16,9 @@ public sealed class PortRulesTests
         Assert.False(PortRules.RequiresSubmission(PortTypes.Context));
         Assert.True(PortRules.CarriesText(PortTypes.Text));
         Assert.False(PortRules.CarriesText(PortTypes.Signal));
-        Assert.True(PortRules.CarriesContent(PortTypes.Text));
-        Assert.True(PortRules.CarriesContent(PortTypes.Context));
-        Assert.False(PortRules.CarriesContent(PortTypes.Signal));
+        Assert.True(PortRules.RequiresValue(PortTypes.Text));
+        Assert.True(PortRules.RequiresValue(PortTypes.Context));
+        Assert.False(PortRules.RequiresValue(PortTypes.Signal));
     }
 
     [Fact(DisplayName = "运行期常量端口只对单次节点可提交")]

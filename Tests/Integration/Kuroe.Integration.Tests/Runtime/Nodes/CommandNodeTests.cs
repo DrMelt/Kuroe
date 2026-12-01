@@ -51,14 +51,14 @@ public sealed class CommandNodeTests
                     "Name": "版本",
                     "Kind": "Command",
                     "Parameters": { "Program": "dotnet", "Arguments": ["--version"] },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Optional": true }],
                     "From": [{ "触发": "@目标" }]
                   },
                   {
                     "Name": "再次",
                     "Kind": "Command",
                     "Parameters": { "Program": "dotnet", "Arguments": ["--version"] },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Optional": true }],
                     "From": [{ "触发": "版本@Completed" }]
                   },
                   {
@@ -101,14 +101,14 @@ public sealed class CommandNodeTests
                     "Name": "缺失",
                     "Kind": "Command",
                     "Parameters": { "Program": "kuroe-command-does-not-exist" },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Optional": true }],
                     "From": [{ "触发": "@目标" }]
                   },
                   {
                     "Name": "再次",
                     "Kind": "Command",
                     "Parameters": { "Program": "dotnet", "Arguments": ["--version"] },
-                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Role": "Control" }],
+                    "Inputs": [{ "Name": "触发", "Type": "Signal", "Optional": true }],
                     "From": [{ "触发": "缺失@Completed" }]
                   },
                   {

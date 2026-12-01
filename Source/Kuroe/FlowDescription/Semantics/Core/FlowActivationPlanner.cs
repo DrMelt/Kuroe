@@ -68,8 +68,8 @@ internal static class FlowActivationPlanner
             node.Path,
             [.. (node.Spec.Nodes ?? []).Select(child => node.Path.Append(child.Label))],
             [.. node.Inputs.Where(input => input.IsLinked
-            && ForwardingOf(node, input.Port.Name) == ForwardMode.Signal
-            && input.Port.Role == InputRole.Control)],
+            && (input.Port.Optional || input.Condition != TriggerCondition.Positive)
+            && ForwardingOf(node, input.Port.Name) == ForwardMode.Signal)],
             node.Spec.MaxExecutions ?? int.MaxValue);
 
     /// <summary>启动方式：外部激活优先，其次无动态连接且输入可静态确定，其余由来源驱动。</summary>
@@ -90,7 +90,7 @@ internal static class FlowActivationPlanner
         return FlowStartMode.Driven;
     }
 
-    /// <summary>输入是否不需要动态来源即可确定：静态输入、默认值、装配期常量、运行期常量或未接线的控制输入。</summary>
+    /// <summary>输入是否不需要动态来源即可确定：静态输入、默认值、装配期常量、运行期常量或未接线的可选输入。</summary>
     /// <summary>容器输入的转发方式：显式优先，未写按绑定提供值推断 Constant，其余按 Signal。</summary>
     private static ForwardMode ForwardingOf(FlowSemanticNode node, PortName port)
     {
@@ -116,7 +116,7 @@ internal static class FlowActivationPlanner
             return false;
         }
 
-        if (input.Port.Role == InputRole.Control && input.Source.Kind == FlowSourceKind.Missing)
+        if (input.Port.Optional && input.Source.Kind == FlowSourceKind.Missing)
         {
             return true;
         }

@@ -102,7 +102,7 @@ public sealed class MafFlowSemanticsTests
                         Kind = "Llm",
                         Inputs =
                         [
-                            new InputPortDescription("控制", "Text", Role: InputRoleDescription.Control),
+                            new InputPortDescription("控制", "Text", Optional: true),
                             new InputPortDescription(Goal.Value, "Text"),
                             ModelInput(),
                         ],
@@ -154,14 +154,14 @@ public sealed class MafFlowSemanticsTests
     private static FlowDescriptionSet ContainerGate() => new(
         [],
         [
-            new FlowEntry("容器门控", null, [GoalPort(), ModelPort()], new NodeDefinitionDescription
+            new FlowEntry("容器门控", null, [GoalPort(), new PortDescription("闸", "Signal"), ModelPort()], new NodeDefinitionDescription
             {
                 Name = "整体",
                 Kind = "Container",
                 MaxExecutions = 5,
                 Inputs =
                 [
-                    new InputPortDescription("把关", "Text", Role: InputRoleDescription.Control),
+                    new InputPortDescription("把关", "Signal", Optional: true),
                     new InputPortDescription(Goal.Value, "Text"),
                     ModelInput(),
                 ],
@@ -170,7 +170,7 @@ public sealed class MafFlowSemanticsTests
                 [
                     new FromGroupDescription(
                     [
-                        new FromLinkDescription("把关", $"@{Goal.Value}"),
+                        new FromLinkDescription("把关", "@闸"),
                         new FromLinkDescription(Goal.Value, $"@{Goal.Value}"),
                     ]),
                 ],
@@ -232,10 +232,10 @@ public sealed class MafFlowSemanticsTests
         new(MafFlowDefinition.ModelPort.Value, "Text", PortModeDescription.Constant);
 
     private static InputPortDescription GoalInput() =>
-        new(Goal.Value, "Text", Role: InputRoleDescription.Content);
+        new(Goal.Value, "Text");
 
     private static InputPortDescription ModelInput() =>
-        new(MafFlowDefinition.ModelPort.Value, "Text", Role: InputRoleDescription.Configuration);
+        new(MafFlowDefinition.ModelPort.Value, "Text");
 
     private static Dictionary<string, string> GoalBinding() => new()
     {

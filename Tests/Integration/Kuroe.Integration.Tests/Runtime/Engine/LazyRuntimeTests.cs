@@ -21,7 +21,7 @@ public sealed class LazyRuntimeTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "基准", "Type": "Text", "Mode": "Constant" }],
+                "Inputs": [{ "Name": "目标" }, { "Name": "基准", "Type": "Text" }],
                 "From": [{ "目标": "@目标" }],
                 "Bindings": { "基准": "@基准" },
                 "Nodes": [
@@ -29,7 +29,7 @@ public sealed class LazyRuntimeTests
                     "Name": "审阅",
                     "Kind": "Approval",
                     "Parameters": { "Question": "确认目标" },
-                    "Inputs": [{ "Name": "基准", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "基准", "Type": "Text" }],
                     "Bindings": { "基准": "@基准" }
                   }
                 ]
@@ -42,7 +42,7 @@ public sealed class LazyRuntimeTests
     /// <summary>计划完成后停在审批节点等待批准，实施与下游收尾永不触达。</summary>
     private const string ReviewQueueFlow = """
         {
-          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+          "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
             { "Name": "制定计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
             { "Name": "审阅", "Kind": "Approval", "Inputs": [{ "Name": "计划", "Type": "Signal" }], "From": [ { "计划": "制定计划@计划" } ] },
             { "Name": "分配执行", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "Inputs": [{ "Name": "任务" }, { "Name": "批准", "Type": "Signal" }], "From": [ { "任务": "制定计划@计划", "批准": "审阅@计划" } ] },

@@ -27,15 +27,15 @@ public sealed class StartPathsTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "启动", "Type": "Text", "Mode": "Constant" }, { "Name": "流程", "Type": "Text", "Mode": "Constant" }, { "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "启动": "@启动", "流程": "@流程", "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+                "Inputs": [{ "Name": "启动", "Type": "Text" }, { "Name": "流程", "Type": "Text" }, { "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "启动": "@启动", "流程": "@流程", "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
                   {
                     "Name": "读取路径",
                     "Kind": "Llm",
                     "Bindings": { "MODEL_NAME": "@MODEL_NAME", "启动": "@启动", "流程": "@流程" },
                     "Inputs": [
                       { "Name": "目标" },
-                      { "Name": "启动", "Type": "Text", "Mode": "Constant" },
-                      { "Name": "流程", "Type": "Text", "Mode": "Constant" }
+                      { "Name": "启动", "Type": "Text" },
+                      { "Name": "流程", "Type": "Text" }
                     ],
                     "From": [
                       {
@@ -67,8 +67,6 @@ public sealed class StartPathsTests
         Assert.NotNull(task.StartTexts.Text(new PortName("启动")));
         Assert.Equal(environment.Root, execution.Input.Text(new PortName("启动")));
         Assert.Equal(taskDirectory, execution.Input.Text(new PortName("流程")));
-        Assert.DoesNotContain(execution.Input.Inputs, value => value.Text == environment.Root);
-        Assert.DoesNotContain(execution.Input.Inputs, value => value.Text == taskDirectory);
     }
 
     [Fact(DisplayName = "宿主端口拒绝提交的输入")]
@@ -192,7 +190,7 @@ public sealed class StartPathsTests
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME", "WORKSPACE_PATH": "@WORKSPACE_PATH" },
                 "Inputs": [
                   { "Name": "目标" },
-                  { "Name": "WORKSPACE_PATH", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "WORKSPACE_PATH", "Type": "Text" }
                 ],
                 "From": [ { "目标": "@目标" } ]
               }
@@ -219,7 +217,7 @@ public sealed class StartPathsTests
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME", "启动": "@启动" },
                 "Inputs": [
                   { "Name": "目标" },
-                  { "Name": "启动", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "启动", "Type": "Text" }
                 ],
                 "From": [ { "目标": "@目标" } ]
               }
@@ -310,8 +308,8 @@ public sealed class StartPathsTests
                 "Kind": "Container",
                 "Inputs": [
                   { "Name": "目标" },
-                  { "Name": "任务目录", "Type": "Text", "Mode": "Constant" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "任务目录", "Type": "Text" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "From": [ { "目标": "@目标" } ],
                 "Bindings": { "任务目录": "@任务目录", "MODEL_NAME": "@MODEL_NAME" },
@@ -327,7 +325,7 @@ public sealed class StartPathsTests
                     "Name": "保存",
                     "Kind": "FileWrite",
                     "Parameters": { "Path": "{root}/out/result.txt", "Variables": { "root": "任务目录" } },
-                    "Inputs": [{ "Name": "正文" }, { "Name": "任务目录", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "正文" }, { "Name": "任务目录", "Type": "Text" }],
                     "Bindings": { "任务目录": "@任务目录" },
                     "From": [{ "正文": "实施@正文" }]
                   }

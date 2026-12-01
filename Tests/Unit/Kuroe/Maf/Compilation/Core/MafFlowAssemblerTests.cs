@@ -339,7 +339,7 @@ public sealed class MafFlowAssemblerTests
                 {
                     Name = "整体",
                     Kind = "Container",
-                    Inputs = [new InputPortDescription("模型", "Text", Role: InputRoleDescription.Configuration)],
+                    Inputs = [new InputPortDescription("模型", "Text")],
                     Bindings = new Dictionary<string, string> { ["模型"] = "@模型" },
                     Nodes =
                     [
@@ -486,10 +486,10 @@ public sealed class MafFlowAssemblerTests
         new(MafFlowDefinition.ModelPort.Value, "Text", PortModeDescription.Constant);
 
     private static InputPortDescription GoalInput() =>
-        new(Goal.Value, "Text", Role: InputRoleDescription.Content);
+        new(Goal.Value, "Text");
 
     private static InputPortDescription ModelInput() =>
-        new(MafFlowDefinition.ModelPort.Value, "Text", Role: InputRoleDescription.Configuration);
+        new(MafFlowDefinition.ModelPort.Value, "Text");
 
     [Fact(DisplayName = "装配多个启动组")]
     public void Assembles_multiple_start_groups()
@@ -584,8 +584,8 @@ public sealed class MafFlowAssemblerTests
                         Kind = "Llm",
                         Inputs =
                         [
-                            new InputPortDescription("成员纲", "Text", Role: InputRoleDescription.Content),
-                            new InputPortDescription("目标纲", "Text", Role: InputRoleDescription.Content),
+                            new InputPortDescription("成员纲", "Text"),
+                            new InputPortDescription("目标纲", "Text"),
                             ModelInput(),
                         ],
                         Bindings = new Dictionary<string, string>
@@ -929,7 +929,7 @@ public sealed class MafFlowAssemblerTests
                         Kind = "Llm",
                         Inputs =
                         [
-                            new InputPortDescription("批准", "Text", Role: InputRoleDescription.Control),
+                            new InputPortDescription("批准", "Text", Optional: true),
                             ModelInput(),
                         ],
                         Bindings = ModelBinding(),
@@ -1019,7 +1019,7 @@ public sealed class MafFlowAssemblerTests
                     {
                         Name = "放行",
                         Kind = "Llm",
-                        Inputs = [new InputPortDescription("批准", "Signal", Role: InputRoleDescription.Control), ModelInput()],
+                        Inputs = [new InputPortDescription("批准", "Signal", Optional: true), ModelInput()],
                         Bindings = ModelBinding(),
                         From = [new FromGroupDescription([new FromLinkDescription("批准", "产生@计划")])],
                         Outputs = [new PortDescription(Result.Value, "Text")],
@@ -1059,8 +1059,7 @@ public sealed class MafFlowAssemblerTests
                         [
                             new InputPortDescription(
                                 Input.Value,
-                                "Text",
-                                Role: InputRoleDescription.Content),
+                                "Text"),
                             new InputPortDescription("动态", "Text"),
                             ModelInput(),
                         ],
@@ -1128,7 +1127,7 @@ public sealed class MafFlowAssemblerTests
                         Kind = "Llm",
                         Inputs =
                         [
-                            new InputPortDescription("控制", "Text", Role: InputRoleDescription.Control),
+                            new InputPortDescription("控制", "Text", Optional: true),
                             ModelInput(),
                         ],
                         Bindings = ModelBinding(),
@@ -1165,7 +1164,7 @@ public sealed class MafFlowAssemblerTests
         ]);
 
     private static InputPortDescription WorkPathInput() =>
-        new(WorkPath.Value, "Text", Role: InputRoleDescription.Content);
+        new(WorkPath.Value, "Text");
 
     private static Dictionary<string, string> WorkPathBinding() => new()
     {
@@ -1223,7 +1222,7 @@ public sealed class MafFlowAssemblerTests
                             Kind = "Llm",
                             Inputs =
                             [
-                                new InputPortDescription("全文", "Text", Role: InputRoleDescription.Content),
+                                new InputPortDescription("全文", "Text"),
                                 ModelInput(),
                             ],
                             Bindings = new Dictionary<string, string>
@@ -1238,7 +1237,7 @@ public sealed class MafFlowAssemblerTests
         ]);
 
     private static InputPortDescription OutlineInput() =>
-        new(Outline.Value, "Text", Role: InputRoleDescription.Content);
+        new(Outline.Value, "Text");
 
     private static Dictionary<string, string> OutlineBinding() => new()
     {

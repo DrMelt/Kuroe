@@ -27,7 +27,7 @@
   "Kind": "Approval",
   "Parameters": { "Question": "确认发布这一版草稿。" },
   "Inputs": [
-    { "Name": "草稿", "Type": "Text", "Role": "Content" },
+    { "Name": "草稿", "Type": "Text" },
     { "Name": "完成", "Type": "Signal" }
   ],
   "From": [{ "草稿": "撰写@正文", "完成": "撰写@完成" }]

@@ -50,7 +50,7 @@ public sealed record NodeInputPlan
             Emission = spec.Emission,
             StaticBindings = staticBindings,
             StartMode = incoming.Count == 0
-            && inputs.Where(port => port.Role != InputRole.Control).All(port =>
+            && inputs.Where(port => !port.Optional).All(port =>
                 boundInputs.Contains(port.Name)
                 || staticBindings.Any(binding => binding.TargetInput == port.Name)
                 || port.Default is not null)

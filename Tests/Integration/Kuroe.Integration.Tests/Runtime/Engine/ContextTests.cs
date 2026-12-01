@@ -255,7 +255,7 @@ public sealed class ContextTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
                   { "Name": "制定计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
                   {
                     "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
@@ -279,7 +279,7 @@ public sealed class ContextTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
                   { "Name": "制定计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
                   {
                     "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
@@ -303,7 +303,7 @@ public sealed class ContextTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
                   { "Name": "准备成员", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
                   { "Name": "准备目标", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
                   {
@@ -342,7 +342,7 @@ public sealed class ContextTests
                 "Inputs": [
                   { "Name": "目标" },
                   { "Name": "启动", "Type": "Signal" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "From": [ { "目标": "@目标", "启动": "@启动" } ],
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
@@ -381,7 +381,7 @@ public sealed class ContextTests
                 "Inputs": [
                   { "Name": "目标" },
                   { "Name": "分支" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "From": [ { "目标": "@目标", "分支": "@分支" } ],
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
@@ -404,7 +404,7 @@ public sealed class ContextTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "风格" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标", "风格": "@风格" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+                "Inputs": [{ "Name": "目标" }, { "Name": "风格" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标", "风格": "@风格" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
                   {
                     "Name": "干活",
                     "Kind": "Llm",
@@ -426,7 +426,7 @@ public sealed class ContextTests
             {
               "Name": "默认",
               "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "背景", "Type": "Text", "Value": "固定背景" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }],
-              "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "背景" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "背景": "@背景" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
+              "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "背景" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "背景": "@背景" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
                 { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "背景": "@背景" } ] }
               ] }
             }

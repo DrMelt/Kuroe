@@ -207,8 +207,8 @@ public sealed class FileExecutionRunnerTests
                 .. node.Inputs.Select(port => new ExecutionInputPort(
                     new ExecutionPortName(port.Name.Value),
                     port.Type.Semantics == PortSemantics.Signal ? ExecutionPortKind.Signal : ExecutionPortKind.Text,
-                    port.Role == InputRole.Control ? ExecutionPortRole.Control : ExecutionPortRole.Content,
-                    port.Role == InputRole.Content,
+                    port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content,
+                    !port.Optional,
                     port.Default)),
             ],
             [],

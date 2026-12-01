@@ -19,9 +19,13 @@ public static class PortRules
     /// <summary>端口是否承载文本内容。</summary>
     public static bool CarriesText(PortType type) => type.Semantics == PortSemantics.Text;
 
-    /// <summary>端口是否承载内容。<see cref="PortTypes.Text"/> 与 <see cref="PortTypes.Context"/> 承载内容，<see cref="PortTypes.Signal"/> 不承载内容。</summary>
-    public static bool CarriesContent(PortType type) =>
+    /// <summary>端口是否需要取值。<see cref="PortTypes.Text"/> 与 <see cref="PortTypes.Context"/> 需要值，<see cref="PortTypes.Signal"/> 的内容为空。</summary>
+    public static bool RequiresValue(PortType type) =>
         type.Semantics is PortSemantics.Text or PortSemantics.Context;
+
+    /// <summary>输入是否为节点类型的参数端口：模型端口或节点类型声明的按名读取端口。</summary>
+    public static bool IsParameterPort(INodeType? type, PortName name) =>
+        type is not null && (type.ModelPort == name || type.ParameterPorts.Contains(name));
 
     /// <summary>常量端口是否由执行产出：常量端口没有固定值与来源引用，且节点产出模式为首次发布后冻结。</summary>
     public static bool IsRuntimeConstant(Port port, NodeEmission emission) =>

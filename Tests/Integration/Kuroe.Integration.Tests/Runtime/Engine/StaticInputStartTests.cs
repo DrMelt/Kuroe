@@ -29,12 +29,12 @@ public sealed class StaticInputStartTests
               { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }
             ],
             "Root": { "Name": "外层", "Kind": "Container",
-              "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
+              "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }],
               "From": [ { "目标": "@目标" } ],
               "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
               "Nodes": [
                 { "Name": "整体", "Kind": "Container",
-                  "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }],
+                  "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }],
                   "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                   "Outputs": [{ "Name": "配置", "Type": "Text", "Mode": "Constant", "Ref": "配置@资料" }],
                   "Nodes": [

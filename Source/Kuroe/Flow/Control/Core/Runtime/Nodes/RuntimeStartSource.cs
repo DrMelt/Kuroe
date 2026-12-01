@@ -6,7 +6,7 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.Control.Runtime.Nodes;
 
-/// <summary>流程开始端口在任务内的来源状态：任务启动即已放行，版本恒为 1，按动态承载内容的端口给出任务启动时确定的内容。</summary>
+/// <summary>流程开始端口在任务内的来源状态：任务启动即已放行，版本恒为 1，按动态需要值的端口给出任务启动时确定的内容。</summary>
 internal sealed class RuntimeStartSource : ISourceState
 {
     private readonly Publication _publication;
@@ -17,7 +17,7 @@ internal sealed class RuntimeStartSource : ISourceState
         Dictionary<PortName, IReadOnlyList<ContextValue>> content = [];
         foreach (Port port in ports)
         {
-            if (port.IsConstant || !PortRules.CarriesContent(port.Type))
+            if (port.IsConstant || !PortRules.RequiresValue(port.Type))
             {
                 continue;
             }
@@ -29,7 +29,7 @@ internal sealed class RuntimeStartSource : ISourceState
         }
 
         foreach (PortName name in ports
-            .Where(port => port.IsConstant && PortRules.CarriesContent(port.Type))
+            .Where(port => port.IsConstant && PortRules.RequiresValue(port.Type))
             .Select(port => port.Name))
         {
             if (startPorts.Text(name) is { Length: > 0 } text)

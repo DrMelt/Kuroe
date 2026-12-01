@@ -1,6 +1,6 @@
 namespace Kuroe.FlowDescription.Json.Files;
 
-/// <summary>端口的对象形状：输出端口与开始端口共用条目。Type 写类型名，Mode 写 Plain、Trigger 或 Constant。</summary>
+/// <summary>端口的对象形状：输入、输出与开始端口共用条目。Type 写类型名，Mode 只用于输出端口与开始端口。</summary>
 public sealed class PortEntryDto
 {
     /// <summary>端口名。</summary>
@@ -24,6 +24,6 @@ public sealed class PortEntryDto
     /// <summary>默认值：开始端口表示提交时的预填值与省略时的回退值，输入端口表示来源组没有连接该端口时的回退值，其他输出端口不使用。</summary>
     public string? Default { get; set; }
 
-    /// <summary>输入端口的执行角色，取值 Content、Configuration 或 Control。</summary>
-    public string? Role { get; set; }
+    /// <summary>输入端口的可选性：可选输入可以不出现在每个 From 组中，也可以没有来源。</summary>
+    public bool? Optional { get; set; }
 }

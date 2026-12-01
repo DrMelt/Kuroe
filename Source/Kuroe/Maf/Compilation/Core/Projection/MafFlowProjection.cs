@@ -339,7 +339,7 @@ internal static class MafFlowProjection
                 continue;
             }
 
-            List<MafInputPlan> inputs = Inputs(activation, compilation, flow, ids, containers, errors);
+            List<MafInputPlan> inputs = Inputs(executable, activation, compilation, flow, ids, containers, errors);
             MafNodeId[] upstreams = [.. inputs
                 .Select(input => input.UpstreamNode)
                 .OfType<MafNodeId>()
@@ -518,7 +518,9 @@ internal static class MafFlowProjection
             [
                 .. container.Spec.EffectiveInputs.Select(port => InputMetadata(
                     port,
-                    container.Inputs.Where(input => input.Port.Name == port.Name))),
+                    container.Inputs.Where(input => input.Port.Name == port.Name),
+                    container.Spec.Type,
+                    container: true)),
             ];
 
             result[container.Path] = new MafContainer(
@@ -592,7 +594,7 @@ internal static class MafFlowProjection
                 start.Port,
                 null,
                 null,
-                gate.Port.Role == InputRole.Control,
+                true,
                 condition)
             {
                 Kind = KindOf(gate.Port.Type),
@@ -606,7 +608,7 @@ internal static class MafFlowProjection
                 gate.Source.Port ?? gate.Port.Name,
                 null,
                 null,
-                gate.Port.Role == InputRole.Control,
+                true,
                 condition)
             {
                 Kind = KindOf(gate.Port.Type),
@@ -622,7 +624,7 @@ internal static class MafFlowProjection
                 null,
                 id,
                 value,
-                gate.Port.Role == InputRole.Control,
+                true,
                 condition)
             {
                 Kind = KindOf(gate.Port.Type),
@@ -636,6 +638,7 @@ internal static class MafFlowProjection
     }
 
     private static List<MafInputPlan> Inputs(
+        FlowSemanticNode executable,
         FlowActivationPlan activation,
         FlowSemantics compilation,
         FlowDefinition flow,
@@ -649,7 +652,7 @@ internal static class MafFlowProjection
         int order = 0;
         foreach (FlowSemanticInput input in activation.Inputs)
         {
-            AddPlan(input, order++, compilation, flow, plans, errors, label, ids, containers);
+            AddPlan(input, order++, executable.Spec.Type, compilation, flow, plans, errors, label, ids, containers);
         }
 
         return plans;
@@ -658,6 +661,7 @@ internal static class MafFlowProjection
     private static void AddPlan(
             FlowSemanticInput input,
             int order,
+            INodeType? type,
             FlowSemantics compilation,
             FlowDefinition flow,
             List<MafInputPlan> plans,
@@ -668,17 +672,19 @@ internal static class MafFlowProjection
     {
         InputPort port = input.Port;
         FlowSource source = input.Source;
+        void Add(MafInputPlan plan) =>
+            plans.Add(plan with { Parameter = PortRules.IsParameterPort(type, plan.Port.Name) });
         switch (source.Kind)
         {
             case FlowSourceKind.StartFixed:
             case FlowSourceKind.NodeConstant:
             case FlowSourceKind.Default:
-                plans.Add(MafInputPlan.Constant(port, source.Text ?? string.Empty, order));
+                Add(MafInputPlan.Constant(port, source.Text ?? string.Empty, order));
                 return;
 
             case FlowSourceKind.StartInput:
                 PortName startPort = source.Port ?? port.Name;
-                plans.Add(MafInputPlan.Start(
+                Add(MafInputPlan.Start(
                     port,
                     startPort,
                     flow.StartPorts.Find(startPort)?.Value,
@@ -692,7 +698,7 @@ internal static class MafFlowProjection
                     && containers.TryGetValue(bindingNode, out MafContainer? container)
                     && container.DynamicOutputs.Any(output => output.Port == bindingPort))
                 {
-                    plans.Add(MafInputPlan.Upstream(
+                    Add(MafInputPlan.Upstream(
                         port,
                         container.Id,
                         bindingPort,
@@ -706,7 +712,7 @@ internal static class MafFlowProjection
                     && source.Port is { } sourcePort
                     && ids.TryGetValue(node, out MafNodeId step))
                 {
-                    plans.Add(MafInputPlan.Upstream(
+                    Add(MafInputPlan.Upstream(
                         port,
                         step,
                         sourcePort,
@@ -725,7 +731,7 @@ internal static class MafFlowProjection
                     && source.Port is { } constantPort
                     && ids.TryGetValue(constantNode, out MafNodeId constantStep))
                 {
-                    plans.Add(MafInputPlan.RuntimeConstant(
+                    Add(MafInputPlan.RuntimeConstant(
                         port,
                         constantStep,
                         constantPort,
@@ -749,6 +755,7 @@ internal static class MafFlowProjection
                     AddPlan(
                         new FlowSemanticInput(port, -1, TriggerCondition.Positive, boundary.Binding, boundary.Source),
                         order,
+                        type,
                         compilation,
                         flow,
                         plans,
@@ -763,7 +770,7 @@ internal static class MafFlowProjection
                     $"步骤 {label} 的输入 {port.Name} 来源 {source.Display} 没有可装配的容器传入来源。"));
                 return;
 
-            case FlowSourceKind.Missing when port.Role == InputRole.Control:
+            case FlowSourceKind.Missing when port.Optional:
                 return;
 
             default:
@@ -779,10 +786,16 @@ internal static class MafFlowProjection
         [
             .. executable.Spec.EffectiveInputs.Select(port => InputMetadata(
                 port,
-                activation.Inputs.Where(input => input.Port.Name == port.Name))),
+                activation.Inputs.Where(input => input.Port.Name == port.Name),
+                executable.Spec.Type,
+                container: false)),
         ];
 
-    private static MafInputPort InputMetadata(InputPort port, IEnumerable<FlowSemanticInput> inputs)
+    private static MafInputPort InputMetadata(
+        InputPort port,
+        IEnumerable<FlowSemanticInput> inputs,
+        INodeType? type,
+        bool container)
     {
         string source = string.Join(
             "、",
@@ -790,14 +803,15 @@ internal static class MafFlowProjection
 
         IReadOnlyList<FlowSemanticInput> candidates = [.. inputs];
         bool bound = candidates.Any(input => input.IsBound);
+        bool parameter = !container && PortRules.IsParameterPort(type, port.Name);
 
         return new MafInputPort(
             port.Name,
             KindOf(port.Type),
-            RoleOf(port.Role),
-            port.Role == InputRole.Content,
+            RoleOf(port, parameter, container),
+            !container && !port.Optional && !parameter,
             bound,
-            port.Role == InputRole.Control,
+            !parameter && port.Optional,
             port.Default,
             source.Length == 0 ? null : source,
             port.Description)
@@ -829,12 +843,20 @@ internal static class MafFlowProjection
         return input.Source.IsMissing ? null : input.Source.Display;
     }
 
-    private static ExecutionPortRole RoleOf(InputRole role) => role switch
+    private static ExecutionPortRole RoleOf(InputPort port, bool parameter, bool container)
     {
-        InputRole.Configuration => ExecutionPortRole.Configuration,
-        InputRole.Control => ExecutionPortRole.Control,
-        _ => ExecutionPortRole.Content,
-    };
+        if (parameter)
+        {
+            return ExecutionPortRole.Configuration;
+        }
+
+        if (container)
+        {
+            return port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content;
+        }
+
+        return port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content;
+    }
 
     private static bool NeedsFlowModel(FlowSemanticNode executable, MafStepPlan? plan)
     {
@@ -911,7 +933,7 @@ internal static class MafFlowProjection
                 TypeName = port.Type.Name,
                 Description = port.Description,
                 Mode = ModeOf(port.Mode),
-                RequiresInput = PortRules.CarriesContent(port.Type),
+                RequiresInput = PortRules.RequiresValue(port.Type),
             });
         }
 

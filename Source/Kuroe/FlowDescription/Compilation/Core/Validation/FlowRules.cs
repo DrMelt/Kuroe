@@ -20,8 +20,8 @@ public static class FlowRules
     }
 
     /// <summary>开始端口的规则：开始端口可以没有。动态端口只能是 <see cref="PortTypes.Text"/> 或 <see cref="PortTypes.Signal"/>，常量端口可以使用任意类型。
-    /// Default 只用于承载内容的开始端口，是提交输入的预填值与省略时的回退值，不能与 Value 同时使用；不承载内容的常量开始端口必须写 Value。
-    /// 承载内容的常量端口没有 Value 与宿主给值时由提交输入给值，宿主给值的端口由宿主开始输入表在提交时确定。</summary>
+    /// Default 只用于需要值的开始端口，是提交输入的预填值与省略时的回退值，不能与 Value 同时使用；内容为空的常量开始端口必须写 Value。
+    /// 需要值的常量端口没有 Value 与宿主给值时由提交输入给值，宿主给值的端口由宿主开始输入表在提交时确定。</summary>
     private static void CheckStart(FlowDefinition flow, List<Error> errors)
     {
         var names = new HashSet<PortName>();
@@ -70,14 +70,14 @@ public static class FlowRules
                 errors.Add(FlowErrors.Body(flow.Name.Value, $"开始端口 {port.Name} 的 Default 不能为空。"));
             }
 
-            if (port.Default is not null && !PortRules.CarriesContent(port.Type))
+            if (port.Default is not null && !PortRules.RequiresValue(port.Type))
             {
-                errors.Add(FlowErrors.Body(flow.Name.Value, $"开始端口 {port.Name} 的 Default 只用于承载内容的端口。"));
+                errors.Add(FlowErrors.Body(flow.Name.Value, $"开始端口 {port.Name} 的 Default 只用于需要值的端口。"));
             }
 
-            if (port.IsConstant && !PortRules.CarriesContent(port.Type) && port.Value is null)
+            if (port.IsConstant && !PortRules.RequiresValue(port.Type) && port.Value is null)
             {
-                errors.Add(FlowErrors.Body(flow.Name.Value, $"不承载内容的常量开始端口 {port.Name} 必须写 Value。"));
+                errors.Add(FlowErrors.Body(flow.Name.Value, $"内容为空的常量开始端口 {port.Name} 必须写 Value。"));
             }
         }
     }

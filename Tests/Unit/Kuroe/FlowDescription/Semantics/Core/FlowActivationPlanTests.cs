@@ -105,13 +105,13 @@ public sealed class FlowActivationPlanTests
         NodeSpec source = Executable("来源", [], [DynamicOutput("结果")]);
         NodeSpec target = Executable(
             "下游",
-            [new InputPort(new PortName("输入"), PortTypes.Text, role: InputRole.Control)],
+            [new InputPort(new PortName("输入"), PortTypes.Text, optional: true)],
             [],
             [From(PortRef.Named(new NodeLabel("来源"), new PortName("结果")), "输入")]);
         FlowActivationPlan plan = Plan(Container(source, target), "下游");
 
         FlowSemanticInput input = Assert.Single(Assert.Single(plan.Groups).Inputs);
-        Assert.Equal(InputRole.Control, input.Port.Role);
+        Assert.True(input.Port.Optional);
     }
 
     [Fact(DisplayName = "Context 输入排在输入顺序最前")]
@@ -144,7 +144,7 @@ public sealed class FlowActivationPlanTests
         {
             Label = new NodeLabel("箱"),
             Type = ContainerType,
-            Inputs = [new InputPort(new PortName("把关"), PortTypes.Text, role: InputRole.Control)],
+            Inputs = [new InputPort(new PortName("把关"), PortTypes.Signal, optional: true)],
             Forwarding = new Dictionary<PortName, ForwardMode> { [new PortName("把关")] = ForwardMode.Signal },
             From = [From(PortRef.Start(new PortName("目标")), "把关")],
             Nodes = [member],
@@ -153,7 +153,7 @@ public sealed class FlowActivationPlanTests
         FlowContainerPlan plan = Assert.IsType<FlowContainerPlan>(semantics.Container(NodePath.Of("整体", "箱")));
 
         Assert.Equal([NodePath.Of("整体", "箱", "成员")], plan.Members);
-        Assert.Equal(InputRole.Control, Assert.Single(plan.Gates).Port.Role);
+        Assert.Equal(PortSemantics.Signal, Assert.Single(plan.Gates).Port.Type.Semantics);
         Assert.Equal(int.MaxValue, plan.MaxExecutions);
     }
 

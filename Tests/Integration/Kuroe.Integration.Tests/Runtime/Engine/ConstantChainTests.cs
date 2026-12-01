@@ -73,8 +73,8 @@ public sealed class ConstantChainTests
               "Name": "成稿",
               "Kind": "Container",
               "Inputs": [
-                { "Name": "大纲", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-                { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                { "Name": "大纲", "Type": "Text" },
+                { "Name": "MODEL_NAME", "Type": "Text" }
               ],
               "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant", "Ref": "合成@全文" }],
               "Nodes": [
@@ -83,7 +83,7 @@ public sealed class ConstantChainTests
                   "Kind": "Llm",
                   "Emission": "Once",
                   "Bindings": { "大纲": "@大纲", "MODEL_NAME": "@MODEL_NAME" },
-                  "Inputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant", "Role": "Content" }],
+                  "Inputs": [{ "Name": "大纲", "Type": "Text" }],
                   "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]
                 },
                 {
@@ -91,7 +91,7 @@ public sealed class ConstantChainTests
                   "Kind": "Llm",
                   "Emission": "Once",
                   "Bindings": { "正文": "撰写@正文", "MODEL_NAME": "@MODEL_NAME" },
-                  "Inputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant", "Role": "Content" }],
+                  "Inputs": [{ "Name": "正文", "Type": "Text" }],
                   "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant" }]
                 }
               ]
@@ -108,8 +108,8 @@ public sealed class ConstantChainTests
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [
-                  { "Name": "目标", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "目标", "Type": "Text" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
                 "Nodes": [
@@ -118,7 +118,7 @@ public sealed class ConstantChainTests
                     "Kind": "Llm",
                     "Emission": "Once",
                     "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
-                    "Inputs": [{ "Name": "目标", "Type": "Text", "Mode": "Constant", "Role": "Content" }],
+                    "Inputs": [{ "Name": "目标", "Type": "Text" }],
                     "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }]
                   },
                   {
@@ -141,8 +141,8 @@ public sealed class ConstantChainTests
                       "MODEL_NAME": "@MODEL_NAME"
                     },
                     "Inputs": [
-                      { "Name": "成员稿", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-                      { "Name": "目标稿", "Type": "Text", "Mode": "Constant", "Role": "Content" }
+                      { "Name": "成员稿", "Type": "Text" },
+                      { "Name": "目标稿", "Type": "Text" }
                     ],
                     "Outputs": [{ "Name": "定稿", "Type": "Text", "Mode": "Constant" }]
                   }
@@ -187,8 +187,8 @@ public sealed class ConstantChainTests
                 "Kind": "Container",
                 "Inputs": [
                   { "Name": "触发" },
-                  { "Name": "目标", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "目标", "Type": "Text" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "From": [ { "触发": "@触发" } ],
                 "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
@@ -199,7 +199,7 @@ public sealed class ConstantChainTests
 
                     "Kind": "Llm",
                     "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
-                    "Inputs": [{ "Name": "目标", "Type": "Text", "Mode": "Constant", "Role": "Content" }],
+                    "Inputs": [{ "Name": "目标", "Type": "Text" }],
                     "Outputs": [{ "Name": "结果", "Type": "Text", "Mode": "Constant" }]
                   },
                   {
@@ -208,7 +208,7 @@ public sealed class ConstantChainTests
                     "Bindings": { "结果": "第一步@结果", "MODEL_NAME": "@MODEL_NAME" },
                     "Inputs": [
                       { "Name": "触发", "Type": "Text" },
-                      { "Name": "结果", "Type": "Text", "Mode": "Constant", "Role": "Content" }
+                      { "Name": "结果", "Type": "Text" }
                     ],
                     "Outputs": [{ "Name": "定稿", "Type": "Text" }],
                     "From": [{ "触发": "@触发" }]
@@ -234,8 +234,8 @@ public sealed class ConstantChainTests
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [
-                  { "Name": "目标", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "目标", "Type": "Text" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
                 "Nodes": [
@@ -246,7 +246,7 @@ public sealed class ConstantChainTests
                     "Kind": "Llm",
                     "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
                     "Inputs": [
-                      { "Name": "目标", "Type": "Text", "Mode": "Constant", "Role": "Content" }
+                      { "Name": "目标", "Type": "Text" }
                     ],
                     "Outputs": [{ "Name": "结果", "Type": "Text", "Mode": "Constant" }]
                   },
@@ -257,7 +257,7 @@ public sealed class ConstantChainTests
 
                     "Bindings": { "结果": "第一步@结果", "MODEL_NAME": "@MODEL_NAME" },
                     "Inputs": [
-                      { "Name": "结果", "Type": "Text", "Mode": "Constant", "Role": "Content" }
+                      { "Name": "结果", "Type": "Text" }
                     ],
                     "Outputs": [{ "Name": "定稿", "Type": "Text", "Mode": "Constant" }]
                   }
@@ -298,7 +298,7 @@ public sealed class ConstantChainTests
               "Root": {
                 "Name": "整体",
                 "Kind": "Container",
-                "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }],
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                 "Nodes": [
                   {
@@ -306,7 +306,7 @@ public sealed class ConstantChainTests
                     "Kind": "Llm",
                     "Emission": "Once",
                     "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
-                    "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
+                    "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }],
                     "Outputs": [{ "Name": "结果", "Type": "Text", "Mode": "Constant" }]
                   }
                 ]
@@ -332,8 +332,8 @@ public sealed class ConstantChainTests
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [
-                  { "Name": "上下文", "Type": "Context", "Mode": "Constant" },
-                  { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                  { "Name": "上下文", "Type": "Context" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
                 ],
                 "Bindings": { "上下文": "@上下文", "MODEL_NAME": "@MODEL_NAME" },
                 "Nodes": [
@@ -342,8 +342,8 @@ public sealed class ConstantChainTests
                     "Kind": "Llm",
                     "Bindings": { "上下文": "@上下文", "MODEL_NAME": "@MODEL_NAME" },
                     "Inputs": [
-                      { "Name": "上下文", "Type": "Context", "Mode": "Constant", "Role": "Content" },
-                      { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }
+                      { "Name": "上下文", "Type": "Context" },
+                      { "Name": "MODEL_NAME", "Type": "Text" }
                     ],
                     "Outputs": [{ "Name": "结果", "Type": "Text" }]
                   }

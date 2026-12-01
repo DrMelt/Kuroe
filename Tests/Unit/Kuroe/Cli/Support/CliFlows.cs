@@ -51,7 +51,7 @@ internal static class CliFlows
                 "Name": "实施",
                 "Kind": "Llm",
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME", "启动路径": "@启动路径" },
-                "Inputs": [ { "Name": "目标" }, { "Name": "启动路径", "Type": "Text", "Mode": "Constant" } ],
+                "Inputs": [ { "Name": "目标" }, { "Name": "启动路径", "Type": "Text" } ],
                 "From": [ { "目标": "@目标" } ]
               }
             }

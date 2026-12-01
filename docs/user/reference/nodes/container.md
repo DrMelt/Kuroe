@@ -7,7 +7,7 @@
 | 字段         | 含义                                                        |
 | ------------ | ----------------------------------------------------------- |
 | `Nodes`      | 有序子节点，至少一个                                        |
-| `Inputs`     | 传入端口，不使用 `Mode`，每个端口声明 `Role`                 |
+| `Inputs`     | 传入端口，不使用 `Mode`；`Optional` 标记门控输入，每个端口必须由 `Bindings` 或 `From` 提供来源 |
 | `Forwarding` | 传入端口对成员的转发方式，写 `Constant` 或 `Signal`；未写时按容器接线与成员读取推断 |
 | `Bindings`   | Constant 传入端口到父作用域来源的绑定                         |
 | `From`       | Signal 传入端口到父作用域来源的连接，只有一组                 |
@@ -17,7 +17,7 @@
 
 `Forwarding: Constant` 的输入在容器实例建立时取定文本，成员经 `Bindings` 读取 `@端口`，不参与版本与门控。`Forwarding: Signal` 的输入保留来源版本与触发位，成员经 `From` 读取 `@端口`，参与启动组；Signal 输入只能接 `From`，Constant 输入只能接 `Bindings` 或容器自身接线。未写 `Forwarding` 时，Flow 描述按容器自身的绑定与成员读取推断；新文件建议显式写全。
 
-容器只写一组 `From`，组内覆盖全部 Signal 输入。成员经 `@端口` 读取的 Signal 来源必须唯一，多组会让同一个 `@端口` 对应多个来源。`From` 的控制连接可以写 `Condition: Negative`，来源端口必须是触发端口；条件只门控本次发布，不改变成员读取到的内容。
+容器只写一组 `From`，组内覆盖全部输入。成员经 `@端口` 读取的 Signal 来源必须唯一，多组会让同一个 `@端口` 对应多个来源。`Optional` 标记的输入与带 `Negative` 条件的 Signal 转发输入门控容器发布，来源端口必须是触发端口；条件只门控本次发布，不改变成员读取到的内容。
 
 成员可见范围见[概念](../concepts.md#作用域)。容器不可声明 `Emission` 与 `Parameters`，字段表为空，写了 `Parameters` 即报字段不属于该类型。`MaxExecutions` 是容器自身发布次数上限，不传给成员，未写时没有上限。图流程中外部 Trigger 门控的新版本建立新容器实例，实例标识由父实例、容器路径与序号组成；子树节点使用新实例记录，旧实例记录保留；旧实例保存节点进展、端口发布、Constant 转发文本、阻塞与重新执行目标；成员发布只刷新当前实例的容器发布。MAF 容器发布次数也按父容器 Trigger 门控版本计数，根级容器按一次运行计数。
 
@@ -30,8 +30,8 @@
   "Name": "成稿",
   "Kind": "Container",
   "Inputs": [
-    { "Name": "大纲", "Type": "Text", "Role": "Content" },
-    { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
+    { "Name": "大纲", "Type": "Text" },
+    { "Name": "MODEL_NAME", "Type": "Text" }
   ],
   "Forwarding": { "大纲": "Constant", "MODEL_NAME": "Constant" },
   "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant", "Ref": "撰写@正文" }],

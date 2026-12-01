@@ -78,9 +78,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Type = new TestNodeType(new NodeKind("Container"), new NodeTypeShape
             {
                 Organizes = true,
-                InputTypes = [PortTypes.Text],
+                InputTypes = [PortTypes.Text, PortTypes.Signal],
             }),
-            Inputs = [new InputPort(Input, PortTypes.Text, role: InputRole.Control)],
+            Inputs = [new InputPort(Input, PortTypes.Signal, optional: true)],
             Forwarding = new Dictionary<PortName, ForwardMode> { [Input] = ForwardMode.Signal },
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };

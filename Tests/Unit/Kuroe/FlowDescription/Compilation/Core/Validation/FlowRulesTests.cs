@@ -277,27 +277,6 @@ public sealed class FlowRulesTests
                     ],
                 }))));
 
-    [Fact(DisplayName = "非触发目标上的来源条件被拒绝")]
-    public void From_condition_on_a_non_trigger_target_is_rejected() =>
-        Assert.Equal(
-            [NodeError("接收", "From 连接的目标输入端口 结论 的触发条件只用于控制输入。")],
-            Errors(Flow(
-                Container("整体",
-                    Text("来源") with { Outputs = [P("结论")] },
-                    Text("接收") with
-                    {
-                        Inputs = [In("结论")],
-                        From =
-                        [
-                            new([
-                                new FromLink(
-                                    new PortName("结论"),
-                                    PortRef.Named(new NodeLabel("来源"), new PortName("结论")),
-                                    TriggerCondition.Negative),
-                            ]),
-                        ],
-                    }))));
-
     [Fact(DisplayName = "非触发来源上的来源条件被拒绝")]
     public void From_condition_on_a_non_trigger_source_is_rejected() =>
         Assert.Equal(
@@ -307,7 +286,7 @@ public sealed class FlowRulesTests
                     Text("来源") with { Outputs = [P("结论")] },
                     Text("接收") with
                     {
-                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, role: InputRole.Control)],
+                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, optional: true)],
                         From =
                         [
                             new([
@@ -330,7 +309,7 @@ public sealed class FlowRulesTests
                     },
                     Text("接收") with
                     {
-                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, role: InputRole.Control)],
+                        Inputs = [new InputPort(PN("结论"), PortTypes.Text, optional: true)],
                         From =
                         [
                             new([
@@ -479,14 +458,14 @@ public sealed class FlowRulesTests
                         From = [Ref("准备", "结论")],
                     }))));
 
-    [Fact(DisplayName = "控制输入不承载内容，可以不出现在 From 组里")]
-    public void Group_may_omit_control_input() =>
+    [Fact(DisplayName = "可选输入可以不出现在 From 组里")]
+    public void Group_may_omit_optional_input() =>
         Assert.Empty(Errors(Flow(
             Container("整体",
                 Text("准备") with { Outputs = [P("结论")] },
                 Exec("实施", new ExecutableSpec()) with
                 {
-                    Inputs = [In("结论"), new InputPort(PN("触发"), PortTypes.Signal, role: InputRole.Control)],
+                    Inputs = [In("结论"), new InputPort(PN("触发"), PortTypes.Signal, optional: true)],
                     From = [Ref("准备", "结论")],
                 }))));
 

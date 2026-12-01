@@ -4,7 +4,7 @@
 
 ## 端口
 
-- 必须声明角色为 `Configuration` 的输入端口 `MODEL_NAME`，类型 `Text`，值由 `Bindings` 提供。开始端口与宿主绑定的写法见[模型接入](../../usage/model-integration.md)。
+- 必须有输入端口 `MODEL_NAME`，类型 `Text`，值由 `Bindings` 提供。模型端口由类型声明，按名读取，不进入执行内容。开始端口与宿主绑定的写法见[模型接入](../../usage/model-integration.md)。
 - 输入与输出端口取 `Text`、`Context` 与 `Signal`，模式取值与默认值见[端口与模式](../flow-definition.md#端口与模式)。
 - `Context` 输入置于目标输入最前。`Context` 输出由来源透传，不需要交回。
 - `Llm` 接受 `From` 引入的未声明 `Text` 输入。
@@ -57,7 +57,7 @@
 `Tools` 只放行写出的路径子树，未写时不给出白名单内的工具，契约工具仍会附上。被放行且带路径变量的工具必须用 `ToolPorts` 完整映射，否则导入报错。工具分组与函数见[内置工具](../tools/index.md)。
 
 ```json
-"Inputs": [{ "Name": "任务路径", "Type": "Text", "Role": "Configuration" }],
+"Inputs": [{ "Name": "任务路径", "Type": "Text" }],
 "Bindings": { "任务路径": "@任务路径" },
 "Parameters": {
   "Tools": ["file/read", "GetLocalTime"],
@@ -77,8 +77,8 @@
     "SystemPrompt": ["回答使用简体中文。"]
   },
   "Inputs": [
-    { "Name": "目标", "Type": "Text", "Role": "Content" },
-    { "Name": "MODEL_NAME", "Type": "Text", "Role": "Configuration" }
+    { "Name": "目标", "Type": "Text" },
+    { "Name": "MODEL_NAME", "Type": "Text" }
   ],
   "Bindings": { "目标": "@目标", "MODEL_NAME": "@MODEL_NAME" },
   "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]

@@ -17,6 +17,9 @@ public interface INodeType
     /// <summary>类型用于取模型名的静态端口，没有时为 null。</summary>
     PortName? ModelPort => null;
 
+    /// <summary>类型按名读取的输入端口，不进入执行内容。模型端口由 <see cref="ModelPort"/> 单独给出。</summary>
+    IReadOnlyCollection<PortName> ParameterPorts => [];
+
     /// <summary>类型提供给信息查询的属性，按展示顺序。</summary>
     IReadOnlyList<NodeAttribute> Attributes => [];
 }

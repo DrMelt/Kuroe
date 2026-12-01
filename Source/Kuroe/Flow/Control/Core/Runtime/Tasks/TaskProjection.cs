@@ -131,7 +131,7 @@ internal sealed class TaskProjection(
         port.Name.Value,
         port.Type.Name,
         staticTexts.Text(port.Name) ?? port.Description ?? port.Default,
-        port.Role == InputRole.Control);
+        !port.Optional);
 
     private static FlowPortView Output(Port port) => new(
         port.Name.Value,
