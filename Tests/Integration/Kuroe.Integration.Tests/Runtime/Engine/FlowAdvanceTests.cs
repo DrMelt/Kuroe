@@ -42,7 +42,7 @@ public sealed class FlowAdvanceTests
     public void Long_start_input_reaches_execution_untruncated()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        string goal = new('甲', 3000);
+        string goal = new('值', 3000);
 
         TaskId id = environment.Submit(goal);
         environment.Settle(id);
@@ -290,16 +290,16 @@ public sealed class FlowAdvanceTests
         Assert.Equal(TaskState.Running, parked.State);
         Assert.Equal(2, environment.Awaiting(id, PendingKind.Approve).Count);
 
-        FlowStepPath review = FlowStepPath.Of("整体", "审阅甲");
+        FlowStepPath review = FlowStepPath.Of("整体", "审阅成员");
         environment.Pendings.Approve(id, [review]).ThrowIfError();
 
-        // 只放行甲分支的审批节点，乙分支仍停在待批准
+        // 只放行成员分支的审批节点，目标分支仍停在待批准
         TaskSnapshot partial = environment.Wait(id, _ =>
             environment.Awaiting(id, PendingKind.Approve).Count == 1
             && environment.Runner.Started.Any(execution =>
                 execution.Input.Node.Label.Value == "撰写" && execution.State == ExecutionState.Succeeded));
         Assert.Equal(TaskState.Running, partial.State);
-        Assert.Equal("整体/审阅乙", Assert.Single(environment.Awaiting(id, PendingKind.Approve)).Value);
+        Assert.Equal("整体/审阅目标", Assert.Single(environment.Awaiting(id, PendingKind.Approve)).Value);
         Assert.DoesNotContain(environment.Runner.Started, execution => execution.Input.Node.Label.Value == "排版");
     }
 
@@ -336,10 +336,10 @@ public sealed class FlowAdvanceTests
                 "Kind": "Container",
                 "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
               { "Name": "制定计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
-              { "Name": "审阅甲", "Kind": "Approval", "Inputs": [{ "Name": "计划", "Type": "Signal" }], "From": [ { "计划": "制定计划@计划" } ] },
-              { "Name": "审阅乙", "Kind": "Approval", "Inputs": [{ "Name": "计划", "Type": "Signal" }], "From": [ { "计划": "制定计划@计划" } ] },
-              { "Name": "撰写", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "任务" }, { "Name": "批准", "Type": "Signal" }], "From": [ { "任务": "制定计划@计划", "批准": "审阅甲@计划" } ] },
-              { "Name": "排版", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "任务" }, { "Name": "批准", "Type": "Signal" }], "From": [ { "任务": "制定计划@计划", "批准": "审阅乙@计划" } ] }
+              { "Name": "审阅成员", "Kind": "Approval", "Inputs": [{ "Name": "计划", "Type": "Signal" }], "From": [ { "计划": "制定计划@计划" } ] },
+              { "Name": "审阅目标", "Kind": "Approval", "Inputs": [{ "Name": "计划", "Type": "Signal" }], "From": [ { "计划": "制定计划@计划" } ] },
+              { "Name": "撰写", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "任务" }, { "Name": "批准", "Type": "Signal" }], "From": [ { "任务": "制定计划@计划", "批准": "审阅成员@计划" } ] },
+              { "Name": "排版", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "任务" }, { "Name": "批准", "Type": "Signal" }], "From": [ { "任务": "制定计划@计划", "批准": "审阅目标@计划" } ] }
                 ]
               }
             }

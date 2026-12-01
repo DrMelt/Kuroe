@@ -24,7 +24,7 @@ public sealed class CommandToolTemplateTests
     public void Expand_spawns_one_argument_per_list_value()
     {
         Assert.Equal(
-            ["cmd", "/c", "echo", "甲", "乙"],
+            ["cmd", "/c", "echo", "一", "二"],
             Argv(Texts(["cmd", "/c", "echo", "{files}"]), [FileParameter], Given(("files", stringArray))));
     }
 
@@ -41,7 +41,7 @@ public sealed class CommandToolTemplateTests
     public void Expand_carries_scalar_and_list_values()
     {
         Assert.Equal(
-            ["cmd", "/c", "echo", "开始", "你好", "甲", "乙"],
+            ["cmd", "/c", "echo", "开始", "你好", "一", "二"],
             Argv(Texts(["cmd", "/c", "echo", "开始", "{text}", "{files}"]), [TextParameter, FileParameter], Given(("text", "你好"), ("files", stringArray))));
     }
 
@@ -80,7 +80,7 @@ public sealed class CommandToolTemplateTests
         IReadOnlyList<CommandToolTemplateItem> template =
             Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--", "files"), ("{files}", null));
 
-        Assert.Equal(["cmd", "/c", "echo", "开始", "--", "甲", "乙"], Argv(template, [FileParameter], Given(("files", stringArray))));
+        Assert.Equal(["cmd", "/c", "echo", "开始", "--", "一", "二"], Argv(template, [FileParameter], Given(("files", stringArray))));
         Assert.Equal(["cmd", "/c", "echo", "开始"], Argv(template, [FileParameter], Given(("files", Array.Empty<string>()))));
     }
 
@@ -118,7 +118,7 @@ public sealed class CommandToolTemplateTests
             Linked(("cmd", null), ("/c", null), ("echo", null), ("{files}", "files"));
 
         Assert.Equal(["cmd", "/c", "echo"], Argv(template, [FileParameter], Given(("files", Array.Empty<string>()))));
-        Assert.Equal(["cmd", "/c", "echo", "甲", "乙"], Argv(template, [FileParameter], Given(("files", stringArray))));
+        Assert.Equal(["cmd", "/c", "echo", "一", "二"], Argv(template, [FileParameter], Given(("files", stringArray))));
     }
 
     [Fact(DisplayName = "展开拒绝没有程序的定义")]
@@ -197,7 +197,7 @@ public sealed class CommandToolTemplateTests
             Linked(("cmd", null), ("{files}:{others}", null));
 
         Assert.Equal(
-            ["cmd", "甲:x", "乙:y"],
+            ["cmd", "一:x", "二:y"],
             Argv(template, [FileParameter, OthersParameter], Given(("files", stringArray), ("others", stringArray2))));
     }
 
@@ -243,7 +243,7 @@ public sealed class CommandToolTemplateTests
             Linked(("cmd", null), ("{files}:{files}", null));
 
         Assert.Equal(
-            ["cmd", "甲:甲", "乙:乙"],
+            ["cmd", "一:一", "二:二"],
             Argv(template, [FileParameter], Given(("files", stringArray))));
     }
 
@@ -266,7 +266,7 @@ public sealed class CommandToolTemplateTests
             Linked(("cmd", null), ("--user={files}:{role}", null));
 
         Assert.Equal(
-            ["cmd", "--user=甲:admin", "--user=乙:admin"],
+            ["cmd", "--user=一:admin", "--user=二:admin"],
             Argv(template, [FileParameter, RoleParameter], Given(("files", stringArray), ("role", "admin"))));
     }
 
@@ -455,7 +455,7 @@ public sealed class CommandToolTemplateTests
     private static readonly ToolParameter StagedParameter = new(new ToolName("staged"), "开关", Flag: true);
     private static readonly ToolParameter AllowedNameParameter = new(new ToolName("name"), "名字", AllowLeadingDash: true);
     private static readonly ToolParameter AllowedFileParameter = new(new ToolName("files"), "文件列表", List: true, AllowLeadingDash: true);
-    private static readonly string[] stringArray = ["甲", "乙"];
+    private static readonly string[] stringArray = ["一", "二"];
     private static readonly string[] stringArray0 = ["a", "b"];
     private static readonly string[] stringArray1 = ["a", "-b"];
     private static readonly string[] stringArray2 = ["x", "y"];

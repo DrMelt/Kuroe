@@ -17,7 +17,7 @@ public sealed class CommandExecutionRunnerTests
     [Fact(DisplayName = "执行返回去空白输出")]
     public async Task Execute_returns_the_trimmed_output()
     {
-        FakeProcessRunner process = new FakeProcessRunner().Returns($"甲{Environment.NewLine}乙{Environment.NewLine}");
+        FakeProcessRunner process = new FakeProcessRunner().Returns($"一{Environment.NewLine}二{Environment.NewLine}");
         CommandExecutionParameters parameters = Parameters();
         CommandExecutionRunner runner = Runner(parameters, process);
 
@@ -25,7 +25,7 @@ public sealed class CommandExecutionRunnerTests
 
         Assert.False(result.IsError);
         Assert.Equal(ExecutionOutputKind.Content, result.Value.Kind);
-        Assert.Equal($"甲{Environment.NewLine}乙", result.Value.Content);
+        Assert.Equal($"一{Environment.NewLine}二", result.Value.Content);
     }
 
     [Fact(DisplayName = "非零退出码默认视为成功")]

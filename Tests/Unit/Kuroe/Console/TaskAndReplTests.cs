@@ -486,8 +486,8 @@ public sealed partial class TaskAndReplTests
         cli.Tasks.Answer(new TaskId(1), null, "内容");
         Assert.Contains("有 2 个输入节点等待回答", cli.ErrorsOut.Output);
 
-        cli.Tasks.Answer(new TaskId(1), "整体/输入二", "乙");
-        cli.Tasks.Answer(new TaskId(1), "整体/输入一", "甲");
+        cli.Tasks.Answer(new TaskId(1), "整体/输入二", "二");
+        cli.Tasks.Answer(new TaskId(1), "整体/输入一", "一");
         cli.Environment.Settle(new TaskId(1));
 
         Assert.Equal(TaskState.Done, cli.Environment.Snapshot(new TaskId(1)).State);

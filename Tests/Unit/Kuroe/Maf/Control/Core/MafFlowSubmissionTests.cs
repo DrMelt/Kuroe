@@ -17,13 +17,16 @@ namespace Kuroe.Maf.Control.Tests;
 /// <summary>MAF 流程的提交与恢复：开始输入校验、默认值补齐与存档往返。</summary>
 public sealed class MafFlowSubmissionTests
 {
+    private const string Member = "成员";
+    private const string Target = "目标";
+
     private static IExecutionRunnerFactory TestRunner { get; } =
         new FakeRunnerFactory(() => new FakeRunner());
 
     [Theory]
     [InlineData("", Label = "空文本")]
     [InlineData("  ", Label = "空白文本")]
-    [InlineData("甲/乙", Label = "含斜杠")]
+    [InlineData("成员/目标", Label = "含斜杠")]
     public void Step_id_rejects_invalid_text(string value)
     {
         Assert.True(MafNodeId.Create(value).IsError);
@@ -32,7 +35,7 @@ public sealed class MafFlowSubmissionTests
     [Fact(DisplayName = "步骤标识去掉两侧空白")]
     public void Step_id_trims_text()
     {
-        Assert.Equal("甲", MafNodeId.Create(" 甲 ").Value.Value);
+        Assert.Equal(Member, MafNodeId.Create($" {Member} ").Value.Value);
     }
 
     [Fact(DisplayName = "步骤标识不能使用开始执行器的保留标识")]
@@ -44,8 +47,8 @@ public sealed class MafFlowSubmissionTests
     [Fact(DisplayName = "路径不同的节点标识不会拼接成同一标识")]
     public void Node_ids_from_paths_do_not_collide()
     {
-        MafNodeId left = MafNodeId.FromPath(MafPath.Of("甲·乙", "丙"));
-        MafNodeId right = MafNodeId.FromPath(MafPath.Of("甲", "乙·丙"));
+        MafNodeId left = MafNodeId.FromPath(MafPath.Of("组·成员", "端"));
+        MafNodeId right = MafNodeId.FromPath(MafPath.Of("组", "成员·端"));
 
         Assert.NotEqual(left, right);
     }
@@ -256,8 +259,8 @@ public sealed class MafFlowSubmissionTests
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
                 [
-                    Step("重复", "甲"),
-                    Step("重复", "乙"),
+                    Step("重复", Member),
+                    Step("重复", Target),
                 ],
                 []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
@@ -270,7 +273,7 @@ public sealed class MafFlowSubmissionTests
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
-                [Step("甲/乙")],
+                [Step("成员/目标")],
                 []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
@@ -446,10 +449,10 @@ public sealed class MafFlowSubmissionTests
             Definition(
                 [
                     Step("入口"),
-                    Step("甲"),
-                    Step("乙"),
+                    Step(Member),
+                    Step(Target),
                 ],
-                [Edge("甲", "乙"), Edge("乙", "甲")]),
+                [Edge(Member, Target), Edge(Target, Member)]),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
         Assert.True(prepared.IsError);

@@ -12,42 +12,45 @@ public sealed class MafStepNodeTests
     private static readonly PortName Output = new("输出");
     private static readonly PortName InputName = new("输入");
 
+    private const string Source = "来源";
+    private const string Target = "目标";
+
     [Fact(DisplayName = "开始执行器向多个入口发送消息")]
     public async Task Start_executor_starts_every_entry()
     {
         RunRecorder recorder = new();
-        MafStep first = Step("甲", new EmptyPlans(), recorder);
-        MafStep second = Step("乙", new EmptyPlans(), recorder);
+        MafStep first = Step(Source, new EmptyPlans(), recorder);
+        MafStep second = Step(Target, new EmptyPlans(), recorder);
         MafFlowDefinition definition = Definition([first, second], []);
 
         await RunAsync(definition, recorder);
 
-        Assert.Equal(1, recorder.Count("甲"));
-        Assert.Equal(1, recorder.Count("乙"));
+        Assert.Equal(1, recorder.Count(Source));
+        Assert.Equal(1, recorder.Count(Target));
     }
 
     [Fact(DisplayName = "开始即可启动的步骤不等待上游消息")]
     public async Task Starts_on_start_step_runs_without_an_entry()
     {
         RunRecorder recorder = new();
-        MafStep first = Step("甲", new EmptyPlans(), recorder);
-        MafStep second = Step("乙", new EmptyPlans(), recorder) with { StartsOnStart = true };
+        MafStep first = Step(Source, new EmptyPlans(), recorder);
+        MafStep second = Step(Target, new EmptyPlans(), recorder) with { StartsOnStart = true };
         MafFlowDefinition definition = Definition(
             [first, second],
             [Edge(first.Id, second.Id), Edge(second.Id, first.Id)]);
 
         await RunAsync(definition, recorder);
 
-        Assert.Equal(1, recorder.Count("乙"));
-        Assert.Equal("乙", recorder.Order()[0]);
+        Assert.Equal(1, recorder.Count(Target));
+        Assert.Equal(Target, recorder.Order()[0]);
     }
 
     [Fact(DisplayName = "汇合步骤等待全部组来源并聚合文本")]
     public async Task Join_step_waits_for_all_sources_and_aggregates_text()
     {
         RunRecorder recorder = new();
-        MafStep first = Step("甲", new EmptyPlans(), recorder);
-        MafStep second = Step("乙", new EmptyPlans(), recorder);
+        MafStep first = Step(Source, new EmptyPlans(), recorder);
+        MafStep second = Step(Target, new EmptyPlans(), recorder);
         MafStep join = Step("汇合", new JoinPlans(first.Id, second.Id), recorder);
         MafFlowDefinition definition = Definition(
             [first, second, join],
@@ -56,7 +59,7 @@ public sealed class MafStepNodeTests
         await RunAsync(definition, recorder);
 
         IReadOnlyList<MafStepInput> inputs = Assert.Single(recorder.Inputs("汇合"));
-        string[] expected = ["甲", "乙"];
+        string[] expected = [Source, Target];
         Assert.Equal(
             expected.Order(StringComparer.Ordinal),
             inputs.Select(input => input.Text).Order(StringComparer.Ordinal));
@@ -143,8 +146,8 @@ public sealed class MafStepNodeTests
     public async Task Group_or_starts_once_from_the_first_ready_group()
     {
         RunRecorder recorder = new();
-        MafStep first = Step("甲", new EmptyPlans(), recorder);
-        MafStep second = Step("乙", new EmptyPlans(), recorder);
+        MafStep first = Step(Source, new EmptyPlans(), recorder);
+        MafStep second = Step(Target, new EmptyPlans(), recorder);
         MafStep join = Step("选择", new JoinPlans(first.Id, second.Id, orGroups: true), recorder);
         MafFlowDefinition definition = Definition(
             [first, second, join],
@@ -153,7 +156,7 @@ public sealed class MafStepNodeTests
         await RunAsync(definition, recorder);
 
         IReadOnlyList<MafStepInput> inputs = Assert.Single(recorder.Inputs("选择"));
-        Assert.Equal("甲", Assert.Single(inputs).Text);
+        Assert.Equal(Source, Assert.Single(inputs).Text);
         Assert.Equal(1, recorder.Count("选择"));
     }
 
@@ -161,15 +164,15 @@ public sealed class MafStepNodeTests
     public async Task Context_output_reaches_downstream_input()
     {
         RunRecorder recorder = new(context: [new MafContextValue(Output, "上下文值", "开始")]);
-        MafStep first = Step("甲", new EmptyPlans(), recorder, ExecutionPortKind.Context);
-        MafStep second = Step("乙", new ContextPlans(first.Id), recorder);
+        MafStep first = Step(Source, new EmptyPlans(), recorder, ExecutionPortKind.Context);
+        MafStep second = Step(Target, new ContextPlans(first.Id), recorder);
         MafFlowDefinition definition = Definition(
             [first, second],
             [Edge(first.Id, second.Id)]);
 
         await RunAsync(definition, recorder);
 
-        MafStepInput input = Assert.Single(Assert.Single(recorder.Inputs("乙")));
+        MafStepInput input = Assert.Single(Assert.Single(recorder.Inputs(Target)));
         Assert.Equal("上下文值", input.Text);
         MafContextValue value = Assert.Single(input.Context);
         Assert.Equal("上下文值", value.Text);
@@ -180,8 +183,8 @@ public sealed class MafStepNodeTests
     public async Task Negative_condition_accepts_a_source_that_does_not_fire()
     {
         RunRecorder recorder = new(fires: false);
-        MafStep first = Step("甲", new EmptyPlans(), recorder);
-        MafStep second = Step("乙", new EmptyPlans(), recorder);
+        MafStep first = Step(Source, new EmptyPlans(), recorder);
+        MafStep second = Step(Target, new EmptyPlans(), recorder);
         MafStep join = Step(
             "汇合",
             new JoinPlans(first.Id, second.Id, negative: true),
@@ -215,8 +218,8 @@ public sealed class MafStepNodeTests
     public async Task Loop_runs_until_the_execution_limit()
     {
         RunRecorder recorder = new();
-        MafStep first = Step("甲", new LoopPlans(start: false, upstream: new MafNodeId("乙")), recorder, max: 2);
-        MafStep second = Step("乙", new LoopPlans(start: true, upstream: first.Id), recorder, max: 2) with
+        MafStep first = Step(Source, new LoopPlans(start: false, upstream: new MafNodeId(Target)), recorder, max: 2);
+        MafStep second = Step(Target, new LoopPlans(start: true, upstream: first.Id), recorder, max: 2) with
         {
             StartsOnStart = true,
         };
@@ -226,8 +229,8 @@ public sealed class MafStepNodeTests
 
         await RunAsync(definition, recorder);
 
-        Assert.True(recorder.Count("甲") == 2, $"甲 {recorder.Count("甲")} 乙 {recorder.Count("乙")}");
-        Assert.Equal(2, recorder.Count("乙"));
+        Assert.True(recorder.Count(Source) == 2, $"{Source} {recorder.Count(Source)} {Target} {recorder.Count(Target)}");
+        Assert.Equal(2, recorder.Count(Target));
     }
 
     [Fact(DisplayName = "开始信号与上游输入同组时由开始版本驱动")]

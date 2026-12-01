@@ -94,7 +94,7 @@ public sealed class MafFlowSemanticsTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs =
                         [
@@ -124,24 +124,24 @@ public sealed class MafFlowSemanticsTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs = [new InputPortDescription("输入", "Text"), ModelInput()],
                         Bindings = ModelBinding(),
                         From =
                         [
                             new FromGroupDescription([new FromLinkDescription("输入", $"@{Goal.Value}")]),
-                            new FromGroupDescription([new FromLinkDescription("输入", "乙@结果")]),
+                            new FromGroupDescription([new FromLinkDescription("输入", "目标@结果")]),
                         ],
                         Outputs = [new PortDescription(Result.Value, "Text")],
                     },
                     new NodeDefinitionDescription
                     {
-                        Name = "乙",
+                        Name = "目标",
                         Kind = "Llm",
                         Inputs = [new InputPortDescription("输入", "Text"), ModelInput()],
                         Bindings = ModelBinding(),
-                        From = [new FromGroupDescription([new FromLinkDescription("输入", "甲@结果")])],
+                        From = [new FromGroupDescription([new FromLinkDescription("输入", "成员@结果")])],
                         Outputs = [new PortDescription(Result.Value, "Text")],
                     },
                 ],
@@ -175,7 +175,7 @@ public sealed class MafFlowSemanticsTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs = [GoalInput(), ModelInput()],
                         Bindings = GoalBinding(),
@@ -194,12 +194,12 @@ public sealed class MafFlowSemanticsTests
                 Kind = "Container",
                 Inputs = [GoalInput(), ModelInput()],
                 Bindings = GoalBinding(),
-                Outputs = [new PortDescription(Result.Value, "Text", Ref: "甲@结果")],
+                Outputs = [new PortDescription(Result.Value, "Text", Ref: "成员@结果")],
                 Nodes =
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs = [GoalInput(), ModelInput()],
                         Bindings = GoalBinding(),
@@ -207,7 +207,7 @@ public sealed class MafFlowSemanticsTests
                     },
                     new NodeDefinitionDescription
                     {
-                        Name = "乙",
+                        Name = "目标",
                         Kind = "Llm",
                         Inputs = [GoalInput(), ModelInput()],
                         Bindings = GoalBinding(),

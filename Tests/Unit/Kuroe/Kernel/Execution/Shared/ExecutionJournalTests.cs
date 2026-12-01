@@ -15,15 +15,15 @@ public sealed class ExecutionJournalTests
         journal.ContentAppended += contents.Add;
         journal.ProgressReported += progress.Add;
 
-        journal.AppendContent(ProcessContentKind.Reply, "甲");
-        journal.AppendContent(ProcessContentKind.Reply, "乙");
+        journal.AppendContent(ProcessContentKind.Reply, "一");
+        journal.AppendContent(ProcessContentKind.Reply, "二");
 
         JournalEntry entry = Assert.Single(journal.Entries);
         Assert.Equal("输出", entry.Label);
-        Assert.Equal("甲乙", entry.Text);
+        Assert.Equal("一二", entry.Text);
         Assert.Equal(["输出"], progress);
         Assert.Equal(
-            [new ProcessContent(ProcessContentKind.Reply, "甲"), new ProcessContent(ProcessContentKind.Reply, "乙")],
+            [new ProcessContent(ProcessContentKind.Reply, "一"), new ProcessContent(ProcessContentKind.Reply, "二")],
             contents);
     }
 

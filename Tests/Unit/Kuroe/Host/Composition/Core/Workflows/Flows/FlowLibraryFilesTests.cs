@@ -24,13 +24,13 @@ public sealed class FlowLibraryFilesTests
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Config, "nodes", "library.node.json"), NodeFile);
-        fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "z.flow.json"), Flow("乙"));
-        fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "a.flow.json"), Flow("甲"));
+        fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "z.flow.json"), Flow("目标"));
+        fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "a.flow.json"), Flow("成员"));
         fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "ignored.json"), Flow("忽略"));
 
         FlowCatalog catalog = Catalog(fixture);
 
-        Assert.Equal(["甲", "乙"], catalog.All().Select(flow => flow.Name.Value));
+        Assert.Equal(["成员", "目标"], catalog.All().Select(flow => flow.Name.Value));
     }
 
     [Fact(DisplayName = "重解析点文件不参与加载")]
@@ -38,7 +38,7 @@ public sealed class FlowLibraryFilesTests
     {
         Fixture fixture = Create();
         string file = Path.Combine(fixture.Config, "a.flow.json");
-        fixture.Files.AddFile(file, Flow("甲"));
+        fixture.Files.AddFile(file, Flow("成员"));
         fixture.Files.SetFacts(file, new FileFacts(
             0,
             DateTimeOffset.UnixEpoch,
@@ -61,7 +61,7 @@ public sealed class FlowLibraryFilesTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             FileAttributes.ReparsePoint));
-        fixture.Files.AddFile(Path.Combine(fixture.Root, "a.flow.json"), Flow("甲"));
+        fixture.Files.AddFile(Path.Combine(fixture.Root, "a.flow.json"), Flow("成员"));
         FlowLibrary library = fixture.Build().ThrowIfError();
 
         ErrorOr<FlowImport> imported = library.Import("a.flow.json");
@@ -102,7 +102,7 @@ public sealed class FlowLibraryFilesTests
     public void Import_installs_an_external_file()
     {
         Fixture fixture = Create();
-        fixture.Files.AddFile(Path.Combine(fixture.Root, "flow.flow.json"), Flow("甲"));
+        fixture.Files.AddFile(Path.Combine(fixture.Root, "flow.flow.json"), Flow("成员"));
         FlowLibrary library = fixture.Build().ThrowIfError();
 
         FlowImport imported = library.Import("flow.flow.json").ThrowIfError();
@@ -110,7 +110,7 @@ public sealed class FlowLibraryFilesTests
         Assert.True(fixture.Files.FileExists(Path.Combine(fixture.Config, "flow.flow.json")));
         Assert.EndsWith("flow.flow.json", imported.Target);
         Assert.Contains("新增文件 flow.flow.json", imported.Notes);
-        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "甲");
+        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "成员");
     }
 
     [Fact(DisplayName = "导入跨文件同名流程被拒绝且不写入")]
@@ -133,7 +133,7 @@ public sealed class FlowLibraryFilesTests
     public void Import_rejects_a_wrong_suffix()
     {
         Fixture fixture = Create();
-        fixture.Files.AddFile(Path.Combine(fixture.Root, "flow.json"), Flow("甲"));
+        fixture.Files.AddFile(Path.Combine(fixture.Root, "flow.json"), Flow("成员"));
         FlowLibrary library = fixture.Build().ThrowIfError();
 
         ErrorOr<FlowImport> imported = library.Import("flow.json");
@@ -148,14 +148,14 @@ public sealed class FlowLibraryFilesTests
     {
         Fixture fixture = Create();
         string file = Path.Combine(fixture.Config, "a.flow.json");
-        fixture.Files.AddFile(file, Flow("甲"));
+        fixture.Files.AddFile(file, Flow("成员"));
         FlowLibrary library = fixture.Build().ThrowIfError();
         FlowCatalog catalog = new(library);
 
-        fixture.Files.WriteTextAtomic(file, Flow("乙"));
+        fixture.Files.WriteTextAtomic(file, Flow("目标"));
         library.Reload().ThrowIfError();
 
-        Assert.Equal(["乙"], catalog.All().Select(flow => flow.Name.Value));
+        Assert.Equal(["目标"], catalog.All().Select(flow => flow.Name.Value));
 
         fixture.Files.DeleteFile(file);
         library.Reload().ThrowIfError();
@@ -168,14 +168,14 @@ public sealed class FlowLibraryFilesTests
     {
         Fixture fixture = Create();
         string target = Path.Combine(fixture.Config, "a.flow.json");
-        fixture.Files.AddFile(Path.Combine(fixture.Root, "a.flow.json"), Flow("甲"));
+        fixture.Files.AddFile(Path.Combine(fixture.Root, "a.flow.json"), Flow("成员"));
         FlowLibrary library = fixture.Build().ThrowIfError();
         fixture.Files.AddFile(target, "{ 非法 JSON");
 
         library.Import("a.flow.json").ThrowIfError();
         library.Reload().ThrowIfError();
 
-        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "甲");
+        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "成员");
         Assert.Contains("\"Flows\"", fixture.Files.ReadText(target));
     }
 
@@ -194,7 +194,7 @@ public sealed class FlowLibraryFilesTests
         Assert.True(imported.IsError);
         Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("库节点"));
         Assert.Contains("库节点", fixture.Files.ReadText(nodes));
-        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "甲");
+        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "成员");
     }
 
     private static FlowCatalog Catalog(Fixture fixture) =>
@@ -269,7 +269,7 @@ public sealed class FlowLibraryFilesTests
         {
           "Flows": [
             {
-              "Name": "甲",
+              "Name": "成员",
               "Ports": [
                 { "Name": "目标", "Type": "Text" },
                 { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }

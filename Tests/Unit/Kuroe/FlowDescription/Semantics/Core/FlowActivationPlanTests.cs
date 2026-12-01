@@ -30,8 +30,8 @@ public sealed class FlowActivationPlanTests
     [Fact(DisplayName = "静态输入就绪后执行一次")]
     public void Static_inputs_start_once()
     {
-        NodeSpec node = Executable("甲", [StaticInput("输入")], []);
-        FlowActivationPlan plan = Plan(Container(node), "甲");
+        NodeSpec node = Executable("成员", [StaticInput("输入")], []);
+        FlowActivationPlan plan = Plan(Container(node), "成员");
 
         Assert.Equal(FlowStartMode.StaticOnly, plan.StartMode);
         Assert.True(plan.StartsOnStart);
@@ -44,13 +44,13 @@ public sealed class FlowActivationPlanTests
     public void Start_group_starts_on_start()
     {
         NodeSpec node = Executable(
-            "甲",
+            "成员",
             [DynamicInput("输入")],
             [],
             [From(PortRef.Start(new PortName("目标")), "输入")]);
         FlowActivationPlan plan = Plan(
             Container(node),
-            "甲",
+            "成员",
             new Port(new PortName("目标"), PortTypes.Text));
 
         Assert.Equal(FlowStartMode.Driven, plan.StartMode);
@@ -109,10 +109,10 @@ public sealed class FlowActivationPlanTests
     public void Context_input_is_first()
     {
         NodeSpec node = Executable(
-            "甲",
+            "成员",
             [StaticInput("文本"), new InputPort(new PortName("上下文"), PortTypes.Context, mode: PortMode.Constant)],
             []);
-        FlowActivationPlan plan = Plan(Container(node), "甲");
+        FlowActivationPlan plan = Plan(Container(node), "成员");
 
         Assert.Equal(["上下文", "文本"], plan.Inputs.Select(input => input.Port.Name.Value));
     }
@@ -120,8 +120,8 @@ public sealed class FlowActivationPlanTests
     [Fact(DisplayName = "外部激活节点在任务启动时评估")]
     public void External_node_starts_on_start()
     {
-        NodeSpec node = External("甲", []);
-        FlowActivationPlan plan = Plan(Container(node), "甲");
+        NodeSpec node = External("成员", []);
+        FlowActivationPlan plan = Plan(Container(node), "成员");
 
         Assert.Equal(FlowStartMode.External, plan.StartMode);
         Assert.True(plan.StartsOnStart);
@@ -130,7 +130,7 @@ public sealed class FlowActivationPlanTests
     [Fact(DisplayName = "容器计划给出直接成员与触发门控")]
     public void Container_plan_lists_members_and_gates()
     {
-        NodeSpec member = Executable("甲", [], [DynamicOutput("结果")]);
+        NodeSpec member = Executable("成员", [], [DynamicOutput("结果")]);
         NodeSpec container = new()
         {
             Label = new NodeLabel("箱"),
@@ -142,7 +142,7 @@ public sealed class FlowActivationPlanTests
         FlowSemantics semantics = Analyze(Container(container), new Port(new PortName("目标"), PortTypes.Text));
         FlowContainerPlan plan = Assert.IsType<FlowContainerPlan>(semantics.Container(NodePath.Of("整体", "箱")));
 
-        Assert.Equal([NodePath.Of("整体", "箱", "甲")], plan.Members);
+        Assert.Equal([NodePath.Of("整体", "箱", "成员")], plan.Members);
         Assert.True(Assert.Single(plan.Gates).Port.Trigger);
         Assert.Equal(int.MaxValue, plan.MaxExecutions);
     }

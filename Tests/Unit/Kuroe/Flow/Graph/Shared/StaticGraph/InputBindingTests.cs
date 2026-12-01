@@ -75,13 +75,13 @@ public sealed class InputBindingTests
     public void Plan_groups_only_dynamic_bindings()
     {
         InputBinding driven = new(
-            NodePath.Of("乙"),
-            BindingSource.ForNode(NodePath.Of("甲"), new PortName("结果")),
+            NodePath.Of("二"),
+            BindingSource.ForNode(NodePath.Of("一"), new PortName("结果")),
             new PortName("目标"),
             PortTypes.Text,
             Group: 2);
         InputBinding gate = new(
-            NodePath.Of("乙"),
+            NodePath.Of("二"),
             BindingSource.ForNode(NodePath.Of("把关"), new PortName("信号")),
             new PortName("把关"),
             PortTypes.Signal,

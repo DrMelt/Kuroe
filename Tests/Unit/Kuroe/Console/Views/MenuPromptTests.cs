@@ -13,14 +13,14 @@ public sealed class MenuPromptTests
         Terminal terminal = ConsoleSession.NewTerminal(out TestConsole output, out _);
         output.Input.PushKey(ConsoleKey.Enter);
 
-        string picked = terminal.Prompt(new MenuPrompt<string>("选择任务", ["甲", "乙"], value => value, "取消"));
+        string picked = terminal.Prompt(new MenuPrompt<string>("选择任务", ["一", "二"], value => value, "取消"));
 
-        Assert.Equal("甲", picked);
+        Assert.Equal("一", picked);
         Assert.Contains('╭', output.Output);
         Assert.Contains('╰', output.Output);
         Assert.Contains("选择任务", output.Output);
-        Assert.Contains("甲", output.Output);
-        Assert.Contains("乙", output.Output);
+        Assert.Contains("一", output.Output);
+        Assert.Contains("二", output.Output);
     }
 
     [Fact(DisplayName = "菜单提示用方向键移动")]
@@ -30,9 +30,9 @@ public sealed class MenuPromptTests
         output.Input.PushKey(ConsoleKey.DownArrow);
         output.Input.PushKey(ConsoleKey.Enter);
 
-        string picked = terminal.Prompt(new MenuPrompt<string>("选择任务", ["甲", "乙"], value => value, "取消"));
+        string picked = terminal.Prompt(new MenuPrompt<string>("选择任务", ["一", "二"], value => value, "取消"));
 
-        Assert.Equal("乙", picked);
+        Assert.Equal("二", picked);
     }
 
     [Fact(DisplayName = "菜单提示在返回键返回取消项")]
@@ -41,7 +41,7 @@ public sealed class MenuPromptTests
         Terminal terminal = ConsoleSession.NewTerminal(out TestConsole output, out _);
         output.Input.PushKey(ConsoleKey.Escape);
 
-        string picked = terminal.Prompt(new MenuPrompt<string>("选择任务", ["甲", "乙"], value => value, "取消"));
+        string picked = terminal.Prompt(new MenuPrompt<string>("选择任务", ["一", "二"], value => value, "取消"));
 
         Assert.Equal("取消", picked);
     }

@@ -22,14 +22,14 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "含 at 符号的节点名被拒绝")]
     public void Node_name_with_at_is_rejected() =>
         Assert.Equal(
-            [NodeError("甲@乙", "节点名不能含 @，@ 是端口引用的分隔符。")],
-            Errors(Flow(Container("整体", Text("甲@乙")))));
+            [NodeError("成员@目标", "节点名不能含 @，@ 是端口引用的分隔符。")],
+            Errors(Flow(Container("整体", Text("成员@目标")))));
 
     [Fact(DisplayName = "含 at 符号的节点标签被拒绝")]
     public void Node_with_at_label_is_rejected() =>
         Assert.Equal(
-            [NodeError("甲@乙", "节点标签不能含 @，@ 是端口引用的分隔符。")],
-            Errors(Flow(Container("整体", Reference("甲@乙", "干活")))));
+            [NodeError("成员@目标", "节点标签不能含 @，@ 是端口引用的分隔符。")],
+            Errors(Flow(Container("整体", Reference("成员@目标", "干活")))));
 
     [Fact(DisplayName = "重复节点标签被拒绝")]
     public void Duplicate_node_label_is_rejected() =>
@@ -121,7 +121,7 @@ public sealed class FlowRulesTests
     public void Start_with_duplicate_port_is_rejected() =>
         Assert.Equal(
             ["流程 默认：开始端口 背景 重复。"],
-            Errors(StartFlow([StartOutput, P("背景") with { Value = "甲" }, P("背景") with { Value = "乙" }])));
+            Errors(StartFlow([StartOutput, P("背景") with { Value = "成员" }, P("背景") with { Value = "目标" }])));
 
     [Fact(DisplayName = "开始端口名可以取宿主输入名，流程编译不把命名当作绑定")]
     public void Start_port_can_use_a_host_input_name() =>
@@ -164,7 +164,7 @@ public sealed class FlowRulesTests
         Assert.Equal(
             [NodeError("分析", "Context 输出端口至多声明一个。")],
             Errors(Flow(
-                Container("整体", Text("分析") with { Outputs = [ContextPort("甲"), ContextPort("乙")] }))));
+                Container("整体", Text("分析") with { Outputs = [ContextPort("成员"), ContextPort("目标")] }))));
 
     [Fact(DisplayName = "重复输出端口被拒绝")]
     public void Duplicate_output_port_is_rejected() =>
@@ -238,14 +238,14 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "组间来源端口不重复：同一来源端口出现在多个组里即接线重复")]
     public void Source_port_repeated_across_groups_is_rejected() =>
         Assert.Equal(
-            [MemberError("汇合", "From 的来源端口 整体/甲@结论 出现在多个组里。")],
+            [MemberError("汇合", "From 的来源端口 整体/成员@结论 出现在多个组里。")],
             Errors(Flow(
                 Container("整体",
-                    Text("甲") with { Outputs = [P("结论")] },
-                    Text("乙") with { Outputs = [P("结论")] },
+                    Text("成员") with { Outputs = [P("结论")] },
+                    Text("目标") with { Outputs = [P("结论")] },
                     Text("汇合") with
                     {
-                        From = [Group(("甲", "结论")), Group(("甲", "结论"), ("乙", "结论"))],
+                        From = [Group(("成员", "结论")), Group(("成员", "结论"), ("目标", "结论"))],
                     }))));
 
     [Fact(DisplayName = "来源端口只按组划分归属：同一组内给不同输入名复用同一来源端口仍是合法接线")]
@@ -255,12 +255,12 @@ public sealed class FlowRulesTests
                 Text("来源") with { Outputs = [P("结论")] },
                 Text("接收") with
                 {
-                    Inputs = [In("甲"), In("乙")],
+                    Inputs = [In("成员"), In("目标")],
                     From =
                     [
                         new([
-                            new FromLink(new PortName("甲"), PortRef.Named(new NodeLabel("来源"), new PortName("结论"))),
-                            new FromLink(new PortName("乙"), PortRef.Named(new NodeLabel("来源"), new PortName("结论"))),
+                            new FromLink(new PortName("成员"), PortRef.Named(new NodeLabel("来源"), new PortName("结论"))),
+                            new FromLink(new PortName("目标"), PortRef.Named(new NodeLabel("来源"), new PortName("结论"))),
                         ]),
                     ],
                 }))));
@@ -378,14 +378,14 @@ public sealed class FlowRulesTests
     public void Reference_cycle_without_source_is_rejected() =>
         Assert.Equal(
             [
-                MemberError("乙", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
-                MemberError("甲", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
-                MemberError("乙", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
+                MemberError("目标", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
+                MemberError("成员", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
+                MemberError("目标", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
             ],
             Errors(Flow(
                 Container("整体",
-                    Text("甲") with { Outputs = [P("结论")], From = [Ref("乙", "结论")] },
-                    Text("乙") with { Outputs = [P("结论")], From = [Ref("甲", "结论")] }))));
+                    Text("成员") with { Outputs = [P("结论")], From = [Ref("目标", "结论")] },
+                    Text("目标") with { Outputs = [P("结论")], From = [Ref("成员", "结论")] }))));
 
     [Fact(DisplayName = "执行节点引用自身容器被拒绝")]
     public void Executable_referencing_its_own_container_is_rejected() =>
@@ -422,27 +422,27 @@ public sealed class FlowRulesTests
     public void Container_cycle_across_scopes_is_rejected() =>
         Assert.Equal(
             [
-                NodeError("整体/容器乙/乙", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
-                NodeError("整体/容器甲/甲", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
-                NodeError("整体/容器乙/乙", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
+                NodeError("整体/容器目标/目标", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
+                NodeError("整体/容器成员/成员", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
+                NodeError("整体/容器目标/目标", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
             ],
             Errors(Flow(
                 Container("整体",
-                    Container("容器甲", Text("甲") with { Outputs = [P("结论")], From = [Ref("容器乙", "结论")] }) with
+                    Container("容器成员", Text("成员") with { Outputs = [P("结论")], From = [Ref("容器目标", "结论")] }) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("甲"), PN("结论")) }],
+                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("成员"), PN("结论")) }],
                     },
-                    Container("容器乙", Text("乙") with { Outputs = [P("结论")], From = [Ref("容器甲", "结论")] }) with
+                    Container("容器目标", Text("目标") with { Outputs = [P("结论")], From = [Ref("容器成员", "结论")] }) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("乙"), PN("结论")) }],
+                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("目标"), PN("结论")) }],
                     }))));
 
     [Fact(DisplayName = "每套绑定方案都必须覆盖不带默认值的输入端口：两套方案任一齐备即启动，规则接受这种写法")]
     public void Alternative_groups_are_accepted() =>
         Assert.Empty(Errors(Flow(
             Container("整体",
-                Text("准备甲") with { Outputs = [P("结论")] },
-                Text("准备乙") with { Outputs = [P("结论")] },
+                Text("准备成员") with { Outputs = [P("结论")] },
+                Text("准备目标") with { Outputs = [P("结论")] },
                 Exec("实施", new ExecutableSpec()) with
                 {
                     Inputs = [In("结论"), In("依据")],
@@ -450,12 +450,12 @@ public sealed class FlowRulesTests
                     From =
                     [
                         new([
-                            new FromLink(new PortName("结论"), PortRef.Named(new NodeLabel("准备甲"), new PortName("结论"))),
-                            new FromLink(new PortName("依据"), PortRef.Named(new NodeLabel("准备甲"), new PortName("结论"))),
+                            new FromLink(new PortName("结论"), PortRef.Named(new NodeLabel("准备成员"), new PortName("结论"))),
+                            new FromLink(new PortName("依据"), PortRef.Named(new NodeLabel("准备成员"), new PortName("结论"))),
                         ]),
                         new([
-                            new FromLink(new PortName("结论"), PortRef.Named(new NodeLabel("准备乙"), new PortName("结论"))),
-                            new FromLink(new PortName("依据"), PortRef.Named(new NodeLabel("准备乙"), new PortName("结论"))),
+                            new FromLink(new PortName("结论"), PortRef.Named(new NodeLabel("准备目标"), new PortName("结论"))),
+                            new FromLink(new PortName("依据"), PortRef.Named(new NodeLabel("准备目标"), new PortName("结论"))),
                         ]),
                     ],
                 }))));

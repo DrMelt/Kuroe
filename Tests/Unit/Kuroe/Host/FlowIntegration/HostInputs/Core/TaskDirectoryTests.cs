@@ -16,8 +16,8 @@ public sealed class TaskDirectoryTests
     public void Unrelated_directories_are_ignored()
     {
         _files.AddDirectory(_root);
-        _files.AddDirectory(Path.Combine(_root, "0002-审阅-甲"));
-        _files.AddDirectory(Path.Combine(_root, "0010-审阅-乙"));
+        _files.AddDirectory(Path.Combine(_root, "0002-审阅-一"));
+        _files.AddDirectory(Path.Combine(_root, "0010-审阅-二"));
 
         TaskDirectory directory = TaskDirectory.Create(_root, _files).Value;
         TaskId id = new(5);

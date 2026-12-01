@@ -38,9 +38,9 @@ public sealed class NodePathTests
     [Fact(DisplayName = "位于判定比较容器路径段")]
     public void Is_under_compares_container_segments()
     {
-        NodePath member = new([new NodeLabel("整体"), new NodeLabel("甲"), new NodeLabel("实施")]);
+        NodePath member = new([new NodeLabel("整体"), new NodeLabel("一"), new NodeLabel("实施")]);
 
-        Assert.True(member.IsUnder(new NodePath([new NodeLabel("整体"), new NodeLabel("甲")])));
-        Assert.False(member.IsUnder(new NodePath([new NodeLabel("整体"), new NodeLabel("乙")])));
+        Assert.True(member.IsUnder(new NodePath([new NodeLabel("整体"), new NodeLabel("一")])));
+        Assert.False(member.IsUnder(new NodePath([new NodeLabel("整体"), new NodeLabel("二")])));
     }
 }

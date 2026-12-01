@@ -159,7 +159,7 @@ public sealed class PortNodeTests
     public void Port_submission_with_at_in_key_is_rejected()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.PortValuesJson = """{ "结论@甲": "结论产出", "理由": "理由产出" }""";
+        environment.Runner.PortValuesJson = """{ "结论@成员": "结论产出", "理由": "理由产出" }""";
 
         TaskId id = environment.Submit("目标");
         environment.Settle(id);

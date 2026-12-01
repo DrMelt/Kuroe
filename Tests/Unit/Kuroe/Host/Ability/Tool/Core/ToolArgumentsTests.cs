@@ -49,10 +49,10 @@ public sealed class ToolArgumentsTests
     [Fact(DisplayName = "JSON 读取数字与数组原样保留")]
     public void Json_reads_numbers_and_arrays_verbatim()
     {
-        ToolArguments arguments = Arguments("""{"count":3,"files":["甲","乙"]}""");
+        ToolArguments arguments = Arguments("""{"count":3,"files":["一","二"]}""");
 
         Assert.Equal("3", arguments.Json(new ToolName("count")));
-        Assert.Equal("""["甲","乙"]""", arguments.Json(new ToolName("files")));
+        Assert.Equal("""["一","二"]""", arguments.Json(new ToolName("files")));
     }
 
     [Fact(DisplayName = "JSON 写入把 CLR 列表写成数组")]
@@ -60,13 +60,13 @@ public sealed class ToolArgumentsTests
     {
         ToolArguments arguments = new(new Dictionary<string, object?>
         {
-            ["files"] = new List<object?> { "甲", 2 },
+            ["files"] = new List<object?> { "一", 2 },
         });
 
         string json = Assert.IsType<string>(arguments.Json(new ToolName("files")));
 
         using JsonDocument document = JsonDocument.Parse(json);
-        Assert.Equal("甲", document.RootElement[0].GetString());
+        Assert.Equal("一", document.RootElement[0].GetString());
         Assert.Equal(2, document.RootElement[1].GetInt32());
     }
 

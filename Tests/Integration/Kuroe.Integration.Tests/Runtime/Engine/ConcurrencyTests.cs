@@ -12,8 +12,8 @@ public sealed class ConcurrencyTests
     public async Task Independent_nodes_run_in_parallel_within_the_limit()
     {
         using TestEnvironment environment = TestEnvironment.Create(ParallelFlow);
-        NodePath first = NodePath.Of("整体", "甲");
-        NodePath second = NodePath.Of("整体", "乙");
+        NodePath first = NodePath.Of("整体", "成员");
+        NodePath second = NodePath.Of("整体", "目标");
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("补齐 README");
@@ -31,7 +31,7 @@ public sealed class ConcurrencyTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
-        TaskId[] ids = [environment.Submit("任务甲"), environment.Submit("任务乙"), environment.Submit("任务丙")];
+        TaskId[] ids = [environment.Submit("任务一"), environment.Submit("任务二"), environment.Submit("任务三")];
 
         // 边推进边读快照，正是宿主浏览时的形态
         foreach (TaskId id in ids)
@@ -56,8 +56,8 @@ public sealed class ConcurrencyTests
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-                  { "Name": "甲", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] },
-                  { "Name": "乙", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] }
+                  { "Name": "成员", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] },
+                  { "Name": "目标", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] }
                 ]
               }
             }

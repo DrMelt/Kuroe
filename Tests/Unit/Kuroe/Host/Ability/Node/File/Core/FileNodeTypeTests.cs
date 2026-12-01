@@ -149,8 +149,8 @@ public sealed class FileNodeTypeTests
     {
         Port[] outputs =
         [
-            new(new PortName("甲"), PortTypes.Text),
-            new(new PortName("乙"), PortTypes.Text),
+            new(new PortName("一"), PortTypes.Text),
+            new(new PortName("二"), PortTypes.Text),
         ];
 
         Assert.Contains(Failures(ReadType, ReadNode(outputs: outputs)),
@@ -198,8 +198,8 @@ public sealed class FileNodeTypeTests
     {
         Port[] outputs =
         [
-            new(new PortName("甲"), PortTypes.Text),
-            new(new PortName("乙"), PortTypes.Signal),
+            new(new PortName("一"), PortTypes.Text),
+            new(new PortName("二"), PortTypes.Signal),
         ];
 
         Assert.Contains(Failures(WriteType, WriteNode(outputs: outputs)),

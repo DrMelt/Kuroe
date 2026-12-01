@@ -18,12 +18,12 @@ public sealed class NodeInputValuesTests
     {
         NodeInputValues values = new(
             [
-                new NodeInputValue(Content, PortTypes.Text, Value("甲")),
-                new NodeInputValue(Content, PortTypes.Text, Value("乙")),
+                new NodeInputValue(Content, PortTypes.Text, Value("一")),
+                new NodeInputValue(Content, PortTypes.Text, Value("二")),
             ],
             new HashSet<PortName> { Content });
 
-        Assert.Equal("甲\n\n乙", values.Text(Content));
+        Assert.Equal("一\n\n二", values.Text(Content));
         Assert.Equal(2, values.Values(Content).Count);
     }
 

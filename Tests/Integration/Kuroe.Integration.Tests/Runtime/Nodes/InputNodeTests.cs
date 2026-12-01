@@ -75,11 +75,11 @@ public sealed class InputNodeTests
         Assert.True(ambiguous.IsError);
         Assert.Contains(ambiguous.ErrorsOrEmptyList, error => error.Description.Contains("有 2 个输入节点等待回答"));
 
-        environment.Pendings.Answer(id, "整体/输入一", "甲").ThrowIfError();
+        environment.Pendings.Answer(id, "整体/输入一", "成员").ThrowIfError();
         TaskSnapshot stepped = WaitForInputs(environment, id, 1);
         Assert.Equal(TaskState.Running, stepped.State);
 
-        environment.Pendings.Answer(id, "整体/输入二", "乙").ThrowIfError();
+        environment.Pendings.Answer(id, "整体/输入二", "目标").ThrowIfError();
         TaskSnapshot done = environment.Settle(id);
         Assert.Equal(TaskState.Done, done.State);
     }
@@ -217,7 +217,7 @@ public sealed class InputNodeTests
         TaskSnapshot canceled = environment.Wait(id, snapshot => snapshot.State == TaskState.Terminated);
         Assert.Equal(TaskState.Terminated, canceled.State);
 
-        ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "甲");
+        ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "成员");
         Assert.True(answered.IsError);
         Assert.Contains(answered.ErrorsOrEmptyList, error => error.Description.Contains("已终止，无法回答"));
     }

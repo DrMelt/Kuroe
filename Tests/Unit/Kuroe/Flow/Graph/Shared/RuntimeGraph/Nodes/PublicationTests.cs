@@ -49,11 +49,11 @@ public sealed class PublicationTests
             {
                 [port] =
                 [
-                    new ContextValue(new StartSource(port), "甲"),
-                    new ContextValue(new StartSource(port), "乙"),
+                    new ContextValue(new StartSource(port), "一"),
+                    new ContextValue(new StartSource(port), "二"),
                 ],
             });
 
-        Assert.Equal("甲\n\n乙", publication.Text(port));
+        Assert.Equal("一\n\n二", publication.Text(port));
     }
 }

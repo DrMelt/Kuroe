@@ -108,15 +108,15 @@ public sealed class ViewLabelsTests
     [Fact(DisplayName = "单行化压平换行并截断")]
     public void One_line_flattens_newlines_and_truncates()
     {
-        Assert.Equal("甲 乙", ViewLabels.OneLine("甲\n乙", 10));
-        Assert.Equal("甲乙丙…", ViewLabels.OneLine("甲乙丙丁", 3));
+        Assert.Equal("一 二", ViewLabels.OneLine("一\n二", 10));
+        Assert.Equal("一二三…", ViewLabels.OneLine("一二三四", 3));
     }
 
     [Fact(DisplayName = "截断返回裁剪文本且不加标记")]
     public void Truncate_reports_the_clipped_text_without_a_marker()
     {
-        Assert.Equal(("甲 乙", false), ViewLabels.Truncate("甲\n乙", 10));
-        Assert.Equal(("甲乙丙", true), ViewLabels.Truncate("甲乙丙丁", 3));
+        Assert.Equal(("一 二", false), ViewLabels.Truncate("一\n二", 10));
+        Assert.Equal(("一二三", true), ViewLabels.Truncate("一二三四", 3));
     }
 
     private static FlowExecutionView Execution(string progress) => new(

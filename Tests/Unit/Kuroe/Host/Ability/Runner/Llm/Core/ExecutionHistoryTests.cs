@@ -27,7 +27,7 @@ public sealed class ExecutionHistoryTests
     [Fact(DisplayName = "长输入布局不截断")]
     public void Long_input_is_laid_out_without_truncation()
     {
-        string text = new('甲', 3000);
+        string text = new('一', 3000);
         ExecutionRequest request = Request(
             [new ExecutionInputValue(new ExecutionPortName("正文"), text, null)]);
         List<ChatMessage> messages = [];

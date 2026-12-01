@@ -471,7 +471,7 @@ public sealed class GitToolsTests
         Assert.Equal("缺少参数 paths。", Rejected("git/write/Clean", Given()));
     }
 
-    [Fact(DisplayName = "应用补丁携带检查统计反向与补丁")]
+    [Fact(DisplayName = "应用补四携带检查统计反向与补四")]
     public void Apply_carries_check_stat_reverse_and_patch()
     {
         Assert.Equal(["git", "apply", "fix.patch"], Argv("git/write/Apply", Given(("patch", "fix.patch"))));

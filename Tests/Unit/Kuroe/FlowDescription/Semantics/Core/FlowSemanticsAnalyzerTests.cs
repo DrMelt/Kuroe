@@ -24,21 +24,21 @@ public sealed class FlowSemanticsAnalyzerTests
     [Fact(DisplayName = "静态输入解析到装配期常量")]
     public void Static_input_resolves_to_literal_output()
     {
-        NodeSpec first = Executable("甲", [ConstantOutput("常量", "固定")], []);
-        NodeSpec second = Executable("乙", [], [StaticInput("输入")], Binding("输入", "甲", "常量"));
+        NodeSpec first = Executable("成员", [ConstantOutput("常量", "固定")], []);
+        NodeSpec second = Executable("目标", [], [StaticInput("输入")], Binding("输入", "成员", "常量"));
 
         FlowSemantics semantics = Analyze(Container(first, second));
-        FlowSource source = Input(semantics, "乙", "输入");
+        FlowSource source = Input(semantics, "目标", "输入");
 
         Assert.Equal(FlowSourceKind.NodeConstant, source.Kind);
         Assert.Equal("固定", source.Text);
-        Assert.Equal(NodePath.Of("整体", "甲"), source.Node);
+        Assert.Equal(NodePath.Of("整体", "成员"), source.Node);
     }
 
     [Fact(DisplayName = "容器输出解析到成员端口")]
     public void Container_output_resolves_to_member_port()
     {
-        NodeSpec member = Executable("甲", [DynamicOutput("结果")], []);
+        NodeSpec member = Executable("成员", [DynamicOutput("结果")], []);
         NodeSpec wrapper = new()
         {
             Label = new NodeLabel("包装"),
@@ -48,7 +48,7 @@ public sealed class FlowSemanticsAnalyzerTests
                 new Port(
                     new PortName("对外"),
                     PortTypes.Text,
-                    reference: PortRef.Named(new NodeLabel("甲"), new PortName("结果"))),
+                    reference: PortRef.Named(new NodeLabel("成员"), new PortName("结果"))),
             ],
             Nodes = [member],
         };
@@ -57,7 +57,7 @@ public sealed class FlowSemanticsAnalyzerTests
         FlowSource source = Output(semantics, "包装", "对外");
 
         Assert.Equal(FlowSourceKind.NodeOutput, source.Kind);
-        Assert.Equal(NodePath.Of("整体", "包装", "甲"), source.Node);
+        Assert.Equal(NodePath.Of("整体", "包装", "成员"), source.Node);
     }
 
     [Fact(DisplayName = "作用域内重复标签给出诊断")]
@@ -76,8 +76,8 @@ public sealed class FlowSemanticsAnalyzerTests
     [Fact(DisplayName = "静态输入取动态来源给出诊断")]
     public void Static_input_from_dynamic_port_reports_diagnostic()
     {
-        NodeSpec first = Executable("甲", [DynamicOutput("结果")], []);
-        NodeSpec second = Executable("乙", [], [StaticInput("输入")], Binding("输入", "甲", "结果"));
+        NodeSpec first = Executable("成员", [DynamicOutput("结果")], []);
+        NodeSpec second = Executable("目标", [], [StaticInput("输入")], Binding("输入", "成员", "结果"));
 
         FlowSemantics semantics = Analyze(Container(first, second));
 
@@ -88,11 +88,11 @@ public sealed class FlowSemanticsAnalyzerTests
     [Fact(DisplayName = "唯一一次执行的常量输出解析为运行期常量")]
     public void Once_emission_constant_resolves_to_runtime_constant()
     {
-        NodeSpec first = Executable("甲", [ConstantOutput("常量")], [], emission: NodeEmission.Once);
-        NodeSpec second = Executable("乙", [], [StaticInput("输入")], Binding("输入", "甲", "常量"));
+        NodeSpec first = Executable("成员", [ConstantOutput("常量")], [], emission: NodeEmission.Once);
+        NodeSpec second = Executable("目标", [], [StaticInput("输入")], Binding("输入", "成员", "常量"));
 
         FlowSemantics semantics = Analyze(Container(first, second));
-        FlowSource source = Input(semantics, "乙", "输入");
+        FlowSource source = Input(semantics, "目标", "输入");
 
         Assert.Equal(FlowSourceKind.RuntimeConstant, source.Kind);
         Assert.Empty(semantics.Diagnostics);
@@ -101,12 +101,12 @@ public sealed class FlowSemanticsAnalyzerTests
     [Fact(DisplayName = "开始端口固定值解析为装配常量")]
     public void Fixed_start_port_resolves_to_constant()
     {
-        NodeSpec node = Executable("甲", [], [StaticInput("输入")], StartBinding("输入", "目标"));
+        NodeSpec node = Executable("成员", [], [StaticInput("输入")], StartBinding("输入", "目标"));
         FlowSemantics semantics = Analyze(
             Container(node),
             new Port(new PortName("目标"), PortTypes.Text, value: "固定", mode: PortMode.Constant));
 
-        FlowSource source = Input(semantics, "甲", "输入");
+        FlowSource source = Input(semantics, "成员", "输入");
 
         Assert.Equal(FlowSourceKind.StartFixed, source.Kind);
         Assert.Equal("固定", source.Text);
@@ -121,7 +121,7 @@ public sealed class FlowSemanticsAnalyzerTests
             Label = new NodeLabel("包装"),
             Type = ContainerType,
             Outputs = [new Port(new PortName("对外"), PortTypes.Text)],
-            Nodes = [Executable("甲", [DynamicOutput("结果")], [])],
+            Nodes = [Executable("成员", [DynamicOutput("结果")], [])],
         };
 
         FlowSemantics semantics = Analyze(Container(wrapper));
@@ -135,13 +135,13 @@ public sealed class FlowSemanticsAnalyzerTests
     {
         NodeSpec node = new()
         {
-            Label = new NodeLabel("甲"),
+            Label = new NodeLabel("成员"),
             Type = ExecutableType,
             Spec = new ExecutableSpec { Emission = NodeEmission.Once },
             Inputs = [StaticInput("输入")],
             Bindings = new Dictionary<PortName, PortRef>
             {
-                [new PortName("输入")] = PortRef.Named(new NodeLabel("甲"), new PortName("常量")),
+                [new PortName("输入")] = PortRef.Named(new NodeLabel("成员"), new PortName("常量")),
             },
             Outputs =
             [

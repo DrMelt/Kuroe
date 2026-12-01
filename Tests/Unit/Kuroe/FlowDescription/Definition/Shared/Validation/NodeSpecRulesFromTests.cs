@@ -49,8 +49,8 @@ public sealed class NodeSpecRulesFromTests
             Inputs = [new InputPort(Input)],
             From =
             [
-                new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("甲"), Output))]),
-                new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("乙"), Output))]),
+                new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("一"), Output))]),
+                new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("二"), Output))]),
             ],
         };
 

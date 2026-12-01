@@ -23,8 +23,8 @@ public sealed class GraphExecutionInputBuilderTests
     [Fact(DisplayName = "文本与完整输入一致")]
     public void Texts_match_the_full_inputs()
     {
-        string longText = new('甲', 2100);
-        string longDefault = new('乙', 2100);
+        string longText = new('一', 2100);
+        string longDefault = new('二', 2100);
         RuntimeExecutable node = Executable(longDefault);
         NodeGraph graph = new([], [node.Executable], []);
         NodeInputValues inputs = new(

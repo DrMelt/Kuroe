@@ -113,7 +113,7 @@ public sealed class ToolJsonTests
     [Fact(DisplayName = "描述原样写出 JSON 值其余写成文本")]
     public void Describe_writes_json_values_verbatim_and_other_values_as_text()
     {
-        using JsonDocument document = JsonDocument.Parse("""["甲", "乙"]""");
+        using JsonDocument document = JsonDocument.Parse("""["一", "二"]""");
         AIFunctionArguments arguments = new(new Dictionary<string, object?>
         {
             ["files"] = document.RootElement.Clone(),
@@ -126,7 +126,7 @@ public sealed class ToolJsonTests
         Assert.Contains("空", text);
         using JsonDocument rendered = JsonDocument.Parse(text);
         Assert.Equal(
-            ["甲", "乙"],
+            ["一", "二"],
             rendered.RootElement.GetProperty("files").EnumerateArray().Select(item => item.GetString()));
         Assert.True(rendered.RootElement.GetProperty("mode").GetBoolean());
         Assert.Equal("空", rendered.RootElement.GetProperty("note").GetString());

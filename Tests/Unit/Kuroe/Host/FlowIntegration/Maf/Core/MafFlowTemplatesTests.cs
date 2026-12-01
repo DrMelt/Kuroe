@@ -29,13 +29,13 @@ public sealed class MafFlowTemplatesTests
     public void Maf_template_presents_container_groups()
     {
         MafStep step = new(
-            new MafNodeId("整体·甲"),
-            "甲",
+            new MafNodeId("整体·成员"),
+            "成员",
             [],
             new DummyInvocationFactory(),
             MafUpstreamInputs.Instance)
         {
-            Path = MafPath.Of("整体", "甲"),
+            Path = MafPath.Of("整体", "成员"),
             Kind = "Llm",
             InputPorts =
             [
@@ -80,7 +80,7 @@ public sealed class MafFlowTemplatesTests
         FlowStepView stepView = Assert.Single(view.Steps);
 
         Assert.Equal("整体", stepView.GroupPath);
-        Assert.Equal("整体/甲", stepView.Path);
+        Assert.Equal("整体/成员", stepView.Path);
         Assert.Equal("Llm", stepView.Kind);
         Assert.Equal("上游@输出", Assert.Single(stepView.Inputs).Text);
         FlowPortView output = Assert.Single(stepView.Outputs);

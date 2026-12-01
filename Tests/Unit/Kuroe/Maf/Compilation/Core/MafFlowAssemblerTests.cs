@@ -231,26 +231,26 @@ public sealed class MafFlowAssemblerTests
         MafFlowDefinition flow = Assert.Single(assembled.Value);
         Assert.Equal(3, flow.Steps.Count);
 
-        MafStep first = flow.Steps.Single(step => step.Label == "甲");
-        MafStep second = flow.Steps.Single(step => step.Label == "乙");
+        MafStep first = flow.Steps.Single(step => step.Label == "成员");
+        MafStep second = flow.Steps.Single(step => step.Label == "目标");
         MafStep merge = flow.Steps.Single(step => step.Label == "汇合点");
         Assert.Equal(2, flow.Edges.Count(edge => edge.To == merge.Id));
         IReadOnlyList<MafStepInput> inputs = merge.Inputs.Assemble(new MafStepInputContext(
             new ExecutionOwnerId("1"),
             merge.Id,
             [
-                new MafStepOutput(first.Id, new PortName("大纲"), "甲值"),
-                new MafStepOutput(second.Id, new PortName("大纲"), "乙值"),
+                new MafStepOutput(first.Id, new PortName("大纲"), "成员值"),
+                new MafStepOutput(second.Id, new PortName("大纲"), "目标值"),
             ],
             new Dictionary<PortName, string> { [MafFlowDefinition.ModelPort] = "test-model" },
             "test-model"));
 
-        MafStepInput[] merged = [.. inputs.Where(input => input.Port.Value is "甲纲" or "乙纲")];
+        MafStepInput[] merged = [.. inputs.Where(input => input.Port.Value is "成员纲" or "目标纲")];
         Assert.Equal(2, merged.Length);
         Assert.All(merged, input => Assert.Equal(-1, input.Group));
         Assert.All(merged, input => Assert.Equal(MafTriggerCondition.Positive, input.Condition));
-        Assert.Equal("甲值", merged.Single(input => input.Port.Value == "甲纲").Text);
-        Assert.Equal("乙值", merged.Single(input => input.Port.Value == "乙纲").Text);
+        Assert.Equal("成员值", merged.Single(input => input.Port.Value == "成员纲").Text);
+        Assert.Equal("目标值", merged.Single(input => input.Port.Value == "目标纲").Text);
         Assert.All(merged, input => Assert.True(input.UpstreamNode is not null));
     }
 
@@ -372,7 +372,7 @@ public sealed class MafFlowAssemblerTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs = [ModelInput()],
                         Bindings = ModelBinding(),
@@ -387,7 +387,7 @@ public sealed class MafFlowAssemblerTests
                         From =
                         [
                             new FromGroupDescription([new FromLinkDescription(Input.Value, $"@{Goal.Value}")]),
-                            new FromGroupDescription([new FromLinkDescription(Input.Value, $"甲@{Result.Value}")]),
+                            new FromGroupDescription([new FromLinkDescription(Input.Value, $"成员@{Result.Value}")]),
                         ],
                         Outputs = [new PortDescription(Result.Value, "Text")],
                     },
@@ -498,23 +498,23 @@ public sealed class MafFlowAssemblerTests
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
 
         MafFlowDefinition flow = Assert.Single(assembled.Value);
-        MafStep first = flow.Steps.Single(step => step.Label == "甲");
-        MafStep second = flow.Steps.Single(step => step.Label == "乙");
+        MafStep first = flow.Steps.Single(step => step.Label == "成员");
+        MafStep second = flow.Steps.Single(step => step.Label == "目标");
         MafStep selector = flow.Steps.Single(step => step.Label == "选择");
         MafStepInput[] inputs = [.. selector.Inputs.Assemble(new MafStepInputContext(
             new ExecutionOwnerId("1"),
             selector.Id,
             [
-                new MafStepOutput(first.Id, new PortName("结果"), "甲值"),
-                new MafStepOutput(second.Id, new PortName("结果"), "乙值"),
+                new MafStepOutput(first.Id, new PortName("结果"), "成员值"),
+                new MafStepOutput(second.Id, new PortName("结果"), "目标值"),
             ],
             new Dictionary<PortName, string> { [MafFlowDefinition.ModelPort] = "test-model" },
             "test-model")).Where(input => input.Port.Value == "输入")];
 
         Assert.Equal(2, inputs.Length);
         Assert.Equal([0, 1], [.. inputs.Select(input => input.Group).Order()]);
-        Assert.Equal("甲值", inputs.Single(input => input.Group == 0).Text);
-        Assert.Equal("乙值", inputs.Single(input => input.Group == 1).Text);
+        Assert.Equal("成员值", inputs.Single(input => input.Group == 0).Text);
+        Assert.Equal("目标值", inputs.Single(input => input.Group == 1).Text);
         Assert.Equal(2, flow.Edges.Count(edge => edge.To == selector.Id));
     }
 
@@ -531,7 +531,7 @@ public sealed class MafFlowAssemblerTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs = [ModelInput()],
                         Bindings = ModelBinding(),
@@ -539,7 +539,7 @@ public sealed class MafFlowAssemblerTests
                     },
                     new NodeDefinitionDescription
                     {
-                        Name = "乙",
+                        Name = "目标",
                         Kind = "Llm",
                         Inputs = [ModelInput()],
                         Bindings = ModelBinding(),
@@ -553,8 +553,8 @@ public sealed class MafFlowAssemblerTests
                         Bindings = ModelBinding(),
                         From =
                         [
-                            new FromGroupDescription([new FromLinkDescription("输入", "甲@结果")]),
-                            new FromGroupDescription([new FromLinkDescription("输入", "乙@结果")]),
+                            new FromGroupDescription([new FromLinkDescription("输入", "成员@结果")]),
+                            new FromGroupDescription([new FromLinkDescription("输入", "目标@结果")]),
                         ],
                         Outputs = [new PortDescription("结果", "Text")],
                     },
@@ -576,22 +576,22 @@ public sealed class MafFlowAssemblerTests
                 },
                 Nodes =
                 [
-                    Constant("甲"),
-                    Constant("乙"),
+                    Constant("成员"),
+                    Constant("目标"),
                     new NodeDefinitionDescription
                     {
                         Name = "汇合点",
                         Kind = "Llm",
                         Inputs =
                         [
-                            new InputPortDescription("甲纲", "Text", PortModeDescription.Constant, Role: InputRoleDescription.Content),
-                            new InputPortDescription("乙纲", "Text", PortModeDescription.Constant, Role: InputRoleDescription.Content),
+                            new InputPortDescription("成员纲", "Text", PortModeDescription.Constant, Role: InputRoleDescription.Content),
+                            new InputPortDescription("目标纲", "Text", PortModeDescription.Constant, Role: InputRoleDescription.Content),
                             ModelInput(),
                         ],
                         Bindings = new Dictionary<string, string>
                         {
-                            ["甲纲"] = "甲@大纲",
-                            ["乙纲"] = "乙@大纲",
+                            ["成员纲"] = "成员@大纲",
+                            ["目标纲"] = "目标@大纲",
                             [MafFlowDefinition.ModelPort.Value] = $"@{MafFlowDefinition.ModelPort.Value}",
                         },
                         Outputs = [new PortDescription("选定", "Text")],
@@ -629,8 +629,8 @@ public sealed class MafFlowAssemblerTests
         Assert.Equal(2, flow.Steps.Count);
         Assert.DoesNotContain(flow.Edges, item => flow.Steps.Any(step => step.Id == item.To));
         Assert.Equal(2, flow.Entries().Count);
-        Assert.Contains(flow.Entries(), step => step.Label == "甲");
-        Assert.Contains(flow.Entries(), step => step.Label == "乙");
+        Assert.Contains(flow.Entries(), step => step.Label == "成员");
+        Assert.Contains(flow.Entries(), step => step.Label == "目标");
     }
 
     [Fact(DisplayName = "装配控制角色输入")]
@@ -1090,7 +1090,7 @@ public sealed class MafFlowAssemblerTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs = [ModelInput()],
                         Bindings = ModelBinding(),
@@ -1098,7 +1098,7 @@ public sealed class MafFlowAssemblerTests
                     },
                     new NodeDefinitionDescription
                     {
-                        Name = "乙",
+                        Name = "目标",
                         Kind = "Llm",
                         Inputs = [ModelInput()],
                         Bindings = ModelBinding(),
@@ -1125,7 +1125,7 @@ public sealed class MafFlowAssemblerTests
                 [
                     new NodeDefinitionDescription
                     {
-                        Name = "甲",
+                        Name = "成员",
                         Kind = "Llm",
                         Inputs =
                         [

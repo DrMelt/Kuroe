@@ -20,7 +20,7 @@ public sealed class InputFormTests
         IReadOnlyList<string>? values = new InputForm(
             terminal,
             "表单",
-            [new FormField("甲"), new FormField("乙")]).Run();
+            [new FormField("一"), new FormField("二")]).Run();
 
         Assert.NotNull(values);
         Assert.Equal("alpha", values[0]);
@@ -29,9 +29,9 @@ public sealed class InputFormTests
         string text = output.Output;
         string[] blocks = text.Split("表单");
         Assert.Equal(5, blocks.Length);
-        Assert.Contains("甲", blocks[2]);
+        Assert.Contains("一", blocks[2]);
         Assert.Contains("alpha", blocks[2]);
-        Assert.Contains("乙 · 未填写", blocks[2]);
+        Assert.Contains("二 · 未填写", blocks[2]);
         Assert.DoesNotContain("输入中", text);
     }
 
@@ -84,7 +84,7 @@ public sealed class InputFormTests
         IReadOnlyList<string>? values = new InputForm(
             terminal,
             "填写",
-            [new FormField("甲"), new FormField("乙")]).Run();
+            [new FormField("一"), new FormField("二")]).Run();
 
         Assert.NotNull(values);
         Assert.Equal(["alpha", "beta"], values);
@@ -106,7 +106,7 @@ public sealed class InputFormTests
         IReadOnlyList<string>? values = new InputForm(
             terminal,
             "填写",
-            [new FormField("甲"), new FormField("乙")]).Run();
+            [new FormField("一"), new FormField("二")]).Run();
 
         Assert.NotNull(values);
         Assert.Equal(["second", "beta"], values);
@@ -120,7 +120,7 @@ public sealed class InputFormTests
         output.Input.PushKey(ConsoleKey.DownArrow);
         output.Input.PushKey(ConsoleKey.Enter);
 
-        Assert.Null(new InputForm(terminal, "填写", [new FormField("甲"), new FormField("乙")]).Run());
+        Assert.Null(new InputForm(terminal, "填写", [new FormField("一"), new FormField("二")]).Run());
         Assert.DoesNotContain("√ 提交", output.Output);
     }
 
@@ -130,7 +130,7 @@ public sealed class InputFormTests
         Terminal terminal = ConsoleSession.NewTerminal(out TestConsole output, out _);
         output.Input.PushKey(ConsoleKey.Escape);
 
-        Assert.Null(new InputForm(terminal, "填写", [new FormField("甲"), new FormField("乙")]).Run());
+        Assert.Null(new InputForm(terminal, "填写", [new FormField("一"), new FormField("二")]).Run());
     }
 
     [Fact(DisplayName = "字段输入取消时表单返回空")]
@@ -141,7 +141,7 @@ public sealed class InputFormTests
         output.Input.PushTextWithEnter("alpha");
         output.Input.PushKey(ConsoleKey.Escape);
 
-        Assert.Null(new InputForm(terminal, "填写", [new FormField("甲"), new FormField("乙")]).Run());
+        Assert.Null(new InputForm(terminal, "填写", [new FormField("一"), new FormField("二")]).Run());
     }
 
     [Fact(DisplayName = "表单在空行返回空")]
@@ -151,7 +151,7 @@ public sealed class InputFormTests
         output.Input.PushKey(ConsoleKey.Enter);
         output.Input.PushKey(ConsoleKey.Enter);
 
-        Assert.Null(new InputForm(terminal, "填写", [new FormField("甲")]).Run());
+        Assert.Null(new InputForm(terminal, "填写", [new FormField("一")]).Run());
     }
 
     [Fact(DisplayName = "表单填完后打印完整表格并去掉选择菜单")]
@@ -162,13 +162,13 @@ public sealed class InputFormTests
         output.Input.PushTextWithEnter("alpha");
         output.Input.PushKey(ConsoleKey.Enter);
 
-        new InputForm(terminal, "填写", [new FormField("甲")]).Run();
+        new InputForm(terminal, "填写", [new FormField("一")]).Run();
 
         string text = output.Output;
         int submit = text.LastIndexOf("√ 提交", StringComparison.Ordinal);
         Assert.True(submit >= 0, text);
         Assert.Contains("alpha", text[submit..]);
-        Assert.DoesNotContain("甲 · 未填写", text[submit..]);
+        Assert.DoesNotContain("一 · 未填写", text[submit..]);
     }
 
     [Fact(DisplayName = "表单读取多行字段直到终止行")]
@@ -240,10 +240,10 @@ public sealed class InputFormTests
         IReadOnlyList<string>? values = new InputForm(
             terminal,
             "填写",
-            [new FormField("甲"), new FormField("乙", Optional: true)]).Run();
+            [new FormField("一"), new FormField("二", Optional: true)]).Run();
 
         Assert.Equal(["alpha", ""], values);
-        Assert.Contains("乙 · 可留空", output.Output);
+        Assert.Contains("二 · 可留空", output.Output);
     }
 
     [Fact(DisplayName = "表单允许重写初始值")]

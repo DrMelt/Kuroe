@@ -40,18 +40,18 @@ public sealed class EngineAdvanceTests
     public async Task Groups_advance_past_interleaved_source_release()
     {
         using TestEnvironment environment = TestEnvironment.Create(IndependentGroupsFlow);
-        NodePath second = NodePath.Of("整体", "乙");
+        NodePath second = NodePath.Of("整体", "目标");
         NodePath merge = NodePath.Of("整体", "汇合");
         environment.Runner.Gate.Hold(second);
         environment.Runner.Gate.Hold(merge);
 
         TaskId id = environment.Submit("补齐 README");
 
-        // 甲先发布拉起汇合，乙在汇合运行期间发布
+        // 成员先发布拉起汇合，目标在汇合运行期间发布
         await environment.Runner.Gate.Entered(merge);
         environment.Runner.Gate.Open(second);
         await environment.WaitAsync(id, snapshot => snapshot.View.Steps.Any(step =>
-            step.Label == "乙"
+            step.Label == "目标"
             && step.Executions.Any(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
 
         environment.Runner.Gate.Open(merge);
@@ -83,12 +83,12 @@ public sealed class EngineAdvanceTests
         }
         """;
 
-    /// <summary>两个组各自独立：甲、乙各自齐备即启动一次汇合执行。</summary>
+    /// <summary>两个组各自独立：两个来源各自齐备即启动一次汇合执行。</summary>
     private const string IndependentGroupsFlow = """
         { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-          { "Name": "甲", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
-          { "Name": "乙", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
-          { "Name": "汇合", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "甲": "甲@结论" }, { "乙": "乙@结论" } ] }
+          { "Name": "成员", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
+          { "Name": "目标", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
+          { "Name": "汇合", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "成员": "成员@结论" }, { "目标": "目标@结论" } ] }
         ] } } ] }
         """;
 }

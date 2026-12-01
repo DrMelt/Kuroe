@@ -438,7 +438,7 @@ public sealed class StaticPortTests
             NodeSpec.Define(new NodeName("整体")) with
             {
                 Type = ContainerNodeTypes.Type,
-                Nodes = [Node("甲", "乙"), Node("乙", "甲")],
+                Nodes = [Node("一", "二"), Node("二", "一")],
             });
 
         Assert.Contains(Errors(flow), error => error.Contains("常量依赖形成环"));

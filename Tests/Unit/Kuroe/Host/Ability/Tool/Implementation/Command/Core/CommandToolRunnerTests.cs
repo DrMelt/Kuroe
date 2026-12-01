@@ -16,18 +16,18 @@ public sealed class CommandToolRunnerTests
     {
         FakeProcessRunner process = new()
         {
-            Result = new ProcessResult($"甲{Environment.NewLine}乙{Environment.NewLine}", 0, false),
+            Result = new ProcessResult($"一{Environment.NewLine}二{Environment.NewLine}", 0, false),
         };
 
         ErrorOr<string> result = Invoke(Definition(), Root(), Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal($"命令：cmd\n甲{Environment.NewLine}乙\n退出码：0", result.Value);
+        Assert.Equal($"命令：cmd\n一{Environment.NewLine}二\n退出码：0", result.Value);
     }
 
     [Theory]
-    [InlineData("甲 乙", "\"甲 乙\"", Label = "含空格")]
-    [InlineData("甲\"乙", "\"甲\"\"乙\"", Label = "含引号")]
+    [InlineData("一 二", "\"一 二\"", Label = "含空格")]
+    [InlineData("一\"二", "\"一\"\"二\"", Label = "含引号")]
     [InlineData("", "\"\"", Label = "空字符串")]
     public void Execute_quotes_arguments_that_need_it_in_the_command_line(string value, string expected)
     {
@@ -116,7 +116,7 @@ public sealed class CommandToolRunnerTests
             new ToolPath("Execution"),
             "说明",
             [],
-            [new("cmd", null), new("echo", null), new("甲", null)],
+            [new("cmd", null), new("echo", null), new("一", null)],
             "src",
             7,
             200);
@@ -126,7 +126,7 @@ public sealed class CommandToolRunnerTests
 
         Assert.False(result.IsError);
         Assert.Equal("cmd", process.Program);
-        Assert.Equal(["echo", "甲"], process.Arguments);
+        Assert.Equal(["echo", "一"], process.Arguments);
         Assert.Equal(Path.GetFullPath("src", root), process.WorkingDirectory);
         Assert.Equal(TimeSpan.FromSeconds(7), process.Timeout);
     }

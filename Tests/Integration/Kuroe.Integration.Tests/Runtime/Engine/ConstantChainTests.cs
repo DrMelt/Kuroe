@@ -46,7 +46,7 @@ public sealed class ConstantChainTests
         Assert.Equal(6, environment.Runner.Started.Count);
         Assert.All(done.View.Steps, step => Assert.Single(step.Executions));
         IGraphExecution compare = environment.Runner.Started.Single(execution => execution.Input.Node.Label.Value == "比选");
-        Assert.Equal(2, compare.Input.Inputs.Count(value => value.Port.Value is "甲稿" or "乙稿"));
+        Assert.Equal(2, compare.Input.Inputs.Count(value => value.Port.Value is "成员稿" or "目标稿"));
     }
 
     [Fact(DisplayName = "单次节点失败后可重试")]
@@ -122,12 +122,12 @@ public sealed class ConstantChainTests
                     "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }]
                   },
                   {
-                    "Label": "甲稿",
+                    "Label": "成员稿",
                     "Use": "成稿",
                     "Bindings": { "大纲": "制定大纲@大纲", "MODEL_NAME": "@MODEL_NAME" }
                   },
                   {
-                    "Label": "乙稿",
+                    "Label": "目标稿",
                     "Use": "成稿",
                     "Bindings": { "大纲": "制定大纲@大纲", "MODEL_NAME": "@MODEL_NAME" }
                   },
@@ -136,13 +136,13 @@ public sealed class ConstantChainTests
                     "Kind": "Llm",
                     "Emission": "Once",
                     "Bindings": {
-                      "甲稿": "甲稿@全文",
-                      "乙稿": "乙稿@全文",
+                      "成员稿": "成员稿@全文",
+                      "目标稿": "目标稿@全文",
                       "MODEL_NAME": "@MODEL_NAME"
                     },
                     "Inputs": [
-                      { "Name": "甲稿", "Type": "Text", "Mode": "Constant", "Role": "Content" },
-                      { "Name": "乙稿", "Type": "Text", "Mode": "Constant", "Role": "Content" }
+                      { "Name": "成员稿", "Type": "Text", "Mode": "Constant", "Role": "Content" },
+                      { "Name": "目标稿", "Type": "Text", "Mode": "Constant", "Role": "Content" }
                     ],
                     "Outputs": [{ "Name": "定稿", "Type": "Text", "Mode": "Constant" }]
                   }

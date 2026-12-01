@@ -54,8 +54,8 @@ public sealed class InputNodeTypeTests
         {
             Outputs =
             [
-                new Port(new PortName("甲"), PortTypes.Text),
-                new Port(new PortName("乙"), PortTypes.Text),
+                new Port(new PortName("一"), PortTypes.Text),
+                new Port(new PortName("二"), PortTypes.Text),
             ],
         };
 

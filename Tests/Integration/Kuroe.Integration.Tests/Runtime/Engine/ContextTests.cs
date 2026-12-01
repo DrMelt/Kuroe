@@ -113,9 +113,9 @@ public sealed class ContextTests
                 MultiStartFlow,
                 new StartInputs(
                 [
-                    new StartInput(new PortName("目标"), "甲"),
-                    new StartInput(new PortName("目标"), "乙"),
-                    new StartInput(new PortName("风格"), "丙"),
+                    new StartInput(new PortName("目标"), "成员"),
+                    new StartInput(new PortName("目标"), "目标"),
+                    new StartInput(new PortName("风格"), "第三个值"),
                 ]),
                 "开始端口 目标 的输入重复。"),
             _ => (
@@ -207,37 +207,37 @@ public sealed class ContextTests
     public async Task Effective_group_limits_inputs_to_its_own_connections()
     {
         using TestEnvironment environment = TestEnvironment.Create(ActiveGroupDefaultFlow);
-        NodePath slow = NodePath.Of("整体", "准备甲");
+        NodePath slow = NodePath.Of("整体", "准备成员");
         NodePath implement = NodePath.Of("整体", "实施");
         environment.Runner.Gate.Hold(slow);
         environment.Runner.Gate.Hold(implement);
         environment.Runner.PortValuesJsonFor = execution =>
         {
-            if (execution.Input.Node.Value.Contains("准备甲", StringComparison.Ordinal))
+            if (execution.Input.Node.Value.Contains("准备成员", StringComparison.Ordinal))
             {
-                return "{ \"结论\": \"甲产出\" }";
+                return "{ \"结论\": \"成员产出\" }";
             }
 
-            return execution.Input.Node.Value.Contains("准备乙", StringComparison.Ordinal)
-                ? "{ \"结论\": \"乙产出\" }"
+            return execution.Input.Node.Value.Contains("准备目标", StringComparison.Ordinal)
+                ? "{ \"结论\": \"目标产出\" }"
                 : null;
         };
 
         TaskId id = environment.Submit("补齐 README");
 
-        // 乙先齐备，实施按已完成的组启动；甲在实施运行期间才发布
+        // 目标先齐备，实施按已完成的组启动；成员在实施运行期间才发布
         ExecutionHandle implementHandle = await environment.Runner.Gate.Entered(implement);
         environment.Runner.Gate.Open(slow);
         await environment.WaitAsync(id, snapshot => snapshot.View.Steps.Any(step =>
-            step.Label == "准备甲"
+            step.Label == "准备成员"
             && step.Executions.Any(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
         environment.Runner.Gate.Open(implementHandle);
 
         TaskSnapshot done = await environment.SettleAsync(id);
         ExecutionSnapshot execution = Implement(environment, done);
 
-        Assert.Equal(["乙产出", "默认依据", "默认附加"], execution.Input.Inputs.Select(value => value.Text));
-        Assert.DoesNotContain(execution.Input.Inputs, value => value.Text.Contains("甲产出", StringComparison.Ordinal));
+        Assert.Equal(["目标产出", "默认依据", "默认附加"], execution.Input.Inputs.Select(value => value.Text));
+        Assert.DoesNotContain(execution.Input.Inputs, value => value.Text.Contains("成员产出", StringComparison.Ordinal));
         Assert.All(execution.Input.Inputs.Skip(1), value => Assert.IsType<DefaultSource>(value.Origin));
     }
 
@@ -304,8 +304,8 @@ public sealed class ContextTests
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-                  { "Name": "准备甲", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
-                  { "Name": "准备乙", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
+                  { "Name": "准备成员", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
+                  { "Name": "准备目标", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
                   {
                     "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 1,
                     "Inputs": [
@@ -314,8 +314,8 @@ public sealed class ContextTests
                       { "Name": "附加", "Default": "默认附加" }
                     ],
                     "From": [
-                      { "结论": "准备甲@结论", "附加": "准备甲@结论" },
-                      { "结论": "准备乙@结论" }
+                      { "结论": "准备成员@结论", "附加": "准备成员@结论" },
+                      { "结论": "准备目标@结论" }
                     ]
                   }
                 ]

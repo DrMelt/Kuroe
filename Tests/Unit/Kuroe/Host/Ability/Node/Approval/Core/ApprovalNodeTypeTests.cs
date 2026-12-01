@@ -57,8 +57,8 @@ public sealed class ApprovalNodeTypeTests
             ["流程 测试 的节点 把关：审批节点至多声明一个 Context 输入端口。"],
             Failures(Node(
             [
-                new InputPort(new PortName("甲"), PortTypes.Context),
-                new InputPort(new PortName("乙"), PortTypes.Context),
+                new InputPort(new PortName("一"), PortTypes.Context),
+                new InputPort(new PortName("二"), PortTypes.Context),
             ])));
 
     [Fact(DisplayName = "执行配置被拒绝")]

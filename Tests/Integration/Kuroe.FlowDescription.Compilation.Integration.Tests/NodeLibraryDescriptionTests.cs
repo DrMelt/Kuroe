@@ -67,11 +67,11 @@ public sealed class NodeLibraryDescriptionTests
     [Fact(DisplayName = "容器模型槽按流程绑定不同模型")]
     public void Container_model_slot_bound_to_distinct_models_per_flow()
     {
-        FlowGraph first = FindCompiled(PerFlowModelBinding, new FlowName("甲"));
+        FlowGraph first = FindCompiled(PerFlowModelBinding, new FlowName("成员"));
         ExecutableNode firstImplement = first.Graph.ExecutableNodes.Single(node => node.Label.Value == "实施");
         Assert.Equal("执行者", StaticText(first, firstImplement, LlmNodeTypes.ModelPort));
 
-        FlowGraph second = FindCompiled(PerFlowModelBinding, new FlowName("乙"));
+        FlowGraph second = FindCompiled(PerFlowModelBinding, new FlowName("目标"));
         ExecutableNode secondImplement = second.Graph.ExecutableNodes.Single(node => node.Label.Value == "实施");
         Assert.Equal("实施者", StaticText(second, secondImplement, LlmNodeTypes.ModelPort));
     }
@@ -240,7 +240,7 @@ public sealed class NodeLibraryDescriptionTests
     [InlineData(ReferenceWithOut, "引用节点不能声明输出端口", Label = "引用节点不能声明输出端口")]
     [InlineData(AssemblyContainerOut, "没有输出端口", Label = "没有输出端口")]
     [InlineData(LibraryNameWithAt, "节点名不能含 @", Label = "节点名不能含 @")]
-    [InlineData(MemberNameWithAt, "成员标签 甲@乙 不能含 @", Label = "成员标签 甲@乙 不能含 @")]
+    [InlineData(MemberNameWithAt, "成员标签 成员@目标 不能含 @", Label = "成员标签 成员@目标 不能含 @")]
     [InlineData(LibraryInputPortWithAt, "端口名不能为空或含 @", Label = "端口名不能为空或含 @")]
 
     [InlineData(LibraryContainerWithInputDefault, "容器输入端口 计划 不支持默认值", Label = "容器输入端口 计划 不支持默认值")]
@@ -409,7 +409,7 @@ public sealed class NodeLibraryDescriptionTests
           ],
           "Flows": [
             {
-              "Name": "甲",
+              "Name": "成员",
               "Ports": [
                 { "Name": "目标", "Type": "Text" },
                 { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "执行者" }
@@ -424,7 +424,7 @@ public sealed class NodeLibraryDescriptionTests
               ] }
             },
             {
-              "Name": "乙",
+              "Name": "目标",
               "Ports": [
                 { "Name": "目标", "Type": "Text" },
                 { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "实施者" }
@@ -669,7 +669,7 @@ public sealed class NodeLibraryDescriptionTests
               "Name": "组",
               "Kind": "Container",
               "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
-              "Nodes": [ { "Label": "甲", "Use": "审查", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } ]
+              "Nodes": [ { "Label": "成员", "Use": "审查", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } ]
             }
           ],
           "Flows": [
@@ -699,7 +699,7 @@ public sealed class NodeLibraryDescriptionTests
               "Kind": "Container",
               "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
               "Nodes": [
-                { "Name": "甲", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "结论": "局外@结论" } ] }
+                { "Name": "成员", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "结论": "局外@结论" } ] }
               ]
             }
           ],
@@ -728,7 +728,7 @@ public sealed class NodeLibraryDescriptionTests
               "Kind": "Container",
               "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }],
               "Nodes": [
-                { "Name": "甲", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "@计划" } ] }
+                { "Name": "成员", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "@计划" } ] }
               ]
             }
           ],
@@ -781,20 +781,20 @@ public sealed class NodeLibraryDescriptionTests
 
     /// <summary>库定义节点标签含 @，与端口引用分隔符冲突，装配校验拒绝。</summary>
     private const string LibraryNameWithAt = """
-        { "Nodes": [ { "Name": "甲@乙", "Kind": "Llm" } ], "Flows": [] }
+        { "Nodes": [ { "Name": "成员@目标", "Kind": "Llm" } ], "Flows": [] }
         """;
 
     /// <summary>库容器成员标签含 @，与端口引用分隔符冲突，装配校验拒绝。</summary>
     private const string MemberNameWithAt = """
         { "Nodes": [
-          { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Nodes": [ { "Name": "甲@乙", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } ] }
+          { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "Nodes": [ { "Name": "成员@目标", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } ] }
         ], "Flows": [] }
         """;
 
     /// <summary>库容器输入端口名含 @，装配校验拒绝。</summary>
     private const string LibraryInputPortWithAt = """
         { "Nodes": [
-          { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "计划@甲" }], "Nodes": [ { "Name": "实施", "Kind": "Llm" } ] }
+          { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "计划@成员" }], "Nodes": [ { "Name": "实施", "Kind": "Llm" } ] }
         ], "Flows": [] }
         """;
 

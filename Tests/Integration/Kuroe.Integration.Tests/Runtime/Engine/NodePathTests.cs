@@ -38,8 +38,8 @@ public sealed class NodePathTests
             ] }
           ],
           "Flows": [ { "Name": "双线", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-            { "Label": "甲", "Use": "组", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "@目标" } ] },
-            { "Label": "乙", "Use": "组", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "@目标" } ] }
+            { "Label": "成员", "Use": "组", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "@目标" } ] },
+            { "Label": "目标", "Use": "组", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "@目标" } ] }
           ] } } ]
         }
         """;
@@ -95,11 +95,11 @@ public sealed class NodePathTests
         repeated.Submit("补齐 README", new FlowName("双线"));
         NodeGraph repeatedGraph = repeated.FlowCatalog.FindCompiled(new FlowName("双线")).ThrowIfError().Graph;
 
-        Assert.Equal("整体/甲/实施", repeatedGraph.ExecutableNodes[0].Path.Value);
-        Assert.Equal("整体/乙/实施", repeatedGraph.ExecutableNodes[1].Path.Value);
+        Assert.Equal("整体/成员/实施", repeatedGraph.ExecutableNodes[0].Path.Value);
+        Assert.Equal("整体/目标/实施", repeatedGraph.ExecutableNodes[1].Path.Value);
         Assert.Equal("实施", repeatedGraph.ExecutableNodes[0].Path.Label.Value);
-        NodePath member = NodePath.Of("整体", "甲", "实施");
-        Assert.True(repeatedGraph[member].Path.IsUnder(NodePath.Of("整体", "甲")));
-        Assert.False(repeatedGraph[member].Path.IsUnder(NodePath.Of("整体", "乙")));
+        NodePath member = NodePath.Of("整体", "成员", "实施");
+        Assert.True(repeatedGraph[member].Path.IsUnder(NodePath.Of("整体", "成员")));
+        Assert.False(repeatedGraph[member].Path.IsUnder(NodePath.Of("整体", "目标")));
     }
 }

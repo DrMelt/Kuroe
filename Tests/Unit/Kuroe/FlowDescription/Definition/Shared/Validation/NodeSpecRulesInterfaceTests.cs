@@ -214,15 +214,15 @@ public sealed class NodeSpecRulesInterfaceTests
         {
             DispatchesExecutions = true,
             InputTypes = [PortTypes.Text],
-            Outputs = new OutputDeclaration.Given([new Port(new PortName("甲@乙"), PortTypes.Text)]),
+            Outputs = new OutputDeclaration.Given([new Port(new PortName("一@二"), PortTypes.Text)]),
         };
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
             Spec = new ExecutableSpec(),
-            Outputs = [new Port(new PortName("甲@乙"), PortTypes.Text)],
+            Outputs = [new Port(new PortName("一@二"), PortTypes.Text)],
         };
 
-        Assert.Equal(["输出端口名 甲@乙 不能含 @。"], Errors(node, shape));
+        Assert.Equal(["输出端口名 一@二 不能含 @。"], Errors(node, shape));
     }
 
     private static NodeTypeShape Shape(IReadOnlyList<PortType>? input = null) => new()

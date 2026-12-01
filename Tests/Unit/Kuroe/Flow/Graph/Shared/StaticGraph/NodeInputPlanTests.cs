@@ -23,8 +23,8 @@ public sealed class NodeInputPlanTests
     [Fact(DisplayName = "组只在绑定声明信号时由信号驱动")]
     public void Group_is_driven_by_signals_only_when_a_binding_signals()
     {
-        InputBinding value = new(NodePath.Of("乙"), BindingSource.ForNode(NodePath.Of("甲"), new PortName("结论")), new PortName("目标"), PortTypes.Text);
-        InputBinding signal = new(NodePath.Of("乙"), BindingSource.ForNode(NodePath.Of("甲"), new PortName("信号")), new PortName("目标"), PortTypes.Signal);
+        InputBinding value = new(NodePath.Of("目标"), BindingSource.ForNode(NodePath.Of("成员"), new PortName("结论")), new PortName("目标"), PortTypes.Text);
+        InputBinding signal = new(NodePath.Of("目标"), BindingSource.ForNode(NodePath.Of("成员"), new PortName("信号")), new PortName("目标"), PortTypes.Signal);
 
         InputGroup plain = new([value]);
         InputGroup driven = new([value, signal]);
@@ -39,14 +39,14 @@ public sealed class NodeInputPlanTests
     public void Binding_carries_source_port_target_input_and_group()
     {
         InputBinding binding = new(
-            NodePath.Of("乙"),
-            BindingSource.ForNode(NodePath.Of("甲"), new PortName("任务")),
+            NodePath.Of("目标"),
+            BindingSource.ForNode(NodePath.Of("成员"), new PortName("任务")),
             new PortName("目标"),
             PortTypes.Text,
             Group: 3);
 
-        Assert.Equal(NodePath.Of("甲"), binding.Source.Node);
-        Assert.Equal(NodePath.Of("乙"), binding.Target);
+        Assert.Equal(NodePath.Of("成员"), binding.Source.Node);
+        Assert.Equal(NodePath.Of("目标"), binding.Target);
         Assert.Equal(new PortName("任务"), binding.SourcePort);
         Assert.Equal(new PortName("目标"), binding.TargetInput);
         Assert.Equal(PortTypes.Text, binding.Type);
@@ -57,8 +57,8 @@ public sealed class NodeInputPlanTests
     public void Plan_binding_carries_the_target_input()
     {
         InputBinding binding = new(
-            NodePath.Of("乙"),
-            BindingSource.ForNode(NodePath.Of("甲"), new PortName("结果")),
+            NodePath.Of("目标"),
+            BindingSource.ForNode(NodePath.Of("成员"), new PortName("结果")),
             new PortName("目标"),
             PortTypes.Text);
         NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [binding], [], []);
@@ -105,8 +105,8 @@ public sealed class NodeInputPlanTests
     public void Container_plan_separates_content_sources_from_gates()
     {
         NodePath containerPath = NodePath.Of("整体");
-        NodePath first = NodePath.Of("整体", "甲");
-        NodePath second = NodePath.Of("整体", "乙");
+        NodePath first = NodePath.Of("整体", "成员");
+        NodePath second = NodePath.Of("整体", "目标");
         PortName gate = new("把关");
         ContainerNode container = new()
         {

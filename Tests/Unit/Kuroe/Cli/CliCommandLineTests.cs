@@ -33,7 +33,7 @@ public sealed class CliCommandLineTests
     public void Repeated_input_options_parse()
     {
         ParseResult result = Build().Parse(
-            ["run", "--flow", "默认", "--input", "目标=甲", "--input", "风格=乙"]);
+            ["run", "--flow", "默认", "--input", "目标=一", "--input", "风格=二"]);
 
         Assert.Empty(result.Errors);
     }

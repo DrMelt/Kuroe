@@ -20,7 +20,7 @@ public sealed class NodeParameterReaderTests
         ParameterNodeType type = Assert.IsType<ParameterNodeType>(ReadParameters(
             [
                 ("Text", new FlowValue.Text("展开")),
-                ("Texts", new FlowValue.Array([new FlowValue.Text("甲"), new FlowValue.Text("乙")])),
+                ("Texts", new FlowValue.Array([new FlowValue.Text("一"), new FlowValue.Text("二")])),
                 ("Number", new FlowValue.Number("5")),
                 ("Flag", new FlowValue.Boolean(true)),
             ],
@@ -29,7 +29,7 @@ public sealed class NodeParameterReaderTests
         Assert.Empty(errors);
         TestParameters parameters = Assert.IsType<TestParameters>(type.Parameters);
         Assert.Equal("展开", parameters.Text);
-        Assert.Equal(["甲", "乙"], parameters.Texts);
+        Assert.Equal(["一", "二"], parameters.Texts);
         Assert.Equal(5, parameters.Number);
         Assert.True(parameters.Flag);
     }
@@ -67,7 +67,7 @@ public sealed class NodeParameterReaderTests
             Errors(
                 [
                     ("Text", new FlowValue.Number("5")),
-                    ("Texts", new FlowValue.Text("甲")),
+                    ("Texts", new FlowValue.Text("一")),
                     ("Number", new FlowValue.Text("五")),
                     ("Flag", new FlowValue.Text("真")),
                 ]));
@@ -82,7 +82,7 @@ public sealed class NodeParameterReaderTests
     public void Read_reports_array_items_of_the_wrong_shape() =>
         Assert.Equal(
             ["流程 测试 的节点 干活：字段 Texts 的元素必须是文本。"],
-            Errors([("Texts", new FlowValue.Array([new FlowValue.Number("1"), new FlowValue.Text("甲")]))]));
+            Errors([("Texts", new FlowValue.Array([new FlowValue.Number("1"), new FlowValue.Text("一")]))]));
 
     private static readonly TestNodeTypeDescription Description = new();
 

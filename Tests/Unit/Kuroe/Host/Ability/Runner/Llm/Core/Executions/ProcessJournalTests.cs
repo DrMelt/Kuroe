@@ -15,17 +15,17 @@ public sealed class ProcessJournalTests
         journal.ContentAppended += contents.Add;
         journal.EntryAppended += entries.Add;
 
-        journal.AppendContent(ProcessContentKind.Reply, "甲");
-        journal.AppendContent(ProcessContentKind.Reply, "乙");
+        journal.AppendContent(ProcessContentKind.Reply, "一");
+        journal.AppendContent(ProcessContentKind.Reply, "二");
 
         Assert.Equal(
-            [new ProcessContent(ProcessContentKind.Reply, "甲"), new ProcessContent(ProcessContentKind.Reply, "乙")],
+            [new ProcessContent(ProcessContentKind.Reply, "一"), new ProcessContent(ProcessContentKind.Reply, "二")],
             contents);
         Assert.Empty(entries);
         JournalEntry entry = Assert.Single(journal.Entries);
         Assert.Equal("回复", entry.Label);
         Assert.Equal(JournalLevel.Information, entry.Level);
-        Assert.Equal("甲乙", entry.Text);
+        Assert.Equal("一二", entry.Text);
     }
 
     [Fact(DisplayName = "文本片段在上限处切分")]
@@ -109,10 +109,10 @@ public sealed class ProcessJournalTests
         ProcessJournal journal = new(TimeProvider.System);
         journal.ProgressReported += progress.Add;
 
-        journal.AppendContent(ProcessContentKind.Reply, "甲");
-        journal.AppendContent(ProcessContentKind.Reply, "乙");
+        journal.AppendContent(ProcessContentKind.Reply, "一");
+        journal.AppendContent(ProcessContentKind.Reply, "二");
         journal.AppendContent(ProcessContentKind.Reasoning, "想");
-        journal.AppendContent(ProcessContentKind.Reply, "丙");
+        journal.AppendContent(ProcessContentKind.Reply, "三");
 
         Assert.Equal(["输出", "思考", "输出"], progress);
     }

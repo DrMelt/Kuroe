@@ -14,16 +14,16 @@ public sealed class NodeTypeDescriptionRegistryTests
     public void Register_keeps_the_first_order_and_replaces_the_description()
     {
         NodeTypeDescriptionRegistry registry = new();
-        StubDescription first = new("甲");
-        StubDescription replacement = new("甲");
-        StubDescription second = new("乙");
+        StubDescription first = new("一");
+        StubDescription replacement = new("一");
+        StubDescription second = new("二");
 
         registry.Register(first);
         registry.Register(second);
         registry.Register(replacement);
 
-        Assert.Equal([new NodeKind("甲"), new NodeKind("乙")], registry.Kinds);
-        Assert.Same(replacement, registry.Find(new NodeKind("甲")));
+        Assert.Equal([new NodeKind("一"), new NodeKind("二")], registry.Kinds);
+        Assert.Same(replacement, registry.Find(new NodeKind("一")));
     }
 
     [Fact(DisplayName = "按文本查找忽略大小写未找到返回空")]

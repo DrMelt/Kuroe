@@ -27,7 +27,7 @@ public sealed class NodeSpecRulesIdentityTests
     [Fact(DisplayName = "端口分隔符被拒绝")]
     public void Port_separator_is_rejected()
     {
-        NodeSpec node = NodeSpec.Reference(new NodeLabel("甲@乙"), new NodeName("定义"));
+        NodeSpec node = NodeSpec.Reference(new NodeLabel("一@二"), new NodeName("定义"));
 
         Assert.Contains("@", Errors(node, NodeRuleContext.Reference).Single());
     }
@@ -35,7 +35,7 @@ public sealed class NodeSpecRulesIdentityTests
     [Fact(DisplayName = "定义标签必须与节点名一致")]
     public void Definition_label_must_match_the_node_name()
     {
-        NodeSpec node = new() { Name = new NodeName("甲"), Label = new NodeLabel("乙") };
+        NodeSpec node = new() { Name = new NodeName("一"), Label = new NodeLabel("二") };
 
         Assert.Contains("不能另写标识", Errors(node, NodeRuleContext.FlowDefinition).Single());
     }
