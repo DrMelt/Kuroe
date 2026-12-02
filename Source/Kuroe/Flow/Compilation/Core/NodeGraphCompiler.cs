@@ -40,6 +40,7 @@ internal sealed class NodeGraphCompiler
         public List<Pending> Children { get; } = [];
         public Dictionary<PortName, OutputBinding> Bindings { get; } = [];
         public Dictionary<PortName, InputBinding> InputBindings { get; } = [];
+        public InputBinding? PublishTrigger { get; set; }
     }
 
     /// <summary>按先根序建出编译期的节点树：路径是父路径加本节点标签，层级由树给出，不靠标签前缀。</summary>
@@ -130,7 +131,7 @@ internal sealed class NodeGraphCompiler
     }
 
     /// <summary>容器的动态输入挂在容器自身：触发端口是门控，其余端口是成员取值别名。</summary>
-    private static void LinkContainer(Pending pending, FlowSemanticNode node)
+    private void LinkContainer(Pending pending, FlowSemanticNode node)
     {
         foreach (FlowSemanticInput input in node.Inputs.Where(input => input.IsLinked && input.Binding is not null))
         {
@@ -143,6 +144,18 @@ internal sealed class NodeGraphCompiler
                 input.Port.Optional || input.Condition != TriggerCondition.Positive,
                 IsForwardedGate(node, input.Port.Name) ? BindingRole.Gate : BindingRole.Alias,
                 Condition: input.Condition);
+        }
+
+        if (_semantics.Containers.TryGetValue(node.Path, out FlowContainerPlan? plan)
+            && plan.PublishTrigger is { } trigger)
+        {
+            pending.PublishTrigger = new InputBinding(
+                pending.Path,
+                ToBindingSource(trigger.Binding),
+                Type: trigger.Port.Type,
+                Trigger: true,
+                Role: BindingRole.Dynamic,
+                Group: 0);
         }
     }
 
@@ -307,6 +320,7 @@ internal sealed class NodeGraphCompiler
             Forwarding = ForwardingOfSpec(pending.Entry),
             OutputBindings = pending.Bindings.Count > 0 ? pending.Bindings : null,
             InputBindings = pending.InputBindings.Count > 0 ? pending.InputBindings : null,
+            PublishTrigger = pending.PublishTrigger,
             MaxExecutions = pending.Entry.MaxExecutions ?? int.MaxValue,
         };
     }

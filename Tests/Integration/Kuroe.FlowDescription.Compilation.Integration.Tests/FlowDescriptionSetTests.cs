@@ -216,7 +216,7 @@ public sealed class FlowDescriptionSetTests
     public void Referenced_container_port_missing_is_rejected() =>
         Assert.Equal(
         [
-            "节点库定义 交付：容器输出端口 结论 的绑定目标 实施@不存在 没有输出端口 不存在。",
+            "节点库定义 交付：容器输出端口 结论 的来源 实施@不存在 没有输出端口 不存在。",
         ], Errors(ContainerOutPortMissing));
 
     [Fact(DisplayName = "跨容器成员引用被拒绝")]
@@ -259,6 +259,39 @@ public sealed class FlowDescriptionSetTests
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Fact(DisplayName = "容器发布配置写读往返保留")]
+    public void Container_publish_survives_a_write_read_round_trip()
+    {
+        const string flow = """
+            {
+              "Flows": [ { "Name": "默认", "Ports": [], "Root": { "Name": "整体", "Kind": "Container",
+                "Outputs": [{ "Name": "结论", "Type": "Text" }],
+                "Publish": { "Trigger": "成员@信号", "Sources": { "结论": "成员@结果" } },
+                "Nodes": [
+                  { "Name": "成员", "Kind": "Llm", "Outputs": [
+                    { "Name": "结果", "Type": "Text" },
+                    { "Name": "信号", "Type": "Signal", "Mode": "Trigger" }
+                  ] }
+                ] } } ]
+            }
+            """;
+
+        FlowDescriptionSet document = FlowDescriptionSetSource.Read(flow).ThrowIfError();
+        NodeDefinitionDescription root = Assert.IsType<NodeDefinitionDescription>(Assert.Single(document.Flows).Root);
+        Assert.Equal("成员@信号", root.Publish?.Trigger);
+        Assert.Equal("成员@结果", root.Publish?.Sources?["结论"]);
+
+        string written = FlowDescriptionSetSource.WriteFlows(document).ThrowIfError();
+        Assert.Contains("\"Publish\"", written);
+        Assert.Contains("\"Trigger\": \"成员@信号\"", written);
+        Assert.Contains("\"结论\": \"成员@结果\"", written);
+
+        FlowDescriptionSet again = FlowDescriptionSetSource.Read(written).ThrowIfError();
+        NodeDefinitionDescription parsed = Assert.IsType<NodeDefinitionDescription>(Assert.Single(again.Flows).Root);
+        Assert.Equal("成员@信号", parsed.Publish?.Trigger);
+        Assert.Equal("成员@结果", parsed.Publish?.Sources?["结论"]);
     }
 
     [Fact(DisplayName = "类型参数段的字段随写出回到文件：能力白名单与等待型节点的提问")]
@@ -494,7 +527,7 @@ public sealed class FlowDescriptionSetTests
               "Name": "交付",
               "Kind": "Container",
               "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }],
-              "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Constant", "Ref": "实施@不存在" }],
+              "Outputs": [{"Name": "结论", "Type": "Text", "Mode": "Constant"}], "Publish": { "Sources": { "结论": "实施@不存在" } },
               "Nodes": [ { "Label": "实施", "Use": "允许工具", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] } ]
             }
           ],
@@ -512,7 +545,7 @@ public sealed class FlowDescriptionSetTests
               "Name": "交付",
               "Kind": "Container",
               "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }],
-              "Outputs": [{ "Name": "结论", "Ref": "实施@结论" }],
+              "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@结论" } },
               "Nodes": [ { "Label": "实施", "Use": "允许工具", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } ]
             }
           ],
@@ -537,7 +570,7 @@ public sealed class FlowDescriptionSetTests
         {
           "Flows": [
             { "Name": "默认", "Description": "结构覆盖", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }],
-              "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{ "Name": "结论", "Ref": "准备@结论" }], "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+              "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "准备@结论" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
               { "Name": "准备", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text" }], "Parameters": { "SystemPrompt": ["背景"] }, "MaxExecutions": 2, "From": [ { "目标": "@目标" } ] },
               { "Name": "规划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Parameters": { "Prompt": "写出计划" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
               { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "规划@计划" } ] },

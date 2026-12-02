@@ -59,7 +59,8 @@
         { "Name": "MODEL_NAME", "Type": "Text" }
       ],
       "Forwarding": { "大纲": "Constant", "MODEL_NAME": "Constant" },
-      "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant", "Ref": "撰写@正文" }],
+      "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant" }],
+      "Publish": { "Sources": { "全文": "撰写@正文" } },
       "Nodes": [
         { "Label": "撰写", "Use": "撰写正文", "Bindings": { "大纲": "@大纲", "MODEL_NAME": "@MODEL_NAME" } }
       ]
@@ -161,7 +162,8 @@
         { "Name": "MODEL_NAME", "Type": "Text" }
       ],
       "Forwarding": { "目标": "Constant", "风格": "Constant", "MODEL_NAME": "Constant" },
-      "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant", "Ref": "拟定@大纲" }],
+      "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }],
+      "Publish": { "Sources": { "大纲": "拟定@大纲" } },
       "Nodes": [
         { "Label": "拟定", "Use": "拟定大纲", "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" } }
       ]

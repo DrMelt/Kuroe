@@ -62,7 +62,7 @@ internal static class FlowActivationPlanner
             node.Spec.Spec?.Emission ?? NodeEmission.Repeated);
     }
 
-    /// <summary>容器计划：直接成员、触发门控输入与发布上限。</summary>
+    /// <summary>容器计划：发布来源、触发门控输入、发布触发与发布上限。</summary>
     private static FlowContainerPlan Container(FlowSemanticNode node) =>
         new(
             node.Path,
@@ -70,6 +70,7 @@ internal static class FlowActivationPlanner
             [.. node.Inputs.Where(input => input.IsLinked
             && (input.Port.Optional || input.Condition != TriggerCondition.Positive)
             && ForwardingOf(node, input.Port.Name) == ForwardMode.Signal)],
+            node.PublishTrigger,
             node.Spec.MaxExecutions ?? int.MaxValue);
 
     /// <summary>启动方式：外部激活优先，其次无动态连接且输入可静态确定，其余由来源驱动。</summary>

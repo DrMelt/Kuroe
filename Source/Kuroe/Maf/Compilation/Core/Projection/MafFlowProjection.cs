@@ -282,6 +282,15 @@ internal static class MafFlowProjection
                     output.Description,
                     output.TypeName);
             }
+
+            if (container.PublishTrigger is { } trigger)
+            {
+                Line(
+                    "container-publish-trigger",
+                    trigger.SourceNode.Value,
+                    trigger.SourcePort.Value,
+                    trigger.Kind);
+            }
         }
 
         foreach (MafEdge edge in flow.Edges
@@ -443,7 +452,7 @@ internal static class MafFlowProjection
         return null;
     }
 
-    /// <summary>把容器计划投影为发布节点：直接成员、门控、动态输出与常量输出。</summary>
+    /// <summary>把容器计划投影为发布节点：直接成员、门控、发布触发、动态输出与常量输出。</summary>
     private static Dictionary<NodePath, MafContainer> Containers(
         FlowSemantics compilation,
         IReadOnlyList<FlowSemanticNode> containers,
@@ -495,8 +504,16 @@ internal static class MafFlowProjection
                 bool constant = port.IsConstant;
                 MafNodeId? sourceNode = null;
                 PortName? sourcePort = null;
-                if (!constant && !OutputSource(output, ids, container.Path, port.Name, name, errors, out sourceNode, out sourcePort))
+                bool hasSource = output?.Binding is not null;
+                if (hasSource && !OutputSource(output, ids, container.Path, port.Name, name, errors, out sourceNode, out sourcePort))
                 {
+                    continue;
+                }
+
+                if (!constant && !hasSource)
+                {
+                    errors.Add(FlowErrors.Body(name.Value,
+                        $"容器 {container.Path} 的动态输出 {port.Name} 没有可装配的来源。"));
                     continue;
                 }
 
@@ -512,6 +529,24 @@ internal static class MafFlowProjection
                     Description = port.Description,
                     TypeName = port.Type.Name,
                 });
+            }
+
+            MafContainerTrigger? publishTrigger = null;
+            if (plan.PublishTrigger is { } trigger)
+            {
+                if (trigger.Binding.Node is { } triggerNode
+                    && ids.TryGetValue(triggerNode, out MafNodeId triggerId))
+                {
+                    publishTrigger = new MafContainerTrigger(
+                        triggerId,
+                        trigger.Binding.Port,
+                        KindOf(trigger.Port.Type));
+                }
+                else
+                {
+                    errors.Add(FlowErrors.Body(name.Value,
+                        $"容器 {container.Path} 的发布触发来源 {trigger.Binding.Display} 不是目标节点。"));
+                }
             }
 
             IReadOnlyList<MafInputPort> inputs =
@@ -533,6 +568,7 @@ internal static class MafFlowProjection
                 Path = PathOf(container.Path),
                 Inputs = inputs,
                 MaxExecutions = plan.MaxExecutions,
+                PublishTrigger = publishTrigger,
                 TypeName = container.Spec.Type?.Kind.Value ?? "Container",
             };
         }
@@ -548,7 +584,7 @@ internal static class MafFlowProjection
         return result;
     }
 
-    /// <summary>动态容器输出来源取直接绑定的节点端口，深层成员引用保留原节点。</summary>
+    /// <summary>容器的输出源取声明的成员输出端口，来源由发布配置解析。</summary>
     private static bool OutputSource(
         FlowSemanticOutput? output,
         Dictionary<NodePath, MafNodeId> ids,
@@ -561,11 +597,8 @@ internal static class MafFlowProjection
     {
         sourceNode = null;
         sourcePort = null;
-        NodePath? node = output?.Binding?.Node
-            ?? (output?.Source is { Kind: FlowSourceKind.NodeOutput, Node: { } sourcePath } ? sourcePath : null);
-        PortName? source = output?.Binding?.Port
-            ?? (output?.Source is { Kind: FlowSourceKind.NodeOutput, Port: { } sourcePortName } ? sourcePortName : null);
-        if (node is { } path && source is { } value && ids.TryGetValue(path, out MafNodeId id))
+        if (output?.Binding is { Node: { } path, Port: { } value }
+            && ids.TryGetValue(path, out MafNodeId id))
         {
             sourceNode = id;
             sourcePort = value;
@@ -574,7 +607,7 @@ internal static class MafFlowProjection
         }
 
         errors.Add(FlowErrors.Body(name.Value,
-            $"容器 {container} 的动态输出 {port} 没有可装配的来源。"));
+            $"容器 {container} 的输出 {port} 没有可装配的来源。"));
 
         return false;
     }

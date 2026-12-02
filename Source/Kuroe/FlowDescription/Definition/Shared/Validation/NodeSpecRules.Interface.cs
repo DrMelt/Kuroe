@@ -5,7 +5,7 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.FlowDescription.Definition.Shared.Validation;
 
 /// <summary>节点接口的静态规则：输入与输出端口名在同一节点内唯一，端口类型落在类型形状的值域，模式落在类型注册支持范围，
-/// 输出按 Value、Ref 与运行期常量判定来源。流程校验与节点库校验共用这一份，报错出口由调用方给出。</summary>
+/// 输出按 Value、发布来源与运行期常量判定来源。流程校验与节点库校验共用这一份，报错出口由调用方给出。</summary>
 public static partial class NodeSpecRules
 {
     /// <summary>逐条检查一个节点的端口声明，每条错误经 <paramref name="fail"/> 报出。<paramref name="shape"/> 给出端口类型值域与推进方式，
@@ -79,12 +79,14 @@ public static partial class NodeSpecRules
 
         foreach (Port port in node.Outputs)
         {
-            CheckOutputSource(node, port, organizes, fail);
+            CheckOutputSource(port, fail);
         }
+
+        CheckPublish(node, organizes, fail);
 
         NodeEmission emission = node.Spec?.Emission ?? NodeEmission.Repeated;
         bool runtimeConstant = !organizes
-            && node.Outputs.Any(port => port.IsConstant && port.Value is null && port.Ref is null);
+            && node.Outputs.Any(port => port.IsConstant && port.Value is null);
         if (runtimeConstant && emission != NodeEmission.Once)
         {
             fail("运行期常量输出需要节点声明 Emission 为 Once。");
@@ -139,58 +141,16 @@ public static partial class NodeSpecRules
         }
     }
 
-    /// <summary>输出端口来源：常量输出只接受固定值或常量来源，动态输出不接受固定值，转发来源只用于组织子节点的节点。
-    /// 引用本节点静态输入时在此完成存在性、常量性与类型校验。</summary>
-    private static void CheckOutputSource(NodeSpec node, Port port, bool organizes, ValidationMessageHandler fail)
+    /// <summary>输出端口来源：常量输出只接受固定值，动态输出不接受固定值。输出端口不写 Ref。
+    /// 容器的输出来源与发布触发由 <see cref="CheckPublish"/> 校验。</summary>
+    private static void CheckOutputSource(Port port, ValidationMessageHandler fail)
     {
         string name = port.Name.Value;
-        if (port.Value is not null && port.Ref is not null)
-        {
-            fail($"输出端口 {name} 不能同时写 Value 与 Ref。");
-            return;
-        }
-
         if (port.IsConstant)
         {
-            if (port.Value is { } value)
+            if (port.Value is { } value && string.IsNullOrWhiteSpace(value))
             {
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    fail($"常量输出端口 {name} 的 Value 不能为空。");
-                }
-
-                return;
-            }
-
-            if (port.Ref is not { } reference)
-            {
-                if (organizes)
-                {
-                    fail($"容器常量输出端口 {name} 必须写 Value 或 Ref。");
-                }
-
-                return;
-            }
-
-            if (reference.Source is null)
-            {
-                if (node.FindInput(reference.Port) is not { } input || !IsOwnConstantInput(node, input.Name))
-                {
-                    fail($"常量输出端口 {name} 的来源 {reference.Display} 不是本节点的 Constant 转发输入。");
-                    return;
-                }
-
-                foreach (string message in OutputSourceRules.Check(port, input.Type, true, reference.Display))
-                {
-                    fail(message);
-                }
-
-                return;
-            }
-
-            if (!organizes)
-            {
-                fail($"常量输出端口 {name} 的 Ref 只能引用本节点的静态输入，写 @端口。");
+                fail($"常量输出端口 {name} 的 Value 不能为空。");
             }
 
             return;
@@ -200,35 +160,65 @@ public static partial class NodeSpecRules
         {
             fail($"动态输出端口 {name} 不能写 Value。");
         }
+    }
 
-        if (organizes)
+    /// <summary>容器发布配置：只用于容器；输出来源只接受 成员@端口；非固定值输出必须有来源。</summary>
+    private static void CheckPublish(NodeSpec node, bool organizes, ValidationMessageHandler fail)
+    {
+        NodePublish? publish = node.Publish;
+        if (!organizes)
         {
-            if (port.Ref is not { } reference)
+            if (publish is not null)
             {
-                fail($"输出端口 {name} 必须写 Value 或 Ref。");
-                return;
-            }
-
-            if (reference.Source is null)
-            {
-                if (node.FindInput(reference.Port) is not { } input || !IsOwnConstantInput(node, input.Name))
-                {
-                    fail($"动态输出端口 {name} 的来源 {reference.Display} 不是本节点的 Constant 转发输入。");
-                    return;
-                }
-
-                foreach (string message in OutputSourceRules.Check(port, input.Type, true, reference.Display))
-                {
-                    fail(message);
-                }
+                fail("执行节点不能声明 Publish，发布配置只属于容器。");
             }
 
             return;
         }
 
-        if (port.Ref is not null)
+        if (publish is null)
         {
-            fail($"动态输出端口 {name} 不能写 Ref，执行产出由节点交回。");
+            foreach (Port port in node.Outputs.Where(port => port.Value is null))
+            {
+                fail($"容器输出端口 {port.Name.Value} 没有来源，写 Publish.Sources。");
+            }
+
+            return;
+        }
+
+        if (publish.Trigger is { } trigger && trigger.Source is null)
+        {
+            fail("Publish.Trigger 只写 成员@端口。");
+        }
+
+        foreach ((PortName name, PortRef reference) in publish.Sources)
+        {
+            if (node.Outputs.Find(name) is not { } output)
+            {
+                fail($"Publish.Sources 的键 {name.Value} 不是容器输出端口。");
+                continue;
+            }
+
+            if (output.Value is not null)
+            {
+                fail($"固定值输出端口 {name.Value} 不能写 Publish.Sources。");
+            }
+
+            if (reference.Source is null)
+            {
+                fail($"Publish.Sources 的输出端口 {name.Value} 只写 成员@端口。");
+            }
+        }
+
+        foreach (Port port in node.Outputs.Where(port =>
+            port.Value is null && !publish.Sources.ContainsKey(port.Name)))
+        {
+            fail($"容器输出端口 {port.Name.Value} 必须在 Publish.Sources 写来源。");
+        }
+
+        if (publish.Trigger is null && publish.Sources.Count == 0)
+        {
+            fail("Publish 至少要写 Trigger 或 Sources。");
         }
     }
 
@@ -275,11 +265,6 @@ public static partial class NodeSpecRules
 
         return node.Bindings?.ContainsKey(name) == true;
     }
-
-    /// <summary>常量输出只能引用本节点的常量输入：执行节点的输入按引用处绑定，容器要求 Constant 转发。</summary>
-    private static bool IsOwnConstantInput(NodeSpec node, PortName name) =>
-        node.FindInput(name) is not null
-        && (!node.IsContainer || IsConstantForwarded(node, name));
 
     /// <summary>端口类型值域的展示文本。</summary>
     private static string Types(IReadOnlyList<PortType> types) => types.Count switch

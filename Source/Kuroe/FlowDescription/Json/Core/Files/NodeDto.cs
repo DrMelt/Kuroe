@@ -19,9 +19,11 @@ public sealed class NodeDto
     /// <summary>引用的节点库定义名。</summary>
     public string? Use { get; set; }
 
-    /// <summary>节点输出端口表：所有节点共用。条目写 Name 与可选 Type、Description、Value、Ref、Trigger；
-    /// 容器按 Ref 写 成员@端口，执行节点按 Ref 写自身静态输入，常量输出可写 Value。</summary>
+    /// <summary>节点输出端口表：所有节点共用。条目写 Name 与可选 Type、Description、Value、Mode。</summary>
     public List<JsonElement>? Outputs { get; set; }
+
+    /// <summary>容器发布配置：输出来源与可选发布触发。只用于容器定义。</summary>
+    public PublishDto? Publish { get; set; }
 
     /// <summary>上游 <see cref="From"/> 组：数组元素是一个组，组内是输入端口名到来源的映射，值写引用文本或带 Ref 与 Condition 的对象。
     /// 组是一套完整的输入绑定方案，组间任一齐备即启动。引用规则在流程编译阶段校验。</summary>

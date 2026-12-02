@@ -88,24 +88,6 @@ public sealed class NodeSpecRulesInterfaceTests
         Assert.Empty(Errors(node, node.Type?.Shape));
     }
 
-    [Fact(DisplayName = "容器常量输出可以引用其静态输入")]
-    public void Container_constant_output_can_reference_its_static_input()
-    {
-        NodeSpec node = ContainerWithOutput(PortMode.Constant, Input);
-
-        Assert.Empty(Errors(node, node.Type?.Shape));
-    }
-
-    [Fact(DisplayName = "容器动态输出不能引用其静态输入")]
-    public void Container_dynamic_output_cannot_reference_its_static_input()
-    {
-        NodeSpec node = ContainerWithOutput(PortMode.Plain, Input);
-
-        Assert.Equal(
-            ["输出端口 结果 的常量性必须与来源 @输入 一致。"],
-            Errors(node, node.Type?.Shape));
-    }
-
     [Fact(DisplayName = "带值的动态输出被拒绝")]
     public void Dynamic_output_with_value_is_rejected()
     {
@@ -119,20 +101,39 @@ public sealed class NodeSpecRulesInterfaceTests
         Assert.Equal(["动态输出端口 输出 不能写 Value。"], Errors(node, node.Type?.Shape));
     }
 
-    private static NodeSpec ContainerWithOutput(PortMode outputMode, PortName input) =>
-        NodeSpec.Define(new NodeName("组")) with
+    [Fact(DisplayName = "容器动态输出没有发布配置被拒绝")]
+    public void Container_dynamic_output_without_publish_is_rejected()
+    {
+        NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
             Type = new TestNodeType(new NodeKind("Container"), new NodeTypeShape
             {
                 Organizes = true,
-                InputTypes = [PortTypes.Text],
                 OutputTypes = [PortTypes.Text],
             }),
-            Inputs = [new InputPort(input, PortTypes.Text)],
-            Forwarding = new Dictionary<PortName, ForwardMode> { [input] = ForwardMode.Constant },
-            Outputs = [new Port(new PortName("结果"), PortTypes.Text, reference: PortRef.Bound(input), mode: outputMode)],
+            Outputs = [new Port(new PortName("结果"), PortTypes.Text)],
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };
+
+        Assert.Equal(
+            ["容器输出端口 结果 没有来源，写 Publish.Sources。"],
+            Errors(node, node.Type?.Shape));
+    }
+
+    [Fact(DisplayName = "执行节点不能声明发布配置")]
+    public void Executable_cannot_declare_publish()
+    {
+        NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
+        {
+            Type = TestNodeTypes.PlainExecutable,
+            Spec = new ExecutableSpec(),
+            Publish = new NodePublish(null, new Dictionary<PortName, PortRef>()),
+        };
+
+        Assert.Equal(
+            ["执行节点不能声明 Publish，发布配置只属于容器。"],
+            Errors(node, node.Type?.Shape));
+    }
 
     [Fact(DisplayName = "静态输入接受非文本类型")]
     public void Static_input_accepts_non_text_types()

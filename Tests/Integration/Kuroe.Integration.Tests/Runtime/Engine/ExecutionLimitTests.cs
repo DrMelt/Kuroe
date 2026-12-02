@@ -199,7 +199,7 @@ public sealed class ExecutionLimitTests
         {
           "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
             { "Name": "轮次", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 2, "Inputs": [{ "Name": "循环" }], "Outputs": [{ "Name": "触发", "Type": "Signal" }], "From": [ { "循环": "@目标" }, { "循环": "组@完成" } ] },
-            { "Name": "组", "Kind": "Container", "Inputs": [{ "Name": "启动", "Type": "Signal", "Optional": true }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "启动": "轮次@触发" } ], "Outputs": [{ "Name": "完成", "Type": "Text", "Ref": "执行@完成" }], "Nodes": [
+            { "Name": "组", "Kind": "Container", "Inputs": [{ "Name": "启动", "Type": "Signal", "Optional": true }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "启动": "轮次@触发" } ], "Outputs": [{"Name": "完成", "Type": "Text"}], "Publish": { "Sources": { "完成": "执行@完成" } }, "Nodes": [
               { "Name": "执行", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 1, "Inputs": [{ "Name": "触发", "Type": "Signal" }], "Outputs": [{ "Name": "完成", "Type": "Text" }], "From": [ { "触发": "@启动" } ] }
             ] }
           ] } } ]

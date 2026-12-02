@@ -117,8 +117,8 @@ public sealed class JsonFlowFormatTests
         Assert.Equal(text, Ok(Format.Write(Ok(Format.Read(text)))));
     }
 
-    [Fact(DisplayName = "输出条目在所有节点共用值与引用形状")]
-    public void Output_entries_share_value_and_ref_shape_on_all_nodes()
+    [Fact(DisplayName = "输出条目在所有节点共用值与发布形状")]
+    public void Output_entries_share_value_and_publish_shape_on_all_nodes()
     {
         const string flow = """
             {
@@ -126,7 +126,7 @@ public sealed class JsonFlowFormatTests
                 { "Name": "配置", "Type": "Text", "Mode": "Constant", "Value": "固定" }
               ], "Nodes": [
                 { "Name": "配置节点", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
-                  "Outputs": [{ "Name": "资料", "Type": "Text", "Mode": "Constant", "Ref": "@MODEL_NAME" }] }
+                  "Outputs": [{ "Name": "资料", "Type": "Text" }] }
               ] } } ]
             }
             """;
@@ -140,7 +140,7 @@ public sealed class JsonFlowFormatTests
 
         string text = Ok(Format.Write(flows));
         Assert.Contains("\"Value\": \"固定\"", text);
-        Assert.Contains("\"Ref\": \"@MODEL_NAME\"", text);
+        Assert.DoesNotContain("\"Ref\"", text);
         Assert.Equal(text, Ok(Format.Write(Ok(Format.Read(text)))));
     }
 

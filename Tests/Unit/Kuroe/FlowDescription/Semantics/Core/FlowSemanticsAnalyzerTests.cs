@@ -43,13 +43,13 @@ public sealed class FlowSemanticsAnalyzerTests
         {
             Label = new NodeLabel("包装"),
             Type = ContainerType,
-            Outputs =
-            [
-                new Port(
-                    new PortName("对外"),
-                    PortTypes.Text,
-                    reference: PortRef.Named(new NodeLabel("成员"), new PortName("结果"))),
-            ],
+            Outputs = [new Port(new PortName("对外"), PortTypes.Text)],
+            Publish = new NodePublish(
+                null,
+                new Dictionary<PortName, PortRef>
+                {
+                    [new PortName("对外")] = PortRef.Named(new NodeLabel("成员"), new PortName("结果")),
+                }),
             Nodes = [member],
         };
 
@@ -130,33 +130,32 @@ public sealed class FlowSemanticsAnalyzerTests
             diagnostic => diagnostic.Message.Contains("没有来源映射", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "输出端口来源形成环给出诊断")]
-    public void Output_source_cycle_reports_diagnostic()
+    [Fact(DisplayName = "容器发布触发解析到成员触发端口")]
+    public void Container_publish_trigger_resolves_to_member_trigger_port()
     {
-        NodeSpec node = new()
+        PortName signal = new("信号");
+        NodeSpec member = Executable(
+            "成员",
+            [new Port(signal, PortTypes.Signal, mode: PortMode.Trigger)],
+            []);
+        NodeSpec wrapper = new()
         {
-            Label = new NodeLabel("成员"),
-            Type = ExecutableType,
-            Spec = new ExecutableSpec { Emission = NodeEmission.Once },
-            Inputs = [StaticInput("输入")],
-            Bindings = new Dictionary<PortName, PortRef>
-            {
-                [new PortName("输入")] = PortRef.Named(new NodeLabel("成员"), new PortName("常量")),
-            },
-            Outputs =
-            [
-                new Port(
-                    new PortName("常量"),
-                    PortTypes.Text,
-                    reference: PortRef.Bound(new PortName("输入")),
-                    mode: PortMode.Constant),
-            ],
+            Label = new NodeLabel("包装"),
+            Type = ContainerType,
+            Publish = new NodePublish(
+                PortRef.Named(new NodeLabel("成员"), signal),
+                new Dictionary<PortName, PortRef>()),
+            Nodes = [member],
         };
 
-        FlowSemantics semantics = Analyze(Container(node));
+        FlowSemantics semantics = Analyze(Container(wrapper));
+        FlowSemanticNode parsed = Assert.IsType<FlowSemanticNode>(semantics.Find(NodePath.Of("整体", "包装")));
+        FlowSemanticTrigger trigger = Assert.IsType<FlowSemanticTrigger>(parsed.PublishTrigger);
 
-        Assert.Contains(semantics.Diagnostics,
-            diagnostic => diagnostic.Message.Contains("来源形成环", StringComparison.Ordinal));
+        Assert.Equal(NodePath.Of("整体", "包装", "成员"), trigger.Binding.Node);
+        Assert.Equal(signal, trigger.Binding.Port);
+        Assert.Equal(FlowSourceKind.NodeOutput, trigger.Source.Kind);
+        Assert.Empty(semantics.Diagnostics);
     }
 
     private static FlowSemantics Analyze(NodeSpec root, params Port[] startPorts) =>

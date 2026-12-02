@@ -79,7 +79,7 @@ public sealed class FlowJsonTests
         const string json = """
             {
               "Nodes": [
-                { "Name": "整体", "Kind": "Container", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Ref": "分析@结论" }] },
+                { "Name": "整体", "Kind": "Container", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "分析@结论" } } },
                 { "Label": "组实例", "Use": "整体", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } }
               ]
             }
@@ -111,14 +111,13 @@ public sealed class FlowJsonTests
     [Fact(DisplayName = "端口条目未写的可选字段不写出")]
     public void Port_entry_omits_unwritten_optional_fields()
     {
-        PortEntryDto entry = new() { Name = "结论", Ref = "分析@结论" };
+        PortEntryDto entry = new() { Name = "结论", Value = "固定" };
 
         string text = JsonSerializer.Serialize(entry, FlowJson.WriteOptions.GetTypeInfo(typeof(PortEntryDto)));
 
-        Assert.Contains("\"Ref\": \"分析@结论\"", text);
+        Assert.Contains("\"Value\": \"固定\"", text);
         Assert.DoesNotContain("\"Type\"", text);
         Assert.DoesNotContain("\"Description\"", text);
-        Assert.DoesNotContain("\"Value\"", text);
         Assert.DoesNotContain("\"Default\"", text);
     }
 

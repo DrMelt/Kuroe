@@ -11,6 +11,9 @@ public sealed record FlowSemanticNode(
     IReadOnlyList<FlowSemanticInput> Inputs,
     IReadOnlyDictionary<PortName, FlowSemanticOutput> Outputs)
 {
+    /// <summary>容器发布触发，未配置时为空。</summary>
+    public FlowSemanticTrigger? PublishTrigger { get; init; }
+
     /// <summary>是否为执行节点。</summary>
     public bool IsExecutable => Spec.Spec is not null && !Spec.IsContainer;
 

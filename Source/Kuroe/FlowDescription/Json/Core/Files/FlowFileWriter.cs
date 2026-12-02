@@ -39,6 +39,7 @@ static class FlowFileWriter
         Kind = node.Kind,
         Inputs = WriteInputs(node.Inputs),
         Outputs = WritePorts(node.Outputs),
+        Publish = WritePublish(node.Publish),
         From = WriteFrom(node.From),
         Forwarding = WriteForwarding(node.Forwarding) ?? WriteForwarding(InferForwarding(node)),
         MaxExecutions = node.MaxExecutions,
@@ -75,11 +76,27 @@ static class FlowFileWriter
                     Mode = port.Mode?.ToString(),
                     Description = port.Description,
                     Value = port.Value,
-                    Ref = port.Ref,
                     Default = port.Default,
                 },
                 FlowJson.Default.PortEntryDto)),
         ];
+    }
+
+    /// <summary>写容器发布配置，只写非空项。</summary>
+    private static PublishDto? WritePublish(PublishDescription? publish)
+    {
+        if (publish is null)
+        {
+            return null;
+        }
+
+        PublishDto dto = new() { Trigger = publish.Trigger };
+        if (publish.Sources is { Count: > 0 } sources)
+        {
+            dto.Sources = sources.ToDictionary(entry => entry.Key, entry => entry.Value);
+        }
+
+        return dto;
     }
 
     private static List<JsonElement>? WriteInputs(IReadOnlyList<InputPortDescription> inputs)

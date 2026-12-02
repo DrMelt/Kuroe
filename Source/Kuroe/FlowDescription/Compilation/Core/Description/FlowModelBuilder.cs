@@ -197,6 +197,8 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             errors.AddRange(forwarding.ErrorsOrEmptyList);
         }
 
+        NodePublish? publish = ToPublish(document.Publish, scope, label, errors);
+
         INodeType? type = NodeParameterReader.Read(description, document.Parameters, scope, new NodeLabel(label), errors.Add);
 
         List<NodeSpec>? children = null;
@@ -229,6 +231,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             Type = type,
             Inputs = inputs.Value,
             Outputs = outputs,
+            Publish = publish,
             From = from.Value,
             Bindings = bindings.Value,
             Forwarding = forwardingValue,
@@ -386,25 +389,6 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                 continue;
             }
 
-            if (entry.Value is not null && entry.Ref is not null)
-            {
-                errors.Add(scope.Node(nodeLabel, $"输出端口 {name.Value.Value} 不能同时写 Value 与 Ref。"));
-                continue;
-            }
-
-            PortRef? reference = null;
-            if (entry.Ref is { } refText)
-            {
-                ErrorOr<PortRef> parsed = ParsePortRef(refText);
-                if (parsed.IsError)
-                {
-                    errors.Add(scope.Node(nodeLabel, parsed.FirstError.Description));
-                    continue;
-                }
-
-                reference = parsed.Value;
-            }
-
             PortType type = PortTypes.Text;
             if (entry.Type is { } typeName && !PortTypes.TryParse(typeName, out type))
             {
@@ -417,12 +401,84 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                 type,
                 ToDescription(entry.Description),
                 entry.Value,
-                reference,
                 ToPortMode(entry.Mode),
                 entry.Default));
         }
 
         return errors.Count > 0 ? errors : result;
+    }
+
+    /// <summary>把容器发布配置转成模型：触发与输出来源都只接受 成员@端口 引用。</summary>
+    private static NodePublish? ToPublish(
+        PublishDescription? description,
+        NodeScope scope,
+        string nodeLabel,
+        List<Error> errors)
+    {
+        if (description is null)
+        {
+            return null;
+        }
+
+        List<Error> publishErrors = [];
+        PortRef? trigger = null;
+        if (description.Trigger is { } triggerText)
+        {
+            ErrorOr<PortRef> parsed = ParsePortRef(triggerText);
+            if (parsed.IsError)
+            {
+                publishErrors.AddRange(parsed.ErrorsOrEmptyList);
+            }
+            else if (parsed.Value.Source is null)
+            {
+                publishErrors.Add(scope.Node(nodeLabel, "Publish.Trigger 只写 成员@端口。"));
+            }
+            else
+            {
+                trigger = parsed.Value;
+            }
+        }
+
+        Dictionary<PortName, PortRef> sources = [];
+        IReadOnlyDictionary<string, string> sourceEntries = description.Sources ?? new Dictionary<string, string>();
+        foreach ((string name, string text) in sourceEntries)
+        {
+            ErrorOr<PortName> port = PortName.Create(name);
+            if (port.IsError)
+            {
+                publishErrors.AddRange(port.ErrorsOrEmptyList);
+                continue;
+            }
+
+            ErrorOr<PortRef> parsed = ParsePortRef(text);
+            if (parsed.IsError)
+            {
+                publishErrors.AddRange(parsed.ErrorsOrEmptyList);
+                continue;
+            }
+
+            if (parsed.Value.Source is null)
+            {
+                publishErrors.Add(scope.Node(nodeLabel,
+                    $"Publish.Sources 的输出端口 {port.Value} 只写 成员@端口。"));
+                continue;
+            }
+
+            if (!sources.TryAdd(port.Value, parsed.Value))
+            {
+                publishErrors.Add(scope.Node(nodeLabel,
+                    $"Publish.Sources 的输出端口 {port.Value} 重复。"));
+            }
+        }
+
+        if (publishErrors.Count > 0)
+        {
+            errors.AddRange(publishErrors);
+
+            return null;
+        }
+
+        return new NodePublish(trigger, sources);
     }
 
     private static ErrorOr<IReadOnlyList<FromGroup>> ToFrom(

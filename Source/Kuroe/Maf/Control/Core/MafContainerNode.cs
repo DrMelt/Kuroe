@@ -4,7 +4,7 @@ using Microsoft.Agents.AI.Workflows;
 
 namespace Kuroe.Maf.Control;
 
-/// <summary>MAF 容器发布节点：直接成员齐备、门控满足且成员有新版本时发布输出，不建立 Kuroe 执行。</summary>
+/// <summary>MAF 容器发布节点：发布来源齐备、门控与触发满足且发布来源有新版本时发布输出，不建立 Kuroe 执行。</summary>
 internal sealed class MafContainerNode(MafContainer container) : Executor<MafStepMessage>(container.Id.Value)
 {
     private const string SeenPrefix = "seen:";
@@ -118,7 +118,8 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             return;
         }
 
-        if (!await SourcesReadyAsync(context, cancellationToken).ConfigureAwait(false))
+        IReadOnlyList<MafNodeId> sources = PublicationSources();
+        if (!await SourcesReadyAsync(sources, context, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -129,15 +130,14 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             return;
         }
 
-        IReadOnlyList<MafNodeId> members = container.Members;
-        if (!await MembersDrivenAsync(members, context, cancellationToken).ConfigureAwait(false))
+        if (!await DrivenAsync(sources, context, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
-        if (!gates.Admitted)
+        if (!gates.Admitted || !await TriggerAdmitsAsync(context, cancellationToken).ConfigureAwait(false))
         {
-            await ConsumeAsync(members, context, cancellationToken).ConfigureAwait(false);
+            await ConsumeAsync(sources, context, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -153,7 +153,7 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             outputs.Add(await OutputAsync(output, outputRevision, context, cancellationToken).ConfigureAwait(false));
         }
 
-        await ConsumeAsync(members, context, cancellationToken).ConfigureAwait(false);
+        await ConsumeAsync(sources, context, cancellationToken).ConfigureAwait(false);
         MafStepMessage published = new(container.Id, outputs)
         {
             Revision = outputRevision,
@@ -163,12 +163,29 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         await context.SendMessageAsync(published, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>本次发布依赖的来源：有触发时取触发与输出来源，有输出来源时取输出来源，否则取全部直接成员。</summary>
+    private IReadOnlyList<MafNodeId> PublicationSources()
+    {
+        MafNodeId[] outputSources =
+        [
+            .. container.Outputs
+                .Select(output => output.SourceNode)
+                .OfType<MafNodeId>(),
+        ];
+
+        if (container.PublishTrigger is { } trigger)
+        {
+            return [trigger.SourceNode, .. outputSources.Where(source => source != trigger.SourceNode)];
+        }
+
+        return outputSources.Length > 0 ? [.. outputSources.Distinct()] : container.Members;
+    }
+
     private async ValueTask<bool> SourcesReadyAsync(
+        IReadOnlyList<MafNodeId> sources,
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
-        IEnumerable<MafNodeId> sources = container.Members
-            .Concat(container.DynamicOutputs.Select(output => output.SourceNode).OfType<MafNodeId>());
         foreach (MafNodeId source in sources.Distinct())
         {
             bool seen = await context
@@ -181,6 +198,60 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         }
 
         return true;
+    }
+
+    /// <summary>发布是否由新版本驱动：有触发时只认触发来源，否则认任一发布来源。</summary>
+    private async ValueTask<bool> DrivenAsync(
+        IReadOnlyList<MafNodeId> sources,
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        if (container.PublishTrigger is { } trigger)
+        {
+            return await FreshAsync(trigger.SourceNode.Value, context, cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (MafNodeId source in sources.Distinct())
+        {
+            if (await FreshAsync(source.Value, context, cancellationToken).ConfigureAwait(false))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async ValueTask<bool> FreshAsync(
+        string source,
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        long revision = await context
+            .ReadStateAsync<long>(RevisionKey(source), InputScope, cancellationToken)
+            .ConfigureAwait(false);
+        long consumed = await context
+            .ReadStateAsync<long>(ConsumedKey(source), InputScope, cancellationToken)
+            .ConfigureAwait(false);
+
+        return revision > consumed;
+    }
+
+    /// <summary>发布触发为 true 时放行；未配置触发时恒放行。</summary>
+    private async ValueTask<bool> TriggerAdmitsAsync(
+        IWorkflowContext context,
+        CancellationToken cancellationToken)
+    {
+        if (container.PublishTrigger is not { } trigger)
+        {
+            return true;
+        }
+
+        bool? fires = await context
+            .ReadStateAsync<bool?>(FiresKey(Key(trigger.SourceNode.Value, trigger.SourcePort)), InputScope, cancellationToken)
+            .ConfigureAwait(false);
+
+        return fires ?? true;
     }
 
     /// <summary>门控齐备与放行：门控自身的新版本不驱动发布。</summary>
@@ -235,28 +306,6 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         return fires ?? true;
     }
 
-    private async ValueTask<bool> MembersDrivenAsync(
-        IReadOnlyList<MafNodeId> members,
-        IWorkflowContext context,
-        CancellationToken cancellationToken)
-    {
-        foreach (string member in members.Select(value => value.Value))
-        {
-            long revision = await context
-                .ReadStateAsync<long>(RevisionKey(member), InputScope, cancellationToken)
-                .ConfigureAwait(false);
-            long consumed = await context
-                .ReadStateAsync<long>(ConsumedKey(member), InputScope, cancellationToken)
-                .ConfigureAwait(false);
-            if (revision > consumed)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private async ValueTask<MafStepOutput> OutputAsync(
         MafContainerOutput output,
         long revision,
@@ -289,19 +338,19 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         };
     }
 
-    /// <summary>消费成员当前版本；门控不满足时也消费，避免后续门控变化触发过期发布。</summary>
+    /// <summary>消费发布来源的当前版本；门控或触发不满足时也消费，避免后续变化触发过期发布。</summary>
     private async ValueTask ConsumeAsync(
-        IReadOnlyList<MafNodeId> members,
+        IReadOnlyList<MafNodeId> sources,
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
-        foreach (string member in members.Select(value => value.Value))
+        foreach (string source in sources.Select(value => value.Value).Distinct())
         {
             long revision = await context
-                .ReadStateAsync<long>(RevisionKey(member), InputScope, cancellationToken)
+                .ReadStateAsync<long>(RevisionKey(source), InputScope, cancellationToken)
                 .ConfigureAwait(false);
             await context
-                .QueueStateUpdateAsync(ConsumedKey(member), revision, InputScope, cancellationToken)
+                .QueueStateUpdateAsync(ConsumedKey(source), revision, InputScope, cancellationToken)
                 .ConfigureAwait(false);
         }
     }

@@ -27,9 +27,9 @@ public static class PortRules
     public static bool IsParameterPort(INodeType? type, PortName name) =>
         type is not null && (type.ModelPort == name || type.ParameterPorts.Contains(name));
 
-    /// <summary>常量端口是否由执行产出：常量端口没有固定值与来源引用，且节点产出模式为首次发布后冻结。</summary>
+    /// <summary>常量端口是否由执行产出：常量端口没有固定值，且节点产出模式为首次发布后冻结。</summary>
     public static bool IsRuntimeConstant(Port port, NodeEmission emission) =>
-        port.Mode == PortMode.Constant && port.Value is null && port.Ref is null && emission == NodeEmission.Once;
+        port.Mode == PortMode.Constant && port.Value is null && emission == NodeEmission.Once;
 
     /// <summary>输出端口表里执行需交回的端口，按声明序。</summary>
     public static IReadOnlyList<Port> RequiringSubmission(IReadOnlyList<Port> ports, NodeEmission emission) =>

@@ -17,6 +17,7 @@ namespace Kuroe.FlowDescription.Json;
 [JsonSerializable(typeof(FlowFileDto))]
 [JsonSerializable(typeof(NodeFileDto))]
 [JsonSerializable(typeof(PortEntryDto))]
+[JsonSerializable(typeof(PublishDto))]
 [JsonSerializable(typeof(BindingEntryDto))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(Dictionary<string, string>))]

@@ -1187,7 +1187,9 @@ public sealed class MafFlowAssemblerTests
                 Name = "包装",
                 Kind = "Container",
                 Inputs = [OutlineInput(), ModelInput()],
-                Outputs = [new PortDescription("正文", "Text", PortModeDescription.Constant, Ref: "撰写@正文")],
+                Outputs = [new PortDescription("正文", "Text", PortModeDescription.Constant)],
+                Publish = new PublishDescription(
+                    Sources: new Dictionary<string, string> { ["正文"] = "撰写@正文" }),
                 Nodes =
                 [
                     new NodeReferenceDescription

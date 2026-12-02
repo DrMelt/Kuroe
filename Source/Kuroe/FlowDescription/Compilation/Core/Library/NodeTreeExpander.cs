@@ -84,6 +84,7 @@ internal static class NodeTreeExpander
                     Forwarding = definition.Forwarding,
                     Nodes = members,
                     Outputs = definition.Outputs,
+                    Publish = definition.Publish,
                     MaxExecutions = node.MaxExecutions ?? definition.MaxExecutions,
                 };
             }
@@ -135,6 +136,7 @@ internal static class NodeTreeExpander
                 From = from,
                 Forwarding = node.Forwarding,
                 Outputs = node.Outputs,
+                Publish = node.Publish,
                 MaxExecutions = node.MaxExecutions,
                 Nodes = expanded,
             };

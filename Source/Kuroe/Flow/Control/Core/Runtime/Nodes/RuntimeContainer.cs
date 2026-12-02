@@ -10,7 +10,7 @@ using Kuroe.Flow.Graph.Shared.Runtime.Nodes;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.Flow.Control.Runtime.Nodes;
-/// <summary>一个容器在任务内的运行时对象：容器定义与最近一次发布。容器不派发执行器，按统一节点方案随成员与触发输入推进，每次发布计一次执行。
+/// <summary>一个容器在任务内的运行时对象：容器定义与最近一次发布。容器不派发执行器，按统一节点方案随发布来源、发布触发与门控输入推进，每次发布计一次执行。
 /// 状态查询只读已实例化节点，不创建节点：未实例化的成员视为没有产出。
 /// 读写都要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
 internal sealed class RuntimeContainer(
@@ -88,7 +88,7 @@ internal sealed class RuntimeContainer(
     /// <summary>随任务取消。</summary>
     public override bool Canceled => _canceled;
 
-    /// <summary>容器的一次执行：发布当前成员内容并捕获触发位。就绪与启动组消费由统一节点评估完成。</summary>
+    /// <summary>容器的一次执行：发布当前输出来源内容并捕获触发位。就绪与启动组消费由统一节点评估完成。</summary>
     public override void Activate(INodeContext context, INodeInputs inputs)
     {
         if (!ContentReady)

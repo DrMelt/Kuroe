@@ -130,7 +130,7 @@ public sealed class NodeLibraryDescriptionTests
     public void Library_container_with_execution_fields_is_rejected() =>
         Assert.Equal(
             [
-                "节点库定义 干活组：输出端口 结论 必须写 Value 或 Ref。",
+                "节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。",
             ],
             LibraryErrors(new NodeSpec
             {
@@ -230,7 +230,7 @@ public sealed class NodeLibraryDescriptionTests
 
     [InlineData(LibraryPortOnInput, "最多声明一个输出端口", Label = "最多声明一个输出端口")]
     [InlineData(LibraryQuestionOnText, "字段 Question 不属于 Llm 节点", Label = "字段 Question 不属于 Llm 节点")]
-    [InlineData(LibraryContainerWithOutputs, "输出端口 结论 必须写 Value 或 Ref", Label = "输出端口 结论 必须写 Value 或 Ref")]
+    [InlineData(LibraryContainerWithOutputs, "容器输出端口 结论 没有来源", Label = "容器输出端口 结论 没有来源")]
     [InlineData(MemberReferenceWithOutputs, "引用节点不能声明输出端口", Label = "引用节点不能声明输出端口")]
     [InlineData(LibraryContainerOutMissingMember, "不在容器 交付 的子树里", Label = "不在容器 交付 的子树里")]
     [InlineData(LibraryContainerOutBadPort, "没有输出端口 不存在", Label = "没有输出端口 不存在")]
@@ -801,7 +801,7 @@ public sealed class NodeLibraryDescriptionTests
     /// <summary>库容器输出端口绑定目标不在容器子树内，装配校验拒绝。</summary>
     private const string LibraryContainerOutMissingMember = """
         { "Nodes": [
-          { "Name": "交付", "Kind": "Container", "Outputs": [{ "Name": "结论", "Ref": "外部@结论" }], "Nodes": [ { "Name": "实施", "Kind": "Llm" } ] }
+          { "Name": "交付", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "外部@结论" } }, "Nodes": [ { "Name": "实施", "Kind": "Llm" } ] }
         ], "Flows": [] }
         """;
 
@@ -811,7 +811,7 @@ public sealed class NodeLibraryDescriptionTests
           {
             "Name": "交付",
             "Kind": "Container",
-            "Outputs": [{ "Name": "结论", "Ref": "实施@不存在" }],
+            "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } },
             "Nodes": [ { "Name": "实施", "Kind": "Llm", "Outputs": [{ "Name": "结论", "Type": "Text" }] } ]
           }
         ], "Flows": [] }
@@ -820,7 +820,7 @@ public sealed class NodeLibraryDescriptionTests
     /// <summary>库容器输出端口绑定子树里的输入节点声明的上下文端口，输入节点不落执行，不能作为上下文端口来源。</summary>
     private const string LibraryContainerOutInputContext = """
         { "Nodes": [
-          { "Name": "交付", "Kind": "Container", "Outputs": [{ "Name": "结果", "Ref": "收集@背景" }], "Nodes": [ { "Name": "收集", "Kind": "Input", "Outputs": [{ "Name": "背景", "Type": "Context" }] } ] }
+          { "Name": "交付", "Kind": "Container", "Outputs": [{"Name": "结果"}], "Publish": { "Sources": { "结果": "收集@背景" } }, "Nodes": [ { "Name": "收集", "Kind": "Input", "Outputs": [{ "Name": "背景", "Type": "Context" }] } ] }
         ], "Flows": [] }
         """;
 
@@ -830,7 +830,7 @@ public sealed class NodeLibraryDescriptionTests
             {
               "Name": "交付",
               "Kind": "Container",
-              "Outputs": [{ "Name": "结果", "Ref": "撰写组@结论" }],
+              "Outputs": [{"Name": "结果"}], "Publish": { "Sources": { "结果": "撰写组@结论" } },
               "Nodes": [
                 { "Name": "撰写组", "Kind": "Container", "Nodes": [ { "Name": "实施", "Kind": "Llm", "Outputs": [{ "Name": "结论", "Type": "Text" }] } ] }
               ]
@@ -841,7 +841,7 @@ public sealed class NodeLibraryDescriptionTests
     /// <summary>执行节点声明容器输出端口，装配校验拒绝。</summary>
     private const string LeafWithOut = """
         { "Nodes": [
-          { "Name": "交付", "Kind": "Container", "Nodes": [ { "Name": "实施", "Kind": "Llm", "Outputs": [{ "Name": "结论", "Ref": "实施" }] } ] }
+          { "Name": "交付", "Kind": "Container", "Nodes": [ { "Name": "实施", "Kind": "Llm", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施" } } } ] }
         ], "Flows": [] }
         """;
 
@@ -849,13 +849,13 @@ public sealed class NodeLibraryDescriptionTests
     private const string ReferenceWithOut = """
         { "Nodes": [
           { "Name": "执行", "Kind": "Llm" },
-          { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }], "Nodes": [ { "Label": "实施", "Use": "执行", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Ref": "实施" }] } ] }
+          { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }], "Nodes": [ { "Label": "实施", "Use": "执行", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施" } } } ] }
         ], "Flows": [] }
         """;
 
     /// <summary>装配层内联容器声明输出端口，绑定目标端口必须被成员声明。</summary>
     private const string AssemblyContainerOut = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{ "Name": "结论", "Ref": "实施@不存在" }], "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] } ] } } ] }
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] } ] } } ] }
         """;
 
     /// <summary>校验节点库，取错误说明。</summary>

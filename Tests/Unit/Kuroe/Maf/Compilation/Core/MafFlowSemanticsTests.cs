@@ -202,7 +202,9 @@ public sealed class MafFlowSemanticsTests
                 Kind = "Container",
                 Inputs = [GoalInput(), ModelInput()],
                 Bindings = GoalBinding(),
-                Outputs = [new PortDescription(Result.Value, "Text", Ref: "成员@结果")],
+                Outputs = [new PortDescription(Result.Value, "Text")],
+                Publish = new PublishDescription(
+                    Sources: new Dictionary<string, string> { [Result.Value] = "成员@结果" }),
                 Nodes =
                 [
                     new NodeDefinitionDescription

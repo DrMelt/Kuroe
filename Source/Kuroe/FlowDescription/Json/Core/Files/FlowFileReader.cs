@@ -184,6 +184,7 @@ static class FlowFileReader
             Forwarding = forwarding.Value,
             Emission = emission,
             MaxExecutions = dto.MaxExecutions,
+            Publish = ReadPublish(dto.Publish, scope, label, nodeErrors),
         };
     }
 
@@ -237,6 +238,11 @@ static class FlowFileReader
         if (dto.Outputs is { Count: > 0 })
         {
             referenceErrors.Add(scope.Node(label, "引用节点不能声明输出端口。"));
+        }
+
+        if (dto.Publish is not null)
+        {
+            referenceErrors.Add(scope.Node(label, "引用节点不能声明发布配置，发布配置属于容器定义。"));
         }
 
         ErrorOr<Dictionary<string, string>?> bindings = ReadBindings(dto.Bindings, scope, label);
@@ -328,7 +334,6 @@ static class FlowFileReader
             PortModeDescription? mode = null;
             string? description = null;
             string? value = null;
-            string? reference = null;
             string? defaultValue = null;
             bool invalid = false;
             foreach (JsonProperty property in entry.EnumerateObject())
@@ -374,19 +379,6 @@ static class FlowFileReader
 
                         break;
 
-                    case "ref":
-                        if (property.Value.ValueKind != JsonValueKind.String)
-                        {
-                            errors.Add(scope.Node(label, $"{kind}的 Ref 键必须是 来源@端口 或 @端口 引用。"));
-                            invalid = true;
-                        }
-                        else
-                        {
-                            reference = property.Value.GetString();
-                        }
-
-                        break;
-
                     case "value":
                         if (property.Value.ValueKind != JsonValueKind.String)
                         {
@@ -428,8 +420,8 @@ static class FlowFileReader
 
                     default:
                         string keys = allowDefault
-                            ? "Name、Type、Mode、Description、Value、Ref 与 Default"
-                            : "Name、Type、Mode、Description、Value 与 Ref";
+                            ? "Name、Type、Mode、Description、Value 与 Default"
+                            : "Name、Type、Mode、Description 与 Value";
                         errors.Add(scope.Node(label, $"{kind}不认识键 {property.Name}，条目写 {keys}。"));
                         invalid = true;
                         break;
@@ -438,11 +430,69 @@ static class FlowFileReader
 
             if (!invalid)
             {
-                result.Add(new PortDescription(name ?? string.Empty, type, mode, description, value, reference, defaultValue));
+                result.Add(new PortDescription(name ?? string.Empty, type, mode, description, value, defaultValue));
             }
         }
 
         return errors.Count > 0 ? errors : result;
+    }
+
+    /// <summary>读取容器发布配置：触发与输出来源都是引用文本，键与取值为空时报错。</summary>
+    private static PublishDescription? ReadPublish(
+        PublishDto? dto,
+        NodeScope scope,
+        string label,
+        List<Error> errors)
+    {
+        if (dto is null)
+        {
+            return null;
+        }
+
+        List<Error> publishErrors = [];
+        string? trigger = null;
+        if (dto.Trigger is { } triggerText)
+        {
+            if (string.IsNullOrWhiteSpace(triggerText))
+            {
+                publishErrors.Add(scope.Node(label, "Publish.Trigger 不能为空白。"));
+            }
+            else
+            {
+                trigger = triggerText.Trim();
+            }
+        }
+
+        Dictionary<string, string> sources = [];
+        foreach ((string name, string reference) in dto.Sources ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(reference))
+            {
+                publishErrors.Add(scope.Node(label, "Publish.Sources 的端口名与来源都不能为空白。"));
+                continue;
+            }
+
+            if (!sources.TryAdd(name.Trim(), reference.Trim()))
+            {
+                publishErrors.Add(scope.Node(label, $"Publish.Sources 的端口 {name} 重复。"));
+            }
+        }
+
+        if (publishErrors.Count > 0)
+        {
+            errors.AddRange(publishErrors);
+
+            return null;
+        }
+
+        if (trigger is null && sources.Count == 0)
+        {
+            errors.Add(scope.Node(label, "Publish 至少要写 Trigger 或 Sources。"));
+
+            return null;
+        }
+
+        return new PublishDescription(trigger, sources);
     }
 
     private static ErrorOr<IReadOnlyList<InputPortDescription>> ReadInputs(

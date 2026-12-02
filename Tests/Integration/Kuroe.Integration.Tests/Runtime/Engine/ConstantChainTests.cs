@@ -76,7 +76,7 @@ public sealed class ConstantChainTests
                 { "Name": "大纲", "Type": "Text" },
                 { "Name": "MODEL_NAME", "Type": "Text" }
               ],
-              "Outputs": [{ "Name": "全文", "Type": "Text", "Mode": "Constant", "Ref": "合成@全文" }],
+              "Outputs": [{"Name": "全文", "Type": "Text", "Mode": "Constant"}], "Publish": { "Sources": { "全文": "合成@全文" } },
               "Nodes": [
                 {
                   "Name": "撰写",

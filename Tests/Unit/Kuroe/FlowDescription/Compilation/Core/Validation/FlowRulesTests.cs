@@ -209,7 +209,8 @@ public sealed class FlowRulesTests
                 Container("整体",
                     Container("箱子", Text("干活") with { Outputs = [P("结论")] }) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("干活"), PN("结论")) }],
+                        Outputs = [P("结论")],
+                        Publish = PublishTo("结论", "干活", "结论"),
                     },
                     Text("实施") with { Inputs = [In("结论", PortTypes.Context)], From = [Context("箱子", "结论")] }))));
 
@@ -330,11 +331,9 @@ public sealed class FlowRulesTests
                 {
                     Outputs =
                     [
-                        new Port(PN("结论"), PortTypes.Text, mode: PortMode.Trigger)
-                        {
-                            Ref = PortRef.Named(new NodeLabel("成员"), PN("结论")),
-                        },
+                        new Port(PN("结论"), PortTypes.Text, mode: PortMode.Trigger),
                     ],
+                    Publish = PublishTo("结论", "成员", "结论"),
                 })));
 
     [Fact(DisplayName = "容器输出绑定缺少端口的子容器被拒绝")]
@@ -345,7 +344,8 @@ public sealed class FlowRulesTests
                 Container("整体",
                     Container("交付", Container("撰写组", Text("撰写") with { Outputs = [P("结论")] })) with
                     {
-                        Outputs = [P("结果") with { Ref = PortRef.Named(new NodeLabel("撰写组"), PN("结论")) }],
+                        Outputs = [P("结果")],
+                        Publish = PublishTo("结果", "撰写组", "结论"),
                     }))));
 
     [Fact(DisplayName = "没有来源的引用环被拒绝")]
@@ -373,7 +373,8 @@ public sealed class FlowRulesTests
                 Container("整体",
                     Container("交付", Text("撰写") with { Outputs = [P("结论")], From = [Ref("交付", "结论")] }) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("撰写"), PN("结论")) }],
+                        Outputs = [P("结论")],
+                        Publish = PublishTo("结论", "撰写", "结论"),
                     }))));
 
     [Fact(DisplayName = "执行节点带同级引用自身容器被拒绝")]
@@ -389,7 +390,8 @@ public sealed class FlowRulesTests
                         Text("撰写") with { Outputs = [P("结论")], From = [Ref("交付", "结论")] },
                         Text("排版")) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("撰写"), PN("结论")) }],
+                        Outputs = [P("结论")],
+                        Publish = PublishTo("结论", "撰写", "结论"),
                     }))));
 
     [Fact(DisplayName = "跨作用域的容器环被拒绝")]
@@ -404,11 +406,13 @@ public sealed class FlowRulesTests
                 Container("整体",
                     Container("容器成员", Text("成员") with { Outputs = [P("结论")], From = [Ref("容器目标", "结论")] }) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("成员"), PN("结论")) }],
+                        Outputs = [P("结论")],
+                        Publish = PublishTo("结论", "成员", "结论"),
                     },
                     Container("容器目标", Text("目标") with { Outputs = [P("结论")], From = [Ref("容器成员", "结论")] }) with
                     {
-                        Outputs = [P("结论") with { Ref = PortRef.Named(new NodeLabel("目标"), PN("结论")) }],
+                        Outputs = [P("结论")],
+                        Publish = PublishTo("结论", "目标", "结论"),
                     }))));
 
     [Fact(DisplayName = "每套绑定方案都必须覆盖不带默认值的输入端口：两套方案任一齐备即启动，规则接受这种写法")]
@@ -564,6 +568,13 @@ public sealed class FlowRulesTests
 
     /// <summary>Text 端口声明。</summary>
     private static Port P(string name) => new(new PortName(name), PortTypes.Text);
+
+    /// <summary>容器发布配置：一个输出端口映射到成员输出端口。</summary>
+    private static NodePublish PublishTo(string output, string member, string port) =>
+        new(null, new Dictionary<PortName, PortRef>
+        {
+            [new PortName(output)] = PortRef.Named(new NodeLabel(member), new PortName(port)),
+        });
 
     /// <summary>Context 端口声明。</summary>
     private static Port ContextPort(string name) => new(new PortName(name), PortTypes.Context);

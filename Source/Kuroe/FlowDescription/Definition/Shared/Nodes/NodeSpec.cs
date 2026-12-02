@@ -60,8 +60,11 @@ public sealed record NodeSpec
     public IReadOnlyList<FromGroup> From { get; init; } = [];
 
     /// <summary>输出端口表：所有节点共用。类型在编译期落定产出形态与消费方式，引用处按名字消费。
-    /// 执行节点逐次交回动态 <see cref="PortTypes.Text"/> 与 <see cref="PortTypes.Signal"/> 端口值，常量输出由 Value、常量来源或 <see cref="NodeEmission.Once"/> 节点唯一一次执行提供；容器输出由子树来源提供。</summary>
+    /// 执行节点逐次交回动态 <see cref="PortTypes.Text"/> 与 <see cref="PortTypes.Signal"/> 端口值，常量输出由 Value 或 <see cref="NodeEmission.Once"/> 节点唯一一次执行提供；容器输出由 <see cref="Publish"/> 给出。</summary>
     public IReadOnlyList<Port> Outputs { get; init; } = [];
+
+    /// <summary>容器的发布配置：输出来源与可选发布触发。只用于容器。</summary>
+    public NodePublish? Publish { get; init; }
 
     /// <summary>产出模式的覆盖声明：引用执行节点时可覆盖库定义的产出模式，展开后并入执行配置。容器不使用。</summary>
     public NodeEmission? Emission { get; init; }
@@ -69,7 +72,7 @@ public sealed record NodeSpec
     /// <summary>节点自身的执行或发布次数上限：执行节点为执行次数，容器为发布次数。未写时由展开解析。</summary>
     public int? MaxExecutions { get; init; }
 
-    /// <summary>有序子节点，非空即容器。容器自身不执行，成员产出齐备时作汇合点。</summary>
+    /// <summary>有序子节点，非空即容器。容器自身不执行，发布来源齐备时作汇合点。</summary>
     public IReadOnlyList<NodeSpec>? Nodes { get; init; }
 
     /// <summary>声明输入端口表：流程声明优先，节点执行契约补上未声明的端口。</summary>

@@ -4,6 +4,7 @@ using Kuroe.FlowDescription.Definition.Shared.Validation;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.FlowDescription.Compilation.Library;
 
@@ -84,9 +85,9 @@ internal static class NodeLibraryRules
         var subtreeOutputs = new Dictionary<NodeLabel, IReadOnlyList<Port>>();
         CollectSubtreeOutputs(members, byName, subtreeOutputs);
 
-        if (container.Outputs.Count > 0)
+        if (container.Outputs.Count > 0 || container.Publish is not null)
         {
-            CheckContainerOutputs(container, subtreeLabels, subtreeOutputs, errors);
+            CheckContainerPublish(container, subtreeLabels, subtreeOutputs, errors);
         }
 
         var literalLabels = new HashSet<NodeLabel>();
@@ -139,29 +140,52 @@ internal static class NodeLibraryRules
         }
     }
 
-    /// <summary>容器输出端口：有 Ref 时目标必须是子树内成员输出或容器自身的静态输入，端口必须存在且常量性与类型一致；固定值输出不需要目标。</summary>
-    private static void CheckContainerOutputs(
+    /// <summary>容器发布配置：输出来源与发布触发都必须是子树成员的端口；来源类型与常量性必须与输出一致。</summary>
+    private static void CheckContainerPublish(
         NodeSpec container,
         HashSet<NodeLabel> subtreeLabels,
         Dictionary<NodeLabel, IReadOnlyList<Port>> subtreeOutputs,
         List<Error> errors)
     {
-        foreach (Port output in container.Outputs)
+        NodePublish? publish = container.Publish;
+        if (publish is null)
         {
-            if (output.Ref is not { } target)
-            {
-                continue;
-            }
+            return;
+        }
 
-            if (target.Source is not { } sourceLabel)
-            {
-                continue;
-            }
-
-            if (!subtreeLabels.Contains(sourceLabel))
+        if (publish.Trigger is { } trigger)
+        {
+            if (trigger.Source is not { } triggerLabel || !subtreeLabels.Contains(triggerLabel))
             {
                 errors.Add(NodeScope.Library.Node(container.Label.Value,
-                    $"容器输出端口 {output.Name.Value} 的绑定目标 {target.Display} 不在容器 {container.Label} 的子树里。"));
+                    $"Publish.Trigger 的来源 {trigger.Display} 不在容器 {container.Label} 的子树里。"));
+            }
+            else if (!subtreeOutputs.TryGetValue(triggerLabel, out IReadOnlyList<Port>? triggerPorts)
+                || triggerPorts.Find(trigger.Port) is not { } triggerPort)
+            {
+                errors.Add(NodeScope.Library.Node(container.Label.Value,
+                    $"Publish.Trigger 的来源 {trigger.Display} 没有输出端口 {trigger.Port.Value}。"));
+            }
+            else if (!triggerPort.Trigger)
+            {
+                errors.Add(NodeScope.Library.Node(container.Label.Value,
+                    $"Publish.Trigger 的来源 {trigger.Display} 不是触发端口。"));
+            }
+        }
+
+        foreach ((PortName outputName, PortRef target) in publish.Sources)
+        {
+            if (container.Outputs.Find(outputName) is not { } output)
+            {
+                errors.Add(NodeScope.Library.Node(container.Label.Value,
+                    $"Publish.Sources 的键 {outputName.Value} 不是容器输出端口。"));
+                continue;
+            }
+
+            if (target.Source is not { } sourceLabel || !subtreeLabels.Contains(sourceLabel))
+            {
+                errors.Add(NodeScope.Library.Node(container.Label.Value,
+                    $"容器输出端口 {outputName.Value} 的来源 {target.Display} 不在容器 {container.Label} 的子树里。"));
                 continue;
             }
 
@@ -169,7 +193,7 @@ internal static class NodeLibraryRules
                 || memberPorts.Find(target.Port) is not { } memberPort)
             {
                 errors.Add(NodeScope.Library.Node(container.Label.Value,
-                    $"容器输出端口 {output.Name.Value} 的绑定目标 {target.Display} 没有输出端口 {target.Port.Value}。"));
+                    $"容器输出端口 {outputName.Value} 的来源 {target.Display} 没有输出端口 {target.Port.Value}。"));
                 continue;
             }
 
@@ -177,7 +201,6 @@ internal static class NodeLibraryRules
             {
                 errors.Add(NodeScope.Library.Node(container.Label.Value, message));
             }
-
         }
     }
 

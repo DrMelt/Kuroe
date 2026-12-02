@@ -133,6 +133,45 @@ public sealed class NodeInputPlanTests
             Assert.Single(plan.Groups).Bindings.Select(binding => binding.Role));
     }
 
+    [Fact(DisplayName = "容器方案只把发布来源与发布触发放进启动组")]
+    public void Container_plan_uses_publish_sources_and_trigger()
+    {
+        NodePath containerPath = NodePath.Of("整体");
+        NodePath source = NodePath.Of("整体", "实施");
+        NodePath trigger = NodePath.Of("整体", "检查");
+        PortName output = new("结论");
+        PortName content = new("结果");
+        PortName signal = new("完成");
+        ContainerNode container = new()
+        {
+            Path = containerPath,
+            Type = new TestNodeType(),
+            Children =
+            [
+                new ExecutableNode { Path = source, Type = new TestNodeType(), Spec = new ExecutableSpec() },
+                new ExecutableNode { Path = trigger, Type = new TestNodeType(), Spec = new ExecutableSpec() },
+            ],
+            OutputBindings = new Dictionary<PortName, OutputBinding>
+            {
+                [output] = new OutputBinding(source, content),
+            },
+            PublishTrigger = new InputBinding(
+                containerPath,
+                BindingSource.ForNode(trigger, signal),
+                Type: PortTypes.Signal,
+                Trigger: true,
+                Role: BindingRole.Dynamic,
+                Group: 0),
+        };
+
+        NodeInputPlan plan = NodeInputPlan.Of(container);
+
+        Assert.Equal([source], plan.ContentBindings.Select(binding => binding.Source.Node));
+        Assert.Equal(
+            [BindingRole.Gate, BindingRole.Dynamic],
+            Assert.Single(plan.Groups).Bindings.Select(binding => binding.Role));
+    }
+
     [Fact(DisplayName = "外部方案没有驱动组")]
     public void External_plan_has_no_driving_groups()
     {

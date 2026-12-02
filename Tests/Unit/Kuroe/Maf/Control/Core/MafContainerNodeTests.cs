@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kuroe.Maf.Control.Tests;
 
-/// <summary>容器发布节点与实例：成员齐备后发布，门控只抑制发布，同一实例内启动组不重复，下游按容器版本驱动。</summary>
+/// <summary>容器发布节点与实例：发布来源齐备后发布，门控与触发只抑制发布，同一实例内启动组不重复，下游按容器版本驱动。</summary>
 public sealed class MafContainerNodeTests
 {
     private static readonly PortName Output = new("输出");
@@ -18,6 +18,7 @@ public sealed class MafContainerNodeTests
     private static readonly MafNodeId Member = new("成员");
     private static readonly MafNodeId Successor = new("后继");
     private static readonly MafNodeId GateStep = new("门控");
+    private static readonly MafNodeId TriggerStep = new("触发");
     private static readonly MafNodeId ContainerNode = new("容器");
     private static readonly MafNodeId Sink = new("下游");
 
@@ -25,9 +26,23 @@ public sealed class MafContainerNodeTests
     private const string MemberOutput = "成员输出";
     private const string SuccessorOutput = "后继输出";
     private const string SinkOutput = "下游输出";
+    private static readonly PortName TriggerPort = new("触发");
 
-    [Fact(DisplayName = "容器等全部成员后发布并驱动下游")]
-    public async Task Container_publishes_after_all_members_and_drives_downstream()
+    [Theory(DisplayName = "容器发布触发为 true 才发布")]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task Container_publish_trigger_controls_publication(bool fires, int expected)
+    {
+        Recorder recorder = new();
+
+        await RunAsync(TriggerDefinition(), recorder, fires);
+
+        Assert.Equal(expected, recorder.ContainerPublications);
+        Assert.Equal(expected == 0 ? 0 : 1, recorder.Inputs(Sink.Value).Count);
+    }
+
+    [Fact(DisplayName = "容器按输出来源发布并驱动下游")]
+    public async Task Container_publishes_from_output_sources_and_drives_downstream()
     {
         Recorder recorder = new();
         MafFlowDefinition definition = PublishingDefinition(gate: false);
@@ -176,6 +191,43 @@ public sealed class MafContainerNodeTests
         };
     }
 
+    private static MafFlowDefinition TriggerDefinition()
+    {
+        List<MafStep> steps =
+        [
+            Step(Member, true, Output),
+            SignalStep(TriggerStep, TriggerPort),
+            Step(Sink, false, Result) with
+            {
+                Inputs = new ContainerInputs(ContainerNode, Result),
+            },
+        ];
+
+        MafContainer publish = new(
+            ContainerNode,
+            ContainerNode.Value,
+            [Member, TriggerStep],
+            [],
+            [new MafContainerOutput(Result, ExecutionPortKind.Text, false, false, Member, Output)])
+        {
+            Path = MafPath.Of(ContainerNode.Value),
+            PublishTrigger = new MafContainerTrigger(TriggerStep, TriggerPort, ExecutionPortKind.Signal),
+        };
+
+        return new MafFlowDefinition(
+            new FlowName("触发测试"),
+            [],
+            steps,
+            [
+                new(Member, ContainerNode),
+                new(TriggerStep, ContainerNode),
+                new(ContainerNode, Sink),
+            ])
+        {
+            Containers = [publish],
+        };
+    }
+
     private static MafStep Step(MafNodeId id, bool start, PortName? output = null) =>
         new(id, id.Value, output is { } port ? [port] : [], TestFlow.Invocation(TestFlow.Factory), new EmptyInputs())
         {
@@ -183,7 +235,14 @@ public sealed class MafContainerNodeTests
             OutputPlan = output is { } plan ? [new MafOutputPort(plan, ExecutionPortKind.Text)] : [],
         };
 
-    private static async Task RunAsync(MafFlowDefinition definition, Recorder recorder)
+    private static MafStep SignalStep(MafNodeId id, PortName output) =>
+        new(id, id.Value, [output], TestFlow.Invocation(TestFlow.Factory), new EmptyInputs())
+        {
+            StartsOnStart = true,
+            OutputPlan = [new MafOutputPort(output, ExecutionPortKind.Signal)],
+        };
+
+    private static async Task RunAsync(MafFlowDefinition definition, Recorder recorder, bool triggerFires = true)
     {
         MemoryCheckpoints checkpoints = new();
         SequenceCheckpointIds ids = new();
@@ -191,7 +250,7 @@ public sealed class MafContainerNodeTests
 
         await using IMafWorkflowRun run = await MafWorkflowRunner.StartAsync(
             definition,
-            step => Node(step, recorder),
+            step => Node(step, recorder, triggerFires),
             container => new MafContainerNode(container),
             "test",
             checkpoints,
@@ -204,7 +263,7 @@ public sealed class MafContainerNodeTests
         }
     }
 
-    private static MafStepNode Node(MafStep step, Recorder recorder) =>
+    private static MafStepNode Node(MafStep step, Recorder recorder, bool triggerFires = true) =>
         new(
             step,
             upstream => step.Inputs.Assemble(new MafStepInputContext(
@@ -237,10 +296,11 @@ public sealed class MafContainerNodeTests
                 {
                     text = SinkOutput;
                 }
+                bool fires = current.Id != GateStep && (current.Id != TriggerStep || triggerFires);
                 MafStepOutput[] outputs = [.. current.OutputPorts()
                     .Select(port => new MafStepOutput(current.Id, port.Name, text)
                     {
-                        Fires = current.Id != GateStep,
+                        Fires = fires,
                     })];
 
                 return ValueTask.FromResult(MafStepRunResult.Completed(new MafStepMessage(current.Id, outputs)));

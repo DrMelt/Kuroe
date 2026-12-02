@@ -319,7 +319,7 @@ public sealed class InputNodeTests
                   {
                     "Name": "收集",
                     "Kind": "Container",
-                    "Outputs": [{ "Name": "回答", "Ref": "用户输入@回答" }],
+                    "Outputs": [{"Name": "回答"}], "Publish": { "Sources": { "回答": "用户输入@回答" } },
                     "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ], "Nodes": [
                       { "Name": "用户输入", "Kind": "Input", "Parameters": { "Question": "请补充背景" }, "Outputs": [{ "Name": "回答", "Type": "Text" }], "From": [ { "目标": "@目标" } ] }
                     ]
@@ -346,7 +346,7 @@ public sealed class InputNodeTests
                   {
                     "Name": "审查容器",
                     "Kind": "Container",
-                    "Outputs": [{ "Name": "回答", "Ref": "用户输入@回答" }],
+                    "Outputs": [{"Name": "回答"}], "Publish": { "Sources": { "回答": "用户输入@回答" } },
                     "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ], "Nodes": [
                       { "Name": "用户输入", "Kind": "Input", "Parameters": { "Question": "请补充背景" }, "Outputs": [{ "Name": "回答", "Type": "Text" }], "From": [ { "目标": "@目标" } ] }
                     ]

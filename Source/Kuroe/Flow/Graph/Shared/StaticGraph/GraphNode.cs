@@ -21,7 +21,7 @@ public abstract record GraphNode
     /// <summary>输出端口表：所有节点共用。</summary>
     public virtual IReadOnlyList<Port> Outputs { get; init; } = [];
 
-    /// <summary>输出端口到内部来源端口的绑定：来源是本节点输入或直接子节点输出。未声明来源时为空。</summary>
+    /// <summary>输出端口到子树成员端口的绑定：来源只能是直接子节点或更深成员的输出。未声明来源时为空。</summary>
     public virtual IReadOnlyDictionary<PortName, OutputBinding>? OutputBindings { get; init; }
 
     /// <summary>输入端口到来源的绑定：执行节点是静态输入，容器是传入端口。未声明绑定时为空。</summary>

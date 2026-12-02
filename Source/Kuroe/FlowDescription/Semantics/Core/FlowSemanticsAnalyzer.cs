@@ -114,7 +114,10 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                     fallback));
             }
 
-            return new FlowSemanticNode(entry.Path, entry.Spec, inputs, outputs);
+            return new FlowSemanticNode(entry.Path, entry.Spec, inputs, outputs)
+            {
+                PublishTrigger = ResolvePublishTrigger(entry),
+            };
         }
 
         private List<FlowSemanticInput> Linked(Entry entry, InputPort port)
@@ -307,8 +310,8 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                         return FlowSource.NodeConstant(node.Path, port, containerText);
                     }
 
-                    return output.Ref is { } containerRef
-                        ? ResolveOutputRef(node, port, containerRef, visiting)
+                    return node.Spec.Publish?.Sources.TryGetValue(port, out PortRef containerRef) == true
+                        ? ResolvePublishSource(node, port, containerRef, visiting)
                         : Missing(node.Path, $"容器 {node.Path} 的输出端口 {port} 没有来源映射。");
                 }
 
@@ -319,14 +322,9 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                         return FlowSource.NodeConstant(node.Path, port, text);
                     }
 
-                    if (output.Ref is { } reference)
-                    {
-                        return ResolveOutputRef(node, port, reference, visiting);
-                    }
-
                     return node.Spec.Spec?.Emission == NodeEmission.Once
                         ? FlowSource.RuntimeConstant(node.Path, port)
-                        : Missing(node.Path, $"常量输出端口 {port} 没有固定值、来源或运行期产出。");
+                        : Missing(node.Path, $"常量输出端口 {port} 没有固定值或运行期产出。");
                 }
 
                 return FlowSource.NodeOutput(node.Path, port);
@@ -339,14 +337,11 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
 
         private FlowBinding? ResolveOutputBinding(Entry owner, Port port)
         {
-            if (port.Ref is not { } reference)
+            if (!owner.Spec.IsContainer
+                || owner.Spec.Publish?.Sources.TryGetValue(port.Name, out PortRef reference) != true
+                || reference.Source is not { } label)
             {
                 return null;
-            }
-
-            if (reference.Source is not { } label)
-            {
-                return FlowBinding.ForNode(owner.Path, reference.Port);
             }
 
             Entry? member = ResolveIn(owner.Children, label, owner.Path);
@@ -354,7 +349,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             return member is null ? null : FlowBinding.ForNode(member.Path, reference.Port);
         }
 
-        private FlowSource ResolveOutputRef(
+        private FlowSource ResolvePublishSource(
             Entry owner,
             PortName output,
             PortRef reference,
@@ -362,11 +357,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
         {
             if (reference.Source is not { } label)
             {
-                InputPort? input = owner.Spec.FindInput(reference.Port);
-
-                return input is null
-                    ? Missing(owner.Path, $"输出端口引用的输入端口 {reference.Port} 没有在节点上声明。")
-                    : ResolveInputSource(owner, input.Value, visiting).Source;
+                return Missing(owner.Path, $"输出端口 {output} 的来源必须写 成员@端口。");
             }
 
             Entry? member = ResolveIn(owner.Children, label, owner.Path);
@@ -382,6 +373,48 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             }
 
             return ResolveOutput(member, reference.Port, visiting);
+        }
+
+        /// <summary>解析容器发布触发：来源必须是子树成员的触发端口。</summary>
+        private FlowSemanticTrigger? ResolvePublishTrigger(Entry container)
+        {
+            if (container.Spec.Publish?.Trigger is not { } reference)
+            {
+                return null;
+            }
+
+            if (reference.Source is not { } label)
+            {
+                Missing(container.Path, "Publish.Trigger 只写 成员@端口。");
+                return null;
+            }
+
+            Entry? member = ResolveIn(container.Children, label, container.Path);
+            if (member is null)
+            {
+                Missing(container.Path,
+                    $"Publish.Trigger 的来源 {reference.Display} 不在容器 {container.Path} 的子树里。");
+                return null;
+            }
+
+            if (member.Spec.Outputs.Find(reference.Port) is not { } port)
+            {
+                Missing(container.Path,
+                    $"Publish.Trigger 的来源 {reference.Display} 没有输出端口 {reference.Port.Value}。");
+                return null;
+            }
+
+            if (!port.Trigger)
+            {
+                Missing(container.Path,
+                    $"Publish.Trigger 的来源 {reference.Display} 不是触发端口。");
+                return null;
+            }
+
+            return new FlowSemanticTrigger(
+                port,
+                FlowBinding.ForNode(member.Path, reference.Port),
+                ResolveOutput(member, reference.Port, []));
         }
 
         private ResolvedRef ResolveInputSource(Entry owner, InputPort input, HashSet<PortKey> visiting)
@@ -834,17 +867,11 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
 
         private void CheckOutputBindings()
         {
-            foreach (FlowSemanticNode node in _nodes)
+            foreach (FlowSemanticNode node in _nodes.Where(node => node.Spec.IsContainer))
             {
-                foreach (FlowSemanticOutput output in node.Outputs.Values.Where(output => output.Port.Ref is not null))
+                foreach (FlowSemanticOutput output in node.Outputs.Values.Where(output => output.Binding is not null))
                 {
                     if (output.Binding is not { } binding)
-                    {
-                        AddDiagnostic(node.Path, $"输出端口 {output.Port.Name.Value} 没有解析到来源。");
-                        continue;
-                    }
-
-                    if (binding.Node == node.Path)
                     {
                         continue;
                     }

@@ -24,7 +24,7 @@ public sealed record MafFlowDefinition(
     /// <summary>流程说明。</summary>
     public string? Description { get; init; }
 
-    /// <summary>容器发布节点。容器不建立执行，按直接成员齐备与门控发布输出。</summary>
+    /// <summary>容器发布节点。容器不建立执行，按发布来源齐备、门控与触发发布输出。</summary>
     public IReadOnlyList<MafContainer> Containers { get; init; } = [];
 
     /// <summary>流程是否需要流程级模型：任一步骤声明模型端口且模型来自流程级模型时需要。</summary>
@@ -162,6 +162,12 @@ public sealed record MafFlowDefinition(
                     errors.Add(FlowErrors.Body(Name.Value,
                         $"容器「{container.Id.Value}」的门控「{gate.Port}」来源「{source.Value}」不在流程中。"));
                 }
+            }
+
+            if (container.PublishTrigger is { } trigger && !known.Contains(trigger.SourceNode))
+            {
+                errors.Add(FlowErrors.Body(Name.Value,
+                    $"容器「{container.Id.Value}」的发布触发来源「{trigger.SourceNode.Value}」不在流程中。"));
             }
         }
 

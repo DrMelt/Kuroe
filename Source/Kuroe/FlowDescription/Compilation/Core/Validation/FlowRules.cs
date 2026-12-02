@@ -45,11 +45,6 @@ public static class FlowRules
                 errors.Add(FlowErrors.Body(flow.Name.Value, $"开始端口 {port.Name} 重复。"));
             }
 
-            if (port.Ref is not null)
-            {
-                errors.Add(FlowErrors.Body(flow.Name.Value, $"开始端口 {port.Name} 不能写 Ref。"));
-            }
-
             if (port.Trigger)
             {
                 errors.Add(FlowErrors.Body(flow.Name.Value, $"开始端口 {port.Name} 不能使用触发。"));

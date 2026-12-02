@@ -32,6 +32,7 @@
 - 版本读取的输入由上游新产出驱动，写在 `From`，可以带触发条件。
 - `Signal` 的内容为空，只携带触发位，参与就绪与门控。`Plain` 是普通动态端口，`Trigger` 携带触发值并门控下游启动组，`Constant` 在任务内只确定一次值。`Mode` 只用于输出端口与开始端口。
 - 容器的 `Forwarding` 为每个传入端口声明 `Constant` 或 `Signal`，决定成员经 `Bindings` 还是 `From` 读取。
+- 容器输出端口经 `Publish.Sources` 映射到子树成员端口；`Publish.Trigger` 可选指向成员触发端口，决定发布驱动来源。
 
 端口类型、模式与组合规则见[流程定义](flow-definition.md#端口与模式)。
 

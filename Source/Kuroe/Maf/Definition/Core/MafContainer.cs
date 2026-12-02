@@ -3,7 +3,7 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Maf.Definition;
 
-/// <summary>MAF 容器发布节点：直接成员齐备、门控满足且成员有新版本时发布输出。节点不建立 Kuroe 执行。</summary>
+/// <summary>MAF 容器发布节点：发布来源齐备、门控与触发满足且发布来源有新版本时发布输出。节点不建立 Kuroe 执行。</summary>
 public sealed record MafContainer(
     MafNodeId Id,
     string Label,
@@ -26,21 +26,25 @@ public sealed record MafContainer(
     /// <summary>容器自身发布次数上限，未给出时没有上限。</summary>
     public int MaxExecutions { get; init; } = int.MaxValue;
 
+    /// <summary>发布触发：来源为子树成员的触发端口，未配置时为空。</summary>
+    public MafContainerTrigger? PublishTrigger { get; init; }
+
     /// <summary>容器类型名，模板视图使用。</summary>
     public string TypeName { get; init; } = "Container";
 
     /// <summary>需要随成员发布写入容器的动态输出端口。</summary>
     public IEnumerable<MafContainerOutput> DynamicOutputs => Outputs.Where(output => !output.Constant);
 
-    /// <summary>需要向容器提供内容或门控取值的上游节点。</summary>
+    /// <summary>需要向容器提供内容、门控或发布触发的上游节点。</summary>
     public IEnumerable<MafNodeId> Upstreams =>
         [
-            .. DynamicOutputs
+            .. Outputs
                 .Select(output => output.SourceNode)
                 .OfType<MafNodeId>(),
             .. Gates
                 .Select(gate => gate.UpstreamNode)
                 .OfType<MafNodeId>(),
+            .. (PublishTrigger is { } trigger ? [trigger.SourceNode] : Array.Empty<MafNodeId>()),
         ];
 }
 
@@ -56,6 +60,12 @@ public sealed record MafContainerGate(
     /// <summary>门控端口取值种类，展示使用。</summary>
     public ExecutionPortKind Kind { get; init; } = ExecutionPortKind.Text;
 }
+
+/// <summary>容器的发布触发：来源为子树成员的触发端口，触发为 true 时允许发布。</summary>
+public sealed record MafContainerTrigger(
+    MafNodeId SourceNode,
+    PortName SourcePort,
+    ExecutionPortKind Kind);
 
 /// <summary>容器的一个输出端口：常量输出由语义折叠，动态输出在发布时取来源节点端口。</summary>
 public sealed record MafContainerOutput(

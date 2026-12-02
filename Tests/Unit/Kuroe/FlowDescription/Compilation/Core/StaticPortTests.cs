@@ -21,56 +21,9 @@ namespace Kuroe.FlowDescription.Compilation.Tests;
 public sealed class StaticPortTests
 {
     private static readonly PortName Goal = new("目标");
-    private static readonly PortName Plan = new("计划");
     private static readonly PortName Result = new("结论");
     private static readonly PortName Model = TestExecutableNodeType.StaticPort;
     private static readonly FlowGraphCompiler Compiler = new(new FlowSemanticsAnalyzer());
-
-    [Fact(DisplayName = "容器常量输出转发成员常量输出，下游节点运行期解析出开始端口的值")]
-    public void Container_static_output_forwards_member_static_output()
-    {
-        NodeSpec library = DeliveryDefinition();
-        NodeSpec executable = ExecutionDefinition();
-        FlowDefinition flow = FlowWithStaticOutput();
-
-        ErrorOr<IReadOnlyList<FlowDefinition>> expanded = new NodeLibraryExpander()
-            .Expand([flow], [library, executable]);
-        Assert.False(expanded.IsError,
-            string.Join("；", expanded.ErrorsOrEmptyList.Select(error => error.Description)));
-        FlowDefinition tree = Assert.Single(expanded.Value);
-
-        Assert.NotNull(tree.RootNode.Nodes);
-        NodeSpec delivery = tree.RootNode.Nodes.Single(node => node.Label.Value == "交付");
-        Assert.True(delivery.Outputs.Single(port => port.Name == Model).IsConstant);
-
-        ErrorOr<FlowGraph> compiled = Compiler.Compile(tree);
-        Assert.False(compiled.IsError, string.Join("；", compiled.ErrorsOrEmptyList.Select(error => error.Description)));
-
-        ExecutableNode check = compiled.Value.Graph.ExecutableNodes.Single(node => node.Label.Value == "检查");
-        Assert.Equal("fake", StaticText(compiled.Value.Graph, check, Model));
-    }
-
-    [Fact(DisplayName = "静态端口视图只含静态输入，动态输入不进入视图")]
-    public void Static_view_contains_only_static_inputs()
-    {
-        NodeSpec library = DeliveryDefinition();
-        NodeSpec executable = ExecutionDefinition();
-        FlowDefinition flow = FlowWithStaticOutput();
-
-        ErrorOr<IReadOnlyList<FlowDefinition>> expanded = new NodeLibraryExpander()
-            .Expand([flow], [library, executable]);
-        Assert.False(expanded.IsError,
-            string.Join("；", expanded.ErrorsOrEmptyList.Select(error => error.Description)));
-
-        ErrorOr<FlowGraph> compiled = Compiler.Compile(Assert.Single(expanded.Value));
-        Assert.False(compiled.IsError, string.Join("；", compiled.ErrorsOrEmptyList.Select(error => error.Description)));
-
-        ExecutableNode check = compiled.Value.Graph.ExecutableNodes.Single(node => node.Label.Value == "检查");
-        IPortTexts view = new StaticPortValues(compiled.Value.Graph, PortTexts.Empty).For(check, Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root);
-
-        Assert.Equal("fake", view.Text(Model));
-        Assert.Null(view.Text(Goal));
-    }
 
     [Fact(DisplayName = "From 连接静态输入端口报出专用错误")]
     public void From_cannot_connect_a_static_input()
@@ -266,35 +219,32 @@ public sealed class StaticPortTests
                     NodeSpec.Define(new NodeName("交付")) with
                     {
                         Type = ContainerNodeTypes.Type,
-                        Outputs =
-                        [
-                            new Port(Model, PortTypes.Text, reference: PortRef.Named(new NodeLabel("检查"), Model), mode: PortMode.Constant),
-                        ],
+                        Outputs = [new Port(Model, PortTypes.Text, mode: PortMode.Constant)],
+                        Publish = new NodePublish(
+                            null,
+                            new Dictionary<PortName, PortRef>
+                            {
+                                [Model] = PortRef.Named(new NodeLabel("检查"), Model),
+                            }),
                         Nodes =
                         [
                             NodeSpec.Define(new NodeName("检查")) with
                             {
                                 Type = TestNodeTypes.Executable,
-                                Inputs = [new InputPort(Goal)],
-                                Outputs = [new Port(Model, PortTypes.Text, reference: PortRef.Bound(Model), mode: PortMode.Constant)],
+                                Inputs = [new InputPort(Model)],
+                                Outputs = [new Port(Model, PortTypes.Text, mode: PortMode.Constant)],
                                 Bindings = new Dictionary<PortName, PortRef>
                                 {
                                     [Model] = PortRef.Named(new NodeLabel("交付"), Model),
                                 },
-                                Spec = new ExecutableSpec(),
-                                From =
-                                [
-                                    new FromGroup([
-                                        new FromLink(Goal, PortRef.Start(Goal)),
-                                    ]),
-                                ],
+                                Spec = new ExecutableSpec { Emission = NodeEmission.Once },
                             },
                         ],
                     },
                 ],
             });
 
-        Assert.Contains(Errors(flow), error => error.Contains($"端口 {Model} 的来源形成环"));
+        Assert.Contains(Errors(flow), error => error.Contains("常量依赖形成环"));
     }
 
     [Fact(DisplayName = "容器常量输出绑定执行节点的动态输出时报错")]
@@ -309,8 +259,14 @@ public sealed class StaticPortTests
                 From = [RootFrom()],
                 Outputs =
                 [
-                    new Port(Model, PortTypes.Text, reference: PortRef.Named(new NodeLabel("目标"), Result), mode: PortMode.Constant),
+                    new Port(Model, PortTypes.Text, mode: PortMode.Constant),
                 ],
+                Publish = new NodePublish(
+                    null,
+                    new Dictionary<PortName, PortRef>
+                    {
+                        [Model] = PortRef.Named(new NodeLabel("目标"), Result),
+                    }),
                 Nodes =
                 [
                     NodeSpec.Define(new NodeName("目标")) with
@@ -550,70 +506,6 @@ public sealed class StaticPortTests
         {
         }
     }
-
-    private static NodeSpec ExecutionDefinition() => NodeSpec.Define(new NodeName("执行")) with
-    {
-        Type = TestNodeTypes.Executable,
-        Inputs = [new InputPort(Plan)],
-        Outputs =
-        [
-            new Port(Result, PortTypes.Text),
-            new Port(Model, PortTypes.Text, reference: PortRef.Bound(Model), mode: PortMode.Constant),
-        ],
-        Spec = new ExecutableSpec(),
-    };
-
-    private static NodeSpec DeliveryDefinition() => NodeSpec.Define(new NodeName("交付")) with
-    {
-        Type = ContainerNodeTypes.Type,
-        Inputs = [new InputPort(Plan), new InputPort(Model, PortTypes.Text)],
-        Outputs =
-        [
-            new Port(Model, PortTypes.Text, reference: PortRef.Named(new NodeLabel("实施"), Model), mode: PortMode.Constant),
-        ],
-        Nodes =
-        [
-            NodeSpec.Reference(new NodeLabel("实施"), new NodeName("执行")) with
-            {
-                Bindings = new Dictionary<PortName, PortRef> { [Model] = PortRef.Bound(Model) },
-                From = [new FromGroup([new FromLink(Plan, PortRef.Bound(Plan))])],
-            },
-        ],
-    };
-
-    private static FlowDefinition FlowWithStaticOutput() => new(
-        new FlowName("默认"),
-        null,
-        [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, value: "fake", mode: PortMode.Constant)],
-        NodeSpec.Define(new NodeName("整体")) with
-        {
-            Type = ContainerNodeTypes.Type,
-            Inputs = [new InputPort(Goal), new InputPort(Model, PortTypes.Text)],
-            Bindings = RootBindings(),
-            From = [RootFrom()],
-            Nodes =
-            [
-                NodeSpec.Reference(new NodeLabel("交付"), new NodeName("交付")) with
-                {
-                    Bindings = new Dictionary<PortName, PortRef>
-                    {
-                        [Model] = PortRef.Bound(Model),
-                    },
-                    From = [new FromGroup([new FromLink(Plan, PortRef.Bound(Goal))])],
-                },
-                NodeSpec.Define(new NodeName("检查")) with
-                {
-                    Type = TestNodeTypes.Executable,
-                    Inputs = [new InputPort(Goal)],
-                    Bindings = new Dictionary<PortName, PortRef>
-                    {
-                        [Model] = PortRef.Named(new NodeLabel("交付"), Model),
-                    },
-                    Spec = new ExecutableSpec(),
-                    From = [new FromGroup([new FromLink(Goal, PortRef.Bound(Goal))])],
-                },
-            ],
-        });
 
     [Fact(DisplayName = "容器绑定的参与方式由目标端口模式推导：常量端口静态、触发端口门控、其余端口只作值通道")]
     public void Container_binding_role_follows_the_target_port_mode()
