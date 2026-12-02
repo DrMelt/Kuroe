@@ -38,18 +38,28 @@ internal sealed class ExecutionHistory(ExecutionRequest request, LlmExecutionPar
 
     public void LayOut(List<ChatMessage> messages)
     {
-        foreach (ExecutionInputValue value in request.Inputs)
-        {
-            if (value.Text.Length == 0)
-            {
-                continue;
-            }
+        IReadOnlyDictionary<ExecutionPortName, string> descriptions = request.InputPorts
+            .Where(port => !string.IsNullOrWhiteSpace(port.Description))
+            .ToDictionary(port => port.Name, port => port.Description!);
 
-            messages.Add(new ChatMessage(ChatRole.User, Text(value)));
+        Add(parameters.ContextInputs);
+        Add(parameters.PromptInputs);
+
+        void Add(IReadOnlyList<ExecutionPortName> ports)
+        {
+            foreach (ExecutionPortName port in ports)
+            {
+                string? description = descriptions.GetValueOrDefault(port);
+                messages.AddRange(request.Inputs
+                    .Where(value => value.Port == port && value.Text.Length > 0)
+                    .Select(value => new ChatMessage(ChatRole.User, Text(port, description, value.Text))));
+            }
         }
     }
 
-    /// <summary>一条取值在请求里的写法：有来源标识时标明来源，没有时原样给出。</summary>
-    private static string Text(ExecutionInputValue value) =>
-        value.Source is { Length: > 0 } source ? $"{source}：\n{value.Text}" : value.Text;
+    /// <summary>一条输入消息：有端口说明时置于内容之前，内容保持原文。</summary>
+    private static string Text(ExecutionPortName port, string? description, string text) =>
+        string.IsNullOrWhiteSpace(description)
+            ? text
+            : $"输入端口「{port.Value}」：{description.ReplaceLineEndings(" ").Trim()}\n{text}";
 }

@@ -49,7 +49,6 @@ public sealed class MafOutputProjectionTests
         MafStepInput input = new(
             Plan,
             ExecutionPortKind.Text,
-            ExecutionPortRole.Content,
             Required: true,
             DefaultText: null,
             Source: "开始",
@@ -78,7 +77,6 @@ public sealed class MafOutputProjectionTests
                 new ExecutionStepId("步骤"),
                 [],
                 [],
-                new Dictionary<ExecutionPortName, string>(),
                 []),
             ExecutionState.Succeeded,
             string.Empty,

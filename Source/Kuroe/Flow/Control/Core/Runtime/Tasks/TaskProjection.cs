@@ -71,6 +71,7 @@ internal sealed class TaskProjection(
             Instance = materializer.Find(node.Path)?.Progress.Instance.Text ?? "root",
             CanRestore = state.CanRestore,
             Block = state.Block?.Summary,
+            Model = node.Type?.ModelPort is { } modelPort ? staticTexts.Text(modelPort) : null,
         };
     }
 

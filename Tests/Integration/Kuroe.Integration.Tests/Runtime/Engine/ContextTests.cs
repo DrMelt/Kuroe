@@ -20,7 +20,7 @@ public sealed class ContextTests
         TaskSnapshot done = environment.Settle(environment.Submit("补齐 README"));
         GraphExecutionSnapshot plan = Assert.Single(environment.GraphExecutions(done, 0));
 
-        InputValue goal = Assert.Single(plan.Input.Inputs);
+        InputValue goal = Assert.Single(plan.Input.Inputs, value => value.Port == new PortName("目标"));
         Assert.Equal("补齐 README", goal.Value.Text);
         Assert.IsType<StartSource>(goal.Value.Origin);
         Assert.Equal(ModelName.Create("fake").Value, Assert.IsType<KuroeNodeDeclaration>(plan.Input.Declaration).Model);
@@ -35,7 +35,7 @@ public sealed class ContextTests
         GraphExecutionSnapshot plan = Assert.Single(environment.GraphExecutions(done, 0));
         GraphExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, 1));
 
-        InputValue value = Assert.Single(implement.Input.Inputs);
+        InputValue value = Assert.Single(implement.Input.Inputs, input => input.Port == new PortName("计划"));
         Assert.Equal("计划产出", value.Value.Text);
         Assert.Equal(plan.Id, Assert.IsType<ExecutionSource>(value.Value.Origin).FromExecution);
     }
@@ -48,7 +48,7 @@ public sealed class ContextTests
         TaskSnapshot done = environment.Settle(environment.Submit("补齐 README"));
         GraphExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
 
-        InputValue seed = Assert.Single(execution.Input.Inputs);
+        InputValue seed = Assert.Single(execution.Input.Inputs, value => value.Port == new PortName("背景"));
         Assert.Equal("固定背景", seed.Value.Text);
         Assert.Equal(new PortName("背景"), Assert.IsType<StartSource>(seed.Value.Origin).Port);
     }
@@ -65,8 +65,12 @@ public sealed class ContextTests
         ])));
 
         GraphExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
-        Assert.Equal(["补齐 README", "技术文档风格"], execution.Input.Inputs.Select(value => value.Text));
-        Assert.Equal(new PortName("风格"), Assert.IsType<StartSource>(execution.Input.Inputs[1].Origin).Port);
+        IReadOnlyList<InputValue> inputs =
+        [
+            .. execution.Input.Inputs.Where(value => value.Port != new PortName("MODEL_NAME")),
+        ];
+        Assert.Equal(["补齐 README", "技术文档风格"], inputs.Select(value => value.Text));
+        Assert.Equal(new PortName("风格"), Assert.IsType<StartSource>(inputs[1].Origin).Port);
     }
 
     [Fact(DisplayName = "Signal 开始端口不承载内容，任务启动时自动放行，不需要提交输入")]
@@ -142,7 +146,11 @@ public sealed class ContextTests
         ExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
 
         Assert.Equal("main", done.Inputs.Text(new PortName("分支")));
-        Assert.Equal(["补齐 README", "main"], execution.Input.Inputs.Select(value => value.Text));
+        Assert.Equal(
+            ["补齐 README", "main"],
+            execution.Input.Inputs
+                .Where(value => value.Port.Value != "MODEL_NAME")
+                .Select(value => value.Text));
     }
 
     [Fact(DisplayName = "提交值优先于开始端口默认值")]
@@ -158,7 +166,11 @@ public sealed class ContextTests
         ExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
 
         Assert.Equal("feature/x", done.Inputs.Text(new PortName("分支")));
-        Assert.Equal(["补齐 README", "feature/x"], execution.Input.Inputs.Select(value => value.Text));
+        Assert.Equal(
+            ["补齐 README", "feature/x"],
+            execution.Input.Inputs
+                .Where(value => value.Port.Value != "MODEL_NAME")
+                .Select(value => value.Text));
     }
 
     [Fact(DisplayName = "带默认值的端口提交空白值仍被拒绝")]
@@ -184,7 +196,10 @@ public sealed class ContextTests
         TaskSnapshot done = environment.Settle(environment.Submit("补齐 README"));
         ExecutionSnapshot execution = Implement(environment, done);
 
-        InputValue[] values = [.. execution.Input.Inputs];
+        InputValue[] values =
+        [
+            .. execution.Input.Inputs.Where(value => value.Port.Value != "MODEL_NAME"),
+        ];
         Assert.Equal(["计划产出", "固定格式"], values.Select(value => value.Text));
         Assert.IsType<ExecutionSource>(values[0].Origin);
         DefaultSource fallback = Assert.IsType<DefaultSource>(values[1].Origin);
@@ -199,7 +214,11 @@ public sealed class ContextTests
         TaskSnapshot done = environment.Settle(environment.Submit("补齐 README"));
         ExecutionSnapshot execution = Implement(environment, done);
 
-        Assert.Equal(["计划产出", "计划产出"], execution.Input.Inputs.Select(value => value.Text));
+        Assert.Equal(
+            ["计划产出", "计划产出"],
+            execution.Input.Inputs
+                .Where(value => value.Port.Value != "MODEL_NAME")
+                .Select(value => value.Text));
         Assert.DoesNotContain(execution.Input.Inputs, value => value.Origin is DefaultSource);
     }
 
@@ -236,9 +255,13 @@ public sealed class ContextTests
         TaskSnapshot done = await environment.SettleAsync(id);
         ExecutionSnapshot execution = Implement(environment, done);
 
-        Assert.Equal(["目标产出", "默认依据", "默认附加"], execution.Input.Inputs.Select(value => value.Text));
-        Assert.DoesNotContain(execution.Input.Inputs, value => value.Text.Contains("成员产出", StringComparison.Ordinal));
-        Assert.All(execution.Input.Inputs.Skip(1), value => Assert.IsType<DefaultSource>(value.Origin));
+        InputValue[] values =
+        [
+            .. execution.Input.Inputs.Where(value => value.Port.Value != "MODEL_NAME"),
+        ];
+        Assert.Equal(["目标产出", "默认依据", "默认附加"], values.Select(value => value.Text));
+        Assert.DoesNotContain(values, value => value.Text.Contains("成员产出", StringComparison.Ordinal));
+        Assert.All(values.Skip(1), value => Assert.IsType<DefaultSource>(value.Origin));
     }
 
     /// <summary>取实施节点的唯一一次执行。</summary>

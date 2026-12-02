@@ -100,7 +100,6 @@ public sealed class ExecutionRunTests
             new ExecutionStepId("节点"),
             [],
             [],
-            new Dictionary<ExecutionPortName, string>(),
             []);
 
     private static ExecutionInvocation Invocation(IExecutionRunner runner) =>

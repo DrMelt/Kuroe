@@ -51,6 +51,57 @@ public sealed class ExecutionTests
         Assert.Equal(ExecutionOutputKind.Ports, snapshot.Output?.Kind);
     }
 
+    [Fact(DisplayName = "分次提交的端口合并进本轮契约")]
+    public void Outputs_submitted_in_parts_are_merged()
+    {
+        ExecutionPortName conclusion = new("结论");
+        ExecutionPortName reason = new("理由");
+        NeutralExecution unit = new(
+            new ExecutionId(1),
+            Request(
+                new ExecutionOutputPort(conclusion, ExecutionPortKind.Text, true, false),
+                new ExecutionOutputPort(reason, ExecutionPortKind.Text, true, false)),
+            TimeProvider.System);
+        ExecutionRequestEntry requests = new(unit);
+
+        ErrorOr<ExecutionStatus> first = requests.SubmitOutputs([new ExecutionOutputValue(conclusion, "结论产出")]);
+        Assert.False(first.IsError, first.FirstError.Description);
+        Assert.Contains(reason, first.Value.OutstandingOutputs);
+
+        ErrorOr<ExecutionStatus> second = requests.SubmitOutputs([new ExecutionOutputValue(reason, "理由产出")]);
+        Assert.False(second.IsError, second.FirstError.Description);
+        Assert.Empty(second.Value.OutstandingOutputs);
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal("结论产出", snapshot.Contract.Outputs![conclusion].Text);
+        Assert.Equal("理由产出", snapshot.Contract.Outputs[reason].Text);
+    }
+
+    [Fact(DisplayName = "再次提交只覆盖给出的端口")]
+    public void Resubmitted_outputs_override_only_given_ports()
+    {
+        ExecutionPortName conclusion = new("结论");
+        ExecutionPortName reason = new("理由");
+        NeutralExecution unit = new(
+            new ExecutionId(1),
+            Request(
+                new ExecutionOutputPort(conclusion, ExecutionPortKind.Text, true, false),
+                new ExecutionOutputPort(reason, ExecutionPortKind.Text, true, false)),
+            TimeProvider.System);
+        ExecutionRequestEntry requests = new(unit);
+
+        Assert.False(requests.SubmitOutputs(
+            [new ExecutionOutputValue(conclusion, "旧结论"), new ExecutionOutputValue(reason, "理由产出")]).IsError);
+
+        ErrorOr<ExecutionStatus> overwritten = requests.SubmitOutputs([new ExecutionOutputValue(conclusion, "新结论")]);
+        Assert.False(overwritten.IsError, overwritten.FirstError.Description);
+        Assert.Empty(overwritten.Value.OutstandingOutputs);
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal("新结论", snapshot.Contract.Outputs![conclusion].Text);
+        Assert.Equal("理由产出", snapshot.Contract.Outputs[reason].Text);
+    }
+
     [Fact(DisplayName = "中断后收口记录原因")]
     public void Interrupt_then_settle_records_reason()
     {
@@ -111,7 +162,6 @@ public sealed class ExecutionTests
             new ExecutionStepId("节点"),
             [],
             [],
-            new Dictionary<ExecutionPortName, string>(),
             ports);
 
     [Fact(DisplayName = "过程记录条目内容与进度进入快照")]

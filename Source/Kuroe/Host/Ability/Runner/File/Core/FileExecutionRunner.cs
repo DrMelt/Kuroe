@@ -40,7 +40,7 @@ internal abstract class FileExecutionRunner(
 
         ErrorOr<PathResolution> resolved = PathVariables.Resolve(
             Parameters.Variables,
-            port => Requests.Texts.GetValueOrDefault(new ExecutionPortName(port)),
+            port => Requests.Text(new ExecutionPortName(port)),
             Parameters.RootDirectory);
         if (resolved.IsError)
         {

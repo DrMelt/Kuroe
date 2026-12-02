@@ -48,6 +48,26 @@ public sealed class GraphExecutionTests
         Assert.Equal("结论文本", port.Description);
     }
 
+    [Fact(DisplayName = "请求携带输入端口说明")]
+    public void Request_carries_input_port_description()
+    {
+        GraphExecutionInput input = Input() with
+        {
+            InputPorts =
+            [
+                new FlowDescription.Definition.Shared.Ports.InputPort(
+                    new PortName("目标"),
+                    description: "本次目标"),
+            ],
+        };
+
+        Kernel.Execution.Shared.Request.ExecutionRequest request = GraphExecution.BuildRequest(input);
+        Kernel.Execution.Shared.Ports.ExecutionInputPort port = Assert.Single(request.InputPorts);
+
+        Assert.Equal("目标", port.Name.Value);
+        Assert.Equal("本次目标", port.Description);
+    }
+
     private static GraphExecution Create()
     {
         GraphExecutionInput input = Input();

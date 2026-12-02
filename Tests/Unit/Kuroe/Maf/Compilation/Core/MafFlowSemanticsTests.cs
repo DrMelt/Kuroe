@@ -74,7 +74,7 @@ public sealed class MafFlowSemanticsTests
         executions.Register(InputNodeTypes.Name, type => InputNodeExecution.Bind(type, TestTypeFiles.Runners));
         executions.Register(ApprovalNodeTypes.Name, type => ApprovalNodeExecution.Bind(type, TestTypeFiles.Runners));
 
-        return new MafFlowAssembler(compiler, executions).Assemble(document);
+        return new MafFlowAssembler(compiler, executions).Assemble(LlmTestDefaults.Apply(document));
     }
 
     private static string Describe(IReadOnlyList<Error> errors) =>

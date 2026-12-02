@@ -4,7 +4,6 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Host.Ability.Runner.Command;
-using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.Ability.Node.Command;
 
@@ -20,10 +19,6 @@ public sealed class CommandNodeType(CommandExecutionParameters? parameters)
 
     /// <summary>命令节点类型的静态形状。</summary>
     public NodeTypeShape Shape => CommandNodeTypes.Shape;
-
-    /// <summary>命令变量映射到的输入端口，按名读取，不进入执行内容。</summary>
-    public IReadOnlyCollection<PortName> ParameterPorts =>
-        [.. (Parameters?.Variables.Values ?? []).Select(name => new PortName(name))];
 
     /// <summary>命令节点的类型规则：Directory 的变量映射给出执行目录，其余输入只作触发。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)

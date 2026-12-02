@@ -100,8 +100,7 @@ public sealed class KuroeToolFactoryTests
             new ExecutionOwnerId("1"),
             new ExecutionStepId("流程/节点"),
             [],
-            [],
-            texts,
+            [.. texts.Select(pair => new ExecutionInputValue(pair.Key, pair.Value, null))],
             []);
 
     [Fact(DisplayName = "来源只在可用工具面创建工具")]

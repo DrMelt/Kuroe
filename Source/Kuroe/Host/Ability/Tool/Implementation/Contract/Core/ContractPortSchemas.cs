@@ -3,7 +3,7 @@ using Kuroe.Kernel.Execution.Shared.Ports;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Contract;
 
-/// <summary>交回端口值的 JSON Schema：按当前执行的端口声明给出每个端口的字符串或对象形态。</summary>
+/// <summary>交回端口值的 JSON Schema：按当前执行的端口声明给出每个端口的字符串或对象形态，允许只提交其中一部分。</summary>
 internal static class ContractPortSchemas
 {
     /// <summary>按需交回端口生成 valuesJson 的对象 schema。</summary>
@@ -14,7 +14,7 @@ internal static class ContractPortSchemas
         {
             writer.WriteStartObject();
             writer.WriteString("type", "object");
-            writer.WriteString("description", "端口名到值的对象。每个声明的端口都必须提交，不能提交未声明的端口；触发位写在端口对象内。");
+            writer.WriteString("description", "端口名到值的对象。可只提交需要新增或覆盖的端口，未提交的端口保留先前的值；不能提交未声明的端口，触发位写在端口对象内。");
             writer.WriteStartObject("properties");
             foreach (ExecutionOutputPort port in ports)
             {
@@ -23,13 +23,7 @@ internal static class ContractPortSchemas
             }
 
             writer.WriteEndObject();
-            writer.WriteStartArray("required");
-            foreach (ExecutionOutputPort port in ports)
-            {
-                writer.WriteStringValue(port.Name.Value);
-            }
-
-            writer.WriteEndArray();
+            writer.WriteNumber("minProperties", 1);
             writer.WriteBoolean("additionalProperties", false);
             writer.WriteEndObject();
         }

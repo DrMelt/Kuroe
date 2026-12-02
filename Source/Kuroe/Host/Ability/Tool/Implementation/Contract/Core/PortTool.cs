@@ -41,10 +41,6 @@ public sealed class PortTool(
             return outcome.ErrorsOrEmptyList;
         }
 
-        HashSet<ExecutionPortName> triggerPorts = [.. (ports ?? []).Where(port => port.CarriesTrigger).Select(port => port.Name)];
-        int silent = parsed.Value.Count(value => triggerPorts.Contains(value.Port) && !value.Fires);
-        string silentNote = silent > 0 ? $"，其中 {silent} 个端口不触发下游" : string.Empty;
-
-        return $"已记录 {parsed.Value.Count} 个端口的产出{silentNote}。{ContractReceipts.Needs(outcome.Value)}";
+        return $"已记录 {parsed.Value.Count} 个端口的产出。{ContractReceipts.Needs(outcome.Value)}";
     }
 }

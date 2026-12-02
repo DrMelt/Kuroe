@@ -26,7 +26,7 @@ internal sealed class CommandExecutionRunner(
         ExecutionRequest request = _requests.Request;
         ErrorOr<CommandVariableValues> variables = CommandVariableExpansion.Resolve(
             parameters.Variables,
-            port => request.Texts.GetValueOrDefault(new ExecutionPortName(port)),
+            port => request.Text(new ExecutionPortName(port)),
             parameters.RootDirectory);
         if (variables.IsError)
         {

@@ -55,7 +55,6 @@ public sealed record ExecutionData(
     List<string>? Failures,
     ExecutionUsageData? Usage,
     List<ExecutionInputData>? Inputs,
-    Dictionary<string, string>? Texts,
     RestorePayloadData? RestoreData = null,
     int? ContinuedFrom = null,
     ExecutionContractData? Contract = null)

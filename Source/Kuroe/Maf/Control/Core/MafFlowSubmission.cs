@@ -218,23 +218,15 @@ public sealed class MafFlowSubmission(
         ExecutionRequest request = new(
             new ExecutionOwnerId(taskId.Value),
             record.Step,
-            [.. record.Inputs.Select(input => new ExecutionInputPort(
-                input.Port,
-                ExecutionPortKind.Text,
-                ExecutionPortRole.Content,
-                Required: true,
-                DefaultText: null))],
-            [.. record.Inputs.Select(input => new ExecutionInputValue(
-                input.Port,
-                input.Text,
-                MafRecordSources.Display(input.Source),
-                input.Source))],
-            record.Texts,
-            [.. step.OutputPorts().Select(port => new ExecutionOutputPort(
-                new ExecutionPortName(port.Name.Value),
-                port.Kind,
-                port.Required,
-                port.Trigger))]);
+            [.. step.InputPorts.Select(MafExecutionPorts.Input)],
+            [.. record.Inputs
+                .Where(input => step.ModelPort is not { } model || input.Port.Value != model.Value)
+                .Select(input => new ExecutionInputValue(
+                    input.Port,
+                    input.Text,
+                    MafRecordSources.Display(input.Source),
+                    input.Source))],
+            [.. step.OutputPorts().Select(MafExecutionPorts.Output)]);
 
         IExecution restored = executions.Restore(
             new ExecutionRestorePlan(
@@ -285,7 +277,6 @@ public sealed class MafFlowSubmission(
                 1,
                 [],
                 [],
-                new Dictionary<ExecutionPortName, string>(),
                 [],
                 model);
             ErrorOr<ExecutionInvocation> invocation = step.InvocationFactory.Create(step.Id, model, context);

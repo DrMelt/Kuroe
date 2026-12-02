@@ -49,6 +49,9 @@ static class NodeParameterReader
     /// <summary>一轮取值的读侧：按字段名取，形状不符经校验错误出口报出，缺失取安全默认。</summary>
     private sealed class Reader(IReadOnlyDictionary<string, FlowValue> values, ValidationMessageHandler fail) : IParameterReader
     {
+        public bool Has(string name) =>
+            values.TryGetValue(name, out FlowValue? value) && value is not FlowValue.Null;
+
         public string? Text(string name)
         {
             if (!values.TryGetValue(name, out FlowValue? value) || value is FlowValue.Null)

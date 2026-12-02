@@ -60,7 +60,6 @@ public sealed record MafOutputPort(
 public sealed record MafInputPort(
     PortName Name,
     ExecutionPortKind Kind,
-    ExecutionPortRole Role,
     bool Required,
     bool Static,
     bool Trigger,

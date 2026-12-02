@@ -70,9 +70,10 @@ internal static class DialogueFlow
         $"使用「{language}」语言母语者语言风格回答。",
     ];
 
-    /// <summary>回话执行参数：模式工具白名单、工作区路径变量与系统指令。</summary>
+    /// <summary>回话执行参数：进入模型上下文的用户输入、模式工具白名单、工作区路径变量与系统指令。</summary>
     internal static LlmParameters Parameters(DialogueMode mode, string language) => new()
     {
+        PromptInputs = [InputPort],
         Tools = mode.Tools,
         ToolPorts = ToolPorts(),
         SystemPrompt = SystemPrompt(mode, language),

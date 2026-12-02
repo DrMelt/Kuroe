@@ -88,6 +88,7 @@ internal sealed class CliEnvironment : IAsyncDisposable
     /// <summary>把测试夹具按顶层字段写成流程文件与宿主开始输入表，其余内容整体写进流程文件。</summary>
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, string config, string text)
     {
+        text = LlmTestDefaults.ApplyJson(text);
         string flowsFile = Path.Combine(config, "flows.flow.json");
         try
         {

@@ -54,6 +54,6 @@ internal sealed class FileWriteExecutionRunner(
         ExecutionInputPort? port = Requests.InputPorts.FirstOrDefault(candidate =>
             candidate.Kind == ExecutionPortKind.Text && !variablePorts.Contains(candidate.Name.Value));
 
-        return port is { } content ? Requests.Texts.GetValueOrDefault(content.Name) ?? string.Empty : string.Empty;
+        return port is { } content ? Requests.Text(content.Name) ?? string.Empty : string.Empty;
     }
 }

@@ -7,7 +7,6 @@ using Microsoft.Extensions.AI;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.Restore;
@@ -71,7 +70,6 @@ public sealed class LlmExecutionRunnerFactoryTests
             new ExecutionStepId("实施"),
             [],
             [],
-            new Dictionary<ExecutionPortName, string>(),
             []);
         ExecutionInvocation target = new(
             new ExecutionStepId("实施"),

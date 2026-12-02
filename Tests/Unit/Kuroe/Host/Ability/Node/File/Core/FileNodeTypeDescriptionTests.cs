@@ -137,6 +137,8 @@ public sealed class FileNodeTypeDescriptionTests
         int? maxChars = null,
         IReadOnlyDictionary<string, string>? variables = null) : IParameterReader
     {
+        public bool Has(string name) => false;
+
         public string? Text(string name) => name == "Path" ? path : null;
 
         public IReadOnlyList<string> Texts(string name) => [];

@@ -69,8 +69,11 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     /// <summary>上报无法完成时给出的原因。</summary>
     public string CannotCompleteReason { get; set; } = "缺少输入资料";
 
-    /// <summary>端口节点连续提交两次取值，第二次用于验证重复提交被拒。</summary>
+    /// <summary>端口节点连续提交两次取值，第二次用于验证覆盖与分次提交。</summary>
     public bool DoubleSubmitPorts { get; set; }
+
+    /// <summary>第二次提交使用的端口值 JSON，未设置时沿用第一次的值。</summary>
+    public string? SecondPortValuesJson { get; set; }
 
     /// <summary>持有期间忽略执行的取消，用于构造暂停与收口之间的竞态。</summary>
     public bool IgnoreCancellationWhileHeld { get; set; }
@@ -282,7 +285,9 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
                 _submissions.Enqueue(Call(portTool, new Dictionary<string, object?> { ["valuesJson"] = json }));
                 if (DoubleSubmitPorts)
                 {
-                    _submissions.Enqueue(Call(portTool, new Dictionary<string, object?> { ["valuesJson"] = json }));
+                    _submissions.Enqueue(Call(
+                        portTool,
+                        new Dictionary<string, object?> { ["valuesJson"] = SecondPortValuesJson ?? json }));
                 }
             }
 

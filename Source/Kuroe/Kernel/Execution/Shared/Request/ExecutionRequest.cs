@@ -3,11 +3,25 @@ using Kuroe.Kernel.Execution.Shared.Ports;
 
 namespace Kuroe.Kernel.Execution.Shared.Request;
 
-/// <summary>一次执行的输入：归属、步骤、执行端口与执行可读文本。</summary>
+/// <summary>一次执行的输入：归属、步骤、执行端口与全部输入取值。</summary>
 public sealed record ExecutionRequest(
     ExecutionOwnerId Owner,
     ExecutionStepId Step,
     IReadOnlyList<ExecutionInputPort> InputPorts,
     IReadOnlyList<ExecutionInputValue> Inputs,
-    IReadOnlyDictionary<ExecutionPortName, string> Texts,
-    IReadOnlyList<ExecutionOutputPort> OutputPorts);
+    IReadOnlyList<ExecutionOutputPort> OutputPorts)
+{
+    /// <summary>某个输入端口的文本，多个取值按到达顺序以空行连接。</summary>
+    public string? Text(ExecutionPortName port)
+    {
+        string[] parts =
+        [
+            .. Inputs
+                .Where(input => input.Port == port)
+                .Select(input => input.Text)
+                .Where(text => text.Length > 0),
+        ];
+
+        return parts.Length == 0 ? null : string.Join("\n\n", parts);
+    }
+}

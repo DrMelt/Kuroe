@@ -29,9 +29,6 @@ internal sealed record MafInputPlan(
     bool CarriesTrigger,
     bool Signal)
 {
-    /// <summary>输入是否为节点类型的参数端口，参数端口不进入执行内容。</summary>
-    public bool Parameter { get; init; }
-
     /// <summary>取值在装配期确定的输入。</summary>
     internal static MafInputPlan Constant(InputPort port, string text, int order) =>
         new(port, MafInputKind.Constant, text, null, null, null, -1, MafTriggerCondition.Positive, order, false, port.Type.Semantics == PortSemantics.Signal);

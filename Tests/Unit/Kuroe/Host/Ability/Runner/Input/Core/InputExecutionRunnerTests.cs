@@ -66,7 +66,6 @@ public sealed class InputExecutionRunnerTests
             ExecutionStepPaths.From(Path),
             [],
             [],
-            new Dictionary<ExecutionPortName, string>(),
             []);
 
     private sealed class Entry(ExecutionRequest request) : IExecutionRequestEntry

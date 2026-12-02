@@ -137,9 +137,11 @@ internal sealed class RuntimeExecutable(
     {
         if (_projection is { } projection)
         {
-            Progress.Publish(projection.Project(execution.Id, execution.Input, output) with
+            long revision = Progress.NextRevision();
+            Publication submitted = CreatePublication(execution, revision);
+            Progress.Publish(projection.Project(execution.Id, execution.Input, submitted, output) with
             {
-                Revision = Progress.NextRevision(),
+                Revision = revision,
             });
             return;
         }
@@ -211,7 +213,7 @@ internal sealed class RuntimeExecutable(
         return new Publication(revision, new Dictionary<PortName, bool>(), values);
     }
 
-    /// <summary>按这次执行构造一次发布：承载触发的端口取交回触发位，动态 <see cref="PortTypes.Context"/> 端口转发来源输入内容，
+    /// <summary>按这次执行构造一次发布：承载触发的端口取交回触发位，动态 Context 端口转发输入内容，
     /// 承载文本的端口取交回文本，内容为空的端口只发布触发位与版本。</summary>
     private Publication CreatePublication(GraphExecution execution, long revision)
     {
@@ -223,7 +225,7 @@ internal sealed class RuntimeExecutable(
             triggers[port.Name] = TriggerRules.Output(port, submitted);
             if (!port.IsConstant && port.Type.Semantics == PortSemantics.Context)
             {
-                content[port.Name] = ContextInputs(execution);
+                content[port.Name] = [.. execution.Input.Inputs.Select(value => value.Value)];
                 continue;
             }
 
@@ -235,10 +237,6 @@ internal sealed class RuntimeExecutable(
 
         return new Publication(revision, triggers, content);
     }
-
-    /// <summary>来源执行输入侧取到的内容，按原出处给出。</summary>
-    private static IReadOnlyList<ContextValue> ContextInputs(GraphExecution execution) =>
-        [.. execution.Input.Inputs.Select(value => value.Value)];
 
     /// <summary>按端口取这次执行交回的值，未交回时为空。</summary>
     private static PortValue? SubmittedValue(GraphExecution execution, PortName port) =>

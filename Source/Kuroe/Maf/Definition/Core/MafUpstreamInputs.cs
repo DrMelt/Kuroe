@@ -13,7 +13,6 @@ public sealed class MafUpstreamInputs : IMafStepInputAssembler
         [.. context.Upstream.Select(output => new MafStepInput(
             output.Port,
             ExecutionPortKind.Text,
-            ExecutionPortRole.Content,
             Required: true,
             DefaultText: null,
             Source: null,

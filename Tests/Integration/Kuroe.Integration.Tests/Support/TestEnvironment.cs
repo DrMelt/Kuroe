@@ -325,6 +325,7 @@ public sealed class TestEnvironment : IDisposable
     /// <summary>把测试夹具按顶层字段写成节点库、流程与宿主开始输入表，空对象不写文件。</summary>
     private static void WriteFlowFiles(KuroePaths paths, string text)
     {
+        text = LlmTestDefaults.ApplyJson(text);
         System.IO.Directory.CreateDirectory(paths.ConfigDirectory);
         string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
         string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");

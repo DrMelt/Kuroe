@@ -187,12 +187,18 @@ public sealed class ToolPortRulesTests
         LlmParameters parameters,
         params InputPort[] inputs)
     {
-        LlmNodeType type = new(parameters, Catalog);
+        LlmNodeType type = new(
+            parameters with
+            {
+                Model = new PortName("MODEL_NAME"),
+                PromptInputs = [],
+            },
+            Catalog);
         NodeSpec node = new()
         {
             Label = new NodeLabel("干活"),
             Type = type,
-            Inputs = inputs,
+            Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text), .. inputs],
             Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
             Spec = new ExecutableSpec(),
         };

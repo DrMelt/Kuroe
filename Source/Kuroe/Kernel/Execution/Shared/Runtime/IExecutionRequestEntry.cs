@@ -18,7 +18,7 @@ public interface IExecutionRequestEntry
     /// <summary>本轮契约状态。</summary>
     ExecutionStatus ReadStatus();
 
-    /// <summary>交回端口产出，成功时给出提交后的本轮契约状态。</summary>
+    /// <summary>交回端口产出，已交回的端口由本次值覆盖，成功时给出提交后的本轮契约状态。</summary>
     ErrorOr<ExecutionStatus> SubmitOutputs(IReadOnlyList<ExecutionOutputValue> values);
 
     /// <summary>上报本轮无法完成并给出原因，成功时给出上报后的本轮契约状态。</summary>

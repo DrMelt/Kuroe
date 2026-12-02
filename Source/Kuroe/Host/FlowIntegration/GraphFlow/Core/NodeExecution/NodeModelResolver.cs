@@ -2,14 +2,13 @@ using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
-using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Ability.Runner.Shared;
 using ModelErrors = Kuroe.Host.Ability.Node.Llm.ModelErrors;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 
-/// <summary>执行节点到可用模型的解析：取静态端口 MODEL_NAME 的值，没有声明或目录里没有时报错。</summary>
+/// <summary>执行节点到可用模型的解析：取节点模型输入端口的启动值，没有指定、没有声明或目录里没有时报错。</summary>
 public sealed class NodeModelResolver(IModelAccess access) : IExecutionNodeDeclarationResolver
 {
     /// <summary>解析执行节点使用的模型值。</summary>
@@ -17,14 +16,19 @@ public sealed class NodeModelResolver(IModelAccess access) : IExecutionNodeDecla
         ExecutableNode executable,
         IPortTexts portTexts)
     {
-        if (executable.FindInput(LlmNodeTypes.ModelPort) is null)
+        if (executable.Type.ModelPort is not { } modelPort)
         {
-            return [ModelErrors.ModelMissing(executable.Label.Value)];
+            return new UnmodeledDeclaration();
         }
 
-        if (portTexts.Text(LlmNodeTypes.ModelPort) is not { Length: > 0 } value)
+        if (executable.FindInput(modelPort) is null)
         {
-            return [ModelErrors.ModelNotProvided(executable.Label.Value)];
+            return [ModelErrors.ModelPortMissing(executable.Label.Value, modelPort)];
+        }
+
+        if (portTexts.Text(modelPort) is not { Length: > 0 } value)
+        {
+            return [ModelErrors.ModelNotProvided(executable.Label.Value, modelPort)];
         }
 
         ErrorOr<ModelName> parsed = ModelName.Create(value);
@@ -37,4 +41,7 @@ public sealed class NodeModelResolver(IModelAccess access) : IExecutionNodeDecla
 
         return reachable.IsError ? reachable.ErrorsOrEmptyList : new KuroeNodeDeclaration(parsed.Value);
     }
+
+    /// <summary>没有模型端口的执行节点使用的空声明。</summary>
+    private sealed record UnmodeledDeclaration : INodeDeclaration;
 }

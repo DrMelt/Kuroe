@@ -17,7 +17,7 @@ public sealed class StaticInputStartTests
         TaskSnapshot done = environment.Settle(environment.Submit("目标"));
 
         GraphExecutionSnapshot use = Assert.Single(environment.GraphExecutions(done, "使用"));
-        Assert.Equal("fake", use.Input.Texts[new PortName("资料")]);
+        Assert.Equal("fake", use.Input.Text(new PortName("资料")));
         Assert.Equal(2, done.View.Groups.Count);
     }
 

@@ -18,6 +18,9 @@ public sealed class InputNodeType(InputParameters? parameters)
     /// <summary>输入节点类型的静态形状。</summary>
     public NodeTypeShape Shape => InputNodeTypes.Shape;
 
+    /// <summary>输入节点的输出由等待回答的输出投影负责，不进入执行契约。</summary>
+    public bool RequiresCollectedOutputs => false;
+
     /// <summary>输入节点的类型规则：只以用户输入为产出。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)
     {

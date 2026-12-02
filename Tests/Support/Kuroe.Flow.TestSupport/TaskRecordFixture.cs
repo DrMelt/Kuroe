@@ -120,11 +120,7 @@ public static class TaskRecordFixture
                             new Kernel.Execution.Shared.Ports.ExecutionPortName(target.Value),
                             GraphRecordSources.Write(new StartSource(target)),
                             "目标内容"),
-                    ],
-                    new Dictionary<Kernel.Execution.Shared.Ports.ExecutionPortName, string>
-                    {
-                        [new Kernel.Execution.Shared.Ports.ExecutionPortName(target.Value)] = "目标内容",
-                    }),
+                    ]),
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 2),
                     GraphRecordSteps.Format(read),
@@ -135,8 +131,7 @@ public static class TaskRecordFixture
                     At(3, 4, 22),
                     ["读取失败。"],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
-                    [],
-                    new Dictionary<Kernel.Execution.Shared.Ports.ExecutionPortName, string>()),
+                    []),
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 3),
                     GraphRecordSteps.Format(answer),
@@ -147,8 +142,7 @@ public static class TaskRecordFixture
                     At(3, 4, 32),
                     ["任务已暂停。"],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
-                    [],
-                    new Dictionary<Kernel.Execution.Shared.Ports.ExecutionPortName, string>()),
+                    []),
             ]);
     }
 

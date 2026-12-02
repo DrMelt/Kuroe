@@ -13,5 +13,5 @@ internal static class PortValueFields
     public const string TextDescription = "交回的文本";
 
     /// <summary>触发位字段的说明。</summary>
-    public const string TriggerDescription = "false 表示本次产出只被下游启动组消耗、不触发下游节点";
+    public const string TriggerDescription = "本次产出的触发值";
 }

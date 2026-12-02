@@ -32,13 +32,18 @@ public sealed record GraphExecutionInput : IPortTexts
     public int MaxAttempts { get; init; } = ExecutableSpec.DefaultMaxExecutions;
 
     /// <summary>本轮各输入端口取到的内容：<see cref="PortTypes.Context"/> 输入端口的取值在最前，其余按生效组内连接序，
-    /// 未连接的默认值按输入声明序追加，信号输入不取内容。文本经 <see cref="Texts"/> 读取。</summary>
+    /// 未连接的默认值按输入声明序追加，信号输入不取内容。文本经 <see cref="Text"/> 读取。</summary>
     public IReadOnlyList<InputValue> Inputs { get; init; } = [];
 
-    /// <summary>本轮执行可读的端口文本表：动态值、静态值与默认值都已装配，未声明的端口不在其中。</summary>
-    public IReadOnlyDictionary<PortName, string> Texts { get; init; } = new Dictionary<PortName, string>();
+    /// <summary>本轮输入端口的文本视图，按输入取值汇总。</summary>
+    public IReadOnlyDictionary<PortName, string> Texts =>
+        Inputs
+            .GroupBy(value => value.Port)
+            .Select(group => (Port: group.Key, Text: ContextValues.Join(group.Select(value => value.Value))))
+            .Where(entry => entry.Text is not null)
+            .ToDictionary(entry => entry.Port, entry => entry.Text!);
 
-    /// <summary>某个输入端口的文本，未装配时为空。</summary>
+    /// <summary>某个输入端口的文本，多个取值按到达顺序以空行连接，未装配时为空。</summary>
     public string? Text(PortName port) => Texts.GetValueOrDefault(port);
 
     /// <summary>节点声明的输出端口，未声明时为空。</summary>

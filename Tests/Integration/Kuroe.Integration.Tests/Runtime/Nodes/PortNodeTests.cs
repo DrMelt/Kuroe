@@ -85,8 +85,12 @@ public sealed class PortNodeTests
         ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, "实施"));
 
         // 上下文输入边与普通 From 各注入一次来源产出，两条取值来源相同
-        Assert.Equal(2, implement.Input.Inputs.Count);
-        Assert.All(implement.Input.Inputs, value => Assert.Equal("结论产出", value.Text));
+        InputValue[] values =
+        [
+            .. implement.Input.Inputs.Where(value => value.Port.Value != "MODEL_NAME"),
+        ];
+        Assert.Equal(2, values.Length);
+        Assert.All(values, value => Assert.Equal("结论产出", value.Text));
     }
 
     [Fact(DisplayName = "只写 Context 条目、无数据 From 的节点也能启动：来源放行后启动，取值按原出处注入")]
@@ -143,16 +147,46 @@ public sealed class PortNodeTests
         Assert.True(properties.TryGetProperty("理由", out _));
     }
 
-    [Fact(DisplayName = "已提交端口值不能重复提交")]
-    public void Submitted_port_values_cannot_be_submitted_twice()
+    [Fact(DisplayName = "已提交端口值可以再次提交覆盖")]
+    public void Submitted_port_values_can_be_overwritten()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.DoubleSubmitPorts = true;
+        environment.Runner.SecondPortValuesJson = """{ "结论": "覆盖结论" }""";
 
         TaskId id = environment.Submit("目标");
-        environment.Settle(id);
+        TaskSnapshot done = environment.Settle(id);
 
-        Assert.Contains(environment.Runner.Submissions, text => text.Contains("无需重复提交", StringComparison.Ordinal));
+        Assert.Equal(TaskState.Done, done.State);
+        Assert.DoesNotContain(environment.Runner.Submissions, text => text.Contains("无需重复提交", StringComparison.Ordinal));
+        Assert.Contains(environment.Runner.Submissions,
+            text => text.Contains("已记录 1 个端口的产出。本轮产出已齐备。", StringComparison.Ordinal));
+
+        ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, "实施"));
+        Assert.Contains(implement.Input.Inputs, value => value.Text.Contains("覆盖结论"));
+    }
+
+    [Fact(DisplayName = "端口可以分次提交，未提交的端口保留缺口")]
+    public void Port_values_can_be_submitted_in_parts()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
+        environment.Runner.DoubleSubmitPorts = true;
+        environment.Runner.PortValuesJson = """{ "结论": "结论产出" }""";
+        environment.Runner.SecondPortValuesJson = """{ "理由": "理由产出" }""";
+
+        TaskId id = environment.Submit("目标");
+        TaskSnapshot done = environment.Settle(id);
+
+        Assert.Equal(TaskState.Done, done.State);
+        Assert.Contains(environment.Runner.Submissions,
+            text => text.Contains("本轮仍需交回：端口「理由」", StringComparison.Ordinal));
+        Assert.Contains(environment.Runner.Submissions,
+            text => text.Contains("已记录 1 个端口的产出。本轮产出已齐备。", StringComparison.Ordinal));
+
+        ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, "实施"));
+        Assert.Contains(implement.Input.Inputs, value => value.Text.Contains("结论产出"));
+        ExecutionSnapshot review = Assert.Single(environment.GraphExecutions(done, "复盘"));
+        Assert.Contains(review.Input.Inputs, value => value.Text.Contains("理由产出"));
     }
 
     [Fact(DisplayName = "端口键含 at 符号的提交被拒绝")]
@@ -193,7 +227,7 @@ public sealed class PortNodeTests
         Assert.Equal(TaskState.Done, done.State);
 
         ExecutionSnapshot finish = Assert.Single(environment.GraphExecutions(done, "收尾"));
-        Assert.Empty(finish.Input.Inputs);
+        Assert.DoesNotContain(finish.Input.Inputs, value => value.Port.Value != "MODEL_NAME");
     }
 
     [Fact(DisplayName = "Signal 端口未交回时本轮不收口，节点停在阻塞")]

@@ -26,7 +26,6 @@ public sealed class ExecutionRecordTests
             [],
             new ExecutionUsageRecord(1, 0, new TokenUsageRecord(10, 5, 15, null, null), 10),
             [new ExecutionInputRecord(port, "start:目标", "目标内容")],
-            new Dictionary<ExecutionPortName, string> { [port] = "目标内容" },
             new ExecutionRestoreRecord("test", "state"),
             new ExecutionId(2),
             new ExecutionContractRecord(
@@ -58,8 +57,7 @@ public sealed class ExecutionRecordTests
             null,
             [],
             new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
-            [],
-            new Dictionary<ExecutionPortName, string>());
+            []);
 
         Assert.Null(record.RestoreData);
         Assert.Null(record.Contract);
@@ -100,7 +98,6 @@ public sealed class ExecutionRecordTests
             new ExecutionStepId("step"),
             [],
             [input],
-            new Dictionary<ExecutionPortName, string> { [input.Port] = input.Text },
             []),
         ExecutionState.Queued,
         string.Empty,

@@ -19,6 +19,9 @@ public sealed class ApprovalNodeType(ApprovalParameters? parameters)
     /// <summary>审批节点类型的静态形状。</summary>
     public NodeTypeShape Shape => ApprovalNodeTypes.Shape;
 
+    /// <summary>审批节点的输出由停驻输入的输出投影负责，不进入执行契约。</summary>
+    public bool RequiresCollectedOutputs => false;
+
     /// <summary>审批节点的类型规则：对外端口取自身输入端口，不接受执行上限。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)
     {

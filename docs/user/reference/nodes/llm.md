@@ -4,19 +4,36 @@
 
 ## 端口
 
-- 必须有输入端口 `MODEL_NAME`，类型 `Text`，值由 `Bindings` 提供。模型端口由类型声明，按名读取，不进入执行内容。开始端口与宿主绑定的写法见[模型接入](../../usage/model-integration.md)。
+- `Model` 指定模型输入端口的名字。该端口必须在 `Inputs` 中声明，类型为 `Text`，不能是可选输入，值由 `Bindings` 提供。模型输入只用于本次执行配置，不进入输入消息。开始端口与宿主绑定的写法见[模型接入](../../usage/model-integration.md)。
 - 输入与输出端口取 `Text`、`Context` 与 `Signal`，模式取值与默认值见[端口与模式](../flow-definition.md#端口与模式)。
-- `Context` 输入置于目标输入最前。`Context` 输出由来源透传，不需要交回。
+- `Context` 输入与输出必须显式声明，并由 `ContextInputs` 与 `ContextOutput` 显式绑定。Llm 不自动排序 Context 输入，也不自动透传 Context 输出。
 - `Llm` 接受 `From` 引入的未声明 `Text` 输入。
 
 ## 类型参数
 
 | 参数           | 类型     | 含义                                                                    |
 | -------------- | -------- | ----------------------------------------------------------------------- |
+| `Model`         | string   | 模型输入端口的名字，必须由 `Bindings` 提供                              |
+| `PromptInputs`  | string[] | 进入模型上下文的普通消息输入端口，按声明顺序生成消息。空数组表示没有普通消息输入 |
+| `ContextInputs` | string[] | 作为上下文的消息输入端口，按声明顺序生成前置消息。空数组表示没有上下文输入 |
+| `ContextOutput` | string   | 承载上下文转发的输出端口，声明了 Context 输出时必须写出                 |
 | `Prompt`       | string   | 本次执行的要求，与轮次一起构成本轮指令                                  |
 | `Tools`        | string[] | 工具白名单，按工具路径前缀匹配，见[工具配置](../tool-configuration.md#工具白名单) |
-| `SystemPrompt` | string[] | 恒定系统指令块，按序拼接置于请求最前                                    |
+| `SystemPrompt` | string[] | 恒定系统指令块，按序拼接置于请求最前，不包含输出端口说明                |
 | `ToolPorts`    | object   | 工具路径变量到输入端口的映射，见[工具变量](../flow-definition.md#工具变量)     |
+
+`Model` 与 `PromptInputs` 必须写出。`PromptInputs` 写空数组表示没有普通消息输入。端口名不能重复。
+
+`ContextInputs` 与 `ContextOutput` 只在流程显式使用 Context 时写出。`ContextInputs` 的端口必须在 `Inputs` 中声明为 `Context`，并必须由 `Bindings` 或 `From` 提供来源。声明了 `Context` 输出时必须写 `ContextOutput`，指向同名输出端口。Context 输出由 Llm 从 `ContextInputs` 产出，不要求模型交回。
+
+`ContextInputs` 的消息排在 `PromptInputs` 之前。`PromptInputs` 只按端口名匹配本轮有值的输入。端口说明取自输入端口声明的 `Description`，消息格式为：
+
+```text
+输入端口「实施要求」：整体背景与本次范围
+整体背景与本次范围
+```
+
+没有说明时只写内容。消息不包含来源。说明中的换行压成空格。输出端口说明只出现在 `SubmitPortValues` 的 `valuesJson` schema，不进入 `SystemPrompt` 或 `Prompt`。
 
 `SystemPrompt` 的内容必须恒定，才能命中服务商前缀缓存。空白块在导入时报错。
 
@@ -26,7 +43,7 @@
 
 每次请求都带完整工具面。模型请求工具时，节点在同一执行内执行工具并把结果交回模型，直到模型不再请求工具。工具调用轮次不设上限，终止、停止与暂停仍会中断执行。
 
-节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。未交回全部端口时的处理与 `GetStatus`、`ReportCannotComplete` 见[契约工具](../tools/contract.md)。
+节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。Context 输出由 Llm 从 `ContextInputs` 产出，不出现在提交 schema。同一执行内可以多次提交，单次可以只提交部分端口，未提交的端口保留先前的值。未交回全部端口时的处理与 `GetStatus`、`ReportCannotComplete` 见[契约工具](../tools/contract.md)。
 
 ## 中断与恢复
 
@@ -57,9 +74,14 @@
 `Tools` 只放行写出的路径子树，未写时不给出白名单内的工具，契约工具仍会附上。被放行且带路径变量的工具必须用 `ToolPorts` 完整映射，否则导入报错。工具分组与函数见[内置工具](../tools/index.md)。
 
 ```json
-"Inputs": [{ "Name": "任务路径", "Type": "Text" }],
-"Bindings": { "任务路径": "@任务路径" },
+"Inputs": [
+  { "Name": "任务路径", "Type": "Text" },
+  { "Name": "MODEL_NAME", "Type": "Text" }
+],
+"Bindings": { "任务路径": "@任务路径", "MODEL_NAME": "@MODEL_NAME" },
 "Parameters": {
+  "Model": "MODEL_NAME",
+  "PromptInputs": [],
   "Tools": ["file/read", "GetLocalTime"],
   "ToolPorts": { "file/read": { "root": "任务路径" } }
 }
@@ -73,6 +95,8 @@
   "Kind": "Llm",
   "Emission": "Once",
   "Parameters": {
+    "Model": "MODEL_NAME",
+    "PromptInputs": ["目标"],
     "Prompt": "按目标撰写正文。",
     "SystemPrompt": ["回答使用简体中文。"]
   },

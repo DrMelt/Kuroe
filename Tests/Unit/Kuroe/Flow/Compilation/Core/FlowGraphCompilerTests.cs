@@ -23,16 +23,20 @@ public sealed class FlowGraphCompilerTests
         {
             Label = new NodeLabel("整体"),
             Type = ContainerNodeTypes.Type,
-            Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text)],
-            Bindings = new Dictionary<PortName, PortRef> { [LlmNodeTypes.ModelPort] = PortRef.Start(LlmNodeTypes.ModelPort) },
+            Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
+            Bindings = new Dictionary<PortName, PortRef> { [new PortName("MODEL_NAME")] = PortRef.Start(new PortName("MODEL_NAME")) },
             Nodes =
             [
                 new NodeSpec
                 {
                     Label = new NodeLabel("干活"),
-                    Type = LlmNodeTypes.Create(null),
-                    Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text)],
-                    Bindings = new Dictionary<PortName, PortRef> { [LlmNodeTypes.ModelPort] = PortRef.Bound(LlmNodeTypes.ModelPort) },
+                    Type = LlmNodeTypes.Create(new LlmParameters
+                    {
+                        Model = new PortName("MODEL_NAME"),
+                        PromptInputs = [],
+                    }),
+                    Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
+                    Bindings = new Dictionary<PortName, PortRef> { [new PortName("MODEL_NAME")] = PortRef.Bound(new PortName("MODEL_NAME")) },
                     Spec = new ExecutableSpec(),
                 },
             ],
@@ -40,7 +44,7 @@ public sealed class FlowGraphCompilerTests
         FlowDefinition flow = new(
             new FlowName("测试"),
             null,
-            [new Port(LlmNodeTypes.ModelPort, PortTypes.Text, mode: PortMode.Constant)],
+            [new Port(new PortName("MODEL_NAME"), PortTypes.Text, mode: PortMode.Constant)],
             root);
 
         ErrorOr<IReadOnlyList<FlowDefinition>> expanded = new NodeLibraryExpander().Expand([flow], []);

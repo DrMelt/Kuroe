@@ -22,7 +22,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(), [Port(Conclusion), Port(Reason)]);
 
         ToolFunction function = Assert.Single(tool.Functions);
-        Assert.Equal("提交本执行节点命名输出端口的值。", function.Definition.Description);
+        Assert.Equal("提交或覆盖本执行节点命名输出端口的值。", function.Definition.Description);
 
         JsonElement properties = Assert.Single(function.Definition.Parameters)
             .Schema.GetValueOrDefault().GetProperty("properties");
@@ -153,8 +153,34 @@ public sealed class PortToolTests
                 """{ "结论": { "text": "完成", "trigger": true }, "信号": { "trigger": false } }""")));
 
         Assert.False(result.IsError);
-        Assert.Contains("已记录 2 个端口的产出", result.Value, StringComparison.Ordinal);
-        Assert.Contains("其中 1 个端口不触发下游", result.Value, StringComparison.Ordinal);
+        Assert.Equal("已记录 2 个端口的产出。本轮产出已齐备。", result.Value);
+    }
+
+    [Fact(DisplayName = "端口说明进入参数 schema")]
+    public void Port_description_enters_the_parameter_schema()
+    {
+        ExecutionOutputPort port = new(Conclusion, ExecutionPortKind.Signal, true, true, "完成信号");
+        PortTool tool = new(new FakeEntry(), [port]);
+
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+
+        Assert.Equal(
+            "完成信号",
+            schema.GetProperty("properties").GetProperty("结论").GetProperty("description").GetString());
+    }
+
+    [Fact(DisplayName = "触发字段说明只描述字段含义")]
+    public void Trigger_field_description_describes_the_value_only()
+    {
+        PortTool tool = new(new FakeEntry(), [TextTrigger(Conclusion)]);
+
+        JsonElement trigger = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault()
+            .GetProperty("properties").GetProperty("结论")
+            .GetProperty("properties").GetProperty("trigger");
+
+        Assert.Equal("本次产出的触发值", trigger.GetProperty("description").GetString());
     }
 
     [Fact(DisplayName = "提交拒绝把文本触发端口写成文本")]
@@ -229,7 +255,7 @@ public sealed class PortToolTests
 
         JsonElement schema = parameter.Schema.GetValueOrDefault();
         Assert.Equal(
-            "端口名到值的对象。每个声明的端口都必须提交，不能提交未声明的端口；触发位写在端口对象内。",
+            "端口名到值的对象。可只提交需要新增或覆盖的端口，未提交的端口保留先前的值；不能提交未声明的端口，触发位写在端口对象内。",
             schema.GetProperty("description").GetString());
         JsonElement properties = schema.GetProperty("properties");
         JsonElement text = properties.GetProperty("结论");
@@ -248,7 +274,8 @@ public sealed class PortToolTests
             () => Assert.Equal("string", properties.GetProperty("理由").GetProperty("type").GetString()),
             () => Assert.Equal("string", plain.GetProperty("type").GetString()),
             () => Assert.Equal("交回空文本或端口名，内容不进入产出", plain.GetProperty("description").GetString()),
-            () => Assert.Equal(["结论", "信号", "理由", "完成"], Required(schema)),
+            () => Assert.False(schema.TryGetProperty("required", out _)),
+            () => Assert.Equal(1, schema.GetProperty("minProperties").GetInt32()),
             () => Assert.False(schema.GetProperty("additionalProperties").GetBoolean()));
     }
 

@@ -265,7 +265,7 @@ internal sealed class ExecutionInstance : IExecution
         }
     }
 
-    /// <summary>交回端口产出，成功时给出提交后的本轮契约状态。</summary>
+    /// <summary>交回端口产出，已交回的端口由本次值覆盖，成功时给出提交后的本轮契约状态。</summary>
     internal ErrorOr<ExecutionStatus> SubmitOutputs(IReadOnlyList<ExecutionOutputValue> values)
     {
         lock (_gate)
@@ -275,26 +275,14 @@ internal sealed class ExecutionInstance : IExecution
                 return Error.Validation("Tool.Argument", "只有进行中的执行能提交端口产出。");
             }
 
-            if (_contract.Outputs is not null)
+            ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> merged =
+                ExecutionContractRules.MergeOutputs(Request, _contract.Outputs, values);
+            if (merged.IsError)
             {
-                return Error.Validation("Tool.Argument", "端口产出已提交，无需重复提交。");
+                return merged.ErrorsOrEmptyList;
             }
 
-            ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> prepared =
-                ExecutionContractRules.PrepareOutputs(Request, values);
-            if (prepared.IsError)
-            {
-                return prepared.ErrorsOrEmptyList;
-            }
-
-            ExecutionContract contract = _contract with { Outputs = prepared.Value };
-            ErrorOr<Success> valid = ExecutionContractRules.Validate(Request, contract);
-            if (valid.IsError)
-            {
-                return valid.ErrorsOrEmptyList;
-            }
-
-            _contract = contract;
+            _contract = _contract with { Outputs = merged.Value };
 
             return ExecutionStatus.Of(Request, _contract, _state);
         }

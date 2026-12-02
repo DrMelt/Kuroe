@@ -83,7 +83,17 @@ public sealed class FlowLibraryTests
             {
               "Name": "可运行",
               "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }],
-              "Root": { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] }
+              "Root": {
+                "Name": "实施",
+                "Kind": "Llm",
+                "Inputs": [
+                  { "Name": "目标", "Type": "Text" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
+                ],
+                "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
+                "From": [ { "目标": "@目标" } ],
+                "Parameters": { "Model": "MODEL_NAME", "PromptInputs": [] }
+              }
             },
             {
               "Name": "待输入",

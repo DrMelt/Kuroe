@@ -30,9 +30,12 @@ public sealed class ExecutionContractTests
             tools.Select(tool => Assert.Single(tool.Functions).Definition.Path.Value));
 
         ToolParameter parameter = Assert.Single(Assert.Single(port.Functions).Definition.Parameters);
-        JsonElement properties = parameter.Schema.GetValueOrDefault().GetProperty("properties");
+        JsonElement schema = parameter.Schema.GetValueOrDefault();
+        JsonElement properties = schema.GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
+        Assert.False(schema.TryGetProperty("required", out _));
+        Assert.Equal(1, schema.GetProperty("minProperties").GetInt32());
         Assert.Contains("本轮执行契约状态", Assert.Single(status.Functions).Definition.Description, StringComparison.Ordinal);
     }
 

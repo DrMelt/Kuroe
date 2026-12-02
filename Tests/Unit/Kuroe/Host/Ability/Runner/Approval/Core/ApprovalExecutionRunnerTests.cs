@@ -64,9 +64,8 @@ public sealed class ApprovalExecutionRunnerTests
         new(
             new ExecutionOwnerId("task-1"),
             ExecutionStepPaths.From(Path),
-            [new ExecutionInputPort(new ExecutionPortName("正文"), ExecutionPortKind.Text, ExecutionPortRole.Content, true, null)],
+            [new ExecutionInputPort(new ExecutionPortName("正文"), ExecutionPortKind.Text, true, null)],
             [new ExecutionInputValue(new ExecutionPortName("正文"), "内容", null)],
-            new Dictionary<ExecutionPortName, string> { [new ExecutionPortName("正文")] = "内容" },
             []);
 
     private sealed class Entry(ExecutionRequest request) : IExecutionRequestEntry

@@ -54,6 +54,7 @@ public sealed class MafFlowPresentation : IFlowPresentation
             GroupPath = step.GroupPath,
             ExecutionCount = executions.Count,
             Block = last is { Failures.Count: > 0 } ? last.Failures[0] : null,
+            Model = step.ModelSource,
         };
     }
 

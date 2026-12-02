@@ -42,7 +42,6 @@ public sealed class MafFlowTemplatesTests
                 new MafInputPort(
                     new PortName("输入"),
                     ExecutionPortKind.Text,
-                    ExecutionPortRole.Content,
                     Required: true,
                     Static: false,
                     Trigger: false,

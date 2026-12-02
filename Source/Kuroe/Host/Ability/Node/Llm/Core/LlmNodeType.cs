@@ -26,14 +26,8 @@ public sealed class LlmNodeType(
     /// <summary>Llm 类型的静态形状。</summary>
     public NodeTypeShape Shape => LlmNodeTypes.Shape;
 
-    /// <summary>模型名静态输入端口。</summary>
-    public PortName? ModelPort => LlmNodeTypes.ModelPort;
-
-    /// <summary>工具路径变量映射到的输入端口，按名读取，不进入执行内容。</summary>
-    public IReadOnlyCollection<PortName> ParameterPorts =>
-        [.. (Parameters?.ToolPorts.Values ?? [])
-            .SelectMany(ports => ports.Values)
-            .Select(name => new PortName(name))];
+    /// <summary>模型输入端口，由节点参数指定。</summary>
+    public PortName? ModelPort => Parameters?.Model;
 
     /// <summary>节点声明的工具与系统指令块。</summary>
     public IReadOnlyList<NodeAttribute> Attributes
@@ -55,7 +49,7 @@ public sealed class LlmNodeType(
         }
     }
 
-    /// <summary>Llm 类型的规则：执行上限与模型端口约束。</summary>
+    /// <summary>Llm 类型的规则：执行上限、上下文输入与模型端口约束。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)
     {
         if (node.Spec?.MaxExecutions is { } limit && limit < 1)
@@ -63,22 +57,109 @@ public sealed class LlmNodeType(
             fail(scope.Node(node.Label.Value, "MaxExecutions 必须是正整数。"));
         }
 
-        if (node.FindInput(LlmNodeTypes.ModelPort) is not { } model)
+        if (Parameters?.PromptInputs.GroupBy(port => port).FirstOrDefault(group => group.Count() > 1) is { } duplicate)
+        {
+            fail(scope.Node(node.Label.Value, $"PromptInputs 的端口 {duplicate.Key} 重复。"));
+        }
+
+        if (Parameters?.ContextInputs.GroupBy(port => port).FirstOrDefault(group => group.Count() > 1) is { } contextDuplicate)
+        {
+            fail(scope.Node(node.Label.Value, $"ContextInputs 的端口 {contextDuplicate.Key} 重复。"));
+        }
+
+        IReadOnlyList<PortName> promptInputs = Parameters?.PromptInputs ?? [];
+        foreach (PortName contextInput in Parameters?.ContextInputs ?? [])
+        {
+            if (promptInputs.Contains(contextInput))
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"ContextInputs 的端口 {contextInput} 不能同时写入 PromptInputs。"));
+            }
+
+            if (node.FindInput(contextInput) is not { } input)
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"ContextInputs 的端口 {contextInput} 没有声明。"));
+            }
+            else if (input.Type != PortTypes.Context)
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"ContextInputs 的端口 {contextInput} 类型只能是 Context。"));
+            }
+            else if (!IsBound(node, contextInput))
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"ContextInputs 的端口 {contextInput} 必须经 Bindings 或 From 绑定。"));
+            }
+        }
+
+        IReadOnlyList<PortName> contextOutputs =
+        [
+            .. node.Outputs
+                .Where(port => port.Type == PortTypes.Context && !port.IsConstant)
+                .Select(port => port.Name),
+        ];
+
+        if (Parameters?.ContextOutput is { } contextOutput)
+        {
+            if (Parameters.ContextInputs.Count == 0)
+            {
+                fail(scope.Node(node.Label.Value,
+                    "设置 ContextOutput 时必须同时设置 ContextInputs。"));
+            }
+
+            if (contextOutputs.Count == 0)
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"ContextOutput 的端口 {contextOutput} 没有对应的 Context 输出声明。"));
+            }
+            else if (!contextOutputs.Contains(contextOutput))
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"ContextOutput 的端口 {contextOutput} 必须声明为 Context 输出。"));
+            }
+        }
+        else if (contextOutputs.Count > 0)
         {
             fail(scope.Node(node.Label.Value,
-                $"Llm 节点必须声明输入端口 {LlmNodeTypes.ModelPort.Value}，作为执行使用的模型配置。"));
+                "声明了 Context 输出时必须设置 ContextOutput 指定承载端口。"));
+        }
+
+        if (Parameters?.Model is not { } modelPort)
+        {
+            fail(scope.Node(node.Label.Value, "Llm 节点必须设置 Model 指定模型输入端口。"));
+        }
+        else if (node.FindInput(modelPort) is not { } model)
+        {
+            fail(scope.Node(node.Label.Value,
+                $"Llm 节点必须声明模型输入端口 {modelPort.Value}。"));
         }
         else if (model.Type != PortTypes.Text)
         {
             fail(scope.Node(node.Label.Value,
-                $"Llm 节点的模型输入 {LlmNodeTypes.ModelPort.Value} 类型只能是 Text。"));
+                $"Llm 节点的模型输入 {modelPort.Value} 类型只能是 Text。"));
         }
-        else if (node.From.Any(group => group.Links.Any(link => link.Input == LlmNodeTypes.ModelPort)))
+        else if (model.Optional)
         {
             fail(scope.Node(node.Label.Value,
-                $"Llm 节点的模型输入 {LlmNodeTypes.ModelPort.Value} 只能经 Bindings 提供。"));
+                $"Llm 节点的模型输入 {modelPort.Value} 不能是可选输入。"));
+        }
+        else if (node.From.Any(group => group.Links.Any(link => link.Input == modelPort)))
+        {
+            fail(scope.Node(node.Label.Value,
+                $"Llm 节点的模型输入 {modelPort.Value} 只能经 Bindings 提供。"));
+        }
+        else if (model.Default is not null)
+        {
+            fail(scope.Node(node.Label.Value,
+                $"Llm 节点的模型输入 {modelPort.Value} 不能只依赖默认值。"));
         }
 
         ToolPortRules.Validate(Parameters, node, Contracts, scope, fail);
     }
+
+    /// <summary>输入端口是否经 Bindings 或 From 显式绑定。</summary>
+    private static bool IsBound(NodeSpec node, PortName port) =>
+        node.Bindings?.ContainsKey(port) == true
+        || node.From.Any(group => group.Links.Any(link => link.Input == port));
 }

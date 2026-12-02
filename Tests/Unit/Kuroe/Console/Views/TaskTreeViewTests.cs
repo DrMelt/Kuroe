@@ -47,6 +47,17 @@ public sealed class TaskTreeViewTests
         Assert.Contains("已完成", output.Output);
     }
 
+    [Fact(DisplayName = "树打印步骤模型")]
+    public void Tree_prints_the_step_model()
+    {
+        using ConsoleSession cli = new();
+        Terminal terminal = ConsoleSession.NewTerminal(out TestConsole output, out _);
+
+        new TaskTreeView(terminal, cli.Environment.Pendings, TimeProvider.System).Print(Snapshot(FlowItemState.Pending));
+
+        Assert.Contains("模型 fake", output.Output);
+    }
+
     private static TaskSnapshot Snapshot(FlowItemState state) => new(
         new TaskId(1),
         "目标",
@@ -70,6 +81,7 @@ public sealed class TaskTreeViewTests
                     GroupPath = "整体",
                     Block = state == FlowItemState.Blocked ? "节点失败原因。" : null,
                     CanRestore = false,
+                    Model = "fake",
                 },
             ],
             [

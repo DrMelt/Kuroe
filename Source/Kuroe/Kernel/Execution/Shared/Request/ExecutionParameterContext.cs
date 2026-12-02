@@ -11,6 +11,20 @@ public sealed record ExecutionParameterContext(
     int MaxAttempts,
     IReadOnlyList<ExecutionInputPort> InputPorts,
     IReadOnlyList<ExecutionInputValue> Inputs,
-    IReadOnlyDictionary<ExecutionPortName, string> Texts,
     IReadOnlyList<ExecutionOutputPort> OutputPorts,
-    string? Model);
+    string? Model)
+{
+    /// <summary>某个输入端口的文本，多个取值按到达顺序以空行连接。</summary>
+    public string? Text(ExecutionPortName port)
+    {
+        string[] parts =
+        [
+            .. Inputs
+                .Where(input => input.Port == port)
+                .Select(input => input.Text)
+                .Where(text => text.Length > 0),
+        ];
+
+        return parts.Length == 0 ? null : string.Join("\n\n", parts);
+    }
+}

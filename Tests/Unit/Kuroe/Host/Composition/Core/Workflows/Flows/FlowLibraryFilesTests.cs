@@ -230,8 +230,13 @@ public sealed class FlowLibraryFilesTests
               "Root": {
                 "Name": "实施",
                 "Kind": "Llm",
+                "Inputs": [
+                  { "Name": "目标", "Type": "Text" },
+                  { "Name": "MODEL_NAME", "Type": "Text" }
+                ],
                 "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
-                "From": [ { "目标": "@目标" } ]
+                "From": [ { "目标": "@目标" } ],
+                "Parameters": { "Model": "MODEL_NAME", "PromptInputs": [] }
               }
             }
           ]
@@ -257,9 +262,12 @@ public sealed class FlowLibraryFilesTests
             {
               "Name": "库节点",
               "Kind": "Llm",
-              "Inputs": [ { "Name": "目标" } ],
+              "Inputs": [
+                { "Name": "目标" },
+                { "Name": "MODEL_NAME", "Type": "Text" }
+              ],
               "Outputs": [ { "Name": "结论" } ],
-              "Parameters": { "Prompt": "按目标产出结论。" }
+              "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["目标"], "Prompt": "按目标产出结论。" }
             }
           ]
         }

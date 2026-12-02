@@ -13,6 +13,7 @@
         <ProjectReference Include="..\..\..\Source\Files\Shared\Files.Shared.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Persistence\Files\Shared\Kuroe.Kernel.Tasks.Persistence.Files.Shared.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Compilation\Shared\Kuroe.FlowDescription.Compilation.Shared.csproj" />
+<ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Description\Shared\Kuroe.FlowDescription.Description.Shared.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Definition\Shared\Kuroe.FlowDescription.Definition.Shared.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Compilation\Core\Kuroe.FlowDescription.Compilation.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Input\Shared\Kuroe.Kernel.Input.Shared.csproj" />

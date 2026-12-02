@@ -161,7 +161,6 @@ public sealed class DialogueHistoryViewTests
             new ExecutionStepId("回话"),
             [],
             [new ExecutionInputValue(new ExecutionPortName("回答"), input, null)],
-            new Dictionary<ExecutionPortName, string>(),
             []);
 
         return new ExecutionSnapshot(

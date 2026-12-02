@@ -43,6 +43,8 @@ public sealed class InputNodeTypeDescriptionTests
     /// <summary>测试用的参数段取值：按字段名给出本轮内容，未给的字段取安全默认。</summary>
     private sealed class Reader(string? question = null) : IParameterReader
     {
+        public bool Has(string name) => false;
+
         public string? Text(string name) => name == "Question" ? question : null;
 
         public IReadOnlyList<string> Texts(string name) => [];

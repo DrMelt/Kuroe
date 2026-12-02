@@ -14,7 +14,10 @@ public static class FlowNodeExecution
         GraphNodeCapabilities capabilities,
         FlowNodeExecutionRunners runners)
     {
-        capabilities.Register(LlmNodeTypes.Name, type => LlmNodeExecution.Bind(type, runners.Llm));
+        capabilities.Register(
+            LlmNodeTypes.Name,
+            type => LlmNodeExecution.Bind(type, runners.Llm),
+            type => type is LlmNodeType llm ? new LlmNodeOutputProjection(llm) : null);
         capabilities.Register(CommandNodeTypes.Name, type => CommandNodeExecution.Bind(type, runners.Command));
         capabilities.Register(FileReadNodeTypes.Name, type => FileNodeExecution.BindRead(type, runners.FileRead));
         capabilities.Register(FileWriteNodeTypes.Name, type => FileNodeExecution.BindWrite(type, runners.FileWrite));

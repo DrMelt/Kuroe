@@ -207,12 +207,13 @@ public sealed class FileExecutionRunnerTests
                 .. node.Inputs.Select(port => new ExecutionInputPort(
                     new ExecutionPortName(port.Name.Value),
                     port.Type.Semantics == PortSemantics.Signal ? ExecutionPortKind.Signal : ExecutionPortKind.Text,
-                    port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content,
                     !port.Optional,
                     port.Default)),
             ],
-            [],
-            texts.ToDictionary(item => new ExecutionPortName(item.Port), item => item.Text),
+            [.. texts.Select(item => new ExecutionInputValue(
+                new ExecutionPortName(item.Port),
+                item.Text,
+                null))],
             []);
         _entry.Set(request);
     }

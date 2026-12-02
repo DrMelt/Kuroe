@@ -137,9 +137,8 @@ public sealed class CodeFlowExecutionTests
             ExecutionRequest request = new(
                 new ExecutionOwnerId(Task.Id.Value),
                 new ExecutionStepId("回话"),
-                [new ExecutionInputPort(Input, ExecutionPortKind.Text, ExecutionPortRole.Content, true, null)],
+                [new ExecutionInputPort(Input, ExecutionPortKind.Text, true, null)],
                 [new ExecutionInputValue(Input, "目标", null)],
-                new Dictionary<ExecutionPortName, string> { [Input] = "目标" },
                 [new ExecutionOutputPort(Conclusion, ExecutionPortKind.Text, true, false)]);
             IExecution execution = Index.Open(Task, request, Runtime.Create);
             Task.UnderLock(() =>
@@ -260,7 +259,7 @@ internal sealed class PortRunnerFactory(
                 [
                     new ExecutionOutputValue(
                         port,
-                        $"{text}：{requests.Request.Texts[new ExecutionPortName("输入")]}"),
+                        $"{text}：{requests.Request.Text(new ExecutionPortName("输入"))}"),
                 ]);
 
             return submitted.IsError

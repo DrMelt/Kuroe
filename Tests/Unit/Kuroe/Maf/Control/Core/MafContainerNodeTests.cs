@@ -323,7 +323,6 @@ public sealed class MafContainerNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Text,
-                    ExecutionPortRole.Content,
                     Required: true,
                     DefaultText: null,
                     Source: null,
@@ -350,7 +349,6 @@ public sealed class MafContainerNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Signal,
-                    ExecutionPortRole.Control,
                     Required: false,
                     DefaultText: null,
                     Source: "开始",
@@ -364,7 +362,6 @@ public sealed class MafContainerNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Text,
-                    ExecutionPortRole.Content,
                     Required: true,
                     DefaultText: null,
                     Source: null,
@@ -391,7 +388,6 @@ public sealed class MafContainerNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Text,
-                    ExecutionPortRole.Content,
                     Required: true,
                     DefaultText: null,
                     Source: null,

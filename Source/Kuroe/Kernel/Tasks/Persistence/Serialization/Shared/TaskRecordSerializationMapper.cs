@@ -115,7 +115,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             [.. execution.Failures],
             ToData(execution.Usage),
             [.. execution.Inputs.Select(ToData)],
-            execution.Texts.ToDictionary(pair => pair.Key.Value, pair => pair.Value),
             ToData(execution.RestoreData),
             execution.ContinuedFrom?.Value,
             ToData(execution.Contract));
@@ -232,7 +231,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             dto.Failures ?? [],
             ReadUsage(dto.Usage),
             [.. (dto.Inputs ?? []).Select(ReadExecutionInput)],
-            ReadExecutionTexts(dto.Texts),
             ReadRestoreData(dto.RestoreData),
             dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null,
             ReadContract(dto.Contract));
@@ -242,12 +240,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             new RecordExecutionPortName(RequiredText(dto.Port, "输入端口")),
             dto.Source ?? string.Empty,
             dto.Text ?? string.Empty);
-
-    private static Dictionary<RecordExecutionPortName, string> ReadExecutionTexts(
-        Dictionary<string, string>? values) =>
-        values is null
-            ? []
-            : values.ToDictionary(pair => new RecordExecutionPortName(pair.Key), pair => pair.Value);
 
     private static ExecutionContractRecord? ReadContract(ExecutionContractData? dto)
     {

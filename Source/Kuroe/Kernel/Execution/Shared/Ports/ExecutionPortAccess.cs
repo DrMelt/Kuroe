@@ -9,5 +9,5 @@ public sealed class ExecutionPortAccess(ExecutionRequest request) : IExecutionPo
     public IReadOnlyList<ExecutionOutputPort> Outputs => request.OutputPorts;
 
     /// <inheritdoc/>
-    public string? Text(ExecutionPortName port) => request.Texts.GetValueOrDefault(port);
+    public string? Text(ExecutionPortName port) => request.Text(port);
 }

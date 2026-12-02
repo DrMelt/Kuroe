@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 
@@ -22,7 +23,13 @@ public sealed record LlmExecutionParameters(
     /// <summary>本轮执行上限，由流程控制注入。</summary>
     public int MaxAttempts { get; init; } = 1;
 
-    /// <summary>本轮要做的事：执行要求在请求最前，随后是轮次。没有内容时为空。</summary>
+    /// <summary>作为上下文的消息输入端口，按声明顺序生成前置消息。空集合表示没有上下文输入。</summary>
+    public IReadOnlyList<ExecutionPortName> ContextInputs { get; init; } = [];
+
+    /// <summary>进入模型上下文的消息输入端口，按声明顺序生成普通消息。空集合表示没有普通消息输入。</summary>
+    public IReadOnlyList<ExecutionPortName> PromptInputs { get; init; } = [];
+
+    /// <summary>本轮要做的事：执行要求与轮次。没有内容时为空。</summary>
     public string? Instruction()
     {
         List<string> instruction = [];

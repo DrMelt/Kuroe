@@ -43,7 +43,7 @@
 `*.node.json` 的顶层 `Nodes` 定义可复用的节点，供流程内写 `Use` 引用；整个配置目录内节点定义重名报错，整次装配失败。
 
 - 执行节点定义声明输入端口、输出端口与 `Parameters` 里的类型参数，不写接线与 `Bindings`。
-- 执行契约提供的输入端口只在节点未声明同名端口时补入，例如 `Llm` 的 `MODEL_NAME`。
+- 执行节点的输入端口全部由节点定义声明，类型不自动补入端口。
 - 容器定义用 `Nodes` 组织有序成员，用 `Inputs` 声明传入端口，用 `Outputs` 声明对外端口，用 `Publish` 声明输出来源与可选发布触发。
 
 ## 开始入口
@@ -112,7 +112,7 @@
 
 输入端口写 `Name` 与可选 `Type`、`Description`、`Default`、`Optional`。输入端口不使用 `Mode`。执行节点的 `Optional` 为真表示输入可以不出现在每个 `From` 组中，也可以没有来源，未写时为假。容器输入的 `Optional` 标记门控输入，容器自身仍要求全部输入接线。
 
-节点类型通过 `Parameters` 声明参数端口。Llm 的 `MODEL_NAME` 与 `ToolPorts` 映射端口、Command 与 File 的 `Variables` 映射端口都是参数端口。参数端口按名读取，不进入执行内容。
+类型参数由节点类型解释。Llm 的 `Model` 指定模型输入端口，`PromptInputs` 指定普通消息输入端口，`ContextInputs` 指定上下文消息输入端口，`ContextOutput` 指定承载上下文转发的输出端口，`ToolPorts` 把工具路径变量映射到输入端口。Command 与 File 的 `Variables` 把变量映射到输入端口。端口是否进入模型上下文只由 Llm 的 `PromptInputs` 与 `ContextInputs` 决定。
 
 `Llm`、`Input`、`Approval` 接受 `From` 引入的未声明 `Text` 输入，其他类型要求目标已在 `Inputs` 声明。输入按上游发布原样装配，引擎不截断。
 
@@ -120,7 +120,7 @@
 
 `Emission: Once` 的节点不能声明 `From`。首次成功发布后冻结，发布前可以失败重试与重新执行，`MaxExecutions` 是尝试上限。`Repeated` 节点不能声明没有 `Value` 的常量输出。图流程与 MAF 步骤、容器中容器实例建立后，实例内的运行期状态属于新实例，旧实例记录保留；根级节点按任务生命周期。图流程的执行记录保存所属实例，实例标识由父实例、容器路径与序号组成，恢复时按实例重建执行尝试与节点进展。
 
-节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口，`Context` 输出由来源透传，不需要交回。另附 `GetStatus` 与 `ReportCannotComplete`，见[契约工具](tools/contract.md)。
+节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。动态 `Context` 输出由节点实现产出，不需要模型交回；Llm 的 `Context` 输出由 `ContextOutput` 指定并从 `ContextInputs` 产出。另附 `GetStatus` 与 `ReportCannotComplete`，见[契约工具](tools/contract.md)。
 
 恢复语义见[契约工具](tools/contract.md)与[任务与执行](../usage/tasks-and-execution.md#暂停与恢复)。
 
@@ -230,7 +230,7 @@
 
 执行节点没有绑定且没有默认值的输入必须由 `From` 覆盖。容器输入不支持 `Default`，每个输入必须声明 `Forwarding` 并由 `Bindings` 或 `From` 提供来源。宿主输入在提交任务时缺失或与开始入口不一致时报错。
 
-执行节点的模型来自类型声明的模型端口 `MODEL_NAME`，必须由 `Bindings` 提供，开始端口、宿主绑定与转发的写法见[模型接入](../usage/model-integration.md)。需要在流程里固定模型时，给常量开始端口写 `Value`，该端口不进宿主开始输入表。
+执行节点的模型来自 `Parameters.Model` 指定的模型输入端口，必须由 `Bindings` 提供，开始端口、宿主绑定与转发的写法见[模型接入](../usage/model-integration.md)。需要在流程里固定模型时，给常量开始端口写 `Value`，该端口不进宿主开始输入表。
 
 ## 路径与任务目录
 
@@ -249,7 +249,7 @@ Llm 节点的工具用 `ToolPorts` 把 `root` 映射到 `TASK_WORK_PATH`，工�
 - `Trigger` 只用于输出端口与开始端口，开始端口、`Context` 端口与常量端口不能使用触发。容器输入不使用 `Mode`，`Signal` 转发端口由 `Forwarding` 声明。
 - 容器只写一组 `From`。`From` 条件用于门控输入，来源端口必须是触发端口，`Condition` 未写时按 `Positive`，`Negative` 表示来源触发值为 `false` 时放行。`Optional` 标记的输入与带 `Negative` 条件的 Signal 转发输入门控容器发布。
 - 输出端口不写 `Ref`。常量输出只写 `Value` 或由 `Emission: Once` 执行产出；动态输出不接受 `Value`。容器的非固定值输出必须在 `Publish.Sources` 写成员来源，固定值输出不能写 `Publish.Sources`。`Publish.Trigger` 的来源必须是子树成员的触发端口。
-- 需要模型的执行节点必须由模型端口 `MODEL_NAME` 经 `Bindings` 得到值，引用的库定义必须存在。
+- 需要模型的执行节点必须由 `Parameters.Model` 指定的输入端口经 `Bindings` 得到值，引用的库定义必须存在。
 - 容器成员的命名来源限制在本容器子树与传入端口，`@端口` 在所属容器作用域求值；Constant 转发端口只能经 `Bindings` 读取，Signal 转发端口只能经 `From` 读取。容器自身的 `From` 与 `Bindings` 在父作用域求值，根容器因此可以取 `@开始端口`。
 - 执行节点引用可以构成环，环必须有环外来源或环内输入节点才能启动，收敛由 `MaxExecutions` 兜底。
 - 图流程达到当前容器实例的 `MaxExecutions` 后不再启动；容器再次由 Trigger 门控触发时建立新实例并重新计数。根级节点按任务生命周期。MAF 步骤与容器按父容器 Trigger 门控版本计数，根级步骤与容器按一次运行。

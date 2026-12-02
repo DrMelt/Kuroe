@@ -339,6 +339,68 @@ public sealed class MafFlowControlTests
             Assert.Single(harness.Work.Executions).State);
     }
 
+    [Fact(DisplayName = "执行参数保留输入与输出端口说明")]
+    public async Task Execution_parameters_keep_port_descriptions()
+    {
+        PortName input = new("输入");
+        PortName output = new("输出");
+        ExecutionParameterContext? captured = null;
+        MafStep step = new(
+            new MafNodeId("唯一"),
+            "唯一",
+            [output],
+            new CapturingInvocationFactory(context => captured = context),
+            new EmptyPlans())
+        {
+            InputPorts =
+            [
+                new MafInputPort(
+                    input,
+                    ExecutionPortKind.Text,
+                    true,
+                    false,
+                    false,
+                    null,
+                    null,
+                    "输入说明"),
+            ],
+            OutputPlan = [new MafOutputPort(output, ExecutionPortKind.Text, Required: false) { Description = "输出说明" }],
+        };
+        MafFlowDefinition definition = TestFlow.Definition([step], []);
+        Harness harness = new(definition: definition);
+
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        Assert.NotNull(captured);
+        Assert.Equal("输入说明", Assert.Single(captured.InputPorts).Description);
+        Assert.Equal("输出说明", Assert.Single(captured.OutputPorts).Description);
+        Assert.Equal(
+            "输出说明",
+            Assert.Single(Assert.Single(harness.Work.Executions).Request.OutputPorts).Description);
+    }
+
+    [Fact(DisplayName = "端口映射保留说明")]
+    public void Port_mapping_keeps_descriptions()
+    {
+        MafOutputPort output = new(new PortName("输出"), ExecutionPortKind.Text)
+        {
+            Description = "输出说明",
+        };
+        MafInputPort input = new(
+            new PortName("输入"),
+            ExecutionPortKind.Text,
+            true,
+            false,
+            false,
+            null,
+            null,
+            "输入说明");
+
+        Assert.Equal("输出说明", MafExecutionPorts.Output(output).Description);
+        Assert.Equal("输入说明", MafExecutionPorts.Input(input).Description);
+    }
+
     private static async Task<FakeRunner> WaitForRunner(FakeRunnerFactory runners, int index)
     {
         ChangeWaiter waiter = new();
@@ -383,6 +445,19 @@ public sealed class MafFlowControlTests
         }
     }
 
+    private sealed class CapturingInvocationFactory(Action<ExecutionParameterContext> capture) : IMafStepInvocationFactory
+    {
+        public ErrorOr<ExecutionInvocation> Create(
+            MafNodeId step,
+            string model,
+            ExecutionParameterContext context)
+        {
+            capture(context);
+
+            return new ExecutionInvocation(step.ToExecutionStepId(), TestFlow.Factory, EmptyExecutionParameters.Instance);
+        }
+    }
+
     private sealed class RecordingInvocationFactory(List<string> models) : IMafStepInvocationFactory
     {
         public ErrorOr<ExecutionInvocation> Create(
@@ -403,7 +478,6 @@ public sealed class MafFlowControlTests
             new MafStepInput(
                 MafFlowDefinition.ModelPort,
                 ExecutionPortKind.Text,
-                ExecutionPortRole.Configuration,
                 Required: false,
                 DefaultText: null,
                 Source: null,

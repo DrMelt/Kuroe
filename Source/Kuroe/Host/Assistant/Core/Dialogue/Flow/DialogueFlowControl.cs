@@ -186,11 +186,10 @@ internal sealed class DialogueFlowControl(
             new ExecutionOwnerId(task.Id.Value),
             new ExecutionStepId(DialogueFlow.ReplyLabel),
             [],
-            [new ExecutionInputValue(new ExecutionPortName(DialogueFlow.InputPort.Value), text, null)],
-            new Dictionary<ExecutionPortName, string>
-            {
-                [new ExecutionPortName(DialogueFlow.WorkspacePort.Value)] = state.Workspace,
-            },
+            [
+                new ExecutionInputValue(new ExecutionPortName(DialogueFlow.InputPort.Value), text, null),
+                new ExecutionInputValue(new ExecutionPortName(DialogueFlow.WorkspacePort.Value), state.Workspace, null),
+            ],
             []);
 
     private async Task RunAsync(IExecution execution, ExecutionInvocation invocation)

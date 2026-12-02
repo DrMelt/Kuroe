@@ -9,7 +9,7 @@
 
 每条模型有两个名字：
 
-- 本地模型名：目录内的唯一名，`Runtime:Model` 与流程里 `MODEL_NAME` 的取值都是它。
+- 本地模型名：目录内的唯一名，`Runtime:Model` 与流程模型输入端口的取值都是它。
 - 提供商模型名：请求提供商时实际发送的模型名。
 
 同一提供商模型可以注册到多个提供商下，只要各条记录的本地模型名不同。注册时提供商模型名可以省略，省略时取本地模型名。`Runtime:Model` 选中的模型与流程里固定的模型名都必须是已注册的本地模型名。两个入口的模型目录操作作用一致，完整菜单见[操作指南](../console/operation-guide.md)，完整命令见[命令行接口](../cli/command-line-interface.md)。
@@ -18,7 +18,7 @@
 
 ## 模型来源
 
-执行节点使用的模型只来自类型声明的模型端口 `MODEL_NAME`，值由 `Bindings` 提供。标准写法是在流程里声明一个常量开始端口，在 `.kuroe/hostStartInputs.json` 里把它绑定到宿主输入 `MODEL`，表的结构见[宿主开始输入](../reference/host-start-inputs.md)。
+Llm 节点的 `Parameters.Model` 写模型输入端口的名字，该端口的值由 `Bindings` 提供。节点必须声明这个输入端口，类型为 `Text`，不能是可选输入。标准写法是在流程里声明一个常量开始端口，在 `.kuroe/hostStartInputs.json` 里把它绑定到宿主输入 `MODEL`，表的结构见[宿主开始输入](../reference/host-start-inputs.md)。
 
 ```json
 "Ports": [
@@ -27,7 +27,16 @@
 ]
 ```
 
-`Runtime:Model` 的值在任务启动时写入流程，节点模型端口 `MODEL_NAME` 是实际使用的本地模型名。开始端口名与执行节点的输入端口名不必相同，执行节点用 `Bindings` 取开始的 `模型` 端口。需要在流程里固定模型时，把常量开始端口的 `Value` 写成模型名，该端口不进宿主开始输入表。值不是已注册的本地模型名时提交任务与启动执行时报错。图流程与 MAF 都按节点 `MODEL_NAME` 的绑定值取模型，MAF 的流程级 `MODEL_NAME` 只在节点模型来自它时生效。常量读取的完整来源见[流程定义](../reference/flow-definition.md#常量读取与常量输出)。
+```json
+"Inputs": [{ "Name": "模型", "Type": "Text" }],
+"Bindings": { "模型": "@模型" },
+"Parameters": {
+  "Model": "模型",
+  "PromptInputs": []
+}
+```
+
+`Runtime:Model` 的值在任务启动时写入流程，模型输入端口取到的是实际使用的本地模型名。开始端口名与节点的模型输入端口名不必相同，节点用 `Bindings` 取开始端口。需要在流程里固定模型时，把常量开始端口的 `Value` 写成模型名，该端口不进宿主开始输入表。值不是已注册的本地模型名时提交任务与启动执行时报错。图流程与 MAF 都按节点 `Model` 指定的输入端口取绑定值，MAF 的流程级 `MODEL_NAME` 只在节点模型输入来自它时生效。常量读取的完整来源见[流程定义](../reference/flow-definition.md#常量读取与常量输出)。
 
 任务是模型的作用边界，任务启动后模型不再变化。`Runtime:Model` 的切换影响之后提交的任务。内置对话的模型切换行为见[内置助手](../console/built-in-assistant.md)。执行记录的请求次数、token 用量与上下文见[任务与执行](tasks-and-execution.md#用量)。
 

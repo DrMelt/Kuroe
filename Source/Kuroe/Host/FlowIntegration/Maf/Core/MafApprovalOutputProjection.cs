@@ -18,7 +18,7 @@ public sealed class MafApprovalOutputProjection : IMafStepOutputProjection
         foreach (MafOutputPort port in step.OutputPorts())
         {
             MafStepInput[] content = [.. inputs
-                .Where(input => input.Port == port.Name && input.Role == ExecutionPortRole.Content)
+                .Where(input => input.Port == port.Name)
                 .OrderBy(input => input.Order)];
             projected.Add(Forward(step, port, content));
         }

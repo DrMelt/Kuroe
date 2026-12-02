@@ -10,7 +10,11 @@ namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 public sealed class ApprovalNodeOutputProjection : INodeOutputProjection
 {
     /// <inheritdoc/>
-    public Publication Project(ExecutionId execution, GraphExecutionInput input, ExecutionOutput output)
+    public Publication Project(
+        ExecutionId execution,
+        GraphExecutionInput input,
+        Publication submitted,
+        ExecutionOutput output)
     {
         Dictionary<PortName, List<ContextValue>> byPort = [];
         foreach (InputValue value in input.Inputs)

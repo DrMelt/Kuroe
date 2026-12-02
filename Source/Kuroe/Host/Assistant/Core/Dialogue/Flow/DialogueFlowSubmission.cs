@@ -94,7 +94,6 @@ internal sealed class DialogueFlowSubmission(
                 input.Text,
                 input.Source,
                 input.Source))],
-            record.Texts,
             []);
 
         return executions.Restore(

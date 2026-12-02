@@ -159,8 +159,8 @@ public static class GraphFlowServiceCollectionExtensions
         services.AddSingleton(semantics);
         services.AddSingleton(graphCompiler);
         services.AddSingleton<IFlowRecordCodec, GraphFlowRecordCodec>();
-        services.AddSingleton<IExecutionNodeDeclarationResolver>(sp => new ExecutionNodeDeclarationResolver(
-            new NodeModelResolver(sp.GetRequiredService<IModelAccess>())));
+        services.AddSingleton<IExecutionNodeDeclarationResolver>(
+            sp => new NodeModelResolver(sp.GetRequiredService<IModelAccess>()));
         GraphFlowTemplateSource templates = new(catalog, hostStartInputs.Value);
         composition.FlowTemplates.Register(templates);
         services.AddSingleton<IFlowTemplateSource>(templates);

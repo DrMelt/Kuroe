@@ -482,7 +482,8 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return Block(node, execution);
         }
 
-        if (!node.HasOutputProjection && node.OutstandingPorts(execution).Count > 0)
+        if ((!node.HasOutputProjection || node.Executable.Type.RequiresCollectedOutputs)
+            && node.OutstandingPorts(execution).Count > 0)
         {
             _executions.Reject(execution.Unit, "输出端口内容未交回，本步未收口。");
             return Block(node, execution);

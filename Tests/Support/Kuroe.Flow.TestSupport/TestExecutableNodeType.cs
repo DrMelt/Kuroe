@@ -17,9 +17,6 @@ public sealed class TestExecutableNodeType(bool withContractInput = true)
     /// <summary>测试执行节点使用的静态输入端口名。</summary>
     public static PortName StaticPort { get; } = new("静态值");
 
-    /// <summary>静态输入端口是测试执行节点的参数端口。</summary>
-    public IReadOnlyCollection<PortName> ParameterPorts => [StaticPort];
-
     /// <summary>测试执行节点类型不预置输入端口，端口由节点声明给出。</summary>
     public NodeTypeShape Shape { get; } = new()
     {

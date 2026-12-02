@@ -20,7 +20,7 @@ public sealed class FlowImportTests
         Assert.Contains(environment.FlowCatalog.All(), flow => flow.Name == new FlowName("默认"));
 
         string source = Path.Combine(Path.GetTempPath(), $"kuroe-flow-{Guid.NewGuid():N}.flow.json");
-        File.WriteAllText(source, TwoCustomFlows);
+        Write(source, TwoCustomFlows);
         try
         {
             FlowImport imported = environment.Flows.Import(source).ThrowIfError();
@@ -42,7 +42,7 @@ public sealed class FlowImportTests
     public void Loop_with_input_node_loads()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "flows.flow.json"), LoopWithInputNode);
+        Write(Path.Combine(environment.Root, "flows.flow.json"), LoopWithInputNode);
 
         environment.Flows.Import("flows.flow.json").ThrowIfError();
 
@@ -71,7 +71,7 @@ public sealed class FlowImportTests
     public void Import_resolves_a_relative_path_against_the_work_directory()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
+        Write(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
 
         FlowImport imported = environment.Flows.Import("extra.flow.json").ThrowIfError();
 
@@ -83,7 +83,7 @@ public sealed class FlowImportTests
     public void Import_reports_new_flow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
+        Write(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
 
         FlowImport imported = environment.Flows.Import("extra.flow.json").ThrowIfError();
 
@@ -95,7 +95,7 @@ public sealed class FlowImportTests
     public void Import_reports_overwritten_flow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "flows.flow.json"), OverwritingFlow);
+        Write(Path.Combine(environment.Root, "flows.flow.json"), OverwritingFlow);
 
         FlowImport imported = environment.Flows.Import("flows.flow.json").ThrowIfError();
 
@@ -107,7 +107,7 @@ public sealed class FlowImportTests
     public void Import_rejects_a_file_with_both_sections()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "both.flow.json"), """{ "Nodes": [], "Flows": [] }""");
+        Write(Path.Combine(environment.Root, "both.flow.json"), """{ "Nodes": [], "Flows": [] }""");
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("both.flow.json");
 
@@ -120,7 +120,7 @@ public sealed class FlowImportTests
     public void Import_rejects_duplicated_flow_names()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "duplicated.flow.json"), DuplicateImportedFlows);
+        Write(Path.Combine(environment.Root, "duplicated.flow.json"), DuplicateImportedFlows);
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("duplicated.flow.json");
 
@@ -132,8 +132,8 @@ public sealed class FlowImportTests
     public void Import_keeps_library_and_reference_shape_on_save()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        File.WriteAllText(Path.Combine(environment.Root, "library.node.json"), LibraryNodes);
-        File.WriteAllText(Path.Combine(environment.Root, "flows.flow.json"), LibraryFlows);
+        Write(Path.Combine(environment.Root, "library.node.json"), LibraryNodes);
+        Write(Path.Combine(environment.Root, "flows.flow.json"), LibraryFlows);
 
         FlowImport nodeImport = environment.Flows.Import("library.node.json").ThrowIfError();
         Assert.Equal(["执行", "交付"], nodeImport.Nodes);
@@ -180,7 +180,7 @@ public sealed class FlowImportTests
     public void Import_rejects_flow_referencing_library_node_outside_the_file()
     {
         using TestEnvironment environment = TestEnvironment.Create(LibraryNodes);
-        File.WriteAllText(Path.Combine(environment.Root, "reuse.flow.json"), LibraryReferenceOnlyFlow);
+        Write(Path.Combine(environment.Root, "reuse.flow.json"), LibraryReferenceOnlyFlow);
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("reuse.flow.json");
 
@@ -309,4 +309,6 @@ public sealed class FlowImportTests
         }
         """;
 
+    private static void Write(string path, string text) =>
+        File.WriteAllText(path, LlmTestDefaults.ApplyJson(text));
 }

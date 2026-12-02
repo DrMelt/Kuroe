@@ -32,7 +32,6 @@ public static class ExecutionRecordCapture
                 input.Port,
                 input.SourceKey is { Length: > 0 } key ? key : input.Source ?? string.Empty,
                 input.Text))],
-            snapshot.Request.Texts,
             snapshot.RestoreData is { } restore
                 ? new ExecutionRestoreRecord(restore.Format, restore.Payload)
                 : null,

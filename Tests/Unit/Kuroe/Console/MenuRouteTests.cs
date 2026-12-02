@@ -1,5 +1,6 @@
 using Kuroe.Host.Ability.Runner.Llm;
 using ApiHub.Shared.Models;
+using Kuroe.TestSupport;
 using Kuroe.Console.Views;
 
 using Kuroe.Kernel.Tasks.Shared;
@@ -344,7 +345,7 @@ public sealed class MenuRouteTests
     {
         using ConsoleSession cli = new();
         string file = Path.Combine(cli.Environment.Root, "extra.flow.json");
-        cli.Environment.Files.AddFile(file, ImportedFlow);
+        cli.Environment.Files.AddFile(file, LlmTestDefaults.ApplyJson(ImportedFlow));
 
         cli.Flows.Import(file);
 
@@ -361,7 +362,7 @@ public sealed class MenuRouteTests
     {
         using ConsoleSession cli = new();
         string file = Path.Combine(cli.Environment.Root, "extra.flow.json");
-        cli.Environment.Files.AddFile(file, ImportedFlow);
+        cli.Environment.Files.AddFile(file, LlmTestDefaults.ApplyJson(ImportedFlow));
 
         // 流程库非空时依次是刷新、查看详情与导入
         cli.Output.Input.PushKey(ConsoleKey.DownArrow);
@@ -573,7 +574,7 @@ public sealed class MenuRouteTests
     private static IReadOnlyList<ConfiguredTool> Configured(string json)
     {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        TestSupport.InMemoryWorkspaceFiles files = new();
+        InMemoryWorkspaceFiles files = new();
         files.AddFile(Path.Combine(directory, "tools.json"), json);
 
         return new CommandToolFile(files).Load(directory, Path.GetTempPath()).Value;

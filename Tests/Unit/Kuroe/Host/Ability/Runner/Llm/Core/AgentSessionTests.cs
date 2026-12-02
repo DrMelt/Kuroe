@@ -60,11 +60,13 @@ public sealed class AgentSessionTests
             new ExecutionStepId("回话"),
             [],
             [new ExecutionInputValue(new ExecutionPortName("回答"), "追问", null)],
-            new Dictionary<ExecutionPortName, string>(),
             []);
         ExecutionHistory history = new(
             request,
-            new LlmExecutionParameters(null, [], [], new Dictionary<string, IReadOnlyDictionary<string, string>>(), "fake"));
+            new LlmExecutionParameters(null, [], [], new Dictionary<string, IReadOnlyDictionary<string, string>>(), "fake")
+            {
+                PromptInputs = [new ExecutionPortName("回答")],
+            });
         List<ChatMessage> messages = provider.GetMessages(restored);
         history.LayOut(messages);
         provider.SetMessages(restored, messages);

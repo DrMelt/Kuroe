@@ -70,7 +70,6 @@ public sealed class SessionFactoryTests
         new ExecutionStepId("实施"),
         [],
         [],
-        new Dictionary<ExecutionPortName, string>(),
         []);
 
     private static LlmExecutionParameters Parameters(string? model) =>

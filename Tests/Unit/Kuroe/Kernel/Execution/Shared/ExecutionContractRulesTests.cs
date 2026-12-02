@@ -63,56 +63,123 @@ public sealed class ExecutionContractRulesTests
         Assert.True(ExecutionContractRules.Validate(request, contract).IsError);
     }
 
-    [Fact(DisplayName = "准备输出接受已声明端口")]
-    public void PrepareOutputs_accepts_declared_ports()
+    [Fact(DisplayName = "合并输出接受已声明端口")]
+    public void MergeOutputs_accepts_a_declared_port()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
-        var prepared = ExecutionContractRules.PrepareOutputs(request, [new ExecutionOutputValue(Required, "done")]);
+        var merged = ExecutionContractRules.MergeOutputs(
+            request,
+            null,
+            [new ExecutionOutputValue(Required, "done")]);
 
-        Assert.False(prepared.IsError);
-        Assert.Equal("done", prepared.Value[Required].Text);
+        Assert.False(merged.IsError);
+        Assert.Equal("done", merged.Value[Required].Text);
     }
 
-    [Fact(DisplayName = "准备输出拒绝普通端口上的静默位")]
-    public void PrepareOutputs_rejects_a_silent_bit_on_a_plain_port()
+    [Fact(DisplayName = "合并输出接受部分端口")]
+    public void MergeOutputs_accepts_a_partial_submission()
+    {
+        ExecutionPortName reason = new("reason");
+        ExecutionRequest request = Request(
+            new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false),
+            new ExecutionOutputPort(reason, ExecutionPortKind.Text, true, false));
+
+        var merged = ExecutionContractRules.MergeOutputs(
+            request,
+            null,
+            [new ExecutionOutputValue(Required, "done")]);
+
+        Assert.False(merged.IsError);
+        Assert.Single(merged.Value);
+        Assert.True(merged.Value.ContainsKey(Required));
+    }
+
+    [Fact(DisplayName = "合并输出保留未提交的端口")]
+    public void MergeOutputs_keeps_ports_not_submitted()
+    {
+        ExecutionPortName reason = new("reason");
+        ExecutionRequest request = Request(
+            new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false),
+            new ExecutionOutputPort(reason, ExecutionPortKind.Text, true, false));
+        Dictionary<ExecutionPortName, ExecutionOutputValue> existing = new()
+        {
+            [Required] = new(Required, "旧值"),
+            [reason] = new(reason, "理由"),
+        };
+
+        var merged = ExecutionContractRules.MergeOutputs(
+            request,
+            existing,
+            [new ExecutionOutputValue(Required, "新值")]);
+
+        Assert.False(merged.IsError);
+        Assert.Equal("新值", merged.Value[Required].Text);
+        Assert.Equal("理由", merged.Value[reason].Text);
+    }
+
+    [Fact(DisplayName = "合并输出丢弃不再声明的端口")]
+    public void MergeOutputs_drops_ports_no_longer_declared()
+    {
+        ExecutionPortName removed = new("removed");
+        ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
+        Dictionary<ExecutionPortName, ExecutionOutputValue> existing = new()
+        {
+            [Required] = new(Required, "旧值"),
+            [removed] = new(removed, "旧值"),
+        };
+
+        var merged = ExecutionContractRules.MergeOutputs(
+            request,
+            existing,
+            [new ExecutionOutputValue(Required, "新值")]);
+
+        Assert.False(merged.IsError);
+        Assert.Single(merged.Value);
+        Assert.Equal("新值", merged.Value[Required].Text);
+    }
+
+    [Fact(DisplayName = "合并输出拒绝普通端口上的静默位")]
+    public void MergeOutputs_rejects_a_silent_bit_on_a_plain_port()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
-        Assert.True(ExecutionContractRules.PrepareOutputs(
+        Assert.True(ExecutionContractRules.MergeOutputs(
             request,
+            null,
             [new ExecutionOutputValue(Required, "done", false)]).IsError);
     }
 
-    [Fact(DisplayName = "准备输出要求每个必填端口")]
-    public void PrepareOutputs_requires_every_required_port()
+    [Fact(DisplayName = "合并输出拒绝未声明端口")]
+    public void MergeOutputs_rejects_an_undeclared_port()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
-        Assert.True(ExecutionContractRules.PrepareOutputs(
+        Assert.True(ExecutionContractRules.MergeOutputs(
             request,
-            [new ExecutionOutputValue(new ExecutionPortName("other"), "done", false)]).IsError);
+            null,
+            [new ExecutionOutputValue(new ExecutionPortName("other"), "done")]).IsError);
     }
 
-    [Fact(DisplayName = "准备输出拒绝重复端口")]
-    public void PrepareOutputs_rejects_duplicate_ports()
+    [Fact(DisplayName = "合并输出拒绝重复端口")]
+    public void MergeOutputs_rejects_duplicate_ports()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
-        Assert.True(ExecutionContractRules.PrepareOutputs(
+        Assert.True(ExecutionContractRules.MergeOutputs(
             request,
+            null,
             [
-                new ExecutionOutputValue(Required, "done", false),
-                new ExecutionOutputValue(Required, "again", false),
+                new ExecutionOutputValue(Required, "done"),
+                new ExecutionOutputValue(Required, "again"),
             ]).IsError);
     }
 
-    private static ExecutionRequest Request(ExecutionOutputPort output) =>
+    private static ExecutionRequest Request(params ExecutionOutputPort[] outputs) =>
         new(
             new ExecutionOwnerId("task"),
             new ExecutionStepId("step"),
             [],
             [],
-            new Dictionary<ExecutionPortName, string>(),
-            [output]);
+            outputs);
 }

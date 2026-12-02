@@ -4,7 +4,6 @@ using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
@@ -164,9 +163,9 @@ public sealed class GraphExecution : IGraphExecution
                 .. input.InputPorts.Select(port => new ExecutionInputPort(
                     new ExecutionPortName(port.Name.Value),
                     KindOf(port.Type),
-                    RoleOf(port, input.Type),
-                    !port.Optional && !PortRules.IsParameterPort(input.Type, port.Name),
-                    port.Default)),
+                    !port.Optional,
+                    port.Default,
+                    port.Description)),
             ],
             [
                 .. input.Inputs.Select(value => new ExecutionInputValue(
@@ -175,9 +174,6 @@ public sealed class GraphExecution : IGraphExecution
                     SourceOf(value.Value.Origin),
                     GraphRecordSources.Write(value.Value.Origin))),
             ],
-            input.Texts.ToDictionary(
-                pair => new ExecutionPortName(pair.Key.Value),
-                pair => pair.Value),
             [
                 .. input.OutputPorts.Select(port =>
                 {
@@ -204,7 +200,6 @@ public sealed class GraphExecution : IGraphExecution
             input.MaxAttempts,
             request.InputPorts,
             request.Inputs,
-            request.Texts,
             request.OutputPorts,
             input.Declaration?.Model);
 
@@ -220,16 +215,6 @@ public sealed class GraphExecution : IGraphExecution
             GraphRecordSteps.Format(input.Node),
             binder.RunnerFactory,
             parameters.Value);
-    }
-
-    private static ExecutionPortRole RoleOf(InputPort port, INodeType type)
-    {
-        if (PortRules.IsParameterPort(type, port.Name))
-        {
-            return ExecutionPortRole.Configuration;
-        }
-
-        return port.Optional ? ExecutionPortRole.Control : ExecutionPortRole.Content;
     }
 
     private static string? SourceOf(ContextSource source) => source switch

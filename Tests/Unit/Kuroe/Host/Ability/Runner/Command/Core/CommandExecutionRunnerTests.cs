@@ -284,8 +284,7 @@ public sealed class CommandExecutionRunnerTests
             new ExecutionOwnerId("1"),
             new ExecutionStepId("整体/节点"),
             [],
-            [],
-            values,
+            [.. values.Select(pair => new ExecutionInputValue(pair.Key, pair.Value, null))],
             []);
     }
 

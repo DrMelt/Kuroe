@@ -48,8 +48,7 @@ internal sealed class MafStepExecutor(
             1,
             request.InputPorts,
             request.Inputs,
-            request.Texts,
-            request.OutputPorts,
+            [.. step.OutputPorts().Select(MafExecutionPorts.Output)],
             model);
         ErrorOr<ExecutionInvocation> invocation = step.InvocationFactory.Create(step.Id, model, context);
         if (invocation.IsError)
@@ -114,55 +113,27 @@ internal sealed class MafStepExecutor(
         return flowModel;
     }
 
-    /// <summary>本次执行的请求：输入按端口聚合，步骤输出端口要求交回。</summary>
+    /// <summary>本次执行的请求：步骤输入端口保留说明，实际输入作为内容，步骤输出端口要求交回。</summary>
     private ExecutionRequest Request(IReadOnlyList<MafStepInput> inputs)
     {
         IReadOnlyList<MafStepInput> ordered = Ordered(inputs);
         ExecutionOwnerId owner = new(task.Id.Value);
-        IReadOnlyList<ExecutionInputPort> ports =
-        [
-            .. ordered
-                .GroupBy(input => input.Port)
-                .Select(group =>
-                {
-                    MafStepInput first = group.First();
-
-                    return new ExecutionInputPort(
-                        new ExecutionPortName(first.Port.Value),
-                        first.Kind,
-                        first.Role,
-                        group.Any(input => input.Required),
-                        first.DefaultText);
-                }),
-        ];
+        IReadOnlyList<ExecutionInputPort> ports = [.. step.InputPorts.Select(MafExecutionPorts.Input)];
         IReadOnlyList<ExecutionInputValue> values =
         [
-            .. ordered
-                .Where(input => input.Role == ExecutionPortRole.Content)
-                .Select(input => new ExecutionInputValue(
-                    new ExecutionPortName(input.Port.Value),
-                    input.Text,
-                    SourceText(input),
-                    RecordKey(input))),
+            .. ordered.Select(input => new ExecutionInputValue(
+                new ExecutionPortName(input.Port.Value),
+                input.Text,
+                SourceText(input),
+                RecordKey(input))),
         ];
-        IReadOnlyDictionary<ExecutionPortName, string> texts = ordered
-            .Where(input => input.Role != ExecutionPortRole.Control)
-            .GroupBy(input => input.Port)
-            .ToDictionary(
-                group => new ExecutionPortName(group.Key.Value),
-                group => string.Join("\n\n", group.Select(input => input.Text).Where(text => text.Length > 0)));
 
         return new ExecutionRequest(
             owner,
             step.ExecutionStepId,
             ports,
             values,
-            texts,
-            [.. step.OutputPorts().Select(port => new ExecutionOutputPort(
-                new ExecutionPortName(port.Name.Value),
-                port.Kind,
-                port.Required,
-                port.Trigger))]);
+            [.. step.OutputPorts().Select(MafExecutionPorts.Output)]);
     }
 
     /// <summary>执行内容的输入顺序：Context 置于最前，其余按装配顺序。</summary>
@@ -194,27 +165,24 @@ internal sealed class MafStepExecutor(
             ? MafRecordSources.Write(new MafStepOutput(upstream, input.UpstreamPort ?? input.Port, input.Text))
             : null);
 
-    /// <summary>本次执行的产出作为下游消息。登记输出投影时由投影负责产出完整性，空集合表示本次不产生端口产出。</summary>
+    /// <summary>本次执行的产出作为下游消息。登记输出投影时由投影补上实现产出的端口。</summary>
     private MafStepMessage Output(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs)
     {
+        List<MafStepOutput> submitted = Outputs(snapshot, inputs);
         IReadOnlyList<MafStepOutput> outputs = step.OutputProjection is { } projection
-            ? projection.Project(step, inputs, snapshot, [])
-            : Outputs(snapshot, inputs);
+            ? projection.Project(step, inputs, snapshot, submitted)
+            : submitted;
+
+        ValidateOutputs(outputs);
 
         return new MafStepMessage(step.Id, outputs);
     }
 
     /// <summary>未登记输出投影时的产出：内容产出写入承载文本的端口，端口契约产出按交回值构造。</summary>
-    private List<MafStepOutput> Outputs(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs)
-    {
-        List<MafStepOutput> values = snapshot.Output is { Kind: ExecutionOutputKind.Content } content
+    private List<MafStepOutput> Outputs(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs) =>
+        snapshot.Output is { Kind: ExecutionOutputKind.Content } content
             ? ContentOutputs(content.Content, inputs)
             : ContractOutputs(snapshot, inputs);
-
-        ValidateOutputs(values);
-
-        return values;
-    }
 
     /// <summary>内容产出的端口发布：文本端口取内容，Context 按输入透传，其余端口只发布放行。</summary>
     private List<MafStepOutput> ContentOutputs(string content, IReadOnlyList<MafStepInput> inputs)
@@ -259,19 +227,39 @@ internal sealed class MafStepExecutor(
                 continue;
             }
 
-            if (Output(outputs, port.Name) is not { } output)
+            if (Output(outputs, port.Name) is { } output)
             {
-                continue;
+                values.Add(new MafStepOutput(step.Id, port.Name, output.Text ?? string.Empty)
+                {
+                    Fires = output.Fires,
+                });
             }
-
-            values.Add(new MafStepOutput(step.Id, port.Name, output.Text ?? string.Empty)
-            {
-                Fires = output.Fires,
-            });
         }
 
         return values;
     }
+
+    /// <summary>Context 输出按全部输入透传，来源随内容保留。</summary>
+    private static List<MafContextValue> ContextValues(IReadOnlyList<MafStepInput> inputs)
+    {
+        List<MafContextValue> values = [];
+        foreach (MafStepInput input in inputs.OrderBy(input => input.Order))
+        {
+            if (input.Context.Count > 0)
+            {
+                values.AddRange(input.Context);
+            }
+            else if (input.Text.Length > 0)
+            {
+                values.Add(new MafContextValue(input.Port, input.Text, SourceText(input)));
+            }
+        }
+
+        return values;
+    }
+
+    private static string ContextText(IReadOnlyList<MafContextValue> context) =>
+        string.Join("\n\n", context.Select(value => value.Text).Where(text => text.Length > 0));
 
     /// <summary>必填输出端口缺失时本次执行不成立。</summary>
     private void ValidateOutputs(IReadOnlyList<MafStepOutput> outputs)
@@ -283,32 +271,6 @@ internal sealed class MafStepExecutor(
             throw new InvalidOperationException($"步骤 {step.Id} 缺少必填输出端口 {missing.Name}。");
         }
     }
-
-    /// <summary>Context 输出按全部内容输入透传，来源随内容保留。控制与配置输入不进入内容。</summary>
-    private static List<MafContextValue> ContextValues(IReadOnlyList<MafStepInput> inputs)
-    {
-        List<MafContextValue> values = [];
-        foreach (MafStepInput input in inputs
-            .Where(input => input.Role == ExecutionPortRole.Content)
-            .OrderBy(input => input.Order))
-        {
-            if (input.Context.Count > 0)
-            {
-                values.AddRange(input.Context);
-                continue;
-            }
-
-            if (input.Text.Length > 0)
-            {
-                values.Add(new MafContextValue(input.Port, input.Text, SourceText(input)));
-            }
-        }
-
-        return values;
-    }
-
-    private static string ContextText(IReadOnlyList<MafContextValue> context) =>
-        string.Join("\n\n", context.Select(value => value.Text).Where(text => text.Length > 0));
 
     private static ExecutionOutputValue? Output(
         IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> outputs,

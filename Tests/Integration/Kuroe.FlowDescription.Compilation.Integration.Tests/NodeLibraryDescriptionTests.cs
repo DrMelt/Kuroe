@@ -69,16 +69,23 @@ public sealed class NodeLibraryDescriptionTests
     {
         FlowGraph first = FindCompiled(PerFlowModelBinding, new FlowName("成员"));
         ExecutableNode firstImplement = first.Graph.ExecutableNodes.Single(node => node.Label.Value == "实施");
-        Assert.Equal("执行者", StaticText(first, firstImplement, LlmNodeTypes.ModelPort));
+        Assert.Equal("执行者", StaticText(first, firstImplement, new PortName("MODEL_NAME")));
 
         FlowGraph second = FindCompiled(PerFlowModelBinding, new FlowName("目标"));
         ExecutableNode secondImplement = second.Graph.ExecutableNodes.Single(node => node.Label.Value == "实施");
-        Assert.Equal("实施者", StaticText(second, secondImplement, LlmNodeTypes.ModelPort));
+        Assert.Equal("实施者", StaticText(second, secondImplement, new PortName("MODEL_NAME")));
     }
 
     /// <summary>按编译视图取执行节点静态端口的值，没有开始端口值。</summary>
     private static string? StaticText(FlowGraph flow, ExecutableNode node, PortName port) =>
         new StaticPortValues(flow.Graph, PortTexts.Empty).For(node, Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
+
+    private static INodeType LlmType() =>
+        LlmNodeTypes.Create(new LlmParameters
+        {
+            Model = new PortName("MODEL_NAME"),
+            PromptInputs = [],
+        });
 
     [Fact(DisplayName = "未知引用报告缺失定义")]
     public void Unknown_reference_reports_the_missing_definition() =>
@@ -92,19 +99,29 @@ public sealed class NodeLibraryDescriptionTests
     public void Library_executable_with_non_positive_max_executions_is_rejected() =>
         Assert.Equal(
             ["节点库定义 干活库：MaxExecutions 必须是正整数。"],
-            LibraryErrors(new NodeSpec { Name = new NodeName("干活库"), Label = new NodeLabel("干活库"), Type = LlmNodeTypes.Create(null), Spec = new ExecutableSpec { MaxExecutions = 0 } }));
+            LibraryErrors(new NodeSpec
+            {
+                Name = new NodeName("干活库"),
+                Label = new NodeLabel("干活库"),
+                Type = LlmType(),
+                Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
+                Spec = new ExecutableSpec { MaxExecutions = 0 },
+            }));
 
     [Fact(DisplayName = "库容器定义的非正发布次数上限，未经引用也在库校验阶段拒绝")]
     public void Library_container_with_non_positive_max_executions_is_rejected() =>
         Assert.Equal(
-            ["节点库定义 干活组：MaxExecutions 必须是正整数。"],
+            [
+                "节点库定义 干活组：MaxExecutions 必须是正整数。",
+                "节点库定义 干活：输入端口 MODEL_NAME 没有来源。",
+            ],
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活组"),
                 Label = new NodeLabel("干活组"),
                 Type = ContainerNodeTypes.Type,
                 MaxExecutions = 0,
-                Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmNodeTypes.Create(null), Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, null, "执行者")], Spec = new ExecutableSpec() }],
+                Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
             }));
 
     [Fact(DisplayName = "库容器定义必须声明子节点，缺子节点在库校验阶段拒绝")]
@@ -121,9 +138,17 @@ public sealed class NodeLibraryDescriptionTests
             {
                 Name = new NodeName("干活库"),
                 Label = new NodeLabel("干活库"),
-                Type = LlmNodeTypes.Create(null),
+                Type = LlmType(),
+                Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
                 Spec = new ExecutableSpec(),
-                Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmNodeTypes.Create(null), Spec = new ExecutableSpec() }],
+                Nodes = [new NodeSpec
+                {
+                    Name = new NodeName("干活"),
+                    Label = new NodeLabel("干活"),
+                    Type = LlmType(),
+                    Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
+                    Spec = new ExecutableSpec(),
+                }],
             }));
 
     [Fact(DisplayName = "库容器定义的输出必须有来源")]
@@ -131,6 +156,7 @@ public sealed class NodeLibraryDescriptionTests
         Assert.Equal(
             [
                 "节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。",
+                "节点库定义 干活：输入端口 MODEL_NAME 没有来源。",
             ],
             LibraryErrors(new NodeSpec
             {
@@ -138,7 +164,7 @@ public sealed class NodeLibraryDescriptionTests
                 Label = new NodeLabel("干活组"),
                 Type = ContainerNodeTypes.Type,
                 Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
-                Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmNodeTypes.Create(null), Inputs = [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text, null, "执行者")], Spec = new ExecutableSpec() }],
+                Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
             }));
 
     [Fact(DisplayName = "流程名与库作用域名相同时错误仍按流程作用域给出")]
@@ -650,7 +676,7 @@ public sealed class NodeLibraryDescriptionTests
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
-                  { "Name": "计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "上下文", "Type": "Context" }], "From": [ { "目标": "@目标" } ] },
+                  { "Name": "计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "上下文", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
                   { "Label": "审查实例", "Use": "审查", "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
                     "From": [ { "上下文": "计划@上下文" } ] }
                 ]

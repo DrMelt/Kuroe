@@ -18,7 +18,6 @@ public sealed record ExecutionRecord(
     IReadOnlyList<string> Failures,
     ExecutionUsageRecord Usage,
     IReadOnlyList<ExecutionInputRecord> Inputs,
-    IReadOnlyDictionary<ExecutionPortName, string> Texts,
     ExecutionRestoreRecord? RestoreData = null,
     ExecutionId? ContinuedFrom = null,
     ExecutionContractRecord? Contract = null);

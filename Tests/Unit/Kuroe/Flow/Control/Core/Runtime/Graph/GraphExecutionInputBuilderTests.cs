@@ -41,7 +41,7 @@ public sealed class GraphExecutionInputBuilderTests
         Assert.Equal(longDefault, input.Inputs.Single(value => value.Port == Fallback).Text);
 
         Assert.Equal("静态值", input.Text(Static));
-        Assert.DoesNotContain(input.Inputs, value => value.Port == Static);
+        Assert.Contains(input.Inputs, value => value.Port == Static && value.Text == "静态值");
     }
 
     [Fact(DisplayName = "静态内容输入报告其开始端口")]

@@ -119,6 +119,8 @@ public sealed class CommandNodeTypeDescriptionTests
         IReadOnlyDictionary<string, string>? variables = null,
         bool? failOnNonZeroExitCode = null) : IParameterReader
     {
+        public bool Has(string name) => false;
+
         public string? Text(string name) => name switch
         {
             "Program" => program,

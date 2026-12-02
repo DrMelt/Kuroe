@@ -1,13 +1,27 @@
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Tool;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Restore;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 
-/// <summary>Llm 类型的声明：对本次执行的额外要求、能力白名单与恒定系统指令块，由 Llm 类型实例承载。</summary>
+/// <summary>Llm 类型的声明：模型输入端口、进入模型上下文的输入、额外要求、能力白名单与恒定系统指令块。</summary>
 public sealed record LlmParameters
 {
-    /// <summary>对本次执行的额外要求，与目标一起构成指令。</summary>
+    /// <summary>模型输入端口的名字，模型值由该端口的绑定提供。</summary>
+    public PortName? Model { get; init; }
+
+    /// <summary>进入模型上下文的消息输入端口，按声明顺序生成普通消息。空集合表示没有普通消息输入。</summary>
+    public IReadOnlyList<PortName> PromptInputs { get; init; } = [];
+
+    /// <summary>作为上下文的消息输入端口，按声明顺序生成前置消息。空集合表示没有上下文输入。</summary>
+    public IReadOnlyList<PortName> ContextInputs { get; init; } = [];
+
+    /// <summary>承载上下文转发的输出端口，未声明时为空。</summary>
+    public PortName? ContextOutput { get; init; }
+
+    /// <summary>对本次执行的额外要求，与轮次一起构成指令。</summary>
     public string? Prompt { get; init; }
 
     /// <summary>能力白名单，按工具路径前缀放行，写上级路径即放行整棵子树。未写或空时不给出任何能力。</summary>
@@ -31,5 +45,7 @@ public sealed record LlmParameters
             ConversationSeed = seed,
             Attempt = attempt,
             MaxAttempts = maxAttempts,
+            PromptInputs = [.. PromptInputs.Select(port => new ExecutionPortName(port.Value))],
+            ContextInputs = [.. ContextInputs.Select(port => new ExecutionPortName(port.Value))],
         };
 }

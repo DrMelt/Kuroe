@@ -428,7 +428,6 @@ public sealed class MafStepNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Context,
-                    ExecutionPortRole.Content,
                     Required: true,
                     DefaultText: null,
                     Source: "开始",
@@ -464,7 +463,6 @@ public sealed class MafStepNodeTests
             return new MafStepInput(
                 InputName,
                 ExecutionPortKind.Text,
-                ExecutionPortRole.Content,
                 Required: true,
                 DefaultText: null,
                 Source: null,
@@ -492,7 +490,6 @@ public sealed class MafStepNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Signal,
-                    ExecutionPortRole.Control,
                     Required: false,
                     DefaultText: null,
                     Source: "开始",
@@ -506,7 +503,6 @@ public sealed class MafStepNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Text,
-                    ExecutionPortRole.Content,
                     Required: true,
                     DefaultText: null,
                     Source: null,
@@ -533,7 +529,6 @@ public sealed class MafStepNodeTests
                 new MafStepInput(
                     InputName,
                     ExecutionPortKind.Text,
-                    ExecutionPortRole.Content,
                     Required: true,
                     DefaultText: null,
                     Source: null,
@@ -568,7 +563,6 @@ public sealed class MafStepNodeTests
             new(
                 InputName,
                 ExecutionPortKind.Text,
-                ExecutionPortRole.Content,
                 Required: true,
                 DefaultText: null,
                 Source: "开始",
@@ -583,7 +577,6 @@ public sealed class MafStepNodeTests
             new(
                 InputName,
                 ExecutionPortKind.Text,
-                ExecutionPortRole.Content,
                 Required: true,
                 DefaultText: null,
                 Source: null,

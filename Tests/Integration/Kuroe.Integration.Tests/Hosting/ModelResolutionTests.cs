@@ -24,7 +24,7 @@ public sealed class ModelResolutionTests
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: null, declare: false, bind: false), Host());
 
         Assert.True(resolved.IsError);
-        Assert.Equal("节点 干活 没有静态端口 MODEL_NAME，无法确定使用的模型。", resolved.FirstError.Description);
+        Assert.Equal("节点 干活 没有声明模型输入端口 MODEL_NAME。", resolved.FirstError.Description);
     }
 
     [Fact(DisplayName = "常量模型解析到已注册模型")]
@@ -68,7 +68,7 @@ public sealed class ModelResolutionTests
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: null), Host());
 
         Assert.True(resolved.IsError);
-        Assert.Equal("节点 干活 的静态端口 MODEL_NAME 没有任务启动值，无法确定使用的模型。", resolved.FirstError.Description);
+        Assert.Equal("节点 干活 的模型输入端口 MODEL_NAME 没有任务启动值，无法确定使用的模型。", resolved.FirstError.Description);
     }
 
     private static ErrorOr<INodeDeclaration> Resolve(TestEnvironment environment, NodeGraph graph, IPortTexts startTexts)
@@ -85,24 +85,28 @@ public sealed class ModelResolutionTests
     private static PortTexts Host(string? model = null) =>
         new(model is null
             ? []
-            : new Dictionary<PortName, string> { [LlmNodeTypes.ModelPort] = model });
+            : new Dictionary<PortName, string> { [new PortName("MODEL_NAME")] = model });
 
     private static NodeGraph Graph(string? value, bool declare = true, bool bind = true) => new(
-    [new Port(LlmNodeTypes.ModelPort, PortTypes.Text, null, value, mode: PortMode.Constant)],
+    [new Port(new PortName("MODEL_NAME"), PortTypes.Text, null, value, mode: PortMode.Constant)],
     [
         new ExecutableNode
         {
             Path = NodePath.Of("干活"),
-            Type = LlmNodeTypes.Create(null),
+            Type = LlmNodeTypes.Create(new LlmParameters
+            {
+                Model = new PortName("MODEL_NAME"),
+                PromptInputs = [],
+            }),
             Spec = new ExecutableSpec(),
-            Inputs = declare ? [new InputPort(LlmNodeTypes.ModelPort, PortTypes.Text)] : [],
+            Inputs = declare ? [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)] : [],
             InputBindings = bind
                 ? new Dictionary<PortName, InputBinding>
                 {
-                    [LlmNodeTypes.ModelPort] = InputBinding.Start(
+                    [new PortName("MODEL_NAME")] = InputBinding.Start(
                         NodePath.Of("干活"),
-                        LlmNodeTypes.ModelPort,
-                        LlmNodeTypes.ModelPort,
+                        new PortName("MODEL_NAME"),
+                        new PortName("MODEL_NAME"),
                         PortTypes.Text,
                         Role: BindingRole.Static),
                 }
@@ -116,13 +120,13 @@ public sealed class ModelResolutionTests
         {
             [NodePath.Of("干活")] = new Dictionary<PortName, StaticResolution>
             {
-                [LlmNodeTypes.ModelPort] = ModelResolution(value),
+                [new PortName("MODEL_NAME")] = ModelResolution(value),
             },
         }
         : null);
 
     private static StaticResolution ModelResolution(string? value) =>
         value is { Length: > 0 }
-            ? StaticResolution.StartFixed(LlmNodeTypes.ModelPort, value)
-            : StaticResolution.StartInjected(LlmNodeTypes.ModelPort);
+            ? StaticResolution.StartFixed(new PortName("MODEL_NAME"), value)
+            : StaticResolution.StartInjected(new PortName("MODEL_NAME"));
 }

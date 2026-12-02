@@ -22,7 +22,7 @@ public sealed class TriggerNodeTests
         Assert.Equal(TaskState.Done, done.State);
         Assert.Single(done.View.Steps.Single(step => step.Label == "来源").Executions);
         ExecutionSnapshot triggered = Assert.Single(environment.GraphExecutions(done, "触发"));
-        Assert.Empty(triggered.Input.Inputs);
+        Assert.DoesNotContain(triggered.Input.Inputs, value => value.Port != new PortName("MODEL_NAME"));
     }
 
     [Fact(DisplayName = "来源每次回答发布新版本触发一次：两轮回答两次触发，触发目标始终收不到内容")]

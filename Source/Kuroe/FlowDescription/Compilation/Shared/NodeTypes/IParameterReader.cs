@@ -3,6 +3,9 @@ namespace Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
 /// <summary>参数段取值的读侧：按字段名取本轮取值，形状不符经校验错误出口报出，缺失取安全默认。</summary>
 public interface IParameterReader
 {
+    /// <summary>字段是否写出且取值不是空值。</summary>
+    bool Has(string name);
+
     /// <summary>取文本值，未写或为空值时为 null。</summary>
     string? Text(string name);
 

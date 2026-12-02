@@ -28,18 +28,22 @@
       "Name": "撰写正文",
       "Kind": "Llm",
       "Emission": "Once",
-      "Parameters": { "Prompt": "按大纲撰写正文。" },
-      "Inputs": [{ "Name": "大纲", "Type": "Text" }],
+      "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["大纲"], "Prompt": "按大纲撰写正文。" },
+      "Inputs": [
+        { "Name": "大纲", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
+      ],
       "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]
     },
     {
       "Name": "拟定大纲",
       "Kind": "Llm",
       "Emission": "Once",
-      "Parameters": { "Prompt": "写出可撰写的章节大纲。" },
+      "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["目标", "风格"], "Prompt": "写出可撰写的章节大纲。" },
       "Inputs": [
         { "Name": "目标", "Type": "Text" },
-        { "Name": "风格", "Type": "Text" }
+        { "Name": "风格", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
       ],
       "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }]
     },
@@ -47,8 +51,11 @@
       "Name": "校对全文",
       "Kind": "Llm",
       "Emission": "Once",
-      "Parameters": { "Prompt": "校对全文，交回修正后的定稿。" },
-      "Inputs": [{ "Name": "全文", "Type": "Text" }],
+      "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["全文"], "Prompt": "校对全文，交回修正后的定稿。" },
+      "Inputs": [
+        { "Name": "全文", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
+      ],
       "Outputs": [{ "Name": "定稿", "Type": "Text", "Mode": "Constant" }]
     },
     {
@@ -138,10 +145,11 @@
       "Name": "拟定大纲",
       "Kind": "Llm",
       "Emission": "Once",
-      "Parameters": { "Prompt": "写出可撰写的章节大纲。" },
+      "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["目标", "风格"], "Prompt": "写出可撰写的章节大纲。" },
       "Inputs": [
         { "Name": "目标", "Type": "Text" },
-        { "Name": "风格", "Type": "Text" }
+        { "Name": "风格", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
       ],
       "Outputs": [{ "Name": "大纲", "Type": "Text", "Mode": "Constant" }]
     },
@@ -149,8 +157,11 @@
       "Name": "撰写正文",
       "Kind": "Llm",
       "Emission": "Once",
-      "Parameters": { "Prompt": "按大纲撰写正文。" },
-      "Inputs": [{ "Name": "大纲", "Type": "Text" }],
+      "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["大纲"], "Prompt": "按大纲撰写正文。" },
+      "Inputs": [
+        { "Name": "大纲", "Type": "Text" },
+        { "Name": "MODEL_NAME", "Type": "Text" }
+      ],
       "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]
     },
     {
@@ -203,10 +214,11 @@
             "Kind": "Llm",
             "Emission": "Once",
             "Bindings": { "甲纲": "甲纲@大纲", "乙纲": "乙纲@大纲", "MODEL_NAME": "@MODEL_NAME" },
-            "Parameters": { "Prompt": "比较两版大纲，回复里给出选择理由；端口只交回选定的一版大纲原文。" },
+            "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["甲纲", "乙纲"], "Prompt": "比较两版大纲，回复里给出选择理由；端口只交回选定的一版大纲原文。" },
             "Inputs": [
               { "Name": "甲纲", "Type": "Text" },
-              { "Name": "乙纲", "Type": "Text" }
+              { "Name": "乙纲", "Type": "Text" },
+              { "Name": "MODEL_NAME", "Type": "Text" }
             ],
             "Outputs": [{ "Name": "选定大纲", "Type": "Text", "Mode": "Constant" }]
           },

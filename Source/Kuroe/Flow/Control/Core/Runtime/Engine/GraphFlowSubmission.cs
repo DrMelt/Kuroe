@@ -219,7 +219,6 @@ public sealed class GraphFlowSubmission(
                             ?? GraphRecordSources.Read(value.Source),
                         value.Text))),
             ],
-            Texts = saved.Texts.ToDictionary(pair => new PortName(pair.Key.Value), pair => pair.Value),
             OutputPorts = node.SubmittablePorts,
         };
 

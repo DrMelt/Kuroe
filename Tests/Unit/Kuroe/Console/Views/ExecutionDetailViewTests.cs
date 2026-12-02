@@ -110,7 +110,6 @@ public sealed class ExecutionDetailViewTests
             new ExecutionStepId("制定计划"),
             [],
             inputs ?? [],
-            new Dictionary<ExecutionPortName, string>(),
             ports);
 
         return new ExecutionSnapshot(

@@ -62,7 +62,10 @@ public static class FlowIntegrationServiceCollectionExtensions
     private static MafNodeExecutions Executions(FlowNodeExecutionRunners runners)
     {
         MafNodeExecutions executions = new();
-        executions.Register(LlmNodeTypes.Name, type => LlmNodeExecution.Bind(type, runners.Llm));
+        executions.Register(
+            LlmNodeTypes.Name,
+            type => LlmNodeExecution.Bind(type, runners.Llm),
+            type => type is LlmNodeType llm ? new MafLlmOutputProjection(llm) : null);
         executions.Register(CommandNodeTypes.Name, type => CommandNodeExecution.Bind(type, runners.Command));
         executions.Register(FileReadNodeTypes.Name, type => FileNodeExecution.BindRead(type, runners.FileRead));
         executions.Register(FileWriteNodeTypes.Name, type => FileNodeExecution.BindWrite(type, runners.FileWrite));

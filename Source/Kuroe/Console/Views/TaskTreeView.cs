@@ -1,6 +1,5 @@
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition.Pending;
 using Spectre.Console;
 using Spectre.Console.Rendering;
@@ -144,7 +143,7 @@ internal sealed class TaskTreeView(Terminal terminal, PendingService pendings, T
             line.Add($"实例 {step.Instance}", Styles.Hint);
         }
 
-        if (step.Inputs.FirstOrDefault(port => port.Name == LlmNodeTypes.ModelPort.Value) is { Text: { } model })
+        if (step.Model is { Length: > 0 } model)
         {
             line.Add($"模型 {model}", Styles.Hint);
         }

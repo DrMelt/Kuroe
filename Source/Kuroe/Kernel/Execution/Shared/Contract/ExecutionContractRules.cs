@@ -5,17 +5,24 @@ using Kuroe.Kernel.Execution.Shared.Request;
 
 namespace Kuroe.Kernel.Execution.Shared.Contract;
 
-/// <summary>执行契约的端口整理与校验：端口一一对应、触发位规则、未声明端口、必填缺失与空白原因。</summary>
+/// <summary>执行契约的端口整理与校验：端口归属与合并、触发位规则、未声明端口、必填齐备与空白原因。</summary>
 public static class ExecutionContractRules
 {
-    /// <summary>校验交回的端口与声明需交回的端口一一对应，并整理为契约输出。</summary>
-    public static ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> PrepareOutputs(
+    /// <summary>把本次交回的端口合并进已有产出，同名端口由本次值覆盖。不要求本次提交覆盖全部端口。</summary>
+    public static ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> MergeOutputs(
         ExecutionRequest request,
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? existing,
         IReadOnlyList<ExecutionOutputValue> values)
     {
         if (values.Count == 0)
         {
             return [Error.Validation(ExecutionErrorCodes.Contract, "端口产出为空。")];
+        }
+
+        IReadOnlyList<ExecutionOutputPort> required = [.. request.OutputPorts.Where(port => port.Required)];
+        if (required.Count == 0)
+        {
+            return [Error.Validation(ExecutionErrorCodes.Contract, "该执行没有需要交回的输出端口。")];
         }
 
         Dictionary<ExecutionPortName, ExecutionOutputValue> submitted = [];
@@ -27,39 +34,44 @@ public static class ExecutionContractRules
                 return name.ErrorsOrEmptyList;
             }
 
+            if (required.Find(name.Value) is not { } port)
+            {
+                return [Error.Validation(
+                    ExecutionErrorCodes.Contract,
+                    $"不认识端口 {name.Value}，可提交 {string.Join('、', required.Select(entry => entry.Name))}。")];
+            }
+
             if (!submitted.TryAdd(name.Value, value with { Port = name.Value }))
             {
                 return [Error.Validation(ExecutionErrorCodes.Contract, $"端口 {name.Value} 重复提交。")];
             }
-        }
 
-        IReadOnlyList<ExecutionOutputPort> required = [.. request.OutputPorts.Where(port => port.Required)];
-        if (required.Count == 0)
-        {
-            return [Error.Validation(ExecutionErrorCodes.Contract, "该执行没有需要交回的输出端口。")];
-        }
-
-        IReadOnlyList<ExecutionPortName> expected = [.. required.Select(port => port.Name)];
-        if (!expected.ToHashSet().SetEquals(submitted.Keys))
-        {
-            return [Error.Validation(
-                ExecutionErrorCodes.Contract,
-                $"端口必须与需交回的端口一一对应，应提交 {string.Join('、', expected)}。")];
-        }
-
-        foreach (ExecutionOutputPort port in required)
-        {
-            if (!port.CarriesTrigger
-                && submitted.TryGetValue(port.Name, out ExecutionOutputValue? value)
-                && !value.Fires)
+            if (!port.CarriesTrigger && !value.Fires)
             {
                 return [Error.Validation(
                     ExecutionErrorCodes.Contract,
-                    $"端口 {port.Name} 不承载触发，必须驱动下游，不能给出不触发值。")];
+                    $"端口 {name.Value} 不承载触发，必须驱动下游，不能给出不触发值。")];
             }
         }
 
-        return submitted;
+        Dictionary<ExecutionPortName, ExecutionOutputValue> merged = [];
+        if (existing is not null)
+        {
+            foreach ((ExecutionPortName name, ExecutionOutputValue value) in existing)
+            {
+                if (required.Find(name) is not null)
+                {
+                    merged[name] = value with { Port = name };
+                }
+            }
+        }
+
+        foreach ((ExecutionPortName name, ExecutionOutputValue value) in submitted)
+        {
+            merged[name] = value;
+        }
+
+        return merged;
     }
 
     /// <summary>按执行请求校验契约。未声明端口、键不一致、缺少必填端口或原因为空白时返回错误。</summary>

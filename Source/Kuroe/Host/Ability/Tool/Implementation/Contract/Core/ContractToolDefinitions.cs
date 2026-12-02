@@ -10,7 +10,7 @@ static class ContractToolDefinitions
     /// <summary>交回命名端口产出的工具定义，有端口清单时给出参数 schema。</summary>
     public static ToolDefinition Port(IReadOnlyList<ExecutionOutputPort>? ports) => new(
         new ToolPath(ContractTools.Port),
-        "提交本执行节点命名输出端口的值。",
+        "提交或覆盖本执行节点命名输出端口的值。",
         [new ToolParameter(new ToolName("valuesJson"), "端口名到值的 JSON 对象", Required: true,
             Schema: ports is { Count: > 0 } ? ContractPortSchemas.Of(ports) : null)]);
 

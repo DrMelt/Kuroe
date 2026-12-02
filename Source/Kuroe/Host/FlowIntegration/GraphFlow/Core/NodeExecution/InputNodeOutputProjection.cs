@@ -11,7 +11,11 @@ namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 public sealed class InputNodeOutputProjection : INodeOutputProjection
 {
     /// <inheritdoc/>
-    public Publication Project(ExecutionId execution, GraphExecutionInput input, ExecutionOutput output)
+    public Publication Project(
+        ExecutionId execution,
+        GraphExecutionInput input,
+        Publication submitted,
+        ExecutionOutput output)
     {
         Dictionary<PortName, IReadOnlyList<ContextValue>> content = output.Content.Length > 0
             ? input.OutputPorts

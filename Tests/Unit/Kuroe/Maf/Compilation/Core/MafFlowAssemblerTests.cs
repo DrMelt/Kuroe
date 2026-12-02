@@ -164,7 +164,7 @@ public sealed class MafFlowAssemblerTests
     public void Document_source_finds_assembled_flows()
     {
         MafFlowAssembler assembler = new(new FlowDescriptionCompiler(TestTypeFiles.Registry(), new NodeLibraryExpander(), new FlowSemanticsAnalyzer()), Executions());
-        ErrorOr<MafDocumentFlowSource> created = MafDocumentFlowSource.Create(assembler, Chain());
+        ErrorOr<MafDocumentFlowSource> created = MafDocumentFlowSource.Create(assembler, LlmTestDefaults.Apply(Chain()));
 
         Assert.False(created.IsError, Describe(created.ErrorsOrEmptyList));
         Assert.Single(created.Value.All());
@@ -189,7 +189,7 @@ public sealed class MafFlowAssemblerTests
                 }),
             ]);
 
-        ErrorOr<MafDocumentFlowSource> created = MafDocumentFlowSource.Create(assembler, document);
+        ErrorOr<MafDocumentFlowSource> created = MafDocumentFlowSource.Create(assembler, LlmTestDefaults.Apply(document));
 
         Assert.False(created.IsError, Describe(created.ErrorsOrEmptyList));
         Assert.Single(created.Value.All());
@@ -214,7 +214,6 @@ public sealed class MafFlowAssemblerTests
                 1,
                 [],
                 [],
-                new Dictionary<ExecutionPortName, string>(),
                 [],
                 "test-model"));
 
@@ -273,7 +272,7 @@ public sealed class MafFlowAssemblerTests
     {
         FlowDescriptionCompiler compiler = new(TestTypeFiles.Registry(), new NodeLibraryExpander(), new FlowSemanticsAnalyzer());
 
-        return new MafFlowAssembler(compiler, Executions()).Assemble(document);
+        return new MafFlowAssembler(compiler, Executions()).Assemble(LlmTestDefaults.Apply(document));
     }
 
     private static MafNodeExecutions Executions()
@@ -633,7 +632,7 @@ public sealed class MafFlowAssemblerTests
         Assert.Contains(flow.Entries(), step => step.Label == "目标");
     }
 
-    [Fact(DisplayName = "装配控制角色输入")]
+    [Fact(DisplayName = "装配可选输入")]
     public void Assembles_control_inputs()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ControlInput());
@@ -652,7 +651,6 @@ public sealed class MafFlowAssemblerTests
             },
             "test-model")).Single(item => item.Port.Value == "控制");
 
-        Assert.Equal(ExecutionPortRole.Control, input.Role);
         Assert.Equal(ExecutionPortKind.Text, input.Kind);
         Assert.Equal(0, input.Group);
     }
@@ -674,7 +672,6 @@ public sealed class MafFlowAssemblerTests
             "test-model")).Single(item => item.Port.Value == "批准");
 
         Assert.Equal(ExecutionPortKind.Signal, input.Kind);
-        Assert.Equal(ExecutionPortRole.Control, input.Role);
         Assert.Equal("计划值", input.Text);
     }
 
@@ -741,7 +738,6 @@ public sealed class MafFlowAssemblerTests
         Assert.Equal(ExecutionPortKind.Context, output.Kind);
         Assert.False(output.Required);
         Assert.Equal(ExecutionPortKind.Context, input.Kind);
-        Assert.Equal(ExecutionPortRole.Content, input.Role);
         Assert.Equal("上下文值", input.Text);
         Assert.Equal("上下文值", Assert.Single(input.Context).Text);
     }
@@ -766,7 +762,6 @@ public sealed class MafFlowAssemblerTests
         Assert.Equal(ExecutionPortKind.Text, output.Kind);
         Assert.True(output.Trigger);
         Assert.Equal(ExecutionPortKind.Text, input.Kind);
-        Assert.Equal(ExecutionPortRole.Control, input.Role);
         Assert.Equal(MafTriggerCondition.Negative, input.Condition);
         Assert.Equal("计划值", input.Text);
     }
@@ -949,20 +944,20 @@ public sealed class MafFlowAssemblerTests
     private static FlowDescriptionSet ContextFlow() => new(
         [],
         [
-            new FlowEntry("上下文", null, [ModelPort()], new NodeDefinitionDescription
+            new FlowEntry("上下文", null, [new PortDescription("背景", "Context", PortModeDescription.Constant, Value: "背景值"), ModelPort()], new NodeDefinitionDescription
             {
                 Name = "整体",
                 Kind = "Container",
-                Inputs = [ModelInput()],
-                Bindings = ModelBinding(),
+                Inputs = [new InputPortDescription("背景", "Context"), ModelInput()],
+                Bindings = ContextBinding(),
                 Nodes =
                 [
                     new NodeDefinitionDescription
                     {
                         Name = "提供",
                         Kind = "Llm",
-                        Inputs = [ModelInput()],
-                        Bindings = ModelBinding(),
+                        Inputs = [new InputPortDescription("背景", "Context"), ModelInput()],
+                        Bindings = ContextBinding(),
                         Outputs = [new PortDescription("上下文", "Context")],
                     },
                     new NodeDefinitionDescription
@@ -993,6 +988,12 @@ public sealed class MafFlowAssemblerTests
 
     private static Dictionary<string, string> ModelBinding() => new()
     {
+        [MafFlowDefinition.ModelPort.Value] = $"@{MafFlowDefinition.ModelPort.Value}",
+    };
+
+    private static Dictionary<string, string> ContextBinding() => new()
+    {
+        ["背景"] = "@背景",
         [MafFlowDefinition.ModelPort.Value] = $"@{MafFlowDefinition.ModelPort.Value}",
     };
 
