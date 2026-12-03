@@ -40,6 +40,6 @@ internal static class MafWorkflowEventTranslator
         MafContainerPublication publication) =>
         nodes.TryGetValue(publication.Container.Value, out MafWorkflowNode? node)
             && node.Container is { } container
-                ? new MafContainerPublished(container, publication.Count, publication.Instance)
+                ? new MafContainerPublished(container, publication.Revision, publication.Instance)
                 : new MafWorkflowFailed($"MAF 容器 {publication.Container.Value} 不在流程定义中。");
 }

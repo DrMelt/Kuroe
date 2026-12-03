@@ -19,6 +19,8 @@ public sealed class MafCheckpointJsonTests
             typeof(MafStepMessage),
             typeof(MafInstanceId),
             typeof(MafInstanceId[]),
+            typeof(MafNodeId),
+            typeof(PublicationRevision),
             typeof(MafContextValue[]),
             typeof(bool),
             typeof(int),
@@ -43,11 +45,11 @@ public sealed class MafCheckpointJsonTests
                 {
                     Fires = false,
                     Context = [new MafContextValue(new PortName("上下文"), "内容", "来源")],
-                    Revision = 7,
+                    Revision = new PublicationRevision(7),
                 },
             ])
         {
-            Revision = 7,
+            Revision = new PublicationRevision(7),
         };
         JsonTypeInfo<MafStepMessage> info = MafCheckpointJson.Default.MafStepMessage;
 
@@ -62,7 +64,7 @@ public sealed class MafCheckpointJsonTests
         Assert.Equal("输出", output.Port.Value);
         Assert.Equal("文本", output.Text);
         Assert.False(output.Fires);
-        Assert.Equal(7, output.Revision);
+        Assert.Equal(new PublicationRevision(7), output.Revision);
         MafContextValue context = Assert.Single(output.Context);
         Assert.Equal("上下文", context.Port.Value);
         Assert.Equal("内容", context.Text);
@@ -75,8 +77,8 @@ public sealed class MafCheckpointJsonTests
         MafNodeId parent = new("父容器");
         MafNodeId child = new("子容器");
         MafInstanceId instance = MafInstanceId.Root
-            .Child(parent, 1)
-            .Child(child, 2);
+            .Child(parent, new PublicationRevision(1))
+            .Child(child, new PublicationRevision(2));
         JsonSerializerOptions options = MafCheckpointJson.Default.Options;
 
         string json = JsonSerializer.Serialize(instance, options);

@@ -6,7 +6,7 @@ namespace Kuroe.Maf.Control;
 internal sealed record MafStepMessage(MafNodeId Step, IReadOnlyList<MafStepOutput> Outputs)
 {
     /// <summary>本次发布的版本，0 表示开始消息。</summary>
-    public long Revision { get; init; }
+    public PublicationRevision Revision { get; init; }
 
     /// <summary>发布节点所属实例。</summary>
     public MafInstanceId Instance { get; init; } = MafInstanceId.Root;

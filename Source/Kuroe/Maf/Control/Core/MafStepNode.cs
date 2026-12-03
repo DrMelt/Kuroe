@@ -16,18 +16,9 @@ internal sealed class MafStepNode(
     Func<IReadOnlyList<MafStepOutput>, IReadOnlyList<MafStepInput>> plans,
     MafStepRun run) : Executor<MafStepMessage>(step.Id.Value)
 {
-    private const string TextPrefix = "text:";
-    private const string FiresPrefix = "fires:";
-    private const string ContextPrefix = "context:";
-    private const string SeenPrefix = "seen:";
-    private const string RevisionPrefix = "rev:";
-    private const string ConsumedPrefix = "use:";
-
     private IReadOnlyList<MafStepInput> _current = [];
 
     private MafInstanceId _instance = MafInstanceId.Root;
-
-    private string InputScope => MafStateKey.InstanceScope(step.Id, _instance);
 
     [SendsMessage(typeof(MafStepMessage))]
     public override async ValueTask HandleAsync(
@@ -40,7 +31,7 @@ internal sealed class MafStepNode(
         _instance = MafInstanceResolver.ResolveStep(step.InstanceBoundary, message);
         if (step.ExternalStart && message.Step == MafStartExecutor.StartStepId)
         {
-            await context.QueueStateUpdateAsync(MafStateKey.Activated, true, InputScope, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Activated), true, cancellationToken).ConfigureAwait(false);
         }
 
         for (int index = 0; index < current.Count; index++)
@@ -58,13 +49,16 @@ internal sealed class MafStepNode(
                 continue;
             }
 
-            string key = Key(input);
+            MafBindingKey binding = Binding(input);
             MafContextValue[] values = [.. output.Context];
-            await context.QueueStateUpdateAsync(TextKey(key), output.Text, InputScope, cancellationToken).ConfigureAwait(false);
-            await context.QueueStateUpdateAsync(FiresKey(key), output.Fires, InputScope, cancellationToken).ConfigureAwait(false);
-            await context.QueueStateUpdateAsync(ContextKey(key), values, InputScope, cancellationToken).ConfigureAwait(false);
-            await context.QueueStateUpdateAsync(RevisionKey(key), output.Revision > 0 ? output.Revision : 1, InputScope, cancellationToken).ConfigureAwait(false);
-            await context.QueueStateUpdateAsync(SeenKey(key), true, InputScope, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Text(binding)), output.Text, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Fires(binding)), output.Fires, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Context(binding)), values, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(
+                Key(MafStateName.Revision(binding)),
+                output.Revision > PublicationRevision.None ? output.Revision : PublicationRevision.Initial,
+                cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Seen(binding)), true, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -74,7 +68,7 @@ internal sealed class MafStepNode(
     {
         IReadOnlyList<MafStepInput> current = _current;
         bool activated = !step.ExternalStart
-            || await context.ReadStateAsync<bool>(MafStateKey.Activated, InputScope, cancellationToken).ConfigureAwait(false);
+            || await context.ReadAsync<bool>(Key(MafStateName.Activated), cancellationToken).ConfigureAwait(false);
         if (!activated)
         {
             return;
@@ -105,7 +99,7 @@ internal sealed class MafStepNode(
             }
 
             bool seen = await context
-                .ReadStateAsync<bool>(SeenKey(Key(input)), InputScope, cancellationToken)
+                .ReadAsync<bool>(Key(MafStateName.Seen(Binding(input))), cancellationToken)
                 .ConfigureAwait(false);
             if (!seen)
             {
@@ -113,7 +107,7 @@ internal sealed class MafStepNode(
             }
 
             bool fires = await context
-                .ReadStateAsync<bool>(FiresKey(Key(input)), InputScope, cancellationToken)
+                .ReadAsync<bool>(Key(MafStateName.Fires(Binding(input))), cancellationToken)
                 .ConfigureAwait(false);
             available[index] = true;
             accepted[index] = !input.CarriesTrigger
@@ -176,7 +170,7 @@ internal sealed class MafStepNode(
         CancellationToken cancellationToken)
     {
         int count = await context
-            .ReadStateAsync<int>(MafStateKey.ExecutionCount, InputScope, cancellationToken)
+            .ReadAsync<int>(Key(MafStateName.Count), cancellationToken)
             .ConfigureAwait(false);
         IEnumerable<int> groups = current
             .Where(input => input.Group >= 0)
@@ -197,8 +191,8 @@ internal sealed class MafStepNode(
                 : inputs;
             foreach (MafStepInput input in driving)
             {
-                long revision = await RevisionAsync(input, count, context, cancellationToken).ConfigureAwait(false);
-                long consumed = await ConsumedAsync(input, context, cancellationToken).ConfigureAwait(false);
+                PublicationRevision revision = await RevisionAsync(input, count, context, cancellationToken).ConfigureAwait(false);
+                PublicationRevision consumed = await ConsumedAsync(input, context, cancellationToken).ConfigureAwait(false);
                 if (revision > consumed)
                 {
                     return group;
@@ -210,7 +204,7 @@ internal sealed class MafStepNode(
     }
 
     /// <summary>输入来源的当前版本：上游取发布版本，开始来源在步骤首次执行前取任务启动版本。</summary>
-    private async ValueTask<long> RevisionAsync(
+    private async ValueTask<PublicationRevision> RevisionAsync(
         MafStepInput input,
         int executions,
         IWorkflowContext context,
@@ -218,29 +212,29 @@ internal sealed class MafStepNode(
     {
         if (input.UpstreamNode is null)
         {
-            return executions == 0 ? 1 : 0;
+            return executions == 0 ? PublicationRevision.Initial : PublicationRevision.None;
         }
 
-        return Math.Max(
-            await context
-                .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
-                .ConfigureAwait(false),
-            1);
+        PublicationRevision revision = await context
+            .ReadAsync<PublicationRevision>(Key(MafStateName.Revision(Binding(input))), cancellationToken)
+            .ConfigureAwait(false);
+
+        return revision > PublicationRevision.None ? revision : PublicationRevision.Initial;
     }
 
     /// <summary>输入来源的已消费版本：开始来源由首次执行统一消费，不单独记录。</summary>
-    private async ValueTask<long> ConsumedAsync(
+    private async ValueTask<PublicationRevision> ConsumedAsync(
         MafStepInput input,
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
         if (input.UpstreamNode is null)
         {
-            return 0;
+            return PublicationRevision.None;
         }
 
         return await context
-            .ReadStateAsync<long>(ConsumedKey(Key(input)), InputScope, cancellationToken)
+            .ReadAsync<PublicationRevision>(Key(MafStateName.Consumed(Binding(input))), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -255,14 +249,15 @@ internal sealed class MafStepNode(
         }
 
         int count = await context
-            .ReadStateAsync<int>(MafStateKey.ExecutionCount, InputScope, cancellationToken)
+            .ReadAsync<int>(Key(MafStateName.Count), cancellationToken)
             .ConfigureAwait(false);
         int next = count + 1;
-        await context.QueueStateUpdateAsync(MafStateKey.ExecutionCount, next, InputScope, cancellationToken).ConfigureAwait(false);
-        int outputRevision = await context
-            .ReadStateAsync<int>(MafStateKey.OutputRevision, InputScope, cancellationToken)
-            .ConfigureAwait(false) + 1;
-        await context.QueueStateUpdateAsync(MafStateKey.OutputRevision, outputRevision, InputScope, cancellationToken).ConfigureAwait(false);
+        await context.WriteAsync(Key(MafStateName.Count), next, cancellationToken).ConfigureAwait(false);
+        PublicationRevision outputRevision = await context
+            .ReadAsync<PublicationRevision>(Key(MafStateName.OutputRevision), cancellationToken)
+            .ConfigureAwait(false);
+        outputRevision = outputRevision.Next();
+        await context.WriteAsync(Key(MafStateName.OutputRevision), outputRevision, cancellationToken).ConfigureAwait(false);
         await ConsumeAsync(_current, context, cancellationToken).ConfigureAwait(false);
 
         List<MafStepInput> inputs = [];
@@ -309,7 +304,7 @@ internal sealed class MafStepNode(
 
         if (step.Emission == MafEmission.Once)
         {
-            await context.QueueStateUpdateAsync(MafStateKey.Published, true, InputScope, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Published), true, cancellationToken).ConfigureAwait(false);
         }
 
         MafStepMessage published = new(output.Step, [.. output.Outputs.Select(value => value with { Revision = outputRevision })])
@@ -328,7 +323,7 @@ internal sealed class MafStepNode(
     {
         if (step.ExternalStart)
         {
-            await context.QueueStateUpdateAsync(MafStateKey.Activated, false, InputScope, cancellationToken).ConfigureAwait(false);
+            await context.WriteAsync(Key(MafStateName.Activated), false, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -340,11 +335,11 @@ internal sealed class MafStepNode(
     {
         foreach (MafStepInput input in current.Where(input => input.UpstreamNode is not null))
         {
-            long revision = await context
-                .ReadStateAsync<long>(RevisionKey(Key(input)), InputScope, cancellationToken)
+            PublicationRevision revision = await context
+                .ReadAsync<PublicationRevision>(Key(MafStateName.Revision(Binding(input))), cancellationToken)
                 .ConfigureAwait(false);
             await context
-                .QueueStateUpdateAsync(ConsumedKey(Key(input)), revision, InputScope, cancellationToken)
+                .WriteAsync(Key(MafStateName.Consumed(Binding(input))), revision, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -352,7 +347,7 @@ internal sealed class MafStepNode(
     private async ValueTask<bool> StoppedAsync(IWorkflowContext context, CancellationToken cancellationToken)
     {
         int count = await context
-            .ReadStateAsync<int>(MafStateKey.ExecutionCount, InputScope, cancellationToken)
+            .ReadAsync<int>(Key(MafStateName.Count), cancellationToken)
             .ConfigureAwait(false);
         if (count >= step.MaxExecutions)
         {
@@ -361,7 +356,7 @@ internal sealed class MafStepNode(
 
         return step.Emission == MafEmission.Once
             && await context
-                .ReadStateAsync<bool>(MafStateKey.Published, InputScope, cancellationToken)
+                .ReadAsync<bool>(Key(MafStateName.Published), cancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -377,10 +372,10 @@ internal sealed class MafStepNode(
         }
 
         string text = await context
-            .ReadStateAsync<string>(TextKey(Key(input)), InputScope, cancellationToken)
+            .ReadAsync<string>(Key(MafStateName.Text(Binding(input))), cancellationToken)
             .ConfigureAwait(false) ?? input.Text;
         MafContextValue[]? values = await context
-            .ReadStateAsync<MafContextValue[]>(ContextKey(Key(input)), InputScope, cancellationToken)
+            .ReadAsync<MafContextValue[]>(Key(MafStateName.Context(Binding(input))), cancellationToken)
             .ConfigureAwait(false);
 
         return input with
@@ -390,22 +385,9 @@ internal sealed class MafStepNode(
         };
     }
 
-    /// <summary>输入绑定的状态键：目标端口、来源步骤与来源端口确定一条绑定。</summary>
-    private static string Key(MafStepInput input) =>
-        MafStateKey.Binding(
-            input.Port.Value,
-            input.UpstreamNode?.Value ?? string.Empty,
-            input.UpstreamPort?.Value ?? string.Empty);
+    private static MafBindingKey Binding(MafStepInput input) =>
+        new(input.Port, input.UpstreamNode, input.UpstreamPort);
 
-    private static string TextKey(string binding) => $"{TextPrefix}{binding}";
-
-    private static string FiresKey(string binding) => $"{FiresPrefix}{binding}";
-
-    private static string ContextKey(string binding) => $"{ContextPrefix}{binding}";
-
-    private static string SeenKey(string binding) => $"{SeenPrefix}{binding}";
-
-    private static string RevisionKey(string binding) => $"{RevisionPrefix}{binding}";
-
-    private static string ConsumedKey(string binding) => $"{ConsumedPrefix}{binding}";
+    private MafStateKey Key(MafStateName name) =>
+        MafStateKey.Instance(step.Id, _instance, name);
 }

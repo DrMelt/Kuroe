@@ -1,4 +1,3 @@
-using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Maf.Definition;
 using Microsoft.Agents.AI.Workflows;
 
@@ -7,26 +6,9 @@ namespace Kuroe.Maf.Control;
 /// <summary>MAF 容器发布节点：发布来源齐备、门控与触发满足且发布来源有新版本时发布输出，不建立 Kuroe 执行。</summary>
 internal sealed class MafContainerNode(MafContainer container) : Executor<MafStepMessage>(container.Id.Value)
 {
-    private const string SeenPrefix = "seen:";
-    private const string RevisionPrefix = "rev:";
-    private const string TextPrefix = "text:";
-    private const string FiresPrefix = "fires:";
-    private const string ContextPrefix = "context:";
-    private const string ConsumedPrefix = "use:";
-
     private MafStepMessage? _current;
 
     private MafInstanceId _instance = MafInstanceId.Root;
-
-    private string InputScope => MafStateKey.InstanceScope(container.Id, _instance);
-
-    private string MetaScope => MafStateKey.MetaScope(container.Id);
-
-    /// <summary>发布版本所在作用域：父实例，根容器回落到元状态。</summary>
-    private string PublicationScope =>
-        container.InstanceBoundary is { } boundary
-            ? MafStateKey.InstanceScope(boundary.ParentContainer, _instance.Parent ?? MafInstanceId.Root)
-            : MetaScope;
 
     [SendsMessage(typeof(MafStepMessage))]
     public override async ValueTask HandleAsync(
@@ -43,21 +25,23 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         _instance = MafInstanceResolver.ResolveContainer(container.InstanceBoundary, message);
         await EnsureInstanceAsync(context, cancellationToken).ConfigureAwait(false);
 
-        string source = message.Step.Value;
-        long revision = message.Revision > 0 ? message.Revision : 1;
-        await context.QueueStateUpdateAsync(SeenKey(source), true, InputScope, cancellationToken).ConfigureAwait(false);
-        await context.QueueStateUpdateAsync(RevisionKey(source), revision, InputScope, cancellationToken).ConfigureAwait(false);
+        MafNodeId source = message.Step;
+        PublicationRevision revision = message.Revision > PublicationRevision.None
+            ? message.Revision
+            : PublicationRevision.Initial;
+        await context.WriteAsync(Key(MafStateName.SourceSeen(source)), true, cancellationToken).ConfigureAwait(false);
+        await context.WriteAsync(Key(MafStateName.SourceRevision(source)), revision, cancellationToken).ConfigureAwait(false);
         foreach (MafStepOutput output in message.Outputs)
         {
-            string binding = Key(source, output.Port);
+            MafContainerPortKey binding = new(source, output.Port);
             await context
-                .QueueStateUpdateAsync(TextKey(binding), output.Text, InputScope, cancellationToken)
+                .WriteAsync(Key(MafStateName.ContainerText(binding)), output.Text, cancellationToken)
                 .ConfigureAwait(false);
             await context
-                .QueueStateUpdateAsync(FiresKey(binding), output.Fires, InputScope, cancellationToken)
+                .WriteAsync(Key(MafStateName.ContainerFires(binding)), output.Fires, cancellationToken)
                 .ConfigureAwait(false);
             await context
-                .QueueStateUpdateAsync<MafContextValue[]>(ContextKey(binding), [.. output.Context], InputScope, cancellationToken)
+                .WriteAsync<MafContextValue[]>(Key(MafStateName.ContainerContext(binding)), [.. output.Context], cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -68,23 +52,23 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         CancellationToken cancellationToken)
     {
         MafInstanceId[] instances = await context
-            .ReadStateAsync<MafInstanceId[]>(MafStateKey.Instances, MetaScope, cancellationToken)
+            .ReadAsync<MafInstanceId[]>(MetaKey(MafStateName.Instances), cancellationToken)
             .ConfigureAwait(false) ?? [];
         bool known = instances.Contains(_instance);
         if (!known)
         {
             await context
-                .QueueStateUpdateAsync<MafInstanceId[]>(MafStateKey.Instances, [.. instances, _instance], MetaScope, cancellationToken)
+                .WriteAsync<MafInstanceId[]>(MetaKey(MafStateName.Instances), [.. instances, _instance], cancellationToken)
                 .ConfigureAwait(false);
         }
 
         MafInstanceId? current = await context
-            .ReadStateAsync<MafInstanceId>(MafStateKey.CurrentInstance, MetaScope, cancellationToken)
+            .ReadAsync<MafInstanceId>(MetaKey(MafStateName.CurrentInstance), cancellationToken)
             .ConfigureAwait(false);
         if (!known || current is null)
         {
             await context
-                .QueueStateUpdateAsync(MafStateKey.CurrentInstance, _instance, MetaScope, cancellationToken)
+                .WriteAsync(MetaKey(MafStateName.CurrentInstance), _instance, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -117,7 +101,7 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         }
 
         int count = await context
-            .ReadStateAsync<int>(MafStateKey.Publications, InputScope, cancellationToken)
+            .ReadAsync<int>(Key(MafStateName.Publications), cancellationToken)
             .ConfigureAwait(false);
         if (count >= container.MaxExecutions)
         {
@@ -148,12 +132,13 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         }
 
         int next = count + 1;
-        await context.QueueStateUpdateAsync(MafStateKey.Publications, next, InputScope, cancellationToken).ConfigureAwait(false);
-        string revisionKey = MafStateKey.ContainerOutputRevision(container.Id);
-        int outputRevision = await context
-            .ReadStateAsync<int>(revisionKey, PublicationScope, cancellationToken)
-            .ConfigureAwait(false) + 1;
-        await context.QueueStateUpdateAsync(revisionKey, outputRevision, PublicationScope, cancellationToken).ConfigureAwait(false);
+        await context.WriteAsync(Key(MafStateName.Publications), next, cancellationToken).ConfigureAwait(false);
+        MafStateKey revisionKey = PublicationKey(MafStateName.ContainerOutputRevision(container.Id));
+        PublicationRevision outputRevision = await context
+            .ReadAsync<PublicationRevision>(revisionKey, cancellationToken)
+            .ConfigureAwait(false);
+        outputRevision = outputRevision.Next();
+        await context.WriteAsync(revisionKey, outputRevision, cancellationToken).ConfigureAwait(false);
         List<MafStepOutput> outputs = [];
         foreach (MafContainerOutput output in container.DynamicOutputs)
         {
@@ -196,7 +181,7 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         foreach (MafNodeId source in sources.Distinct())
         {
             bool seen = await context
-                .ReadStateAsync<bool>(SeenKey(source.Value), InputScope, cancellationToken)
+                .ReadAsync<bool>(Key(MafStateName.SourceSeen(source)), cancellationToken)
                 .ConfigureAwait(false);
             if (!seen)
             {
@@ -215,12 +200,12 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
     {
         if (container.PublishTrigger is { } trigger)
         {
-            return await FreshAsync(trigger.SourceNode.Value, context, cancellationToken).ConfigureAwait(false);
+            return await FreshAsync(trigger.SourceNode, context, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (MafNodeId source in sources.Distinct())
         {
-            if (await FreshAsync(source.Value, context, cancellationToken).ConfigureAwait(false))
+            if (await FreshAsync(source, context, cancellationToken).ConfigureAwait(false))
             {
                 return true;
             }
@@ -230,15 +215,15 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
     }
 
     private async ValueTask<bool> FreshAsync(
-        string source,
+        MafNodeId source,
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
-        long revision = await context
-            .ReadStateAsync<long>(RevisionKey(source), InputScope, cancellationToken)
+        PublicationRevision revision = await context
+            .ReadAsync<PublicationRevision>(Key(MafStateName.SourceRevision(source)), cancellationToken)
             .ConfigureAwait(false);
-        long consumed = await context
-            .ReadStateAsync<long>(ConsumedKey(source), InputScope, cancellationToken)
+        PublicationRevision consumed = await context
+            .ReadAsync<PublicationRevision>(Key(MafStateName.SourceConsumed(source)), cancellationToken)
             .ConfigureAwait(false);
 
         return revision > consumed;
@@ -254,8 +239,9 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             return true;
         }
 
+        MafContainerPortKey binding = new(trigger.SourceNode, trigger.SourcePort);
         bool? fires = await context
-            .ReadStateAsync<bool?>(FiresKey(Key(trigger.SourceNode.Value, trigger.SourcePort)), InputScope, cancellationToken)
+            .ReadAsync<bool?>(Key(MafStateName.ContainerFires(binding)), cancellationToken)
             .ConfigureAwait(false);
 
         return fires ?? true;
@@ -274,7 +260,7 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             if (!seen && gate.UpstreamNode is { } source)
             {
                 seen = await context
-                    .ReadStateAsync<bool>(SeenKey(source.Value), InputScope, cancellationToken)
+                    .ReadAsync<bool>(Key(MafStateName.SourceSeen(source)), cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -306,8 +292,9 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
             return true;
         }
 
+        MafContainerPortKey binding = new(source, port);
         bool? fires = await context
-            .ReadStateAsync<bool?>(FiresKey(Key(source.Value, port)), InputScope, cancellationToken)
+            .ReadAsync<bool?>(Key(MafStateName.ContainerFires(binding)), cancellationToken)
             .ConfigureAwait(false);
 
         return fires ?? true;
@@ -315,7 +302,7 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
 
     private async ValueTask<MafStepOutput> OutputAsync(
         MafContainerOutput output,
-        long revision,
+        PublicationRevision revision,
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
@@ -324,16 +311,16 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         IReadOnlyList<MafContextValue> values = [];
         if (output.SourceNode is { } source && output.SourcePort is { } port)
         {
-            string binding = Key(source.Value, port);
+            MafContainerPortKey binding = new(source, port);
             text = await context
-                .ReadStateAsync<string>(TextKey(binding), InputScope, cancellationToken)
+                .ReadAsync<string>(Key(MafStateName.ContainerText(binding)), cancellationToken)
                 .ConfigureAwait(false) ?? string.Empty;
             bool? outputFires = await context
-                .ReadStateAsync<bool?>(FiresKey(binding), InputScope, cancellationToken)
+                .ReadAsync<bool?>(Key(MafStateName.ContainerFires(binding)), cancellationToken)
                 .ConfigureAwait(false);
             fires = outputFires ?? true;
             values = await context
-                .ReadStateAsync<MafContextValue[]>(ContextKey(binding), InputScope, cancellationToken)
+                .ReadAsync<MafContextValue[]>(Key(MafStateName.ContainerContext(binding)), cancellationToken)
                 .ConfigureAwait(false) ?? [];
         }
 
@@ -351,38 +338,34 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
         IWorkflowContext context,
         CancellationToken cancellationToken)
     {
-        foreach (string source in sources.Select(value => value.Value).Distinct())
+        foreach (MafNodeId source in sources.Distinct())
         {
-            long revision = await context
-                .ReadStateAsync<long>(RevisionKey(source), InputScope, cancellationToken)
+            PublicationRevision revision = await context
+                .ReadAsync<PublicationRevision>(Key(MafStateName.SourceRevision(source)), cancellationToken)
                 .ConfigureAwait(false);
             await context
-                .QueueStateUpdateAsync(ConsumedKey(source), revision, InputScope, cancellationToken)
+                .WriteAsync(Key(MafStateName.SourceConsumed(source)), revision, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
 
-    private static string SeenKey(string source) => $"{SeenPrefix}{source}";
+    private MafStateKey Key(MafStateName name) =>
+        MafStateKey.Instance(container.Id, _instance, name);
 
-    private static string RevisionKey(string source) => $"{RevisionPrefix}{source}";
+    private MafStateKey MetaKey(MafStateName name) =>
+        MafStateKey.Meta(container.Id, name);
 
-    private static string Key(string source, PortName port) =>
-        MafStateKey.Binding(source, port.Value);
-
-    private static string TextKey(string binding) => $"{TextPrefix}{binding}";
-
-    private static string FiresKey(string binding) => $"{FiresPrefix}{binding}";
-
-    private static string ContextKey(string binding) => $"{ContextPrefix}{binding}";
-
-    private static string ConsumedKey(string source) => $"{ConsumedPrefix}{source}";
-
+    /// <summary>发布版本所在作用域：父实例，根容器回落到元状态。</summary>
+    private MafStateKey PublicationKey(MafStateName name) =>
+        container.InstanceBoundary is { } boundary
+            ? MafStateKey.Instance(boundary.ParentContainer, _instance.Parent ?? MafInstanceId.Root, name)
+            : MetaKey(name);
 
     private readonly record struct GateState(bool Ready, bool Admitted);
 }
 
-/// <summary>一次容器发布事件的数据：容器标识、实例内发布次数与实例。</summary>
+/// <summary>一次容器发布事件的数据：容器标识、发布版本与实例。</summary>
 internal sealed record MafContainerPublication(
     MafNodeId Container,
-    int Count,
+    PublicationRevision Revision,
     MafInstanceId Instance);

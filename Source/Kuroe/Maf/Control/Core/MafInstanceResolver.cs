@@ -13,12 +13,12 @@ internal static class MafInstanceResolver
             return MafInstanceId.Root;
         }
 
-        if (message.Instance.Container == boundary.ParentContainer.Value)
+        if (message.Instance.Container == boundary.ParentContainer)
         {
             return message.Instance;
         }
 
-        long version = GateVersion(boundary, message) ?? 0;
+        PublicationRevision version = GateVersion(boundary, message) ?? PublicationRevision.None;
         return boundary.ParentIsRoot
             ? message.Instance
             : message.Instance.Child(boundary.ParentContainer, version);
@@ -32,19 +32,19 @@ internal static class MafInstanceResolver
             return MafInstanceId.Root;
         }
 
-        if (message.Instance.Container == boundary.Container.Value)
+        if (message.Instance.Container == boundary.Container)
         {
             return message.Instance;
         }
 
-        long version = GateVersion(boundary, message) ?? 0;
+        PublicationRevision version = GateVersion(boundary, message) ?? PublicationRevision.None;
         MafInstanceId parent = boundary.ParentIsRoot
             ? message.Instance
             : message.Instance.Child(boundary.ParentContainer, version);
         return parent.Child(boundary.Container, version);
     }
 
-    private static long? GateVersion(MafInstanceBoundary boundary, MafStepMessage message)
+    private static PublicationRevision? GateVersion(MafInstanceBoundary boundary, MafStepMessage message)
     {
         if (boundary.GateSource is not { } source || boundary.GatePort is not { } port)
         {
@@ -53,6 +53,6 @@ internal static class MafInstanceResolver
 
         MafStepOutput? output = message.Outputs.FirstOrDefault(item =>
             item.Step == source && item.Port == port);
-        return output is { Revision: > 0 } ? output.Revision : null;
+        return output is { } value && value.Revision > PublicationRevision.None ? value.Revision : null;
     }
 }

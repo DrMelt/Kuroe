@@ -94,7 +94,7 @@ public sealed class MafContainerNodeTests
         Assert.Equal(2, recorder.Inputs(Successor.Value).Count);
         Assert.Equal(2, recorder.Inputs(Sink.Value).Count);
         Assert.Equal(2, recorder.ContainerPublications);
-        Assert.Equal([1, 2], recorder.PublicationRevisions);
+        Assert.Equal([1L, 2L], recorder.PublicationRevisions);
     }
 
     [Fact(DisplayName = "无输出容器仍发布版本")]
@@ -579,11 +579,11 @@ public sealed class MafContainerNodeTests
     {
         private readonly Lock _gate = new();
         private readonly Dictionary<string, List<IReadOnlyList<MafStepInput>>> _runs = [];
-        private readonly List<int> _publicationRevisions = [];
+        private readonly List<long> _publicationRevisions = [];
 
         internal int ContainerPublications { get; private set; }
 
-        internal IReadOnlyList<int> PublicationRevisions
+        internal IReadOnlyList<long> PublicationRevisions
         {
             get
             {
@@ -600,8 +600,8 @@ public sealed class MafContainerNodeTests
             {
                 if (update is MafContainerPublished published)
                 {
-                    ContainerPublications = Math.Max(ContainerPublications, published.Count);
-                    _publicationRevisions.Add(published.Count);
+                    ContainerPublications = Math.Max(ContainerPublications, checked((int)published.Revision.Value));
+                    _publicationRevisions.Add(published.Revision.Value);
                 }
             }
         }

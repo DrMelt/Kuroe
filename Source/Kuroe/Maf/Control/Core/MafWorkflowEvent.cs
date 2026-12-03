@@ -14,10 +14,10 @@ internal sealed record MafStepCompleted(MafStep Step, MafInstanceId Instance) : 
 /// <summary>步骤运行失败。</summary>
 internal sealed record MafStepFailed(MafStep Step, string Reason, MafInstanceId Instance) : MafWorkflowEvent;
 
-/// <summary>容器发布输出，给出实例内发布次数。</summary>
+/// <summary>容器发布输出，给出发布版本。</summary>
 internal sealed record MafContainerPublished(
     MafContainer Container,
-    int Count,
+    PublicationRevision Revision,
     MafInstanceId Instance) : MafWorkflowEvent;
 
 /// <summary>容器发布节点失败。</summary>

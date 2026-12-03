@@ -12,5 +12,5 @@ public sealed record MafStepOutput(MafNodeId Step, PortName Port, string Text)
     public IReadOnlyList<MafContextValue> Context { get; init; } = [];
 
     /// <summary>产出所属的步骤发布版本，0 表示未给出。</summary>
-    public long Revision { get; init; }
+    public PublicationRevision Revision { get; init; }
 }

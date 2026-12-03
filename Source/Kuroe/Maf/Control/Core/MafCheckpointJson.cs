@@ -10,6 +10,8 @@ namespace Kuroe.Maf.Control;
 [JsonSerializable(typeof(MafStepMessage))]
 [JsonSerializable(typeof(MafInstanceId))]
 [JsonSerializable(typeof(MafInstanceId[]))]
+[JsonSerializable(typeof(MafNodeId))]
+[JsonSerializable(typeof(PublicationRevision))]
 [JsonSerializable(typeof(MafContextValue[]))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(int))]
