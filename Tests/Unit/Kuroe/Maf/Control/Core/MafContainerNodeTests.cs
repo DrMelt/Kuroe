@@ -15,6 +15,7 @@ public sealed class MafContainerNodeTests
     private static readonly PortName Gate = new("放行");
 
     private static readonly MafNodeId Source = new("来源");
+    private static readonly MafNodeId Repeat = new("重复");
     private static readonly MafNodeId Member = new("成员");
     private static readonly MafNodeId Successor = new("后继");
     private static readonly MafNodeId GateStep = new("门控");
@@ -23,6 +24,7 @@ public sealed class MafContainerNodeTests
     private static readonly MafNodeId Sink = new("下游");
 
     private const string SourceOutput = "来源输出";
+    private const string RepeatOutput = "重复输出";
     private const string MemberOutput = "成员输出";
     private const string SuccessorOutput = "后继输出";
     private const string SinkOutput = "下游输出";
@@ -78,6 +80,21 @@ public sealed class MafContainerNodeTests
         Assert.Single(recorder.Inputs(Member.Value));
         Assert.Single(recorder.Inputs(Successor.Value));
         Assert.Equal(1, recorder.ContainerPublications);
+    }
+
+    [Fact(DisplayName = "容器跨实例发布产生递增版本并再次驱动下游")]
+    public async Task Container_publication_revision_increases_across_instances()
+    {
+        Recorder recorder = new();
+        MafFlowDefinition definition = CrossInstanceDefinition();
+
+        await RunAsync(definition, recorder);
+
+        Assert.Equal(2, recorder.Inputs(Member.Value).Count);
+        Assert.Equal(2, recorder.Inputs(Successor.Value).Count);
+        Assert.Equal(2, recorder.Inputs(Sink.Value).Count);
+        Assert.Equal(2, recorder.ContainerPublications);
+        Assert.Equal([1, 2], recorder.PublicationRevisions);
     }
 
     [Fact(DisplayName = "无输出容器仍发布版本")]
@@ -191,6 +208,82 @@ public sealed class MafContainerNodeTests
         };
     }
 
+    private static MafFlowDefinition CrossInstanceDefinition()
+    {
+        MafInstanceBoundary memberBoundary = new(
+            ContainerNode,
+            ContainerNode,
+            Source,
+            Output,
+            ParentIsRoot: false,
+            Root: false);
+        MafInstanceBoundary containerBoundary = new(
+            ContainerNode,
+            ContainerNode,
+            Source,
+            Output,
+            ParentIsRoot: true,
+            Root: false);
+
+        List<MafStep> steps =
+        [
+            Step(Source, true, Output) with
+            {
+                Inputs = new LoopStartPlans(Repeat),
+                MaxExecutions = 2,
+            },
+            Step(Repeat, false, Output) with
+            {
+                Inputs = new UpstreamSignalPlans(Source),
+                MaxExecutions = 2,
+            },
+            Step(Member, false, Output) with
+            {
+                Inputs = new UpstreamPlans(Source),
+                InstanceBoundary = memberBoundary,
+            },
+            Step(Successor, false, Output) with
+            {
+                Inputs = new UpstreamPlans(Member),
+                InstanceBoundary = memberBoundary,
+            },
+            Step(Sink, false, Result) with
+            {
+                Inputs = new ContainerInputs(ContainerNode, Result),
+                MaxExecutions = 2,
+            },
+        ];
+
+        MafContainer publish = new(
+            ContainerNode,
+            ContainerNode.Value,
+            [Member, Successor],
+            [new MafContainerGate(Output, null, Source, Output, true, MafTriggerCondition.Positive)],
+            [new MafContainerOutput(Result, ExecutionPortKind.Text, false, false, Successor, Output)])
+        {
+            Path = MafPath.Of(ContainerNode.Value),
+            InstanceBoundary = containerBoundary,
+        };
+
+        return new MafFlowDefinition(
+            new FlowName("跨实例测试"),
+            [],
+            steps,
+            [
+                new(Source, Repeat),
+                new(Repeat, Source),
+                new(Source, Member),
+                new(Member, Successor),
+                new(Member, ContainerNode),
+                new(Successor, ContainerNode),
+                new(Source, ContainerNode),
+                new(ContainerNode, Sink),
+            ])
+        {
+            Containers = [publish],
+        };
+    }
+
     private static MafFlowDefinition TriggerDefinition()
     {
         List<MafStep> steps =
@@ -279,6 +372,10 @@ public sealed class MafContainerNodeTests
                 if (current.Id == Source)
                 {
                     text = SourceOutput;
+                }
+                else if (current.Id == Repeat)
+                {
+                    text = RepeatOutput;
                 }
                 else if (current.Id == Member)
                 {
@@ -376,6 +473,67 @@ public sealed class MafContainerNodeTests
         }
     }
 
+    private sealed class LoopStartPlans(MafNodeId repeat) : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context) =>
+        [
+            new MafStepInput(
+                InputName,
+                ExecutionPortKind.Signal,
+                Required: false,
+                DefaultText: null,
+                Source: "开始",
+                SourceKey: null,
+                "开始",
+                UpstreamNode: null)
+            {
+                Group = 0,
+                Signal = true,
+            },
+            new MafStepInput(
+                InputName,
+                ExecutionPortKind.Signal,
+                Required: false,
+                DefaultText: null,
+                Source: null,
+                SourceKey: null,
+                string.Empty,
+                repeat)
+            {
+                Group = 1,
+                Signal = true,
+                UpstreamPort = Output,
+            },
+        ];
+    }
+
+    private sealed class UpstreamSignalPlans(MafNodeId source) : IMafStepInputAssembler
+    {
+        public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
+        {
+            MafStepOutput? output = context.Upstream.FirstOrDefault(candidate =>
+                candidate.Step == source && candidate.Port == Output);
+
+            return
+            [
+                new MafStepInput(
+                    InputName,
+                    ExecutionPortKind.Signal,
+                    Required: false,
+                    DefaultText: null,
+                    Source: null,
+                    SourceKey: null,
+                    output?.Text ?? string.Empty,
+                    source)
+                {
+                    Group = 0,
+                    Signal = true,
+                    UpstreamPort = Output,
+                },
+            ];
+        }
+    }
+
     private sealed class UpstreamPlans(MafNodeId source) : IMafStepInputAssembler
     {
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context)
@@ -421,14 +579,30 @@ public sealed class MafContainerNodeTests
     {
         private readonly Lock _gate = new();
         private readonly Dictionary<string, List<IReadOnlyList<MafStepInput>>> _runs = [];
+        private readonly List<int> _publicationRevisions = [];
 
         internal int ContainerPublications { get; private set; }
+
+        internal IReadOnlyList<int> PublicationRevisions
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return [.. _publicationRevisions];
+                }
+            }
+        }
 
         internal void Record(MafWorkflowEvent update)
         {
             lock (_gate)
             {
-                if (update is MafContainerPublished published) { ContainerPublications = Math.Max(ContainerPublications, published.Count); }
+                if (update is MafContainerPublished published)
+                {
+                    ContainerPublications = Math.Max(ContainerPublications, published.Count);
+                    _publicationRevisions.Add(published.Count);
+                }
             }
         }
 

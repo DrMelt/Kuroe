@@ -44,4 +44,8 @@ internal static class MafStateKey
 
     /// <summary>步骤产出的全局版本键。</summary>
     internal const string OutputRevision = "output-revision";
+
+    /// <summary>容器在父实例作用域中的发布版本键。</summary>
+    internal static string ContainerOutputRevision(MafNodeId id) =>
+        $"container-output-revision:{Uri.EscapeDataString(id.Value)}";
 }

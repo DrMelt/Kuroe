@@ -22,6 +22,12 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
 
     private string MetaScope => MafStateKey.MetaScope(container.Id);
 
+    /// <summary>发布版本所在作用域：父实例，根容器回落到元状态。</summary>
+    private string PublicationScope =>
+        container.InstanceBoundary is { } boundary
+            ? MafStateKey.InstanceScope(boundary.ParentContainer, _instance.Parent ?? MafInstanceId.Root)
+            : MetaScope;
+
     [SendsMessage(typeof(MafStepMessage))]
     public override async ValueTask HandleAsync(
         MafStepMessage message,
@@ -143,10 +149,11 @@ internal sealed class MafContainerNode(MafContainer container) : Executor<MafSte
 
         int next = count + 1;
         await context.QueueStateUpdateAsync(MafStateKey.Publications, next, InputScope, cancellationToken).ConfigureAwait(false);
+        string revisionKey = MafStateKey.ContainerOutputRevision(container.Id);
         int outputRevision = await context
-            .ReadStateAsync<int>(MafStateKey.OutputRevision, InputScope, cancellationToken)
+            .ReadStateAsync<int>(revisionKey, PublicationScope, cancellationToken)
             .ConfigureAwait(false) + 1;
-        await context.QueueStateUpdateAsync(MafStateKey.OutputRevision, outputRevision, InputScope, cancellationToken).ConfigureAwait(false);
+        await context.QueueStateUpdateAsync(revisionKey, outputRevision, PublicationScope, cancellationToken).ConfigureAwait(false);
         List<MafStepOutput> outputs = [];
         foreach (MafContainerOutput output in container.DynamicOutputs)
         {
