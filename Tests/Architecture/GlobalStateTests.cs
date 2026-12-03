@@ -81,7 +81,8 @@ public sealed partial class GlobalStateTests
     [GeneratedRegex(StaticMember + @"\{[^}]*\bset\b", RegexOptions.Compiled)]
     private static partial Regex StaticSetter();
 
-    [GeneratedRegex(@"\bstatic\s+[\w<>,?\[\]\.]+\s+Instance\b", RegexOptions.Compiled)]
+    // 静态方法可以返回新建的对象，只有静态字段与静态属性才构成共享实例
+    [GeneratedRegex(@"\bstatic\s+[\w<>,?\[\]\.]+\s+Instance\b(?!\s*\()", RegexOptions.Compiled)]
     private static partial Regex StaticInstance();
 
     [GeneratedRegex(@"\b(?:Guid\.(?:NewGuid|CreateVersion7)|Random\.Shared|Environment\.(?:GetEnvironmentVariable|CurrentDirectory|ProcessId)|Directory\.GetCurrentDirectory|TimeProvider\.System|DateTime(?:Offset)?\.(?:Now|UtcNow))\b", RegexOptions.Compiled)]

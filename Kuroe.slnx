@@ -80,6 +80,7 @@
     <Project Path="Source/Kuroe/Host/FlowIntegration/Maf/Core/Kuroe.Host.FlowIntegration.Maf.csproj" />
     <Project Path="Source/Kuroe/Host/Composition/Core/Kuroe.Host.Composition.csproj" />
     <Project Path="Source/Kuroe/Console/Kuroe.Console.csproj" />
+    <Project Path="Source/Kuroe/ConsoleTui/Core/Kuroe.ConsoleTui.csproj" />
     <Project Path="Source/Kuroe/Cli/Kuroe.Cli.csproj" />
     <Project Path="Tests/Architecture/Kuroe.Architecture.Tests.csproj" />
     <Project Path="Tests/Integration/Kuroe.Integration.Tests/Kuroe.Integration.Tests.csproj" />
@@ -142,6 +143,7 @@
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Runner/Approval/Core/Kuroe.Host.Ability.Runner.Approval.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Runner/Llm/Core/Kuroe.Host.Ability.Runner.Llm.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Console/Kuroe.Console.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/ConsoleTui/Core/Kuroe.ConsoleTui.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Cli/Kuroe.Cli.Tests.csproj" />
     <Project Path="Source/Kuroe/Host/FlowIntegration/HostInputs/Core/Kuroe.Host.FlowIntegration.HostInputs.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/FlowIntegration/HostInputs/Core/Kuroe.Host.FlowIntegration.HostInputs.Tests.csproj" />
