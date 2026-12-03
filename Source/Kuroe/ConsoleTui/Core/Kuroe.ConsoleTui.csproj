@@ -41,6 +41,7 @@
         <ProjectReference Include="..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
         <ProjectReference Include="..\..\Kernel\Tasks\Presentation\Shared\Kuroe.Kernel.Tasks.Presentation.Shared.csproj" />
         <ProjectReference Include="..\..\Kernel\Tasks\Persistence\Restoring\Shared\Kuroe.Kernel.Tasks.Persistence.Restoring.Shared.csproj" />
+        <ProjectReference Include="..\..\Kernel\Tasks\Persistence\Files\Shared\Kuroe.Kernel.Tasks.Persistence.Files.Shared.csproj" />
     </ItemGroup>
 
     <ItemGroup>

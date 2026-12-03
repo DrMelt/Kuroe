@@ -1,15 +1,19 @@
+using System.CommandLine;
 using Kuroe.ConsoleTui;
-using Terminal.Gui.App;
+using Kuroe.Host.Composition.Configuration.Files;
 
-// 全屏界面要读键盘，输入或输出被重定向时拒绝启动
-if (!InteractiveTerminal.IsAvailable(System.Console.IsInputRedirected, System.Console.IsOutputRedirected))
-{
-    await System.Console.Error.WriteLineAsync("需要可交互的终端，输入或输出被重定向。");
+TuiOutput output = new(Console.Error);
+TuiLauncher launcher = new(
+    output,
+    () => InteractiveTerminal.IsAvailable(Console.IsInputRedirected, Console.IsOutputRedirected),
+    KuroePaths.Resolve,
+    paths => TuiSession.Assemble(
+        paths,
+        Path.Combine(AppContext.BaseDirectory, "source"),
+        new TuiAssemblyOptions()),
+    new TuiRecovery(output),
+    () => new TerminalGuiShell());
 
-    return 1;
-}
-
-// 装配与交互逐步并入，当前只建立全屏界面的生命周期
-using IApplication application = Application.Create().Init();
-
-return 0;
+// 全屏界面独占终端：解析输出、帮助与错误都写 stderr，不写标准输出
+ParseResult parsed = TuiCommandLine.Build(launcher.RunAsync).Parse(args);
+return await parsed.InvokeAsync(new InvocationConfiguration { Output = Console.Error }, CancellationToken.None);
