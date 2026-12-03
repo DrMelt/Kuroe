@@ -20,7 +20,7 @@ public sealed class SessionFactoryTests
     [Fact(DisplayName = "为执行创建时报告缺少模型")]
     public async Task For_execution_reports_a_missing_model()
     {
-        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson());
+        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -37,7 +37,7 @@ public sealed class SessionFactoryTests
     [Fact(DisplayName = "为执行创建时报告访问错误")]
     public async Task For_execution_reports_the_access_error()
     {
-        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson());
+        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -86,7 +86,7 @@ public sealed class SessionFactoryTests
             "fake",
             CancellationToken.None);
 
-        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson());
+        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson(), TimeProvider.System);
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),

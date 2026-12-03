@@ -140,7 +140,7 @@ public static class ServiceCollectionExtensions
 
         ToolJson toolJson = new();
         KuroeToolFactory toolFactory = new(composition.ToolSources, paths.WorkingDirectory);
-        SessionFactory sessions = new(catalog.Value, toolFactory, toolJson);
+        SessionFactory sessions = new(catalog.Value, toolFactory, toolJson, time);
         LlmExecutionRunnerFactory llmRunner = new(sessions, time);
         composition.AttachLlmRunner(llmRunner);
 

@@ -13,11 +13,16 @@ namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
 
 /// <summary>会话装配入口。执行器经它取会话，内部实现类型不外露。</summary>
 /// <remarks>按模型接入、工具面与 MAF 会话建立一次执行。</remarks>
-public sealed class SessionFactory(IModelAccess access, IToolFactory tools, IToolJson json) : IDisposable
+public sealed class SessionFactory(
+    IModelAccess access,
+    IToolFactory tools,
+    IToolJson json,
+    TimeProvider time) : IDisposable
 {
     private readonly ClientProvider _clients = new(access);
     private readonly IToolFactory _tools = tools;
     private readonly IToolJson _json = json;
+    private readonly TimeProvider _time = time;
 
     /// <summary>一次执行的会话，工具载体与历史都由执行输入给出。带恢复数据时恢复 MAF 会话，接续历史时恢复后追加本轮输入。</summary>
     internal async Task<ErrorOr<IConversation>> ForExecutionAsync(
@@ -47,7 +52,7 @@ public sealed class SessionFactory(IModelAccess access, IToolFactory tools, IToo
             executionClient,
             provider,
             history.SystemPrompt,
-            collection.Build(journal, history.ToolPaths));
+            collection.Build(journal, history.ToolPaths, _time));
 
         if (restored is not null)
         {

@@ -139,7 +139,7 @@ public sealed class AgentSessionTests
     {
         ProcessJournal journal = new(TimeProvider.System);
         ToolCollection collection = new([new FakeTool()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")]);
+        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => Reply("完成"));
@@ -184,7 +184,7 @@ public sealed class AgentSessionTests
     {
         ProcessJournal journal = new(TimeProvider.System);
         ToolCollection collection = new([new FakeTool()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")]);
+        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => throw new InvalidOperationException("请求失败"));

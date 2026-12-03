@@ -75,14 +75,14 @@ public sealed class ProcessJournalTests
         ProcessJournal journal = new(TimeProvider.System);
         journal.EntryAppended += entries.Add;
         journal.ProgressReported += progress.Add;
-        ToolCallRecord call = new("GetLocalTime", "{}", "2026-10-18 19:10:48", false);
+        ToolCallRecord call = new("GetLocalTime", "{}", TimeSpan.FromSeconds(0.82), "2026-10-18 19:10:48", false);
 
         journal.AppendToolCall(call);
 
         JournalEntry entry = Assert.Single(journal.Entries);
         Assert.Equal("工具", entry.Label);
         Assert.Equal(JournalLevel.Information, entry.Level);
-        Assert.Equal("GetLocalTime {}\n2026-10-18 19:10:48", entry.Text);
+        Assert.Equal("GetLocalTime {}\n执行耗时：0.82 秒\n2026-10-18 19:10:48", entry.Text);
         Assert.Equal([entry], entries);
         Assert.Empty(progress);
     }
@@ -121,13 +121,24 @@ public sealed class ProcessJournalTests
     public void Failed_tool_call_is_recorded_as_warning()
     {
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCallRecord call = new("file/ReadFile", "{}", "不存在", true);
+        ToolCallRecord call = new("file/ReadFile", "{}", TimeSpan.FromSeconds(0.82), "不存在", true);
 
         journal.AppendToolCall(call);
 
         JournalEntry entry = Assert.Single(journal.Entries);
         Assert.Equal(JournalLevel.Warning, entry.Level);
-        Assert.Equal("file/ReadFile {}\n不存在", entry.Text);
+        Assert.Equal("file/ReadFile {}\n执行耗时：0.82 秒\n不存在", entry.Text);
+    }
+
+    [Fact(DisplayName = "空结果工具条目在耗时后不再换行")]
+    public void Empty_tool_outcome_ends_after_the_elapsed_line()
+    {
+        ProcessJournal journal = new(TimeProvider.System);
+        ToolCallRecord call = new("GetLocalTime", "{}", TimeSpan.FromSeconds(0.82), string.Empty, false);
+
+        journal.AppendToolCall(call);
+
+        Assert.Equal("GetLocalTime {}\n执行耗时：0.82 秒", Assert.Single(journal.Entries).Text);
     }
 
     [Fact(DisplayName = "提示与丢弃条目只记录不播发")]
