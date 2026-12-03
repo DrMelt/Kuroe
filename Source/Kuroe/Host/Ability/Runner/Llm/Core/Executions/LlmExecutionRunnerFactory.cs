@@ -19,7 +19,7 @@ public sealed class LlmExecutionRunnerFactory(
             ? new LlmExecutionRunner(sessions, requests, llm, time)
             : throw new InvalidOperationException("Llm 执行节点的参数类型不匹配。");
 
-    /// <summary>校验恢复负载的格式与模型并装配一次恢复。历史可继续性在建立恢复会话时校验。已上报无法完成的执行不允许恢复。</summary>
+    /// <summary>校验恢复负载的格式与模型并装配一次恢复。已上报无法完成的执行不允许恢复。</summary>
     public ErrorOr<IExecutionRestoreData> Prepare(ExecutionRestoreContext context)
     {
         try

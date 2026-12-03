@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Kuroe.Host.Ability.Runner.Llm.Executions;
 using Microsoft.Extensions.AI;
 using Kuroe.Kernel.Execution.Shared.Usage;
@@ -33,21 +34,68 @@ internal sealed class ExecutionChatClient(IChatClient inner, ProcessJournal jour
         }
     }
 
+    public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        IEnumerable<ChatMessage> messages,
+        ChatOptions? options = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        TokenUsage? usage = null;
+        _usage = _usage.BeginRequest();
+        try
+        {
+            await foreach (ChatResponseUpdate update in base
+                .GetStreamingResponseAsync(messages, options, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                usage = RecordContent(update, journal) ?? usage;
+                yield return update;
+            }
+        }
+        finally
+        {
+            _usage = _usage.CompleteRequest(usage);
+        }
+    }
+
     /// <summary>把本轮回复中的思考与回复内容按种类写进过程记录，其余内容由会话历史承载。</summary>
     private static void RecordContent(ChatResponse response, ProcessJournal journal)
     {
         foreach (AIContent content in response.Messages.SelectMany(message => message.Contents))
         {
-            switch (content)
-            {
-                case TextReasoningContent { Text.Length: > 0 } reasoning:
-                    journal.AppendContent(ProcessContentKind.Reasoning, reasoning.Text);
-                    break;
+            RecordContent(content, journal);
+        }
+    }
 
-                case TextContent { Text.Length: > 0 } text:
-                    journal.AppendContent(ProcessContentKind.Reply, text.Text);
-                    break;
+    /// <summary>把一段流式更新中的用量与内容写入过程记录，返回该段给出的用量。</summary>
+    private static TokenUsage? RecordContent(ChatResponseUpdate update, ProcessJournal journal)
+    {
+        TokenUsage? usage = null;
+        foreach (AIContent content in update.Contents)
+        {
+            if (content is UsageContent { Details: { } details })
+            {
+                usage = TokenUsageOf(details);
+                continue;
             }
+
+            RecordContent(content, journal);
+        }
+
+        return usage;
+    }
+
+    /// <summary>把一段内容按种类写进过程记录。</summary>
+    private static void RecordContent(AIContent content, ProcessJournal journal)
+    {
+        switch (content)
+        {
+            case TextReasoningContent { Text.Length: > 0 } reasoning:
+                journal.AppendContent(ProcessContentKind.Reasoning, reasoning.Text);
+                break;
+
+            case TextContent { Text.Length: > 0 } text:
+                journal.AppendContent(ProcessContentKind.Reply, text.Text);
+                break;
         }
     }
 

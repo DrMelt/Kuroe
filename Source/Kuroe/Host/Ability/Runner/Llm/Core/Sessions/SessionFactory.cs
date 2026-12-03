@@ -182,7 +182,7 @@ public sealed class SessionFactory(IModelAccess access, IToolFactory tools, IToo
         return role == ChatRole.Tool ? ExecutionMessageRole.Tool : ExecutionMessageRole.Other;
     }
 
-    /// <summary>装配一次执行的模型客户端管线：工具调用在会话内完成，历史按服务调用持久化。</summary>
+    /// <summary>装配一次执行的模型客户端管线：工具调用在会话内完成，历史按服务调用持久化，失败请求的输入也写入历史。</summary>
     internal static ChatClientAgent CreateAgent(
         IChatClient executionClient,
         InMemoryChatHistoryProvider provider,
@@ -211,7 +211,7 @@ public sealed class SessionFactory(IModelAccess access, IToolFactory tools, IToo
                     Tools = [.. functions],
                     Instructions = systemPrompt,
                 },
-                ChatHistoryProvider = provider,
+                ChatHistoryProvider = new RequestPersistingChatHistoryProvider(provider),
                 UseProvidedChatClientAsIs = true,
                 RequirePerServiceCallChatHistoryPersistence = true,
             },
@@ -219,7 +219,7 @@ public sealed class SessionFactory(IModelAccess access, IToolFactory tools, IToo
             null);
     }
 
-    /// <summary>恢复一次执行的会话。历史可继续性在建立恢复会话时校验。接续历史时把本轮输入追加到恢复后的历史。</summary>
+    /// <summary>恢复一次执行的会话。接续历史时把本轮输入追加到恢复后的历史。</summary>
     private static async Task<ErrorOr<IConversation>> RestoreAsync(
         ChatClientAgent agent,
         InMemoryChatHistoryProvider provider,
@@ -244,11 +244,6 @@ public sealed class SessionFactory(IModelAccess access, IToolFactory tools, IToo
         catch (Exception ex)
         {
             return Error.Failure("Llm.Restore", $"会话恢复失败：{ex.Message}");
-        }
-
-        if (!AgentSessionCodec.CanContinue(session))
-        {
-            return Error.Failure("Llm.Restore", "恢复数据中的会话历史不能继续。");
         }
 
         if (!continuesRound)

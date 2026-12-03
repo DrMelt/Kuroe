@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
@@ -34,7 +35,6 @@ public sealed class AgentSessionTests
         List<ChatMessage> messages = created.Provider.GetMessages(restored);
         Assert.Equal("fake", decoded.Model);
         Assert.Equal("开始", Assert.Single(messages).Text);
-        Assert.True(AgentSessionCodec.CanContinue(restored));
     }
 
     [Fact(DisplayName = "带种子的会话把轮次输入追加到恢复历史")]
@@ -132,7 +132,6 @@ public sealed class AgentSessionTests
         Assert.Contains(
             messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>(),
             result => result.CallId == "call-1");
-        Assert.True(AgentSessionCodec.CanContinue(messages));
     }
 
     [Fact(DisplayName = "失败工具返回错误结果并继续")]
@@ -150,35 +149,10 @@ public sealed class AgentSessionTests
 
         List<ChatMessage> messages = created.Provider.GetMessages(created.AgentSession);
         Assert.Equal(2, client.Requests.Count);
-        Assert.Contains(
-            messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>(),
-            result => result.Result is string { Length: > 0 });
-    }
-
-    [Fact(DisplayName = "待处理的工具调用不能继续")]
-    public void A_pending_tool_call_cannot_continue()
-    {
-        List<ChatMessage> messages =
-        [
-            new ChatMessage(
-                ChatRole.Assistant,
-                [new FunctionCallContent("call-1", "missing")]),
-        ];
-
-        Assert.False(AgentSessionCodec.CanContinue(messages));
-    }
-
-    [Fact(DisplayName = "未知内容不阻止继续")]
-    public void Unknown_content_does_not_block_continuation()
-    {
-        List<ChatMessage> messages =
-        [
-            new ChatMessage(
-                ChatRole.User,
-                [new DataContent(new byte[] { 1 }, "image/png"), new TextContent("问题")]),
-        ];
-
-        Assert.True(AgentSessionCodec.CanContinue(messages));
+        FunctionResultContent result = Assert.Single(
+            messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>());
+        Assert.Equal("call-1", result.CallId);
+        Assert.NotEmpty(Assert.IsType<string>(result.Result));
     }
 
     [Fact(DisplayName = "未知负载格式被拒绝")]
@@ -203,6 +177,34 @@ public sealed class AgentSessionTests
         AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
         List<ChatMessage> messages = created.Provider.GetMessages(restored);
         Assert.Equal("问题", messages[^1].Text);
+    }
+
+    [Fact(DisplayName = "失败请求把工具结果留在历史与恢复数据中")]
+    public async Task A_failed_request_keeps_the_tool_result_in_the_history_and_restore_data()
+    {
+        ProcessJournal journal = new(TimeProvider.System);
+        ToolCollection collection = new([new FakeTool()], new ToolJson());
+        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")]);
+        FakeClient client = new(
+            _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
+            _ => throw new InvalidOperationException("请求失败"));
+        TestSession created = await CreateSession(client, journal, functions);
+
+        ErrorOr<Success> outcome = await created.Session.AskAsync("问题", CancellationToken.None);
+
+        Assert.True(outcome.IsError);
+        List<ChatMessage> messages = created.Provider.GetMessages(created.AgentSession);
+        Assert.Equal(
+            "call-1",
+            Assert.Single(messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>()).CallId);
+
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+        AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
+        List<ChatMessage> restoredMessages = created.Provider.GetMessages(restored);
+        Assert.Equal(
+            "call-1",
+            Assert.Single(restoredMessages.SelectMany(message => message.Contents).OfType<FunctionResultContent>()).CallId);
     }
 
     [Fact(DisplayName = "空指令以空消息发送")]
@@ -435,11 +437,17 @@ public sealed class AgentSessionTests
                 : new ChatResponse());
         }
 
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            ChatResponse response = await GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+            foreach (ChatResponseUpdate update in response.ToChatResponseUpdates())
+            {
+                yield return update;
+            }
+        }
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 

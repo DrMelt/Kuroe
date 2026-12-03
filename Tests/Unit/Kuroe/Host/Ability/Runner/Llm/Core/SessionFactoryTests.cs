@@ -65,6 +65,40 @@ public sealed class SessionFactoryTests
         Assert.NotNull(agent.ChatClient.GetService<PerServiceCallChatHistoryPersistingChatClient>());
     }
 
+    [Fact(DisplayName = "恢复未回填工具调用的上下文")]
+    public async Task Restore_accepts_a_context_with_a_pending_tool_call()
+    {
+        ProcessJournal journal = new(TimeProvider.System);
+        InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
+        ChatClientAgent agent = SessionFactory.CreateAgent(
+            new ExecutionChatClient(new StubClient(), journal),
+            provider,
+            systemPrompt: null,
+            functions: []);
+        AgentSession session = await agent.CreateSessionAsync(TestContext.Current.CancellationToken);
+        provider.SetMessages(session, [
+            new ChatMessage(ChatRole.User, "开始"),
+            new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call-1", "missing")]),
+        ]);
+        LlmAgentSessionPayload payload = await AgentSessionCodec.CaptureAsync(
+            agent,
+            session,
+            "fake",
+            CancellationToken.None);
+
+        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson());
+
+        ErrorOr<IConversation> created = await factory.ForExecutionAsync(
+            new Entry(Request()),
+            Parameters("fake"),
+            journal,
+            payload,
+            null,
+            CancellationToken.None);
+
+        Assert.False(created.IsError);
+    }
+
     private static ExecutionRequest Request() => new(
         new ExecutionOwnerId("1"),
         new ExecutionStepId("实施"),
@@ -79,6 +113,24 @@ public sealed class SessionFactoryTests
     {
         public ErrorOr<ModelConnection> Connect(ModelName model) =>
             Error.Validation("Model.Missing", "模型不存在。");
+
+        public ErrorOr<Success> Check(ModelName model) => Result.Success;
+    }
+
+    private sealed class AvailableAccess : IModelAccess
+    {
+        public ErrorOr<ModelConnection> Connect(ModelName model) =>
+            model.Value == "fake"
+                ? ModelConnection.Create(
+                    ModelDefinition.Create(
+                        model,
+                        ProviderName.Create("test").Value,
+                        ProviderModelName.Create("fake").Value),
+                    ProviderDefinition.Create(
+                        ProviderName.Create("test").Value,
+                        ProviderEndpoint.Create("https://example.invalid/v1").Value,
+                        ApiKey.Create("key").Value))
+                : Error.Validation("Model.Missing", "模型不存在。");
 
         public ErrorOr<Success> Check(ModelName model) => Result.Success;
     }

@@ -32,7 +32,7 @@ internal sealed class Session(
     public bool IsRestored => _isRestored;
 
     /// <summary>发起一轮请求，input 不为 null 时作为本轮输入写入历史。工具调用由 MAF 在同一会话内完成。
-    /// 输入先写入历史再请求，请求失败时本轮输入仍留在恢复数据里。</summary>
+    /// 输入先写入历史再请求，请求失败时输入仍留在历史与恢复数据里。</summary>
     public async Task<ErrorOr<Success>> AskAsync(string? input, CancellationToken cancellationToken)
     {
         List<ChatMessage> messages = _history.GetMessages(_session);
@@ -46,7 +46,12 @@ internal sealed class Session(
 
         try
         {
-            await _agent.RunAsync(_session, null, cancellationToken);
+            await foreach (AgentResponseUpdate update in _agent
+                .RunStreamingAsync(_session, null, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                _ = update;
+            }
         }
         catch (OperationCanceledException)
         {
@@ -62,7 +67,7 @@ internal sealed class Session(
         return Result.Success;
     }
 
-    /// <summary>生成本次执行可恢复的数据，历史末尾不合法时为空。</summary>
+    /// <summary>生成本次执行可恢复的数据，会话历史为空时为空。</summary>
     public async Task<LlmAgentSessionPayload?> CreateRestoreDataAsync(CancellationToken cancellationToken)
     {
         if (_source.Model is not { } model)
@@ -71,7 +76,7 @@ internal sealed class Session(
         }
 
         List<ChatMessage> messages = _history.GetMessages(_session);
-        if (!AgentSessionCodec.CanContinue(messages))
+        if (messages.Count == 0)
         {
             return null;
         }
