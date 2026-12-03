@@ -65,6 +65,8 @@ public sealed class TuiSessionTests
         Assert.Empty(started.Warnings);
         await using ITuiSession session = started.Session;
         Assert.Empty(session.Restore().Failures);
+        Assert.NotNull(session.Content);
+        Assert.NotNull(session.Delivery);
     }
 
     [Fact(DisplayName = "默认工作目录没有任何流程文件时装配成功")]

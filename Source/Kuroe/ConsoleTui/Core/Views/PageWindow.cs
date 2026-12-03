@@ -11,7 +11,8 @@ using Kuroe.ConsoleTui.Presentation;
 namespace Kuroe.ConsoleTui.Views;
 
 /// <summary>页面容器：正文区首行是层级路径标题，末区首行是通知的区块标题，两档各按层级色调画出；
-/// 正文与通知分区显示。逐轮循环交给 <see cref="PageLoop"/>，容器只负责重绘、集中报错与结束界面。</summary>
+/// 正文与通知分区显示。逐轮循环交给 <see cref="PageLoop"/>，容器只负责重绘、集中报错与结束界面。
+/// 页命令的处理与集中诊断出口在此构造后交给页面循环。</summary>
 internal sealed class PageWindow : Window
 {
     private readonly IApplication _application;
@@ -22,18 +23,24 @@ internal sealed class PageWindow : Window
     /// <param name="application">界面应用实例。</param>
     /// <param name="content">页面内容来源。</param>
     /// <param name="interaction">交互端口。</param>
+    /// <param name="delivery">等待型节点的交付端口。</param>
     /// <param name="notices">通知队列，动作后与离开页面时冲刷。</param>
-    /// <param name="output">上屏端口，用于集中报错。</param>
+    /// <param name="output">上屏端口，用于集中报错与交付结果。</param>
     public PageWindow(
         IApplication application,
         IPageContent content,
         IInteractionPort interaction,
+        IPendingDelivery delivery,
         NoticeQueue notices,
         IOutputPort output)
     {
         _application = application;
-        _loop = new PageLoop(content, interaction, notices);
         _diagnostics = new DiagnosticsReport(output);
+        _loop = new PageLoop(
+            content,
+            interaction,
+            notices,
+            new PendingCommandHandler(delivery, interaction, _diagnostics));
         _body = new PageBodyView
         {
             X = 0,

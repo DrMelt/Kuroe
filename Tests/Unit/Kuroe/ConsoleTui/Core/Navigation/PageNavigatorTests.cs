@@ -1,6 +1,7 @@
 using Kuroe.ConsoleTui.Navigation;
 using Kuroe.ConsoleTui.Ports;
 using Kuroe.ConsoleTui.Presentation;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Xunit;
 
 namespace Kuroe.ConsoleTui.Tests;
@@ -82,16 +83,61 @@ public sealed class PageNavigatorTests
         Assert.True(navigator.Apply(navigator.Menu[^1]));
     }
 
-    /// <summary>记录读取次数的内容来源。</summary>
+    [Fact(DisplayName = "重载重读内容且不改动层级路径")]
+    public void Reload_reads_again_without_moving_the_path()
+    {
+        CountingContent content = new();
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+        int readsBefore = content.Reads;
+
+        navigator.Reload();
+
+        Assert.Equal(readsBefore + 1, content.Reads);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "内容来源给出的命令、任务快照与正文一起换新")]
+    public void Content_replaces_lines_commands_and_the_task()
+    {
+        CountingContent content = new()
+        {
+            Commands = [PageCommand.ApprovePending],
+            Task = TaskSnapshots.Waiting(1, new PendingStepView("节点", PendingStepKind.Approve, null)),
+        };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+
+        Assert.Equal([PageCommand.ApprovePending], navigator.Commands);
+        Assert.Equal("节点", Assert.Single(navigator.Task?.Pending ?? []).Path);
+
+        content.Commands = [];
+        content.Task = null;
+        navigator.Refresh();
+
+        Assert.Empty(navigator.Commands);
+        Assert.Null(navigator.Task);
+    }
+
+    /// <summary>记录读取次数并给出可替换命令与任务快照的内容来源。</summary>
     private sealed class CountingContent : IPageContent
     {
+        /// <summary>各页都给出的命令。</summary>
+        public IReadOnlyList<PageCommand> Commands { get; set; } = [];
+
+        /// <summary>各页都给出的任务快照。</summary>
+        public Kuroe.Kernel.Tasks.Presentation.Shared.TaskSnapshot? Task { get; set; }
+
+        /// <summary>内容读取次数。</summary>
         public int Reads { get; private set; }
 
-        public IReadOnlyList<ContentLine> Read(PagePath path)
+        /// <inheritdoc/>
+        public PageView Read(PagePath path)
         {
             Reads++;
 
-            return [new ContentLine(path.Title, Tone.Normal)];
+            return new PageView([new ContentLine(path.Title, Tone.Normal)], Commands, Task);
         }
     }
 }

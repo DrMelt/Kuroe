@@ -6,13 +6,19 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.ConsoleTui.Diagnostics;
 
-/// <summary>错误、可恢复错误的操作指引与改动未生效说明的唯一出口：三处都经上屏端口写出，
+/// <summary>错误、可恢复错误的操作指引、交付结果与改动未生效说明的唯一出口：都经上屏端口写出，
 /// 指引指向的页面菜单名取自同一常量表。</summary>
 /// <param name="output">上屏端口。</param>
 internal sealed class DiagnosticsReport(IOutputPort output)
 {
     /// <summary>改动没有生效时的收尾说明。</summary>
     public const string NotApplied = "未生效。";
+
+    /// <summary>交付回答失败的错误码，与宿主等待功能的回答错误码一致。</summary>
+    private const string AnswerFailed = "Task.Answer";
+
+    /// <summary>交付审批失败的错误码，与宿主等待功能的审批错误码一致。</summary>
+    private const string ApproveFailed = "Task.Approve";
 
     /// <summary>按错误码与说明逐条写出错误行。</summary>
     public void Errors(IEnumerable<Error> errors)
@@ -31,6 +37,20 @@ internal sealed class DiagnosticsReport(IOutputPort output)
         Errors(reported);
         Guide(reported);
         output.Line(NotApplied, Tone.Warning);
+    }
+
+    /// <summary>交付成功的唯一一行结果。</summary>
+    /// <param name="text">结果文案，取自命令文案表。</param>
+    public void Delivered(string text) => output.Line(text, Tone.Success);
+
+    /// <summary>交付失败的交代：错误行与按错误码给出的指引，不写成功结果。</summary>
+    /// <param name="errors">交付返回的错误。</param>
+    public void Delivery(IEnumerable<Error> errors)
+    {
+        Error[] reported = [.. errors];
+
+        Errors(reported);
+        Guide(reported);
     }
 
     /// <summary>不阻断启动的提示，逐条按次要信息写出。</summary>
@@ -70,6 +90,9 @@ internal sealed class DiagnosticsReport(IOutputPort output)
             $"命令工具文件是工作目录 `.kuroe/` 下的 tools.json，改完在「{PageNames.Tools}」菜单确认是否加载成功。",
         ErrorCodes.TaskStartInput =>
             "检查工作目录 `.kuroe/` 下 hostStartInputs.json 的流程名、开始端口与宿主输入名，改完重启 Kuroe。",
+        FlowErrorCodes.TaskPaused => $"任务已暂停，在「{PageNames.Tasks}」菜单里恢复后再交付。",
+        FlowErrorCodes.TaskTerminated => $"任务已终止，在「{PageNames.Tasks}」菜单里另提交一个任务。",
+        AnswerFailed or ApproveFailed => $"在「{PageNames.Tasks}」菜单里查看任务的等待节点。",
         _ => null,
     };
 }

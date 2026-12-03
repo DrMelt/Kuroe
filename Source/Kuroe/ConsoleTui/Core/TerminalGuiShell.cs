@@ -8,7 +8,8 @@ using Kuroe.Kernel.Execution.Shared.Notice;
 namespace Kuroe.ConsoleTui;
 
 /// <summary>全屏界面的真实实现：由会话构造，建立 Terminal.Gui 实例并初始化，运行页面容器后释放。
-/// 会话的后台通知只经界面线程投递端口入队，界面占用期间排队，界面空闲或离开页面时冲刷，不直接写屏幕。</summary>
+/// 会话的后台通知只经界面线程投递端口入队，界面占用期间排队，界面空闲或离开页面时冲刷，不直接写屏幕。
+/// 会话交出的交付端口与交互端口、上屏出口一起交给页面容器。</summary>
 internal sealed class TerminalGuiShell : ITuiShell
 {
     private readonly ITuiSession _session;
@@ -16,7 +17,7 @@ internal sealed class TerminalGuiShell : ITuiShell
     private readonly NoticeInbox _inbox;
     private readonly PageWindow _root;
 
-    /// <param name="session">会话，交出页面内容来源与后台通知。</param>
+    /// <param name="session">会话，交出页面内容来源、交付端口与后台通知。</param>
     public TerminalGuiShell(ITuiSession session)
     {
         _session = session;
@@ -29,6 +30,7 @@ internal sealed class TerminalGuiShell : ITuiShell
             _application,
             session.Content,
             new TuiInteractionPort(_application),
+            session.Delivery,
             notices,
             output);
         output.Attach(_root.Sink);

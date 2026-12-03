@@ -1,4 +1,5 @@
 using Kuroe.ConsoleTui.Ports;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.ConsoleTui.Navigation;
 
@@ -10,6 +11,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 {
     private readonly List<PageDescriptor> _stack = [root];
     private readonly List<ContentLine> _lines = [];
+    private readonly List<PageCommand> _commands = [];
 
     /// <summary>内容读取次数，每进入或刷新一次加一。</summary>
     public int Reads { get; private set; }
@@ -23,8 +25,14 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面的正文行。</summary>
     public IReadOnlyList<ContentLine> Lines => _lines;
 
+    /// <summary>当前页面此刻可用的命令。</summary>
+    public IReadOnlyList<PageCommand> Commands => _commands;
+
+    /// <summary>当前页面正在展示的任务快照，没有时为空。</summary>
+    public TaskSnapshot? Task { get; private set; }
+
     /// <summary>当前页面的菜单项。</summary>
-    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current);
+    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Commands);
 
     /// <summary>进入下级页面：压栈后立即读取内容。</summary>
     public void Enter(PageDescriptor page)
@@ -47,6 +55,9 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         _stack.RemoveAt(_stack.Count - 1);
         Load();
     }
+
+    /// <summary>不改变层级路径地重读当前页面，命令执行后回到原页面时调用。</summary>
+    public void Reload() => Load();
 
     /// <summary>按菜单项推进导航。返回是否退出界面。</summary>
     public bool Apply(PageMenuItem item)
@@ -82,8 +93,12 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     private void Load()
     {
         Reads++;
+        PageView view = content.Read(Path);
         _lines.Clear();
-        _lines.AddRange(content.Read(Path));
+        _lines.AddRange(view.Lines);
+        _commands.Clear();
+        _commands.AddRange(view.Commands);
+        Task = view.Task;
     }
 
     private PagePath BuildPath()

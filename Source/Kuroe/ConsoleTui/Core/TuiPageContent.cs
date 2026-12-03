@@ -8,44 +8,49 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.ConsoleTui;
 
-/// <summary>页面内容的只读来源：按页面路径取任务、助手与流程的只读概况。行与色调在此给出，渲染由界面决定。</summary>
+/// <summary>页面内容的只读来源：按页面路径取任务、助手与流程的只读概况。行、命令与色调在此给出，渲染由界面决定。
+/// 命令只取自该页正展示的任务快照的待处理项，展示层不自行枚举等待登记。</summary>
 /// <param name="tasks">任务快照的只读查询面。</param>
 /// <param name="dialogue">内置助手会话的只读入口。</param>
 /// <param name="flows">已注册流程实现的只读入口。</param>
 internal sealed class TuiPageContent(ITaskReader tasks, DialogueHost dialogue, IFlowProviderSource flows) : IPageContent
 {
     /// <inheritdoc/>
-    public IReadOnlyList<ContentLine> Read(PagePath path)
+    public PageView Read(PagePath path)
     {
         if (path.Segments.Count < 2)
         {
-            return [new ContentLine(PageNames.Missing, Tone.Hint)];
+            return PageView.Text([new ContentLine(PageNames.Missing, Tone.Hint)]);
         }
 
         return path.Segments[1] switch
         {
-            PageNames.Tasks => TaskLines(),
-            PageNames.Assistant => DialogueLines(),
-            PageNames.Flows => FlowLines(),
-            _ => [new ContentLine(PageNames.Missing, Tone.Hint)],
+            PageNames.Tasks => TaskPage(),
+            PageNames.Assistant => PageView.Text(DialogueLines()),
+            PageNames.Flows => PageView.Text(FlowLines()),
+            _ => PageView.Text([new ContentLine(PageNames.Missing, Tone.Hint)]),
         };
     }
 
-    /// <summary>任务列表：任务号、标题、状态与最近活动时刻。</summary>
-    private IReadOnlyList<ContentLine> TaskLines()
+    /// <summary>任务页：任务号、标题、状态与最近活动时刻。该页展示首个还在等待外部输入的任务，没有则不带任务快照。</summary>
+    private PageView TaskPage()
     {
         IReadOnlyList<TaskSnapshot> snapshots = tasks.Snapshots();
         if (snapshots.Count == 0)
         {
-            return [new ContentLine("没有任务。", Tone.Hint)];
+            return PageView.Text([new ContentLine("没有任务。", Tone.Hint)]);
         }
 
-        return
+        ContentLine[] lines =
         [
             .. snapshots.Select(snapshot => new ContentLine(
                 $"{snapshot.Id} · {snapshot.Title} · {Labels.Of(snapshot.State)} · {Labels.Clock(snapshot.LastActivityAt)}",
                 ToneTable.Of(snapshot.State))),
         ];
+
+        return snapshots.FirstOrDefault(snapshot => snapshot.Pending.Count > 0) is { } waiting
+            ? PageView.OfTask(lines, waiting)
+            : PageView.Text(lines);
     }
 
     /// <summary>助手会话列表：标题、模型、状态与轮次。</summary>

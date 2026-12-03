@@ -4,6 +4,7 @@ using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Pending;
 using Kuroe.Host.FlowIntegration.Flows;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Kernel.Control.Shared;
@@ -38,6 +39,7 @@ internal sealed class TuiSession : ITuiSession
             provider.GetRequiredService<ITaskReader>(),
             _dialogue,
             provider.GetRequiredService<IFlowProviderSource>());
+        Delivery = new TuiPendingDelivery(provider.GetRequiredService<PendingService>());
         _shutdown = new TuiShutdown(
             () => _tasks.ShutdownAsync(),
             () => _dialogue.CloseAsync(),
@@ -46,6 +48,9 @@ internal sealed class TuiSession : ITuiSession
 
     /// <inheritdoc/>
     public IPageContent Content { get; }
+
+    /// <inheritdoc/>
+    public IPendingDelivery Delivery { get; }
 
     /// <inheritdoc/>
     public event Action<ExecutionNotice>? Notified

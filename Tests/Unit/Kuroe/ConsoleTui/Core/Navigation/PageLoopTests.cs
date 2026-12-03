@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kuroe.ConsoleTui.Tests.Navigation;
 
-/// <summary>页面的一次轮次：给出菜单、推进导航、重绘并按到达顺序逐行冲刷通知，全部以输入序列替身驱动。</summary>
+/// <summary>页面的一次轮次：给出菜单、推进导航、命令后重载当前页、重绘并按到达顺序逐行冲刷通知，全部以替身驱动。</summary>
 public sealed class PageLoopTests
 {
     [Fact(DisplayName = "选中下级页面即进入并重绘")]
@@ -16,7 +16,7 @@ public sealed class PageLoopTests
         RecordingOutput output = new();
         CountingContent content = new();
         ScriptedInteraction interaction = new(ChildIndex(PageNames.Tasks));
-        PageLoop loop = new(content, interaction, new NoticeQueue(output));
+        PageLoop loop = new(content, interaction, new NoticeQueue(output), new RecordingCommands());
         loop.Start();
         int redraws = 0;
         int readsBefore = content.Reads;
@@ -35,7 +35,7 @@ public sealed class PageLoopTests
         RecordingOutput output = new();
         CountingContent content = new();
         ScriptedInteraction interaction = new();
-        PageLoop loop = new(content, interaction, new NoticeQueue(output));
+        PageLoop loop = new(content, interaction, new NoticeQueue(output), new RecordingCommands());
         loop.Start();
         loop.Navigator.Enter(loop.Navigator.Current.Children[0]);
         int redraws = 0;
@@ -57,7 +57,11 @@ public sealed class PageLoopTests
     public void Cancel_at_the_root_exits_without_redrawing()
     {
         RecordingOutput output = new();
-        PageLoop loop = new(new CountingContent(), new ScriptedInteraction(), new NoticeQueue(output));
+        PageLoop loop = new(
+            new CountingContent(),
+            new ScriptedInteraction(),
+            new NoticeQueue(output),
+            new RecordingCommands());
         loop.Start();
         int redraws = 0;
 
@@ -71,7 +75,7 @@ public sealed class PageLoopTests
         RecordingOutput output = new();
         CountingContent content = new();
         ScriptedInteraction interaction = new(RefreshIndex());
-        PageLoop loop = new(content, interaction, new NoticeQueue(output));
+        PageLoop loop = new(content, interaction, new NoticeQueue(output), new RecordingCommands());
         loop.Start();
         int redraws = 0;
         int readsBefore = content.Reads;
@@ -82,6 +86,75 @@ public sealed class PageLoopTests
         Assert.Equal(1, redraws);
         Assert.Equal(readsBefore + 1, content.Reads);
         Assert.Equal(PageNames.Root, loop.Navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "命令项排在刷新之后、返回之前")]
+    public void Command_items_sit_between_refresh_and_back()
+    {
+        CountingContent content = new() { Commands = [PageCommand.AnswerPending, PageCommand.ApprovePending] };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+
+        Assert.Equal(
+            [PageNames.Refresh, CommandLabels.Answer, CommandLabels.Approve, PageNames.Back],
+            navigator.Menu.Select(item => item.Label));
+        Assert.All(
+            navigator.Menu.Where(item => item.Action == PageAction.Command),
+            item => Assert.NotNull(item.Command));
+    }
+
+    [Fact(DisplayName = "只读页不给命令，仍只有刷新与返回")]
+    public void Read_only_pages_never_offer_commands()
+    {
+        CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.ReadOnly));
+
+        Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+    }
+
+    [Fact(DisplayName = "命中命令即交给执行端口，返回后重载当前页且路径不变")]
+    public void Command_runs_and_reloads_the_same_page()
+    {
+        CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
+        RecordingCommands commands = new();
+        PageLoop loop = new(
+            content,
+            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.Answer)),
+            new NoticeQueue(new RecordingOutput()),
+            commands);
+        loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+        int readsBefore = content.Reads;
+        int redraws = 0;
+
+        bool exit = loop.Step(() => redraws++);
+
+        Assert.False(exit);
+        Assert.Equal(1, redraws);
+        Assert.Equal(readsBefore + 1, content.Reads);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", loop.Navigator.Path.Title);
+        (PagePath page, PageCommandKind command, _) = Assert.Single(commands.Calls);
+        Assert.Equal(PageCommandKind.AnswerPending, command);
+        Assert.Equal($"{PageNames.Root}/{PageNames.Tasks}", page.Key);
+    }
+
+    [Fact(DisplayName = "命令交付后不再可用的命令随重载消失")]
+    public void Commands_that_no_longer_apply_disappear_after_reload()
+    {
+        CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
+        RecordingCommands commands = new() { After = () => content.Commands = [] };
+        PageLoop loop = new(
+            content,
+            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.Answer)),
+            new NoticeQueue(new RecordingOutput()),
+            commands);
+        loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+
+        loop.Step(() => { });
+
+        Assert.DoesNotContain(loop.Navigator.Menu, item => item.Action == PageAction.Command);
     }
 
     [Fact(DisplayName = "每轮只冲刷一行通知，其余按到达顺序留到后续轮次")]
@@ -95,7 +168,8 @@ public sealed class PageLoopTests
         PageLoop loop = new(
             new CountingContent(),
             new ScriptedInteraction(RefreshIndex(), RefreshIndex(), RefreshIndex()),
-            notices);
+            notices,
+            new RecordingCommands());
         loop.Start();
 
         loop.Step(() => { });
@@ -116,7 +190,11 @@ public sealed class PageLoopTests
     {
         RecordingOutput output = new();
         NoticeQueue notices = new(output);
-        PageLoop loop = new(new CountingContent(), new ScriptedInteraction(RefreshIndex()), notices);
+        PageLoop loop = new(
+            new CountingContent(),
+            new ScriptedInteraction(RefreshIndex()),
+            notices,
+            new RecordingCommands());
         loop.Start();
 
         loop.Step(() => { });
@@ -131,7 +209,11 @@ public sealed class PageLoopTests
         NoticeQueue notices = new(output);
         notices.Enqueue(new Notice("第一条", Tone.Hint));
         notices.Enqueue(new Notice("第二条", Tone.Error));
-        PageLoop loop = new(new CountingContent(), new ScriptedInteraction(), notices);
+        PageLoop loop = new(
+            new CountingContent(),
+            new ScriptedInteraction(),
+            notices,
+            new RecordingCommands());
         loop.Start();
 
         Assert.True(loop.Step(() => { }));
@@ -151,18 +233,32 @@ public sealed class PageLoopTests
 
     /// <summary>主菜单里刷新项的菜单序号。</summary>
     private static int RefreshIndex() =>
-        PageMenu.Of(PageCatalog.Root()).ToList().FindIndex(item => item.Action == PageAction.Refresh);
+        PageMenu.Of(PageCatalog.Root(), []).ToList().FindIndex(item => item.Action == PageAction.Refresh);
 
-    /// <summary>记录读取次数的内容来源。</summary>
+    /// <summary>进入某个下级页面后，命名命令的菜单序号，命令集合与用例给出的内容来源一致。</summary>
+    private static int CommandIndex(string page, string label)
+    {
+        PageDescriptor target = PageCatalog.Root().Children.First(child => child.Name == page);
+        IReadOnlyList<PageMenuItem> menu = PageMenu.Of(target, [PageCommand.AnswerPending]);
+
+        return menu.ToList().FindIndex(item => item.Label == label);
+    }
+
+    /// <summary>记录读取次数并给出固定命令的内容来源。</summary>
     private sealed class CountingContent : IPageContent
     {
+        /// <summary>各页都给出的命令。</summary>
+        public IReadOnlyList<PageCommand> Commands { get; set; } = [];
+
+        /// <summary>内容读取次数。</summary>
         public int Reads { get; private set; }
 
-        public IReadOnlyList<ContentLine> Read(PagePath path)
+        /// <inheritdoc/>
+        public PageView Read(PagePath path)
         {
             Reads++;
 
-            return [new ContentLine(path.Title, Tone.Normal)];
+            return new PageView([new ContentLine(path.Title, Tone.Normal)], Commands, null);
         }
     }
 }

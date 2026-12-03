@@ -33,7 +33,8 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     {
         MultilineDialog dialog = new(label);
 
-        return Text(application.Run(dialog));
+        // 多行内容原样交出，只有 Esc 或没有输入任何内容才算取消，空回答的判定归交付端口
+        return application.Run(dialog) as string;
     }
 
     /// <inheritdoc/>

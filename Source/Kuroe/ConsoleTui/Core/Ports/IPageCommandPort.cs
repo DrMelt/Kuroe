@@ -1,0 +1,16 @@
+using Kuroe.ConsoleTui.Navigation;
+using Kuroe.ConsoleTui.Presentation;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+
+namespace Kuroe.ConsoleTui.Ports;
+
+/// <summary>页命令的执行端口：页面循环把所在页面路径、命中的命令标识与该页正展示的任务快照交给它，
+/// 执行完返回后页面循环重载当前页。容器不解释命令含义。</summary>
+internal interface IPageCommandPort
+{
+    /// <summary>执行一次页命令。</summary>
+    /// <param name="page">命令所在页面的层级路径。</param>
+    /// <param name="command">命中的命令标识。</param>
+    /// <param name="task">该页正展示的任务快照，没有时为空。</param>
+    void Execute(PagePath page, PageCommandKind command, TaskSnapshot? task);
+}
