@@ -4,6 +4,7 @@ using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
+using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
@@ -66,7 +67,10 @@ public sealed class GraphExecution : IGraphExecution
                 FromRecord(record.Usage),
                 record.RestoreData is { } data ? new ExecutionRestoreState(data.Format, data.Payload) : null,
                 NeutralContract(record.Contract),
-                record.ContinuedFrom));
+                record.ContinuedFrom,
+                record.Output is { } output
+                    ? ExecutionOutput.FromPorts(output.Values ?? [])
+                    : null));
 
         return new GraphExecution(input, unit, 0, capabilities);
     }
@@ -172,19 +176,35 @@ public sealed class GraphExecution : IGraphExecution
                     new ExecutionPortName(value.Port.Value),
                     value.Text,
                     SourceOf(value.Value.Origin),
-                    GraphRecordSources.Write(value.Value.Origin))),
+                    GraphRecordSources.Write(value.Value.Origin))
+                {
+                    Parts =
+                    [
+                        new ExecutionValuePart(
+                            value.Value.Text,
+                            SourceOf(value.Value.Origin),
+                            GraphRecordSources.Write(value.Value.Origin)),
+                    ],
+                }),
             ],
             [
                 .. input.OutputPorts.Select(port =>
                 {
-                    bool required = input.RequiredPorts.Any(required => required.Name == port.Name);
+                    NodeOutputOrigin origin = input.Type.OutputOrigin(port);
+                    bool required = origin == NodeOutputOrigin.Contract
+                        && input.RequiredPorts.Any(required => required.Name == port.Name);
 
                     return new ExecutionOutputPort(
                         new ExecutionPortName(port.Name.Value),
                         KindOf(port.Type),
                         required,
                         port.Trigger,
-                        port.Description);
+                        port.Description)
+                    {
+                        Origin = origin == NodeOutputOrigin.Contract
+                            ? ExecutionOutputOrigin.Contract
+                            : ExecutionOutputOrigin.Executor,
+                    };
                 }),
             ]);
 

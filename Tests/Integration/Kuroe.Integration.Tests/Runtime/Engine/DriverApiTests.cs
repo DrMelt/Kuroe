@@ -49,6 +49,6 @@ public sealed class DriverApiTests
 
         Assert.Equal(TaskState.Blocked, blocked.State);
         Assert.Contains(environment.Runner.Submissions, text => text.Contains("不认识端口 别的端口"));
-        Assert.Contains(plan.Failures, failure => failure.Contains("未收口"));
+        Assert.Contains(plan.Failures, failure => failure.Contains("缺少必填契约端口"));
     }
 }

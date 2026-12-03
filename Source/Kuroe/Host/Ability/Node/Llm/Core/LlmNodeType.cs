@@ -29,6 +29,12 @@ public sealed class LlmNodeType(
     /// <summary>模型输入端口，由节点参数指定。</summary>
     public PortName? ModelPort => Parameters?.Model;
 
+    /// <summary>Context 输出由执行器产出，其余动态端口由模型经契约交回。</summary>
+    public NodeOutputOrigin OutputOrigin(Port port) =>
+        port.Type.Semantics == PortSemantics.Context
+            ? NodeOutputOrigin.Executor
+            : NodeOutputOrigin.Contract;
+
     /// <summary>节点声明的工具与系统指令块。</summary>
     public IReadOnlyList<NodeAttribute> Attributes
     {

@@ -4,4 +4,8 @@ namespace Kuroe.Kernel.Execution.Shared.Ports;
 public sealed record ExecutionOutputValue(
     ExecutionPortName Port,
     string? Text,
-    bool Fires = true);
+    bool Fires = true)
+{
+    /// <summary>端口的多段内容。Context 端口用它保留来源。</summary>
+    public IReadOnlyList<ExecutionValuePart> Parts { get; init; } = [];
+}

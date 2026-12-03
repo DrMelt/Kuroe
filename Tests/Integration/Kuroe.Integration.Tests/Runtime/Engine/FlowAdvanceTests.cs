@@ -104,7 +104,7 @@ public sealed class FlowAdvanceTests
         Assert.Equal(TaskState.Blocked, blocked.State);
         ExecutionSnapshot plan = Assert.Single(environment.GraphExecutions(blocked, 0));
         Assert.Equal(ExecutionState.Failed, plan.State);
-        Assert.Contains(plan.Failures, failure => failure.Contains("未收口"));
+        Assert.Contains(plan.Failures, failure => failure.Contains("缺少必填契约端口"));
     }
 
     [Fact(DisplayName = "计划未收口后重跑重新执行计划")]

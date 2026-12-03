@@ -16,20 +16,19 @@ public static class FlowNodeExecution
     {
         capabilities.Register(
             LlmNodeTypes.Name,
-            type => LlmNodeExecution.Bind(type, runners.Llm),
-            type => type is LlmNodeType llm ? new LlmNodeOutputProjection(llm) : null);
+            type => LlmNodeExecution.Bind(type, runners.Llm));
         capabilities.Register(CommandNodeTypes.Name, type => CommandNodeExecution.Bind(type, runners.Command));
         capabilities.Register(FileReadNodeTypes.Name, type => FileNodeExecution.BindRead(type, runners.FileRead));
         capabilities.Register(FileWriteNodeTypes.Name, type => FileNodeExecution.BindWrite(type, runners.FileWrite));
     }
 
-    /// <summary>注册等待型节点的执行器与输出投影。</summary>
+    /// <summary>注册等待型节点的执行器。</summary>
     public static void RegisterInteractive(
         GraphNodeCapabilities capabilities,
         FlowNodeExecutionRunners runners) =>
         RegisterInteractive(capabilities, runners.Input, runners.Approval);
 
-    /// <summary>注册等待型节点的执行器与输出投影。</summary>
+    /// <summary>注册等待型节点的执行器。</summary>
     public static void RegisterInteractive(
         GraphNodeCapabilities capabilities,
         IExecutionRunnerFactory input,

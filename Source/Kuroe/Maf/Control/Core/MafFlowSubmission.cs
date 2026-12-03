@@ -254,7 +254,10 @@ public sealed class MafFlowSubmission(
                 record.Contract is { } contract
                     ? new ExecutionContract(contract.Outputs, contract.CannotCompleteReason)
                     : ExecutionContract.Empty,
-                record.ContinuedFrom));
+                record.ContinuedFrom,
+                record.Output is { } output
+                    ? ExecutionOutput.FromPorts(output.Values ?? [])
+                    : null));
 
         execution = restored;
 

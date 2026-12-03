@@ -464,16 +464,6 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return Block(node, execution);
         }
 
-        // 内容产出的执行不经过端口交回，产出文本直接发布到承载文本的端口
-        ExecutionOutput output = execution.Output ?? ExecutionOutput.FromPorts([]);
-        if (output.Kind == ExecutionOutputKind.Content)
-        {
-            node.Publish(execution, output);
-            _task.NotifyExecutionSettled(execution.Unit);
-
-            return Settled(node, Downstream(node));
-        }
-
         // 上报无法完成的当轮不产出，直接停驻并把原因留给重新执行
         if (execution.Contract.CannotCompleteReason is { } cannotComplete)
         {
@@ -482,13 +472,8 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return Block(node, execution);
         }
 
-        if ((!node.HasOutputProjection || node.Executable.Type.RequiresCollectedOutputs)
-            && node.OutstandingPorts(execution).Count > 0)
-        {
-            _executions.Reject(execution.Unit, "输出端口内容未交回，本步未收口。");
-            return Block(node, execution);
-        }
-
+        ExecutionOutput output = execution.Output
+            ?? throw new InvalidOperationException($"节点 {node.Path} 的成功执行没有结果。");
         node.Publish(execution, output);
         _task.NotifyExecutionSettled(execution.Unit);
 

@@ -20,7 +20,11 @@ public sealed record ExecutionRecord(
     IReadOnlyList<ExecutionInputRecord> Inputs,
     ExecutionRestoreRecord? RestoreData = null,
     ExecutionId? ContinuedFrom = null,
-    ExecutionContractRecord? Contract = null);
+    ExecutionContractRecord? Contract = null,
+    ExecutionOutputRecord? Output = null);
+
+/// <summary>一次执行的最终产出。</summary>
+public sealed record ExecutionOutputRecord(IReadOnlyList<ExecutionOutputValue>? Values);
 
 /// <summary>一次执行进入某个输入端口的取值与不透明来源标识。</summary>
 public sealed record ExecutionInputRecord(

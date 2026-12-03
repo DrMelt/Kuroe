@@ -10,7 +10,7 @@
 
 ## SubmitPortValues
 
-声明 `Text`、`Signal` 输出端口或由执行产出常量端口的执行节点自动附上 `SubmitPortValues`。动态 `Context` 输出由节点实现产出，不附这个工具；Llm 的 `Context` 输出由 Llm 从 `ContextInputs` 产出。
+声明产出方为契约且必填的 `Text` 或 `Signal` 输出端口的执行节点自动附上 `SubmitPortValues`。执行器产出的端口不进入交回 schema；Llm 的 `Context` 输出由执行器从 `ContextInputs` 产出。
 
 `valuesJson` 是端口名到值的 JSON 对象。顶层键是端口名，按原文精确匹配并区分大小写，首尾空白按端口名规则去掉；未声明的端口拒绝。一次可以只提交部分端口，未提交的端口保留先前的值；再次提交同一端口会覆盖先前的值。工具说明只写用途，端口、形状与提交约束全部由参数 schema 给出。schema 按本轮端口声明生成，模型的唯一依据是它；下面列出形状供人阅读：
 
@@ -18,7 +18,6 @@
 - `Signal` 端口交回空文本或端口名。
 - 承载触发的 `Text` 端口只交回带 `text` 与 `trigger` 的对象，如 `{ "结论": { "text": "完成", "trigger": false } }`。
 - 承载触发的 `Signal` 端口只交回带 `trigger` 的对象，如 `{ "信号": { "trigger": true } }`。
-- 由执行产出的常量 `Context` 端口交回文本。
 
 `trigger` 必须写出，是本次产出的触发值。下游如何使用这个值由连接的触发条件决定，见[流程定义](../flow-definition.md#上游接线)。`text` 与 `trigger` 也按原文匹配，`trigger` 只写在端口对象内，不是顶层端口名。
 
@@ -26,6 +25,6 @@
 
 `GetStatus` 只读当前执行契约，不改变状态。`ReportCannotComplete` 只在确实做不了时调用，能完成时直接结束本轮即可。
 
-执行收口前必须交齐全部端口。未交回全部端口时同一执行内追问最多两次，仍缺则停在阻塞等待重新执行，见[Llm](../nodes/llm.md)。
+执行收口前必须交齐全部必填契约端口。未交齐时同一执行内追问最多两次，仍缺则执行失败并停在阻塞等待重新执行，见[Llm](../nodes/llm.md)。
 
 恢复执行继承来源执行已交回的端口与无法完成原因。已交回端口无需再次提交，再次提交会覆盖先前的值。是否允许恢复由节点类型判断，见[任务与执行](../../usage/tasks-and-execution.md#暂停与恢复)与[Llm](../nodes/llm.md)。

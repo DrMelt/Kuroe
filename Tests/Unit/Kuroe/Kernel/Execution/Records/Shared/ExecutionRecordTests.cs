@@ -91,7 +91,19 @@ public sealed class ExecutionRecordTests
         Assert.Equal("显示来源", Assert.Single(record.Inputs).Source);
     }
 
-    private static ExecutionSnapshot Snapshot(ExecutionInputValue input) => new(
+    [Fact(DisplayName = "捕获保留最终端口结果")]
+    public void Capture_keeps_the_final_output()
+    {
+        ExecutionPortName port = new("结论");
+        ExecutionSnapshot snapshot = Snapshot(
+            new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源"),
+            ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "完成")]));
+
+        ExecutionRecord record = snapshot.CaptureRecord();
+
+        Assert.Equal("完成", Assert.Single(record.Output?.Values ?? []).Text);
+    }
+    private static ExecutionSnapshot Snapshot(ExecutionInputValue input, ExecutionOutput? output = null) => new(
         new ExecutionId(4),
         new ExecutionRequest(
             new ExecutionOwnerId("task"),
@@ -109,6 +121,6 @@ public sealed class ExecutionRecordTests
         ExecutionUsage.None,
         null,
         ExecutionContract.Empty,
-        null,
+        output,
         null);
 }

@@ -45,17 +45,7 @@ public sealed class RuntimeExecutableTests
         Assert.True(node.Triggers(Conclusion));
     }
 
-    [Fact(DisplayName = "缺少提交报告为未完成端口")]
-    public async Task Missing_submission_is_reported_as_outstanding_ports()
-    {
-        (RuntimeExecutable node, RuntimeExecution execution) = Node();
 
-        Assert.Equal([Conclusion], node.OutstandingPorts(execution));
-
-        await SubmitAsync(execution, Values(new PortValue("内容")));
-
-        Assert.Empty(node.OutstandingPorts(execution));
-    }
 
     [Fact(DisplayName = "失效移除已发布的触发值")]
     public async Task Invalidate_removes_the_published_trigger_value()
@@ -94,7 +84,7 @@ public sealed class RuntimeExecutableTests
             RuntimeExecution.BuildRequest(input));
         RuntimeExecution execution = new(input, unit, 0, TestNodeCapabilities.Build());
 
-        return (new RuntimeExecutable(executable, TestNodeCapabilities.Build(), TimeProvider.System), execution);
+        return (new RuntimeExecutable(executable, TimeProvider.System), execution);
     }
 
     private static Task<ErrorOr<Success>> SubmitAsync(

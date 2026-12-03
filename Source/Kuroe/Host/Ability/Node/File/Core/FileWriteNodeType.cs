@@ -20,6 +20,9 @@ public sealed class FileWriteNodeType(FileExecutionParameters? parameters)
     /// <summary>文件写入节点类型的静态形状。</summary>
     public NodeTypeShape Shape => FileWriteNodeTypes.Shape;
 
+    /// <summary>写入内容由执行器直接产出。</summary>
+    public NodeOutputOrigin OutputOrigin(Port port) => NodeOutputOrigin.Executor;
+
     /// <summary>文件写入节点的类型规则：一个内容 <see cref="PortTypes.Text"/> 输入加若干路径变量 <see cref="PortTypes.Text"/> 输入，输出可选，不接受执行方式。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)
     {

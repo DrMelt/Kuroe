@@ -94,19 +94,28 @@ internal static class MafFlowProjection
                 ExternalStart = plan.ExternalStart,
                 MaxExecutions = plan.MaxExecutions,
                 Emission = plan.Emission,
-                OutputProjection = executions.Projection(type),
                 OutputPlan =
                 [
-                    .. outputs.Select(port => new MafOutputPort(
-                        port.Name,
-                        KindOf(port.Type),
-                        port.Trigger,
-                        PortRules.RequiresSubmission(port, emission))
+                    .. outputs.Select(port =>
                     {
-                        Constant = port.IsConstant,
-                        Value = port.Value,
-                        Description = port.Description,
-                        TypeName = port.Type.Name,
+                        NodeOutputOrigin origin = executable.FindOutput(port.Name)?.Origin
+                            ?? NodeOutputOrigin.Contract;
+
+                        return new MafOutputPort(
+                            port.Name,
+                            KindOf(port.Type),
+                            port.Trigger,
+                            origin == NodeOutputOrigin.Contract
+                                && PortRules.RequiresSubmission(port, emission))
+                        {
+                            Origin = origin == NodeOutputOrigin.Contract
+                                ? ExecutionOutputOrigin.Contract
+                                : ExecutionOutputOrigin.Executor,
+                            Constant = port.IsConstant,
+                            Value = port.Value,
+                            Description = port.Description,
+                            TypeName = port.Type.Name,
+                        };
                     }),
                 ],
             });

@@ -57,11 +57,15 @@ public sealed record ExecutionData(
     List<ExecutionInputData>? Inputs,
     RestorePayloadData? RestoreData = null,
     int? ContinuedFrom = null,
-    ExecutionContractData? Contract = null)
+    ExecutionContractData? Contract = null,
+    ExecutionOutputData? Output = null)
 {
     /// <summary>旧存档读取兼容字段，当前不写出也不参与恢复。</summary>
     public int? Attempt { get; init; }
 }
+
+/// <summary>一次执行的最终产出。</summary>
+public sealed record ExecutionOutputData(List<PortValueData>? Values);
 
 /// <summary>一次执行进入某个输入端口的取值与来源标识。</summary>
 public sealed record ExecutionInputData(string? Port, string? Source, string? Text);
@@ -75,7 +79,14 @@ public sealed record ExecutionContractData(
     string? CannotCompleteReason);
 
 /// <summary>一个交回端口的值。</summary>
-public sealed record PortValueData(string? Port, string? Text, bool? Trigger);
+public sealed record PortValueData(string? Port, string? Text, bool? Trigger)
+{
+    /// <summary>端口的多段内容。</summary>
+    public List<PortPartData>? Parts { get; init; }
+}
+
+/// <summary>端口内容段：文本与来源。</summary>
+public sealed record PortPartData(string? Text, string? Source, string? SourceKey);
 
 /// <summary>一次执行的模型请求用量的形状。</summary>
 public sealed record ExecutionUsageData(

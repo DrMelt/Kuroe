@@ -101,7 +101,7 @@ internal sealed class NodeMaterializer(
         graph[path] switch
         {
             ExecutableNode executable when executable.Type.Shape.DispatchesExecutions =>
-                new RuntimeExecutable(executable, capabilities, context.Time),
+                new RuntimeExecutable(executable, context.Time),
             ContainerNode container when container.Type.Shape.Organizes =>
                 new RuntimeContainer(container, context, context.Time),
             ContainerNode container => Factory(container.Type, container.Path).Create(container, context),

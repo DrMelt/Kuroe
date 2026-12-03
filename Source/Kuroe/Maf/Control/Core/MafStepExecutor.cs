@@ -91,7 +91,7 @@ internal sealed class MafStepExecutor(
             return MafStepRunResult.Failed(reason);
         }
 
-        return MafStepRunResult.Completed(Output(snapshot, inputs));
+        return MafStepRunResult.Completed(Output(snapshot));
     }
 
     /// <summary>本次执行使用的模型：取步骤模型端口输入，缺少时回落到流程级模型。</summary>
@@ -125,7 +125,16 @@ internal sealed class MafStepExecutor(
                 new ExecutionPortName(input.Port.Value),
                 input.Text,
                 SourceText(input),
-                RecordKey(input))),
+                RecordKey(input))
+            {
+                Parts =
+                [
+                    .. input.Context.Select(context => new ExecutionValuePart(
+                        context.Text,
+                        context.Source,
+                        context.Source)),
+                ],
+            }),
         ];
 
         return new ExecutionRequest(
@@ -165,125 +174,49 @@ internal sealed class MafStepExecutor(
             ? MafRecordSources.Write(new MafStepOutput(upstream, input.UpstreamPort ?? input.Port, input.Text))
             : null);
 
-    /// <summary>本次执行的产出作为下游消息。登记输出投影时由投影补上实现产出的端口。</summary>
-    private MafStepMessage Output(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs)
+    /// <summary>本次执行的最终产出映射为步骤消息。缺失端口不补值、不补触发。</summary>
+    private MafStepMessage Output(ExecutionSnapshot snapshot)
     {
-        List<MafStepOutput> submitted = Outputs(snapshot, inputs);
-        IReadOnlyList<MafStepOutput> outputs = step.OutputProjection is { } projection
-            ? projection.Project(step, inputs, snapshot, submitted)
-            : submitted;
+        if (snapshot.Output is not { Kind: ExecutionOutputKind.Ports } result)
+        {
+            throw new InvalidOperationException($"步骤 {step.Id} 没有合法的端口产出。");
+        }
 
-        ValidateOutputs(outputs);
+        List<MafStepOutput> outputs = [];
+        foreach (ExecutionOutputValue value in result.Values)
+        {
+            PortName port = new(value.Port.Value);
+            IReadOnlyList<MafContextValue> context = value.Parts.Count == 0
+                ? []
+                : [.. value.Parts.Select(part => new MafContextValue(port, part.Text, SourceOf(part)))];
+            outputs.Add(new MafStepOutput(step.Id, port, value.Text ?? string.Empty)
+            {
+                Fires = value.Fires,
+                Context = context,
+            });
+        }
 
         return new MafStepMessage(step.Id, outputs);
     }
 
-    /// <summary>未登记输出投影时的产出：内容产出写入承载文本的端口，端口契约产出按交回值构造。</summary>
-    private List<MafStepOutput> Outputs(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs) =>
-        snapshot.Output is { Kind: ExecutionOutputKind.Content } content
-            ? ContentOutputs(content.Content, inputs)
-            : ContractOutputs(snapshot, inputs);
-
-    /// <summary>内容产出的端口发布：文本端口取内容，Context 按输入透传，其余端口只发布放行。</summary>
-    private List<MafStepOutput> ContentOutputs(string content, IReadOnlyList<MafStepInput> inputs)
+    private static string SourceOf(ExecutionValuePart part)
     {
-        List<MafStepOutput> values = [];
-        foreach (MafOutputPort port in step.OutputPorts())
+        if (part.Source is { Length: > 0 } source)
         {
-            if (port.Kind == ExecutionPortKind.Context)
-            {
-                List<MafContextValue> context = ContextValues(inputs);
-                values.Add(new MafStepOutput(step.Id, port.Name, ContextText(context))
-                {
-                    Context = context,
-                });
-                continue;
-            }
-
-            values.Add(new MafStepOutput(
-                step.Id,
-                port.Name,
-                port.Kind == ExecutionPortKind.Text ? content : string.Empty));
+            return source;
         }
 
-        return values;
-    }
-
-    /// <summary>端口契约产出的发布：Context 按输入透传，其余端口取交回值。</summary>
-    private List<MafStepOutput> ContractOutputs(ExecutionSnapshot snapshot, IReadOnlyList<MafStepInput> inputs)
-    {
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> outputs =
-            snapshot.Contract.Outputs ?? new Dictionary<ExecutionPortName, ExecutionOutputValue>();
-        List<MafStepOutput> values = [];
-        foreach (MafOutputPort port in step.OutputPorts())
+        if (part.SourceKey is { Length: > 0 } key)
         {
-            if (port.Kind == ExecutionPortKind.Context)
+            string display = MafRecordSources.Display(key);
+            if (string.Equals(display, key, StringComparison.Ordinal))
             {
-                List<MafContextValue> context = ContextValues(inputs);
-                values.Add(new MafStepOutput(step.Id, port.Name, ContextText(context))
-                {
-                    Context = context,
-                });
-                continue;
+                throw new InvalidOperationException($"来源标识 {key} 无法解释。");
             }
 
-            if (Output(outputs, port.Name) is { } output)
-            {
-                values.Add(new MafStepOutput(step.Id, port.Name, output.Text ?? string.Empty)
-                {
-                    Fires = output.Fires,
-                });
-            }
+            return display;
         }
 
-        return values;
-    }
-
-    /// <summary>Context 输出按全部输入透传，来源随内容保留。</summary>
-    private static List<MafContextValue> ContextValues(IReadOnlyList<MafStepInput> inputs)
-    {
-        List<MafContextValue> values = [];
-        foreach (MafStepInput input in inputs.OrderBy(input => input.Order))
-        {
-            if (input.Context.Count > 0)
-            {
-                values.AddRange(input.Context);
-            }
-            else if (input.Text.Length > 0)
-            {
-                values.Add(new MafContextValue(input.Port, input.Text, SourceText(input)));
-            }
-        }
-
-        return values;
-    }
-
-    private static string ContextText(IReadOnlyList<MafContextValue> context) =>
-        string.Join("\n\n", context.Select(value => value.Text).Where(text => text.Length > 0));
-
-    /// <summary>必填输出端口缺失时本次执行不成立。</summary>
-    private void ValidateOutputs(IReadOnlyList<MafStepOutput> outputs)
-    {
-        MafOutputPort? missing = step.OutputPorts().FirstOrDefault(port =>
-            port.Required && outputs.All(output => output.Port != port.Name));
-        if (missing is not null)
-        {
-            throw new InvalidOperationException($"步骤 {step.Id} 缺少必填输出端口 {missing.Name}。");
-        }
-    }
-
-    private static ExecutionOutputValue? Output(
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> outputs,
-        PortName name)
-    {
-        foreach ((ExecutionPortName port, ExecutionOutputValue value) in outputs)
-        {
-            if (string.Equals(port.Value, name.Value, StringComparison.Ordinal))
-            {
-                return value;
-            }
-        }
-
-        return null;
+        throw new InvalidOperationException("Context 内容段缺少来源。");
     }
 }

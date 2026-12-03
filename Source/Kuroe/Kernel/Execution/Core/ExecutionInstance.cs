@@ -440,6 +440,7 @@ internal sealed class ExecutionInstance : IExecution
         ExecutionRestoreState? restoreData,
         ExecutionContract contract,
         ExecutionId? continuedFrom,
+        ExecutionOutput? output,
         TimeProvider time)
     {
         ExecutionInstance unit = new(id, request, createdAt, time);
@@ -457,6 +458,7 @@ internal sealed class ExecutionInstance : IExecution
         unit._usage = usage;
         unit._restoreData = restoreData;
         unit._contract = contract;
+        unit._output = output;
         unit._continuedFrom = continuedFrom;
         unit._cancellation.Dispose();
 

@@ -64,19 +64,16 @@ public static class FlowIntegrationServiceCollectionExtensions
         MafNodeExecutions executions = new();
         executions.Register(
             LlmNodeTypes.Name,
-            type => LlmNodeExecution.Bind(type, runners.Llm),
-            type => type is LlmNodeType llm ? new MafLlmOutputProjection(llm) : null);
+            type => LlmNodeExecution.Bind(type, runners.Llm));
         executions.Register(CommandNodeTypes.Name, type => CommandNodeExecution.Bind(type, runners.Command));
         executions.Register(FileReadNodeTypes.Name, type => FileNodeExecution.BindRead(type, runners.FileRead));
         executions.Register(FileWriteNodeTypes.Name, type => FileNodeExecution.BindWrite(type, runners.FileWrite));
         executions.Register(
             InputNodeTypes.Name,
-            type => InputNodeExecution.Bind(type, runners.Input),
-            type => type is InputNodeType ? new MafInputOutputProjection() : null);
+            type => InputExecutionBinding.Bind(type, runners.Input));
         executions.Register(
             ApprovalNodeTypes.Name,
-            type => ApprovalNodeExecution.Bind(type, runners.Approval),
-            type => type is ApprovalNodeType ? new MafApprovalOutputProjection() : null);
+            type => ApprovalExecutionBinding.Bind(type, runners.Approval));
 
         return executions;
     }

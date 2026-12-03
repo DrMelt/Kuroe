@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Sessions;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.Usage;
@@ -99,13 +100,51 @@ internal sealed class LlmExecutionRunner(
 
             await CaptureRestoreData(session, CancellationToken.None).ConfigureAwait(false);
 
-            return ExecutionOutput.FromPorts([]);
+            return ExecutionOutput.FromPorts(Outputs());
         }
         catch (Exception)
         {
             await CaptureInterruptedRound(session).ConfigureAwait(false);
             throw;
         }
+    }
+
+    /// <summary>按上下文输入生成执行器 Context 输出，内容段保留来源。</summary>
+    private List<ExecutionOutputValue> Outputs()
+    {
+        ExecutionRequest request = _requests.Request;
+        if (_parameters.ContextInputs.Count == 0)
+        {
+            return [];
+        }
+
+        List<ExecutionOutputValue> outputs = [];
+        foreach (ExecutionOutputPort port in request.OutputPorts.Where(port =>
+            port.Origin == ExecutionOutputOrigin.Executor
+            && port.Kind == ExecutionPortKind.Context))
+        {
+            List<ExecutionValuePart> parts = [];
+            foreach (ExecutionInputValue input in request.Inputs
+                .Where(input => _parameters.ContextInputs.Contains(input.Port)))
+            {
+                if (input.Parts.Count > 0)
+                {
+                    parts.AddRange(input.Parts);
+                }
+                else if (input.Text.Length > 0)
+                {
+                    parts.Add(new ExecutionValuePart(input.Text, input.Source, input.SourceKey));
+                }
+            }
+
+            string text = string.Join("\n\n", parts.Select(part => part.Text).Where(value => value.Length > 0));
+            outputs.Add(new ExecutionOutputValue(port.Name, text)
+            {
+                Parts = parts,
+            });
+        }
+
+        return outputs;
     }
 
     /// <summary>按会话当前状态留下恢复数据；历史不能继续时丢弃尚未收口的一轮并通知。</summary>

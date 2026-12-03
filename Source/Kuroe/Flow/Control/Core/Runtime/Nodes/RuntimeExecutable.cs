@@ -3,8 +3,8 @@ using Kuroe.Flow.Graph.Shared.Graph.Records;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Readiness;
 
 using Kuroe.FlowDescription.Definition.Shared.Ports;
@@ -21,14 +21,10 @@ namespace Kuroe.Flow.Control.Runtime.Nodes;
 /// 节点状态只经推进方法改动，读写都要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
 internal sealed class RuntimeExecutable(
     ExecutableNode executable,
-    IGraphNodeCapabilities capabilities,
     TimeProvider time) : RuntimeNode(executable, time)
 {
     /// <summary>提交时锁定的执行节点定义，不可变。</summary>
     public ExecutableNode Executable { get; } = executable;
-
-    /// <summary>该节点使用的输出投影，未注册时为空。</summary>
-    private readonly INodeOutputProjection? _projection = capabilities.Projection(executable.Type);
 
     private bool _canceled;
 
@@ -69,15 +65,7 @@ internal sealed class RuntimeExecutable(
     /// <summary>重跑请求已消耗。</summary>
     public void ClearRerun() => Progress.ClearRerun();
 
-    /// <summary>本轮该交回但尚未交回的命名端口，按节点声明的需交回端口与执行契约判定。</summary>
-    public IReadOnlyList<PortName> OutstandingPorts(GraphExecution execution)
-    {
-        IReadOnlyDictionary<PortName, PortValue>? values = execution.Contract.Ports;
 
-        return [.. Executable.RequiredPorts
-            .Select(port => port.Name)
-            .Where(name => values?.ContainsKey(name) != true)];
-    }
 
     /// <summary>置为阻塞并合并记下重新执行目标，重复目标不重复收集。已取消的节点不接受阻塞。</summary>
     public void EnterBlocked(IReadOnlyList<NodePath> targets, NodeBlock block)
@@ -128,49 +116,50 @@ internal sealed class RuntimeExecutable(
         }
     }
 
-    /// <summary>按端口产出发布，没有内容产出时使用。</summary>
-    public void Publish(GraphExecution execution) => Publish(execution, ExecutionOutput.FromPorts([]));
+    /// <summary>按执行结果发布。</summary>
+    public void Publish(GraphExecution execution) =>
+        Publish(execution, execution.Output
+            ?? throw new InvalidOperationException($"节点 {Path} 的成功执行没有结果。"));
 
-    /// <summary>产出发布：节点提供输出投影时由投影决定端口内容，其余按执行结果的形态选择端口发布或内容发布。
+    /// <summary>产出发布：只映射执行结果中存在的端口，缺失端口不补值、不补触发。
     /// 版本单调递增，下游据此重新评估。</summary>
     public void Publish(GraphExecution execution, ExecutionOutput output)
     {
-        if (_projection is { } projection)
+        if (output.Kind != ExecutionOutputKind.Ports)
         {
-            long revision = Progress.NextRevision();
-            Publication submitted = CreatePublication(execution, revision);
-            Progress.Publish(projection.Project(execution.Id, execution.Input, submitted, output) with
+            throw new InvalidOperationException($"节点 {Path} 收到未装配的执行产出。");
+        }
+
+        long revision = Progress.NextRevision();
+        Dictionary<PortName, bool> triggers = [];
+        Dictionary<PortName, IReadOnlyList<ContextValue>> content = [];
+        foreach (Port port in Executable.Outputs)
+        {
+            triggers[port.Name] = false;
+        }
+
+        foreach (ExecutionOutputValue value in output.Values)
+        {
+            PortName port = new(value.Port.Value);
+            triggers[port] = value.Fires;
+            if (value.Parts.Count > 0)
             {
-                Revision = revision,
-            });
-            return;
+                content[port] =
+                [
+                    .. value.Parts.Select(part => new ContextValue(
+                        GraphRecordSources.Read(part.SourceKey ?? throw new InvalidOperationException(
+                            $"节点 {Path} 的端口 {port} 内容段缺少来源标识。")),
+                        part.Text)),
+                ];
+            }
+            else if (value.Text is { Length: > 0 } text)
+            {
+                content[port] = [new ContextValue(new ExecutionSource(execution.Id, Path, port), text)];
+            }
         }
 
-        switch (output.Kind)
-        {
-            case ExecutionOutputKind.Ports:
-                PublishPorts(execution);
-                break;
-
-            case ExecutionOutputKind.Content:
-                PublishContent(execution, output.Content);
-                break;
-
-            default:
-                throw new ArgumentOutOfRangeException(nameof(output), output.Kind, "未知的执行产出形态。");
-        }
+        Progress.Publish(new Publication(revision, triggers, content));
     }
-
-    /// <summary>该节点是否自带输出投影，产出完整性由投影负责。</summary>
-    public bool HasOutputProjection => _projection is not null;
-
-    /// <summary>端口产出的发布：按这次执行的契约构造发布。</summary>
-    private void PublishPorts(GraphExecution execution) =>
-        Progress.Publish(CreatePublication(execution, Progress.NextRevision()));
-
-    /// <summary>内容产出的发布：把同一条文本写入承载文本的输出端口，触发位按默认处理。</summary>
-    private void PublishContent(GraphExecution execution, string content) =>
-        Progress.Publish(CreateContentPublication(execution, content, Progress.NextRevision()));
 
     /// <summary>作废已发布产出，重新执行起点用它让下游重新等待。阻塞与重新执行目标不在此清除：达到执行上限的目标长期留驻，由 <see cref="FinishRerun"/> 按处理进度解除。</summary>
     public void Invalidate() => Progress.Invalidate();
@@ -199,51 +188,7 @@ internal sealed class RuntimeExecutable(
     /// <summary>记下新启动的执行。</summary>
     public void AddActive() => Active++;
 
-    /// <summary>按内容产出构造一次发布：承载文本的输出端口给出同一条内容，出处指向本次执行。内容为空时只发布版本与触发。</summary>
-    private Publication CreateContentPublication(GraphExecution execution, string content, long revision)
-    {
-        Dictionary<PortName, IReadOnlyList<ContextValue>> values = content.Length > 0
-            ? Executable.Outputs
-                .Where(port => PortRules.CarriesText(port.Type))
-                .ToDictionary(
-                    port => port.Name,
-                    port => (IReadOnlyList<ContextValue>)[new ContextValue(new ExecutionSource(execution.Id, Path, port.Name), content)])
-            : [];
 
-        return new Publication(revision, new Dictionary<PortName, bool>(), values);
-    }
-
-    /// <summary>按这次执行构造一次发布：承载触发的端口取交回触发位，动态 Context 端口转发输入内容，
-    /// 承载文本的端口取交回文本，内容为空的端口只发布触发位与版本。</summary>
-    private Publication CreatePublication(GraphExecution execution, long revision)
-    {
-        Dictionary<PortName, bool> triggers = [];
-        Dictionary<PortName, IReadOnlyList<ContextValue>> content = [];
-        foreach (Port port in Executable.Outputs)
-        {
-            PortValue? submitted = SubmittedValue(execution, port.Name);
-            triggers[port.Name] = TriggerRules.Output(port, submitted);
-            if (!port.IsConstant && port.Type.Semantics == PortSemantics.Context)
-            {
-                content[port.Name] = [.. execution.Input.Inputs.Select(value => value.Value)];
-                continue;
-            }
-
-            if (submitted is { Text: { Length: > 0 } text })
-            {
-                content[port.Name] = [new ContextValue(new ExecutionSource(execution.Id, Path, port.Name), text)];
-            }
-        }
-
-        return new Publication(revision, triggers, content);
-    }
-
-    /// <summary>按端口取这次执行交回的值，未交回时为空。</summary>
-    private static PortValue? SubmittedValue(GraphExecution execution, PortName port) =>
-        execution.Contract.Ports is { } values
-        && values.TryGetValue(port, out PortValue value)
-            ? value
-            : null;
 
     /// <summary>捕获执行节点的进展、发布与阻塞状态。</summary>
     public override NodeRecord? CaptureRecord() =>

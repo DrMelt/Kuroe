@@ -132,6 +132,7 @@ public sealed class ExecutionTests
             null,
             ExecutionContract.Empty,
             null,
+            null,
             TimeProvider.System);
 
         Assert.Equal(ExecutionState.Interrupted, unit.State);

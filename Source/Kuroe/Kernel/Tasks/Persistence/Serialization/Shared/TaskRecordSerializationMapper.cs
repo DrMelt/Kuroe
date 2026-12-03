@@ -7,6 +7,7 @@ using RecordExecutionOutputValue = Kuroe.Kernel.Execution.Shared.Ports.Execution
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Ports;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
 
@@ -117,7 +118,8 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             [.. execution.Inputs.Select(ToData)],
             ToData(execution.RestoreData),
             execution.ContinuedFrom?.Value,
-            ToData(execution.Contract));
+            ToData(execution.Contract),
+            ToData(execution.Output));
 
     private static ExecutionInputData ToData(ExecutionInputRecord input) =>
         new(input.Port.Value, input.Source, input.Text);
@@ -142,12 +144,31 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
                 .. values.Select(pair => new PortValueData(
                     pair.Key.Value,
                     pair.Value.Text,
-                    pair.Value.Fires)),
+                    pair.Value.Fires)
+                {
+                    Parts = ToData(pair.Value.Parts),
+                }),
             ];
         }
 
         return new ExecutionContractData(outputs, contract.CannotCompleteReason);
     }
+
+    private static PortValueData ToData(RecordExecutionOutputValue value) =>
+        new(value.Port.Value, value.Text, value.Fires)
+        {
+            Parts = ToData(value.Parts),
+        };
+
+    private static ExecutionOutputData? ToData(ExecutionOutputRecord? output) =>
+        output is null
+            ? null
+            : new ExecutionOutputData([.. (output.Values ?? []).Select(ToData)]);
+
+    private static List<PortPartData>? ToData(IReadOnlyList<ExecutionValuePart> parts) =>
+        parts.Count == 0
+            ? null
+            : [.. parts.Select(part => new PortPartData(part.Text, part.Source, part.SourceKey))];
 
     private static ExecutionUsageData ToData(ExecutionUsageRecord usage) =>
         new(usage.RequestCount, usage.RequestsWithoutUsage, ToData(usage.Tokens), usage.ContextTokens);
@@ -233,7 +254,8 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             [.. (dto.Inputs ?? []).Select(ReadExecutionInput)],
             ReadRestoreData(dto.RestoreData),
             dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null,
-            ReadContract(dto.Contract));
+            ReadContract(dto.Contract),
+            ReadOutput(dto.Output));
 
     private static ExecutionInputRecord ReadExecutionInput(ExecutionInputData dto) =>
         new(
@@ -253,10 +275,35 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             value => new RecordExecutionOutputValue(
                 new RecordExecutionPortName(RequiredText(value.Port, "契约端口")),
                 value.Text,
-                value.Trigger ?? true));
+                value.Trigger ?? true)
+            {
+                Parts = ReadParts(value.Parts),
+            });
 
         return new ExecutionContractRecord(outputs, dto.CannotCompleteReason);
     }
+
+    private static ExecutionOutputRecord? ReadOutput(ExecutionOutputData? dto) =>
+        dto is null
+            ? null
+            : new ExecutionOutputRecord([.. (dto.Values ?? []).Select(ReadPortValue)]);
+
+    private static RecordExecutionOutputValue ReadPortValue(PortValueData dto) =>
+        new(
+            new RecordExecutionPortName(RequiredText(dto.Port, "产出端口")),
+            dto.Text,
+            dto.Trigger ?? true)
+        {
+            Parts = ReadParts(dto.Parts),
+        };
+
+    private static IReadOnlyList<ExecutionValuePart> ReadParts(List<PortPartData>? parts) =>
+        parts is null
+            ? []
+            : [.. parts.Select(part => new ExecutionValuePart(
+                part.Text ?? string.Empty,
+                part.Source,
+                part.SourceKey))];
 
     private static ExecutionRestoreRecord? ReadRestoreData(RestorePayloadData? dto) =>
         dto is null

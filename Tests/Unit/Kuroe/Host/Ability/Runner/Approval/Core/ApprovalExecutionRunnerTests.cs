@@ -43,6 +43,32 @@ public sealed class ApprovalExecutionRunnerTests
         Assert.Empty(channel.Declined);
     }
 
+    [Fact(DisplayName = "审批按同名执行器端口产出停驻输入")]
+    public async Task Approval_produces_parked_inputs_on_executor_ports()
+    {
+        StubInputChannel channel = new();
+        ApprovalExecutionRunner runner = new(
+            channel,
+            new ApprovalExecutionParameters(null, Step),
+            new Entry(Request(
+                new ExecutionOutputPort(new ExecutionPortName("正文"), ExecutionPortKind.Text, false, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                })),
+            TimeProvider.System);
+
+        Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
+        (FlowStepPath _, FlowPendingKind _, string? _, InputReceiver receive) = Assert.Single(channel.Declared);
+        receive("批准");
+
+        ErrorOr<ExecutionOutput> outcome = await running;
+
+        Assert.False(outcome.IsError);
+        ExecutionOutputValue text = Assert.Single(outcome.Value.Values);
+        Assert.Equal("内容", text.Text);
+        Assert.Single(text.Parts);
+    }
+
     [Fact(DisplayName = "审批执行取消拒绝等待")]
     public async Task Cancellation_declines_the_wait()
     {
@@ -60,13 +86,13 @@ public sealed class ApprovalExecutionRunnerTests
         Assert.Equal([Step], channel.Declined);
     }
 
-    private static ExecutionRequest Request() =>
+    private static ExecutionRequest Request(params ExecutionOutputPort[] outputs) =>
         new(
             new ExecutionOwnerId("task-1"),
             ExecutionStepPaths.From(Path),
             [new ExecutionInputPort(new ExecutionPortName("正文"), ExecutionPortKind.Text, true, null)],
             [new ExecutionInputValue(new ExecutionPortName("正文"), "内容", null)],
-            []);
+            outputs);
 
     private sealed class Entry(ExecutionRequest request) : IExecutionRequestEntry
     {

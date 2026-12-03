@@ -51,6 +51,15 @@ public sealed class LlmNodeTypeTests
         Assert.Equal([PortTypes.Text, PortTypes.Context, PortTypes.Signal], shape.OutputTypes);
     }
 
+    [Fact(DisplayName = "Context 输出由执行器产出，其余端口由契约交回")]
+    public void Context_output_is_produced_by_the_executor()
+    {
+        LlmNodeType type = new(null);
+
+        Assert.Equal(NodeOutputOrigin.Executor, type.OutputOrigin(new Port(new PortName("上下文"), PortTypes.Context)));
+        Assert.Equal(NodeOutputOrigin.Contract, type.OutputOrigin(new Port(new PortName("结论"), PortTypes.Text)));
+        Assert.Equal(NodeOutputOrigin.Contract, type.OutputOrigin(new Port(new PortName("完成"), PortTypes.Signal)));
+    }
     [Fact(DisplayName = "执行上限小于一被拒绝")]
     public void Max_executions_below_one_is_rejected()
     {

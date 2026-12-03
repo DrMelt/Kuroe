@@ -310,9 +310,6 @@ public sealed record MafStep(
     /// <summary>步骤的产出模式。</summary>
     public MafEmission Emission { get; init; } = MafEmission.Repeated;
 
-    /// <summary>步骤输出投影，未给出时直接使用执行契约输出。</summary>
-    public IMafStepOutputProjection? OutputProjection { get; init; }
-
     /// <summary>生效的输出端口计划：未显式给出时把 <see cref="Outputs"/> 按文本端口补齐。</summary>
     public IReadOnlyList<MafOutputPort> OutputPorts() =>
         OutputPlan.Count > 0

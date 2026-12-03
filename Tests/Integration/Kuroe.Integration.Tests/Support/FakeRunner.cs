@@ -7,8 +7,13 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.TestSupport;
 using Kuroe.Host.Ability.Tool;
+using NeutralExecutionInputValue = Kuroe.Kernel.Execution.Shared.Ports.ExecutionInputValue;
+using NeutralExecutionOrigin = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputOrigin;
 using NeutralExecutionOutput = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutput;
 using NeutralExecutionOutputPort = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputPort;
+using NeutralExecutionOutputValue = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputValue;
+using NeutralExecutionPortName = Kuroe.Kernel.Execution.Shared.Ports.ExecutionPortName;
+using NeutralExecutionValuePart = Kuroe.Kernel.Execution.Shared.Ports.ExecutionValuePart;
 using NeutralExecutionParameters = Kuroe.Kernel.Execution.Shared.Request.IExecutionParameters;
 using NeutralExecutionRequest = Kuroe.Kernel.Execution.Shared.Request.ExecutionRequest;
 using NeutralExecutionRestoreContext = Kuroe.Kernel.Execution.Shared.Restore.ExecutionRestoreContext;
@@ -306,12 +311,58 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             string reply = Reply?.Invoke(started) ?? $"{node}产出";
             journal.AppendContent(ProcessContentKind.Reply, reply);
 
-            return NeutralExecutionOutput.FromPorts([]);
+            return NeutralExecutionOutput.FromPorts(ExecutorOutputs(request));
         }
         finally
         {
             Gate.Leave(handle);
         }
+    }
+
+    /// <summary>按执行器端口生成假执行器产出，Context 端口只取 Context 输入。</summary>
+    private static List<NeutralExecutionOutputValue> ExecutorOutputs(NeutralExecutionRequest request)
+    {
+        HashSet<NeutralExecutionPortName> contextPorts =
+        [
+            .. request.InputPorts
+                .Where(port => port.Kind == NeutralPortKind.Context)
+                .Select(port => port.Name),
+        ];
+        List<NeutralExecutionOutputValue> outputs = [];
+        foreach (NeutralExecutionOutputPort port in request.OutputPorts.Where(port =>
+            port.Origin == NeutralExecutionOrigin.Executor))
+        {
+            if (port.Kind == NeutralPortKind.Context)
+            {
+                List<NeutralExecutionValuePart> parts = [];
+                foreach (NeutralExecutionInputValue input in request.Inputs
+                    .Where(input => contextPorts.Contains(input.Port)))
+                {
+                    if (input.Parts.Count > 0)
+                    {
+                        parts.AddRange(input.Parts);
+                    }
+                    else if (input.Text.Length > 0)
+                    {
+                        parts.Add(new NeutralExecutionValuePart(input.Text, input.Source, input.SourceKey));
+                    }
+                }
+
+                string text = string.Join("\n\n", parts.Select(part => part.Text).Where(value => value.Length > 0));
+                outputs.Add(new NeutralExecutionOutputValue(port.Name, text)
+                {
+                    Parts = parts,
+                });
+            }
+            else
+            {
+                outputs.Add(new NeutralExecutionOutputValue(
+                    port.Name,
+                    port.Kind == NeutralPortKind.Text ? $"{port.Name.Value}产出" : null));
+            }
+        }
+
+        return outputs;
     }
 
     /// <summary>按执行号取图侧执行；不是图流程执行时为空。</summary>
@@ -411,7 +462,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
 
             return outcome.IsError
                 ? outcome.ErrorsOrEmptyList
-                : NeutralExecutionOutput.FromPorts([]);
+                : outcome.Value;
         }
     }
 

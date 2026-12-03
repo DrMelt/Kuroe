@@ -69,7 +69,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
             State(write.Record).Nodes.OfType<ExecutableNodeRecord>(),
             node => node.Common.Block is not null);
         NodeBlock block = Assert.IsType<NodeBlock>(blocked.Common.Block);
-        Assert.Contains("未交回", block.Summary);
+        Assert.Contains("缺少必填契约端口", block.Summary);
     }
 
     [Fact(DisplayName = "未标记变更的刷新不写入")]

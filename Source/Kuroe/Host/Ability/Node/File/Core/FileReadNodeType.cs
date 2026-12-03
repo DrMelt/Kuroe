@@ -20,6 +20,9 @@ public sealed class FileReadNodeType(FileExecutionParameters? parameters)
     /// <summary>文件读取节点类型的静态形状。</summary>
     public NodeTypeShape Shape => FileReadNodeTypes.Shape;
 
+    /// <summary>读取内容由执行器直接产出。</summary>
+    public NodeOutputOrigin OutputOrigin(Port port) => NodeOutputOrigin.Executor;
+
     /// <summary>文件读取节点的类型规则：Path 的变量映射给出路径，其余输入只作触发，输出只承载读取内容，不接受执行方式。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)
     {

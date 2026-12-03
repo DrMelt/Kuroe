@@ -5,7 +5,7 @@ using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Kernel.Execution.Shared.Contract;
 
-/// <summary>一次执行在本轮的契约状态：步骤、执行状态、尚缺的输出端口与无法完成原因。</summary>
+/// <summary>一次执行在本轮的契约状态：步骤、执行状态、尚缺的契约输出端口与无法完成原因。</summary>
 public sealed record ExecutionStatus(
     ExecutionStepId Step,
     ExecutionState State,
@@ -23,7 +23,8 @@ public sealed record ExecutionStatus(
         IReadOnlyList<ExecutionPortName> outstanding =
         [
             .. request.OutputPorts
-                .Where(port => port.Required && !outputs.ContainsKey(port.Name))
+                .Where(port => port.Origin == ExecutionOutputOrigin.Contract && port.Required)
+                .Where(port => !outputs.ContainsKey(port.Name))
                 .Select(port => port.Name),
         ];
 

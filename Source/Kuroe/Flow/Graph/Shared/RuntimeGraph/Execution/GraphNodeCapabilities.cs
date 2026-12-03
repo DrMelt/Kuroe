@@ -14,17 +14,12 @@ public sealed class GraphNodeCapabilities : IGraphNodeCapabilities
     public void Register(
         NodeKind kind,
         Func<INodeType, IExecutionBinder?> execution,
-        Func<INodeType, INodeOutputProjection?>? projection = null,
         Func<INodeType, INodeRuntimeFactory?>? runtime = null) =>
-        _entries[kind] = new Entry(execution, projection, runtime);
+        _entries[kind] = new Entry(execution, runtime);
 
     /// <inheritdoc/>
     public IExecutionBinder? Execution(INodeType type) =>
         _entries.TryGetValue(type.Kind, out Entry? entry) ? entry.Execution(type) : null;
-
-    /// <inheritdoc/>
-    public INodeOutputProjection? Projection(INodeType type) =>
-        _entries.TryGetValue(type.Kind, out Entry? entry) ? entry.Projection(type) : null;
 
     /// <inheritdoc/>
     public INodeRuntimeFactory? Runtime(INodeType type) =>
@@ -32,12 +27,9 @@ public sealed class GraphNodeCapabilities : IGraphNodeCapabilities
 
     private sealed class Entry(
         Func<INodeType, IExecutionBinder?> execution,
-        Func<INodeType, INodeOutputProjection?>? projection,
         Func<INodeType, INodeRuntimeFactory?>? runtime)
     {
         public IExecutionBinder? Execution(INodeType type) => execution(type);
-
-        public INodeOutputProjection? Projection(INodeType type) => projection?.Invoke(type);
 
         public INodeRuntimeFactory? Runtime(INodeType type) => runtime?.Invoke(type);
     }

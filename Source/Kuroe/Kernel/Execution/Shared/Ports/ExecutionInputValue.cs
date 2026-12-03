@@ -9,4 +9,8 @@ public sealed record ExecutionInputValue(
     ExecutionPortName Port,
     string Text,
     string? Source,
-    string? SourceKey = null);
+    string? SourceKey = null)
+{
+    /// <summary>输入的多段内容。为空时按 <see cref="Text"/> 与来源读取。</summary>
+    public IReadOnlyList<ExecutionValuePart> Parts { get; init; } = [];
+}

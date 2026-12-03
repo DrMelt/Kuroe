@@ -165,7 +165,7 @@ public sealed partial class TaskAndReplTests
         cli.Overview.Print(blocked);
 
         Assert.Contains("计划", cli.Output.Output);
-        Assert.Contains("输出端口内容未交回", cli.Output.Output);
+        Assert.Contains("执行缺少必填契约端口", cli.Output.Output);
     }
 
     [Fact(DisplayName = "任务过程打印过程记录")]

@@ -10,7 +10,8 @@ internal static class ContractPorts
     /// <summary>该执行需交回的输出端口，没有时为空。</summary>
     internal static IReadOnlyList<ExecutionOutputPort>? DeclaredPorts(IReadOnlyList<ExecutionOutputPort> outputs)
     {
-        IReadOnlyList<ExecutionOutputPort> required = [.. outputs.Where(port => port.Required)];
+        IReadOnlyList<ExecutionOutputPort> required =
+            [.. outputs.Where(port => port.Origin == ExecutionOutputOrigin.Contract && port.Required)];
 
         return required.Count > 0 ? required : null;
     }

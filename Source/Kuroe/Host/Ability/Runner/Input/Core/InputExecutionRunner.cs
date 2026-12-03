@@ -37,7 +37,9 @@ internal sealed class InputExecutionRunner(
             string answer = await received.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             _journal.ReportProgress("已收到回答。");
 
-            return ExecutionOutput.FromContent(answer);
+            return answer.Length == 0
+                ? ExecutionOutput.FromPorts([])
+                : ExecutionOutput.FromContent(answer);
         }
         catch (Exception)
         {

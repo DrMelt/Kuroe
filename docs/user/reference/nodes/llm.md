@@ -1,6 +1,6 @@
 # Llm
 
-`Kind: Llm` 是唯一调用模型的节点类型，派发执行并按端口交回产出。
+`Kind: Llm` 是唯一调用模型的节点类型，派发执行，契约端口由模型交回，`Context` 输出由执行器产出。
 
 ## 端口
 
@@ -33,7 +33,7 @@
 整体背景与本次范围
 ```
 
-没有说明时只写内容。消息不包含来源。说明中的换行压成空格。输出端口说明只出现在 `SubmitPortValues` 的 `valuesJson` schema，不进入 `SystemPrompt` 或 `Prompt`。
+没有说明时只写内容。消息不包含来源。说明中的换行压成空格。契约输出端口说明只出现在 `SubmitPortValues` 的 `valuesJson` schema，不进入 `SystemPrompt` 或 `Prompt`。
 
 `SystemPrompt` 的内容必须恒定，才能命中服务商前缀缓存。空白块在导入时报错。
 
@@ -45,7 +45,7 @@
 
 模型请求以流式进行，思考与回复边到达边写入过程记录。服务调用完成且收到完整响应后才把助手消息写入会话历史。
 
-节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。Context 输出由 Llm 从 `ContextInputs` 产出，不出现在提交 schema。同一执行内可以多次提交，单次可以只提交部分端口，未提交的端口保留先前的值。未交回全部端口时的处理与 `GetStatus`、`ReportCannotComplete` 见[契约工具](../tools/contract.md)。
+节点结束时经契约工具 `SubmitPortValues` 交回契约端口。Context 输出由执行器从 `ContextInputs` 产出，不出现在提交 schema。同一执行内可以多次提交，单次可以只提交部分端口，未提交的端口保留先前的值。未交回全部端口时的处理与 `GetStatus`、`ReportCannotComplete` 见[契约工具](../tools/contract.md)。
 
 ## 中断与恢复
 

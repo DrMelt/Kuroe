@@ -1,11 +1,12 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
 namespace Kuroe.Kernel.Execution;
 
-/// <summary>一次执行的包裹：持有执行实例与运行器，负责运行器接线、执行与收口。</summary>
+/// <summary>一次执行的包裹：持有执行实例与运行器，负责运行器接线、执行、结果装配与收口。</summary>
 internal sealed class ExecutionRun(
     ExecutionInstance execution,
     IExecutionRunner runner)
@@ -63,7 +64,18 @@ internal sealed class ExecutionRun(
             }
             else
             {
-                Execution.MarkSucceeded(outcome.Value);
+                ErrorOr<ExecutionOutput> result = ExecutionResultRules.Assemble(
+                    Execution.Request,
+                    Execution.Contract,
+                    outcome.Value);
+                if (result.IsError)
+                {
+                    Execution.MarkFailed(result.ErrorsOrEmptyList);
+                }
+                else
+                {
+                    Execution.MarkSucceeded(result.Value);
+                }
             }
         }
         catch (OperationCanceledException) when (Execution.CancellationToken.IsCancellationRequested)

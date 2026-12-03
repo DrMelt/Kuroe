@@ -286,8 +286,14 @@ public sealed class MafFlowControlTests
         {
             OutputPlan =
             [
-                new MafOutputPort(output, ExecutionPortKind.Text),
-                new MafOutputPort(completed, ExecutionPortKind.Signal),
+                new MafOutputPort(output, ExecutionPortKind.Text)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                },
+                new MafOutputPort(completed, ExecutionPortKind.Signal)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                },
             ],
         };
         MafStep downstream = new(
@@ -309,19 +315,24 @@ public sealed class MafFlowControlTests
         Assert.Contains(outputs, value => value.Port == completed && value.Text.Length == 0);
     }
 
-    [Fact(DisplayName = "输出投影负责产出完整性，空产出可以收口")]
-    public async Task Output_projection_owns_completeness()
+    [Fact(DisplayName = "执行器端口可以为空")]
+    public async Task Executor_output_can_be_empty()
     {
         PortName output = new("输出");
         MafStep step = new(
-            new MafNodeId("投影"),
-            "投影",
+            new MafNodeId("空产出"),
+            "空产出",
             [output],
             TestFlow.Invocation(TestFlow.Factory),
             new EmptyPlans())
         {
-            OutputPlan = [new MafOutputPort(output, ExecutionPortKind.Text)],
-            OutputProjection = new EmptyProjection(),
+            OutputPlan =
+            [
+                new MafOutputPort(output, ExecutionPortKind.Text)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                },
+            ],
         };
         MafFlowDefinition definition = new(
             new FlowName("投影"),
@@ -425,15 +436,6 @@ public sealed class MafFlowControlTests
     private sealed class EmptyPlans : IMafStepInputAssembler
     {
         public IReadOnlyList<MafStepInput> Assemble(MafStepInputContext context) => [];
-    }
-
-    private sealed class EmptyProjection : IMafStepOutputProjection
-    {
-        public IReadOnlyList<MafStepOutput> Project(
-            MafStep step,
-            IReadOnlyList<MafStepInput> inputs,
-            ExecutionSnapshot snapshot,
-            IReadOnlyList<MafStepOutput> outputs) => [];
     }
 
     private sealed class RecordingPlans(List<IReadOnlyList<MafStepOutput>> received) : IMafStepInputAssembler

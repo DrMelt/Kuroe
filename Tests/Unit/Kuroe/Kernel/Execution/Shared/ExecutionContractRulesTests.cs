@@ -118,8 +118,8 @@ public sealed class ExecutionContractRulesTests
         Assert.Equal("理由", merged.Value[reason].Text);
     }
 
-    [Fact(DisplayName = "合并输出丢弃不再声明的端口")]
-    public void MergeOutputs_drops_ports_no_longer_declared()
+    [Fact(DisplayName = "合并输出拒绝不再声明的端口")]
+    public void MergeOutputs_rejects_ports_no_longer_declared()
     {
         ExecutionPortName removed = new("removed");
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
@@ -134,9 +134,7 @@ public sealed class ExecutionContractRulesTests
             existing,
             [new ExecutionOutputValue(Required, "新值")]);
 
-        Assert.False(merged.IsError);
-        Assert.Single(merged.Value);
-        Assert.Equal("新值", merged.Value[Required].Text);
+        Assert.True(merged.IsError);
     }
 
     [Fact(DisplayName = "合并输出拒绝普通端口上的静默位")]

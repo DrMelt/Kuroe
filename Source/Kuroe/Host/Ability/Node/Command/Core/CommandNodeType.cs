@@ -7,7 +7,7 @@ using Kuroe.Host.Ability.Runner.Command;
 
 namespace Kuroe.Host.Ability.Node.Command;
 
-/// <summary>命令节点类型：按命令变量展开执行目录与参数并执行一次命令，把合并输出按内容产出发布到文本端口。</summary>
+/// <summary>命令节点类型：按命令变量展开执行目录与参数并执行一次命令，把合并输出作为执行器文本端口产出。</summary>
 public sealed class CommandNodeType(CommandExecutionParameters? parameters)
     : INodeType, INodeTypeValidation
 {
@@ -19,6 +19,9 @@ public sealed class CommandNodeType(CommandExecutionParameters? parameters)
 
     /// <summary>命令节点类型的静态形状。</summary>
     public NodeTypeShape Shape => CommandNodeTypes.Shape;
+
+    /// <summary>命令输出由执行器直接产出。</summary>
+    public NodeOutputOrigin OutputOrigin(Port port) => NodeOutputOrigin.Executor;
 
     /// <summary>命令节点的类型规则：Directory 的变量映射给出执行目录，其余输入只作触发。</summary>
     public void Validate(NodeSpec node, NodeScope scope, ValidationErrorHandler fail)

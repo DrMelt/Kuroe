@@ -40,7 +40,7 @@ public sealed class InputNodeTests
         ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, "实施"));
         Assert.Contains(implement.Input.Inputs,
             value => value.Text.Contains("需要支持多语言")
-                && value.Origin is InputSource);
+                && value.Origin is ExecutionSource);
     }
 
     [Fact(DisplayName = "没有待处理输入时回答失败")]

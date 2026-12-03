@@ -43,6 +43,8 @@ public sealed record MafOutputPort(
     bool Trigger = false,
     bool Required = true)
 {
+    /// <summary>端口产出方，默认由执行契约交回。</summary>
+    public ExecutionOutputOrigin Origin { get; init; } = ExecutionOutputOrigin.Contract;
     /// <summary>端口是否为运行期常量。</summary>
     public bool Constant { get; init; }
 

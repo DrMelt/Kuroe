@@ -43,6 +43,12 @@ public sealed class InputNodeTypeTests
         Assert.Equal([PortTypes.Text], shape.OutputTypes);
     }
 
+    [Fact(DisplayName = "输入输出由执行器产出")]
+    public void Outputs_are_produced_by_the_executor()
+    {
+        Assert.Equal(NodeOutputOrigin.Executor, NodeType.OutputOrigin(new Port(new PortName("回答"), PortTypes.Text)));
+        Assert.Equal(NodeOutputOrigin.Executor, NodeType.OutputOrigin(new Port(new PortName("完成"), PortTypes.Signal)));
+    }
     [Fact(DisplayName = "普通等待节点通过")]
     public void Plain_waiting_node_passes() =>
         Assert.Empty(Failures(Node()));

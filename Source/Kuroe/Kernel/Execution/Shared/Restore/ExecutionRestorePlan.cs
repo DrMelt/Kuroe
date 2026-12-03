@@ -1,5 +1,6 @@
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
@@ -19,4 +20,5 @@ public sealed record ExecutionRestorePlan(
     ExecutionUsage Usage,
     ExecutionRestoreState? RestoreData,
     ExecutionContract Contract,
-    ExecutionId? ContinuedFrom);
+    ExecutionId? ContinuedFrom,
+    ExecutionOutput? Output = null);

@@ -2,6 +2,8 @@ using ErrorOr;
 using Kuroe.Kernel.Tasks.Shared;
 using System.Text.Json;
 using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Execution.Records.Shared;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Flow.TestSupport;
 using Xunit;
 
@@ -29,6 +31,33 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal(record.Executions[0].Usage, loaded.Executions[0].Usage);
     }
 
+    [Fact(DisplayName = "序列化映射往返保留最终产出与内容段")]
+    public void Round_trip_preserves_final_output_and_parts()
+    {
+        TaskRecord record = Record();
+        TaskRecord withOutput = record with
+        {
+            Executions =
+            [
+                record.Executions[0] with
+                {
+                    Output = new ExecutionOutputRecord(
+                    [
+                        new ExecutionOutputValue(new ExecutionPortName("上下文"), "内容")
+                        {
+                            Parts = [new ExecutionValuePart("内容", "来源", "source")],
+                        },
+                    ]),
+                },
+                .. record.Executions.Skip(1),
+            ],
+        };
+
+        ExecutionOutputRecord output = Assert.IsType<ExecutionOutputRecord>(RoundTrip(withOutput).Executions[0].Output);
+        ExecutionOutputValue value = Assert.Single(output.Values ?? []);
+        Assert.Equal("内容", value.Text);
+        Assert.Equal("来源", Assert.Single(value.Parts).Source);
+    }
     [Fact(DisplayName = "转换文档使用当前版本")]
     public void To_document_uses_current_version()
     {

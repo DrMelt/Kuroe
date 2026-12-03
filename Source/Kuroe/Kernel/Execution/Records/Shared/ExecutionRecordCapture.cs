@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.State;
 
 
@@ -7,7 +8,7 @@ namespace Kuroe.Kernel.Execution.Records.Shared;
 /// <summary>把中性执行快照捕获为存档记录。</summary>
 public static class ExecutionRecordCapture
 {
-    /// <summary>捕获一次执行的状态、输入、用量、恢复数据与契约。</summary>
+    /// <summary>捕获一次执行的状态、输入、用量、恢复数据、契约与最终产出。</summary>
     public static ExecutionRecord CaptureRecord(this ExecutionSnapshot snapshot) =>
         new(
             snapshot.Id,
@@ -40,5 +41,8 @@ public static class ExecutionRecordCapture
                 ? null
                 : new ExecutionContractRecord(
                     snapshot.Contract.Outputs,
-                    snapshot.Contract.CannotCompleteReason));
+                    snapshot.Contract.CannotCompleteReason),
+            snapshot.Output is { Kind: ExecutionOutputKind.Ports } output
+                ? new ExecutionOutputRecord(output.Values)
+                : null);
 }

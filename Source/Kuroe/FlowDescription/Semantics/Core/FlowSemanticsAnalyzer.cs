@@ -66,6 +66,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             {
                 outputs[port.Name] = new FlowSemanticOutput(
                     port,
+                    entry.Spec.Type?.OutputOrigin(port) ?? NodeOutputOrigin.Contract,
                     ResolveOutputBinding(entry, port),
                     ResolveOutput(entry, port.Name, []));
             }

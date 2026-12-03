@@ -13,7 +13,10 @@ internal static class MafExecutionPorts
             port.Kind,
             port.Required,
             port.Trigger,
-            port.Description);
+            port.Description)
+        {
+            Origin = port.Origin,
+        };
 
     /// <summary>输入端口映射。</summary>
     internal static ExecutionInputPort Input(MafInputPort port) =>
