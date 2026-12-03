@@ -10,14 +10,14 @@ namespace Kuroe.ConsoleTui;
 /// <param name="resolveDirectory">工作目录解析端口。</param>
 /// <param name="assemble">会话装配工厂，解析成功后才调用。</param>
 /// <param name="recovery">恢复报告的输出端口。</param>
-/// <param name="createShell">界面工厂，在恢复之后才调用。</param>
+/// <param name="createShell">界面工厂，接收会话，在恢复之后才调用。</param>
 internal sealed class TuiLauncher(
     TuiOutput output,
     Func<bool> interactive,
     Func<string?, ErrorOr<KuroePaths>> resolveDirectory,
     Func<KuroePaths, TuiStartup> assemble,
     TuiRecovery recovery,
-    Func<ITuiShell> createShell)
+    Func<ITuiSession, ITuiShell> createShell)
 {
     /// <summary>进入全屏界面并给出退出码。</summary>
     public async Task<int> RunAsync(string? workDirectory)
@@ -71,7 +71,7 @@ internal sealed class TuiLauncher(
         {
             recovery.Report(session.Restore());
 
-            using ITuiShell shell = createShell();
+            using ITuiShell shell = createShell(session);
             shell.Run();
         }
 

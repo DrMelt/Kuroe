@@ -16,6 +16,8 @@
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Host\Composition\Core\Kuroe.Host.Composition.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Host\FlowIntegration\Flows\Core\Kuroe.Host.FlowIntegration.Flows.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Kernel\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Runtime\Kuroe.Kernel.Tasks.Runtime.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Presentation\Shared\Kuroe.Kernel.Tasks.Presentation.Shared.csproj" />

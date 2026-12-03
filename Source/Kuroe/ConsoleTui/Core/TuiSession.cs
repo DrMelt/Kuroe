@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.ConsoleTui.Ports;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Composition;
@@ -6,7 +7,10 @@ using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Host.FlowIntegration.Flows;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Execution.Shared.Notice;
 using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
@@ -21,6 +25,7 @@ internal sealed class TuiSession : ITuiSession
     private readonly DialogueHost _dialogue;
     private readonly ITaskRestoreService _restore;
     private readonly TuiShutdown _shutdown;
+    private readonly TaskRegistry _registry;
 
     private TuiSession(ServiceProvider provider)
     {
@@ -28,10 +33,25 @@ internal sealed class TuiSession : ITuiSession
         _tasks = provider.GetRequiredService<ITaskControl>();
         _dialogue = provider.GetRequiredService<DialogueHost>();
         _restore = provider.GetRequiredService<ITaskRestoreService>();
+        _registry = provider.GetRequiredService<TaskRegistry>();
+        Content = new TuiPageContent(
+            provider.GetRequiredService<ITaskReader>(),
+            _dialogue,
+            provider.GetRequiredService<IFlowProviderSource>());
         _shutdown = new TuiShutdown(
             () => _tasks.ShutdownAsync(),
             () => _dialogue.CloseAsync(),
             () => _provider.DisposeAsync());
+    }
+
+    /// <inheritdoc/>
+    public IPageContent Content { get; }
+
+    /// <inheritdoc/>
+    public event Action<ExecutionNotice>? Notified
+    {
+        add => _registry.Notified += value;
+        remove => _registry.Notified -= value;
     }
 
     /// <summary>取任务域与对话域两份恢复报告并合并。</summary>

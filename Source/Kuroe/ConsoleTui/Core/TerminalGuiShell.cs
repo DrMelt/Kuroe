@@ -1,40 +1,60 @@
 using Terminal.Gui.App;
-using Terminal.Gui.Views;
-using Terminal.Gui.ViewBase;
+using Kuroe.ConsoleTui.Notices;
+using Kuroe.ConsoleTui.Ports;
+using Kuroe.ConsoleTui.Presentation;
+using Kuroe.ConsoleTui.Views;
+using Kuroe.Kernel.Execution.Shared.Notice;
 
 namespace Kuroe.ConsoleTui;
 
-/// <summary>全屏界面的真实实现：建立 Terminal.Gui 实例并初始化，运行顶层视图后释放。
-/// 顶层视图按占位处理，页面内容由后续拆分项填充，生命周期在这里完整跑通。</summary>
+/// <summary>全屏界面的真实实现：由会话构造，建立 Terminal.Gui 实例并初始化，运行页面容器后释放。
+/// 会话的后台通知只经界面线程投递端口入队，界面占用期间排队，界面空闲或离开页面时冲刷，不直接写屏幕。</summary>
 internal sealed class TerminalGuiShell : ITuiShell
 {
+    private readonly ITuiSession _session;
     private readonly IApplication _application;
-    private readonly Window _root;
+    private readonly NoticeInbox _inbox;
+    private readonly PageWindow _root;
 
-    public TerminalGuiShell()
+    /// <param name="session">会话，交出页面内容来源与后台通知。</param>
+    public TerminalGuiShell(ITuiSession session)
     {
+        _session = session;
         _application = Application.Create().Init();
-        _root = new Window
-        {
-            Title = "Kuroe",
-            Width = Dim.Fill(),
-            Height = Dim.Fill(),
-        };
-        _root.Add(new Label
-        {
-            Text = "Kuroe 全屏交互终端。按 Esc 退出，页面内容在后续拆分项接入。",
-            X = 1,
-            Y = 1,
-        });
+        IUiDispatcher dispatcher = new UiDispatcher(_application);
+        OutputView output = new(dispatcher);
+        NoticeQueue notices = new(output);
+        _inbox = new NoticeInbox(dispatcher, notices);
+        _root = new PageWindow(
+            _application,
+            session.Content,
+            new TuiInteractionPort(_application),
+            notices,
+            output);
+        output.Attach(_root.Sink);
+        session.Notified += OnNotice;
     }
 
-    /// <summary>运行顶层视图，返回即界面结束。</summary>
-    public void Run() => _application.Run(_root);
+    /// <summary>运行页面容器，返回即界面结束。页面循环的异常在界面结束后交给启动器。</summary>
+    public void Run()
+    {
+        _application.Run(_root);
 
-    /// <summary>先释放顶层视图，再释放应用实例。</summary>
+        if (_root.Failure is { } failure)
+        {
+            throw failure;
+        }
+    }
+
+    /// <summary>先摘掉通知订阅，再释放页面容器，最后释放应用实例。</summary>
     public void Dispose()
     {
+        _session.Notified -= OnNotice;
         _root.Dispose();
         _application.Dispose();
     }
+
+    /// <summary>后台通知只交出投递动作，入队与上屏都发生在界面线程。</summary>
+    private void OnNotice(ExecutionNotice notice) =>
+        _inbox.Post(new Notice(notice.Text, ToneTable.Of(notice.Level)));
 }
