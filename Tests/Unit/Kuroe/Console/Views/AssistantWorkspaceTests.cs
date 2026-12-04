@@ -1,4 +1,3 @@
-using Terminal.Gui.Views;
 using Terminal.Gui.ViewBase;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;

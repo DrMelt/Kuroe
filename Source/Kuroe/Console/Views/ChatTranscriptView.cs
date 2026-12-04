@@ -11,7 +11,7 @@ namespace Kuroe.Console.Views;
 internal sealed class ChatTranscriptView : View
 {
     private IReadOnlyList<ChatMessage> _messages = [];
-    private IReadOnlyList<TranscriptRow> _rows = [];
+    private List<TranscriptRow> _rows = [];
     private int _builtWidth = -1;
     private int _contentHeight = -1;
     private bool _stickToBottom;

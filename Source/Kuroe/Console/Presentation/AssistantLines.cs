@@ -163,7 +163,7 @@ internal static class AssistantLines
     ];
 
     /// <summary>左侧会话栏：首项为新建会话，其后每个会话一行，当前会话带标记。</summary>
-    private static IReadOnlyList<ChatEntry> Entries(IReadOnlyList<SessionView> sessions, TaskId? active)
+    private static List<ChatEntry> Entries(IReadOnlyList<SessionView> sessions, TaskId? active)
     {
         List<ChatEntry> entries =
         [
@@ -188,7 +188,7 @@ internal static class AssistantLines
     }
 
     /// <summary>历史消息与尾部执行：读取错误、省略提示、双方文本与执行状态按顺序给出。</summary>
-    private static IReadOnlyList<ChatMessage> Body(DialogueHistoryView history, bool truncate)
+    private static List<ChatMessage> Body(DialogueHistoryView history, bool truncate)
     {
         List<ChatMessage> messages = [];
 
