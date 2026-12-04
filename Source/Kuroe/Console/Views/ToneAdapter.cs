@@ -7,9 +7,6 @@ namespace Kuroe.Console.Views;
 /// <summary>色调适配器：把语义色调转成界面库的颜色与属性，界面库类型只在这里出现。</summary>
 internal static class ToneAdapter
 {
-    /// <summary>终端默认前景与背景的属性。</summary>
-    public static TuiAttribute Plain => new(Color.White, Color.Black);
-
     /// <summary>色调对应的属性，只改前景色。</summary>
     public static TuiAttribute ToAttribute(Tone tone) => new(Foreground(tone), Color.Black, StyleOf(tone));
 

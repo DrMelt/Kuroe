@@ -139,9 +139,6 @@ internal static class FlowResults
     public static string Imported(string target, int flows, int nodes) =>
         $"已安装 {target}，导入 {Summary(flows, nodes)}。";
 
-    /// <summary>重新读取流程文件成功的一行结果。</summary>
-    public const string Reloaded = "已重新读取流程文件。";
-
     /// <summary>导入条数的交代。</summary>
     /// <param name="flows">导入的流程数。</param>
     /// <param name="nodes">导入的节点定义数。</param>

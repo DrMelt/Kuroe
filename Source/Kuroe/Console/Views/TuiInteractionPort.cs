@@ -7,17 +7,29 @@ using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>交互端口的界面实现：五种读入各用一个模态会话，取消一律返回空值。
+/// <summary>交互端口的界面实现：六种读入各用一个模态会话，取消一律返回空值。
 /// 判定仍由 <see cref="MenuCursor"/>、<see cref="MultilineBuffer"/> 与 <see cref="Confirmation"/> 给出。</summary>
 /// <param name="application">界面应用实例，模态会话挂在它上面。</param>
 internal sealed class TuiInteractionPort(IApplication application) : IInteractionPort
 {
+    /// <summary>正文滚动回调，页面容器在构造后接上。</summary>
+    public Action<int>? ScrollBody { get; set; }
+
     /// <inheritdoc/>
     public string? Ask(string label)
     {
         TextDialog dialog = new(label, secret: false);
 
         return Text(application.Run(dialog));
+    }
+
+    /// <inheritdoc/>
+    public string? AskOptional(string label)
+    {
+        TextDialog dialog = new(label, secret: false);
+
+        // 空输入保留为空串，只有 Esc 才算取消
+        return application.Run(dialog) as string;
     }
 
     /// <inheritdoc/>
@@ -41,7 +53,7 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     public MenuChoice<T> Choose<T>(string title, IReadOnlyList<T> choices, Func<T, string> label, T cancel)
         where T : notnull
     {
-        MenuDialog dialog = new(title, [.. choices.Select(label)]);
+        MenuDialog dialog = new(title, [.. choices.Select(label)], ScrollBody);
         int? picked = application.Run(dialog) as int?;
 
         return picked is { } index
@@ -118,17 +130,17 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     {
         private readonly MenuListView<string> _list;
 
-        public MenuDialog(string title, IReadOnlyList<string> labels)
+        public MenuDialog(string title, IReadOnlyList<string> labels, Action<int>? scrollBody)
         {
             Title = title;
             Width = Dim.Fill();
-            Height = Dim.Fill();
-            _list = new MenuListView<string>(labels, label => label)
+            Height = Dim.Auto();
+            _list = new MenuListView<string>(labels, label => label, scrollBody)
             {
                 X = 0,
                 Y = 0,
                 Width = Dim.Fill(),
-                Height = Math.Max(1, labels.Count),
+                Height = Math.Min(Math.Max(1, labels.Count), MenuListView<string>.MaxRows),
             };
             _list.Picked += index =>
             {

@@ -9,7 +9,8 @@ namespace Kuroe.Console;
 
 /// <summary>内置助手会话端口的实现：新建、选择、切换模式、改名、读历史、发送与删除都委托宿主既有的会话宿主。
 /// 只在会话装配处接线，页面与路由只经端口使用。读历史与删除在界面线程同步等待宿主完成，等待发生在
-/// 线程池上，界面线程的同步上下文不会与宿主的异步续体互相等待；会话忙碌与模型未选择的判定仍由宿主给出。</summary>
+/// 线程池上，界面线程的同步上下文不会与宿主的异步续体互相等待；异常折成错误集合，不终止界面。
+/// 会话忙碌与模型未选择的判定仍由宿主给出。</summary>
 /// <param name="dialogue">宿主的会话宿主。</param>
 internal sealed class TuiAssistantSessions(DialogueHost dialogue) : IAssistantSessions
 {
@@ -55,10 +56,20 @@ internal sealed class TuiAssistantSessions(DialogueHost dialogue) : IAssistantSe
     /// <inheritdoc/>
     public ErrorOr<Success> Delete(TaskId id) => Blocking(() => dialogue.DeleteAsync(id));
 
-    /// <summary>在线程池上等宿主完成一件异步动作，界面线程的同步上下文不参与等待。</summary>
-    /// <typeparam name="T">动作的结果类型。</typeparam>
+    /// <summary>在线程池上等宿主完成一件异步动作，界面线程的同步上下文不参与等待；异常折成错误集合。</summary>
+    /// <typeparam name="T">动作成功时的结果类型。</typeparam>
     /// <param name="action">要执行的异步动作。</param>
-    private static T Blocking<T>(Func<Task<T>> action) => Task.Run(action).GetAwaiter().GetResult();
+    private static ErrorOr<T> Blocking<T>(Func<Task<ErrorOr<T>>> action)
+    {
+        try
+        {
+            return Task.Run(action).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return [Error.Failure(TuiErrorCodes.Internal, ex.Message)];
+        }
+    }
 
     /// <summary>会话摘要转视图。</summary>
     private static SessionView View(DialogueSessionInfo session) =>

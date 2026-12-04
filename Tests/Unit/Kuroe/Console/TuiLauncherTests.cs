@@ -169,7 +169,7 @@ public sealed class TuiLauncherTests
 
         public StringWriter Error => _error;
 
-        private ITuiShell CreateShell(ITuiSession session)
+        private ITuiShell CreateShell(ITuiSession session, IReadOnlyList<Error> notices)
         {
             ShellCreated = true;
 

@@ -47,6 +47,9 @@ internal sealed class ScriptedInteraction(int[] picked, string[] answers, bool[]
     }
 
     /// <inheritdoc/>
+    public string? AskOptional(string label) => Ask(label);
+
+    /// <inheritdoc/>
     public string? AskSecret(string label)
     {
         SecretAsks.Add(label);

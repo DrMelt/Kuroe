@@ -52,5 +52,5 @@ internal static class StartupGuidance
     public const string AddTool = "当前没有可用工具，检查是否注册了工具载体、载体是否声明了函数。";
 
     /// <summary>按键说明。</summary>
-    public const string Keys = "回车进入选中项，方向键切换菜单项，Esc 返回上一级。";
+    public const string Keys = "回车进入选中项，方向键切换菜单项，Ctrl+↑/↓ 滚动正文，Esc 返回上一级。";
 }

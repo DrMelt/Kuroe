@@ -248,6 +248,26 @@ public sealed class PageLoopTests
         Assert.Equal(0, notices.Pending);
     }
 
+    [Fact(DisplayName = "首轮冲刷启动期排队的全部通知")]
+    public void FlushPending_drains_startup_notices()
+    {
+        RecordingOutput output = new();
+        NoticeQueue notices = new(output);
+        notices.Enqueue(new Notice("启动提示一", Tone.Hint));
+        notices.Enqueue(new Notice("启动提示二", Tone.Hint));
+        PageLoop loop = new(
+            new CountingContent(),
+            new ScriptedInteraction(RefreshIndex()),
+            notices,
+            new RecordingCommands());
+        loop.Start();
+
+        loop.FlushPending();
+
+        Assert.Equal(0, notices.Pending);
+        Assert.Equal(["启动提示一", "启动提示二"], output.Lines.Select(line => line.Text));
+    }
+
     [Fact(DisplayName = "队列为空时轮次不写出通知")]
     public void Step_without_queued_notices_writes_nothing()
     {
@@ -264,27 +284,6 @@ public sealed class PageLoopTests
         loop.Step(() => { });
 
         Assert.Empty(output.Lines);
-    }
-
-    [Fact(DisplayName = "退出前冲刷剩余通知")]
-    public void Drain_flushes_the_remaining_notices()
-    {
-        RecordingOutput output = new();
-        NoticeQueue notices = new(output);
-        notices.Enqueue(new Notice("第一条", Tone.Hint));
-        notices.Enqueue(new Notice("第二条", Tone.Error));
-        PageLoop loop = new(
-            new CountingContent(),
-            new ScriptedInteraction([], [], [true]),
-            notices,
-            new RecordingCommands());
-        loop.Start();
-
-        Assert.True(loop.Step(() => { }));
-        loop.Drain();
-
-        Assert.Equal(0, notices.Pending);
-        Assert.Equal(["第一条", "第二条"], output.Lines.Select(line => line.Text));
     }
 
     /// <summary>主菜单里某个下级页面的菜单序号。</summary>

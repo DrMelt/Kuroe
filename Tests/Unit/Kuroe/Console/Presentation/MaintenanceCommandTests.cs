@@ -398,7 +398,7 @@ public sealed class MaintenanceCommandTests
     public void Registering_a_model_reads_both_names()
     {
         StubCatalogPort catalog = Catalog();
-        ScriptedInteraction interaction = new([0], ["本地模型"]);
+        ScriptedInteraction interaction = new([0], ["本地模型", ""]);
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
@@ -409,6 +409,20 @@ public sealed class MaintenanceCommandTests
             [CommandLabels.PickProvider, CommandLabels.ModelNameTitle, CommandLabels.ProviderModelNameTitle],
             interaction.Asked);
         Assert.Equal((CatalogResults.ModelAdded("本地模型"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "注册模型在提供商模型名处取消即放弃整张表")]
+    public void Canceling_the_provider_model_name_abandons_registration()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new([0], ["本地模型"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.AddModel, null, null);
+
+        Assert.DoesNotContain("addModel", catalog.Calls);
+        Assert.Empty(output.Lines);
     }
 
     [Fact(DisplayName = "选择模型成功写一行结果，未注册时给错误行与注册指引")]

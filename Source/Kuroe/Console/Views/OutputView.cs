@@ -13,6 +13,9 @@ internal sealed class OutputView(IUiDispatcher dispatcher) : IOutputPort
     /// <summary>界面就绪后接上写出目标。</summary>
     public void Attach(Action<string, Tone> sink) => _sink = sink;
 
+    /// <summary>界面释放前摘掉写出目标，之后到达的行直接丢弃。</summary>
+    public void Detach() => _sink = null;
+
     /// <inheritdoc/>
     public void Line(string text, Tone tone)
     {

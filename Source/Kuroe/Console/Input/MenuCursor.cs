@@ -17,16 +17,22 @@ internal sealed class MenuCursor(int count)
     public bool IsEmpty => Count == 0;
 
     /// <summary>按一次按键移动，未识别的键不改变当前项。返回是否发生了移动。</summary>
-    public bool Move(MenuKey key)
+    public bool Move(MenuKey key) => Move(key, PageSize);
+
+    /// <summary>按一次按键移动，翻页按给定页长移动。返回是否发生了移动。</summary>
+    /// <param name="key">按键。</param>
+    /// <param name="pageSize">一次翻页的项数，小于 1 时按 1 处理。</param>
+    public bool Move(MenuKey key, int pageSize)
     {
         int before = Index;
+        int step = Math.Max(1, pageSize);
 
         Index = key switch
         {
             MenuKey.Up => Math.Max(0, Index - 1),
             MenuKey.Down => Math.Min(Last, Index + 1),
-            MenuKey.PageUp => Math.Max(0, Index - PageSize),
-            MenuKey.PageDown => Math.Min(Last, Index + PageSize),
+            MenuKey.PageUp => Math.Max(0, Index - step),
+            MenuKey.PageDown => Math.Min(Last, Index + step),
             MenuKey.Home => 0,
             MenuKey.End => Last,
             _ => Index,

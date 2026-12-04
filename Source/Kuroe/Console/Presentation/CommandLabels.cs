@@ -270,8 +270,8 @@ internal static class CommandLabels
     /// <summary>注册模型的本地模型名输入标题。</summary>
     public const string ModelNameTitle = "本地模型名";
 
-    /// <summary>注册模型的提供商模型名输入标题。</summary>
-    public const string ProviderModelNameTitle = "提供商模型名，留空时用本地模型名";
+    /// <summary>注册模型的提供商模型名输入标题，空输入表示沿用本地模型名。</summary>
+    public const string ProviderModelNameTitle = "提供商模型名，留空时用本地模型名，Esc 取消";
 
     /// <summary>注销模型前再确认的标题。</summary>
     public const string ConfirmRemoveModel = "注销这个模型？";

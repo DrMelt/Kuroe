@@ -59,12 +59,6 @@ internal static class SettingLines
         new($"来源：{(entry.FromUserLayer ? Set : Unset)}", entry.FromUserLayer ? Tone.Normal : Tone.Hint),
     ];
 
-    /// <summary>选择设置项时的一项。</summary>
-    /// <param name="entry">设置项。</param>
-    public static string PickItem(SettingEntryView entry) =>
-        $"{entry.Path} · {Truncation.Marked(entry.Value, Truncation.ValueLimit)} · "
-        + (entry.FromUserLayer ? Set : Unset);
-
     /// <summary>一个设置项的一行：路径、当前值与来源。</summary>
     private static ContentLine Entry(SettingEntryView entry) =>
         new(

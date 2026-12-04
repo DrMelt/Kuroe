@@ -27,6 +27,29 @@ public sealed class PageNavigatorTests
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", navigator.Path.Title);
     }
 
+    [Fact(DisplayName = "异步读取页面内容并更新路径")]
+    public async Task StartAsync_reads_content_without_blocking_the_caller()
+    {
+        AsyncContent content = new();
+        PageNavigator navigator = new(content, PageCatalog.Root());
+
+        await navigator.StartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, content.Reads);
+        Assert.Equal(PageNames.Root, navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "内容读取抛异常时给出错误行并保持页面")]
+    public void Content_read_failures_become_an_error_line()
+    {
+        PageNavigator navigator = new(new ThrowingContent(), PageCatalog.Root());
+
+        navigator.Start();
+
+        Assert.Contains(navigator.Lines, line => line.Tone == Tone.Error);
+        Assert.Equal(PageNames.Root, navigator.Path.Title);
+    }
+
     [Fact(DisplayName = "刷新重读内容并增加重绘计数")]
     public void Refresh_reads_content_again()
     {
@@ -186,6 +209,32 @@ public sealed class PageNavigatorTests
 
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}任务 00000001 示例任务", navigator.Path.Title);
         Assert.Equal(PageNames.Tasks, navigator.Path.Keys[1]);
+    }
+
+    /// <summary>通过异步路径读取的内容来源。</summary>
+    private sealed class AsyncContent : IPageContent
+    {
+        /// <summary>读取次数。</summary>
+        public int Reads { get; private set; }
+
+        /// <inheritdoc/>
+        public PageView Read(PagePath path) => new([new ContentLine(path.Title, Tone.Normal)]);
+
+        /// <inheritdoc/>
+        public async Task<PageView> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            Reads++;
+
+            return Read(path);
+        }
+    }
+
+    /// <summary>读取即抛异常的内容来源。</summary>
+    private sealed class ThrowingContent : IPageContent
+    {
+        /// <inheritdoc/>
+        public PageView Read(PagePath path) => throw new InvalidOperationException("读取失败。");
     }
 
     /// <summary>记录读取次数并给出可替换命令、快照、下级页与页名的内容来源。</summary>

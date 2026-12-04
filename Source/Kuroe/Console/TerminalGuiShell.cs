@@ -1,4 +1,6 @@
+using ErrorOr;
 using Terminal.Gui.App;
+using Kuroe.Console.Diagnostics;
 using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -9,37 +11,51 @@ namespace Kuroe.Console;
 
 /// <summary>全屏界面的真实实现：由会话构造，建立 Terminal.Gui 实例并初始化，运行页面容器后释放。
 /// 会话的后台通知只经界面线程投递端口入队，界面占用期间排队，界面空闲或离开页面时冲刷，不直接写屏幕。
-/// 会话交出的五类端口、交互端口与上屏出口一起交给页面容器。</summary>
+/// 启动提示与恢复错误先进入通知队列，页面初始化后按轮次显示。页命令路由与集中诊断出口在此装配。</summary>
 internal sealed class TerminalGuiShell : ITuiShell
 {
     private readonly ITuiSession _session;
     private readonly IApplication _application;
+    private readonly OutputView _output;
     private readonly NoticeInbox _inbox;
     private readonly PageWindow _root;
 
     /// <param name="session">会话，交出页面内容来源、五类端口与两类后台通知。</param>
-    public TerminalGuiShell(ITuiSession session)
+    /// <param name="startupNotices">启动提示与恢复错误。</param>
+    public TerminalGuiShell(ITuiSession session, IReadOnlyList<Error> startupNotices)
     {
         _session = session;
         _application = Application.Create().Init();
         IUiDispatcher dispatcher = new UiDispatcher(_application);
-        OutputView output = new(dispatcher);
-        NoticeQueue notices = new(output);
-        _inbox = new NoticeInbox(dispatcher, notices);
-        _root = new PageWindow(
-            _application,
-            session.Content,
-            new TuiInteractionPort(_application),
+        _output = new OutputView(dispatcher);
+        NoticeQueue notices = new(_output);
+        TuiInteractionPort interaction = new(_application);
+        DiagnosticsReport diagnostics = new(_output);
+        IPageCommandPort commands = new TaskCommandRouter(
             session.Delivery,
             session.Actions,
             session.Flows,
             session.Library,
+            interaction,
+            diagnostics,
             session.Assistant,
             session.Catalog,
-            session.Settings,
+            session.Settings);
+        _inbox = new NoticeInbox(dispatcher, notices);
+        foreach (Error notice in startupNotices)
+        {
+            Tone tone = notice.Type == ErrorType.Failure ? Tone.Error : Tone.Hint;
+            notices.Enqueue(new Notice(notice.Description, tone));
+        }
+
+        _root = new PageWindow(
+            _application,
+            session.Content,
+            interaction,
+            commands,
             notices,
-            output);
-        output.Attach(_root.Sink);
+            diagnostics);
+        _output.Attach(_root.Sink);
         session.Notified += OnNotice;
         session.TurnCompleted += OnTurnCompleted;
     }
@@ -60,6 +76,7 @@ internal sealed class TerminalGuiShell : ITuiShell
     {
         _session.Notified -= OnNotice;
         _session.TurnCompleted -= OnTurnCompleted;
+        _output.Detach();
         _root.Dispose();
         _application.Dispose();
     }

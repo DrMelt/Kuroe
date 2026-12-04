@@ -61,6 +61,12 @@ internal sealed class TuiPageContent(
         };
     }
 
+    /// <summary>异步读取在后台线程完成，端口同步调用不占用界面线程。</summary>
+    /// <param name="path">页面在层级中的位置。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task<PageView> ReadAsync(PagePath path, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Read(path), cancellationToken);
+
     /// <summary>助手层级：会话页与会话列表，会话列表一行一个会话。</summary>
     private PageView AssistantPage(IReadOnlyList<string> keys)
     {

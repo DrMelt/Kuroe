@@ -1,12 +1,13 @@
 using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Console.Navigation;
 
-/// <summary>页面导航：进入下级即读一次内容并重绘，刷新重读并重绘，返回弹栈还原上级标题。
+/// <summary>页面导航：进入下级即读一次内容并重绘，刷新重读并重绘，返回弹栈还原上级标题并清理离开页的页名。
 /// 它只认页面描述与内容来源，不认业务域；下级页既可以是页面描述里的静态页，也可以是内容来源给出的动态页，
-/// 本帧标题可用内容给出的页名刷新。</summary>
+/// 本帧标题可用内容给出的页名刷新。内容读取走异步接口，读取失败转为错误行。</summary>
 /// <param name="content">页面内容来源。</param>
 /// <param name="root">主菜单页面。</param>
 internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
@@ -48,47 +49,71 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands);
 
     /// <summary>进入下级页面：压栈后立即读取内容。</summary>
-    public void Enter(PageDescriptor page)
+    public void Enter(PageDescriptor page) => EnterAsync(page).GetAwaiter().GetResult();
+
+    /// <summary>异步进入下级页面。</summary>
+    /// <param name="page">目标页面。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task EnterAsync(PageDescriptor page, CancellationToken cancellationToken = default)
     {
         _stack.Add(page);
-        Load();
+        await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
     /// <summary>刷新当前页面：重读内容。</summary>
-    public void Refresh() => Load();
+    public void Refresh() => RefreshAsync().GetAwaiter().GetResult();
+
+    /// <summary>异步刷新当前页面。</summary>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
 
     /// <summary>返回上级页面：弹栈后重读上级内容，已在主菜单时保持不变。</summary>
-    public void Back()
+    public void Back() => BackAsync().GetAwaiter().GetResult();
+
+    /// <summary>异步返回上级页面。</summary>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task BackAsync(CancellationToken cancellationToken = default)
     {
         if (Current.IsRoot)
         {
             return;
         }
 
+        PageDescriptor leaving = _stack[^1];
         _stack.RemoveAt(_stack.Count - 1);
-        Load();
+        _names.Remove(leaving);
+        await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
     /// <summary>不改变层级路径地重读当前页面，命令执行后回到原页面时调用。</summary>
-    public void Reload() => Load();
+    public void Reload() => ReloadAsync().GetAwaiter().GetResult();
+
+    /// <summary>异步重读当前页面。</summary>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
 
     /// <summary>按菜单项推进导航。返回是否退出界面。</summary>
-    public bool Apply(PageMenuItem item)
+    public bool Apply(PageMenuItem item) => ApplyAsync(item).GetAwaiter().GetResult();
+
+    /// <summary>异步按菜单项推进导航。</summary>
+    /// <param name="item">菜单项。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task<bool> ApplyAsync(PageMenuItem item, CancellationToken cancellationToken = default)
     {
         switch (item.Action)
         {
             case PageAction.Open when item.Target is { } target:
-                Enter(target);
+                await EnterAsync(target, cancellationToken).ConfigureAwait(true);
 
                 return false;
 
             case PageAction.Refresh:
-                Load();
+                await LoadAsync(cancellationToken).ConfigureAwait(true);
 
                 return false;
 
             case PageAction.Back:
-                Back();
+                await BackAsync(cancellationToken).ConfigureAwait(true);
 
                 return false;
 
@@ -101,12 +126,34 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     }
 
     /// <summary>首个页面也要有一次内容与标题。</summary>
-    public void Start() => Load();
+    public void Start() => StartAsync().GetAwaiter().GetResult();
 
-    private void Load()
+    /// <summary>异步读取首个页面。</summary>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task StartAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
+
+    private async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         Reads++;
-        PageView view = content.Read(Path);
+
+        PageView view;
+        try
+        {
+            view = await content.ReadAsync(Path, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            PageView failure = PageFallbacks.ReadFailure(ex.Message);
+            _lines = failure.Lines;
+            _commands = [];
+            _children = [];
+            Task = null;
+            Execution = null;
+            _names.Remove(Current);
+
+            return;
+        }
+
         _lines = view.Lines;
         _commands = view.Commands;
         _children = [.. Current.Children, .. view.Children];

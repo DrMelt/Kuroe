@@ -1,24 +1,21 @@
-using System.Text;
 using Terminal.Gui.Input;
-using Terminal.Gui.ViewBase;
+using Terminal.Gui.Views;
 using Kuroe.Console.Input;
-using Kuroe.Console.Presentation;
-using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>多行输入的编辑区：可打印字符追加到当前行，退格删除，Enter 换行，
-/// 单独一行终止符提交，按键由编辑区自身处理。可带初值，初值进入缓冲区作为已有内容，
-/// 退格到行首时逐行取回改写。提交判定交给 <see cref="MultilineBuffer"/>。</summary>
-internal sealed class MultilineEditor : View
-{
-    private readonly MultilineBuffer _buffer;
-    private readonly StringBuilder _line = new();
+#pragma warning disable CS0618
 
+/// <summary>多行输入的编辑区：Text View 承担光标、选区、粘贴、删除与滚动，
+/// 本类只接管单独一行终止符的提交判定。可带初值，初值作为已有内容，用户仍可修改。</summary>
+internal sealed class MultilineEditor : TextView
+{
     /// <param name="initial">初值，可为空。</param>
     public MultilineEditor(string? initial = null)
     {
-        _buffer = new MultilineBuffer(initial);
+        Multiline = true;
+        WordWrap = false;
+        Text = initial ?? string.Empty;
         CanFocus = true;
     }
 
@@ -28,85 +25,24 @@ internal sealed class MultilineEditor : View
     /// <inheritdoc/>
     protected override bool OnKeyDown(Key key)
     {
-        if (key == Key.Enter)
+        if (key != Key.Enter || !MultilineBuffer.IsTerminator(CurrentLine()))
         {
-            key.Handled = true;
-            Enter();
-
-            return true;
+            return base.OnKeyDown(key);
         }
 
-        if (key == Key.Backspace)
-        {
-            key.Handled = true;
-            Backspace();
-
-            return true;
-        }
-
-        string text = key.AsGrapheme;
-        if (text.Length == 0)
-        {
-            return false;
-        }
-
-        _line.Append(text);
-        SetNeedsDraw();
         key.Handled = true;
+        Finished?.Invoke(new MultilineBuffer(Text).Submit());
 
         return true;
     }
 
-    /// <inheritdoc/>
-    protected override bool OnDrawingContent(DrawContext? context)
+    /// <summary>光标所在行，超出行数时为空串。</summary>
+    private string CurrentLine()
     {
-        base.OnDrawingContent(context);
+        string[] lines = Text.ReplaceLineEndings("\n").Split('\n');
 
-        SetAttribute(ToneAdapter.ToAttribute(Tone.Normal));
-
-        // 缓冲区每行都以换行结尾，末段是空串，换成尚未结束的当前行
-        string[] lines = [.. _buffer.Text.Split('\n')[..^1], _line.ToString()];
-        for (int row = 0; row < Viewport.Height && row < lines.Length; row++)
-        {
-            AddStr(0, row, lines[row]);
-        }
-
-        SetAttribute(TuiAttribute.Default);
-
-        return true;
-    }
-
-    /// <summary>退格：当前行有字符即删末字，已在行首则取回上一行接着改写。</summary>
-    private void Backspace()
-    {
-        if (_line.Length > 0)
-        {
-            _line.Length--;
-            SetNeedsDraw();
-
-            return;
-        }
-
-        if (_buffer.TryTakeLastLine(out string previous))
-        {
-            _line.Append(previous);
-            SetNeedsDraw();
-        }
-    }
-
-    /// <summary>Enter 一行：终止行提交，其余行追加到缓冲。</summary>
-    private void Enter()
-    {
-        string line = _line.ToString();
-        if (MultilineBuffer.IsTerminator(line))
-        {
-            Finished?.Invoke(_buffer.Submit());
-
-            return;
-        }
-
-        _buffer.AppendLine(line);
-        _line.Clear();
-        SetNeedsDraw();
+        return CurrentRow >= 0 && CurrentRow < lines.Length ? lines[CurrentRow] : string.Empty;
     }
 }
+
+#pragma warning restore CS0618

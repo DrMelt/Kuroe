@@ -5,8 +5,7 @@ using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Navigation;
 
-/// <summary>页面的交互轮次：给出菜单、推进导航、动作后重绘，每轮按到达顺序冲刷一行通知，
-/// 退出前的剩余通知由 <see cref="Drain"/> 一次冲刷完毕。
+/// <summary>页面的交互轮次：给出菜单、推进导航、动作后重绘，每轮按到达顺序冲刷一行通知。
 /// 命中命令即把当前页面路径、命令标识与该页正在展示的任务与执行快照交给执行端口，返回后重载当前页并整页重绘，
 /// 层级路径与所在页保持不变。
 /// 判定不依赖界面库，交互经端口注入，重绘与退出经回调交给界面。</summary>
@@ -26,11 +25,23 @@ internal sealed class PageLoop(
     public PageNavigator Navigator => _navigator;
 
     /// <summary>进入主菜单并读一次内容。</summary>
-    public void Start() => _navigator.Start();
+    public void Start() => StartAsync().GetAwaiter().GetResult();
+
+    /// <summary>异步进入主菜单并读一次内容。</summary>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task StartAsync(CancellationToken cancellationToken = default) => _navigator.StartAsync(cancellationToken);
+
+    /// <summary>冲刷启动期已经排队的通知，只在上屏后的首轮调用。</summary>
+    public void FlushPending() => notices.Flush();
 
     /// <summary>给出一次菜单并推进导航。返回是否退出界面；<paramref name="redraw"/> 在页面变化后调用。
     /// Esc 在主菜单等同退出，在其余页面等同返回上级；退出前的再次确认默认停在返回主菜单的选项。</summary>
-    public bool Step(Action redraw)
+    public bool Step(Action redraw) => StepAsync(redraw).GetAwaiter().GetResult();
+
+    /// <summary>异步给出一次菜单并推进导航。</summary>
+    /// <param name="redraw">页面变化后的重绘回调。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task<bool> StepAsync(Action redraw, CancellationToken cancellationToken = default)
     {
         IReadOnlyList<PageMenuItem> menu = _navigator.Menu;
         MenuChoice<int> picked = interaction.Choose(
@@ -45,14 +56,15 @@ internal sealed class PageLoop(
             exit = _navigator.Current.IsRoot && ConfirmedExit();
             if (!exit && !_navigator.Current.IsRoot)
             {
-                _navigator.Back();
+                await _navigator.BackAsync(cancellationToken).ConfigureAwait(true);
             }
         }
         else
         {
-            exit = Advance(menu[picked.Value]);
+            exit = await AdvanceAsync(menu[picked.Value], cancellationToken).ConfigureAwait(true);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         notices.FlushOne();
         if (!exit)
         {
@@ -62,11 +74,8 @@ internal sealed class PageLoop(
         return exit;
     }
 
-    /// <summary>退出前的收尾：剩余排队通知一次冲刷完毕，仍保持到达顺序。</summary>
-    public void Drain() => notices.Flush();
-
     /// <summary>按菜单项推进：退出项先再次确认，命令项交给执行端口后重载当前页，其余按导航动作走。</summary>
-    private bool Advance(PageMenuItem item)
+    private async Task<bool> AdvanceAsync(PageMenuItem item, CancellationToken cancellationToken)
     {
         if (item.Action == PageAction.Exit)
         {
@@ -75,13 +84,13 @@ internal sealed class PageLoop(
 
         if (item.Action != PageAction.Command)
         {
-            return _navigator.Apply(item);
+            return await _navigator.ApplyAsync(item, cancellationToken).ConfigureAwait(true);
         }
 
         if (item.Command is { } command)
         {
             commands.Execute(_navigator.Path, command, _navigator.Task, _navigator.Execution);
-            _navigator.Reload();
+            await _navigator.ReloadAsync(cancellationToken).ConfigureAwait(true);
         }
 
         return false;

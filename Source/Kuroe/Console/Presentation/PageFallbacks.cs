@@ -13,4 +13,9 @@ internal static class PageFallbacks
     /// <param name="errors">错误集合。</param>
     public static PageView Failure(IReadOnlyList<Error> errors) =>
         PageView.Text([.. errors.Select(error => new ContentLine(error.Description, Tone.Error))]);
+
+    /// <summary>读取内容抛异常时的一页。</summary>
+    /// <param name="message">异常说明。</param>
+    public static PageView ReadFailure(string message) =>
+        PageView.Text([new ContentLine($"页面读取失败：{message}", Tone.Error)]);
 }

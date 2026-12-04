@@ -19,7 +19,6 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Console;
 
 namespace Kuroe.Console;
 
@@ -121,7 +120,7 @@ internal sealed class TuiSession : ITuiSession
     /// <summary>按任务关停、对话关闭、容器释放的顺序收口。</summary>
     public ValueTask DisposeAsync() => _shutdown.DisposeAsync();
 
-    /// <summary>按工作目录装配核心、流程实现与助手并构建容器。日志导向 stderr，级别取核心装配的启动配置。</summary>
+    /// <summary>按工作目录装配核心、流程实现与助手并构建容器。日志级别取核心装配的启动配置，运行期不接控制台提供程序。</summary>
     /// <param name="paths">已解析的工作目录与配置路径。</param>
     /// <param name="sourceDirectory">随程序导出的源码与文档目录，交给助手工具。</param>
     /// <param name="options">装配选项，测试用内存文件访问与内存租约替换文件系统。</param>
@@ -169,20 +168,21 @@ internal sealed class TuiSession : ITuiSession
 
         configure?.Invoke(services);
 
-        // 全屏界面独占终端，日志全部导向 stderr，避免与界面争用
-        services.Configure<ConsoleLoggerOptions>(logger => logger.LogToStandardErrorThreshold = LogLevel.Trace);
-        services.AddLogging(builder => builder
-            .SetMinimumLevel(composition.Value.Startup.LogLevel)
-            .AddSimpleConsole(logger =>
-            {
-                logger.SingleLine = true;
-                logger.TimestampFormat = "HH:mm:ss ";
-                logger.ColorBehavior = LoggerColorBehavior.Disabled;
-            }));
+        // 全屏界面独占终端，运行期日志不接控制台提供程序，避免与界面争用
+        services.AddLogging(builder => builder.SetMinimumLevel(composition.Value.Startup.LogLevel));
 
         ServiceProvider provider = services.BuildServiceProvider(
             new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        return new TuiStartup.Started(flowResult.Warnings, new TuiSession(provider));
+        try
+        {
+            return new TuiStartup.Started(flowResult.Warnings, new TuiSession(provider));
+        }
+        catch
+        {
+            provider.Dispose();
+
+            throw;
+        }
     }
 }

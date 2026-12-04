@@ -37,6 +37,19 @@ internal sealed class TaskCommandRouter(
     /// <inheritdoc/>
     public void Execute(PagePath page, PageCommandKind command, TaskSnapshot? task, ExecutionSnapshot? execution)
     {
+        try
+        {
+            ExecuteCore(page, command, task, execution);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            diagnostics.Failed([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+        }
+    }
+
+    /// <summary>按命令标识分派，异常由入口统一折算为诊断行。</summary>
+    private void ExecuteCore(PagePath page, PageCommandKind command, TaskSnapshot? task, ExecutionSnapshot? execution)
+    {
         switch (command)
         {
             case PageCommandKind.SubmitTask:
@@ -422,22 +435,26 @@ internal sealed class TaskCommandRouter(
             return;
         }
 
-        // 轮次在后台继续，界面立即回到会话页；完成与失败经既有通知通道在界面空闲时给一行
-        _ = IgnoreOutcome(assistant.Send(session.Id, input));
+        // 轮次在后台继续，界面立即回到会话页；失败与异常经通知通道在界面空闲时给出一行
+        _ = ReportOutcome(assistant.Send(session.Id, input));
         diagnostics.Result(AssistantResults.Sent(session.Id));
     }
 
-    /// <summary>等后台轮次收口但不在此处报结果：成败由轮次结束的通知给出，异常也不打断界面。</summary>
+    /// <summary>等后台轮次收口，失败与异常各写一行诊断；成功结果由轮次结束的通知给出。</summary>
     /// <param name="sending">后台轮次的任务。</param>
-    private static async Task IgnoreOutcome(Task<ErrorOr<Success>> sending)
+    private async Task ReportOutcome(Task<ErrorOr<Success>> sending)
     {
         try
         {
-            _ = await sending.ConfigureAwait(false);
+            ErrorOr<Success> outcome = await sending.ConfigureAwait(false);
+            if (outcome.IsError)
+            {
+                diagnostics.Failed(outcome.ErrorsOrEmptyList);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // 轮次异常与失败一同经通知通道给出，界面这一层不再重复输出
+            diagnostics.Failed([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
         }
     }
 
@@ -653,7 +670,10 @@ internal sealed class TaskCommandRouter(
             return;
         }
 
-        string providerModel = interaction.Ask(CommandLabels.ProviderModelNameTitle) ?? string.Empty;
+        if (interaction.AskOptional(CommandLabels.ProviderModelNameTitle) is not { } providerModel)
+        {
+            return;
+        }
 
         Result(
             catalog.AddModel(model, provider.Name, providerModel),

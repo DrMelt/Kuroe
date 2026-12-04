@@ -11,14 +11,32 @@ internal sealed class PageBodyView : View
 {
     private string _title = string.Empty;
     private IReadOnlyList<ContentLine> _lines = [];
+    private int _offset;
 
-    /// <summary>换一组标题与内容行并重绘。</summary>
+    /// <summary>换一组标题与内容行并重绘，滚动位置回到顶部。</summary>
     /// <param name="title">页面标题文案。</param>
     /// <param name="lines">正文行。</param>
     public void Show(string title, IReadOnlyList<ContentLine> lines)
     {
         _title = title;
         _lines = lines;
+        _offset = 0;
+        SetNeedsDraw();
+    }
+
+    /// <summary>按行滚动正文，滚动范围不越过内容首尾。</summary>
+    /// <param name="lines">向下为正的行数。</param>
+    public void ScrollBy(int lines)
+    {
+        int rows = Math.Max(0, Viewport.Height - PageLabels.TitleRows);
+        int max = Math.Max(0, _lines.Count - rows);
+        int next = Math.Clamp(_offset + lines, 0, max);
+        if (next == _offset)
+        {
+            return;
+        }
+
+        _offset = next;
         SetNeedsDraw();
     }
 
@@ -31,11 +49,11 @@ internal sealed class PageBodyView : View
         AddStr(0, 0, _title);
 
         int rows = Math.Max(0, Viewport.Height - PageLabels.TitleRows);
-        for (int index = 0; index < rows && index < _lines.Count; index++)
+        for (int row = 0; row < rows && _offset + row < _lines.Count; row++)
         {
-            ContentLine line = _lines[index];
+            ContentLine line = _lines[_offset + row];
             SetAttribute(ToneAdapter.ToAttribute(line.Tone));
-            AddStr(0, PageLabels.TitleRows + index, line.Text);
+            AddStr(0, PageLabels.TitleRows + row, line.Text);
         }
 
         SetAttribute(TuiAttribute.Default);

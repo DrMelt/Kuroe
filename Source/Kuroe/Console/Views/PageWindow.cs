@@ -11,57 +11,36 @@ using Kuroe.Console.Presentation;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面容器：正文区首行是层级路径标题，末区首行是通知的区块标题，两档各按层级色调画出；
-/// 正文与通知分区显示。逐轮循环交给 <see cref="PageLoop"/>，容器只负责重绘、集中报错与结束界面。
-/// 页命令的处理与集中诊断出口在此构造后交给页面循环。</summary>
+/// 正文与通知分区显示。每一轮界面迭代推进一次页面循环，容器只负责重绘、集中报错与结束界面。
+/// 页命令与集中诊断出口由外壳装配后交给页面容器。</summary>
 internal sealed class PageWindow : Window
 {
     private readonly IApplication _application;
     private readonly PageLoop _loop;
     private readonly PageBodyView _body;
     private readonly DiagnosticsReport _diagnostics;
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _started;
+    private bool _busy;
+    private bool _disposed;
 
     /// <param name="application">界面应用实例。</param>
     /// <param name="content">页面内容来源。</param>
     /// <param name="interaction">交互端口。</param>
-    /// <param name="delivery">等待型节点的交付端口。</param>
-    /// <param name="actions">任务动作端口。</param>
-    /// <param name="flows">流程模板目录的只读入口。</param>
-    /// <param name="library">流程库的维护入口。</param>
-    /// <param name="assistant">内置助手会话的端口。</param>
-    /// <param name="catalog">模型与提供商目录的端口。</param>
-    /// <param name="settings">生效配置的端口。</param>
-    /// <param name="notices">通知队列，动作后与离开页面时冲刷。</param>
-    /// <param name="output">上屏端口，用于集中报错与动作结果。</param>
+    /// <param name="commands">页命令的执行端口。</param>
+    /// <param name="notices">通知队列，每轮动作后冲刷一行。</param>
+    /// <param name="diagnostics">集中诊断出口。</param>
     public PageWindow(
         IApplication application,
         IPageContent content,
         IInteractionPort interaction,
-        IPendingDelivery delivery,
-        ITaskActionPort actions,
-        IFlowTemplates flows,
-        IFlowLibraryPort library,
-        IAssistantSessions assistant,
-        ICatalogPort catalog,
-        ISettingsPort settings,
+        IPageCommandPort commands,
         NoticeQueue notices,
-        IOutputPort output)
+        DiagnosticsReport diagnostics)
     {
         _application = application;
-        _diagnostics = new DiagnosticsReport(output);
-        _loop = new PageLoop(
-            content,
-            interaction,
-            notices,
-            new TaskCommandRouter(
-                delivery,
-                actions,
-                flows,
-                library,
-                interaction,
-                _diagnostics,
-                assistant,
-                catalog,
-                settings));
+        _diagnostics = diagnostics;
+        _loop = new PageLoop(content, interaction, notices, commands);
         _body = new PageBodyView
         {
             X = 0,
@@ -69,6 +48,14 @@ internal sealed class PageWindow : Window
             Width = Dim.Fill(),
             Height = Dim.Fill(PageLabels.ReservedRows),
         };
+        if (interaction is TuiInteractionPort tui)
+        {
+            tui.ScrollBody = lines =>
+            {
+                _body.ScrollBy(lines);
+                _application.LayoutAndDraw();
+            };
+        }
         NoticeLogView log = new()
         {
             X = 0,
@@ -78,7 +65,7 @@ internal sealed class PageWindow : Window
         };
         Sink = log.Append;
         Add(_body, log);
-        Initialized += (_, _) => Begin();
+        _application.Iteration += OnIteration;
     }
 
     /// <summary>通知写出的目标行，界面就绪后才接上。</summary>
@@ -87,35 +74,66 @@ internal sealed class PageWindow : Window
     /// <summary>页面循环抛出的异常，界面结束后由外壳交给启动器。</summary>
     public Exception? Failure { get; private set; }
 
-    /// <summary>进入主菜单并逐轮给出菜单，直到退出。异常先集中报出并结束界面，不向外抛。</summary>
-    private void Begin()
+    /// <summary>只在页面容器为顶层时推进一轮，嵌套的菜单对话框不重复推进。</summary>
+    private async void OnIteration(object? sender, EventArgs<IApplication?> args)
     {
-        try
+        if (!ReferenceEquals(_application.TopRunnable, this))
         {
-            Run();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Failure = ex;
-            _diagnostics.Reject([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+            return;
         }
 
-        _application.RequestStop(this);
+        await TickAsync().ConfigureAwait(true);
     }
 
-    /// <summary>页面循环本体：读内容、给菜单、按动作推进。</summary>
-    private void Run()
+    /// <summary>推进一轮页面循环：首次读取内容，此后给菜单并处理动作；退出与异常都结束界面。</summary>
+    private async Task TickAsync()
     {
-        _loop.Start();
-        Redraw();
-
-        bool exit = false;
-        while (!exit)
+        if (_busy || _disposed)
         {
-            exit = _loop.Step(Redraw);
+            return;
         }
 
-        _loop.Drain();
+        _busy = true;
+
+        try
+        {
+            if (!_started)
+            {
+                _started = true;
+                await _loop.StartAsync(_lifetime.Token).ConfigureAwait(true);
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _loop.FlushPending();
+                Redraw();
+            }
+
+            if (await _loop.StepAsync(Redraw, _lifetime.Token).ConfigureAwait(true) && !_disposed)
+            {
+                _application.RequestStop(this);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 界面释放会取消本轮读取，不再推进页面。
+        }
+        catch (Exception ex)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            Failure = ex;
+            _diagnostics.Reject([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+            _application.RequestStop(this);
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     /// <summary>整页重绘：标题取层级路径，正文取内容来源。</summary>
@@ -124,6 +142,20 @@ internal sealed class PageWindow : Window
         _body.Show(PageLabels.TitleOf(_loop.Navigator.Path.Title), _loop.Navigator.Lines);
         SetNeedsDraw();
         _application.LayoutAndDraw();
+    }
+
+    /// <summary>释放前摘掉界面迭代订阅，避免应用释放时仍持有页面容器。</summary>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _disposed = true;
+            _application.Iteration -= OnIteration;
+            _lifetime.Cancel();
+            _lifetime.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 }
 
@@ -136,7 +168,7 @@ internal static class PageLabels
     /// <summary>通知区首行为区块标题占用的行数。</summary>
     public const int SectionRows = 1;
 
-    /// <summary>通知区占用的行数：区块标题行加保留行数，离开页面后可见全部冲刷结果。</summary>
+    /// <summary>通知区占用的行数：区块标题行加保留行数。</summary>
     public const int LogRows = SectionRows + NoticeLogView.Capacity;
 
     /// <summary>正文区为通知区预留的行数。</summary>

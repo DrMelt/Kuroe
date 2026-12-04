@@ -2,12 +2,15 @@ using Kuroe.Console.Input;
 
 namespace Kuroe.Console.Ports;
 
-/// <summary>交互端口：单行、凭据、多行、带框选择与确认五种读入，全部阻塞返回。
+/// <summary>交互端口：单行、可留空单行、凭据、多行、带框选择与确认六种读入，全部阻塞返回。
 /// 逻辑层只经此取输入，按键级行为由实现承担。</summary>
 internal interface IInteractionPort
 {
     /// <summary>读一行文本，Esc 或空输入返回 null。</summary>
     string? Ask(string label);
+
+    /// <summary>读一行可留空的文本，Esc 返回 null，空输入返回空串。</summary>
+    string? AskOptional(string label);
 
     /// <summary>读一行凭据，输入按掩码回显，Esc 或空输入返回 null。</summary>
     string? AskSecret(string label);

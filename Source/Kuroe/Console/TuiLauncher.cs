@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
 
 namespace Kuroe.Console;
 
@@ -10,14 +11,14 @@ namespace Kuroe.Console;
 /// <param name="resolveDirectory">工作目录解析端口。</param>
 /// <param name="assemble">会话装配工厂，解析成功后才调用。</param>
 /// <param name="recovery">恢复报告的输出端口。</param>
-/// <param name="createShell">界面工厂，接收会话，在恢复之后才调用。</param>
+/// <param name="createShell">界面工厂，接收会话与启动提示，在恢复之后才调用。</param>
 internal sealed class TuiLauncher(
     TuiOutput output,
     Func<bool> interactive,
     Func<string?, ErrorOr<KuroePaths>> resolveDirectory,
     Func<KuroePaths, TuiStartup> assemble,
     TuiRecovery recovery,
-    Func<ITuiSession, ITuiShell> createShell)
+    Func<ITuiSession, IReadOnlyList<Error>, ITuiShell> createShell)
 {
     /// <summary>进入全屏界面并给出退出码。</summary>
     public async Task<int> RunAsync(string? workDirectory)
@@ -54,7 +55,7 @@ internal sealed class TuiLauncher(
             var started = (TuiStartup.Started)startup;
             output.Hint(started.Warnings);
 
-            return await RunInterfaceAsync(started.Session).ConfigureAwait(false);
+            return await RunInterfaceAsync(started.Session, started.Warnings).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -64,14 +65,20 @@ internal sealed class TuiLauncher(
         }
     }
 
-    /// <summary>恢复报告逐条报错后进入界面，界面结束后收口。</summary>
-    private async Task<int> RunInterfaceAsync(ITuiSession session)
+    /// <summary>恢复报告逐条报错后进入界面，启动提示与恢复错误交给界面通知区，界面结束后收口。</summary>
+    private async Task<int> RunInterfaceAsync(ITuiSession session, IReadOnlyList<Error> warnings)
     {
         await using (session.ConfigureAwait(false))
         {
-            recovery.Report(session.Restore());
+            TaskLoadReport report = session.Restore();
+            recovery.Report(report);
+            IReadOnlyList<Error> notices =
+            [
+                .. warnings,
+                .. report.Failures.SelectMany(failure => failure.Errors),
+            ];
 
-            using ITuiShell shell = createShell(session);
+            using ITuiShell shell = createShell(session, notices);
             shell.Run();
         }
 

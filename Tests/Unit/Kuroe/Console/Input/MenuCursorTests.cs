@@ -39,6 +39,20 @@ public sealed class MenuCursorTests
         Assert.Equal(MenuCursor.PageSize * 3 - 1, cursor.Index);
     }
 
+    [Fact(DisplayName = "翻页按给定页长移动")]
+    public void Page_keys_use_the_given_page_size()
+    {
+        MenuCursor cursor = new(10);
+
+        cursor.Move(MenuKey.PageDown, 3);
+
+        Assert.Equal(3, cursor.Index);
+
+        cursor.Move(MenuKey.PageUp, 2);
+
+        Assert.Equal(1, cursor.Index);
+    }
+
     [Fact(DisplayName = "首末键移到两端")]
     public void Home_and_end_jump_to_the_edges()
     {
