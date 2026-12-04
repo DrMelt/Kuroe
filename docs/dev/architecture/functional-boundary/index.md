@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-    LEntry["宿主入口<br>Kuroe.Console<br>Kuroe.ConsoleTui<br>Kuroe.Cli"]
+    LEntry["宿主入口<br>Kuroe.Console<br>Kuroe.Cli"]
     LHost["宿主<br>Kuroe/Host/{Ability,Assistant,Composition,FlowIntegration,Platform}"]
     LFlow["流程实现<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Library,Persistence,Records}<br>Kuroe/Maf/{Compilation,Control,Definition,Persistence,Records}<br>Kuroe/CodeFlow"]
     LDescription["流程描述<br>Kuroe/FlowDescription"]
