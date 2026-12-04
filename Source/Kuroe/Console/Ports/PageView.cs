@@ -135,6 +135,9 @@ internal sealed record PageView(IReadOnlyList<PageRow> Rows)
     /// <summary>该页的标准树，没有时为 rows 视图。</summary>
     public PageTree? Tree { get; init; }
 
+    /// <summary>该页的对话工作区，没有时为 rows 视图。</summary>
+    public PageChat? Chat { get; init; }
+
     /// <summary>只有正文行的一页：没有命令，也没有正在展示的快照与下级页。</summary>
     /// <param name="lines">正文行。</param>
     public static PageView Text(IReadOnlyList<ContentLine> lines) => new(lines);

@@ -47,6 +47,70 @@ public sealed class AssistantPageTests
             view.Commands);
     }
 
+    [Fact(DisplayName = "会话页给出对话工作区、左栏会话项与输入栏")]
+    public void Session_page_builds_a_chat_workspace()
+    {
+        StubAssistantSessions assistant = new();
+        SessionView current = Session("第一次对话");
+        assistant.CurrentSession = current;
+        assistant.Sessions.Add(current);
+        assistant.Sessions.Add(current with { Id = new TaskId(2), Title = "第二次对话" });
+        assistant.HistoryView = new DialogueHistoryView(
+            [new DialogueMessageView(true, "你好"), new DialogueMessageView(false, "你好，需要什么帮助")],
+            [],
+            []);
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        PageChat chat = Assert.IsType<PageChat>(view.Chat);
+        Assert.Equal(current.Id.Value, chat.Key);
+        Assert.Equal(current.Title, chat.Title);
+        Assert.Contains(chat.Header, line => line.Text.StartsWith("模型：", StringComparison.Ordinal));
+        Assert.Contains(chat.Header, line => line.Text.StartsWith("模式：", StringComparison.Ordinal));
+        Assert.Contains(
+            chat.Sessions,
+            entry => entry.Text == AssistantLines.NewSessionEntry
+                && entry.Action.Command?.Kind == PageCommandKind.NewSession);
+        Assert.Contains(
+            chat.Sessions,
+            entry => entry.Current && entry.Text.Contains(current.Title, StringComparison.Ordinal));
+        Assert.Contains(
+            chat.Sessions,
+            entry => !entry.Current && entry.Text.Contains("第二次对话", StringComparison.Ordinal));
+        Assert.Contains(chat.Messages, message => message.FromUser && message.Text == "你好");
+        Assert.Contains(chat.Messages, message => !message.FromUser && message.Text == "你好，需要什么帮助");
+        Assert.Equal(PageCommand.SendMessage, chat.Composer.Submit);
+        Assert.True(chat.Composer.Enabled);
+    }
+
+    [Fact(DisplayName = "没有当前会话时对话工作区的输入栏可输入，发送时新建会话")]
+    public void Chat_workspace_allows_the_composer_without_a_session()
+    {
+        StubAssistantSessions assistant = new();
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        PageChat chat = Assert.IsType<PageChat>(view.Chat);
+        Assert.True(chat.Composer.Enabled);
+        Assert.Equal(AssistantLines.NewSessionEntry, chat.Sessions[0].Text);
+    }
+
+    [Fact(DisplayName = "忙碌会话的对话工作区输入栏禁用并说明本轮执行中")]
+    public void Chat_workspace_disables_the_composer_when_busy()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话", busy: true),
+        };
+        assistant.Sessions.Add(assistant.CurrentSession);
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        PageChat chat = Assert.IsType<PageChat>(view.Chat);
+        Assert.False(chat.Composer.Enabled);
+        Assert.Equal(AssistantLines.ComposerBusy, chat.Composer.DisabledHint);
+    }
+
     [Fact(DisplayName = "历史按用户与助手分区块，只取双方文本")]
     public void History_splits_user_and_assistant_blocks()
     {
@@ -65,6 +129,23 @@ public sealed class AssistantPageTests
         Assert.Contains(view.Lines, line => line is { Text: AssistantLines.Assistant, Tone: Tone.Section });
         Assert.Contains(view.Lines, line => line.Text == "你好");
         Assert.Contains(view.Lines, line => line.Text == "你好，需要什么帮助");
+    }
+
+    [Fact(DisplayName = "对话工作区的长消息保留完整文本")]
+    public void Chat_workspace_keeps_full_message_text()
+    {
+        string text = new('甲', Truncation.MessageLimit + 20);
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView([new DialogueMessageView(false, text)], [], []),
+        };
+        assistant.Sessions.Add(assistant.CurrentSession);
+
+        PageChat chat = Assert.IsType<PageChat>(Content(assistant).Read(AssistantPath()).Chat);
+
+        Assert.Contains(chat.Messages, message => message.Text == text);
+        Assert.DoesNotContain(chat.Messages, message => message.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "超长消息截取并给出省略标注")]

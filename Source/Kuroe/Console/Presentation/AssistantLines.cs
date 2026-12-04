@@ -6,7 +6,7 @@ namespace Kuroe.Console.Presentation;
 
 /// <summary>助手页的文案与行：字段标签、状态说明、区块标题与省略提示都只在这里出现。
 /// 忙碌的措辞取共享表现层的运行状态文案，空闲而任务在跑时说明在等输入，其余取共享状态文案；
-/// 忙碌拒绝发送的一行也取自这里，路由不留字面量副本。只给行，渲染由界面决定。</summary>
+/// 忙碌拒绝发送的一行也取自这里，路由不留字面量副本。只给行与对话工作区，渲染由界面决定。</summary>
 internal static class AssistantLines
 {
     /// <summary>用户消息的区块标题。</summary>
@@ -38,6 +38,27 @@ internal static class AssistantLines
 
     /// <summary>没有当前会话时的一行提示。</summary>
     public const string NoSession = "还没有会话，选择「新建会话」开始对话。";
+
+    /// <summary>左侧会话栏的新建会话项。</summary>
+    public const string NewSessionEntry = "＋ 新建会话";
+
+    /// <summary>左侧会话栏里当前会话的标记。</summary>
+    public const string CurrentMark = "●";
+
+    /// <summary>左侧会话栏里其它会话的标记。</summary>
+    public const string OtherMark = "○";
+
+    /// <summary>输入栏可用时的按键提示。</summary>
+    public const string ComposerHint = "Enter 发送 · Shift+Enter 换行";
+
+    /// <summary>输入栏在会话忙碌时的禁用提示。</summary>
+    public const string ComposerBusy = "本轮执行中，等结束后再发送。";
+
+    /// <summary>输入栏在没有会话时的禁用提示。</summary>
+    public const string ComposerNoSession = "先新建会话，再输入消息。";
+
+    /// <summary>发送按钮的文案。</summary>
+    public const string SendButton = "发送";
 
     /// <summary>历史里最多显示的消息条数。</summary>
     public const int MessageLimit = 40;
@@ -72,14 +93,10 @@ internal static class AssistantLines
     public static IReadOnlyList<ContentLine> Of(SessionView session, DialogueHistoryView history)
     {
         List<ContentLine> lines = Head(session);
-
-        foreach (Error error in history.Errors)
+        foreach (ChatMessage message in Body(history, truncate: true))
         {
-            lines.Add(new ContentLine($"{HistoryFailed}{error.Description}", Tone.Error));
+            AddLines(lines, message);
         }
-
-        AddMessages(lines, history.Messages);
-        AddTail(lines, history.Tail);
 
         return lines;
     }
@@ -99,6 +116,42 @@ internal static class AssistantLines
         return lines;
     }
 
+    /// <summary>助手页的对话工作区：当前会话信息、左侧会话项、消息流与输入栏。</summary>
+    /// <param name="session">当前会话，没有时为空。</param>
+    /// <param name="history">当前会话历史，没有当前会话时为空。</param>
+    /// <param name="sessions">全部会话，按端口给出的顺序。</param>
+    public static PageChat Chat(
+        SessionView? session,
+        DialogueHistoryView? history,
+        IReadOnlyList<SessionView> sessions)
+    {
+        IReadOnlyList<ContentLine> header = session is null
+            ? [new ContentLine(NoSession, Tone.Hint)]
+            :
+            [
+                new ContentLine($"模型：{session.Model} · 回复语言：{session.Language}", Tone.Hint),
+                new ContentLine($"模式：{session.ModeLabel} · 状态：{Status(session)}", StatusTone(session)),
+            ];
+        IReadOnlyList<ChatMessage> messages = session is null || history is null
+            ? []
+            : Body(history, truncate: false);
+        bool enabled = session is null || !session.Busy;
+        ChatComposer composer = new(
+            CommandLabels.Send,
+            ComposerHint,
+            enabled,
+            session is null ? ComposerNoSession : ComposerBusy,
+            PageCommand.SendMessage);
+
+        return new PageChat(
+            session?.Id.Value ?? string.Empty,
+            session?.Title ?? PageNames.Assistant,
+            header,
+            Entries(sessions, session?.Id),
+            messages,
+            composer);
+    }
+
     /// <summary>会话页前五行：会话标题、模型、回复语言、模式与状态。</summary>
     private static List<ContentLine> Head(SessionView session) =>
     [
@@ -109,59 +162,128 @@ internal static class AssistantLines
         Field("状态", Status(session), StatusTone(session)),
     ];
 
-    /// <summary>用户与助手两方的消息：按消息分区块，超长时截取并标注，条数过多时只显示最近一段。</summary>
-    private static void AddMessages(List<ContentLine> lines, IReadOnlyList<DialogueMessageView> messages)
+    /// <summary>左侧会话栏：首项为新建会话，其后每个会话一行，当前会话带标记。</summary>
+    private static IReadOnlyList<ChatEntry> Entries(IReadOnlyList<SessionView> sessions, TaskId? active)
     {
-        IReadOnlyList<DialogueMessageView> shown = messages;
+        List<ChatEntry> entries =
+        [
+            new ChatEntry(
+                NewSessionEntry,
+                Tone.Menu,
+                false,
+                PageRowAction.Run(PageCommand.NewSession)),
+        ];
+
+        foreach (SessionView session in sessions)
+        {
+            bool current = active is { } id && session.Id == id;
+            entries.Add(new ChatEntry(
+                $"{(current ? CurrentMark : OtherMark)} {Truncation.Marked(session.Title, Truncation.TitleLimit)}",
+                StatusTone(session),
+                current,
+                PageRowAction.Run(new PageCommand(PageCommandKind.SelectSession, session.Id.Value))));
+        }
+
+        return entries;
+    }
+
+    /// <summary>历史消息与尾部执行：读取错误、省略提示、双方文本与执行状态按顺序给出。</summary>
+    private static IReadOnlyList<ChatMessage> Body(DialogueHistoryView history, bool truncate)
+    {
+        List<ChatMessage> messages = [];
+
+        foreach (Error error in history.Errors)
+        {
+            messages.Add(new ChatMessage(string.Empty, Tone.Hint, $"{HistoryFailed}{error.Description}", Tone.Error, false));
+        }
+
+        AddMessages(
+            messages,
+            history.Messages,
+            history.Errors.Count == 0 && history.Tail.Count == 0,
+            truncate);
+        AddTail(messages, history.Tail, truncate);
+
+        return messages;
+    }
+
+    /// <summary>用户与助手两方的消息：按消息分区块，是否截取由调用方决定，条数过多时只显示最近一段。</summary>
+    private static void AddMessages(
+        List<ChatMessage> messages,
+        IReadOnlyList<DialogueMessageView> source,
+        bool showEmptyHint,
+        bool truncate)
+    {
+        IReadOnlyList<DialogueMessageView> shown = source;
         if (shown.Count > MessageLimit)
         {
             shown = [.. shown.Skip(shown.Count - MessageLimit)];
-            lines.Add(new ContentLine(MessagesOmitted, Tone.Hint));
+            messages.Add(new ChatMessage(string.Empty, Tone.Hint, MessagesOmitted, Tone.Hint, false));
         }
 
         if (shown.Count == 0)
         {
-            lines.Add(new ContentLine(EmptyHistory, Tone.Hint));
+            if (showEmptyHint)
+            {
+                messages.Add(new ChatMessage(string.Empty, Tone.Hint, EmptyHistory, Tone.Hint, false));
+            }
 
             return;
         }
 
         foreach (DialogueMessageView message in shown)
         {
-            lines.Add(new ContentLine(message.FromUser ? User : Assistant, Tone.Section));
-            lines.Add(new ContentLine(
-                Truncation.Marked(message.Text, Truncation.MessageLimit),
-                Tone.Normal));
+            messages.Add(new ChatMessage(
+                message.FromUser ? User : Assistant,
+                message.FromUser ? Tone.Input : Tone.Section,
+                truncate ? Truncation.Marked(message.Text, Truncation.MessageLimit) : message.Text,
+                Tone.Normal,
+                message.FromUser));
         }
     }
 
-    /// <summary>尾部执行：用户输入与执行状态，失败原因附在状态之后，条数过多时只显示最近一段。</summary>
-    private static void AddTail(List<ContentLine> lines, IReadOnlyList<DialogueTailView> tail)
+    /// <summary>尾部执行：用户输入与执行状态，失败原因附在状态之后，是否截取由调用方决定，条数过多时只显示最近一段。</summary>
+    private static void AddTail(
+        List<ChatMessage> messages,
+        IReadOnlyList<DialogueTailView> tail,
+        bool truncate)
     {
         IReadOnlyList<DialogueTailView> shown = tail;
         if (shown.Count > TailLimit)
         {
             shown = [.. shown.Skip(shown.Count - TailLimit)];
-            lines.Add(new ContentLine(TailOmitted, Tone.Hint));
+            messages.Add(new ChatMessage(string.Empty, Tone.Hint, TailOmitted, Tone.Hint, false));
         }
 
         foreach (DialogueTailView execution in shown)
         {
             if (execution.Input.Length > 0)
             {
-                lines.Add(new ContentLine(User, Tone.Section));
-                lines.Add(new ContentLine(
-                    Truncation.Marked(execution.Input, Truncation.MessageLimit),
-                    Tone.Normal));
+                messages.Add(new ChatMessage(
+                    User,
+                    Tone.Input,
+                    truncate ? Truncation.Marked(execution.Input, Truncation.MessageLimit) : execution.Input,
+                    Tone.Normal,
+                    true));
             }
 
-            lines.Add(new ContentLine(Assistant, Tone.Section));
             string state = $"〔{Labels.Of(execution.State)}〕";
             string text = execution.Failures.Count == 0
                 ? state
                 : $"{state}{string.Join('；', execution.Failures)}";
-            lines.Add(new ContentLine(text, ToneTable.Of(execution.State)));
+            messages.Add(new ChatMessage(Assistant, Tone.Section, text, ToneTable.Of(execution.State), false));
         }
+    }
+
+    /// <summary>把一条消息展成正文行：有角色标题时标题先行。</summary>
+    private static void AddLines(List<ContentLine> lines, ChatMessage message)
+    {
+        if (message.Speaker.Length > 0)
+        {
+            lines.Add(new ContentLine(message.Speaker, Tone.Section));
+        }
+
+        lines.Add(new ContentLine(message.Text, message.TextTone));
     }
 
     /// <summary>一行字段：标签与取值。</summary>

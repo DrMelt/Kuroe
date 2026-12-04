@@ -107,7 +107,7 @@ internal sealed class PageController(
             {
                 if (item.Command is { } command)
                 {
-                    await ExecuteCommandAsync(command, item.Subject, cancellationToken).ConfigureAwait(true);
+                    await ExecuteCommandAsync(command, item.Subject, null, cancellationToken).ConfigureAwait(true);
                 }
 
                 exit = false;
@@ -148,7 +148,7 @@ internal sealed class PageController(
 
             try
             {
-                await ExecuteCommandAsync(command.Kind, command.Subject, cancellationToken).ConfigureAwait(true);
+                await ExecuteCommandAsync(command.Kind, command.Subject, null, cancellationToken).ConfigureAwait(true);
                 if (action.AfterRoot is { Length: > 0 } root)
                 {
                     await OpenRootCoreAsync(root, cancellationToken).ConfigureAwait(true);
@@ -176,13 +176,41 @@ internal sealed class PageController(
         return await ApplyAsync(item, cancellationToken).ConfigureAwait(true);
     }
 
+    /// <summary>执行一条带可选输入的命令并重载当前页，层级路径与所在页保持不变。</summary>
+    /// <param name="command">要执行的命令。</param>
+    /// <param name="text">命令附带的用户输入，没有内联输入时为空。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task RunCommandAsync(
+        PageCommand command,
+        string? text = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+
+        try
+        {
+            await ExecuteCommandAsync(command.Kind, command.Subject, text, cancellationToken).ConfigureAwait(true);
+            Changed?.Invoke();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
     /// <summary>执行一条命令并重载当前页，调用方负责忙碌标记。</summary>
     private async Task ExecuteCommandAsync(
         PageCommandKind command,
         string? subject,
+        string? text,
         CancellationToken cancellationToken)
     {
-        commands.Execute(_navigator.Path, command, _navigator.Task, _navigator.Execution, subject);
+        commands.Execute(_navigator.Path, command, _navigator.Task, _navigator.Execution, subject, text);
         await _navigator.ReloadAsync(cancellationToken).ConfigureAwait(true);
     }
 

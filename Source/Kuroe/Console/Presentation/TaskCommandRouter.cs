@@ -40,11 +40,12 @@ internal sealed class TaskCommandRouter(
         PageCommandKind command,
         TaskSnapshot? task,
         ExecutionSnapshot? execution,
-        string? subject = null)
+        string? subject = null,
+        string? text = null)
     {
         try
         {
-            ExecuteCore(page, command, task, execution, subject);
+            ExecuteCore(page, command, task, execution, subject, text);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -58,7 +59,8 @@ internal sealed class TaskCommandRouter(
         PageCommandKind command,
         TaskSnapshot? task,
         ExecutionSnapshot? execution,
-        string? subject)
+        string? subject,
+        string? text)
     {
         switch (command)
         {
@@ -91,7 +93,7 @@ internal sealed class TaskCommandRouter(
                 return;
         }
 
-        if (Assistant(command, subject))
+        if (Assistant(command, subject, text))
         {
             return;
         }
@@ -108,12 +110,12 @@ internal sealed class TaskCommandRouter(
     }
 
     /// <summary>助手类命令：发送、切换模型、切换模式、改名、删除、新建与选择会话。</summary>
-    private bool Assistant(PageCommandKind command, string? subject)
+    private bool Assistant(PageCommandKind command, string? subject, string? text)
     {
         switch (command)
         {
             case PageCommandKind.SendMessage:
-                Send();
+                Send(text);
 
                 return true;
 
@@ -425,24 +427,37 @@ internal sealed class TaskCommandRouter(
         return true;
     }
 
-    /// <summary>发送消息：会话忙碌时拒绝并给一行警告，否则读入内容后交给后端轮次并立即返回。</summary>
-    private void Send()
+    /// <summary>发送消息：会话忙碌时拒绝并给一行警告；没有当前会话时新建会话；给出内联输入时直接使用，否则读入内容后交给后端轮次并立即返回。</summary>
+    /// <param name="text">内联输入，没有时打开多行输入对话框。</param>
+    private void Send(string? text)
     {
-        if (assistant.Active is not { } session)
-        {
-            return;
-        }
-
-        if (session.Busy)
+        SessionView? session = assistant.Active;
+        if (session is { Busy: true })
         {
             diagnostics.Warn(AssistantLines.BusyRefused);
 
             return;
         }
 
-        if (interaction.AskMultiline(CommandLabels.SendTitle) is not { } input)
+        string? input = text is null
+            ? interaction.AskMultiline(CommandLabels.SendTitle)
+            : MultilineText.Submitted(text);
+        if (input is null || string.IsNullOrWhiteSpace(input))
         {
             return;
+        }
+
+        if (session is null)
+        {
+            ErrorOr<SessionView> created = assistant.Create();
+            if (created.IsError)
+            {
+                diagnostics.Failed(created.ErrorsOrEmptyList);
+
+                return;
+            }
+
+            session = created.Value;
         }
 
         // 轮次在后台继续，界面立即回到会话页；失败与异常经通知通道在界面空闲时给出一行

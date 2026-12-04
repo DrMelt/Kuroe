@@ -19,6 +19,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     private IReadOnlyList<PageDescriptor> _children = [];
     private PageTable? _table;
     private PageTree? _tree;
+    private PageChat? _chat;
 
     /// <summary>内容读取次数，每进入或刷新一次加一。</summary>
     public int Reads { get; private set; }
@@ -40,6 +41,9 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 
     /// <summary>当前页面的标准树，没有时为空。</summary>
     public PageTree? Tree => _tree;
+
+    /// <summary>当前页面的对话工作区，没有时为空。</summary>
+    public PageChat? Chat => _chat;
 
     /// <summary>当前页面的只读文本行，供尚未迁移的展示路径使用。</summary>
     public IReadOnlyList<ContentLine> Lines => [.. _rows.Select(row => row.ToLine())];
@@ -160,6 +164,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
             _children = [];
             _table = null;
             _tree = null;
+            _chat = null;
             Task = null;
             Execution = null;
             _names.Remove(Current);
@@ -172,6 +177,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         _children = [.. Current.Children, .. view.Children];
         _table = view.Table;
         _tree = view.Tree;
+        _chat = view.Chat;
         Task = view.Task;
         Execution = view.Execution;
         if (view.Name is { Length: > 0 } name)

@@ -121,6 +121,7 @@ internal sealed class TuiPageContent(
     /// 读取失败先给错误行且尾部照常显示；历史整体取不到时只给头部与错误行。</summary>
     private PageView Session()
     {
+        IReadOnlyList<SessionView> sessions = assistant.All();
         if (assistant.Active is not { } session)
         {
             return new PageView(AssistantLines.None())
@@ -128,13 +129,17 @@ internal sealed class TuiPageContent(
                 Commands = [PageCommand.NewSession],
                 Children = AssistantChildren(),
                 Name = PageNames.Assistant,
+                Chat = AssistantLines.Chat(null, null, sessions),
             };
         }
 
         ErrorOr<DialogueHistoryView> history = assistant.History(session.Id);
+        DialogueHistoryView read = history.IsError
+            ? new DialogueHistoryView([], [], history.ErrorsOrEmptyList)
+            : history.Value;
         IReadOnlyList<ContentLine> lines = history.IsError
             ? AssistantLines.Failed(session, history.ErrorsOrEmptyList)
-            : AssistantLines.Of(session, history.Value);
+            : AssistantLines.Of(session, read);
 
         return new PageView(lines)
         {
@@ -148,6 +153,7 @@ internal sealed class TuiPageContent(
             ],
             Children = AssistantChildren(),
             Name = session.Title,
+            Chat = AssistantLines.Chat(session, read, sessions),
         };
     }
 

@@ -42,6 +42,52 @@ public sealed class MaintenanceCommandTests
         Assert.Equal((AssistantResults.Sent(new TaskId(1)), Tone.Success), Assert.Single(output.Lines));
     }
 
+    [Fact(DisplayName = "内联输入直接发送，不再打开多行输入")]
+    public void Inline_text_sends_without_opening_the_editor()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null, null, "直接发送");
+
+        Assert.Equal("直接发送", assistant.Sent);
+        Assert.Empty(interaction.Asked);
+        Assert.Equal((AssistantResults.Sent(new TaskId(1)), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "没有当前会话时发送内联输入会先新建会话")]
+    public void Inline_text_creates_a_session_when_none_is_active()
+    {
+        StubAssistantSessions assistant = new();
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null, null, "第一句");
+
+        Assert.Contains("create", assistant.Calls);
+        Assert.Equal("第一句", assistant.Sent);
+        Assert.Empty(interaction.Asked);
+        Assert.Equal((AssistantResults.Sent(new TaskId(1)), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "内联输入为空时不发送")]
+    public void Empty_inline_text_is_not_sent()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null, null, " ");
+
+        Assert.Null(assistant.Sent);
+        Assert.Empty(interaction.Asked);
+        Assert.Empty(output.Lines);
+    }
+
     [Fact(DisplayName = "会话忙碌时拒绝发送并给一行警告，不读入内容")]
     public void Busy_sessions_refuse_to_send()
     {

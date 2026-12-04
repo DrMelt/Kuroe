@@ -8,10 +8,13 @@ namespace Kuroe.Console.Notices;
 /// <param name="queue">通知队列。</param>
 internal sealed class NoticeInbox(IUiDispatcher dispatcher, NoticeQueue queue)
 {
-    /// <summary>把一个通知交给界面线程并立即冲刷。</summary>
-    public void Post(Notice notice) => dispatcher.Post(() =>
+    /// <summary>把一个通知交给界面线程并立即冲刷，随后执行可选动作。</summary>
+    /// <param name="notice">要显示的通知。</param>
+    /// <param name="after">冲刷后执行的界面动作，没有时为空。</param>
+    public void Post(Notice notice, Action? after = null) => dispatcher.Post(() =>
     {
         queue.Enqueue(notice);
         queue.Flush();
+        after?.Invoke();
     });
 }

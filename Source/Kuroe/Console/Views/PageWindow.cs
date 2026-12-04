@@ -5,6 +5,7 @@ using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using ErrorOr;
 using Kuroe.Console.Diagnostics;
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
@@ -19,7 +20,8 @@ internal sealed class PageWindow : Window
     private string HelpText =>
         "F10 打开菜单；方向键移动，Enter 选择，Esc 关闭菜单。\n"
         + "正文中带动作的行用方向键移动，Enter、空格或鼠标双击打开或执行。\n"
-        + "右侧操作列表用方向键移动，Enter 打开，Esc 返回上级。\n"
+        + "操作列表用方向键移动，Enter 打开，Esc 返回上级。\n"
+        + "助手页输入框用 Enter 发送，Shift+Enter 换行，F2 也可发送。\n"
         + "正文可用方向键、PageUp、PageDown、Home、End 或鼠标滚轮滚动。\n"
         + $"{_preferences.RefreshKey} 刷新，{_preferences.NoticesKey} 显示或隐藏通知，"
         + $"{_preferences.QuitKey} 退出。";
@@ -27,6 +29,7 @@ internal sealed class PageWindow : Window
     private readonly IApplication _application;
     private readonly PageController _controller;
     private readonly PageBodyHost _body;
+    private readonly AssistantWorkspaceView _chat;
     private readonly ListView _menu;
     private readonly FrameView _menuFrame;
     private readonly NoticeLogView _notice;
@@ -38,6 +41,7 @@ internal sealed class PageWindow : Window
     private readonly int _noticeRows;
     private readonly CancellationTokenSource _lifetime = new();
     private int _busy;
+    private bool _assistantRefreshPending;
     private bool _disposed;
     private bool _exiting;
     private bool _started;
@@ -91,6 +95,17 @@ internal sealed class PageWindow : Window
             Height = Dim.Fill(PageLabels.BottomRowsOf(_noticeRows)),
         };
         _body.RowActivated += OnRowActivated;
+        _chat = new AssistantWorkspaceView
+        {
+            X = 0,
+            Y = 2,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(PageLabels.BottomRowsOf(_noticeRows)),
+            Visible = false,
+        };
+        _chat.ActionInvoked += OnChatAction;
+        _chat.CommandInvoked += OnChatCommand;
+        _chat.Submitted += OnChatSubmitted;
         _menu = new ListView
         {
             X = 0,
@@ -118,7 +133,7 @@ internal sealed class PageWindow : Window
         };
         StatusBar statusBar = BuildStatusBar();
         Sink = _notice.Append;
-        Add(menuBar, _breadcrumb, _spinner, _body, _menuFrame, _notice, statusBar);
+        Add(menuBar, _breadcrumb, _spinner, _body, _menuFrame, _chat, _notice, statusBar);
 
         AddCommand(Command.Quit, context =>
         {
@@ -253,8 +268,20 @@ internal sealed class PageWindow : Window
     {
         PageNavigator navigator = _controller.Navigator;
         _breadcrumb.Text = PageLabels.TitleOf(navigator.Path.Title);
-        _body.Show(navigator.Rows, navigator.Table, navigator.Tree);
         IReadOnlyList<PageMenuItem> menu = navigator.Menu;
+        bool chatMode = navigator.Chat is not null;
+        _body.Visible = !chatMode;
+        _menuFrame.Visible = !chatMode;
+        _chat.Visible = chatMode;
+        if (chatMode)
+        {
+            _chat.Show(navigator.Chat!, menu);
+        }
+        else
+        {
+            _body.Show(navigator.Rows, navigator.Table, navigator.Tree);
+        }
+
         _menu.SetSource(new ObservableCollection<string>(menu.Select(item => item.Label)));
         if (menu.Count > 0)
         {
@@ -283,6 +310,78 @@ internal sealed class PageWindow : Window
     }
 
     private void OnRowActivated(PageRow row) => _ = ActivateRowAsync(row);
+
+    private void OnChatAction(PageRowAction action) =>
+        _ = ActivateRowAsync(new PageRow(string.Empty, Tone.Normal, action));
+
+    private void OnChatCommand(PageMenuItem item)
+    {
+        if (item.Action == PageAction.Command && item.Command == PageCommandKind.SendMessage)
+        {
+            _chat.FocusComposer();
+
+            return;
+        }
+
+        _ = ApplyAsync(item);
+    }
+
+    private void OnChatSubmitted(string text) => _ = SendChatAsync(text);
+
+    /// <summary>把输入栏的一条消息交给页面命令端口，命令完成后回到输入栏。</summary>
+    /// <param name="text">输入栏提交的文本。</param>
+    private async Task SendChatAsync(string text)
+    {
+        if (MultilineText.Submitted(text) is not { } input || string.IsNullOrWhiteSpace(input))
+        {
+            return;
+        }
+
+        BeginBusy();
+
+        try
+        {
+            await _controller.RunCommandAsync(PageCommand.SendMessage, input, _lifetime.Token)
+                .ConfigureAwait(true);
+            if (!_disposed)
+            {
+                _chat.FocusComposer();
+            }
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // 界面释放会取消本轮动作。
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed)
+            {
+                _diagnostics.Reject([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+            }
+        }
+        finally
+        {
+            EndBusy();
+        }
+    }
+
+    /// <summary>助手页可见时重读一次当前页；有页面动作在跑时留到该动作结束后再刷新。</summary>
+    public void RefreshAssistant()
+    {
+        if (_disposed || _controller.Navigator.Chat is null)
+        {
+            return;
+        }
+
+        if (_busy > 0 || _controller.Busy)
+        {
+            _assistantRefreshPending = true;
+
+            return;
+        }
+
+        _ = RunAsync(_controller.RefreshAsync(_lifetime.Token));
+    }
 
     private async Task ActivateRowAsync(PageRow row)
     {
@@ -321,6 +420,13 @@ internal sealed class PageWindow : Window
     /// <summary>正文有行时聚焦正文，否则聚焦操作列表。</summary>
     private void FocusPrimary()
     {
+        if (_controller.Navigator.Chat is not null)
+        {
+            _chat.FocusPrimary();
+
+            return;
+        }
+
         if (_controller.Navigator.Rows.Count > 0)
         {
             _body.FocusBody();
@@ -444,8 +550,10 @@ internal sealed class PageWindow : Window
     private void ToggleNotice()
     {
         _notice.Visible = !_notice.Visible;
-        _body.Height = Dim.Fill(_notice.Visible ? PageLabels.BottomRowsOf(_noticeRows) : PageLabels.StatusRows);
-        _menuFrame.Height = Dim.Fill(_notice.Visible ? PageLabels.BottomRowsOf(_noticeRows) : PageLabels.StatusRows);
+        Dim height = Dim.Fill(_notice.Visible ? PageLabels.BottomRowsOf(_noticeRows) : PageLabels.StatusRows);
+        _body.Height = height;
+        _menuFrame.Height = height;
+        _chat.Height = height;
         SetNeedsLayout();
         _application.LayoutAndDraw();
     }
@@ -476,6 +584,12 @@ internal sealed class PageWindow : Window
         _spinner.Visible = false;
         SetNeedsDraw();
         _application.LayoutAndDraw();
+
+        if (_assistantRefreshPending)
+        {
+            _assistantRefreshPending = false;
+            RefreshAssistant();
+        }
     }
 
     private void ShowHelp() => MessageBox.Query(_application, "快捷键", HelpText, "确定");
@@ -486,8 +600,12 @@ internal sealed class PageWindow : Window
         if (disposing)
         {
             _disposed = true;
+            _assistantRefreshPending = false;
             _controller.Changed -= OnPageChanged;
             _body.RowActivated -= OnRowActivated;
+            _chat.ActionInvoked -= OnChatAction;
+            _chat.CommandInvoked -= OnChatCommand;
+            _chat.Submitted -= OnChatSubmitted;
             _lifetime.Cancel();
             _lifetime.Dispose();
         }
@@ -533,6 +651,22 @@ internal static class PageLabels
 
     /// <summary>页面操作列表的区块标题。</summary>
     public const string OperationSection = "操作";
+
+    /// <summary>助手工作区会话栏的区块标题。</summary>
+    public const string SessionSection = "会话";
+
+    /// <summary>助手工作区左栏的宽度。</summary>
+    public const int ChatSidebarWidth = 30;
+
+    /// <summary>助手工作区输入栏占用的行数。</summary>
+    public const int ChatComposerRows = 5;
+
+    /// <summary>助手工作区发送按钮的宽度。</summary>
+    public const int ChatSendWidth = 8;
+
+    /// <summary>助手工作区操作栏占用的行数，按菜单项数计算并限制在可读范围。</summary>
+    /// <param name="menuCount">菜单项数。</param>
+    public static int ChatOperationRows(int menuCount) => Math.Clamp(menuCount + 2, 5, 8);
 
     /// <summary>页面标题的入口名前缀。</summary>
     public const string TitlePrefix = "Kuroe — ";

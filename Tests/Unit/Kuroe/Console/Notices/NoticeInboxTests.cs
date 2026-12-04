@@ -44,6 +44,24 @@ public sealed class NoticeInboxTests
         Assert.Equal(["第一条", "第二条"], output.Lines.Select(line => line.Text));
     }
 
+    [Fact(DisplayName = "通知冲刷后执行附加动作")]
+    public void Post_runs_the_follow_up_after_flushing()
+    {
+        RecordingOutput output = new();
+        NoticeQueue queue = new(output);
+        QueuedDispatcher dispatcher = new();
+        NoticeInbox inbox = new(dispatcher, queue);
+        bool after = false;
+
+        inbox.Post(new Notice("后台结果", Tone.Hint), () => after = true);
+
+        Assert.False(after);
+        dispatcher.RunPending();
+
+        Assert.True(after);
+        Assert.Equal([("后台结果", Tone.Hint)], output.Lines);
+    }
+
     /// <summary>界面线程投递端口替身：动作先排队，调用 <see cref="RunPending"/> 才执行。</summary>
     private sealed class QueuedDispatcher : IUiDispatcher
     {

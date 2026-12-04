@@ -23,6 +23,8 @@ internal sealed class PageBodyHost : View
 
     public PageBodyHost()
     {
+        CanFocus = true;
+        TabStop = TabBehavior.NoStop;
         _rows = new PageBodyView
         {
             Width = Dim.Fill(),

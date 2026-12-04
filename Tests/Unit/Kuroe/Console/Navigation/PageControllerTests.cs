@@ -137,6 +137,26 @@ public sealed class PageControllerTests
         Assert.Equal(PageCommandKind.AnswerPending, call.Command);
     }
 
+    [Fact(DisplayName = "带输入的命令把文本交给执行端口并重载当前页")]
+    public async Task Run_command_passes_the_text_and_reloads()
+    {
+        CountingContent content = new() { Commands = [PageCommand.SendMessage] };
+        RecordingCommands commands = new();
+        PageController controller = new(content, new ScriptedInteraction(), commands);
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        int readsBefore = content.Reads;
+
+        await controller.RunCommandAsync(
+            PageCommand.SendMessage,
+            "直接发送",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(readsBefore + 1, content.Reads);
+        RecordingCommands.Call call = Assert.Single(commands.Calls);
+        Assert.Equal(PageCommandKind.SendMessage, call.Command);
+        Assert.Equal("直接发送", call.Text);
+    }
+
     [Fact(DisplayName = "退出项先确认，确认后才结束界面")]
     public async Task Exit_requires_a_second_confirmation()
     {
