@@ -30,6 +30,9 @@ public sealed class FlowAndToolPageTests
         Assert.Contains(view.Lines, line => line.Text.Contains("默认", StringComparison.Ordinal));
         Assert.Equal([PageCommand.ImportFlow], view.Commands);
         Assert.Equal(3, view.Children.Count);
+        Assert.Equal(
+            view.Children.Select(child => child.Key),
+            view.Rows.Where(row => row.Action is not null).Select(row => row.Action!.Target!.Key));
         Assert.Equal(PageKeys.Flow("默认", "graph"), view.Children[0].Key);
         Assert.Equal("默认 · 图流程", view.Children[0].Name);
     }
@@ -86,6 +89,11 @@ public sealed class FlowAndToolPageTests
             line => line.Text.StartsWith("  write · 写入文件 · 模板 {{content}} · 参数 内容*", StringComparison.Ordinal));
         Assert.Empty(view.Commands);
         Assert.Equal(PageNames.Tools, view.Name);
+        Assert.NotNull(view.Tree);
+        Assert.Equal(["file", "git"], view.Tree.Roots.Select(root => root.Text));
+        Assert.Equal(
+            ["read", "write"],
+            view.Tree.Roots[0].Children.Select(child => child.Text.Split(" · ")[0]));
     }
 
     [Fact(DisplayName = "同一前缀只建一个分支")]
@@ -117,7 +125,7 @@ public sealed class FlowAndToolPageTests
 
         // 下级页在前，随后是刷新、该页命令与返回
         Assert.Equal(
-            ["默认 · 图流程", PageNames.Refresh, CommandLabels.ImportFlow, PageNames.Back],
+            [PageNames.Refresh, CommandLabels.ImportFlow, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
 
         navigator.Enter(navigator.Children.First(child => child.Name == "默认 · 图流程"));

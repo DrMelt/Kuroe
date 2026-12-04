@@ -5,9 +5,10 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Console.Ports;
 
-/// <summary>页面此刻可用的一条命令：标识与菜单文案。容器只按标识分派，不解释含义，文案取自同一文案表。</summary>
+/// <summary>页面此刻可用的一条命令：标识、可选对象主体与菜单文案。容器只按标识分派，不解释含义，文案取自同一文案表。</summary>
 /// <param name="Kind">命令标识。</param>
-internal sealed record PageCommand(PageCommandKind Kind)
+/// <param name="Subject">命令作用的规范对象标识，没有对象主体的命令为空。</param>
+internal sealed record PageCommand(PageCommandKind Kind, string? Subject = null)
 {
     /// <summary>菜单文案，取自命令文案表。</summary>
     public string Label => CommandLabels.Of(Kind);
@@ -98,10 +99,21 @@ internal sealed record PageCommand(PageCommandKind Kind)
 }
 
 /// <summary>页面内容来源给出的一页：正文行，另可带该页此刻可用的命令、正在展示的任务与执行快照、
-/// 内容给出的动态下级页与本页页名。命令按页给出，交付完成后不再可用的命令随重载自然消失。</summary>
-/// <param name="Lines">正文行。</param>
-internal sealed record PageView(IReadOnlyList<ContentLine> Lines)
+/// 内容给出的动态下级页、本页页名、标准表格或标准树。命令按页给出，交付完成后不再可用的命令随重载自然消失。
+/// 正文行可以携带打开下级页或执行命令的动作，列表页因此可以直接从行进入；表格与树页由界面库标准视图承载。</summary>
+/// <param name="Rows">正文行。</param>
+internal sealed record PageView(IReadOnlyList<PageRow> Rows)
 {
+    /// <summary>只有文本行的一页，行没有动作。</summary>
+    /// <param name="lines">只读内容行。</param>
+    public PageView(IReadOnlyList<ContentLine> lines)
+        : this([.. lines.Select(PageRow.From)])
+    {
+    }
+
+    /// <summary>正文的只读文本视图，供尚未迁移的展示路径使用。</summary>
+    public IReadOnlyList<ContentLine> Lines => [.. Rows.Select(row => row.ToLine())];
+
     /// <summary>该页此刻可用的命令，按菜单顺序。</summary>
     public IReadOnlyList<PageCommand> Commands { get; init; } = [];
 
@@ -116,6 +128,12 @@ internal sealed record PageView(IReadOnlyList<ContentLine> Lines)
 
     /// <summary>内容给出的本页页名，为空时沿用页面描述的名字。</summary>
     public string? Name { get; init; }
+
+    /// <summary>该页的标准表格，没有时为 rows 视图。</summary>
+    public PageTable? Table { get; init; }
+
+    /// <summary>该页的标准树，没有时为 rows 视图。</summary>
+    public PageTree? Tree { get; init; }
 
     /// <summary>只有正文行的一页：没有命令，也没有正在展示的快照与下级页。</summary>
     /// <param name="lines">正文行。</param>

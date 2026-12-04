@@ -9,9 +9,9 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Navigation;
 
-/// <summary>逐页菜单的集合与出现条件：下级页在前、随后刷新、该页命令、最后返回；只读页只给刷新与返回；
-/// 主菜单只有入口与退出、不给刷新，因为首屏横幅只用一次。命令的出现条件由该页状态决定，条件不成立时该命令不在菜单里。
-/// 全程以端口替身与固定时钟驱动，不启动终端。</summary>
+/// <summary>逐页菜单的集合与出现条件：正文行承担的下级页不再进入菜单，随后刷新、该页命令、最后返回；
+/// 只读页只给刷新与返回；主菜单只有退出、不给刷新，因为首屏横幅只用一次。命令的出现条件由该页状态决定，
+/// 条件不成立时该命令不在菜单里。全程以端口替身与固定时钟驱动，不启动终端。</summary>
 public sealed class PageMenuCoverageTests
 {
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
@@ -19,23 +19,16 @@ public sealed class PageMenuCoverageTests
     /// <summary>流程详情的页名。</summary>
     private const string TemplateName = "默认 · 图流程";
 
-    [Fact(DisplayName = "主菜单列出七个入口并以退出收尾，不给刷新")]
-    public void Root_page_lists_the_entries_and_ends_with_exit()
+    [Fact(DisplayName = "主菜单正文列出入口，菜单只以退出收尾且不给刷新")]
+    public void Root_page_lists_the_entries_in_the_body_and_ends_with_exit()
     {
         PageNavigator navigator = Navigator();
 
         // 主菜单不给刷新：首屏横幅只用一次，主菜单刷新只会重绘出空正文
+        Assert.Equal([PageNames.Exit], navigator.Menu.Select(item => item.Label));
         Assert.Equal(
-            [
-                PageNames.Assistant,
-                PageNames.Tasks,
-                PageNames.Flows,
-                PageNames.Tools,
-                PageNames.Catalog,
-                PageNames.Settings,
-                PageNames.Exit,
-            ],
-            navigator.Menu.Select(item => item.Label));
+            PageCatalog.Root().Children.Select(child => child.Key),
+            navigator.Rows.Where(row => row.Action is not null).Select(row => row.Action!.Target!.Key));
     }
 
     [Fact(DisplayName = "会话列表菜单为刷新、新建会话、选择会话与返回")]
@@ -64,7 +57,6 @@ public sealed class PageMenuCoverageTests
 
         Assert.Equal(
             [
-                Labels.TaskPage(task.Id, task.Title),
                 PageNames.Refresh,
                 CommandLabels.Submit,
                 CommandLabels.Clear,
@@ -135,7 +127,7 @@ public sealed class PageMenuCoverageTests
         Enter(navigator, PageNames.Flows);
 
         Assert.Equal(
-            [TemplateName, PageNames.Refresh, CommandLabels.ImportFlow, PageNames.Back],
+            [PageNames.Refresh, CommandLabels.ImportFlow, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
 
         Enter(navigator, TemplateName);
@@ -171,6 +163,12 @@ public sealed class PageMenuCoverageTests
 
         Enter(navigator, PageNames.CatalogList);
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+
+        navigator.Back();
+        Enter(navigator, "示例提供商");
+        Assert.Equal(
+            [PageNames.Refresh, CommandLabels.SetProviderKey, CommandLabels.AddModel, PageNames.Back],
+            navigator.Menu.Select(item => item.Label));
     }
 
     [Fact(DisplayName = "设置页按可写项列下级页，编辑页按用户层是否设置给删除命令")]
@@ -180,12 +178,7 @@ public sealed class PageMenuCoverageTests
         Enter(navigator, PageNames.Settings);
 
         Assert.Equal(
-            [
-                "Assistant:Language · 回复语言",
-                "Logging:Level · 日志级别",
-                PageNames.Refresh,
-                PageNames.Back,
-            ],
+            [PageNames.Refresh, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
 
         Enter(navigator, "Assistant:Language");

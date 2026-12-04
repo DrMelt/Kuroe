@@ -25,16 +25,42 @@ internal static class CatalogLines
     /// <param name="catalog">目录快照。</param>
     public static IReadOnlyList<ContentLine> Of(CatalogView catalog)
     {
-        List<ContentLine> lines =
-        [
-            new($"当前模型：{catalog.CurrentModel ?? NoModel}", Tone.Normal),
-        ];
-
+        List<ContentLine> lines = [CurrentModelLine(catalog), ProviderSection(catalog.Providers.Count)];
         AddProviders(lines, catalog.Providers);
+        lines.Add(ModelSection(catalog.Models.Count));
         AddModels(lines, catalog.Models);
 
         return lines;
     }
+
+    /// <summary>当前模型的一行。</summary>
+    /// <param name="catalog">目录快照。</param>
+    public static ContentLine CurrentModelLine(CatalogView catalog) =>
+        new($"当前模型：{catalog.CurrentModel ?? NoModel}", Tone.Normal);
+
+    /// <summary>提供商清单的区块标题。</summary>
+    /// <param name="count">提供商数量。</param>
+    public static ContentLine ProviderSection(int count) => new($"提供商 {count} 个", Tone.Section);
+
+    /// <summary>模型清单的区块标题。</summary>
+    /// <param name="count">模型数量。</param>
+    public static ContentLine ModelSection(int count) => new($"模型 {count} 个", Tone.Section);
+
+    /// <summary>一个提供商的一行。</summary>
+    /// <param name="provider">提供商。</param>
+    public static ContentLine ProviderLine(ProviderEntry provider) =>
+        new(
+            $"{provider.Name} · {provider.Endpoint} · "
+            + (provider.CredentialSet ? CredentialSet : CredentialPlaceholder),
+            provider.CredentialSet ? Tone.Normal : Tone.Warning);
+
+    /// <summary>一个模型的一行，当前模型另行标注。</summary>
+    /// <param name="model">模型。</param>
+    public static ContentLine ModelLine(ModelEntry model) =>
+        new(
+            $"{model.Name} · {model.Provider} · {model.ProviderModel}"
+            + (model.Selected ? " · 当前" : string.Empty),
+            model.Selected ? Tone.Success : Tone.Normal);
 
     /// <summary>选择提供商或模型时的一项。</summary>
     /// <param name="provider">提供商。</param>
@@ -49,7 +75,6 @@ internal static class CatalogLines
     /// <summary>提供商清单：一行一个提供商。</summary>
     private static void AddProviders(List<ContentLine> lines, IReadOnlyList<ProviderEntry> providers)
     {
-        lines.Add(new ContentLine($"提供商 {providers.Count} 个", Tone.Section));
         if (providers.Count == 0)
         {
             lines.Add(new ContentLine(NoProvider, Tone.Hint));
@@ -57,19 +82,12 @@ internal static class CatalogLines
             return;
         }
 
-        foreach (ProviderEntry provider in providers)
-        {
-            lines.Add(new ContentLine(
-                $"{provider.Name} · {provider.Endpoint} · "
-                + (provider.CredentialSet ? CredentialSet : CredentialPlaceholder),
-                provider.CredentialSet ? Tone.Normal : Tone.Warning));
-        }
+        lines.AddRange(providers.Select(ProviderLine));
     }
 
     /// <summary>模型清单：一行一个模型，当前模型另行标注。</summary>
     private static void AddModels(List<ContentLine> lines, IReadOnlyList<ModelEntry> models)
     {
-        lines.Add(new ContentLine($"模型 {models.Count} 个", Tone.Section));
         if (models.Count == 0)
         {
             lines.Add(new ContentLine(NoModelRegistered, Tone.Hint));
@@ -77,13 +95,7 @@ internal static class CatalogLines
             return;
         }
 
-        foreach (ModelEntry model in models)
-        {
-            lines.Add(new ContentLine(
-                $"{model.Name} · {model.Provider} · {model.ProviderModel}"
-                + (model.Selected ? " · 当前" : string.Empty),
-                model.Selected ? Tone.Success : Tone.Normal));
-        }
+        lines.AddRange(models.Select(ModelLine));
     }
 }
 

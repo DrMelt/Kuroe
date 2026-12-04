@@ -38,6 +38,12 @@ internal sealed class ScriptedInteraction(int[] picked, string[] answers, bool[]
     /// <summary>按掩码读入问过的文案，按调用顺序；单行读入不记。</summary>
     public List<string> SecretAsks { get; } = [];
 
+    /// <summary>多字段表单的标题与字段，按调用顺序。</summary>
+    public List<(string Title, IReadOnlyList<FormField> Fields)> Forms { get; } = [];
+
+    /// <summary>文件选择对话框的标题与用途，按调用顺序；打开为 false，保存为 true。</summary>
+    public List<(string Title, bool Save)> FileAsks { get; } = [];
+
     /// <inheritdoc/>
     public string? Ask(string label)
     {
@@ -65,6 +71,43 @@ internal sealed class ScriptedInteraction(int[] picked, string[] answers, bool[]
 
         // 没有给出文本回答时，编辑器提交的就是预填的初值；没有初值即空回答，按取消处理
         return _answers.TryDequeue(out string? answer) ? answer : initial;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? AskFields(string title, IReadOnlyList<FormField> fields)
+    {
+        Forms.Add((title, fields));
+        Asked.Add(title);
+        List<string> values = [];
+        foreach (FormField _ in fields)
+        {
+            if (!_answers.TryDequeue(out string? answer))
+            {
+                return null;
+            }
+
+            values.Add(answer);
+        }
+
+        return values;
+    }
+
+    /// <inheritdoc/>
+    public string? AskOpenFile(string title)
+    {
+        FileAsks.Add((title, false));
+        Asked.Add(title);
+
+        return _answers.TryDequeue(out string? answer) ? answer : null;
+    }
+
+    /// <inheritdoc/>
+    public string? AskSaveFile(string title)
+    {
+        FileAsks.Add((title, true));
+        Asked.Add(title);
+
+        return _answers.TryDequeue(out string? answer) ? answer : null;
     }
 
     /// <inheritdoc/>

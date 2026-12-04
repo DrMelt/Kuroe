@@ -30,4 +30,22 @@ internal static class TaskListLines
             + $" · {task.View.Name} · {Labels.Clock(task.CreatedAt)} · {Labels.Of(task.State)}"
             + $" · 待处理 {task.Pending.Count} · 最近 {Labels.Clock(task.LastActivityAt)}",
             ToneTable.Of(task.State));
+
+    /// <summary>任务列表的标准表格：任务键、标题、流程、创建时间、状态、待处理与最近活动。</summary>
+    /// <param name="tasks">全部任务的快照。</param>
+    public static PageTable Table(IReadOnlyList<TaskSnapshot> tasks) =>
+        new(
+            ["#", "标题", "流程", "创建", "状态", "待处理", "最近"],
+            [
+                .. tasks.Select(task => new PageTableRow(
+                [
+                    task.Id.Short,
+                    Truncation.Marked(task.Title, Truncation.TitleLimit),
+                    task.View.Name,
+                    Labels.Clock(task.CreatedAt),
+                    Labels.Of(task.State),
+                    $"{task.Pending.Count}",
+                    Labels.Clock(task.LastActivityAt),
+                ])),
+            ]);
 }

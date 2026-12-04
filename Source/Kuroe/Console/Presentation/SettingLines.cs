@@ -38,15 +38,7 @@ internal static class SettingLines
         string userLayerFile,
         IReadOnlyList<SettingSectionView> sections)
     {
-        List<ContentLine> lines = [new ContentLine($"{UserLayer}{userLayerFile}", Tone.Hint)];
-
-        foreach (SettingSectionView section in sections)
-        {
-            lines.Add(new ContentLine(section.Name, Tone.Section));
-            lines.AddRange(section.Entries.Select(Entry));
-        }
-
-        return lines;
+        return [FileLine(userLayerFile), .. sections.SelectMany(Section)];
     }
 
     /// <summary>设置项编辑页的正文行：路径、项名、当前值与来源。</summary>
@@ -59,8 +51,19 @@ internal static class SettingLines
         new($"来源：{(entry.FromUserLayer ? Set : Unset)}", entry.FromUserLayer ? Tone.Normal : Tone.Hint),
     ];
 
+    /// <summary>用户层文件路径的一行。</summary>
+    /// <param name="userLayerFile">用户层文件路径。</param>
+    public static ContentLine FileLine(string userLayerFile) =>
+        new($"{UserLayer}{userLayerFile}", Tone.Hint);
+
+    /// <summary>一个配置节的区块标题与逐项内容。</summary>
+    /// <param name="section">配置节。</param>
+    public static IReadOnlyList<ContentLine> Section(SettingSectionView section) =>
+        [new ContentLine(section.Name, Tone.Section), .. section.Entries.Select(Entry)];
+
     /// <summary>一个设置项的一行：路径、当前值与来源。</summary>
-    private static ContentLine Entry(SettingEntryView entry) =>
+    /// <param name="entry">设置项。</param>
+    public static ContentLine Entry(SettingEntryView entry) =>
         new(
             $"  {entry.Path} · {Truncation.Marked(entry.Value, Truncation.ValueLimit)} · "
             + (entry.FromUserLayer ? Set : Unset),

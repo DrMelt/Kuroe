@@ -10,8 +10,14 @@ namespace Kuroe.Console.Views;
 /// 本类只接管提交键：F2 或 Ctrl+Enter 提交，Esc 取消，Enter 始终换行。可带初值，初值作为已有内容，用户仍可修改。</summary>
 internal sealed class MultilineEditor : TextView
 {
+    /// <summary>建立一个空编辑区。</summary>
+    public MultilineEditor()
+        : this(null)
+    {
+    }
+
     /// <param name="initial">初值，可为空。</param>
-    public MultilineEditor(string? initial = null)
+    public MultilineEditor(string? initial)
     {
         Multiline = true;
         WordWrap = false;

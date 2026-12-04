@@ -18,12 +18,33 @@ public sealed class CatalogAndSettingPageTests
         PageView view = Content(catalog: Catalog()).Read(CatalogPath());
 
         Assert.Contains(view.Lines, line => line.Text == "当前模型：示例模型");
+        PageRow providerRow = Assert.Single(view.Rows, row => row.Action?.Target?.Key == PageKeys.Provider("示例提供商"));
+        Assert.Equal(PageKeys.Provider("示例提供商"), providerRow.Action!.Target!.Key);
         Assert.Contains(view.Lines, line => line.Text.Contains($"示例提供商 · https://example.test · {CatalogLines.CredentialSet}", StringComparison.Ordinal));
         Assert.Contains(
             view.Lines,
             line => line.Text.Contains($"占位提供商 · https://placeholder.test · {CatalogLines.CredentialPlaceholder}", StringComparison.Ordinal));
         Assert.Contains(view.Lines, line => line.Text.Contains("示例模型 · 示例提供商 · provider-model · 当前", StringComparison.Ordinal));
         Assert.DoesNotContain(view.Lines, line => line.Text.Contains("secret-key", StringComparison.Ordinal));
+        PageRow[] models = [.. view.Rows.Where(row => row.Action?.Command?.Kind == PageCommandKind.SelectModel)];
+        Assert.Equal(["示例模型"], models.Select(row => row.Action!.Command!.Subject));
+    }
+
+    [Fact(DisplayName = "提供商详情列出该提供商的模型，命令限定到该提供商")]
+    public void Provider_detail_limits_commands_to_the_provider()
+    {
+        PageView view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.Provider("示例提供商")));
+
+        Assert.Equal("示例提供商", view.Name);
+        Assert.Contains(view.Lines, line => line.Text.Contains("示例提供商 · https://example.test", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("示例模型 · 示例提供商 · provider-model", StringComparison.Ordinal));
+        Assert.Equal(
+            [
+                new PageCommand(PageCommandKind.SetProviderKey, "示例提供商"),
+                new PageCommand(PageCommandKind.AddModel, "示例提供商"),
+            ],
+            view.Commands);
+        Assert.Equal("示例模型", Assert.Single(view.Rows, row => row.Action is not null).Action!.Command!.Subject);
     }
 
     [Fact(DisplayName = "目录页的菜单覆盖提供商与模型的维护、选择与导出导入")]
@@ -101,6 +122,9 @@ public sealed class CatalogAndSettingPageTests
             [PageKeys.Setting("Logging:Level"), PageKeys.Setting("Assistant:Language")],
             view.Children.Select(child => child.Key));
         Assert.Contains("Assistant:Language", view.Children[1].Name, StringComparison.Ordinal);
+        Assert.Equal(
+            view.Children.Select(child => child.Key),
+            view.Rows.Where(row => row.Action is not null).Select(row => row.Action!.Target!.Key));
         Assert.Empty(view.Commands);
     }
 

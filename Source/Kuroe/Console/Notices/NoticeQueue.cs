@@ -8,7 +8,7 @@ namespace Kuroe.Console.Notices;
 /// <param name="Tone">呈现色调。</param>
 internal sealed record Notice(string Text, Tone Tone);
 
-/// <summary>通知的排队与冲刷：后台通知只入队，界面空闲或离开页面时按到达顺序逐行取出。</summary>
+/// <summary>通知的排队与冲刷：按到达顺序入队与取出，调用方决定何时冲刷。</summary>
 /// <param name="output">上屏出口，通知只经它写出。</param>
 internal sealed class NoticeQueue(IOutputPort output)
 {
@@ -27,7 +27,7 @@ internal sealed class NoticeQueue(IOutputPort output)
         }
     }
 
-    /// <summary>把一条通知放到队尾。界面占用期间只入队，不上屏。</summary>
+    /// <summary>把一条通知放到队尾，不直接上屏。</summary>
     public void Enqueue(Notice notice)
     {
         lock (_gate)

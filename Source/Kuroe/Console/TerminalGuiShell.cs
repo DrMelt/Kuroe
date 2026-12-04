@@ -25,6 +25,8 @@ internal sealed class TerminalGuiShell : ITuiShell
     public TerminalGuiShell(ITuiSession session, IReadOnlyList<Error> startupNotices)
     {
         _session = session;
+        TuiPreferences preferences = TuiPreferences.FromEnvironment();
+        TuiTheme.Apply(preferences.Theme);
         _application = Application.Create().Init();
         PageWindow? root = null;
         try
@@ -57,7 +59,8 @@ internal sealed class TerminalGuiShell : ITuiShell
                 interaction,
                 commands,
                 notices,
-                diagnostics);
+                diagnostics,
+                preferences);
             root = _root;
             _output.Attach(_root.Sink);
             session.Notified += OnNotice;

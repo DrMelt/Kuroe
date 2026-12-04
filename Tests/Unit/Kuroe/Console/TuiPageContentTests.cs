@@ -15,6 +15,30 @@ public sealed class TuiPageContentTests
 {
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
+    [Fact(DisplayName = "主菜单的正文入口可以直接打开对应页面")]
+    public void Root_page_rows_open_the_entries()
+    {
+        PageView view = Content(new StubTaskReader()).Read(PagePath.Empty.Append(PageNames.Root));
+
+        PageRow[] entries = [.. view.Rows.Where(row => row.Action is not null)];
+        Assert.Equal(PageCatalog.Root().Children.Select(child => child.Key), entries.Select(row => row.Action!.Target!.Key));
+        Assert.Equal(PageNames.Tasks, entries[1].Action!.Target!.Name);
+    }
+
+    [Fact(DisplayName = "回到主菜单时给出当前模型与任务、目录、流程、工具的规模")]
+    public void Root_page_gives_an_overview_after_the_first_visit()
+    {
+        TuiPageContent content = Content(new StubTaskReader(TaskSnapshots.Settled(1)));
+        content.Read(PagePath.Empty.Append(PageNames.Root));
+
+        PageView view = content.Read(PagePath.Empty.Append(PageNames.Root));
+
+        Assert.Contains(view.Lines, line => line.Text == "当前模型：未选择");
+        Assert.Contains(view.Lines, line => line.Text.Contains("任务 1 个", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("流程 0 条", StringComparison.Ordinal));
+        Assert.Contains(view.Rows, row => row.Action?.Target?.Key == PageNames.Tasks);
+    }
+
     [Fact(DisplayName = "任务列表一行一个任务，命令为提交与清理，下级页为各任务概览")]
     public void Task_list_lists_every_task_and_offers_submit_and_clear()
     {
@@ -26,6 +50,16 @@ public sealed class TuiPageContentTests
 
         Assert.Equal(2, view.Lines.Count);
         Assert.All(view.Lines, line => Assert.Contains("#", line.Text, StringComparison.Ordinal));
+        Assert.Equal(2, view.Rows.Count);
+        Assert.All(view.Rows, row => Assert.NotNull(row.Action));
+        Assert.NotNull(view.Table);
+        Assert.Equal(["#", "标题", "流程", "创建", "状态", "待处理", "最近"], view.Table.Columns);
+        Assert.Equal(
+            view.Children.Select(child => child.Key),
+            view.Table.Rows.Select(row => row.Action!.Target!.Key));
+        Assert.Equal(
+            view.Children.Select(child => child.Key),
+            view.Rows.Select(row => row.Action!.Target!.Key));
         Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
         Assert.Equal(2, view.Children.Count);
         Assert.All(view.Children, child => Assert.Contains("示例任务", child.Name, StringComparison.Ordinal));
@@ -38,6 +72,7 @@ public sealed class TuiPageContentTests
         PageView view = Content(new StubTaskReader()).Read(TasksPath());
 
         Assert.Equal(TaskListLines.Empty, Assert.Single(view.Lines).Text);
+        Assert.Null(Assert.Single(view.Rows).Action);
         Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
         Assert.Empty(view.Children);
     }
@@ -235,6 +270,8 @@ public sealed class TuiPageContentTests
         Assert.Equal(PageNames.Journal, journal.Name);
         Assert.Contains(journal.Lines, line => line.Text == "还没有记录。");
         Assert.Empty(tree.Commands);
+        Assert.NotNull(tree.Tree);
+        Assert.Contains(tree.Tree.Roots, root => root.Text.StartsWith("开始端口：", StringComparison.Ordinal));
         Assert.Empty(journal.Commands);
     }
 

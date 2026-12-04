@@ -26,10 +26,20 @@ public sealed class PageLabelsTests
         Assert.Equal(PageLabels.SectionRows + NoticeLogView.Capacity, PageLabels.LogRows);
     }
 
-    [Fact(DisplayName = "正文区首行留给页面标题且与通知区不重叠")]
-    public void Body_reserves_one_row_for_the_page_title()
+    [Fact(DisplayName = "通知区行数按偏好计算，正文预留随之变化")]
+    public void Notice_rows_follow_the_preference()
+    {
+        Assert.Equal(PageLabels.SectionRows + 3, PageLabels.LogRowsOf(3));
+        Assert.Equal(PageLabels.LogRowsOf(0) + PageLabels.StatusRows, PageLabels.BottomRowsOf(0));
+        Assert.Equal(PageLabels.BottomRows, PageLabels.BottomRowsOf(NoticeLogView.Capacity));
+    }
+
+    [Fact(DisplayName = "标题行与状态栏各占一行，底部预留通知与状态栏")]
+    public void Body_and_status_bar_reserve_their_rows()
     {
         Assert.Equal(1, PageLabels.TitleRows);
+        Assert.Equal(1, PageLabels.StatusRows);
         Assert.Equal(PageLabels.LogRows, PageLabels.ReservedRows);
+        Assert.Equal(PageLabels.LogRows + PageLabels.StatusRows, PageLabels.BottomRows);
     }
 }

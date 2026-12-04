@@ -3,15 +3,15 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>自行处理按键的视图必须可获焦点，否则按键落到底层对话框，菜单选择与多行输入都取不到内容。</summary>
+/// <summary>自行处理按键的视图必须可获焦点，否则按键落到底层对话框，正文滚动与多行输入都取不到内容。</summary>
 public sealed class InteractiveViewFocusTests
 {
-    [Fact(DisplayName = "菜单列表可获焦点")]
-    public void Menu_list_can_focus()
+    [Fact(DisplayName = "页面正文可获焦点")]
+    public void Page_body_can_focus()
     {
-        MenuListView<string> list = new(["甲", "乙"], label => label);
+        PageBodyView body = new();
 
-        Assert.True(list.CanFocus);
+        Assert.True(body.CanFocus);
     }
 
     [Fact(DisplayName = "多行编辑区可获焦点")]

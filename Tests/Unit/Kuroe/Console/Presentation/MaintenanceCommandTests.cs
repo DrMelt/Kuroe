@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Console.Diagnostics;
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -168,6 +169,43 @@ public sealed class MaintenanceCommandTests
         Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("第二次对话", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "会话行给出对象主体时直接选择该会话，不再点名")]
+    public void Selecting_a_session_with_a_subject_skips_the_picker()
+    {
+        StubAssistantSessions assistant = new();
+        assistant.Sessions.Add(StubAssistantSessions.Session("第一次对话") with { Id = new TaskId(1) });
+        assistant.Sessions.Add(StubAssistantSessions.Session("第二次对话") with { Id = new TaskId(2) });
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(
+            AssistantPage.Append(PageNames.SessionList),
+            PageCommandKind.SelectSession,
+            null,
+            null,
+            assistant.Sessions[1].Id.Value);
+
+        Assert.Empty(interaction.Asked);
+        Assert.Contains("select", assistant.Calls);
+        Assert.Equal("第二次对话", assistant.CurrentSession?.Title);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("第二次对话", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "提供商表单的必填字段为空时不调用目录端口")]
+    public void Blank_provider_fields_are_not_submitted()
+    {
+        StubCatalogPort catalog = new();
+        ScriptedInteraction interaction = new([], ["", "https://example.test", "secret-key"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.AddProvider, null, null);
+
+        Assert.Empty(catalog.Calls);
+        Assert.Empty(output.Lines);
+    }
+
     [Fact(DisplayName = "导入流程读入文件路径后交给流程库，成功写一行结果与逐条说明")]
     public void Importing_flows_delegates_the_path()
     {
@@ -179,6 +217,7 @@ public sealed class MaintenanceCommandTests
         router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
 
         Assert.Equal("flows.flow.json", library.ImportedFile);
+        Assert.Equal((CommandLabels.ImportFlowTitle, false), Assert.Single(interaction.FileAsks));
         Assert.Equal(
             [
                 (FlowResults.Imported("流程目标", 1, 1), Tone.Success),
@@ -203,7 +242,7 @@ public sealed class MaintenanceCommandTests
         Assert.Contains(PageNames.Flows, output.Lines[1].Text, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "添加提供商逐项读入，凭据走掩码输入")]
+    [Fact(DisplayName = "添加提供商在一张表单里读入三项，凭据走掩码字段")]
     public void Adding_a_provider_reads_three_fields_and_masks_the_credential()
     {
         StubCatalogPort catalog = new();
@@ -214,16 +253,16 @@ public sealed class MaintenanceCommandTests
         router.Execute(CatalogPage, PageCommandKind.AddProvider, null, null);
 
         Assert.Contains("addProvider", catalog.Calls);
+        (string Title, IReadOnlyList<FormField> Fields) = Assert.Single(interaction.Forms);
+        Assert.Equal(CommandLabels.AddProvider, Title);
         Assert.Equal(
             [CommandLabels.ProviderNameTitle, CommandLabels.ProviderEndpointTitle, CommandLabels.ProviderKeyTitle],
-            interaction.Asked);
-
-        // 凭据走掩码读入，名称与端点走普通单行读入
-        Assert.Equal(CommandLabels.ProviderKeyTitle, Assert.Single(interaction.SecretAsks));
+            Fields.Select(field => field.Label));
+        Assert.True(Fields[2].Secret);
         Assert.Equal((CatalogResults.ProviderAdded("示例提供商"), Tone.Success), Assert.Single(output.Lines));
     }
 
-    [Fact(DisplayName = "凭据字段取消即放弃整个输入表，不调用目录端口")]
+    [Fact(DisplayName = "提供商表单取消即放弃整张表，不调用目录端口")]
     public void Canceling_the_credential_abandons_the_provider()
     {
         StubCatalogPort catalog = new();
@@ -235,7 +274,7 @@ public sealed class MaintenanceCommandTests
 
         Assert.Empty(catalog.Calls);
         Assert.Empty(output.Lines);
-        Assert.Equal(CommandLabels.ProviderKeyTitle, Assert.Single(interaction.SecretAsks));
+        Assert.True(Assert.Single(interaction.Forms).Fields[2].Secret);
     }
 
     [Fact(DisplayName = "更换凭据同样走掩码读入，取消即不调用目录端口")]
@@ -372,6 +411,21 @@ public sealed class MaintenanceCommandTests
         Assert.Equal((CatalogResults.KeyChanged("示例提供商"), Tone.Success), Assert.Single(output.Lines));
     }
 
+    [Fact(DisplayName = "提供商详情指定主体时更换凭据不再点名提供商")]
+    public void Changing_a_provider_key_with_a_subject_skips_the_picker()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new([], ["new-key"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.SetProviderKey, null, null, "示例提供商");
+
+        Assert.Contains("setProviderKey", catalog.Calls);
+        Assert.Equal([CommandLabels.NewProviderKeyTitle], interaction.Asked);
+        Assert.Equal((CatalogResults.KeyChanged("示例提供商"), Tone.Success), Assert.Single(output.Lines));
+    }
+
     [Fact(DisplayName = "删除提供商再确认，默认停在保留现状项")]
     public void Removing_a_provider_asks_first()
     {
@@ -394,7 +448,7 @@ public sealed class MaintenanceCommandTests
         Assert.Equal((CatalogResults.ProviderRemoved("示例提供商"), Tone.Success), Assert.Single(output.Lines));
     }
 
-    [Fact(DisplayName = "注册模型先选提供商再读入两个模型名，留空时以空串交出")]
+    [Fact(DisplayName = "注册模型先选提供商再在一张表单读入两个模型名，留空时以空串交出")]
     public void Registering_a_model_reads_both_names()
     {
         StubCatalogPort catalog = Catalog();
@@ -405,9 +459,12 @@ public sealed class MaintenanceCommandTests
         router.Execute(CatalogPage, PageCommandKind.AddModel, null, null);
 
         Assert.Contains("addModel", catalog.Calls);
+        Assert.Equal([CommandLabels.PickProvider, CommandLabels.AddModel], interaction.Asked);
+        (string _, IReadOnlyList<FormField> Fields) = Assert.Single(interaction.Forms);
         Assert.Equal(
-            [CommandLabels.PickProvider, CommandLabels.ModelNameTitle, CommandLabels.ProviderModelNameTitle],
-            interaction.Asked);
+            [CommandLabels.ModelNameTitle, CommandLabels.ProviderModelNameTitle],
+            Fields.Select(field => field.Label));
+        Assert.True(Fields[1].Optional);
         Assert.Equal((CatalogResults.ModelAdded("本地模型"), Tone.Success), Assert.Single(output.Lines));
     }
 
@@ -423,6 +480,22 @@ public sealed class MaintenanceCommandTests
 
         Assert.DoesNotContain("addModel", catalog.Calls);
         Assert.Empty(output.Lines);
+        Assert.Single(interaction.Forms);
+    }
+
+    [Fact(DisplayName = "提供商详情指定主体时注册模型不再点名提供商")]
+    public void Registering_a_model_with_a_subject_skips_the_picker()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new([], ["本地模型", ""]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.AddModel, null, null, "示例提供商");
+
+        Assert.Contains("addModel", catalog.Calls);
+        Assert.Equal([CommandLabels.AddModel], interaction.Asked);
+        Assert.Equal((CatalogResults.ModelAdded("本地模型"), Tone.Success), Assert.Single(output.Lines));
     }
 
     [Fact(DisplayName = "选择模型成功写一行结果，未注册时给错误行与注册指引")]
@@ -473,6 +546,21 @@ public sealed class MaintenanceCommandTests
         Assert.Equal(
             (CatalogResults.ModelAlreadyNone("示例模型"), Tone.Success),
             Assert.Single(state.Lines));
+    }
+
+    [Fact(DisplayName = "模型行给出对象主体时直接选择该模型，不再点名")]
+    public void Selecting_a_model_with_a_subject_skips_the_picker()
+    {
+        StubCatalogPort catalog = Catalog();
+        RecordingOutput output = new();
+        ScriptedInteraction interaction = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.SelectModel, null, null, "示例模型");
+
+        Assert.Empty(interaction.Asked);
+        Assert.Contains("selectModel", catalog.Calls);
+        Assert.Equal((CatalogResults.ModelSelected("示例模型"), Tone.Success), Assert.Single(output.Lines));
     }
 
     [Fact(DisplayName = "注销模型再确认，注销的是当前模型时选择一并取消")]
@@ -544,6 +632,7 @@ public sealed class MaintenanceCommandTests
         router.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
 
         Assert.Equal("catalog.json", catalog.ExportedTarget);
+        Assert.Equal((CommandLabels.ExportTitle, true), Assert.Single(interaction.FileAsks));
         Assert.Equal((CatalogResults.Exported("导出文件"), Tone.Success), Assert.Single(output.Lines));
     }
 
@@ -560,6 +649,7 @@ public sealed class MaintenanceCommandTests
         router.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
 
         Assert.Equal("import.json", catalog.ImportedSource);
+        Assert.Equal((CommandLabels.ImportCatalogTitle, false), Assert.Single(interaction.FileAsks));
         Assert.Equal(
             [
                 (CatalogResults.Imported("import.json"), Tone.Success),

@@ -14,9 +14,11 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 {
     private readonly List<PageDescriptor> _stack = [root];
     private readonly Dictionary<PageDescriptor, string> _names = [];
-    private IReadOnlyList<ContentLine> _lines = [];
+    private IReadOnlyList<PageRow> _rows = [];
     private IReadOnlyList<PageCommand> _commands = [];
     private IReadOnlyList<PageDescriptor> _children = [];
+    private PageTable? _table;
+    private PageTree? _tree;
 
     /// <summary>内容读取次数，每进入或刷新一次加一。</summary>
     public int Reads { get; private set; }
@@ -31,7 +33,16 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     public PagePath Path => BuildPath();
 
     /// <summary>当前页面的正文行。</summary>
-    public IReadOnlyList<ContentLine> Lines => _lines;
+    public IReadOnlyList<PageRow> Rows => _rows;
+
+    /// <summary>当前页面的标准表格，没有时为空。</summary>
+    public PageTable? Table => _table;
+
+    /// <summary>当前页面的标准树，没有时为空。</summary>
+    public PageTree? Tree => _tree;
+
+    /// <summary>当前页面的只读文本行，供尚未迁移的展示路径使用。</summary>
+    public IReadOnlyList<ContentLine> Lines => [.. _rows.Select(row => row.ToLine())];
 
     /// <summary>当前页面此刻可用的命令。</summary>
     public IReadOnlyList<PageCommand> Commands => _commands;
@@ -45,8 +56,8 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面正在展示的执行快照，没有时为空。</summary>
     public ExecutionSnapshot? Execution { get; private set; }
 
-    /// <summary>当前页面的菜单项。</summary>
-    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands);
+    /// <summary>当前页面的菜单项，正文行已经承担的打开目标不再重复列出。</summary>
+    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, RowTargets());
 
     /// <summary>进入下级页面：压栈后立即读取内容。</summary>
     public void Enter(PageDescriptor page) => EnterAsync(page).GetAwaiter().GetResult();
@@ -144,9 +155,11 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PageView failure = PageFallbacks.ReadFailure(ex.Message);
-            _lines = failure.Lines;
+            _rows = failure.Rows;
             _commands = [];
             _children = [];
+            _table = null;
+            _tree = null;
             Task = null;
             Execution = null;
             _names.Remove(Current);
@@ -154,9 +167,11 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
             return;
         }
 
-        _lines = view.Lines;
+        _rows = view.Rows;
         _commands = view.Commands;
         _children = [.. Current.Children, .. view.Children];
+        _table = view.Table;
+        _tree = view.Tree;
         Task = view.Task;
         Execution = view.Execution;
         if (view.Name is { Length: > 0 } name)
@@ -167,6 +182,21 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         {
             _names.Remove(Current);
         }
+    }
+
+    /// <summary>正文行承担的下级页标识集合。</summary>
+    private HashSet<string> RowTargets()
+    {
+        HashSet<string> targets = new(StringComparer.Ordinal);
+        foreach (PageRow row in _rows)
+        {
+            if (row.Action is { Action: PageAction.Open, Target: { } target })
+            {
+                targets.Add(target.Key);
+            }
+        }
+
+        return targets;
     }
 
     /// <summary>按栈内页面构造路径：各级取该帧标题，末级标题随内容刷新。</summary>

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Notices;
 
-/// <summary>通知的界面线程入口：后台只交出投递动作，入队发生在界面线程，界面占用期间先排队。</summary>
+/// <summary>通知的界面线程入口：后台只交出投递动作，入队与冲刷发生在界面线程。</summary>
 public sealed class NoticeInboxTests
 {
     [Fact(DisplayName = "后台通知先交给界面线程，入队发生在界面线程")]
@@ -25,11 +25,11 @@ public sealed class NoticeInboxTests
         dispatcher.RunPending();
 
         Assert.Equal(0, dispatcher.Pending);
-        Assert.Equal(1, queue.Pending);
-        Assert.Empty(output.Lines);
+        Assert.Equal(0, queue.Pending);
+        Assert.Equal([("后台结果", Tone.Hint)], output.Lines);
     }
 
-    [Fact(DisplayName = "界面线程投递后仍按到达顺序入队")]
+    [Fact(DisplayName = "界面线程投递后按到达顺序立即写出")]
     public void Notices_keep_arrival_order_after_dispatch()
     {
         RecordingOutput output = new();
@@ -40,7 +40,6 @@ public sealed class NoticeInboxTests
         inbox.Post(new Notice("第一条", Tone.Hint));
         inbox.Post(new Notice("第二条", Tone.Error));
         dispatcher.RunPending();
-        queue.Flush();
 
         Assert.Equal(["第一条", "第二条"], output.Lines.Select(line => line.Text));
     }

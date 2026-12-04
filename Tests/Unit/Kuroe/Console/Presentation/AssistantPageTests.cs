@@ -180,6 +180,11 @@ public sealed class AssistantPageTests
         Assert.Contains(view.Lines, line => line.Text.Contains("第一次对话", StringComparison.Ordinal));
         Assert.Contains(view.Lines, line => line.Text.Contains("第二次对话", StringComparison.Ordinal));
         Assert.Equal([PageCommand.NewSession, PageCommand.SelectSession], view.Commands);
+        Assert.Equal(
+            assistant.Sessions.Select(session => session.Id.Value),
+            view.Rows.Select(row => row.Action!.Command!.Subject));
+        Assert.All(view.Rows, row => Assert.Equal(PageCommandKind.SelectSession, row.Action!.Command!.Kind));
+        Assert.All(view.Rows, row => Assert.Equal(PageNames.Assistant, row.Action!.AfterRoot));
         Assert.Equal(PageNames.SessionList, view.Name);
     }
 
@@ -189,6 +194,7 @@ public sealed class AssistantPageTests
         PageView view = Content(new StubAssistantSessions()).Read(AssistantPath().Append(PageNames.SessionList));
 
         Assert.Equal(SessionListLines.Empty, Assert.Single(view.Lines).Text);
+        Assert.Null(Assert.Single(view.Rows).Action);
     }
 
     [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]

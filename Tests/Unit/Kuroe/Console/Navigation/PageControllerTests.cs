@@ -1,0 +1,182 @@
+using Kuroe.Console.Navigation;
+using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
+using Xunit;
+
+namespace Kuroe.Console.Tests.Navigation;
+
+/// <summary>页面控制：由菜单项推进进入、刷新、返回、命令与退出，全部以替身驱动，不再打开页面选择菜单。</summary>
+public sealed class PageControllerTests
+{
+    [Fact(DisplayName = "选中下级页面即进入并触发重绘")]
+    public async Task Picking_a_child_page_enters_it()
+    {
+        CountingContent content = new();
+        PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        int readsBefore = content.Reads;
+        int changes = 0;
+        controller.Changed += () => changes++;
+
+        PageMenuItem tasks = controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks);
+        bool exit = await controller.ApplyAsync(tasks, TestContext.Current.CancellationToken);
+
+        Assert.False(exit);
+        Assert.Equal(1, changes);
+        Assert.Equal(readsBefore + 1, content.Reads);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", controller.Navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "从下级页面直接进入主菜单入口时先返回主菜单")]
+    public async Task Opening_a_root_entry_from_a_nested_page_returns_to_the_root_first()
+    {
+        CountingContent content = new();
+        PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+
+        await controller.OpenRootAsync(PageNames.Flows, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            $"{PageNames.Root}{PagePath.Separator}{PageNames.Flows}",
+            controller.Navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "正文行携带目标页时直接打开目标页")]
+    public async Task Activating_a_row_opens_its_target()
+    {
+        CountingContent content = new();
+        PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        PageDescriptor tasks = controller.Navigator.Children.First(child => child.Name == PageNames.Tasks);
+        PageRow row = PageRow.Open(PageNames.Tasks, Tone.Normal, tasks);
+
+        bool exit = await controller.ActivateRowAsync(row, TestContext.Current.CancellationToken);
+
+        Assert.False(exit);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", controller.Navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "行命令执行后可以进入指定的主菜单入口")]
+    public async Task Row_command_can_enter_a_root_entry_afterward()
+    {
+        CountingContent content = new();
+        RecordingCommands commands = new();
+        PageController controller = new(content, new ScriptedInteraction(), commands);
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        PageRow row = PageRow.Command(
+            "选择会话",
+            Tone.Normal,
+            new PageCommand(PageCommandKind.SelectSession, "session"),
+            PageNames.Flows);
+
+        bool exit = await controller.ActivateRowAsync(row, TestContext.Current.CancellationToken);
+
+        Assert.False(exit);
+        RecordingCommands.Call call = Assert.Single(commands.Calls);
+        Assert.Equal("session", call.Subject);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Flows}", controller.Navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "返回回到上级并重读上级内容")]
+    public async Task Back_returns_to_the_parent()
+    {
+        CountingContent content = new();
+        PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+        int readsBefore = content.Reads;
+
+        bool exit = await controller.BackAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(exit);
+        Assert.Equal(PageNames.Root, controller.Navigator.Current.Name);
+        Assert.Equal(readsBefore + 1, content.Reads);
+    }
+
+    [Fact(DisplayName = "刷新动作后重读当前页并保持路径不变")]
+    public async Task Refresh_keeps_the_current_path()
+    {
+        CountingContent content = new();
+        PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+        int readsBefore = content.Reads;
+
+        await controller.RefreshAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(readsBefore + 1, content.Reads);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", controller.Navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "命中命令即交给执行端口，返回后重载当前页且路径不变")]
+    public async Task Command_runs_and_reloads_the_same_page()
+    {
+        CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
+        RecordingCommands commands = new();
+        PageController controller = new(content, new ScriptedInteraction(), commands);
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+        int readsBefore = content.Reads;
+
+        PageMenuItem answer = controller.Navigator.Menu.First(item => item.Label == CommandLabels.Answer);
+        bool exit = await controller.ApplyAsync(answer, TestContext.Current.CancellationToken);
+
+        Assert.False(exit);
+        Assert.Equal(readsBefore + 1, content.Reads);
+        Assert.Equal($"{PageNames.Root}/{PageNames.Tasks}", controller.Navigator.Path.Key);
+        RecordingCommands.Call call = Assert.Single(commands.Calls);
+        Assert.Equal(PageCommandKind.AnswerPending, call.Command);
+    }
+
+    [Fact(DisplayName = "退出项先确认，确认后才结束界面")]
+    public async Task Exit_requires_a_second_confirmation()
+    {
+        PageController accepted = new(
+            new CountingContent(),
+            new ScriptedInteraction([], [], [true]),
+            new RecordingCommands());
+        await accepted.StartAsync(TestContext.Current.CancellationToken);
+        PageMenuItem exit = accepted.Navigator.Menu.First(item => item.Action == PageAction.Exit);
+
+        Assert.True(await accepted.ApplyAsync(exit, TestContext.Current.CancellationToken));
+
+        PageController declined = new(
+            new CountingContent(),
+            new ScriptedInteraction([], [], [false]),
+            new RecordingCommands());
+        await declined.StartAsync(TestContext.Current.CancellationToken);
+        PageMenuItem kept = declined.Navigator.Menu.First(item => item.Action == PageAction.Exit);
+
+        Assert.False(await declined.ApplyAsync(kept, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>记录读取次数并给出固定命令的内容来源。</summary>
+    private sealed class CountingContent : IPageContent
+    {
+        /// <summary>各页都给出的命令。</summary>
+        public IReadOnlyList<PageCommand> Commands { get; set; } = [];
+
+        /// <summary>内容读取次数。</summary>
+        public int Reads { get; private set; }
+
+        /// <inheritdoc/>
+        public PageView Read(PagePath path)
+        {
+            Reads++;
+
+            return new PageView([new ContentLine(path.Title, Tone.Normal)])
+            {
+                Commands = Commands,
+            };
+        }
+    }
+}

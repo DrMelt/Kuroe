@@ -602,9 +602,10 @@ internal sealed class RecordingCommands : IPageCommandPort
         PagePath page,
         PageCommandKind command,
         TaskSnapshot? task,
-        ExecutionSnapshot? execution)
+        ExecutionSnapshot? execution,
+        string? subject = null)
     {
-        Calls.Add(new Call(page, command, task, execution));
+        Calls.Add(new Call(page, command, task, execution, subject));
         After?.Invoke();
     }
 
@@ -617,7 +618,8 @@ internal sealed class RecordingCommands : IPageCommandPort
         PagePath Page,
         PageCommandKind Command,
         TaskSnapshot? Task,
-        ExecutionSnapshot? Execution);
+        ExecutionSnapshot? Execution,
+        string? Subject = null);
 }
 
 /// <summary>界面替身：不接触真实终端，运行与释放都记进调用序列。</summary>

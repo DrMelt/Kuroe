@@ -22,6 +22,9 @@ internal static class PageKeys
     /// <summary>设置项编辑页的标识前缀。</summary>
     public const string SettingPrefix = "setting:";
 
+    /// <summary>提供商详情页的标识前缀。</summary>
+    public const string ProviderPrefix = "provider:";
+
     /// <summary>任务概览页的标识：完整任务键。</summary>
     /// <param name="task">任务号。</param>
     public static string Task(TaskId task) => task.Value;
@@ -47,6 +50,10 @@ internal static class PageKeys
     /// <summary>设置项编辑页的标识。</summary>
     /// <param name="path">设置项的规范路径。</param>
     public static string Setting(string path) => $"{SettingPrefix}{path}";
+
+    /// <summary>提供商详情页的标识。</summary>
+    /// <param name="name">提供商名称。</param>
+    public static string Provider(string name) => $"{ProviderPrefix}{name}";
 
     /// <summary>解析执行详情页的标识。</summary>
     /// <param name="key">页面标识。</param>

@@ -1,60 +1,154 @@
+using System.Collections.ObjectModel;
 using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Input;
 using Kuroe.Console.Ports;
-using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>交互端口的界面实现：六种读入各用一个模态会话，取消一律返回空值。
-/// 判定仍由 <see cref="MenuCursor"/>、<see cref="MultilineText"/> 与 <see cref="Confirmation"/> 给出。</summary>
+/// <summary>交互端口的界面实现：九种读入各用一个标准模态会话，取消一律返回空值。
+/// 单行、多行与多字段使用 Prompt，文件路径使用 OpenDialog 与 SaveDialog，选择使用带滚动条的 ListView，
+/// 再确认使用双按钮对话框。判定仍由 <see cref="MultilineText"/> 与 <see cref="Confirmation"/> 给出。</summary>
 /// <param name="application">界面应用实例，模态会话挂在它上面。</param>
 internal sealed class TuiInteractionPort(IApplication application) : IInteractionPort
 {
-    /// <summary>正文滚动回调，页面容器在构造后接上。</summary>
-    public Action<int>? ScrollBody { get; set; }
+    /// <summary>选择对话框一次最多展示的行数。</summary>
+    private const int MenuRows = 20;
 
     /// <inheritdoc/>
-    public string? Ask(string label)
-    {
-        TextDialog dialog = new(label, secret: false);
-
-        return Text(application.Run(dialog));
-    }
+    public string? Ask(string label) => Text(AskText(label, secret: false));
 
     /// <inheritdoc/>
-    public string? AskOptional(string label)
-    {
-        TextDialog dialog = new(label, secret: false);
-
-        // 空输入保留为空串，只有 Esc 才算取消
-        return application.Run(dialog) as string;
-    }
+    public string? AskOptional(string label) => AskText(label, secret: false);
 
     /// <inheritdoc/>
-    public string? AskSecret(string label)
-    {
-        TextDialog dialog = new(label, secret: true);
-
-        return Text(application.Run(dialog));
-    }
+    public string? AskSecret(string label) => Text(AskText(label, secret: true));
 
     /// <inheritdoc/>
     public string? AskMultiline(string label, string? initial = null)
     {
-        MultilineDialog dialog = new(label, initial);
+        MultilineEditor editor = new(initial)
+        {
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+        };
+        Prompt<MultilineEditor, string> prompt = new(editor)
+        {
+            Title = label,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+            ResultExtractor = value => MultilineText.Submitted(value.Text),
+        };
+        editor.Finished += text =>
+        {
+            prompt.Result = text;
+            prompt.RequestStop();
+        };
+        prompt.Initialized += (_, _) => editor.SetFocus();
+        prompt.Buttons[0].Title = "取消";
+        prompt.Buttons[1].Title = "确定";
 
-        // 多行内容按提交规则交出，只有 Esc 或没有输入任何内容才算取消，空回答的判定归交付端口
-        return application.Run(dialog) as string;
+        string? result = application.Run(prompt) as string;
+        prompt.Dispose();
+
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? AskFields(string title, IReadOnlyList<FormField> fields)
+    {
+        View form = new()
+        {
+            Width = Dim.Fill(),
+            Height = fields.Count * 2,
+        };
+        List<TextField> inputs = [];
+        for (int index = 0; index < fields.Count; index++)
+        {
+            FormField field = fields[index];
+            int y = index * 2;
+            form.Add(new Label
+            {
+                Text = field.Optional ? $"{field.Label}（可留空）" : field.Label,
+                X = 0,
+                Y = y,
+                Width = Dim.Fill(),
+                Height = 1,
+            });
+            TextField input = new()
+            {
+                Text = field.Initial ?? string.Empty,
+                Secret = field.Secret,
+                X = 0,
+                Y = y + 1,
+                Width = Dim.Fill(),
+            };
+            form.Add(input);
+            inputs.Add(input);
+        }
+
+        Prompt<View, string[]> prompt = new(form)
+        {
+            Title = title,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+            ResultExtractor = _ => [.. inputs.Select(input => input.Text?.Trim() ?? string.Empty)],
+        };
+        if (inputs.Count > 0)
+        {
+            prompt.Initialized += (_, _) => inputs[0].SetFocus();
+        }
+
+        prompt.Buttons[0].Title = "取消";
+        prompt.Buttons[1].Title = "确定";
+
+        string[]? result = application.Run(prompt) as string[];
+        prompt.Dispose();
+
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public string? AskOpenFile(string title)
+    {
+        OpenDialog dialog = new()
+        {
+            Title = title,
+            OpenMode = OpenMode.File,
+            AllowsMultipleSelection = false,
+            MustExist = true,
+        };
+        application.Run(dialog);
+        string? path = dialog.Canceled ? null : dialog.Path;
+        dialog.Dispose();
+
+        return Text(path);
+    }
+
+    /// <inheritdoc/>
+    public string? AskSaveFile(string title)
+    {
+        SaveDialog dialog = new()
+        {
+            Title = title,
+            OpenMode = OpenMode.File,
+            MustExist = false,
+        };
+        application.Run(dialog);
+        string? path = dialog.Canceled ? null : dialog.FileName;
+        dialog.Dispose();
+
+        return Text(path);
     }
 
     /// <inheritdoc/>
     public MenuChoice<T> Choose<T>(string title, IReadOnlyList<T> choices, Func<T, string> label, T cancel)
         where T : notnull
     {
-        MenuDialog dialog = new(title, [.. choices.Select(label)], ScrollBody);
+        MenuDialog dialog = new(title, [.. choices.Select(label)]);
         int? picked = application.Run(dialog) as int?;
+        dialog.Dispose();
 
         return picked is { } index
             ? MenuChoice<T>.Picked(choices[index])
@@ -64,88 +158,79 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     /// <inheritdoc/>
     public bool Confirm(string title, string confirmLabel, string keepLabel)
     {
-        Confirmation confirmation = new(confirmLabel, keepLabel);
-        MenuChoice<int> picked = Choose(title, [.. Enumerable.Range(0, confirmation.Choices.Count)], index => confirmation.Choices[index], Confirmation.DefaultIndex);
+        Dialog<int> dialog = new()
+        {
+            Title = title,
+            Width = Dim.Fill(),
+        };
+        dialog.Add(new Label
+        {
+            Text = title,
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = 1,
+        });
+        dialog.AddButton(new Button { Title = confirmLabel });
+        dialog.AddButton(new Button { Title = keepLabel });
+        int? picked = application.Run(dialog) as int?;
+        dialog.Dispose();
 
-        return Confirmation.Accepted(picked.Value, picked.Canceled);
+        return Confirmation.Accepted(picked ?? Confirmation.DefaultIndex, picked is null);
+    }
+
+    /// <summary>单行与凭据输入的标准会话，Ok 接受，Cancel 与 Esc 取消。</summary>
+    private string? AskText(string label, bool secret)
+    {
+        Prompt<TextField, string> prompt = new()
+        {
+            Title = label,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+            ResultExtractor = field => field.Text,
+        };
+        TextField field = prompt.GetWrappedView();
+        field.Secret = secret;
+        field.Width = Dim.Fill();
+        prompt.Initialized += (_, _) => field.SetFocus();
+        prompt.Buttons[0].Title = "取消";
+        prompt.Buttons[1].Title = "确定";
+
+        string? result = application.Run(prompt) as string;
+        prompt.Dispose();
+
+        return result;
     }
 
     /// <summary>提交的文本，空白视为取消。</summary>
-    private static string? Text(object? result) => TextEntry.Accepted(result as string);
+    private static string? Text(string? result) => TextEntry.Accepted(result);
 
-    /// <summary>单行与凭据输入的模态会话，Enter 接受，Esc 取消。</summary>
-    private sealed class TextDialog : Dialog<string>
-    {
-        private readonly TextField _field;
-
-        public TextDialog(string label, bool secret)
-        {
-            Title = label;
-            Width = Dim.Fill();
-            Height = 7;
-            _field = new TextField
-            {
-                X = 0,
-                Y = 1,
-                Width = Dim.Fill(),
-                Secret = secret,
-            };
-            Add(new ToneLabelView(label, Tone.Input) { X = 0, Y = 0, Width = Dim.Fill(), Height = 1 }, _field);
-            Initialized += (_, _) => _field.SetFocus();
-            Accepted += (_, _) => Result = _field.Text;
-        }
-    }
-
-    /// <summary>多行输入的模态会话，F2 或 Ctrl+Enter 提交，Esc 取消；给出初值时编辑器以初值预填，用户仍可修改。</summary>
-    private sealed class MultilineDialog : Dialog<string>
-    {
-        private readonly MultilineEditor _editor;
-
-        public MultilineDialog(string label, string? initial)
-        {
-            Title = label;
-            Width = Dim.Fill();
-            Height = Dim.Fill();
-            _editor = new MultilineEditor(initial) { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill() };
-            Add(new ToneLabelView(
-                "回车换行，F2 提交，Esc 取消。",
-                Tone.Input)
-            {
-                X = 0,
-                Y = 0,
-                Width = Dim.Fill(),
-                Height = 1,
-            }, _editor);
-            _editor.Finished += text =>
-            {
-                Result = text;
-                RequestStop();
-            };
-            Initialized += (_, _) => _editor.SetFocus();
-        }
-    }
-
-    /// <summary>带框选择的模态会话，Enter 接受当前项，Esc 取消。</summary>
+    /// <summary>带滚动条的列表选择会话，Enter 接受当前项，Esc 取消。</summary>
     private sealed class MenuDialog : Dialog<int>
     {
-        private readonly MenuListView<string> _list;
+        private readonly ListView _list;
 
-        public MenuDialog(string title, IReadOnlyList<string> labels, Action<int>? scrollBody)
+        public MenuDialog(string title, IReadOnlyList<string> labels)
         {
             Title = title;
             Width = Dim.Fill();
-            Height = Dim.Auto();
-            _list = new MenuListView<string>(labels, label => label, scrollBody)
+            Height = Math.Min(Math.Max(1, labels.Count), MenuRows);
+            _list = new ListView
             {
                 X = 0,
                 Y = 0,
                 Width = Dim.Fill(),
-                Height = Math.Min(Math.Max(1, labels.Count), MenuListView<string>.MaxRows),
+                Height = Dim.Fill(),
             };
-            _list.Picked += index =>
+            _list.ViewportSettings |= ViewportSettingsFlags.HasVerticalScrollBar;
+            _list.SetSource(new ObservableCollection<string>(labels));
+            _list.Accepted += (_, _) =>
             {
-                Result = index;
-                RequestStop();
+                if (_list.SelectedItem is { } index)
+                {
+                    Result = index;
+                    RequestStop();
+                }
             };
             Add(_list);
             Initialized += (_, _) => _list.SetFocus();
