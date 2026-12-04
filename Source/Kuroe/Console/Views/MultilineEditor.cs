@@ -7,7 +7,7 @@ namespace Kuroe.Console.Views;
 #pragma warning disable CS0618
 
 /// <summary>多行输入的编辑区：Text View 承担光标、选区、粘贴、删除与滚动，
-/// 本类只接管单独一行终止符的提交判定。可带初值，初值作为已有内容，用户仍可修改。</summary>
+/// 本类只接管提交键：F2 或 Ctrl+Enter 提交，Esc 取消，Enter 始终换行。可带初值，初值作为已有内容，用户仍可修改。</summary>
 internal sealed class MultilineEditor : TextView
 {
     /// <param name="initial">初值，可为空。</param>
@@ -25,23 +25,15 @@ internal sealed class MultilineEditor : TextView
     /// <inheritdoc/>
     protected override bool OnKeyDown(Key key)
     {
-        if (key != Key.Enter || !MultilineBuffer.IsTerminator(CurrentLine()))
+        if (key != Key.F2 && key != Key.Enter.WithCtrl)
         {
             return base.OnKeyDown(key);
         }
 
         key.Handled = true;
-        Finished?.Invoke(new MultilineBuffer(Text).Submit());
+        Finished?.Invoke(MultilineText.Submitted(Text));
 
         return true;
-    }
-
-    /// <summary>光标所在行，超出行数时为空串。</summary>
-    private string CurrentLine()
-    {
-        string[] lines = Text.ReplaceLineEndings("\n").Split('\n');
-
-        return CurrentRow >= 0 && CurrentRow < lines.Length ? lines[CurrentRow] : string.Empty;
     }
 }
 

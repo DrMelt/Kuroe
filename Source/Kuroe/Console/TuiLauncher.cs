@@ -57,7 +57,7 @@ internal sealed class TuiLauncher(
 
             return await RunInterfaceAsync(started.Session, started.Warnings).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             output.Report([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
 

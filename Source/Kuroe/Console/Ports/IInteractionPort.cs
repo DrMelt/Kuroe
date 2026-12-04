@@ -15,8 +15,8 @@ internal interface IInteractionPort
     /// <summary>读一行凭据，输入按掩码回显，Esc 或空输入返回 null。</summary>
     string? AskSecret(string label);
 
-    /// <summary>读多行文本，回车换行，单独一行 <see cref="MultilineBuffer.Terminator"/> 提交，Esc 或空内容返回 null。
-    /// 给出初值时编辑器以该值初始化缓冲区，提交即带上该值，用户仍可修改。</summary>
+    /// <summary>读多行文本，回车换行，F2 或 Ctrl+Enter 提交，Esc 或空内容返回 null。
+    /// 给出初值时编辑器以该值初始化，提交即带上该值，用户仍可修改。</summary>
     string? AskMultiline(string label, string? initial = null);
 
     /// <summary>带框选择一项，Esc 返回取消结果。</summary>

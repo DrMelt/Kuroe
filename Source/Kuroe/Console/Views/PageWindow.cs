@@ -115,7 +115,7 @@ internal sealed class PageWindow : Window
                 _application.RequestStop(this);
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
             // 界面释放会取消本轮读取，不再推进页面。
         }

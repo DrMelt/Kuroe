@@ -8,7 +8,7 @@ using Kuroe.Console.Presentation;
 namespace Kuroe.Console.Views;
 
 /// <summary>交互端口的界面实现：六种读入各用一个模态会话，取消一律返回空值。
-/// 判定仍由 <see cref="MenuCursor"/>、<see cref="MultilineBuffer"/> 与 <see cref="Confirmation"/> 给出。</summary>
+/// 判定仍由 <see cref="MenuCursor"/>、<see cref="MultilineText"/> 与 <see cref="Confirmation"/> 给出。</summary>
 /// <param name="application">界面应用实例，模态会话挂在它上面。</param>
 internal sealed class TuiInteractionPort(IApplication application) : IInteractionPort
 {
@@ -45,7 +45,7 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     {
         MultilineDialog dialog = new(label, initial);
 
-        // 多行内容原样交出，只有 Esc 或没有输入任何内容才算取消，空回答的判定归交付端口
+        // 多行内容按提交规则交出，只有 Esc 或没有输入任何内容才算取消，空回答的判定归交付端口
         return application.Run(dialog) as string;
     }
 
@@ -96,7 +96,7 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
         }
     }
 
-    /// <summary>多行输入的模态会话，单独一行终止符提交，Esc 取消；给出初值时编辑器以初值预填，用户仍可修改。</summary>
+    /// <summary>多行输入的模态会话，F2 或 Ctrl+Enter 提交，Esc 取消；给出初值时编辑器以初值预填，用户仍可修改。</summary>
     private sealed class MultilineDialog : Dialog<string>
     {
         private readonly MultilineEditor _editor;
@@ -108,7 +108,7 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
             Height = Dim.Fill();
             _editor = new MultilineEditor(initial) { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill() };
             Add(new ToneLabelView(
-                $"多行输入：回车换行，单独一行 {MultilineBuffer.Terminator} 提交，Esc 取消。",
+                "回车换行，F2 提交，Esc 取消。",
                 Tone.Input)
             {
                 X = 0,

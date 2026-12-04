@@ -105,7 +105,7 @@ public sealed class TuiLauncherTests
     {
         Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started([], harness.Session);
-        harness.FailInterface = true;
+        harness.InterfaceFailure = new InvalidOperationException("界面故障");
 
         int code = await harness.Launcher.RunAsync(null);
 
@@ -113,6 +113,21 @@ public sealed class TuiLauncherTests
         Assert.True(harness.Session.Disposed);
         Assert.Contains(TuiErrorCodes.Internal, harness.Error.ToString());
         Assert.Contains("界面故障", harness.Error.ToString());
+    }
+
+    [Fact(DisplayName = "界面抛出的取消异常转为内部错误并完成收口")]
+    public async Task Interface_cancellation_becomes_an_internal_failure()
+    {
+        Harness harness = new();
+        harness.Assemble = _ => new TuiStartup.Started([], harness.Session);
+        harness.InterfaceFailure = new OperationCanceledException("界面取消");
+
+        int code = await harness.Launcher.RunAsync(null);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.True(harness.Session.Disposed);
+        Assert.Contains(TuiErrorCodes.Internal, harness.Error.ToString());
+        Assert.Contains("界面取消", harness.Error.ToString());
     }
 
     [Fact(DisplayName = "装配抛出的异常转为内部错误码")]
@@ -161,7 +176,7 @@ public sealed class TuiLauncherTests
 
         public TaskLoadReport Report { get; set; } = new([], [], []);
 
-        public bool FailInterface { get; set; }
+        public Exception? InterfaceFailure { get; set; }
 
         public bool ShellCreated { get; private set; }
 
@@ -173,14 +188,14 @@ public sealed class TuiLauncherTests
         {
             ShellCreated = true;
 
-            return FailInterface ? new ThrowingShell() : new StubShell(_calls);
+            return InterfaceFailure is { } failure ? new ThrowingShell(failure) : new StubShell(_calls);
         }
     }
 
     /// <summary>运行即抛异常的界面替身。</summary>
-    private sealed class ThrowingShell : ITuiShell
+    private sealed class ThrowingShell(Exception failure) : ITuiShell
     {
-        public void Run() => throw new InvalidOperationException("界面故障");
+        public void Run() => throw failure;
 
         public void Dispose()
         {

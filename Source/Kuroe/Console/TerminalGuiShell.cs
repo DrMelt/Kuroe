@@ -26,38 +26,49 @@ internal sealed class TerminalGuiShell : ITuiShell
     {
         _session = session;
         _application = Application.Create().Init();
-        IUiDispatcher dispatcher = new UiDispatcher(_application);
-        _output = new OutputView(dispatcher);
-        NoticeQueue notices = new(_output);
-        TuiInteractionPort interaction = new(_application);
-        DiagnosticsReport diagnostics = new(_output);
-        IPageCommandPort commands = new TaskCommandRouter(
-            session.Delivery,
-            session.Actions,
-            session.Flows,
-            session.Library,
-            interaction,
-            diagnostics,
-            session.Assistant,
-            session.Catalog,
-            session.Settings);
-        _inbox = new NoticeInbox(dispatcher, notices);
-        foreach (Error notice in startupNotices)
+        PageWindow? root = null;
+        try
         {
-            Tone tone = notice.Type == ErrorType.Failure ? Tone.Error : Tone.Hint;
-            notices.Enqueue(new Notice(notice.Description, tone));
-        }
+            IUiDispatcher dispatcher = new UiDispatcher(_application);
+            _output = new OutputView(dispatcher);
+            NoticeQueue notices = new(_output);
+            TuiInteractionPort interaction = new(_application);
+            DiagnosticsReport diagnostics = new(_output);
+            IPageCommandPort commands = new TaskCommandRouter(
+                session.Delivery,
+                session.Actions,
+                session.Flows,
+                session.Library,
+                interaction,
+                diagnostics,
+                session.Assistant,
+                session.Catalog,
+                session.Settings);
+            _inbox = new NoticeInbox(dispatcher, notices);
+            foreach (Error notice in startupNotices)
+            {
+                Tone tone = notice.Type == ErrorType.Failure ? Tone.Error : Tone.Hint;
+                notices.Enqueue(new Notice(notice.Description, tone));
+            }
 
-        _root = new PageWindow(
-            _application,
-            session.Content,
-            interaction,
-            commands,
-            notices,
-            diagnostics);
-        _output.Attach(_root.Sink);
-        session.Notified += OnNotice;
-        session.TurnCompleted += OnTurnCompleted;
+            _root = new PageWindow(
+                _application,
+                session.Content,
+                interaction,
+                commands,
+                notices,
+                diagnostics);
+            root = _root;
+            _output.Attach(_root.Sink);
+            session.Notified += OnNotice;
+            session.TurnCompleted += OnTurnCompleted;
+        }
+        catch
+        {
+            root?.Dispose();
+            _application.Dispose();
+            throw;
+        }
     }
 
     /// <summary>运行页面容器，返回即界面结束。页面循环的异常在界面结束后交给启动器。</summary>
