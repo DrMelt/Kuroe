@@ -1,0 +1,982 @@
+using ErrorOr;
+using Kuroe.Console.Diagnostics;
+using Kuroe.Console.Input;
+using Kuroe.Console.Navigation;
+using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
+
+namespace Kuroe.Console.Presentation;
+
+/// <summary>页命令的路由：按命令标识分派，回答与批准交给交付端口，任务类命令交给任务动作端口，
+/// 助手、流程、目录与设置类命令交给对应端口。成功只写一行结果，失败写错误行与按错误码给出的指引，
+/// 全部经集中诊断出口写出；读入与再确认在这一层，领域规则不在这一层。</summary>
+/// <param name="delivery">等待型节点的交付端口。</param>
+/// <param name="actions">任务动作端口。</param>
+/// <param name="flows">流程模板目录的只读入口。</param>
+/// <param name="library">流程库的维护入口。</param>
+/// <param name="interaction">交互端口，用于点名、读入与再确认。</param>
+/// <param name="diagnostics">集中诊断出口。</param>
+/// <param name="assistant">内置助手会话的端口。</param>
+/// <param name="catalog">模型与提供商目录的端口。</param>
+/// <param name="settings">生效配置的端口。</param>
+internal sealed class TaskCommandRouter(
+    IPendingDelivery delivery,
+    ITaskActionPort actions,
+    IFlowTemplates flows,
+    IFlowLibraryPort library,
+    IInteractionPort interaction,
+    DiagnosticsReport diagnostics,
+    IAssistantSessions assistant,
+    ICatalogPort catalog,
+    ISettingsPort settings) : IPageCommandPort
+{
+    /// <inheritdoc/>
+    public void Execute(PagePath page, PageCommandKind command, TaskSnapshot? task, ExecutionSnapshot? execution)
+    {
+        switch (command)
+        {
+            case PageCommandKind.SubmitTask:
+                Submit();
+
+                return;
+
+            case PageCommandKind.ClearSettled:
+                Clear();
+
+                return;
+
+            case PageCommandKind.StopExecution:
+                if (execution is { } snapshot)
+                {
+                    StopExecution(snapshot.Id);
+                }
+
+                return;
+
+            case PageCommandKind.AnswerPending:
+                Answer(task);
+
+                return;
+
+            case PageCommandKind.ApprovePending:
+                Approve(task);
+
+                return;
+        }
+
+        if (Assistant(command))
+        {
+            return;
+        }
+
+        if (FlowOrCatalogOrSetting(command, page))
+        {
+            return;
+        }
+
+        if (task is { } current)
+        {
+            OnTask(current, command);
+        }
+    }
+
+    /// <summary>助手类命令：发送、切换模型、切换模式、改名、删除、新建与选择会话。</summary>
+    private bool Assistant(PageCommandKind command)
+    {
+        switch (command)
+        {
+            case PageCommandKind.SendMessage:
+                Send();
+
+                return true;
+
+            case PageCommandKind.SwitchModel:
+                SwitchModel();
+
+                return true;
+
+            case PageCommandKind.SwitchMode:
+                SwitchMode();
+
+                return true;
+
+            case PageCommandKind.RenameSession:
+                RenameSession();
+
+                return true;
+
+            case PageCommandKind.DeleteSession:
+                DeleteSession();
+
+                return true;
+
+            case PageCommandKind.NewSession:
+                NewSession();
+
+                return true;
+
+            case PageCommandKind.SelectSession:
+                SelectSession();
+
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>流程、目录与设置类命令：导入流程分派给流程库，目录维护分派给目录端口，设置分派给设置端口。</summary>
+    private bool FlowOrCatalogOrSetting(PageCommandKind command, PagePath page)
+    {
+        switch (command)
+        {
+            case PageCommandKind.ImportFlow:
+                ImportFlow();
+
+                return true;
+
+            case PageCommandKind.AddProvider:
+                AddProvider();
+
+                return true;
+
+            case PageCommandKind.SetProviderKey:
+                SetProviderKey();
+
+                return true;
+
+            case PageCommandKind.RemoveProvider:
+                RemoveProvider();
+
+                return true;
+
+            case PageCommandKind.AddModel:
+                AddModel();
+
+                return true;
+
+            case PageCommandKind.SelectModel:
+                SelectModel();
+
+                return true;
+
+            case PageCommandKind.RemoveModel:
+                RemoveModel();
+
+                return true;
+
+            case PageCommandKind.ExportCatalog:
+                ExportCatalog();
+
+                return true;
+
+            case PageCommandKind.ImportCatalog:
+                ImportCatalog();
+
+                return true;
+
+            case PageCommandKind.SetSetting:
+                SetSetting(page);
+
+                return true;
+
+            case PageCommandKind.ClearSetting:
+                ClearSetting(page);
+
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>任务动作：改标题、暂停、恢复、重新执行与终止。</summary>
+    private void OnTask(TaskSnapshot task, PageCommandKind command)
+    {
+        switch (command)
+        {
+            case PageCommandKind.RenameTask:
+                Rename(task);
+                break;
+
+            case PageCommandKind.PauseTask:
+                Result(actions.Pause(task.Id), TaskResults.Paused(task.Id));
+                break;
+
+            case PageCommandKind.ResumeTask:
+                Result(actions.Resume(task.Id), TaskResults.Resumed(task.Id));
+                break;
+
+            case PageCommandKind.RerunBlocked:
+                Result(actions.Rerun(task.Id), TaskResults.Rerun(task.Id));
+                break;
+
+            case PageCommandKind.StopTask:
+                StopTask(task.Id);
+                break;
+        }
+    }
+
+    /// <summary>回答：只有一个待输入节点时直接读入，多于一个时先点名；任一步取消即直接返回，不调用端口。</summary>
+    private void Answer(TaskSnapshot? task)
+    {
+        if (task is not { } snapshot)
+        {
+            return;
+        }
+
+        PendingStepView[] waiting = [.. snapshot.Pending.Where(step => step.Kind == PendingStepKind.Input)];
+        if (waiting.Length == 0)
+        {
+            return;
+        }
+
+        PendingStepView node = waiting[0];
+        if (waiting.Length > 1)
+        {
+            MenuChoice<PendingStepView> picked = interaction.Choose(
+                CommandLabels.Pick,
+                waiting,
+                step => CommandLabels.PickItem(step.Path, step.Question),
+                waiting[0]);
+            if (picked.Canceled)
+            {
+                return;
+            }
+
+            node = picked.Value;
+        }
+
+        if (interaction.AskMultiline(CommandLabels.AnswerTitle) is not { } answer)
+        {
+            return;
+        }
+
+        Result(delivery.Answer(snapshot.Id, node.Path, answer), CommandLabels.Delivered(snapshot.Id));
+    }
+
+    /// <summary>批准：一次放行全部待批准节点，不点名任何节点。</summary>
+    private void Approve(TaskSnapshot? task)
+    {
+        if (task is { } snapshot)
+        {
+            Result(delivery.Approve(snapshot.Id), CommandLabels.Delivered(snapshot.Id));
+        }
+    }
+
+    /// <summary>改任务标题：读入新标题后交给动作端口。</summary>
+    private void Rename(TaskSnapshot task)
+    {
+        if (interaction.Ask(CommandLabels.RenameTitle) is not { } title)
+        {
+            return;
+        }
+
+        Result(actions.Rename(task.Id, title), TaskResults.Renamed(task.Id));
+    }
+
+    /// <summary>终止整个任务不可恢复，选择后再次确认，默认停在保留任务的选项。</summary>
+    private void StopTask(TaskId task)
+    {
+        if (!interaction.Confirm(
+            CommandLabels.ConfirmStopTask,
+            CommandLabels.ConfirmStopTaskYes,
+            CommandLabels.ConfirmStopTaskNo))
+        {
+            return;
+        }
+
+        Result(actions.StopTask(task), TaskResults.StoppedTask(task));
+    }
+
+    /// <summary>停止单个执行，成功时写出一行结果。</summary>
+    private void StopExecution(ExecutionId execution) =>
+        Result(actions.StopExecution(execution), TaskResults.StoppedExecution(execution.ToString()));
+
+    /// <summary>清理已完成与已终止的任务。</summary>
+    private void Clear()
+    {
+        ErrorOr<IReadOnlyList<TaskId>> cleared = actions.ClearSettled();
+        if (cleared.IsError)
+        {
+            diagnostics.Failed(cleared.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(TaskResults.Cleared(cleared.Value.Count));
+    }
+
+    /// <summary>提交任务：先选流程，再按开始端口种类分成可填的多行输入与只读行，填完再次确认。</summary>
+    private void Submit()
+    {
+        IReadOnlyList<FlowTemplateView> templates = flows.All();
+        if (templates.Count == 0)
+        {
+            diagnostics.Result(SubmitGuides.NoFlow);
+
+            return;
+        }
+
+        MenuChoice<FlowTemplateView> picked = interaction.Choose(
+            CommandLabels.PickFlow,
+            templates,
+            template => template.Label,
+            templates[0]);
+        if (picked.Canceled)
+        {
+            return;
+        }
+
+        FlowTemplateView flow = picked.Value;
+        if (flow.Implementation is null)
+        {
+            diagnostics.Result(SubmitGuides.NoImplementation);
+
+            return;
+        }
+
+        // 固定值、宿主绑定与自动放行的端口不需填写，只作只读行呈现
+        foreach (string line in StartPorts.ReadOnlyLines(flow))
+        {
+            diagnostics.Note(line);
+        }
+
+        if (AskInputs(flow) is not { } inputs)
+        {
+            return;
+        }
+
+        ErrorOr<TaskSnapshot> submitted = actions.Submit(flow, inputs);
+        if (submitted.IsError)
+        {
+            diagnostics.Failed(submitted.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(TaskResults.Submitted(submitted.Value));
+    }
+
+    /// <summary>按开始端口询问内容输入，默认值作为初始内容预填；固定值、宿主绑定与自动放行的端口只作只读行。
+    /// 内容端口全部填完才出现提交项，任一回答取消即放弃提交，最后再确认整个提交。</summary>
+    private StartInputs? AskInputs(FlowTemplateView flow)
+    {
+        IReadOnlyList<StartPortLine> editable = StartPorts.Editable(flow);
+        List<StartInput> values = [];
+        foreach (StartPortLine line in editable)
+        {
+            if (!TryAsk(line, out StartInput input))
+            {
+                return null;
+            }
+
+            values.Add(input);
+        }
+
+        return interaction.Confirm(
+            CommandLabels.ConfirmSubmit,
+            CommandLabels.ConfirmSubmitYes,
+            CommandLabels.ConfirmSubmitNo)
+            ? new StartInputs(values)
+            : null;
+    }
+
+    /// <summary>读入一个开始端口的内容，端口声明默认值时把默认值预填进多行输入，取消时返回假。</summary>
+    private bool TryAsk(StartPortLine line, out StartInput input)
+    {
+        input = default;
+        FlowStartPortView port = line.Port;
+        string label = $"{CommandLabels.StartInputTitle}：{port.Name}";
+        if (interaction.AskMultiline(label, port.Default) is not { } text)
+        {
+            return false;
+        }
+
+        input = new StartInput(new PortName(port.Name), text);
+
+        return true;
+    }
+
+    /// <summary>发送消息：会话忙碌时拒绝并给一行警告，否则读入内容后交给后端轮次并立即返回。</summary>
+    private void Send()
+    {
+        if (assistant.Active is not { } session)
+        {
+            return;
+        }
+
+        if (session.Busy)
+        {
+            diagnostics.Warn(AssistantLines.BusyRefused);
+
+            return;
+        }
+
+        if (interaction.AskMultiline(CommandLabels.SendTitle) is not { } input)
+        {
+            return;
+        }
+
+        // 轮次在后台继续，界面立即回到会话页；完成与失败经既有通知通道在界面空闲时给一行
+        _ = IgnoreOutcome(assistant.Send(session.Id, input));
+        diagnostics.Result(AssistantResults.Sent(session.Id));
+    }
+
+    /// <summary>等后台轮次收口但不在此处报结果：成败由轮次结束的通知给出，异常也不打断界面。</summary>
+    /// <param name="sending">后台轮次的任务。</param>
+    private static async Task IgnoreOutcome(Task<ErrorOr<Success>> sending)
+    {
+        try
+        {
+            _ = await sending.ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // 轮次异常与失败一同经通知通道给出，界面这一层不再重复输出
+        }
+    }
+
+    /// <summary>切换模型：进入全局模型选择，只影响新建会话，已有会话保持原配置。取消时不写任何行。</summary>
+    private void SwitchModel()
+    {
+        if (PickGlobalModel())
+        {
+            diagnostics.Note(CatalogResults.NewSessionsOnly);
+        }
+    }
+
+    /// <summary>切换模式：只作用于当前会话，下一轮生效，保留历史。</summary>
+    private void SwitchMode()
+    {
+        if (assistant.Active is not { } session)
+        {
+            return;
+        }
+
+        IReadOnlyList<SessionModeView> modes = assistant.Modes;
+        if (modes.Count == 0)
+        {
+            return;
+        }
+
+        SessionModeView current = modes.FirstOrDefault(mode => mode.Key == session.ModeKey) ?? modes[0];
+        MenuChoice<SessionModeView> picked = interaction.Choose(
+            CommandLabels.PickMode,
+            modes,
+            mode => mode.Label,
+            current);
+        if (picked.Canceled)
+        {
+            return;
+        }
+
+        Result(
+            assistant.SelectMode(session.Id, picked.Value.Key),
+            AssistantResults.ModeSwitched(picked.Value.Label));
+    }
+
+    /// <summary>重命名会话：读入新标题后交给会话端口。</summary>
+    private void RenameSession()
+    {
+        if (assistant.Active is not { } session)
+        {
+            return;
+        }
+
+        if (interaction.Ask(CommandLabels.RenameSessionTitle) is not { } title)
+        {
+            return;
+        }
+
+        Result(assistant.Rename(session.Id, title), AssistantResults.Renamed);
+    }
+
+    /// <summary>删除会话：再确认且默认停在保留现状项，删除不影响其它会话。</summary>
+    private void DeleteSession()
+    {
+        if (assistant.Active is not { } session)
+        {
+            return;
+        }
+
+        if (!interaction.Confirm(
+            CommandLabels.ConfirmDeleteSession,
+            CommandLabels.ConfirmDeleteSessionYes,
+            CommandLabels.ConfirmDeleteSessionNo))
+        {
+            return;
+        }
+
+        Result(assistant.Delete(session.Id), AssistantResults.Deleted);
+    }
+
+    /// <summary>新建会话：使用当前全局模型与回复语言。模型未选择或未注册时由宿主拒绝，此处补注册指引。</summary>
+    private void NewSession()
+    {
+        ErrorOr<SessionView> created = assistant.Create();
+        if (created.IsError)
+        {
+            diagnostics.Failed(created.ErrorsOrEmptyList);
+            diagnostics.Note(CatalogResults.RegisterModel());
+
+            return;
+        }
+
+        diagnostics.Result(AssistantResults.Created(created.Value));
+    }
+
+    /// <summary>选择会话：点名一个会话后设为当前会话。</summary>
+    private void SelectSession()
+    {
+        IReadOnlyList<SessionView> sessions = assistant.All();
+        if (sessions.Count == 0)
+        {
+            return;
+        }
+
+        MenuChoice<SessionView> picked = interaction.Choose(
+            CommandLabels.PickSession,
+            sessions,
+            SessionListLines.PickItem,
+            sessions[0]);
+        if (picked.Canceled)
+        {
+            return;
+        }
+
+        Result(assistant.Select(picked.Value.Id), AssistantResults.Selected(picked.Value));
+    }
+
+    /// <summary>导入流程：读入文件路径后交给流程库，成功写一行结果与逐条说明。</summary>
+    private void ImportFlow()
+    {
+        if (interaction.Ask(CommandLabels.ImportFlowTitle) is not { } file)
+        {
+            return;
+        }
+
+        ErrorOr<FlowImportView> imported = library.Import(file);
+        if (imported.IsError)
+        {
+            diagnostics.Failed(imported.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(FlowResults.Imported(
+            imported.Value.Target,
+            imported.Value.Flows,
+            imported.Value.Nodes));
+        foreach (string note in imported.Value.Notes)
+        {
+            diagnostics.Note(note);
+        }
+    }
+
+    /// <summary>添加提供商：三项逐项读入，凭据按掩码输入。</summary>
+    private void AddProvider()
+    {
+        if (interaction.Ask(CommandLabels.ProviderNameTitle) is not { } name)
+        {
+            return;
+        }
+
+        if (interaction.Ask(CommandLabels.ProviderEndpointTitle) is not { } endpoint)
+        {
+            return;
+        }
+
+        if (interaction.AskSecret(CommandLabels.ProviderKeyTitle) is not { } credential)
+        {
+            return;
+        }
+
+        Result(
+            catalog.AddProvider(name, endpoint, credential),
+            CatalogResults.ProviderAdded(name));
+    }
+
+    /// <summary>更换提供商凭据：先选提供商，再读入新凭据。</summary>
+    private void SetProviderKey()
+    {
+        if (PickProvider() is not { } provider)
+        {
+            return;
+        }
+
+        if (interaction.AskSecret(CommandLabels.NewProviderKeyTitle) is not { } credential)
+        {
+            return;
+        }
+
+        Result(
+            catalog.SetProviderKey(provider.Name, credential),
+            CatalogResults.KeyChanged(provider.Name));
+    }
+
+    /// <summary>删除提供商：再确认且默认停在保留现状项，仍被模型引用时由目录拒绝。</summary>
+    private void RemoveProvider()
+    {
+        if (PickProvider() is not { } provider)
+        {
+            return;
+        }
+
+        if (!interaction.Confirm(
+            CommandLabels.ConfirmRemoveProvider,
+            CommandLabels.ConfirmRemoveProviderYes,
+            CommandLabels.ConfirmRemoveProviderNo))
+        {
+            return;
+        }
+
+        Result(
+            catalog.RemoveProvider(provider.Name),
+            CatalogResults.ProviderRemoved(provider.Name));
+    }
+
+    /// <summary>注册模型：先选提供商，再读入本地模型名与提供商模型名。</summary>
+    private void AddModel()
+    {
+        if (PickProvider() is not { } provider)
+        {
+            return;
+        }
+
+        if (interaction.Ask(CommandLabels.ModelNameTitle) is not { } model)
+        {
+            return;
+        }
+
+        string providerModel = interaction.Ask(CommandLabels.ProviderModelNameTitle) ?? string.Empty;
+
+        Result(
+            catalog.AddModel(model, provider.Name, providerModel),
+            CatalogResults.ModelAdded(model));
+    }
+
+    /// <summary>选择模型：从已注册模型里选一个，也可以取消选择。</summary>
+    private void SelectModel() => PickGlobalModel();
+
+    /// <summary>全局模型的选择与取消选择，助手页与目录页共用这一入口。返回是否处理了一次选择，
+    /// 没有已注册模型或点名取消时返回假，调用方据此决定是否再写说明。</summary>
+    private bool PickGlobalModel()
+    {
+        IReadOnlyList<ModelEntry> models = catalog.Read().Models;
+        if (models.Count == 0)
+        {
+            diagnostics.Note(CatalogResults.RegisterModel());
+
+            return false;
+        }
+
+        MenuChoice<string> picked = interaction.Choose(
+            CommandLabels.PickModel,
+            [.. models.Select(model => model.Name), CommandLabels.PickModelNone],
+            name => name,
+            CommandLabels.PickModelNone);
+        if (picked.Canceled)
+        {
+            return false;
+        }
+
+        if (picked.Value == CommandLabels.PickModelNone)
+        {
+            ApplyUnselect();
+
+            return true;
+        }
+
+        ApplySelection(picked.Value);
+
+        return true;
+    }
+
+    /// <summary>注销模型：选择模型后再次确认，注销的是当前模型时选择一并取消。</summary>
+    private void RemoveModel()
+    {
+        IReadOnlyList<ModelEntry> models = catalog.Read().Models;
+        if (models.Count == 0)
+        {
+            return;
+        }
+
+        MenuChoice<ModelEntry> picked = interaction.Choose(
+            CommandLabels.PickRemoveModel,
+            models,
+            CatalogLines.PickModel,
+            models[0]);
+        if (picked.Canceled)
+        {
+            return;
+        }
+
+        if (!interaction.Confirm(
+            CommandLabels.ConfirmRemoveModel,
+            CommandLabels.ConfirmRemoveModelYes,
+            CommandLabels.ConfirmRemoveModelNo))
+        {
+            return;
+        }
+
+        ErrorOr<ModelRemovalView> removed = catalog.RemoveModel(picked.Value.Name);
+        if (removed.IsError)
+        {
+            diagnostics.Failed(removed.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        if (!picked.Value.Selected)
+        {
+            diagnostics.Result(CatalogResults.ModelRemoved(picked.Value.Name));
+
+            return;
+        }
+
+        if (removed.Value.Failures.Count > 0)
+        {
+            diagnostics.Warn(CatalogResults.CurrentModelKept(picked.Value.Name));
+            diagnostics.Errors(removed.Value.Failures);
+
+            return;
+        }
+
+        diagnostics.Result(CatalogResults.CurrentModelRemoved(picked.Value.Name));
+        Report(removed.Value.Effect);
+    }
+
+    /// <summary>导出目录：读入文件路径，导出时凭据替换为占位符。</summary>
+    private void ExportCatalog()
+    {
+        if (interaction.Ask(CommandLabels.ExportTitle) is not { } file)
+        {
+            return;
+        }
+
+        ErrorOr<string> exported = catalog.Export(file);
+        if (exported.IsError)
+        {
+            diagnostics.Failed(exported.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(CatalogResults.Exported(exported.Value));
+    }
+
+    /// <summary>导入目录：合并导入，逐条说明跳过的条目；导入后仍是占位符的凭据给出更换指引。</summary>
+    private void ImportCatalog()
+    {
+        if (interaction.Ask(CommandLabels.ImportCatalogTitle) is not { } file)
+        {
+            return;
+        }
+
+        ErrorOr<CatalogImportView> imported = catalog.Import(file);
+        if (imported.IsError)
+        {
+            diagnostics.Failed(imported.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(CatalogResults.Imported(imported.Value.Source));
+        foreach (string note in imported.Value.Notes)
+        {
+            diagnostics.Note(note);
+        }
+
+        if (imported.Value.PlaceholderProviders.Count > 0)
+        {
+            diagnostics.Note(CatalogResults.ReplacePlaceholders(imported.Value.PlaceholderProviders));
+        }
+    }
+
+    /// <summary>写入设置项新值：读入新值后交给设置端口，按库给出的影响给措辞。</summary>
+    private void SetSetting(PagePath page)
+    {
+        if (Path(page) is not { } path)
+        {
+            return;
+        }
+
+        if (interaction.Ask(CommandLabels.SetSettingTitle) is not { } value)
+        {
+            return;
+        }
+
+        ErrorOr<ChangeEffectView> written = settings.Set(path, value);
+        if (written.IsError)
+        {
+            diagnostics.Failed(written.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        Applied(written.Value);
+    }
+
+    /// <summary>删除用户层设置：再确认且默认停在保留现状项，成功按库给出的影响给措辞。</summary>
+    private void ClearSetting(PagePath page)
+    {
+        if (Path(page) is not { } path)
+        {
+            return;
+        }
+
+        if (!settings.FromUserLayer(path))
+        {
+            diagnostics.Note(SettingLines.NotSet(path));
+
+            return;
+        }
+
+        if (!interaction.Confirm(
+            CommandLabels.ConfirmClearSetting,
+            CommandLabels.ConfirmClearSettingYes,
+            CommandLabels.ConfirmClearSettingNo))
+        {
+            return;
+        }
+
+        ErrorOr<ChangeEffectView> cleared = settings.Clear(path);
+        if (cleared.IsError)
+        {
+            diagnostics.Failed(cleared.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        Applied(cleared.Value);
+    }
+
+    /// <summary>设置页末级携带的设置项路径，不在设置项页时为空。</summary>
+    private static string? Path(PagePath page) =>
+        page.Keys.Count > 0 ? PageKeys.RestOf(page.Keys[^1], PageKeys.SettingPrefix) : null;
+
+    /// <summary>点名一个提供商，没有提供商时给注册指引。</summary>
+    private ProviderEntry? PickProvider()
+    {
+        IReadOnlyList<ProviderEntry> providers = catalog.Read().Providers;
+        if (providers.Count == 0)
+        {
+            diagnostics.Note(StartupGuidance.AddProvider);
+
+            return null;
+        }
+
+        MenuChoice<ProviderEntry> picked = interaction.Choose(
+            CommandLabels.PickProvider,
+            providers,
+            CatalogLines.PickProvider,
+            providers[0]);
+
+        return picked.Canceled ? null : picked.Value;
+    }
+
+    /// <summary>选择一个模型并写出结果，模型未注册时再给注册指引。</summary>
+    private void ApplySelection(string model)
+    {
+        ErrorOr<ModelSelectionView> selected = catalog.SelectModel(model);
+        if (selected.IsError)
+        {
+            diagnostics.Failed(selected.ErrorsOrEmptyList);
+            diagnostics.Note(CatalogResults.RegisterModel());
+
+            return;
+        }
+
+        diagnostics.Result(CatalogResults.ModelSelected(model));
+        Report(selected.Value.Effect);
+    }
+
+    /// <summary>取消选择模型并写出结果，本来就未选择时只交代现状。</summary>
+    private void ApplyUnselect()
+    {
+        ErrorOr<ModelSelectionView> unselected = catalog.UnselectModel();
+        if (unselected.IsError)
+        {
+            diagnostics.Failed(unselected.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        if (!unselected.Value.Changed)
+        {
+            diagnostics.Result(CatalogResults.ModelAlreadyNone(
+                catalog.Read().CurrentModel ?? CatalogLines.NoModel));
+
+            return;
+        }
+
+        diagnostics.Result(CatalogResults.ModelUnselected);
+        Report(unselected.Value.Effect);
+    }
+
+    /// <summary>设置改动成立：一行结果按库给出的影响取「重启后生效」或「已保存并生效」，随后给说明。</summary>
+    private void Applied(ChangeEffectView effect)
+    {
+        (string result, IReadOnlyList<string> notes) = SettingLines.Effect(effect);
+        diagnostics.Result(result);
+        Notes(notes);
+    }
+
+    /// <summary>按库给出的影响给出随后的说明，措辞都在展示层文案表里。</summary>
+    private void Report(ChangeEffectView effect)
+    {
+        (_, IReadOnlyList<string> notes) = SettingLines.Effect(effect);
+        Notes(notes);
+    }
+
+    /// <summary>逐条写出说明。</summary>
+    private void Notes(IReadOnlyList<string> notes)
+    {
+        foreach (string note in notes)
+        {
+            diagnostics.Note(note);
+        }
+    }
+
+    /// <summary>动作结果：成立写出一行结果，失败写出错误行与指引。</summary>
+    private void Result(ErrorOr<Success> result, string success)
+    {
+        if (result.IsError)
+        {
+            diagnostics.Failed(result.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(success);
+    }
+
+    /// <summary>交付结果：返回的错误集合为空即成立。</summary>
+    private void Result(IReadOnlyList<Error> errors, string success)
+    {
+        if (errors.Count == 0)
+        {
+            diagnostics.Result(success);
+
+            return;
+        }
+
+        diagnostics.Failed(errors);
+    }
+}
+
+/// <summary>提交任务的两条提前收场提示，文案只在这里出现。</summary>
+internal static class SubmitGuides
+{
+    /// <summary>流程库为空。</summary>
+    public const string NoFlow = "流程库为空，先在「流程」菜单导入流程。";
+
+    /// <summary>流程没有实现标识。</summary>
+    public const string NoImplementation = "流程没有实现标识，不能提交。";
+}

@@ -91,7 +91,6 @@ public sealed class HostAndToolBoundaryTests
         string[] projects =
         [
             Path.Combine(KuroeRoot, "Console", "Kuroe.Console.csproj"),
-            Path.Combine(KuroeRoot, "ConsoleTui", "Core", "Kuroe.ConsoleTui.csproj"),
         ];
         string flow = Path.Combine(KuroeRoot, "Flow");
         string graphShared = Path.Combine(flow, "Graph", "Shared", "Kuroe.Flow.Graph.Shared.csproj");

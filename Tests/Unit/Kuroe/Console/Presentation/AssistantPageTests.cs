@@ -1,0 +1,283 @@
+using ErrorOr;
+using Kuroe.Console.Navigation;
+using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
+using Xunit;
+
+namespace Kuroe.Console.Tests;
+
+/// <summary>助手页与会话列表页的呈现：会话页给出标题、模型、回复语言、模式与状态，
+/// 历史按用户与助手分区块、只取双方文本、超长截取并给省略提示，读取失败先给错误行且尾部照常显示；
+/// 会话列表一行一会话。全程以端口替身驱动，不启动终端。</summary>
+public sealed class AssistantPageTests
+{
+    private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
+
+    [Fact(DisplayName = "会话页给出会话标题、模型、回复语言、模式与状态")]
+    public void Session_page_states_the_fields()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Contains(view.Lines, line => line.Text == $"会话：{assistant.CurrentSession.Title}");
+        Assert.Contains(view.Lines, line => line.Text == "模型：示例模型");
+        Assert.Contains(view.Lines, line => line.Text == "回复语言：zh-CN");
+        Assert.Contains(view.Lines, line => line.Text == "模式：只读");
+        Assert.Contains(view.Lines, line => line.Text == $"状态：{AssistantLines.WaitingInput}");
+        Assert.Equal(assistant.CurrentSession.Title, view.Name);
+    }
+
+    [Fact(DisplayName = "会话页的菜单为发送、切换模型、切换模式、重命名、删除与返回")]
+    public void Session_page_offers_the_assistant_commands()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Equal(
+            [
+                PageCommand.SendMessage,
+                PageCommand.SwitchModel,
+                PageCommand.SwitchMode,
+                PageCommand.RenameSession,
+                PageCommand.DeleteSession,
+            ],
+            view.Commands);
+    }
+
+    [Fact(DisplayName = "历史按用户与助手分区块，只取双方文本")]
+    public void History_splits_user_and_assistant_blocks()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView(
+                [new DialogueMessageView(true, "你好"), new DialogueMessageView(false, "你好，需要什么帮助")],
+                [],
+                []),
+        };
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Contains(view.Lines, line => line is { Text: AssistantLines.User, Tone: Tone.Section });
+        Assert.Contains(view.Lines, line => line is { Text: AssistantLines.Assistant, Tone: Tone.Section });
+        Assert.Contains(view.Lines, line => line.Text == "你好");
+        Assert.Contains(view.Lines, line => line.Text == "你好，需要什么帮助");
+    }
+
+    [Fact(DisplayName = "超长消息截取并给出省略标注")]
+    public void Long_messages_are_truncated_with_a_mark()
+    {
+        string text = new('甲', Truncation.MessageLimit + 20);
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView([new DialogueMessageView(true, text)], [], []),
+        };
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Contains(
+            view.Lines,
+            line => line.Text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "消息过多时只显示最近一段并给省略提示")]
+    public void Too_many_messages_are_cut_with_a_hint()
+    {
+        List<DialogueMessageView> messages =
+            [.. Enumerable.Range(0, AssistantLines.MessageLimit + 5).Select(index => new DialogueMessageView(true, $"第 {index} 条"))];
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView(messages, [], []),
+        };
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Contains(view.Lines, line => line.Text == AssistantLines.MessagesOmitted);
+        Assert.Contains(view.Lines, line => line.Text == $"第 {AssistantLines.MessageLimit + 4} 条");
+        Assert.DoesNotContain(view.Lines, line => line.Text == "第 0 条");
+    }
+
+    [Fact(DisplayName = "尾部执行给出用户输入与执行状态，失败原因附在状态后")]
+    public void Tail_executions_state_their_input_and_outcome()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView(
+                [],
+                [new DialogueTailView("再来一轮", ExecutionState.Failed, ["模型调用失败"])],
+                []),
+        };
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Contains(view.Lines, line => line.Text == "再来一轮");
+        Assert.Contains(
+            view.Lines,
+            line => line.Text.Contains(Labels.Of(ExecutionState.Failed), StringComparison.Ordinal)
+                && line.Text.Contains("模型调用失败", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "历史读取失败先给错误行，尾部照常显示")]
+    public void History_errors_come_first_and_the_tail_still_shows()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView(
+                [],
+                [new DialogueTailView("再来一轮", ExecutionState.Running, [])],
+                [Error.Failure("History.Read", "恢复数据不可读。")]),
+        };
+
+        IReadOnlyList<ContentLine> lines = Content(assistant).Read(AssistantPath()).Lines;
+
+        ContentLine error = Assert.Single(lines, line => line.Tone == Tone.Error);
+        Assert.Equal($"{AssistantLines.HistoryFailed}恢复数据不可读。", error.Text);
+        Assert.Contains(lines, line => line.Text == "再来一轮");
+        Assert.True(lines.ToList().IndexOf(error) < lines.ToList().FindIndex(line => line.Text == "再来一轮"));
+    }
+
+    [Fact(DisplayName = "历史整体取不到时只给头部与错误行")]
+    public void Unreadable_history_gives_the_error_lines_only()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryErrors = [Error.Failure("History.Read", "没有会话记录。")],
+        };
+
+        IReadOnlyList<ContentLine> lines = Content(assistant).Read(AssistantPath()).Lines;
+
+        Assert.Contains(lines, line => line.Tone == Tone.Error && line.Text.Contains("没有会话记录。", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, line => line.Text == AssistantLines.EmptyHistory);
+    }
+
+    [Fact(DisplayName = "没有当前会话时给一行提示，命令为新建会话")]
+    public void Missing_session_points_at_creating_one()
+    {
+        PageView view = Content(new StubAssistantSessions()).Read(AssistantPath());
+
+        Assert.Equal(AssistantLines.NoSession, Assert.Single(view.Lines).Text);
+        Assert.Equal([PageCommand.NewSession], view.Commands);
+    }
+
+    [Fact(DisplayName = "会话列表一行一个会话，命令为新建会话与选择会话")]
+    public void Session_list_shows_one_line_per_session()
+    {
+        StubAssistantSessions assistant = new();
+        assistant.Sessions.Add(Session("第一次对话"));
+        assistant.Sessions.Add(Session("第二次对话"));
+
+        PageView view = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
+
+        Assert.Equal(2, view.Lines.Count);
+        Assert.Contains(view.Lines, line => line.Text.Contains("第一次对话", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("第二次对话", StringComparison.Ordinal));
+        Assert.Equal([PageCommand.NewSession, PageCommand.SelectSession], view.Commands);
+        Assert.Equal(PageNames.SessionList, view.Name);
+    }
+
+    [Fact(DisplayName = "会话列表没有会话时给一行提示")]
+    public void Empty_session_list_states_it()
+    {
+        PageView view = Content(new StubAssistantSessions()).Read(AssistantPath().Append(PageNames.SessionList));
+
+        Assert.Equal(SessionListLines.Empty, Assert.Single(view.Lines).Text);
+    }
+
+    [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]
+    public void Busy_sessions_say_they_are_running()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话", busy: true) };
+
+        PageView view = Content(assistant).Read(AssistantPath());
+
+        Assert.Contains(view.Lines, line => line.Text == $"状态：{AssistantLines.Busy}");
+        Assert.Equal(Labels.Of(TaskState.Running), AssistantLines.Busy);
+    }
+
+    [Fact(DisplayName = "空闲而任务仍在运行的会话说明在等输入，其余取共享状态文案")]
+    public void Idle_sessions_waiting_for_input_say_so()
+    {
+        StubAssistantSessions waiting = new() { CurrentSession = Session("第一次对话") };
+        StubAssistantSessions paused = new()
+        {
+            CurrentSession = Session("第一次对话") with { State = TaskState.Paused },
+        };
+
+        Assert.Contains(
+            Content(waiting).Read(AssistantPath()).Lines,
+            line => line.Text == $"状态：{AssistantLines.WaitingInput}");
+        Assert.Contains(
+            Content(paused).Read(AssistantPath()).Lines,
+            line => line.Text == $"状态：{Labels.Of(TaskState.Paused)}");
+    }
+
+    [Fact(DisplayName = "会话状态的色调由共享色调表按状态给出")]
+    public void Session_status_tones_come_from_the_shared_table()
+    {
+        StubAssistantSessions busy = new() { CurrentSession = Session("第一次对话", busy: true) };
+        SessionView idle = Session("第一次对话");
+
+        Assert.Equal(ToneTable.Of(TaskState.Running), AssistantLines.StatusTone(busy.CurrentSession));
+        Assert.Equal(ToneTable.Of(TaskState.Running), AssistantLines.StatusTone(idle));
+        Assert.Equal(
+            ToneTable.Of(TaskState.Done),
+            AssistantLines.StatusTone(idle with { State = TaskState.Done }));
+    }
+
+    [Fact(DisplayName = "会话页的下级页是会话列表，菜单把它排在刷新之前")]
+    public void Session_page_offers_the_session_list_as_a_child_page()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
+        PageNavigator navigator = new(Content(assistant), PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Children.First(child => child.Name == PageNames.Assistant));
+
+        Assert.Equal(
+            [
+                PageNames.SessionList,
+                PageNames.Refresh,
+                CommandLabels.Send,
+                CommandLabels.SwitchModel,
+                CommandLabels.SwitchMode,
+                CommandLabels.RenameSession,
+                CommandLabels.DeleteSession,
+                PageNames.Back,
+            ],
+            navigator.Menu.Select(item => item.Label));
+
+        navigator.Enter(navigator.Children.First(child => child.Name == PageNames.SessionList));
+
+        Assert.Equal(
+            [PageNames.Root, PageNames.Assistant, PageNames.SessionList],
+            navigator.Path.Keys);
+        Assert.Equal(PageNames.SessionList, navigator.Path.Leaf);
+    }
+
+    /// <summary>助手页的层级路径。</summary>
+    private static PagePath AssistantPath() => PagePath.Empty.Append(PageNames.Root).Append(PageNames.Assistant);
+
+    /// <summary>按用例构造一个会话视图。</summary>
+    private static SessionView Session(string title, bool busy = false) =>
+        StubAssistantSessions.Session(title, busy);
+
+    /// <summary>装配一个内容来源，助手端口由用例给出，其余端口给空替身。</summary>
+    private static TuiPageContent Content(StubAssistantSessions assistant) => new(
+        new StubTaskReader(),
+        Summary,
+        FakeTime.At(),
+        assistant,
+        new StubFlowTemplates(),
+        new StubFlowLibrary(),
+        new StubToolCatalog(),
+        new StubCatalogPort(),
+        new StubSettingsPort());
+}
