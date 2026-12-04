@@ -20,7 +20,7 @@ public sealed class ToolCollectionTests
 
         IReadOnlyList<AIFunction> built = tools.Build(
             Journal(),
-            [new ToolPath("GetLocalTime"), new ToolPath("KuroeInfo"), new ToolPath("file")]);
+            [new ToolPath("GetLocalTime"), new ToolPath("KuroeInfo"), new ToolPath("file")], TimeProvider.System);
 
         Assert.Equal(
             ["GetLocalTime", "KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution", "file_read_ReadFile"],
@@ -38,7 +38,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(), [new ToolPath("KuroeInfo")]);
+            Journal(), [new ToolPath("KuroeInfo")], TimeProvider.System);
 
         Assert.Equal(
             ["KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution"],
@@ -55,7 +55,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(), [new ToolPath("KuroeInfo/GetTask")]);
+            Journal(), [new ToolPath("KuroeInfo/GetTask")], TimeProvider.System);
 
         Assert.Equal(["KuroeInfo_GetTask"], built.Select(tool => tool.Name));
     }
@@ -72,7 +72,7 @@ public sealed class ToolCollectionTests
 
         IReadOnlyList<AIFunction> built = tools.Build(
             Journal(),
-            [new ToolPath("KuroeInfo"), new ToolPath("file")]);
+            [new ToolPath("KuroeInfo"), new ToolPath("file")], TimeProvider.System);
 
         Assert.Equal(
             ["KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution", "file_read_ReadFile"],
@@ -102,7 +102,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(), [new ToolPath("KuroeInfoX")]);
+            Journal(), [new ToolPath("KuroeInfoX")], TimeProvider.System);
 
         Assert.Empty(built);
     }
@@ -114,32 +114,103 @@ public sealed class ToolCollectionTests
         List<string> progress = [];
         journal.ProgressReported += progress.Add;
         ToolCollection tools = new([new FakeTool("GetLocalTime")], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")]).Single();
+        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
         Assert.Equal(["调用工具 GetLocalTime", string.Empty], progress);
     }
 
-    [Fact(DisplayName = "失败工具调用在文本之后渲染状态并记录原始结果")]
-    public async Task Failed_tool_call_renders_status_after_its_text_and_records_raw_outcome()
+    [Fact(DisplayName = "工具结果首行给出执行耗时并记录同一耗时")]
+    public async Task Tool_result_starts_with_elapsed_and_records_the_same_elapsed()
     {
+        SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection tools = new([new FailingTool()], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")]).Single();
+        ToolCollection tools = new([new TimedTool(() => time.Advance(820), "结果")], new ToolJson());
+        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
-        Assert.Equal("命令：cmd\n坏了", result?.ToString());
-        Assert.Equal("cmd/Run {}\n命令：cmd\n坏了", Assert.Single(journal.Entries).Text);
+        Assert.Equal("执行耗时：0.82 秒\n结果", result?.ToString());
+        Assert.Equal("GetLocalTime {}\n执行耗时：0.82 秒\n结果", Assert.Single(journal.Entries).Text);
+    }
+
+    [Fact(DisplayName = "空工具结果只有耗时行")]
+    public async Task An_empty_tool_result_is_only_the_elapsed_line()
+    {
+        SteppingTimeProvider time = new();
+        ProcessJournal journal = new(TimeProvider.System);
+        ToolCollection tools = new([new FakeTool("GetLocalTime")], new ToolJson());
+        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], time).Single();
+
+        object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
+
+        Assert.Equal("执行耗时：<0.01 秒", result?.ToString());
+        Assert.Equal("GetLocalTime {}\n执行耗时：<0.01 秒", Assert.Single(journal.Entries).Text);
+    }
+
+    [Fact(DisplayName = "失败工具调用在文本前渲染耗时并记录同一耗时")]
+    public async Task Failed_tool_call_renders_elapsed_before_its_text_and_records_the_same_elapsed()
+    {
+        SteppingTimeProvider time = new();
+        ProcessJournal journal = new(TimeProvider.System);
+        ToolCollection tools = new([new FailingTool(() => time.Advance(820))], new ToolJson());
+        AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")], time).Single();
+
+        object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
+
+        Assert.Equal("执行耗时：0.82 秒\n命令：cmd\n坏了", result?.ToString());
+        Assert.Equal("cmd/Run {}\n执行耗时：0.82 秒\n命令：cmd\n坏了", Assert.Single(journal.Entries).Text);
+    }
+
+    [Fact(DisplayName = "异常工具记录耗时后重新抛出")]
+    public async Task A_throwing_tool_records_elapsed_before_rethrowing()
+    {
+        SteppingTimeProvider time = new();
+        ProcessJournal journal = new(TimeProvider.System);
+        ToolCollection tools = new([new ThrowingTool(() => time.Advance(820))], new ToolJson());
+        AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")], time).Single();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => function.InvokeAsync([], TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal(
+            "cmd/Run {}\n执行耗时：0.82 秒\nInvalidOperationException: 坏了",
+            Assert.Single(journal.Entries).Text);
     }
 
     private static ProcessJournal Journal() => new(TimeProvider.System);
 
-    private sealed class FailingTool : ITool
+    private sealed class FailingTool(Action? onInvoke = null) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [new ToolDefinition(new ToolPath("cmd/Run"), "测试工具", []).Bind(_ => ToolErrors.Execute("命令：cmd\n坏了"))];
+            [new ToolDefinition(new ToolPath("cmd/Run"), "测试工具", []).Bind(_ =>
+            {
+                onInvoke?.Invoke();
+
+                return ToolErrors.Execute("命令：cmd\n坏了");
+            })];
+    }
+
+    private sealed class TimedTool(Action onInvoke, string result) : ITool
+    {
+        public IReadOnlyList<ToolFunction> Functions { get; } =
+            [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", []).Bind(_ =>
+            {
+                onInvoke();
+
+                return result;
+            })];
+    }
+
+    private sealed class ThrowingTool(Action onInvoke) : ITool
+    {
+        public IReadOnlyList<ToolFunction> Functions { get; } =
+            [new ToolDefinition(new ToolPath("cmd/Run"), "测试工具", []).Bind(_ =>
+            {
+                onInvoke();
+                throw new InvalidOperationException("坏了");
+            })];
     }
 
     private sealed class FakeTool(params string[] paths) : ITool
@@ -149,6 +220,17 @@ public sealed class ToolCollectionTests
                 .. paths.Select(path =>
                     new ToolDefinition(new ToolPath(path), "测试工具", []).Bind(_ => string.Empty)),
             ];
+    }
+
+    private sealed class SteppingTimeProvider : TimeProvider
+    {
+        private long _timestamp;
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp() => _timestamp;
+
+        public void Advance(long milliseconds) => _timestamp += milliseconds;
     }
 
 }

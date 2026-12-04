@@ -42,23 +42,30 @@ public sealed class ToolCollection
     public IReadOnlyList<ToolName> Names { get; }
 
     /// <summary>模型可调用的工具函数，请求选项与工具执行共用这一份。没有声明时为空。
-    /// 工具面按本轮的能力路径给出：只给路径落在名单里的函数及其子树。</summary>
-    internal IReadOnlyList<AIFunction> Build(ProcessJournal journal, IReadOnlyList<ToolPath> tools)
+    /// 工具面按本轮的能力路径给出：只给路径落在名单里的函数及其子树。每次调用按时间源记录耗时。</summary>
+    internal IReadOnlyList<AIFunction> Build(
+        ProcessJournal journal,
+        IReadOnlyList<ToolPath> tools,
+        TimeProvider time)
     {
         List<AIFunction> result = [];
         foreach (ITool carrier in _carriers)
         {
             result.AddRange(carrier.Functions
                 .Where(function => tools.Any(entry => entry.Allows(function.Definition.Path.Value)))
-                .Select(function => new DeclaredFunction(function, journal, _json)));
+                .Select(function => new DeclaredFunction(function, journal, _json, time)));
         }
 
         return result;
     }
 
-    /// <summary>按声明执行的函数，调用参数与结果写进过程记录，过程条目随后播发。
-    /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。</summary>
-    private sealed class DeclaredFunction(ToolFunction declaration, ProcessJournal journal, IToolJson json) : AIFunction
+    /// <summary>按声明执行的函数，调用参数、耗时与结果写进过程记录，过程条目随后播发。
+    /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的文本首行是执行耗时。</summary>
+    private sealed class DeclaredFunction(
+        ToolFunction declaration,
+        ProcessJournal journal,
+        IToolJson json,
+        TimeProvider time) : AIFunction
     {
         private readonly JsonElement _schema = json.Schema(declaration.Definition.Parameters);
 
@@ -72,6 +79,7 @@ public sealed class ToolCollection
         {
             string parameters = json.Describe(arguments);
             journal.ReportProgress($"调用工具 {declaration.Definition.Path.Value}");
+            long started = time.GetTimestamp();
             try
             {
                 ErrorOr<string> outcome;
@@ -88,16 +96,28 @@ public sealed class ToolCollection
                     Record(new ToolCallRecord(
                         declaration.Definition.Path.Value,
                         parameters,
+                        time.GetElapsedTime(started),
                         $"{ex.GetType().Name}: {ex.Message}",
                         true));
 
                     throw;
                 }
 
+                TimeSpan elapsed = time.GetElapsedTime(started);
                 string result = ToolResult.Render(outcome);
-                Record(new ToolCallRecord(declaration.Definition.Path.Value, parameters, result, outcome.IsError));
+                Record(new ToolCallRecord(
+                    declaration.Definition.Path.Value,
+                    parameters,
+                    elapsed,
+                    result,
+                    outcome.IsError));
 
-                return new ValueTask<object?>(result);
+                string elapsedLine = ToolElapsedText.Of(elapsed);
+                string reply = result.Length == 0
+                    ? elapsedLine
+                    : $"{elapsedLine}\n{result}";
+
+                return new ValueTask<object?>(reply);
             }
             finally
             {

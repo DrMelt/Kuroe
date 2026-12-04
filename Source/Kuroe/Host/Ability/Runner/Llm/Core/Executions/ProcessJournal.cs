@@ -47,17 +47,20 @@ internal sealed class ProcessJournal(TimeProvider time) : IProcessJournal
         }
     }
 
-    /// <summary>追加一次工具调用，随后播发条目。</summary>
+    /// <summary>追加一次工具调用，随后播发条目。条目首行是调用摘要，第二行是执行耗时，其后是工具原文。</summary>
     public void AppendToolCall(ToolCallRecord call)
     {
         string invocation = call.Arguments.Length == 0
             ? call.Name
             : $"{call.Name} {call.Arguments}";
+        string elapsed = ToolElapsedText.Of(call.Elapsed);
         JournalEntry entry = new(
             time.GetUtcNow(),
             call.Failed ? JournalLevel.Warning : JournalLevel.Information,
             ToolLabel,
-            $"{invocation}\n{call.Outcome}");
+            call.Outcome.Length == 0
+                ? $"{invocation}\n{elapsed}"
+                : $"{invocation}\n{elapsed}\n{call.Outcome}");
 
         _store.Append(entry);
         EntryAppended?.Invoke(entry);
