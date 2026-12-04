@@ -477,6 +477,10 @@ public sealed class TaskCommandRouterTests
             delivery,
             actions ?? new StubTaskActions(),
             flows ?? new StubFlowTemplates(),
+            new StubFlowLibrary(),
             interaction,
-            new DiagnosticsReport(output));
+            new DiagnosticsReport(output),
+            new StubAssistantSessions(),
+            new StubCatalogPort(),
+            new StubSettingsPort());
 }

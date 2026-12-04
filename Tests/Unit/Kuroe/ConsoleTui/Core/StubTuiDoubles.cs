@@ -11,7 +11,7 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.ConsoleTui.Tests;
 
-/// <summary>会话替身：恢复报告、页面内容、交付端口、任务动作、流程模板与启动摘要由测试给出，释放时记进调用序列。</summary>
+/// <summary>会话替身：恢复报告、页面内容、五类端口与启动摘要由测试给出，释放时记进调用序列。</summary>
 internal sealed class StubSession(Func<TaskLoadReport> report, List<string> calls) : ITuiSession
 {
     public bool Restored { get; private set; }
@@ -31,10 +31,25 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
     public IFlowTemplates Flows { get; } = new StubFlowTemplates();
 
     /// <inheritdoc/>
+    public IFlowLibraryPort Library { get; } = new StubFlowLibrary();
+
+    /// <inheritdoc/>
+    public IAssistantSessions Assistant { get; } = new StubAssistantSessions();
+
+    /// <inheritdoc/>
+    public ICatalogPort Catalog { get; } = new StubCatalogPort();
+
+    /// <inheritdoc/>
+    public ISettingsPort Settings { get; } = new StubSettingsPort();
+
+    /// <inheritdoc/>
     public StartupSummary Summary { get; } = new("示例模型", 1, 1, 1, 1);
 
     /// <inheritdoc/>
     public event Action<ExecutionNotice>? Notified;
+
+    /// <inheritdoc/>
+    public event Action<DialogueTurnArrival>? TurnCompleted;
 
     public TaskLoadReport Restore()
     {
@@ -53,6 +68,9 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
 
     /// <summary>模拟后台通知到达。</summary>
     public void Raise(ExecutionNotice notice) => Notified?.Invoke(notice);
+
+    /// <summary>模拟一轮后台对话结束的到达。</summary>
+    public void RaiseTurn(DialogueTurnArrival arrival) => TurnCompleted?.Invoke(arrival);
 }
 
 /// <summary>页面内容替身：任何页面都给出同一行，没有命令也没有快照。</summary>
@@ -190,6 +208,384 @@ internal sealed class StubFlowTemplates(params FlowTemplateView[] templates) : I
 {
     /// <inheritdoc/>
     public IReadOnlyList<FlowTemplateView> All() => templates;
+}
+
+/// <summary>流程库替身：记下导入与重新读取，按用例给出的结果返回。</summary>
+internal sealed class StubFlowLibrary : IFlowLibraryPort
+{
+    /// <summary>导入与重新读取的调用，按调用顺序。</summary>
+    public List<string> Calls { get; } = [];
+
+    /// <summary>导入时收到的文件路径。</summary>
+    public string? ImportedFile { get; private set; }
+
+    /// <summary>导入返回的错误集合，没有给出即导入成立。</summary>
+    public Queue<IReadOnlyList<Error>> ImportResults { get; } = new();
+
+    /// <summary>重新读取返回的错误集合，没有给出即读取成立。</summary>
+    public Queue<IReadOnlyList<Error>> ReloadResults { get; } = new();
+
+    /// <summary>导入成立时交出的安装目标。</summary>
+    public string Target { get; set; } = "流程文件";
+
+    /// <summary>导入成立时交出的逐条说明。</summary>
+    public IReadOnlyList<string> Notes { get; set; } = [];
+
+    /// <inheritdoc/>
+    public ErrorOr<FlowImportView> Import(string source)
+    {
+        Calls.Add("import");
+        ImportedFile = source;
+        if (ImportResults.TryDequeue(out IReadOnlyList<Error>? errors))
+        {
+            return [.. errors];
+        }
+
+        return new FlowImportView(Target, 1, 1, Notes);
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> Reload()
+    {
+        Calls.Add("reload");
+
+        return ReloadResults.TryDequeue(out IReadOnlyList<Error>? errors) ? [.. errors] : Result.Success;
+    }
+}
+
+/// <summary>助手会话端口替身：按用例给出的会话与历史返回，记下每次动作。</summary>
+internal sealed class StubAssistantSessions : IAssistantSessions
+{
+    /// <summary>动作调用，按调用顺序。</summary>
+    public List<string> Calls { get; } = [];
+
+    /// <summary>当前会话，为空即没有当前会话。</summary>
+    public SessionView? CurrentSession { get; set; }
+
+    /// <summary>全部会话。</summary>
+    public List<SessionView> Sessions { get; } = [];
+
+    /// <summary>会话历史，没有给出时交出一份没有消息也没有错误的历史。</summary>
+    public DialogueHistoryView? HistoryView { get; set; }
+
+    /// <summary>历史读取失败的错误，没有给出即读取成立。</summary>
+    public IReadOnlyList<Error> HistoryErrors { get; set; } = [];
+
+    /// <summary>发送时收到的输入。</summary>
+    public string? Sent { get; private set; }
+
+    /// <summary>切换模式时收到的键。</summary>
+    public string? Mode { get; private set; }
+
+    /// <summary>改名时收到的标题。</summary>
+    public string? Renamed { get; private set; }
+
+    /// <summary>动作返回的错误集合，没有给出即动作成立。</summary>
+    public Queue<IReadOnlyList<Error>> Results { get; } = new();
+
+    /// <inheritdoc/>
+    public SessionView? Active => CurrentSession;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SessionView> All() => Sessions;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SessionModeView> Modes =>
+    [
+        new("read", "只读"),
+        new("edit", "更改"),
+    ];
+
+    /// <inheritdoc/>
+    public ErrorOr<SessionView> Create()
+    {
+        Calls.Add("create");
+        if (Next() is { } errors)
+        {
+            return [.. errors];
+        }
+
+        SessionView created = Session("新对话");
+        CurrentSession = created;
+        Sessions.Insert(0, created);
+
+        return created;
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> Select(TaskId id)
+    {
+        Calls.Add("select");
+        CurrentSession = Sessions.FirstOrDefault(session => session.Id == id) ?? CurrentSession;
+
+        return Outcome();
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> SelectMode(TaskId id, string modeKey)
+    {
+        Calls.Add("selectMode");
+        Mode = modeKey;
+
+        return Outcome();
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> Rename(TaskId id, string title)
+    {
+        Calls.Add("rename");
+        Renamed = title;
+
+        return Outcome();
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<DialogueHistoryView> History(TaskId id)
+    {
+        Calls.Add("history");
+        if (HistoryErrors.Count > 0)
+        {
+            return [.. HistoryErrors];
+        }
+
+        return HistoryView ?? new DialogueHistoryView([], [], []);
+    }
+
+    /// <inheritdoc/>
+    public Task<ErrorOr<Success>> Send(TaskId id, string input)
+    {
+        Calls.Add("send");
+        Sent = input;
+
+        return Task.FromResult(Outcome());
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> Delete(TaskId id)
+    {
+        Calls.Add("delete");
+
+        return Outcome();
+    }
+
+    /// <summary>按用例构造一个会话视图。</summary>
+    /// <param name="title">会话标题。</param>
+    /// <param name="busy">是否忙碌。</param>
+    public static SessionView Session(string title, bool busy = false) =>
+        new(
+            new TaskId(1),
+            title,
+            "示例模型",
+            "zh-CN",
+            "read",
+            "只读",
+            TaskState.Running,
+            busy,
+            1,
+            new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero));
+
+    /// <summary>取下一次动作的错误集合，没有给出即动作成立。</summary>
+    private IReadOnlyList<Error>? Next() => Results.TryDequeue(out IReadOnlyList<Error>? errors) ? errors : null;
+
+    /// <summary>按用例给出的结果返回动作是否成立。</summary>
+    private ErrorOr<Success> Outcome() => Next() is { } errors ? [.. errors] : Result.Success;
+}
+
+/// <summary>目录端口替身：按用例给出的目录返回，记下每次维护动作。</summary>
+internal sealed class StubCatalogPort : ICatalogPort
+{
+    /// <summary>维护调用，按调用顺序。</summary>
+    public List<string> Calls { get; } = [];
+
+    /// <summary>目录快照。</summary>
+    public CatalogView Snapshot { get; set; } = new([], [], null);
+
+    /// <summary>导出时收到的目标路径。</summary>
+    public string? ExportedTarget { get; private set; }
+
+    /// <summary>导入时收到的来源路径。</summary>
+    public string? ImportedSource { get; private set; }
+
+    /// <summary>动作返回的错误集合，没有给出即动作成立。</summary>
+    public Queue<IReadOnlyList<Error>> Results { get; } = new();
+
+    /// <summary>注销模型时交出的改动影响。</summary>
+    public ChangeEffectView RemovalEffect { get; set; } = ChangeEffectView.None;
+
+    /// <summary>注销模型时交出的失败原因。</summary>
+    public IReadOnlyList<Error> RemovalFailures { get; set; } = [];
+
+    /// <summary>选择与取消选择时交出的改动影响。</summary>
+    public ChangeEffectView SelectionEffect { get; set; } = ChangeEffectView.None;
+
+    /// <summary>选择与取消选择是否改动了用户层。</summary>
+    public bool SelectionChanged { get; set; } = true;
+
+    /// <summary>导入后仍为占位符的提供商。</summary>
+    public IReadOnlyList<string> Placeholders { get; set; } = [];
+
+    /// <summary>导入时交出的逐条说明。</summary>
+    public IReadOnlyList<string> Notes { get; set; } = [];
+
+    /// <summary>导出时交出的目标路径。</summary>
+    public string ExportPath { get; set; } = "导出文件";
+
+    /// <inheritdoc/>
+    public CatalogView Read() => Snapshot;
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> AddProvider(string name, string endpoint, string credential) =>
+        Record("addProvider");
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> SetProviderKey(string provider, string credential) => Record("setProviderKey");
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> RemoveProvider(string provider) => Record("removeProvider");
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> AddModel(string model, string provider, string providerModel) => Record("addModel");
+
+    /// <inheritdoc/>
+    public ErrorOr<ModelSelectionView> SelectModel(string model)
+    {
+        Calls.Add("selectModel");
+        if (Next() is { } errors)
+        {
+            return [.. errors];
+        }
+
+        return new ModelSelectionView(SelectionChanged, SelectionEffect);
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<ModelSelectionView> UnselectModel()
+    {
+        Calls.Add("unselectModel");
+        if (Next() is { } errors)
+        {
+            return [.. errors];
+        }
+
+        return new ModelSelectionView(SelectionChanged, SelectionEffect);
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<ModelRemovalView> RemoveModel(string model)
+    {
+        Calls.Add("removeModel");
+        if (Next() is { } errors)
+        {
+            return [.. errors];
+        }
+
+        return new ModelRemovalView(RemovalEffect, RemovalFailures);
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<string> Export(string target)
+    {
+        Calls.Add("export");
+        ExportedTarget = target;
+        if (Next() is { } errors)
+        {
+            return [.. errors];
+        }
+
+        return ExportPath;
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<CatalogImportView> Import(string source)
+    {
+        Calls.Add("import");
+        ImportedSource = source;
+        if (Next() is { } errors)
+        {
+            return [.. errors];
+        }
+
+        return new CatalogImportView(source, Notes, Placeholders);
+    }
+
+    /// <summary>记下一次动作，按用例给出的结果返回。</summary>
+    private ErrorOr<Success> Record(string name)
+    {
+        Calls.Add(name);
+        IReadOnlyList<Error>? errors = Next();
+
+        return errors is null ? Result.Success : [.. errors];
+    }
+
+    /// <summary>取下一次动作的错误集合，没有给出即动作成立。</summary>
+    private IReadOnlyList<Error>? Next() => Results.TryDequeue(out IReadOnlyList<Error>? errors) ? errors : null;
+}
+
+/// <summary>设置端口替身：按用例给出的各节与影响返回，记下每次写入与删除。</summary>
+internal sealed class StubSettingsPort : ISettingsPort
+{
+    /// <summary>写入与删除的调用，按调用顺序。</summary>
+    public List<string> Calls { get; } = [];
+
+    /// <summary>各配置节。</summary>
+    public List<SettingSectionView> SettingSections { get; } = [];
+
+    /// <summary>不可写的路径。</summary>
+    public HashSet<string> ReadOnlyPaths { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>已在用户层设置的路径。</summary>
+    public HashSet<string> UserLayerPaths { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>写入时收到的值。</summary>
+    public string? Written { get; private set; }
+
+    /// <summary>动作交出的改动影响。</summary>
+    public ChangeEffectView Effect { get; set; } = ChangeEffectView.None;
+
+    /// <summary>动作返回的错误集合，没有给出即动作成立。</summary>
+    public Queue<IReadOnlyList<Error>> Results { get; } = new();
+
+    /// <inheritdoc/>
+    public string UserLayerFile => "用户层文件";
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SettingSectionView> Sections() => SettingSections;
+
+    /// <inheritdoc/>
+    public bool Editable(string path) => !ReadOnlyPaths.Contains(path);
+
+    /// <inheritdoc/>
+    public bool FromUserLayer(string path) => UserLayerPaths.Contains(path);
+
+    /// <inheritdoc/>
+    public ErrorOr<ChangeEffectView> Set(string path, string value)
+    {
+        Calls.Add("set");
+        Written = value;
+        IReadOnlyList<Error>? errors = Next();
+
+        return errors is null ? Effect : [.. errors];
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<ChangeEffectView> Clear(string path)
+    {
+        Calls.Add("clear");
+        IReadOnlyList<Error>? errors = Next();
+
+        return errors is null ? Effect : [.. errors];
+    }
+
+    /// <summary>取下一次动作的错误集合，没有给出即动作成立。</summary>
+    private IReadOnlyList<Error>? Next() => Results.TryDequeue(out IReadOnlyList<Error>? errors) ? errors : null;
+}
+
+/// <summary>工具目录替身：按用例给出的条目返回。</summary>
+internal sealed class StubToolCatalog(params ToolCatalogEntry[] entries) : IToolCatalog
+{
+    /// <inheritdoc/>
+    public IReadOnlyList<ToolCatalogEntry> All() => entries;
 }
 
 /// <summary>页命令替身：记下每次执行的页面路径、命令标识与快照，按用例给出的动作改页面内容。</summary>

@@ -57,6 +57,10 @@ internal sealed class DiagnosticsReport(IOutputPort output)
     /// <param name="text">要写出的文案。</param>
     public void Note(string text) => output.Line(text, Tone.Hint);
 
+    /// <summary>一行不阻断动作的警告，例如会话忙碌时的拒绝发送。</summary>
+    /// <param name="text">要写出的文案。</param>
+    public void Warn(string text) => output.Line(text, Tone.Warning);
+
     /// <summary>不阻断启动的提示，逐条按次要信息写出。</summary>
     public void Hints(IEnumerable<Error> warnings)
     {

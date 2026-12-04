@@ -24,6 +24,12 @@ internal static class PageNames
     /// <summary>设置页。</summary>
     public const string Settings = "设置";
 
+    /// <summary>会话列表页。</summary>
+    public const string SessionList = "会话列表";
+
+    /// <summary>目录页。</summary>
+    public const string CatalogList = "目录";
+
     /// <summary>节点树只读页。</summary>
     public const string NodeTree = "节点树";
 

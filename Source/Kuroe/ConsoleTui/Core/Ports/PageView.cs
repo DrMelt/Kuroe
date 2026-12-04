@@ -41,6 +41,60 @@ internal sealed record PageCommand(PageCommandKind Kind)
 
     /// <summary>停止单个执行的命令。</summary>
     public static PageCommand StopExecution { get; } = new(PageCommandKind.StopExecution);
+
+    /// <summary>向会话发送一条消息的命令。</summary>
+    public static PageCommand SendMessage { get; } = new(PageCommandKind.SendMessage);
+
+    /// <summary>切换全局模型的命令。</summary>
+    public static PageCommand SwitchModel { get; } = new(PageCommandKind.SwitchModel);
+
+    /// <summary>切换会话模式的命令。</summary>
+    public static PageCommand SwitchMode { get; } = new(PageCommandKind.SwitchMode);
+
+    /// <summary>重命名会话的命令。</summary>
+    public static PageCommand RenameSession { get; } = new(PageCommandKind.RenameSession);
+
+    /// <summary>删除会话的命令。</summary>
+    public static PageCommand DeleteSession { get; } = new(PageCommandKind.DeleteSession);
+
+    /// <summary>新建会话的命令。</summary>
+    public static PageCommand NewSession { get; } = new(PageCommandKind.NewSession);
+
+    /// <summary>选择会话的命令。</summary>
+    public static PageCommand SelectSession { get; } = new(PageCommandKind.SelectSession);
+
+    /// <summary>导入流程文件的命令。</summary>
+    public static PageCommand ImportFlow { get; } = new(PageCommandKind.ImportFlow);
+
+    /// <summary>添加提供商的命令。</summary>
+    public static PageCommand AddProvider { get; } = new(PageCommandKind.AddProvider);
+
+    /// <summary>更换提供商凭据的命令。</summary>
+    public static PageCommand SetProviderKey { get; } = new(PageCommandKind.SetProviderKey);
+
+    /// <summary>删除提供商的命令。</summary>
+    public static PageCommand RemoveProvider { get; } = new(PageCommandKind.RemoveProvider);
+
+    /// <summary>注册模型的命令。</summary>
+    public static PageCommand AddModel { get; } = new(PageCommandKind.AddModel);
+
+    /// <summary>选择模型的命令。</summary>
+    public static PageCommand SelectModel { get; } = new(PageCommandKind.SelectModel);
+
+    /// <summary>注销模型的命令。</summary>
+    public static PageCommand RemoveModel { get; } = new(PageCommandKind.RemoveModel);
+
+    /// <summary>导出目录的命令。</summary>
+    public static PageCommand ExportCatalog { get; } = new(PageCommandKind.ExportCatalog);
+
+    /// <summary>导入目录的命令。</summary>
+    public static PageCommand ImportCatalog { get; } = new(PageCommandKind.ImportCatalog);
+
+    /// <summary>写入设置项新值的命令。</summary>
+    public static PageCommand SetSetting { get; } = new(PageCommandKind.SetSetting);
+
+    /// <summary>删除用户层设置项的命令。</summary>
+    public static PageCommand ClearSetting { get; } = new(PageCommandKind.ClearSetting);
 }
 
 /// <summary>页面内容来源给出的一页：正文行，另可带该页此刻可用的命令、正在展示的任务与执行快照、

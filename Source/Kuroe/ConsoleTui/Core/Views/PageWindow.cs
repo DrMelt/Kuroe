@@ -26,6 +26,10 @@ internal sealed class PageWindow : Window
     /// <param name="delivery">等待型节点的交付端口。</param>
     /// <param name="actions">任务动作端口。</param>
     /// <param name="flows">流程模板目录的只读入口。</param>
+    /// <param name="library">流程库的维护入口。</param>
+    /// <param name="assistant">内置助手会话的端口。</param>
+    /// <param name="catalog">模型与提供商目录的端口。</param>
+    /// <param name="settings">生效配置的端口。</param>
     /// <param name="notices">通知队列，动作后与离开页面时冲刷。</param>
     /// <param name="output">上屏端口，用于集中报错与动作结果。</param>
     public PageWindow(
@@ -35,6 +39,10 @@ internal sealed class PageWindow : Window
         IPendingDelivery delivery,
         ITaskActionPort actions,
         IFlowTemplates flows,
+        IFlowLibraryPort library,
+        IAssistantSessions assistant,
+        ICatalogPort catalog,
+        ISettingsPort settings,
         NoticeQueue notices,
         IOutputPort output)
     {
@@ -44,7 +52,16 @@ internal sealed class PageWindow : Window
             content,
             interaction,
             notices,
-            new TaskCommandRouter(delivery, actions, flows, interaction, _diagnostics));
+            new TaskCommandRouter(
+                delivery,
+                actions,
+                flows,
+                library,
+                interaction,
+                _diagnostics,
+                assistant,
+                catalog,
+                settings));
         _body = new PageBodyView
         {
             X = 0,

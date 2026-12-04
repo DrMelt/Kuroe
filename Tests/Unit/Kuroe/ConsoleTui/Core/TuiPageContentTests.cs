@@ -288,9 +288,13 @@ public sealed class TuiPageContentTests
         Assert.Equal(
             PageNames.Missing,
             Assert.Single(content.Read(TasksPath().Append("不是任务键")).Lines).Text);
+        // 助手页已接入，没有当前会话时给一行提示；未知入口仍给未接入提示
+        Assert.Equal(
+            AssistantLines.NoSession,
+            Assert.Single(content.Read(PagePath.Empty.Append(PageNames.Root).Append(PageNames.Assistant)).Lines).Text);
         Assert.Equal(
             PageNames.Missing,
-            Assert.Single(content.Read(PagePath.Empty.Append(PageNames.Root).Append(PageNames.Assistant)).Lines).Text);
+            Assert.Single(content.Read(PagePath.Empty.Append(PageNames.Root).Append("不是入口")).Lines).Text);
 
         // 概览之下再深一级只认执行标识，其他标识仍给未接入提示
         Assert.Equal(
@@ -305,6 +309,15 @@ public sealed class TuiPageContentTests
     /// <summary>任务列表的层级路径。</summary>
     private static PagePath TasksPath() => PagePath.Empty.Append(PageNames.Root).Append(PageNames.Tasks);
 
-    /// <summary>装配一个任务页内容来源，时钟固定。</summary>
-    private static TuiPageContent Content(StubTaskReader reader) => new(reader, Summary, FakeTime.At());
+    /// <summary>装配一个任务页内容来源，时钟固定，其余端口给空替身。</summary>
+    private static TuiPageContent Content(StubTaskReader reader) => new(
+        reader,
+        Summary,
+        FakeTime.At(),
+        new StubAssistantSessions(),
+        new StubFlowTemplates(),
+        new StubFlowLibrary(),
+        new StubToolCatalog(),
+        new StubCatalogPort(),
+        new StubSettingsPort());
 }

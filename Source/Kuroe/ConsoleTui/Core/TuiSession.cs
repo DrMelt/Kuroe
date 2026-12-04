@@ -1,10 +1,13 @@
 using ErrorOr;
 using Kuroe.ConsoleTui.Ports;
+using Kuroe.Flow.Library;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
+using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Catalogs;
+using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Host.FlowIntegration.Flows;
@@ -20,7 +23,8 @@ using Microsoft.Extensions.Logging.Console;
 
 namespace Kuroe.ConsoleTui;
 
-/// <summary>一次全屏终端的服务装配与释放。装配顺序与旧入口一致：核心、流程实现、助手，任一步失败即停下。</summary>
+/// <summary>一次全屏终端的服务装配与释放。装配顺序与旧入口一致：核心、流程实现、助手，任一步失败即停下。
+/// 五类端口只在这里接线，页面、路由与内容来源都只经接口使用。</summary>
 internal sealed class TuiSession : ITuiSession
 {
     private readonly ServiceProvider _provider;
@@ -29,6 +33,7 @@ internal sealed class TuiSession : ITuiSession
     private readonly ITaskRestoreService _restore;
     private readonly TuiShutdown _shutdown;
     private readonly TaskRegistry _registry;
+    private event Action<DialogueTurnArrival>? _completed;
 
     private TuiSession(ServiceProvider provider)
     {
@@ -44,11 +49,30 @@ internal sealed class TuiSession : ITuiSession
             provider.GetRequiredService<ModelService>(),
             templates,
             provider.GetRequiredService<ToolCollection>()).Read();
-        Content = new TuiPageContent(provider.GetRequiredService<ITaskReader>(), summary, time);
         Delivery = new TuiPendingDelivery(provider.GetRequiredService<PendingService>());
         Actions = new TuiTaskActions(_tasks);
         Flows = new TuiFlowTemplates(templates);
+        Library = new TuiFlowLibrary(provider.GetRequiredService<IFlowLibrary>());
+        Assistant = new TuiAssistantSessions(_dialogue);
+        Catalog = new TuiCatalogPort(
+            provider.GetRequiredService<CatalogService>(),
+            provider.GetRequiredService<ModelService>());
+        Settings = new TuiSettingsPort(provider.GetRequiredService<SettingsProvider>());
+        Content = new TuiPageContent(
+            provider.GetRequiredService<ITaskReader>(),
+            summary,
+            time,
+            Assistant,
+            Flows,
+            Library,
+            new TuiToolCatalog(
+                provider.GetRequiredService<ToolCollection>(),
+                provider.GetRequiredService<IReadOnlyList<ConfiguredTool>>()),
+            Catalog,
+            Settings);
         Summary = summary;
+        _dialogue.TurnCompleted += notice =>
+            _completed?.Invoke(new DialogueTurnArrival(notice.Session, notice.Errors));
         _shutdown = new TuiShutdown(
             () => _tasks.ShutdownAsync(),
             () => _dialogue.CloseAsync(),
@@ -68,6 +92,18 @@ internal sealed class TuiSession : ITuiSession
     public IFlowTemplates Flows { get; }
 
     /// <inheritdoc/>
+    public IFlowLibraryPort Library { get; }
+
+    /// <inheritdoc/>
+    public IAssistantSessions Assistant { get; }
+
+    /// <inheritdoc/>
+    public ICatalogPort Catalog { get; }
+
+    /// <inheritdoc/>
+    public ISettingsPort Settings { get; }
+
+    /// <inheritdoc/>
     public StartupSummary Summary { get; }
 
     /// <inheritdoc/>
@@ -75,6 +111,13 @@ internal sealed class TuiSession : ITuiSession
     {
         add => _registry.Notified += value;
         remove => _registry.Notified -= value;
+    }
+
+    /// <inheritdoc/>
+    public event Action<DialogueTurnArrival>? TurnCompleted
+    {
+        add => _completed += value;
+        remove => _completed -= value;
     }
 
     /// <summary>取任务域与对话域两份恢复报告并合并。</summary>

@@ -1,0 +1,559 @@
+using ErrorOr;
+using Kuroe.ConsoleTui.Diagnostics;
+using Kuroe.ConsoleTui.Navigation;
+using Kuroe.ConsoleTui.Ports;
+using Kuroe.ConsoleTui.Presentation;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
+using Xunit;
+
+namespace Kuroe.ConsoleTui.Tests;
+
+/// <summary>助手、流程、目录与设置四类命令的路由：按标识分派到对应端口，成功只写一行结果、
+/// 失败写错误行与按错误码给出的指引；发送后立即返回、忙碌拒绝并给一行警告，
+/// 删除会话、删除提供商、注销模型与删除用户层设置一律再确认且默认停在保留现状项，
+/// 导出与导入的占位符凭据给出更换指引，设置写入按库给出的影响给措辞。全程以端口替身驱动。</summary>
+public sealed class MaintenanceCommandTests
+{
+    private static readonly PagePath AssistantPage =
+        PagePath.Empty.Append(PageNames.Root).Append(PageNames.Assistant);
+
+    private static readonly PagePath FlowsPage = PagePath.Empty.Append(PageNames.Root).Append(PageNames.Flows);
+
+    private static readonly PagePath CatalogPage = PagePath.Empty.Append(PageNames.Root).Append(PageNames.Catalog);
+
+    private static readonly PagePath SettingPage = PagePath.Empty
+        .Append(PageNames.Root)
+        .Append(PageNames.Settings)
+        .Append(PageKeys.Setting("Assistant:Language"));
+
+    [Fact(DisplayName = "发送消息读入内容后交给会话端口，并写一行结果")]
+    public void Sending_a_message_delegates_and_reports_once()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new([], ["写一份说明"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null);
+
+        Assert.Equal("写一份说明", assistant.Sent);
+        Assert.Equal([CommandLabels.SendTitle], interaction.Asked);
+        Assert.Equal((AssistantResults.Sent(new Kuroe.Kernel.Tasks.Shared.TaskId(1)), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "会话忙碌时拒绝发送并给一行警告，不读入内容")]
+    public void Busy_sessions_refuse_to_send()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = StubAssistantSessions.Session("第一次对话", busy: true),
+        };
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null);
+
+        Assert.Null(assistant.Sent);
+        Assert.Empty(interaction.Asked);
+        Assert.Equal((AssistantLines.BusyRefused, Tone.Warning), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "切换模式点名一个模式后交给会话端口，说明下一轮生效")]
+    public void Switching_mode_delegates_the_picked_mode()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new(1);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SwitchMode, null, null);
+
+        Assert.Equal("edit", assistant.Mode);
+        Assert.Equal((AssistantResults.ModeSwitched("更改"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "重命名会话读入新标题后交给会话端口")]
+    public void Renaming_a_session_delegates_the_title()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new([], ["改名后"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.RenameSession, null, null);
+
+        Assert.Equal("改名后", assistant.Renamed);
+        Assert.Equal((AssistantResults.Renamed, Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "删除会话再确认，默认停在保留现状项，拒绝时什么都不做")]
+    public void Deleting_a_session_asks_first_and_keeps_it_by_default()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction declined = new([], [], [false]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(declined, output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.DeleteSession, null, null);
+
+        Assert.DoesNotContain("delete", assistant.Calls);
+        Assert.Empty(output.Lines);
+        Assert.Equal(CommandLabels.ConfirmDeleteSession, Assert.Single(declined.Asked));
+
+        ScriptedInteraction accepted = new([], [], [true]);
+        RecordingOutput confirmed = new();
+        TaskCommandRouter accepting = Router(accepted, confirmed, assistant: assistant);
+
+        accepting.Execute(AssistantPage, PageCommandKind.DeleteSession, null, null);
+
+        Assert.Contains("delete", assistant.Calls);
+        Assert.Equal((AssistantResults.Deleted, Tone.Success), Assert.Single(confirmed.Lines));
+    }
+
+    [Fact(DisplayName = "新建会话成功写一行结果，模型未选择时给错误行与选择指引")]
+    public void Creating_a_session_reports_the_outcome()
+    {
+        StubAssistantSessions assistant = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.NewSession, null, null);
+
+        Assert.Contains("create", assistant.Calls);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("新对话", StringComparison.Ordinal));
+
+        StubAssistantSessions rejected = new();
+        rejected.Results.Enqueue([Error.Validation("Runtime.Model", "当前未选择模型。")]);
+        RecordingOutput failed = new();
+        TaskCommandRouter refusing = Router(new ScriptedInteraction(), failed, assistant: rejected);
+
+        refusing.Execute(AssistantPage, PageCommandKind.NewSession, null, null);
+
+        Assert.Contains(failed.Lines, line => line.Tone == Tone.Error);
+        Assert.Contains(failed.Lines, line => line.Tone == Tone.Hint && line.Text.Contains(CommandLabels.AddModel, StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "选择会话点名一个会话后交给会话端口")]
+    public void Selecting_a_session_delegates_the_choice()
+    {
+        StubAssistantSessions assistant = new();
+        assistant.Sessions.Add(StubAssistantSessions.Session("第一次对话"));
+        assistant.Sessions.Add(StubAssistantSessions.Session("第二次对话"));
+        ScriptedInteraction interaction = new(1);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage.Append(PageNames.SessionList), PageCommandKind.SelectSession, null, null);
+
+        Assert.Contains("select", assistant.Calls);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("第二次对话", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "导入流程读入文件路径后交给流程库，成功写一行结果与逐条说明")]
+    public void Importing_flows_delegates_the_path()
+    {
+        StubFlowLibrary library = new() { Target = "流程目标", Notes = ["新增流程 默认"] };
+        ScriptedInteraction interaction = new([], ["flows.flow.json"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, library: library);
+
+        router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
+
+        Assert.Equal("flows.flow.json", library.ImportedFile);
+        Assert.Equal(
+            [
+                (FlowResults.Imported("流程目标", 1, 1), Tone.Success),
+                ("新增流程 默认", Tone.Hint),
+            ],
+            output.Lines);
+    }
+
+    [Fact(DisplayName = "导入流程失败写错误行与指引，不写成功结果")]
+    public void Import_failure_writes_the_error_and_the_guide()
+    {
+        StubFlowLibrary library = new();
+        library.ImportResults.Enqueue([Error.Validation(FlowErrorCodes.FlowInvalidPath, "路径非法。")]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏路径"]), output, library: library);
+
+        router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
+
+        Assert.Equal(2, output.Lines.Count);
+        Assert.Equal(Tone.Error, output.Lines[0].Tone);
+        Assert.Equal(Tone.Hint, output.Lines[1].Tone);
+        Assert.Contains(PageNames.Flows, output.Lines[1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "添加提供商逐项读入，凭据走掩码输入")]
+    public void Adding_a_provider_reads_three_fields_and_masks_the_credential()
+    {
+        StubCatalogPort catalog = new();
+        ScriptedInteraction interaction = new([], ["示例提供商", "https://example.test", "secret-key"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.AddProvider, null, null);
+
+        Assert.Contains("addProvider", catalog.Calls);
+        Assert.Equal(
+            [CommandLabels.ProviderNameTitle, CommandLabels.ProviderEndpointTitle, CommandLabels.ProviderKeyTitle],
+            interaction.Asked);
+        Assert.Equal((CatalogResults.ProviderAdded("示例提供商"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "更换提供商凭据先选提供商再读入新凭据")]
+    public void Changing_a_provider_key_picks_the_provider_first()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new([0], ["new-key"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.SetProviderKey, null, null);
+
+        Assert.Contains("setProviderKey", catalog.Calls);
+        Assert.Equal([CommandLabels.PickProvider, CommandLabels.NewProviderKeyTitle], interaction.Asked);
+        Assert.Equal((CatalogResults.KeyChanged("示例提供商"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "删除提供商再确认，默认停在保留现状项")]
+    public void Removing_a_provider_asks_first()
+    {
+        StubCatalogPort catalog = Catalog();
+        RecordingOutput declined = new();
+        TaskCommandRouter refusing = Router(new ScriptedInteraction([0], [], [false]), declined, catalog: catalog);
+
+        refusing.Execute(CatalogPage, PageCommandKind.RemoveProvider, null, null);
+
+        Assert.DoesNotContain("removeProvider", catalog.Calls);
+        Assert.Empty(declined.Lines);
+
+        ScriptedInteraction accepted = new([0], [], [true]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(accepted, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.RemoveProvider, null, null);
+
+        Assert.Contains("removeProvider", catalog.Calls);
+        Assert.Equal((CatalogResults.ProviderRemoved("示例提供商"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "注册模型先选提供商再读入两个模型名，留空时以空串交出")]
+    public void Registering_a_model_reads_both_names()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new([0], ["本地模型"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.AddModel, null, null);
+
+        Assert.Contains("addModel", catalog.Calls);
+        Assert.Equal(
+            [CommandLabels.PickProvider, CommandLabels.ModelNameTitle, CommandLabels.ProviderModelNameTitle],
+            interaction.Asked);
+        Assert.Equal((CatalogResults.ModelAdded("本地模型"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "选择模型成功写一行结果，未注册时给错误行与注册指引")]
+    public void Selecting_a_model_reports_the_outcome()
+    {
+        StubCatalogPort catalog = Catalog();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(0), output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+
+        Assert.Contains("selectModel", catalog.Calls);
+        Assert.Equal((CatalogResults.ModelSelected("示例模型"), Tone.Success), Assert.Single(output.Lines));
+
+        StubCatalogPort rejecting = Catalog();
+        rejecting.Results.Enqueue([Error.Validation("Catalog.ModelNotFound", "没有这个模型。")]);
+        RecordingOutput failed = new();
+        TaskCommandRouter refusing = Router(new ScriptedInteraction(0), failed, catalog: rejecting);
+
+        refusing.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+
+        Assert.Contains(failed.Lines, line => line.Tone == Tone.Error);
+        Assert.Contains(
+            failed.Lines,
+            line => line.Tone == Tone.Hint && line.Text.Contains(CommandLabels.AddModel, StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "取消选择模型写一行结果，本来就未选择时只交代现状")]
+    public void Unselecting_a_model_reports_the_current_state()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new(1);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+
+        Assert.Contains("unselectModel", catalog.Calls);
+        Assert.Equal((CatalogResults.ModelUnselected, Tone.Success), Assert.Single(output.Lines));
+
+        StubCatalogPort unchanged = Catalog();
+        unchanged.SelectionChanged = false;
+        RecordingOutput state = new();
+        TaskCommandRouter keeping = Router(new ScriptedInteraction(1), state, catalog: unchanged);
+
+        keeping.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+
+        Assert.Equal(
+            (CatalogResults.ModelAlreadyNone("示例模型"), Tone.Success),
+            Assert.Single(state.Lines));
+    }
+
+    [Fact(DisplayName = "注销模型再确认，注销的是当前模型时选择一并取消")]
+    public void Removing_the_current_model_also_unselects_it()
+    {
+        StubCatalogPort catalog = Catalog();
+        RecordingOutput declined = new();
+        TaskCommandRouter refusing = Router(new ScriptedInteraction([0], [], [false]), declined, catalog: catalog);
+
+        refusing.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+
+        Assert.DoesNotContain("removeModel", catalog.Calls);
+        Assert.Empty(declined.Lines);
+
+        ScriptedInteraction accepted = new([0], [], [true]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(accepted, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+
+        Assert.Contains("removeModel", catalog.Calls);
+        Assert.Equal(
+            (CatalogResults.CurrentModelRemoved("示例模型"), Tone.Success),
+            Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "注销当前模型而取消选择未生效时交代未生效并逐条报错")]
+    public void A_failed_unselect_after_removal_is_reported()
+    {
+        StubCatalogPort catalog = Catalog();
+        catalog.RemovalFailures = [Error.Failure("Settings.Write", "写入失败。")];
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([0], [], [true]), output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+
+        Assert.Equal(
+            (CatalogResults.CurrentModelKept("示例模型"), Tone.Warning),
+            output.Lines[0]);
+        Assert.Equal(Tone.Error, output.Lines[1].Tone);
+    }
+
+    [Fact(DisplayName = "注销不是当前模型的模型只写一行结果")]
+    public void Removing_another_model_writes_one_line()
+    {
+        StubCatalogPort catalog = new()
+        {
+            Snapshot = new CatalogView(
+                [],
+                [new ModelEntry("另一个模型", "示例提供商", "provider-model", false)],
+                "示例模型"),
+        };
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([0], [], [true]), output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+
+        Assert.Equal((CatalogResults.ModelRemoved("另一个模型"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "导出目录写一行结果，凭据已替换为占位符")]
+    public void Exporting_the_catalog_states_the_target()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new([], ["catalog.json"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
+
+        Assert.Equal("catalog.json", catalog.ExportedTarget);
+        Assert.Equal((CatalogResults.Exported("导出文件"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "导入目录给出逐条说明与占位符凭据的更换指引")]
+    public void Importing_the_catalog_notes_the_placeholders()
+    {
+        StubCatalogPort catalog = Catalog();
+        catalog.Notes = ["提供商 示例提供商 未导入：已存在。"];
+        catalog.Placeholders = ["占位提供商"];
+        ScriptedInteraction interaction = new([], ["import.json"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
+
+        Assert.Equal("import.json", catalog.ImportedSource);
+        Assert.Equal(
+            [
+                (CatalogResults.Imported("import.json"), Tone.Success),
+                ("提供商 示例提供商 未导入：已存在。", Tone.Hint),
+                (CatalogResults.ReplacePlaceholders(["占位提供商"]), Tone.Hint),
+            ],
+            output.Lines);
+    }
+
+    [Fact(DisplayName = "设置写入按库给出的影响给重启后生效或已保存并生效")]
+    public void Writing_a_setting_uses_the_effect_wording()
+    {
+        StubSettingsPort settings = new() { Effect = ChangeEffectView.None };
+        ScriptedInteraction interaction = new([], ["en-US"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, settings: settings);
+
+        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+
+        Assert.Equal("en-US", settings.Written);
+        Assert.Equal((SettingLines.Applied, Tone.Success), Assert.Single(output.Lines));
+
+        StubSettingsPort restarting = new()
+        {
+            Effect = new ChangeEffectView(true, true, true),
+        };
+        RecordingOutput restarted = new();
+        TaskCommandRouter router2 = Router(new ScriptedInteraction([], ["Debug"]), restarted, settings: restarting);
+
+        router2.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+
+        Assert.Equal(
+            [
+                (SettingLines.Restart, Tone.Success),
+                (SettingLines.HistoryInvalidated, Tone.Hint),
+                (SettingLines.NewSessions, Tone.Hint),
+            ],
+            restarted.Lines);
+    }
+
+    [Fact(DisplayName = "设置写入失败写错误行与指引，不写成功结果")]
+    public void Setting_write_failure_writes_the_error()
+    {
+        StubSettingsPort settings = new();
+        settings.Results.Enqueue([Error.Validation("Settings.Path", "不是已定义的设置项。")]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([], ["值"]), output, settings: settings);
+
+        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+
+        Assert.Equal(Tone.Error, output.Lines[0].Tone);
+        Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
+    }
+
+    [Fact(DisplayName = "删除用户层设置再确认，默认停在保留现状项")]
+    public void Clearing_a_setting_asks_first()
+    {
+        StubSettingsPort settings = Settings();
+        RecordingOutput declined = new();
+        TaskCommandRouter refusing = Router(
+            new ScriptedInteraction([], [], [false]),
+            declined,
+            settings: settings);
+
+        refusing.Execute(SettingPage, PageCommandKind.ClearSetting, null, null);
+
+        Assert.DoesNotContain("clear", settings.Calls);
+        Assert.Empty(declined.Lines);
+
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([], [], [true]), output, settings: settings);
+
+        router.Execute(SettingPage, PageCommandKind.ClearSetting, null, null);
+
+        Assert.Contains("clear", settings.Calls);
+        Assert.Equal((SettingLines.Applied, Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "该路径未在用户层设置时不询问也不删除")]
+    public void Clearing_an_unset_entry_does_nothing()
+    {
+        StubSettingsPort settings = new();
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, settings: settings);
+
+        router.Execute(SettingPage, PageCommandKind.ClearSetting, null, null);
+
+        Assert.Empty(interaction.Asked);
+        Assert.Empty(settings.Calls);
+        Assert.Equal((SettingLines.NotSet("Assistant:Language"), Tone.Hint), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "切换模型从已注册模型里选一个，说明只影响新建会话")]
+    public void Switching_the_model_selects_globally()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new(0);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(AssistantPage, PageCommandKind.SwitchModel, null, null);
+
+        Assert.Contains("selectModel", catalog.Calls);
+        Assert.Equal(
+            [
+                (CatalogResults.ModelSelected("示例模型"), Tone.Success),
+                (CatalogResults.NewSessionsOnly, Tone.Hint),
+            ],
+            output.Lines);
+    }
+
+    [Fact(DisplayName = "没有已注册模型时切换模型只给注册指引")]
+    public void Switching_without_models_points_at_registration()
+    {
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output);
+
+        router.Execute(AssistantPage, PageCommandKind.SwitchModel, null, null);
+
+        Assert.Empty(interaction.Asked);
+        Assert.Equal((CatalogResults.RegisterModel(), Tone.Hint), Assert.Single(output.Lines));
+    }
+
+    /// <summary>一个含两个提供商与一个当前模型的目录。</summary>
+    private static StubCatalogPort Catalog() => new()
+    {
+        Snapshot = new CatalogView(
+            [
+                new ProviderEntry("示例提供商", "https://example.test", false),
+                new ProviderEntry("占位提供商", "https://placeholder.test", true),
+            ],
+            [new ModelEntry("示例模型", "示例提供商", "provider-model", true)],
+            "示例模型"),
+    };
+
+    /// <summary>一项已在用户层设置的设置。</summary>
+    private static StubSettingsPort Settings()
+    {
+        StubSettingsPort settings = new();
+        settings.UserLayerPaths.Add("Assistant:Language");
+
+        return settings;
+    }
+
+    /// <summary>装配一个路由，集中诊断出口写进给定上屏端口。</summary>
+    private static TaskCommandRouter Router(
+        ScriptedInteraction interaction,
+        RecordingOutput output,
+        StubFlowLibrary? library = null,
+        StubAssistantSessions? assistant = null,
+        StubCatalogPort? catalog = null,
+        StubSettingsPort? settings = null) =>
+        new(
+            new StubPendingDelivery(),
+            new StubTaskActions(),
+            new StubFlowTemplates(),
+            library ?? new StubFlowLibrary(),
+            interaction,
+            new DiagnosticsReport(output),
+            assistant ?? new StubAssistantSessions(),
+            catalog ?? new StubCatalogPort(),
+            settings ?? new StubSettingsPort());
+}

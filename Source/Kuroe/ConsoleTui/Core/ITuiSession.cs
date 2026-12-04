@@ -20,11 +20,26 @@ internal interface ITuiSession : IAsyncDisposable
     /// <summary>流程模板目录的只读入口。</summary>
     IFlowTemplates Flows { get; }
 
+    /// <summary>流程库的维护入口。</summary>
+    IFlowLibraryPort Library { get; }
+
+    /// <summary>内置助手会话的端口。</summary>
+    IAssistantSessions Assistant { get; }
+
+    /// <summary>模型与提供商目录的端口。</summary>
+    ICatalogPort Catalog { get; }
+
+    /// <summary>生效配置的端口。</summary>
+    ISettingsPort Settings { get; }
+
     /// <summary>启动摘要，供首屏横幅使用。</summary>
     StartupSummary Summary { get; }
 
     /// <summary>执行侧通知的到达事件。可能在后台线程触发，处理方只入队。</summary>
     event Action<ExecutionNotice>? Notified;
+
+    /// <summary>内置助手一轮后台对话结束的到达事件。可能在后台线程触发，处理方只入队。</summary>
+    event Action<DialogueTurnArrival>? TurnCompleted;
 
     /// <summary>取任务与对话两份恢复报告并合并。恢复失败是否阻断不在这一层判定。</summary>
     TaskLoadReport Restore();

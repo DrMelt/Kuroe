@@ -51,7 +51,16 @@ public sealed class BannerLinesTests
     [Fact(DisplayName = "首屏横幅只在主菜单首次读取时给出，回到主菜单不再显示")]
     public void Banner_appears_only_on_the_first_root_read()
     {
-        TuiPageContent content = new(new StubTaskReader(), new StartupSummary("示例模型", 1, 1, 1, 1), FakeTime.At());
+        TuiPageContent content = new(
+            new StubTaskReader(),
+            new StartupSummary("示例模型", 1, 1, 1, 1),
+            FakeTime.At(),
+            new StubAssistantSessions(),
+            new StubFlowTemplates(),
+            new StubFlowLibrary(),
+            new StubToolCatalog(),
+            new StubCatalogPort(),
+            new StubSettingsPort());
 
         PageView first = content.Read(PagePath.Empty.Append(PageNames.Root));
         PageView second = content.Read(PagePath.Empty.Append(PageNames.Root));
