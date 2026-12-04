@@ -29,9 +29,9 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     }
 
     /// <inheritdoc/>
-    public string? AskMultiline(string label)
+    public string? AskMultiline(string label, string? initial = null)
     {
-        MultilineDialog dialog = new(label);
+        MultilineDialog dialog = new(label, initial);
 
         // 多行内容原样交出，只有 Esc 或没有输入任何内容才算取消，空回答的判定归交付端口
         return application.Run(dialog) as string;
@@ -84,17 +84,17 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
         }
     }
 
-    /// <summary>多行输入的模态会话，单独一行终止符提交，Esc 取消。</summary>
+    /// <summary>多行输入的模态会话，单独一行终止符提交，Esc 取消；给出初值时编辑器以初值预填，用户仍可修改。</summary>
     private sealed class MultilineDialog : Dialog<string>
     {
         private readonly MultilineEditor _editor;
 
-        public MultilineDialog(string label)
+        public MultilineDialog(string label, string? initial)
         {
             Title = label;
             Width = Dim.Fill();
             Height = Dim.Fill();
-            _editor = new MultilineEditor { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill() };
+            _editor = new MultilineEditor(initial) { X = 0, Y = 1, Width = Dim.Fill(), Height = Dim.Fill() };
             Add(new ToneLabelView(
                 $"多行输入：回车换行，单独一行 {MultilineBuffer.Terminator} 提交，Esc 取消。",
                 Tone.Input)

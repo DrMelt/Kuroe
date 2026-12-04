@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Kuroe.ConsoleTui.Tests;
 
-/// <summary>多行缓冲区：终止行提交，非独占行不提交，空内容取消。</summary>
+/// <summary>多行缓冲区：终止行提交，非独占行不提交，空内容取消，初值预填且可改写。</summary>
 public sealed class MultilineBufferTests
 {
     [Fact(DisplayName = "终止行单独一行才提交，且不进入内容")]
@@ -42,6 +42,53 @@ public sealed class MultilineBufferTests
     {
         MultilineBuffer buffer = new();
 
+        Assert.Null(buffer.Submit());
+    }
+
+    [Fact(DisplayName = "初值预填进缓冲区，直接提交即原样交出")]
+    public void An_initial_value_is_prefilled_and_submitted_as_is()
+    {
+        MultilineBuffer buffer = new("默认目标");
+
+        Assert.Equal("默认目标\n", buffer.Text);
+        Assert.Equal("默认目标", buffer.Submit());
+    }
+
+    [Fact(DisplayName = "初值可续写，仍按行进入内容")]
+    public void An_initial_value_can_be_continued()
+    {
+        MultilineBuffer buffer = new("第一行");
+        buffer.AppendLine("第二行");
+
+        Assert.Equal("第一行\n第二行", buffer.Submit());
+    }
+
+    [Fact(DisplayName = "空初值等同没有初值，空内容仍按取消处理")]
+    public void An_empty_initial_value_submits_nothing()
+    {
+        Assert.Null(new MultilineBuffer(string.Empty).Submit());
+        Assert.Null(new MultilineBuffer(null).Submit());
+    }
+
+    [Fact(DisplayName = "初值里的换行写法归一，末尾换行不计入内容")]
+    public void The_initial_value_newlines_are_normalized()
+    {
+        MultilineBuffer buffer = new("第一行\r\n第二行\n");
+
+        Assert.Equal("第一行\n第二行", buffer.Submit());
+    }
+
+    [Fact(DisplayName = "退格取回上一行接着改写，取完即空")]
+    public void The_last_line_can_be_taken_back()
+    {
+        MultilineBuffer buffer = new("第一行");
+        buffer.AppendLine("第二行");
+
+        Assert.True(buffer.TryTakeLastLine(out string second));
+        Assert.Equal("第二行", second);
+        Assert.True(buffer.TryTakeLastLine(out string first));
+        Assert.Equal("第一行", first);
+        Assert.False(buffer.TryTakeLastLine(out _));
         Assert.Null(buffer.Submit());
     }
 }

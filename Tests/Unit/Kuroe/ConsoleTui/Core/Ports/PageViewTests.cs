@@ -1,42 +1,133 @@
 using Kuroe.ConsoleTui.Ports;
 using Kuroe.ConsoleTui.Presentation;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
 namespace Kuroe.ConsoleTui.Tests;
 
-/// <summary>页内容给出的命令：只按该页任务快照的待处理项给，等待种类决定给哪条命令。</summary>
+/// <summary>页内容给出的命令：推进类命令按任务状态与待处理项给，条件与旧入口一致；
+/// 改标题与任务进展无关，凡任务概览一律给出；执行页只给可停止的执行。</summary>
 public sealed class PageViewTests
 {
     [Fact(DisplayName = "有待输入节点给回答命令，有待批准节点给批准命令")]
     public void Commands_follow_the_pending_kinds()
     {
-        PageView both = PageView.OfTask(
-            [],
-            TaskSnapshots.Waiting(
-                1,
-                new PendingStepView("输入", PendingStepKind.Input, null),
-                new PendingStepView("审批", PendingStepKind.Approve, null)));
-
-        Assert.Equal([PageCommand.AnswerPending, PageCommand.ApprovePending], both.Commands);
+        TaskSnapshot both = TaskSnapshots.Waiting(
+            1,
+            new PendingStepView("输入", PendingStepKind.Input, null),
+            new PendingStepView("审批", PendingStepKind.Approve, null));
 
         Assert.Equal(
-            [PageCommand.AnswerPending],
+            [
+                PageCommand.ApprovePending,
+                PageCommand.AnswerPending,
+                PageCommand.PauseTask,
+                PageCommand.StopTask,
+                PageCommand.RenameTask,
+            ],
+            PageView.OfTask([], both).Commands);
+
+        Assert.Contains(
+            PageCommand.AnswerPending,
             PageView.OfTask([], TaskSnapshots.Waiting(1, new PendingStepView("输入", PendingStepKind.Input, null))).Commands);
-
-        Assert.Equal(
-            [PageCommand.ApprovePending],
+        Assert.Contains(
+            PageCommand.ApprovePending,
             PageView.OfTask([], TaskSnapshots.Waiting(1, new PendingStepView("审批", PendingStepKind.Approve, null))).Commands);
     }
 
-    [Fact(DisplayName = "没有待处理项时不给命令，也不带任务快照")]
-    public void Settled_tasks_offer_no_commands()
+    [Fact(DisplayName = "没有待处理项时不给交付命令，也不带任务快照")]
+    public void Settled_tasks_offer_no_delivery_commands()
     {
         PageView view = PageView.Text([]);
 
         Assert.Empty(view.Commands);
         Assert.Null(view.Task);
-        Assert.Empty(PageView.OfTask([], TaskSnapshots.Settled(1)).Commands);
+
+        PageView settled = PageView.OfTask([], TaskSnapshots.With(1, TaskState.Done));
+        Assert.DoesNotContain(settled.Commands, command => command.Kind == PageCommandKind.AnswerPending);
+        Assert.DoesNotContain(settled.Commands, command => command.Kind == PageCommandKind.ApprovePending);
+    }
+
+    [Fact(DisplayName = "已完成与已终止的任务不再有推进类命令")]
+    public void Finished_tasks_offer_no_progress_commands()
+    {
+        Assert.Equal([PageCommand.RenameTask], TaskCommands.Of(TaskSnapshots.With(1, TaskState.Done)));
+        Assert.Equal([PageCommand.RenameTask], TaskCommands.Of(TaskSnapshots.With(1, TaskState.Terminated)));
+    }
+
+    [Fact(DisplayName = "暂停的任务只给恢复、重新执行、终止与改标题")]
+    public void Paused_tasks_offer_resume_rerun_and_stop()
+    {
+        TaskSnapshot paused = TaskSnapshots.With(1, TaskState.Paused);
+
+        Assert.Equal(
+            [PageCommand.ResumeTask, PageCommand.StopTask, PageCommand.RenameTask],
+            TaskCommands.Of(paused));
+
+        TaskSnapshot blocked = TaskSnapshots.With(
+            1,
+            TaskState.Paused,
+            [TaskSnapshots.Blocked("节点甲")]);
+        Assert.Equal(
+            [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.StopTask, PageCommand.RenameTask],
+            TaskCommands.Of(blocked));
+    }
+
+    [Fact(DisplayName = "阻塞且可恢复时给恢复，阻塞一律给重新执行")]
+    public void Blocked_tasks_offer_restore_only_when_restorable()
+    {
+        TaskSnapshot restorable = TaskSnapshots.With(
+            1,
+            TaskState.Blocked,
+            [TaskSnapshots.Blocked("节点甲", canRestore: true)]);
+
+        Assert.Equal(
+            [
+                PageCommand.ResumeTask,
+                PageCommand.RerunBlocked,
+                PageCommand.PauseTask,
+                PageCommand.StopTask,
+                PageCommand.RenameTask,
+            ],
+            TaskCommands.Of(restorable));
+
+        TaskSnapshot unrestorable = TaskSnapshots.With(
+            1,
+            TaskState.Blocked,
+            [TaskSnapshots.Blocked("节点甲")]);
+        Assert.Equal(
+            [PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
+            TaskCommands.Of(unrestorable));
+    }
+
+    [Fact(DisplayName = "任务概览一律给改标题，运行中、阻塞、暂停、已完成与已终止都有")]
+    public void Every_task_page_offers_the_rename_command()
+    {
+        Assert.Contains(
+            PageCommand.RenameTask,
+            TaskCommands.Of(TaskSnapshots.Waiting(1, new PendingStepView("节点甲", PendingStepKind.Input, null))));
+        Assert.Contains(PageCommand.RenameTask, TaskCommands.Of(TaskSnapshots.With(1, TaskState.Running)));
+        Assert.Contains(PageCommand.RenameTask, TaskCommands.Of(TaskSnapshots.With(1, TaskState.Blocked)));
+        Assert.Contains(PageCommand.RenameTask, TaskCommands.Of(TaskSnapshots.With(1, TaskState.Paused)));
+        Assert.Contains(PageCommand.RenameTask, TaskCommands.Of(TaskSnapshots.With(1, TaskState.Done)));
+        Assert.Contains(PageCommand.RenameTask, TaskCommands.Of(TaskSnapshots.With(1, TaskState.Terminated)));
+
+        // 改标题排在推进类命令之后，始终是该页最后一项命令
+        Assert.Equal(PageCommand.RenameTask.Kind, TaskCommands.Of(TaskSnapshots.With(1, TaskState.Paused))[^1].Kind);
+    }
+
+    [Fact(DisplayName = "运行中的执行可以停止，已收口的执行不能停止")]
+    public void Running_executions_can_be_stopped()
+    {
+        Assert.Equal(
+            [PageCommand.StopExecution],
+            PageView.OfExecution([], TaskSnapshots.Settled(1), TaskSnapshots.Snapshot(7)).Commands);
+
+        Assert.Empty(PageView.OfExecution(
+            [],
+            TaskSnapshots.Settled(1),
+            TaskSnapshots.Snapshot(7, Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)).Commands);
     }
 
     [Fact(DisplayName = "命令文案取自同一文案表")]
@@ -44,5 +135,13 @@ public sealed class PageViewTests
     {
         Assert.Equal(CommandLabels.Answer, PageCommand.AnswerPending.Label);
         Assert.Equal(CommandLabels.Approve, PageCommand.ApprovePending.Label);
+        Assert.Equal(CommandLabels.Submit, PageCommand.SubmitTask.Label);
+        Assert.Equal(CommandLabels.Clear, PageCommand.ClearSettled.Label);
+        Assert.Equal(CommandLabels.Rename, PageCommand.RenameTask.Label);
+        Assert.Equal(CommandLabels.Pause, PageCommand.PauseTask.Label);
+        Assert.Equal(CommandLabels.Resume, PageCommand.ResumeTask.Label);
+        Assert.Equal(CommandLabels.Rerun, PageCommand.RerunBlocked.Label);
+        Assert.Equal(CommandLabels.StopTask, PageCommand.StopTask.Label);
+        Assert.Equal(CommandLabels.StopExecution, PageCommand.StopExecution.Label);
     }
 }

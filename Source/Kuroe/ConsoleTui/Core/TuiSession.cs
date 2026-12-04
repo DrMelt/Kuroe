@@ -2,7 +2,9 @@ using ErrorOr;
 using Kuroe.ConsoleTui.Ports;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
+using Kuroe.Host.Ability.Runner.Llm.Tools;
 using Kuroe.Host.Composition;
+using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Host.FlowIntegration.Flows;
@@ -35,11 +37,18 @@ internal sealed class TuiSession : ITuiSession
         _dialogue = provider.GetRequiredService<DialogueHost>();
         _restore = provider.GetRequiredService<ITaskRestoreService>();
         _registry = provider.GetRequiredService<TaskRegistry>();
-        Content = new TuiPageContent(
-            provider.GetRequiredService<ITaskReader>(),
-            _dialogue,
-            provider.GetRequiredService<IFlowProviderSource>());
+        IFlowTemplateCatalog templates = provider.GetRequiredService<IFlowTemplateCatalog>();
+        TimeProvider time = provider.GetRequiredService<TimeProvider>();
+        StartupSummary summary = new TuiStartupSummary(
+            provider.GetRequiredService<CatalogService>(),
+            provider.GetRequiredService<ModelService>(),
+            templates,
+            provider.GetRequiredService<ToolCollection>()).Read();
+        Content = new TuiPageContent(provider.GetRequiredService<ITaskReader>(), summary, time);
         Delivery = new TuiPendingDelivery(provider.GetRequiredService<PendingService>());
+        Actions = new TuiTaskActions(_tasks);
+        Flows = new TuiFlowTemplates(templates);
+        Summary = summary;
         _shutdown = new TuiShutdown(
             () => _tasks.ShutdownAsync(),
             () => _dialogue.CloseAsync(),
@@ -51,6 +60,15 @@ internal sealed class TuiSession : ITuiSession
 
     /// <inheritdoc/>
     public IPendingDelivery Delivery { get; }
+
+    /// <inheritdoc/>
+    public ITaskActionPort Actions { get; }
+
+    /// <inheritdoc/>
+    public IFlowTemplates Flows { get; }
+
+    /// <inheritdoc/>
+    public StartupSummary Summary { get; }
 
     /// <inheritdoc/>
     public event Action<ExecutionNotice>? Notified

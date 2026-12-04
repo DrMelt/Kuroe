@@ -6,8 +6,8 @@ namespace Kuroe.ConsoleTui.Ports;
 /// <summary>页面内容的一行：文本与色调。内容来源只给行，渲染由界面决定。</summary>
 internal sealed record ContentLine(string Text, Tone Tone);
 
-/// <summary>页面内容来源：按页面路径给出一页，含正文行、该页此刻可用的命令与正在展示的任务快照。
-/// 页面尚未接入时给出提示行，容器不关心内容从哪来。</summary>
+/// <summary>页面内容来源：按页面路径给出一页，含正文行，另可带该页此刻可用的命令、正在展示的任务与执行快照、
+/// 内容给出的动态下级页与本页页名。页面尚未接入时给出提示行，容器不关心内容从哪来。</summary>
 internal interface IPageContent
 {
     /// <summary>取该页面的一页内容。</summary>

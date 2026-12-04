@@ -6,7 +6,8 @@ using Xunit;
 
 namespace Kuroe.ConsoleTui.Tests;
 
-/// <summary>页面导航：进入触发内容来源、动作后重绘计数增加、返回回到上级路径、只读页仅两项。</summary>
+/// <summary>页面导航：进入触发内容来源、动作后重绘计数增加、返回回到上级路径、只读页仅两项，
+/// 内容给出的动态下级页可进入，返回上级时还原上级标题。</summary>
 public sealed class PageNavigatorTests
 {
     [Fact(DisplayName = "进入页面触发内容来源并压栈")]
@@ -64,6 +65,18 @@ public sealed class PageNavigatorTests
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
     }
 
+    [Fact(DisplayName = "内容给出的只读页同样只有刷新与返回两项")]
+    public void Content_supplied_read_only_pages_have_only_refresh_and_back()
+    {
+        CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+
+        navigator.Enter(new PageDescriptor("tree:1", PageNames.NodeTree, []) { ReadOnly = true });
+
+        Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+    }
+
     [Fact(DisplayName = "主菜单列出下级页面并以退出收尾")]
     public void Root_menu_lists_children_and_ends_with_exit()
     {
@@ -98,36 +111,98 @@ public sealed class PageNavigatorTests
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", navigator.Path.Title);
     }
 
-    [Fact(DisplayName = "内容来源给出的命令、任务快照与正文一起换新")]
-    public void Content_replaces_lines_commands_and_the_task()
+    [Fact(DisplayName = "内容来源给出的命令、快照与正文一起换新")]
+    public void Content_replaces_lines_commands_and_the_snapshots()
     {
         CountingContent content = new()
         {
             Commands = [PageCommand.ApprovePending],
             Task = TaskSnapshots.Waiting(1, new PendingStepView("节点", PendingStepKind.Approve, null)),
+            Execution = TaskSnapshots.Snapshot(7),
         };
         PageNavigator navigator = new(content, PageCatalog.Root());
         navigator.Start();
 
         Assert.Equal([PageCommand.ApprovePending], navigator.Commands);
         Assert.Equal("节点", Assert.Single(navigator.Task?.Pending ?? []).Path);
+        Assert.Equal(7, navigator.Execution?.Id.Value);
 
         content.Commands = [];
         content.Task = null;
+        content.Execution = null;
         navigator.Refresh();
 
         Assert.Empty(navigator.Commands);
         Assert.Null(navigator.Task);
+        Assert.Null(navigator.Execution);
     }
 
-    /// <summary>记录读取次数并给出可替换命令与任务快照的内容来源。</summary>
+    [Fact(DisplayName = "内容给出的动态下级页排在静态下级页之后并可进入")]
+    public void Dynamic_children_follow_the_static_ones_and_can_be_entered()
+    {
+        CountingContent content = new()
+        {
+            Children = [new PageDescriptor("动态", "动态页", [])],
+        };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        PageDescriptor tasks = navigator.Current.Children.First(child => child.Name == PageNames.Tasks);
+        content.Children = [];
+        navigator.Enter(tasks);
+        content.Children = [new PageDescriptor("任务里的页", "任务里的页", [])];
+
+        navigator.Refresh();
+
+        Assert.Equal(["任务里的页"], navigator.Children.Select(child => child.Name));
+        navigator.Enter(navigator.Children[0]);
+        Assert.Equal(
+            $"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}{PagePath.Separator}任务里的页",
+            navigator.Path.Title);
+    }
+
+    [Fact(DisplayName = "内容给出的页名刷新本帧标题，返回上级时上级标题照样还原")]
+    public void Content_names_refresh_the_frame_title_and_survive_going_back()
+    {
+        CountingContent content = new();
+        content.Names[PageNames.Tasks] = "任务列表";
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        PageDescriptor tasks = navigator.Current.Children.First(child => child.Name == PageNames.Tasks);
+        navigator.Enter(tasks);
+
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}任务列表", navigator.Path.Title);
+
+        content.Names[PageNames.Tasks] = "任务 00000001 示例任务";
+        content.Names["子页"] = "子页标题";
+        navigator.Enter(new PageDescriptor("子页", "子页", []));
+        Assert.Equal(
+            $"{PageNames.Root}{PagePath.Separator}任务列表{PagePath.Separator}子页标题",
+            navigator.Path.Title);
+
+        // 返回上级即重载上级，上级标题随之取到内容给出的新页名
+        navigator.Back();
+
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}任务 00000001 示例任务", navigator.Path.Title);
+        Assert.Equal(PageNames.Tasks, navigator.Path.Keys[1]);
+    }
+
+    /// <summary>记录读取次数并给出可替换命令、快照、下级页与页名的内容来源。</summary>
     private sealed class CountingContent : IPageContent
     {
         /// <summary>各页都给出的命令。</summary>
         public IReadOnlyList<PageCommand> Commands { get; set; } = [];
 
         /// <summary>各页都给出的任务快照。</summary>
-        public Kuroe.Kernel.Tasks.Presentation.Shared.TaskSnapshot? Task { get; set; }
+        public TaskSnapshot? Task { get; set; }
+
+        /// <summary>各页都给出的执行快照。</summary>
+        public Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
+
+        /// <summary>各页都给出的动态下级页。</summary>
+        public IReadOnlyList<PageDescriptor> Children { get; set; } = [];
+
+        /// <summary>按页面名给出的页名，没有条目即不给页名。</summary>
+        public Dictionary<string, string> Names { get; } = new(StringComparer.Ordinal);
 
         /// <summary>内容读取次数。</summary>
         public int Reads { get; private set; }
@@ -137,7 +212,14 @@ public sealed class PageNavigatorTests
         {
             Reads++;
 
-            return new PageView([new ContentLine(path.Title, Tone.Normal)], Commands, Task);
+            return new PageView([new ContentLine(path.Title, Tone.Normal)])
+            {
+                Commands = Commands,
+                Task = Task,
+                Execution = Execution,
+                Children = Children,
+                Name = Names.GetValueOrDefault(path.Keys[^1]),
+            };
         }
     }
 }

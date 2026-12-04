@@ -24,8 +24,23 @@ internal static class PageNames
     /// <summary>设置页。</summary>
     public const string Settings = "设置";
 
+    /// <summary>节点树只读页。</summary>
+    public const string NodeTree = "节点树";
+
+    /// <summary>过程记录只读页。</summary>
+    public const string Journal = "过程记录";
+
     /// <summary>退出项。</summary>
     public const string Exit = "退出程序";
+
+    /// <summary>退出前的确认标题。</summary>
+    public const string ConfirmExit = "退出程序？未完成的任务会保存为暂停";
+
+    /// <summary>退出确认项。</summary>
+    public const string ConfirmExitYes = "确认退出";
+
+    /// <summary>退出保留现状项，即回到主菜单。</summary>
+    public const string ConfirmExitNo = "返回主菜单";
 
     /// <summary>刷新项。</summary>
     public const string Refresh = "刷新";

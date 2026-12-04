@@ -4,7 +4,8 @@ using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
 
 namespace Kuroe.ConsoleTui;
 
-/// <summary>一次全屏终端的会话。恢复报告、页面内容来源、交付端口与后台通知由它交出，界面只经接口使用。</summary>
+/// <summary>一次全屏终端的会话。恢复报告、页面内容来源、交付端口、任务动作、流程模板与启动摘要由它交出，
+/// 界面只经接口使用。</summary>
 internal interface ITuiSession : IAsyncDisposable
 {
     /// <summary>页面内容来源，按页面给出一页。</summary>
@@ -12,6 +13,15 @@ internal interface ITuiSession : IAsyncDisposable
 
     /// <summary>等待型节点的交付端口。</summary>
     IPendingDelivery Delivery { get; }
+
+    /// <summary>任务动作端口。</summary>
+    ITaskActionPort Actions { get; }
+
+    /// <summary>流程模板目录的只读入口。</summary>
+    IFlowTemplates Flows { get; }
+
+    /// <summary>启动摘要，供首屏横幅使用。</summary>
+    StartupSummary Summary { get; }
 
     /// <summary>执行侧通知的到达事件。可能在后台线程触发，处理方只入队。</summary>
     event Action<ExecutionNotice>? Notified;

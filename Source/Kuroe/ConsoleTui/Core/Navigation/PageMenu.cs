@@ -9,13 +9,17 @@ internal static class PageMenu
 {
     /// <summary>该页面的菜单项，按显示顺序。</summary>
     /// <param name="page">页面描述。</param>
+    /// <param name="children">该页此刻的下级页面，静态下级页与内容给出的动态下级页合在一起。</param>
     /// <param name="commands">该页此刻可用的命令，只读页不列。</param>
-    public static IReadOnlyList<PageMenuItem> Of(PageDescriptor page, IReadOnlyList<PageCommand> commands)
+    public static IReadOnlyList<PageMenuItem> Of(
+        PageDescriptor page,
+        IReadOnlyList<PageDescriptor> children,
+        IReadOnlyList<PageCommand> commands)
     {
         List<PageMenuItem> items = [];
         if (!page.ReadOnly)
         {
-            items.AddRange(page.Children.Select(child => new PageMenuItem(child.Name, PageAction.Open, child)));
+            items.AddRange(children.Select(child => new PageMenuItem(child.Name, PageAction.Open, child)));
         }
 
         items.Add(new PageMenuItem(PageNames.Refresh, PageAction.Refresh));

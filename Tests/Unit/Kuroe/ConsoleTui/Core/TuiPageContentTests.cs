@@ -1,0 +1,310 @@
+using Kuroe.ConsoleTui.Navigation;
+using Kuroe.ConsoleTui.Ports;
+using Kuroe.ConsoleTui.Presentation;
+using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
+using Xunit;
+
+namespace Kuroe.ConsoleTui.Tests;
+
+/// <summary>任务页的内容来源：任务列表给一行一个任务与提交、清理命令，任务概览给执行详情与两个只读页的下级页，
+/// 执行详情给停止命令与上游执行，全程以替身查询面驱动、时钟固定。</summary>
+public sealed class TuiPageContentTests
+{
+    private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
+
+    [Fact(DisplayName = "任务列表一行一个任务，命令为提交与清理，下级页为各任务概览")]
+    public void Task_list_lists_every_task_and_offers_submit_and_clear()
+    {
+        TaskSnapshot first = TaskSnapshots.Settled(1);
+        TaskSnapshot second = TaskSnapshots.Settled(2);
+        TuiPageContent content = Content(new StubTaskReader(first, second));
+
+        PageView view = content.Read(TasksPath());
+
+        Assert.Equal(2, view.Lines.Count);
+        Assert.All(view.Lines, line => Assert.Contains("#", line.Text, StringComparison.Ordinal));
+        Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
+        Assert.Equal(2, view.Children.Count);
+        Assert.All(view.Children, child => Assert.Contains("示例任务", child.Name, StringComparison.Ordinal));
+        Assert.Null(view.Task);
+    }
+
+    [Fact(DisplayName = "没有任务时给一行提示，命令照旧给出")]
+    public void Empty_task_list_states_it_and_keeps_the_commands()
+    {
+        PageView view = Content(new StubTaskReader()).Read(TasksPath());
+
+        Assert.Equal(TaskListLines.Empty, Assert.Single(view.Lines).Text);
+        Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
+        Assert.Empty(view.Children);
+    }
+
+    [Fact(DisplayName = "任务概览给字段、待处理、阻塞与执行清单，下级页为执行详情与两个只读页")]
+    public void Overview_gives_the_fields_and_the_three_kinds_of_children()
+    {
+        TaskSnapshot task = TaskSnapshots.With(
+            1,
+            TaskState.Blocked,
+            [
+                TaskSnapshots.Blocked("节点甲", canRestore: true),
+                TaskSnapshots.Step("节点乙", FlowItemState.Done, TaskSnapshots.Execution(7, ExecutionState.Succeeded)),
+            ],
+            [TaskSnapshots.Snapshot(7)]);
+        TuiPageContent content = Content(new StubTaskReader(task));
+
+        PageView view = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
+
+        Assert.Contains(view.Lines, line => line.Text.StartsWith("流程：", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.StartsWith("任务键：", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("阻塞 1 项", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("执行 1 次", StringComparison.Ordinal));
+        Assert.Equal(task, view.Task);
+        Assert.Equal(
+            [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
+            view.Commands);
+        Assert.Equal(
+            [PageKeys.Execution(new Kuroe.Kernel.Execution.Shared.Identity.ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Journal(task.Id)],
+            view.Children.Select(child => child.Key));
+        Assert.Equal(PageNames.NodeTree, view.Children[1].Name);
+        Assert.Equal(PageNames.Journal, view.Children[2].Name);
+        Assert.True(view.Children[1].ReadOnly);
+        Assert.True(view.Children[2].ReadOnly);
+        Assert.False(view.Children[0].ReadOnly);
+        Assert.Equal(Labels.TaskPage(task.Id, task.Title), view.Name);
+    }
+
+    [Fact(DisplayName = "执行详情给概要、输入取值、契约端口与过程记录，命令为停止该执行")]
+    public void Execution_detail_gives_the_summary_and_the_stop_command()
+    {
+        TaskSnapshot task = TaskSnapshots.With(
+            1,
+            TaskState.Running,
+            [TaskSnapshots.Step("节点甲", FlowItemState.Running, TaskSnapshots.Execution(7, ExecutionState.Running))],
+            [TaskSnapshots.Snapshot(7)]);
+        TuiPageContent content = Content(new StubTaskReader(task));
+
+        PageView view = content.Read(
+            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new Kuroe.Kernel.Execution.Shared.Identity.ExecutionId(7))));
+
+        Assert.Contains(view.Lines, line => line.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.StartsWith("轮次：", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("输入取值 0 条", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text.Contains("契约端口 0 个", StringComparison.Ordinal));
+        Assert.Contains(view.Lines, line => line.Text == "过程记录");
+        Assert.Equal([PageCommand.StopExecution], view.Commands);
+        Assert.Equal(7, view.Execution?.Id.Value);
+        Assert.Equal(task, view.Task);
+        Assert.Empty(view.Children);
+    }
+
+    [Fact(DisplayName = "继续自其它执行时给出上游执行作为下级页")]
+    public void Continued_executions_offer_the_upstream_page()
+    {
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot upstream = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot current =
+            TaskSnapshots.Snapshot(7) with { ContinuedFrom = upstream.Id };
+        TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [upstream, current]);
+        TuiPageContent content = Content(new StubTaskReader(task));
+
+        PageView view = content.Read(
+            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(current.Id)));
+
+        PageDescriptor child = Assert.Single(view.Children);
+        Assert.Equal(PageKeys.Execution(upstream.Id), child.Key);
+        Assert.Contains("执行 #3", child.Name, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "上游执行的执行详情逐级可读，页名带上游执行号，命令按该执行状态给")]
+    public void Upstream_executions_read_as_details_at_any_depth()
+    {
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot grand = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot upstream =
+            TaskSnapshots.Snapshot(5, ExecutionState.Running) with { ContinuedFrom = grand.Id };
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot current =
+            TaskSnapshots.Snapshot(7) with { ContinuedFrom = upstream.Id };
+        TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [grand, upstream, current]);
+        TuiPageContent content = Content(new StubTaskReader(task));
+        PagePath overview = TasksPath().Append(PageKeys.Task(task.Id));
+
+        PageView first = content.Read(
+            overview.Append(PageKeys.Execution(current.Id)).Append(PageKeys.Execution(upstream.Id)));
+        PageView second = content.Read(
+            overview
+                .Append(PageKeys.Execution(current.Id))
+                .Append(PageKeys.Execution(upstream.Id))
+                .Append(PageKeys.Execution(grand.Id)));
+
+        Assert.DoesNotContain(first.Lines, line => line.Text == PageNames.Missing);
+        Assert.Contains(first.Lines, line => line.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(first.Lines, line => line.Text.Contains("契约端口 0 个", StringComparison.Ordinal));
+        Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), first.Name);
+        Assert.Equal([PageCommand.StopExecution], first.Commands);
+        Assert.Equal(upstream.Id, first.Execution?.Id);
+        Assert.Equal(task, first.Task);
+        Assert.Equal(PageKeys.Execution(grand.Id), Assert.Single(first.Children).Key);
+
+        // 再进一层上游仍按末级执行标识定位，已收口的执行不给停止命令
+        Assert.DoesNotContain(second.Lines, line => line.Text == PageNames.Missing);
+        Assert.Contains(second.Lines, line => line.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Equal(Labels.ExecutionPage(grand.Id, "节点甲"), second.Name);
+        Assert.Empty(second.Commands);
+        Assert.Equal(grand.Id, second.Execution?.Id);
+        Assert.Empty(second.Children);
+    }
+
+    [Fact(DisplayName = "经导航从任务列表进概览、执行详情、上游执行，逐级标题带任务号与执行号，返回逐级还原")]
+    public void Navigation_walks_down_to_upstream_executions_and_back()
+    {
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot upstream = TaskSnapshots.Snapshot(5, ExecutionState.Running);
+        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot current =
+            TaskSnapshots.Snapshot(7) with { ContinuedFrom = upstream.Id };
+        TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [upstream, current]);
+        PageNavigator navigator = new(Content(new StubTaskReader(task)), PageCatalog.Root());
+        string taskName = Labels.TaskPage(task.Id, task.Title);
+
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+        navigator.Enter(navigator.Children.First(child => child.Key == PageKeys.Task(task.Id)));
+
+        Assert.Equal(
+            [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)],
+            navigator.Path.Keys);
+        Assert.Equal(taskName, navigator.Path.Leaf);
+        Assert.Contains(navigator.Lines, line => line.Text.StartsWith("任务键：", StringComparison.Ordinal));
+
+        navigator.Enter(navigator.Children.First(child => child.Key == PageKeys.Execution(current.Id)));
+
+        Assert.Equal(
+            [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id), PageKeys.Execution(current.Id)],
+            navigator.Path.Keys);
+        Assert.Equal(Labels.ExecutionPage(current.Id, "节点甲"), navigator.Path.Leaf);
+        Assert.Equal([PageCommand.StopExecution], navigator.Commands);
+
+        navigator.Enter(navigator.Children.First(child => child.Key == PageKeys.Execution(upstream.Id)));
+
+        Assert.Equal(
+            [
+                PageNames.Root,
+                PageNames.Tasks,
+                PageKeys.Task(task.Id),
+                PageKeys.Execution(current.Id),
+                PageKeys.Execution(upstream.Id),
+            ],
+            navigator.Path.Keys);
+        Assert.Equal(taskName, navigator.Path.Names[2]);
+        Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), navigator.Path.Leaf);
+        Assert.Contains(taskName, navigator.Path.Title, StringComparison.Ordinal);
+        Assert.Contains(
+            navigator.Lines,
+            line => line.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+
+        navigator.Back();
+        Assert.Equal(
+            [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id), PageKeys.Execution(current.Id)],
+            navigator.Path.Keys);
+        Assert.Equal(Labels.ExecutionPage(current.Id, "节点甲"), navigator.Path.Leaf);
+        Assert.Contains(navigator.Lines, line => line.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+
+        navigator.Back();
+        Assert.Equal([PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)], navigator.Path.Keys);
+        Assert.Equal(taskName, navigator.Path.Leaf);
+        Assert.Contains(navigator.Lines, line => line.Text.StartsWith("任务键：", StringComparison.Ordinal));
+
+        navigator.Back();
+        Assert.Equal([PageNames.Root, PageNames.Tasks], navigator.Path.Keys);
+        Assert.Equal(PageNames.Tasks, navigator.Path.Leaf);
+    }
+
+    [Fact(DisplayName = "节点树与过程记录两个只读页取任务数据，页名取只读页名")]
+    public void Read_only_pages_name_themselves()
+    {
+        TaskSnapshot task = TaskSnapshots.With(
+            1,
+            TaskState.Running,
+            [TaskSnapshots.Step("节点甲", FlowItemState.Running)]);
+        TuiPageContent content = Content(new StubTaskReader(task));
+
+        PageView tree = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.TreeNode(task.Id)));
+        PageView journal = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Journal(task.Id)));
+
+        Assert.Equal(PageNames.NodeTree, tree.Name);
+        Assert.Contains(tree.Lines, line => line.Text.StartsWith("开始端口：", StringComparison.Ordinal));
+        Assert.Equal(PageNames.Journal, journal.Name);
+        Assert.Contains(journal.Lines, line => line.Text == "还没有记录。");
+        Assert.Empty(tree.Commands);
+        Assert.Empty(journal.Commands);
+    }
+
+    [Fact(DisplayName = "节点树与过程记录两个只读页的菜单只有刷新与返回")]
+    public void Read_only_pages_offer_only_refresh_and_back()
+    {
+        TaskSnapshot task = TaskSnapshots.With(
+            1,
+            TaskState.Running,
+            [TaskSnapshots.Step("节点甲", FlowItemState.Running)]);
+        TuiPageContent content = Content(new StubTaskReader(task));
+        PageView overview = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
+
+        // 只读标记落在内容给出的页面描述上，日后这两页给出命令也不会漏进菜单
+        foreach (string name in new[] { PageNames.NodeTree, PageNames.Journal })
+        {
+            PageDescriptor page = overview.Children.First(child => child.Name == name);
+            Assert.True(page.ReadOnly);
+            Assert.Equal(
+                [PageNames.Refresh, PageNames.Back],
+                PageMenu.Of(page, [], [PageCommand.RenameTask]).Select(item => item.Label));
+        }
+
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+        navigator.Enter(navigator.Children.First(child => child.Key == PageKeys.Task(task.Id)));
+        navigator.Enter(navigator.Children.First(child => child.Name == PageNames.NodeTree));
+
+        Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+    }
+
+    [Fact(DisplayName = "任务不存在时给出错误行，不抛异常")]
+    public void Missing_tasks_give_an_error_line()
+    {
+        TuiPageContent content = Content(new StubTaskReader());
+
+        PageView view = content.Read(TasksPath().Append(new TaskId(42).Value));
+
+        ContentLine line = Assert.Single(view.Lines);
+        Assert.Equal(Tone.Error, line.Tone);
+        Assert.Contains("没有任务", line.Text, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "标识无法定位或页面未接入时给出未接入提示")]
+    public void Unreachable_pages_say_so()
+    {
+        TuiPageContent content = Content(new StubTaskReader());
+
+        Assert.Equal(PageNames.Missing, Assert.Single(content.Read(PagePath.Empty).Lines).Text);
+        Assert.Equal(
+            PageNames.Missing,
+            Assert.Single(content.Read(TasksPath().Append("不是任务键")).Lines).Text);
+        Assert.Equal(
+            PageNames.Missing,
+            Assert.Single(content.Read(PagePath.Empty.Append(PageNames.Root).Append(PageNames.Assistant)).Lines).Text);
+
+        // 概览之下再深一级只认执行标识，其他标识仍给未接入提示
+        Assert.Equal(
+            PageNames.Missing,
+            Assert.Single(content.Read(
+                TasksPath()
+                    .Append(PageKeys.Task(new TaskId(1)))
+                    .Append(PageKeys.Execution(new Kuroe.Kernel.Execution.Shared.Identity.ExecutionId(7)))
+                    .Append("不是执行键")).Lines).Text);
+    }
+
+    /// <summary>任务列表的层级路径。</summary>
+    private static PagePath TasksPath() => PagePath.Empty.Append(PageNames.Root).Append(PageNames.Tasks);
+
+    /// <summary>装配一个任务页内容来源，时钟固定。</summary>
+    private static TuiPageContent Content(StubTaskReader reader) => new(reader, Summary, FakeTime.At());
+}

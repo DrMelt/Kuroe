@@ -1,11 +1,11 @@
 using Kuroe.ConsoleTui.Input;
-using Kuroe.ConsoleTui.Notices;
 using Kuroe.ConsoleTui.Navigation;
+using Kuroe.ConsoleTui.Notices;
 using Kuroe.ConsoleTui.Ports;
 using Kuroe.ConsoleTui.Presentation;
 using Xunit;
 
-namespace Kuroe.ConsoleTui.Tests.Navigation;
+namespace Kuroe.ConsoleTui.Tests;
 
 /// <summary>页面的一次轮次：给出菜单、推进导航、命令后重载当前页、重绘并按到达顺序逐行冲刷通知，全部以替身驱动。</summary>
 public sealed class PageLoopTests
@@ -53,13 +53,13 @@ public sealed class PageLoopTests
         Assert.Equal(PageNames.Root, redrawnTitle);
     }
 
-    [Fact(DisplayName = "取消在主菜单即退出且不重绘")]
+    [Fact(DisplayName = "取消在主菜单经再次确认后退出且不重绘")]
     public void Cancel_at_the_root_exits_without_redrawing()
     {
         RecordingOutput output = new();
         PageLoop loop = new(
             new CountingContent(),
-            new ScriptedInteraction(),
+            new ScriptedInteraction([], [], [true]),
             new NoticeQueue(output),
             new RecordingCommands());
         loop.Start();
@@ -67,6 +67,45 @@ public sealed class PageLoopTests
 
         Assert.True(loop.Step(() => redraws++));
         Assert.Equal(0, redraws);
+    }
+
+    [Fact(DisplayName = "退出要求再次确认，拒绝即留在主菜单并重绘")]
+    public void Exit_requires_a_second_confirmation()
+    {
+        RecordingOutput output = new();
+        ScriptedInteraction declined = new([], [], [false]);
+        PageLoop loop = new(
+            new CountingContent(),
+            declined,
+            new NoticeQueue(output),
+            new RecordingCommands());
+        loop.Start();
+        int redraws = 0;
+
+        bool exit = loop.Step(() => redraws++);
+
+        Assert.False(exit);
+        Assert.Equal(1, redraws);
+        Assert.Equal(PageNames.Root, loop.Navigator.Current.Name);
+        Assert.Equal([PageNames.Select, PageNames.ConfirmExit], declined.Asked);
+    }
+
+    [Fact(DisplayName = "退出项同样经再次确认，确认后才结束界面")]
+    public void The_exit_item_asks_before_leaving()
+    {
+        CountingContent content = new();
+        ScriptedInteraction accepted = new([ExitIndex()], [], [true]);
+        PageLoop loop = new(content, accepted, new NoticeQueue(new RecordingOutput()), new RecordingCommands());
+        loop.Start();
+
+        Assert.True(loop.Step(() => { }));
+        Assert.Equal(PageNames.ConfirmExit, accepted.Asked[^1]);
+
+        ScriptedInteraction declined = new([ExitIndex()], [], [false]);
+        PageLoop kept = new(new CountingContent(), declined, new NoticeQueue(new RecordingOutput()), new RecordingCommands());
+        kept.Start();
+
+        Assert.False(kept.Step(() => { }));
     }
 
     [Fact(DisplayName = "刷新动作后重绘并保持标题不变")]
@@ -122,7 +161,7 @@ public sealed class PageLoopTests
         RecordingCommands commands = new();
         PageLoop loop = new(
             content,
-            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.Answer)),
+            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.Answer, PageCommand.AnswerPending)),
             new NoticeQueue(new RecordingOutput()),
             commands);
         loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
@@ -135,9 +174,32 @@ public sealed class PageLoopTests
         Assert.Equal(1, redraws);
         Assert.Equal(readsBefore + 1, content.Reads);
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", loop.Navigator.Path.Title);
-        (PagePath page, PageCommandKind command, _) = Assert.Single(commands.Calls);
-        Assert.Equal(PageCommandKind.AnswerPending, command);
-        Assert.Equal($"{PageNames.Root}/{PageNames.Tasks}", page.Key);
+        RecordingCommands.Call call = Assert.Single(commands.Calls);
+        Assert.Equal(PageCommandKind.AnswerPending, call.Command);
+        Assert.Equal($"{PageNames.Root}/{PageNames.Tasks}", call.Page.Key);
+    }
+
+    [Fact(DisplayName = "命令执行时带上该页正展示的任务与执行快照")]
+    public void Command_carries_the_snapshots_on_view()
+    {
+        CountingContent content = new()
+        {
+            Commands = [PageCommand.StopExecution],
+            Execution = TaskSnapshots.Snapshot(9),
+        };
+        RecordingCommands commands = new();
+        PageLoop loop = new(
+            content,
+            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.StopExecution, PageCommand.StopExecution)),
+            new NoticeQueue(new RecordingOutput()),
+            commands);
+        loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+
+        loop.Step(() => { });
+
+        RecordingCommands.Call call = Assert.Single(commands.Calls);
+        Assert.Equal(PageCommandKind.StopExecution, call.Command);
+        Assert.Equal(9, call.Execution?.Id.Value);
     }
 
     [Fact(DisplayName = "命令交付后不再可用的命令随重载消失")]
@@ -147,7 +209,7 @@ public sealed class PageLoopTests
         RecordingCommands commands = new() { After = () => content.Commands = [] };
         PageLoop loop = new(
             content,
-            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.Answer)),
+            new ScriptedInteraction(CommandIndex(PageNames.Tasks, CommandLabels.Answer, PageCommand.AnswerPending)),
             new NoticeQueue(new RecordingOutput()),
             commands);
         loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
@@ -211,7 +273,7 @@ public sealed class PageLoopTests
         notices.Enqueue(new Notice("第二条", Tone.Error));
         PageLoop loop = new(
             new CountingContent(),
-            new ScriptedInteraction(),
+            new ScriptedInteraction([], [], [true]),
             notices,
             new RecordingCommands());
         loop.Start();
@@ -231,24 +293,39 @@ public sealed class PageLoopTests
         return root.Children.ToList().FindIndex(child => child.Name == name);
     }
 
+    /// <summary>主菜单里退出项的菜单序号。</summary>
+    private static int ExitIndex()
+    {
+        PageDescriptor root = PageCatalog.Root();
+
+        return PageMenu.Of(root, root.Children, []).ToList().FindIndex(item => item.Action == PageAction.Exit);
+    }
+
     /// <summary>主菜单里刷新项的菜单序号。</summary>
-    private static int RefreshIndex() =>
-        PageMenu.Of(PageCatalog.Root(), []).ToList().FindIndex(item => item.Action == PageAction.Refresh);
+    private static int RefreshIndex()
+    {
+        PageDescriptor root = PageCatalog.Root();
+
+        return PageMenu.Of(root, root.Children, []).ToList().FindIndex(item => item.Action == PageAction.Refresh);
+    }
 
     /// <summary>进入某个下级页面后，命名命令的菜单序号，命令集合与用例给出的内容来源一致。</summary>
-    private static int CommandIndex(string page, string label)
+    private static int CommandIndex(string page, string label, PageCommand command)
     {
         PageDescriptor target = PageCatalog.Root().Children.First(child => child.Name == page);
-        IReadOnlyList<PageMenuItem> menu = PageMenu.Of(target, [PageCommand.AnswerPending]);
+        IReadOnlyList<PageMenuItem> menu = PageMenu.Of(target, target.Children, [command]);
 
         return menu.ToList().FindIndex(item => item.Label == label);
     }
 
-    /// <summary>记录读取次数并给出固定命令的内容来源。</summary>
+    /// <summary>记录读取次数并给出固定命令与快照的内容来源。</summary>
     private sealed class CountingContent : IPageContent
     {
         /// <summary>各页都给出的命令。</summary>
         public IReadOnlyList<PageCommand> Commands { get; set; } = [];
+
+        /// <summary>各页都给出的执行快照。</summary>
+        public Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
 
         /// <summary>内容读取次数。</summary>
         public int Reads { get; private set; }
@@ -258,7 +335,11 @@ public sealed class PageLoopTests
         {
             Reads++;
 
-            return new PageView([new ContentLine(path.Title, Tone.Normal)], Commands, null);
+            return new PageView([new ContentLine(path.Title, Tone.Normal)])
+            {
+                Commands = Commands,
+                Execution = Execution,
+            };
         }
     }
 }
