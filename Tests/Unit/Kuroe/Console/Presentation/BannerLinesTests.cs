@@ -1,10 +1,9 @@
-using Kuroe.Console;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>首屏横幅：按启动摘要给出当前模型、目录规模与流程规模，缺提供商、模型或工具时给指引，
 /// 只在主菜单首次读取时给出，回到主菜单不再显示。</summary>
@@ -68,17 +67,4 @@ public sealed class BannerLinesTests
         Assert.Contains(first.Lines, line => line.Text.Contains("示例模型", StringComparison.Ordinal));
         Assert.Empty(second.Lines);
     }
-}
-
-/// <summary>固定时钟替身：时刻由用例给出，不读真实时间。</summary>
-internal sealed class FakeTime(DateTimeOffset now) : TimeProvider
-{
-    /// <summary>用例固定的时刻。</summary>
-    public static DateTimeOffset Default { get; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-    /// <summary>取固定时刻的时钟。</summary>
-    public static FakeTime At() => new(Default);
-
-    /// <inheritdoc/>
-    public override DateTimeOffset GetUtcNow() => now;
 }

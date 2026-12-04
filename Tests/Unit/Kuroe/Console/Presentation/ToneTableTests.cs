@@ -6,7 +6,7 @@ using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>色调语义表：状态类与层级各落到预期色调，键名与执行中同色，四个层级两两不同。</summary>
 public sealed class ToneTableTests

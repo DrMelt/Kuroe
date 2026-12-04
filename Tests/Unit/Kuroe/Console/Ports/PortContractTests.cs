@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Console.Ports;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Ports;
 
 /// <summary>五类端口只转交宿主既有的能力：视图把宿主摘要折成只含呈现所需字段的记录，
 /// 凭据原文不进入目录视图，凭据是否已设置与是否为占位符逐条给出；
@@ -82,9 +82,9 @@ public sealed class PortContractTests
     [Fact(DisplayName = "轮次到达事件按失败原因是否为空判定成败")]
     public void Turn_arrivals_judge_success_by_the_reasons()
     {
-        Assert.True(new DialogueTurnArrival(new Kuroe.Kernel.Tasks.Shared.TaskId(1), []).Succeeded);
+        Assert.True(new DialogueTurnArrival(new Kernel.Tasks.Shared.TaskId(1), []).Succeeded);
         Assert.False(new DialogueTurnArrival(
-            new Kuroe.Kernel.Tasks.Shared.TaskId(1),
+            new Kernel.Tasks.Shared.TaskId(1),
             [Error.Failure("Dialogue.Round", "失败。")]).Succeeded);
     }
 }

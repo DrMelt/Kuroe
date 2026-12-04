@@ -1,7 +1,7 @@
 using Kuroe.Console.Input;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Input;
 
 /// <summary>菜单光标判定：方向键、翻页、首末、选定与取消。</summary>
 public sealed class MenuCursorTests

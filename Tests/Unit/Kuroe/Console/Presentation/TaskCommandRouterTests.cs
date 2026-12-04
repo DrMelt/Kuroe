@@ -9,13 +9,14 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>页命令的路由：按标识分派到交付端口或任务动作端口，成功一行结果、失败错误行与指引；
 /// 提交任务按开始端口分类询问并再次确认；终止任务再次确认且默认停在保留任务的选项。</summary>
 public sealed class TaskCommandRouterTests
 {
     private static readonly PagePath TasksPage = PagePath.Empty.Append(PageNames.Root).Append(PageNames.Tasks);
+    private static readonly string?[] ExpectedInitials = ["默认目标"];
 
     [Fact(DisplayName = "只有一个待输入节点时直接读入回答并经交付端口交付")]
     public void Single_input_node_is_answered_without_picking()
@@ -273,7 +274,7 @@ public sealed class TaskCommandRouterTests
         StubTaskActions actions = new();
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot execution = TaskSnapshots.Snapshot(7);
+        Kernel.Execution.Shared.State.ExecutionSnapshot execution = TaskSnapshots.Snapshot(7);
 
         router.Execute(TasksPage, PageCommandKind.StopExecution, null, execution);
 
@@ -399,7 +400,7 @@ public sealed class TaskCommandRouterTests
         router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
 
         // 默认值作为初值交给多行读入，用户不再重打也能提交
-        Assert.Equal(new string?[] { "默认目标" }, interaction.Initials);
+        Assert.Equal(ExpectedInitials, interaction.Initials);
         Assert.Equal($"{CommandLabels.StartInputTitle}：目标", interaction.Asked[1]);
         Assert.Equal(
             [new StartInput(new PortName("目标"), "默认目标")],
@@ -424,7 +425,7 @@ public sealed class TaskCommandRouterTests
 
         router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
 
-        Assert.Equal(new string?[] { "默认目标" }, interaction.Initials);
+        Assert.Equal(ExpectedInitials, interaction.Initials);
         Assert.Equal(
             [new StartInput(new PortName("目标"), "改写后的目标")],
             actions.SubmittedInputs?.Values ?? []);

@@ -1,7 +1,7 @@
 using Kuroe.Console.Ports;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Ports;
 
 /// <summary>输入取值规则：单行与凭据去掉前后空白，空内容视为取消。</summary>
 public sealed class TextEntryTests

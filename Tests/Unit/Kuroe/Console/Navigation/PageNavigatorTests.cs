@@ -4,7 +4,7 @@ using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Navigation;
 
 /// <summary>页面导航：进入触发内容来源、动作后重绘计数增加、返回回到上级路径、只读页仅两项，
 /// 内容给出的动态下级页可进入，返回上级时还原上级标题。</summary>
@@ -198,7 +198,7 @@ public sealed class PageNavigatorTests
         public TaskSnapshot? Task { get; set; }
 
         /// <summary>各页都给出的执行快照。</summary>
-        public Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
+        public Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
 
         /// <summary>各页都给出的动态下级页。</summary>
         public IReadOnlyList<PageDescriptor> Children { get; set; } = [];

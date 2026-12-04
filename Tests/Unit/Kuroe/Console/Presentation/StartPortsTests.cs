@@ -2,7 +2,7 @@ using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Presentation.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>开始端口的分类：内容端口要用户填，固定值、宿主绑定与自动放行的端口只作只读行。</summary>
 public sealed class StartPortsTests

@@ -39,15 +39,15 @@ internal static class Labels
     public static string Elapsed(TimeSpan span) => InfoLabels.Elapsed(span);
 
     /// <summary>请求次数的展示名。</summary>
-    public static string Requests(Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage usage) =>
+    public static string Requests(Kernel.Execution.Shared.Usage.ExecutionUsage usage) =>
         InfoLabels.Requests(usage);
 
     /// <summary>token 用量的展示条目。</summary>
     public static IReadOnlyList<(string Label, string Value)> TokenEntries(
-        Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage usage) => InfoLabels.TokenEntries(usage);
+        Kernel.Execution.Shared.Usage.ExecutionUsage usage) => InfoLabels.TokenEntries(usage);
 
     /// <summary>上下文的展示名。</summary>
-    public static string Context(Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage usage) =>
+    public static string Context(Kernel.Execution.Shared.Usage.ExecutionUsage usage) =>
         InfoLabels.Context(usage);
 
     /// <summary>任务页面的段名：任务短键与标题。</summary>

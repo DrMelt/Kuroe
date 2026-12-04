@@ -3,7 +3,7 @@ using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Views;
 
 /// <summary>页面容器的行数与标题：标题按层级路径给出，通知区留出区块标题行并容得下全部保留行。</summary>
 public sealed class PageLabelsTests

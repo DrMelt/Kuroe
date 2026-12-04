@@ -33,7 +33,6 @@ internal sealed class TuiSession : ITuiSession
     private readonly ITaskRestoreService _restore;
     private readonly TuiShutdown _shutdown;
     private readonly TaskRegistry _registry;
-    private event Action<DialogueTurnArrival>? _completed;
 
     private TuiSession(ServiceProvider provider)
     {
@@ -72,7 +71,7 @@ internal sealed class TuiSession : ITuiSession
             Settings);
         Summary = summary;
         _dialogue.TurnCompleted += notice =>
-            _completed?.Invoke(new DialogueTurnArrival(notice.Session, notice.Errors));
+            TurnCompleted?.Invoke(new DialogueTurnArrival(notice.Session, notice.Errors));
         _shutdown = new TuiShutdown(
             () => _tasks.ShutdownAsync(),
             () => _dialogue.CloseAsync(),
@@ -114,11 +113,7 @@ internal sealed class TuiSession : ITuiSession
     }
 
     /// <inheritdoc/>
-    public event Action<DialogueTurnArrival>? TurnCompleted
-    {
-        add => _completed += value;
-        remove => _completed -= value;
-    }
+    public event Action<DialogueTurnArrival>? TurnCompleted;
 
     /// <summary>取任务域与对话域两份恢复报告并合并。</summary>
     public TaskLoadReport Restore() => _restore.Restore().Merge(_dialogue.Restore());

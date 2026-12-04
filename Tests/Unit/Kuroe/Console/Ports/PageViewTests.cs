@@ -4,7 +4,7 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Ports;
 
 /// <summary>页内容给出的命令：推进类命令按任务状态与待处理项给，条件与旧入口一致；
 /// 改标题与任务进展无关，凡任务概览一律给出；执行页只给可停止的执行。</summary>

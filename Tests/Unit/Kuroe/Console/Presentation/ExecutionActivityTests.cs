@@ -1,4 +1,3 @@
-using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
@@ -6,7 +5,7 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>未收口执行在状态后附当前活动：执行详情、任务概览的执行清单与节点树三处同一拼法，
 /// 已收口的执行不带活动，活动为空时只给状态。拼法与文案都取自展示层的同一处。</summary>

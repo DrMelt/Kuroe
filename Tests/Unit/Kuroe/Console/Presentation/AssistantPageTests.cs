@@ -3,11 +3,10 @@ using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>助手页与会话列表页的呈现：会话页给出标题、模型、回复语言、模式与状态，
 /// 历史按用户与助手分区块、只取双方文本、超长截取并给省略提示，读取失败先给错误行且尾部照常显示；

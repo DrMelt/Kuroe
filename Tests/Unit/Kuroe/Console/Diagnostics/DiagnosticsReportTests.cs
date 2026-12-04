@@ -5,7 +5,7 @@ using Kuroe.Host.Platform;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Diagnostics;
 
 /// <summary>错误与指引：三处（错误行、操作指引、未生效说明）同出口，指引点名对应页面菜单名。</summary>
 public sealed class DiagnosticsReportTests

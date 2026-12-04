@@ -7,7 +7,7 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>呈现的其余缺口：任务列表与概览的截断标注、待处理与阻塞的省略提示、会话尾部执行的省略提示、
 /// 只读页的页名与内容范围、以及没有内容时的各自提示。全程以替身与固定时钟驱动，不启动终端。</summary>

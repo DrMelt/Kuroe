@@ -1,7 +1,7 @@
 using Kuroe.Console.Input;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Input;
 
 /// <summary>确认：默认停在保留现状项，只有选中确认项才为真，取消保持现状。</summary>
 public sealed class ConfirmationTests

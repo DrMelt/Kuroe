@@ -7,7 +7,7 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Navigation;
 
 /// <summary>逐页菜单的集合与出现条件：下级页在前、随后刷新、该页命令、最后返回；只读页只给刷新与返回；
 /// 主菜单只有入口与退出、不给刷新，因为首屏横幅只用一次。命令的出现条件由该页状态决定，条件不成立时该命令不在菜单里。

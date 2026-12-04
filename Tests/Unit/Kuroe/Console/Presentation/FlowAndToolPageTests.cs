@@ -6,7 +6,7 @@ using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>流程与工具两页的呈现：流程页列出流程库及规模并可进入详情，详情给出字段、开始端口与节点树；
 /// 工具页给出只读树，按路径分段成层，没有工具时给出来源提示。全程以端口替身驱动。</summary>
@@ -196,7 +196,7 @@ public sealed class FlowAndToolPageTests
             [])
         {
             Engine = "图流程",
-            Implementation = new Kuroe.Kernel.Tasks.Shared.FlowImplementation(implementation),
+            Implementation = new FlowImplementation(implementation),
         };
 
     /// <summary>装配一个内容来源，流程与工具端口由用例给出，其余端口给空替身。</summary>

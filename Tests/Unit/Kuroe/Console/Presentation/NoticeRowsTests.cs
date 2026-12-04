@@ -1,7 +1,7 @@
 using Kuroe.Console.Presentation;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>通知区可见行：刚冲刷的一行始终落在可见区内，行数不超过可见行数时从头画起。</summary>
 public sealed class NoticeRowsTests

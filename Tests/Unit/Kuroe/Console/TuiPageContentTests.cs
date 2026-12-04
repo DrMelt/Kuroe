@@ -66,7 +66,7 @@ public sealed class TuiPageContentTests
             [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
             view.Commands);
         Assert.Equal(
-            [PageKeys.Execution(new Kuroe.Kernel.Execution.Shared.Identity.ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Journal(task.Id)],
+            [PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Journal(task.Id)],
             view.Children.Select(child => child.Key));
         Assert.Equal(PageNames.NodeTree, view.Children[1].Name);
         Assert.Equal(PageNames.Journal, view.Children[2].Name);
@@ -87,7 +87,7 @@ public sealed class TuiPageContentTests
         TuiPageContent content = Content(new StubTaskReader(task));
 
         PageView view = content.Read(
-            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new Kuroe.Kernel.Execution.Shared.Identity.ExecutionId(7))));
+            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7))));
 
         Assert.Contains(view.Lines, line => line.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
         Assert.Contains(view.Lines, line => line.Text.StartsWith("轮次：", StringComparison.Ordinal));
@@ -103,8 +103,8 @@ public sealed class TuiPageContentTests
     [Fact(DisplayName = "继续自其它执行时给出上游执行作为下级页")]
     public void Continued_executions_offer_the_upstream_page()
     {
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot upstream = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot current =
+        ExecutionSnapshot upstream = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
+        ExecutionSnapshot current =
             TaskSnapshots.Snapshot(7) with { ContinuedFrom = upstream.Id };
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [upstream, current]);
         TuiPageContent content = Content(new StubTaskReader(task));
@@ -120,10 +120,10 @@ public sealed class TuiPageContentTests
     [Fact(DisplayName = "上游执行的执行详情逐级可读，页名带上游执行号，命令按该执行状态给")]
     public void Upstream_executions_read_as_details_at_any_depth()
     {
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot grand = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot upstream =
+        ExecutionSnapshot grand = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
+        ExecutionSnapshot upstream =
             TaskSnapshots.Snapshot(5, ExecutionState.Running) with { ContinuedFrom = grand.Id };
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot current =
+        ExecutionSnapshot current =
             TaskSnapshots.Snapshot(7) with { ContinuedFrom = upstream.Id };
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [grand, upstream, current]);
         TuiPageContent content = Content(new StubTaskReader(task));
@@ -158,8 +158,8 @@ public sealed class TuiPageContentTests
     [Fact(DisplayName = "经导航从任务列表进概览、执行详情、上游执行，逐级标题带任务号与执行号，返回逐级还原")]
     public void Navigation_walks_down_to_upstream_executions_and_back()
     {
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot upstream = TaskSnapshots.Snapshot(5, ExecutionState.Running);
-        Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot current =
+        ExecutionSnapshot upstream = TaskSnapshots.Snapshot(5, ExecutionState.Running);
+        ExecutionSnapshot current =
             TaskSnapshots.Snapshot(7) with { ContinuedFrom = upstream.Id };
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [upstream, current]);
         PageNavigator navigator = new(Content(new StubTaskReader(task)), PageCatalog.Root());
@@ -302,7 +302,7 @@ public sealed class TuiPageContentTests
             Assert.Single(content.Read(
                 TasksPath()
                     .Append(PageKeys.Task(new TaskId(1)))
-                    .Append(PageKeys.Execution(new Kuroe.Kernel.Execution.Shared.Identity.ExecutionId(7)))
+                    .Append(PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7)))
                     .Append("不是执行键")).Lines).Text);
     }
 

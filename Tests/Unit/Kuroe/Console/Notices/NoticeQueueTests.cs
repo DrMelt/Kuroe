@@ -2,7 +2,7 @@ using Kuroe.Console.Notices;
 using Kuroe.Console.Presentation;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Notices;
 
 /// <summary>通知投递：占用期间只入队，按到达顺序逐行取出，离开页面后冲刷完毕。</summary>
 public sealed class NoticeQueueTests

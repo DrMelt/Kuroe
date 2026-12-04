@@ -5,7 +5,7 @@ using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>后台轮次结束的一行通知：成功与失败各取一句与一种色调，交给通知队列后在界面空闲时冲刷，
 /// 不在后台线程直接写屏幕。</summary>

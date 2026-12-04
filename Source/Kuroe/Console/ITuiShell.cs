@@ -1,5 +1,3 @@
-using Kuroe.Console.Ports;
-
 namespace Kuroe.Console;
 
 /// <summary>全屏界面的生命周期：由会话构造，建立即初始化，运行顶层视图，释放即结束。实现内部不外泄界面库类型。</summary>

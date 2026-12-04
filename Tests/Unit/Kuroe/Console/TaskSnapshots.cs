@@ -72,8 +72,8 @@ internal static class TaskSnapshots
     public static ExecutionSnapshot Snapshot(
         int id,
         ExecutionState state = ExecutionState.Running,
-        IReadOnlyList<Kuroe.Kernel.Execution.Shared.Ports.ExecutionInputValue>? inputs = null,
-        IReadOnlyList<Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputPort>? outputs = null) =>
+        IReadOnlyList<Kernel.Execution.Shared.Ports.ExecutionInputValue>? inputs = null,
+        IReadOnlyList<Kernel.Execution.Shared.Ports.ExecutionOutputPort>? outputs = null) =>
         new(
             new ExecutionId(id),
             new ExecutionRequest(

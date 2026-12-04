@@ -1,7 +1,7 @@
 using Kuroe.Console.Input;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Input;
 
 /// <summary>多行缓冲区：终止行提交，非独占行不提交，空内容取消，初值预填且可改写。</summary>
 public sealed class MultilineBufferTests

@@ -7,7 +7,7 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>执行详情的内容构建：概要的模型行取该步骤在任务视图里绑定的模型名，取不到时给占位；
 /// 契约端口说明过长时按同一上限截断并标注，短说明原样。</summary>

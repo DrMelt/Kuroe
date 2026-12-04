@@ -3,7 +3,7 @@ using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Notices;
 
 /// <summary>通知的界面线程入口：后台只交出投递动作，入队发生在界面线程，界面占用期间先排队。</summary>
 public sealed class NoticeInboxTests

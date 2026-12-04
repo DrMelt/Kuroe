@@ -3,11 +3,10 @@ using Kuroe.Console.Diagnostics;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>助手、流程、目录与设置四类命令的路由：按标识分派到对应端口，成功只写一行结果、
 /// 失败写错误行与按错误码给出的指引；发送后立即返回、忙碌拒绝并给一行警告，
@@ -39,7 +38,7 @@ public sealed class MaintenanceCommandTests
 
         Assert.Equal("写一份说明", assistant.Sent);
         Assert.Equal([CommandLabels.SendTitle], interaction.Asked);
-        Assert.Equal((AssistantResults.Sent(new Kuroe.Kernel.Tasks.Shared.TaskId(1)), Tone.Success), Assert.Single(output.Lines));
+        Assert.Equal((AssistantResults.Sent(new TaskId(1)), Tone.Success), Assert.Single(output.Lines));
     }
 
     [Fact(DisplayName = "会话忙碌时拒绝发送并给一行警告，不读入内容")]

@@ -18,6 +18,6 @@ internal sealed class TuiPendingDelivery(PendingService pendings) : IPendingDeli
     public IReadOnlyList<Error> Approve(TaskId task) => Errors(pendings.Approve(task));
 
     /// <summary>把交付结果折成错误集合，成立时为空。</summary>
-    private static IReadOnlyList<Error> Errors(ErrorOr<Success> result) =>
+    private static List<Error> Errors(ErrorOr<Success> result) =>
         result.IsError ? result.ErrorsOrEmptyList : [];
 }

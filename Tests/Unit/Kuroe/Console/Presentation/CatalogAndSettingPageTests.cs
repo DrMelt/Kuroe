@@ -1,10 +1,9 @@
-using ErrorOr;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>目录页与设置页的呈现：目录页给出当前模型、提供商与模型两张清单，凭据只给状态，
 /// 命令覆盖提供商与模型的增删改、选择与取消选择、导出与导入；设置页给出用户层文件路径与逐项来源，

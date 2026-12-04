@@ -1,11 +1,10 @@
-using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Xunit;
 
-namespace Kuroe.Console.Tests;
+namespace Kuroe.Console.Tests.Navigation;
 
 /// <summary>页面的一次轮次：给出菜单、推进导航、命令后重载当前页、重绘并按到达顺序逐行冲刷通知，全部以替身驱动。</summary>
 public sealed class PageLoopTests
@@ -328,7 +327,7 @@ public sealed class PageLoopTests
         public IReadOnlyList<PageCommand> Commands { get; set; } = [];
 
         /// <summary>各页都给出的执行快照。</summary>
-        public Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
+        public Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
 
         /// <summary>内容读取次数。</summary>
         public int Reads { get; private set; }
