@@ -116,6 +116,7 @@ public sealed class PageLoopTests
         ScriptedInteraction interaction = new(RefreshIndex());
         PageLoop loop = new(content, interaction, new NoticeQueue(output), new RecordingCommands());
         loop.Start();
+        loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
         int redraws = 0;
         int readsBefore = content.Reads;
 
@@ -124,7 +125,7 @@ public sealed class PageLoopTests
         Assert.False(exit);
         Assert.Equal(1, redraws);
         Assert.Equal(readsBefore + 1, content.Reads);
-        Assert.Equal(PageNames.Root, loop.Navigator.Path.Title);
+        Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", loop.Navigator.Path.Title);
     }
 
     [Fact(DisplayName = "命令项排在刷新之后、返回之前")]
@@ -233,6 +234,7 @@ public sealed class PageLoopTests
             notices,
             new RecordingCommands());
         loop.Start();
+        loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
 
         loop.Step(() => { });
         Assert.Equal(["第一条"], output.Lines.Select(line => line.Text));
@@ -258,6 +260,7 @@ public sealed class PageLoopTests
             notices,
             new RecordingCommands());
         loop.Start();
+        loop.Navigator.Enter(loop.Navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
 
         loop.Step(() => { });
 
@@ -301,12 +304,12 @@ public sealed class PageLoopTests
         return PageMenu.Of(root, root.Children, []).ToList().FindIndex(item => item.Action == PageAction.Exit);
     }
 
-    /// <summary>主菜单里刷新项的菜单序号。</summary>
+    /// <summary>任务页里刷新项的菜单序号，主菜单不给刷新，刷新只在非主菜单出现。</summary>
     private static int RefreshIndex()
     {
-        PageDescriptor root = PageCatalog.Root();
+        PageDescriptor tasks = PageCatalog.Root().Children.First(child => child.Name == PageNames.Tasks);
 
-        return PageMenu.Of(root, root.Children, []).ToList().FindIndex(item => item.Action == PageAction.Refresh);
+        return PageMenu.Of(tasks, tasks.Children, []).ToList().FindIndex(item => item.Action == PageAction.Refresh);
     }
 
     /// <summary>进入某个下级页面后，命名命令的菜单序号，命令集合与用例给出的内容来源一致。</summary>

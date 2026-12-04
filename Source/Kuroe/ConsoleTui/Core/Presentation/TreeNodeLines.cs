@@ -109,14 +109,14 @@ internal static class TreeNodeLines
         return new ContentLine($"{Pad(depth)}{string.Join(" · ", parts)}", tone);
     }
 
-    /// <summary>一条执行：执行号、轮次、状态、耗时与失败条数。</summary>
+    /// <summary>一条执行：执行号、轮次、状态、耗时与失败条数，未收口时状态后附当前活动。</summary>
     private static ContentLine ExecutionLine(FlowExecutionView execution, int depth, DateTimeOffset now)
     {
         List<string> parts =
         [
             $"执行 #{execution.Id}",
             $"第 {execution.Round} 轮",
-            Labels.Of(execution.State),
+            Labels.Activity(execution.State, execution.Progress),
             Labels.Elapsed(execution.ElapsedAt(now)),
         ];
         if (execution.Failures.Count > 0)

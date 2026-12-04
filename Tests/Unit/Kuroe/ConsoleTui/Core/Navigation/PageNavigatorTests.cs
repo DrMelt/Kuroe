@@ -77,7 +77,7 @@ public sealed class PageNavigatorTests
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
     }
 
-    [Fact(DisplayName = "主菜单列出下级页面并以退出收尾")]
+    [Fact(DisplayName = "主菜单列出七个入口并以退出收尾，不给刷新")]
     public void Root_menu_lists_children_and_ends_with_exit()
     {
         PageNavigator navigator = new(new CountingContent(), PageCatalog.Root());
@@ -85,6 +85,8 @@ public sealed class PageNavigatorTests
 
         Assert.Equal(PageNames.Exit, navigator.Menu[^1].Label);
         Assert.Contains(navigator.Menu, item => item.Label == PageNames.Tasks && item.Action == PageAction.Open);
+        // 首屏横幅只用一次，主菜单给刷新只会重绘出空正文
+        Assert.DoesNotContain(navigator.Menu, item => item.Action == PageAction.Refresh);
     }
 
     [Fact(DisplayName = "选择退出返回真")]

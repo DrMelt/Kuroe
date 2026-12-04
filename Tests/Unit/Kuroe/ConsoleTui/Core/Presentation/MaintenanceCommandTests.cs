@@ -60,6 +60,24 @@ public sealed class MaintenanceCommandTests
         Assert.Equal((AssistantLines.BusyRefused, Tone.Warning), Assert.Single(output.Lines));
     }
 
+    [Fact(DisplayName = "忙碌拒绝的文案与页面状态说明同取展示层的一处，不另写字面量")]
+    public void The_busy_wording_comes_from_one_place()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = StubAssistantSessions.Session("第一次对话", busy: true),
+        };
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null);
+
+        // 拒绝一行直接取展示层的常量，状态说明的行取同一处的另一种措辞，两处都不写字面量副本
+        Assert.Equal((AssistantLines.BusyRefused, Tone.Warning), Assert.Single(output.Lines));
+        Assert.False(string.IsNullOrWhiteSpace(AssistantLines.BusyRefused));
+        Assert.Equal(Labels.Of(TaskState.Running), AssistantLines.Busy);
+    }
+
     [Fact(DisplayName = "切换模式点名一个模式后交给会话端口，说明下一轮生效")]
     public void Switching_mode_delegates_the_picked_mode()
     {
@@ -200,7 +218,144 @@ public sealed class MaintenanceCommandTests
         Assert.Equal(
             [CommandLabels.ProviderNameTitle, CommandLabels.ProviderEndpointTitle, CommandLabels.ProviderKeyTitle],
             interaction.Asked);
+
+        // 凭据走掩码读入，名称与端点走普通单行读入
+        Assert.Equal(CommandLabels.ProviderKeyTitle, Assert.Single(interaction.SecretAsks));
         Assert.Equal((CatalogResults.ProviderAdded("示例提供商"), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "凭据字段取消即放弃整个输入表，不调用目录端口")]
+    public void Canceling_the_credential_abandons_the_provider()
+    {
+        StubCatalogPort catalog = new();
+        ScriptedInteraction interaction = new([], ["示例提供商", "https://example.test"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.AddProvider, null, null);
+
+        Assert.Empty(catalog.Calls);
+        Assert.Empty(output.Lines);
+        Assert.Equal(CommandLabels.ProviderKeyTitle, Assert.Single(interaction.SecretAsks));
+    }
+
+    [Fact(DisplayName = "更换凭据同样走掩码读入，取消即不调用目录端口")]
+    public void Changing_a_key_reads_the_credential_masked()
+    {
+        StubCatalogPort catalog = Catalog();
+        ScriptedInteraction interaction = new(0);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, catalog: catalog);
+
+        router.Execute(CatalogPage, PageCommandKind.SetProviderKey, null, null);
+
+        Assert.Empty(catalog.Calls);
+        Assert.Empty(output.Lines);
+        Assert.Equal(CommandLabels.NewProviderKeyTitle, Assert.Single(interaction.SecretAsks));
+    }
+
+    [Fact(DisplayName = "导出目录取消读入即不调用端口，失败时写错误行与指引")]
+    public void Exporting_the_catalog_covers_cancel_and_failure()
+    {
+        StubCatalogPort canceled = Catalog();
+        RecordingOutput none = new();
+        TaskCommandRouter canceling = Router(new ScriptedInteraction(), none, catalog: canceled);
+
+        canceling.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
+
+        Assert.DoesNotContain("export", canceled.Calls);
+        Assert.Empty(none.Lines);
+
+        StubCatalogPort failing = Catalog();
+        failing.Results.Enqueue([Error.Validation("Catalog.Export", "目标不可写。")]);
+        RecordingOutput failed = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏目标"]), failed, catalog: failing);
+
+        router.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
+
+        Assert.Contains("export", failing.Calls);
+        Assert.Equal(Tone.Error, failed.Lines[0].Tone);
+        Assert.DoesNotContain(failed.Lines, line => line.Tone == Tone.Success);
+    }
+
+    [Fact(DisplayName = "导入目录取消读入即不调用端口，失败时写错误行与指引")]
+    public void Importing_the_catalog_covers_cancel_and_failure()
+    {
+        StubCatalogPort canceled = Catalog();
+        RecordingOutput none = new();
+        TaskCommandRouter canceling = Router(new ScriptedInteraction(), none, catalog: canceled);
+
+        canceling.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
+
+        Assert.DoesNotContain("import", canceled.Calls);
+        Assert.Empty(none.Lines);
+
+        StubCatalogPort failing = Catalog();
+        failing.Results.Enqueue([Error.Validation("Catalog.Import", "来源不可读。")]);
+        RecordingOutput failed = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏来源"]), failed, catalog: failing);
+
+        router.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
+
+        Assert.Contains("import", failing.Calls);
+        Assert.Equal(Tone.Error, failed.Lines[0].Tone);
+        Assert.DoesNotContain(failed.Lines, line => line.Tone == Tone.Success);
+    }
+
+    [Fact(DisplayName = "切换模式与重命名会话取消即不调用会话端口")]
+    public void Switching_mode_and_renaming_cancel_without_calling_the_port()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
+
+        router.Execute(AssistantPage, PageCommandKind.SwitchMode, null, null);
+        router.Execute(AssistantPage, PageCommandKind.RenameSession, null, null);
+
+        Assert.DoesNotContain("selectMode", assistant.Calls);
+        Assert.DoesNotContain("rename", assistant.Calls);
+        Assert.Empty(output.Lines);
+    }
+
+    [Fact(DisplayName = "会话列表没有会话时选择会话什么都不做")]
+    public void Selecting_without_sessions_does_nothing()
+    {
+        StubAssistantSessions assistant = new();
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(AssistantPage.Append(PageNames.SessionList), PageCommandKind.SelectSession, null, null);
+
+        Assert.Empty(interaction.Asked);
+        Assert.DoesNotContain("select", assistant.Calls);
+        Assert.Empty(output.Lines);
+    }
+
+    [Fact(DisplayName = "设置写入取消读入即不调用设置端口")]
+    public void Writing_a_setting_cancels_without_calling_the_port()
+    {
+        StubSettingsPort settings = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, settings: settings);
+
+        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+
+        Assert.Empty(settings.Calls);
+        Assert.Empty(output.Lines);
+    }
+
+    [Fact(DisplayName = "导入流程取消读入即不调用流程库")]
+    public void Importing_flows_cancels_without_calling_the_library()
+    {
+        StubFlowLibrary library = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, library: library);
+
+        router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
+
+        Assert.Empty(library.Calls);
+        Assert.Empty(output.Lines);
     }
 
     [Fact(DisplayName = "更换提供商凭据先选提供商再读入新凭据")]

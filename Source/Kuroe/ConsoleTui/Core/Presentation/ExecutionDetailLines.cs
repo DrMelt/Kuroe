@@ -8,10 +8,14 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.ConsoleTui.Presentation;
 
 /// <summary>执行详情的内容构建：概要含任务、节点、轮次、请求次数、模型、用量、上下文、状态、恢复数据、
-/// 继续来源与起止耗时；输入取值分来源与端口并标注截断；契约端口只为需要交回的端口出现，说明过长时同样截断并标注；
+/// 继续来源与起止耗时，未收口时状态后附当前活动；输入取值分来源与端口并标注截断；
+/// 契约端口只在模型节点出现，且只为需要交回的端口列出，说明过长时同样截断并标注；
 /// 过程记录按级别着色。只给行，渲染由界面决定。</summary>
 internal static class ExecutionDetailLines
 {
+    /// <summary>只对模型节点显示契约端口的节点种类名，与流程文件里的 Kind 取值一致。</summary>
+    private const string LlmKind = "Llm";
+
     /// <summary>执行详情的正文行。</summary>
     /// <param name="task">执行所属的任务快照。</param>
     /// <param name="execution">执行快照。</param>
@@ -30,7 +34,7 @@ internal static class ExecutionDetailLines
             Field("模型", Model(task, execution)),
             .. Labels.TokenEntries(execution.Usage).Select(entry => Field(entry.Label, entry.Value)),
             Field("上下文", Labels.Context(execution.Usage)),
-            Field("状态", Labels.Of(execution.State)),
+            Field("状态", Labels.Activity(execution.State, execution.Progress)),
             Field("恢复数据", execution.RestoreData is null ? "无" : "有"),
             Field("继续自", execution.ContinuedFrom?.ToString() ?? "—"),
             Field("开始", Labels.Clock(execution.StartedAt)),
@@ -44,10 +48,28 @@ internal static class ExecutionDetailLines
         }
 
         AddInputs(lines, execution);
-        AddPorts(lines, execution);
+
+        // 契约端口只对模型节点的执行出现，节点种类取执行所属步骤在视图里的声明；
+        // 视图里找不到该步骤时不据以隐藏，端口照常列出
+        if (ShowsPorts(task, execution))
+        {
+            AddPorts(lines, execution);
+        }
+
         AddJournal(lines, execution);
 
         return lines;
+    }
+
+    /// <summary>该执行是否列出契约端口：所属步骤声明为非模型节点时不列，找不到所属步骤时照常列出。</summary>
+    /// <param name="task">执行所属的任务快照。</param>
+    /// <param name="execution">执行快照。</param>
+    private static bool ShowsPorts(TaskSnapshot task, ExecutionSnapshot execution)
+    {
+        FlowStepView? owner = task.View.Steps
+            .FirstOrDefault(step => step.Executions.Any(found => found.Id == execution.Id.Value));
+
+        return owner is null || string.Equals(owner.Kind, LlmKind, StringComparison.Ordinal);
     }
 
     /// <summary>输入取值：来源与目标输入端口分列，内容一行内截断并标注。</summary>

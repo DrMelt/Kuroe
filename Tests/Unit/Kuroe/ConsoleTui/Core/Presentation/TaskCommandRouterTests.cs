@@ -294,6 +294,46 @@ public sealed class TaskCommandRouterTests
         Assert.Equal(TaskResults.Cleared(3), Assert.Single(output.Lines).Text);
     }
 
+    [Fact(DisplayName = "清理失败写错误行与指引，不写清理条数")]
+    public void Clearing_failure_writes_the_error_and_the_guidance()
+    {
+        StubTaskActions actions = new();
+        actions.Results.Enqueue([Error.Validation(FlowErrorCodes.FlowName, "任务数据不可删。")]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
+
+        router.Execute(TasksPage, PageCommandKind.ClearSettled, null, null);
+
+        Assert.Equal(["clear"], actions.Calls);
+        Assert.Equal(Tone.Error, output.Lines[0].Tone);
+        Assert.Contains(FlowErrorCodes.FlowName, output.Lines[0].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
+    }
+
+    [Fact(DisplayName = "暂停、恢复与重新执行失败各写错误行与指引，不写成功结果")]
+    public void Task_action_failures_are_reported_per_action()
+    {
+        StubTaskActions actions = new();
+        actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskTerminated, "任务已终止。")]);
+        actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskNotFound, "任务不存在。")]);
+        actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskPaused, "任务已暂停。")]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
+
+        router.Execute(TasksPage, PageCommandKind.PauseTask, TaskSnapshots.Settled(1), null);
+        router.Execute(TasksPage, PageCommandKind.ResumeTask, TaskSnapshots.Settled(1), null);
+        router.Execute(TasksPage, PageCommandKind.RerunBlocked, TaskSnapshots.Settled(1), null);
+
+        Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
+        Assert.Equal(6, output.Lines.Count);
+        Assert.All(
+            output.Lines.Where((_, index) => index % 2 == 0),
+            line => Assert.Equal(Tone.Error, line.Tone));
+        Assert.All(
+            output.Lines.Where((_, index) => index % 2 == 1),
+            line => Assert.Equal(Tone.Hint, line.Tone));
+    }
+
     [Fact(DisplayName = "提交任务只询问内容端口，固定值、宿主绑定与自动放行的端口不出现在输入里")]
     public void Submit_asks_only_the_content_ports()
     {

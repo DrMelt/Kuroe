@@ -26,7 +26,7 @@ public sealed class AssistantPageTests
         Assert.Contains(view.Lines, line => line.Text == "模型：示例模型");
         Assert.Contains(view.Lines, line => line.Text == "回复语言：zh-CN");
         Assert.Contains(view.Lines, line => line.Text == "模式：只读");
-        Assert.Contains(view.Lines, line => line.Text == $"状态：{Labels.Of(TaskState.Running)}");
+        Assert.Contains(view.Lines, line => line.Text == $"状态：{AssistantLines.WaitingInput}");
         Assert.Equal(assistant.CurrentSession.Title, view.Name);
     }
 
@@ -192,7 +192,7 @@ public sealed class AssistantPageTests
         Assert.Equal(SessionListLines.Empty, Assert.Single(view.Lines).Text);
     }
 
-    [Fact(DisplayName = "忙碌会话的状态说明取执行中")]
+    [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]
     public void Busy_sessions_say_they_are_running()
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话", busy: true) };
@@ -200,6 +200,37 @@ public sealed class AssistantPageTests
         PageView view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(view.Lines, line => line.Text == $"状态：{AssistantLines.Busy}");
+        Assert.Equal(Labels.Of(TaskState.Running), AssistantLines.Busy);
+    }
+
+    [Fact(DisplayName = "空闲而任务仍在运行的会话说明在等输入，其余取共享状态文案")]
+    public void Idle_sessions_waiting_for_input_say_so()
+    {
+        StubAssistantSessions waiting = new() { CurrentSession = Session("第一次对话") };
+        StubAssistantSessions paused = new()
+        {
+            CurrentSession = Session("第一次对话") with { State = TaskState.Paused },
+        };
+
+        Assert.Contains(
+            Content(waiting).Read(AssistantPath()).Lines,
+            line => line.Text == $"状态：{AssistantLines.WaitingInput}");
+        Assert.Contains(
+            Content(paused).Read(AssistantPath()).Lines,
+            line => line.Text == $"状态：{Labels.Of(TaskState.Paused)}");
+    }
+
+    [Fact(DisplayName = "会话状态的色调由共享色调表按状态给出")]
+    public void Session_status_tones_come_from_the_shared_table()
+    {
+        StubAssistantSessions busy = new() { CurrentSession = Session("第一次对话", busy: true) };
+        SessionView idle = Session("第一次对话");
+
+        Assert.Equal(ToneTable.Of(TaskState.Running), AssistantLines.StatusTone(busy.CurrentSession));
+        Assert.Equal(ToneTable.Of(TaskState.Running), AssistantLines.StatusTone(idle));
+        Assert.Equal(
+            ToneTable.Of(TaskState.Done),
+            AssistantLines.StatusTone(idle with { State = TaskState.Done }));
     }
 
     [Fact(DisplayName = "会话页的下级页是会话列表，菜单把它排在刷新之前")]

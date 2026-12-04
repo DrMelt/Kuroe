@@ -93,7 +93,7 @@ internal static class TaskOverviewLines
         }
     }
 
-    /// <summary>一条执行：执行号、节点、轮次、状态、耗时与失败条数。</summary>
+    /// <summary>一条执行：执行号、节点、轮次、状态、耗时与失败条数，未收口时状态后附当前活动。</summary>
     private static string ExecutionLine(string node, FlowExecutionView execution)
     {
         List<string> parts =
@@ -101,7 +101,7 @@ internal static class TaskOverviewLines
             $"执行 #{execution.Id}",
             node,
             $"第 {execution.Round} 轮",
-            Labels.Of(execution.State),
+            Labels.Activity(execution.State, execution.Progress),
             Labels.Elapsed(execution.ElapsedAt(execution.FinishedAt ?? execution.CreatedAt)),
         ];
         if (execution.Failures.Count > 0)

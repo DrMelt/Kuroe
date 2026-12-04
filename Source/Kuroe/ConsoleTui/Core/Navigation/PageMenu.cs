@@ -3,8 +3,9 @@ using Kuroe.ConsoleTui.Presentation;
 
 namespace Kuroe.ConsoleTui.Navigation;
 
-/// <summary>页面菜单的构成：只读页只有刷新与返回，主菜单列下级页面并以退出收尾，其余页面列下级页面、
-/// 刷新与该页给出的命令，再以返回收尾。命令项排在刷新之后、返回之前。</summary>
+/// <summary>页面菜单的构成：只读页只有刷新与返回，主菜单列下级页面并以退出收尾且不给刷新
+/// （首屏横幅只用一次，刷新只会重绘出空正文），其余页面列下级页面、刷新与该页给出的命令，再以返回收尾。
+/// 命令项排在刷新之后、返回之前。</summary>
 internal static class PageMenu
 {
     /// <summary>该页面的菜单项，按显示顺序。</summary>
@@ -22,7 +23,10 @@ internal static class PageMenu
             items.AddRange(children.Select(child => new PageMenuItem(child.Name, PageAction.Open, child)));
         }
 
-        items.Add(new PageMenuItem(PageNames.Refresh, PageAction.Refresh));
+        if (!page.IsRoot)
+        {
+            items.Add(new PageMenuItem(PageNames.Refresh, PageAction.Refresh));
+        }
 
         if (!page.ReadOnly)
         {

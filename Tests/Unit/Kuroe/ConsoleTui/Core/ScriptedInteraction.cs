@@ -42,6 +42,9 @@ internal sealed class ScriptedInteraction : IInteractionPort
     /// <summary>多行读入给过的初值，按调用顺序；单行读入不记。</summary>
     public List<string?> Initials { get; } = [];
 
+    /// <summary>按掩码读入问过的文案，按调用顺序；单行读入不记。</summary>
+    public List<string> SecretAsks { get; } = [];
+
     /// <inheritdoc/>
     public string? Ask(string label)
     {
@@ -51,7 +54,12 @@ internal sealed class ScriptedInteraction : IInteractionPort
     }
 
     /// <inheritdoc/>
-    public string? AskSecret(string label) => Ask(label);
+    public string? AskSecret(string label)
+    {
+        SecretAsks.Add(label);
+
+        return Ask(label);
+    }
 
     /// <inheritdoc/>
     public string? AskMultiline(string label, string? initial = null)

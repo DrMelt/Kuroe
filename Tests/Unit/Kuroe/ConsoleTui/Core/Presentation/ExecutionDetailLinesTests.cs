@@ -56,6 +56,20 @@ public sealed class ExecutionDetailLinesTests
         Assert.DoesNotContain(lines, line => line.Text == $"  短说明 · Text · Plain · {ShortText}{Truncation.Mark}");
     }
 
+    [Fact(DisplayName = "模型节点的执行列出契约端口，非模型节点的执行不列这一节")]
+    public void Ports_appear_for_llm_executions_only()
+    {
+        TaskSnapshot llm = Task(Step("节点甲"));
+        TaskSnapshot command = Task(Step("节点甲") with { Kind = "Command" });
+
+        Assert.Contains(
+            ExecutionDetailLines.Of(llm, TaskSnapshots.Snapshot(7), Now),
+            line => line.Text.Contains("契约端口", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            ExecutionDetailLines.Of(command, TaskSnapshots.Snapshot(7), Now),
+            line => line.Text.Contains("契约端口", StringComparison.Ordinal));
+    }
+
     /// <summary>一个要交回的契约端口。</summary>
     /// <param name="name">端口名。</param>
     /// <param name="description">端口说明。</param>

@@ -7,7 +7,7 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.ConsoleTui.Presentation;
 
 /// <summary>状态与时间的展示文案：全部取自 <see cref="InfoLabels"/>，展示层不自带文案也不判断状态含义。
-/// 页面段的拼法、等待种类名与字段标签在此集中一处。</summary>
+/// 页面段的拼法、等待种类名、执行当前活动的拼法与字段标签在此集中一处。</summary>
 internal static class Labels
 {
     /// <summary>任务状态的展示名。</summary>
@@ -22,6 +22,15 @@ internal static class Labels
     /// <summary>等待种类的展示名。</summary>
     public static string Of(PendingStepKind kind) =>
         kind == PendingStepKind.Approve ? "待批准" : "待输入";
+
+    /// <summary>执行状态的展示名：未收口且带当前活动时在状态后附上，拼法只在这里出现。
+    /// 活动本身由过程记录给出，展示层只拼接，不判定它属于工具调用还是思考与输出。</summary>
+    /// <param name="state">执行状态。</param>
+    /// <param name="progress">过程记录给出的当前活动，为空表示此刻没有活动。</param>
+    public static string Activity(ExecutionState state, string? progress) =>
+        state.IsLive() && progress is { Length: > 0 } activity
+            ? $"{Of(state)}（{activity}）"
+            : Of(state);
 
     /// <summary>时刻的展示名。</summary>
     public static string Clock(DateTimeOffset? at) => InfoLabels.Clock(at);

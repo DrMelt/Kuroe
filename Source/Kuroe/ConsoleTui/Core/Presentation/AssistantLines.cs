@@ -5,7 +5,8 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.ConsoleTui.Presentation;
 
 /// <summary>助手页的文案与行：字段标签、状态说明、区块标题与省略提示都只在这里出现。
-/// 状态取共享表现层的文案来源，会话忙碌时另给一句。只给行，渲染由界面决定。</summary>
+/// 忙碌的措辞取共享表现层的运行状态文案，空闲而任务在跑时说明在等输入，其余取共享状态文案；
+/// 忙碌拒绝发送的一行也取自这里，路由不留字面量副本。只给行，渲染由界面决定。</summary>
 internal static class AssistantLines
 {
     /// <summary>用户消息的区块标题。</summary>
@@ -14,10 +15,13 @@ internal static class AssistantLines
     /// <summary>助手消息与尾部执行状态的区块标题。</summary>
     public const string Assistant = "Kuroe 助手";
 
-    /// <summary>会话忙碌时的状态说明。</summary>
-    public const string Busy = "执行中";
+    /// <summary>会话空闲且任务状态为运行时的状态说明：任务在等下一轮输入。</summary>
+    public const string WaitingInput = "等待输入";
 
-    /// <summary>会话忙碌时拒绝发送的一行警告。</summary>
+    /// <summary>会话忙碌时的状态说明，取共享表现层里运行状态的同一文案。</summary>
+    public static readonly string Busy = Labels.Of(TaskState.Running);
+
+    /// <summary>会话忙碌时拒绝发送的一行警告，路由与页面都取这一处文案。</summary>
     public const string BusyRefused = "会话正在执行，等本轮结束后再发送。";
 
     /// <summary>历史读取失败时的一行前缀。</summary>
@@ -41,15 +45,23 @@ internal static class AssistantLines
     /// <summary>尾部最多显示的执行条数。</summary>
     public const int TailLimit = 20;
 
-    /// <summary>会话的状态说明：忙碌时优先，其余取共享表现层的任务状态文案。</summary>
+    /// <summary>会话的状态说明：忙碌时取运行状态的共享文案，空闲且任务状态为运行时说明在等输入，
+    /// 其余取共享表现层的任务状态文案。</summary>
     /// <param name="session">会话视图。</param>
-    public static string Status(SessionView session) =>
-        session.Busy ? Busy : Labels.Of(session.State);
+    public static string Status(SessionView session)
+    {
+        if (session.Busy)
+        {
+            return Busy;
+        }
 
-    /// <summary>会话状态的色调：忙碌取执行中，其余取任务状态的色调。</summary>
+        return session.State == TaskState.Running ? WaitingInput : Labels.Of(session.State);
+    }
+
+    /// <summary>会话状态的色调：一律由共享色调表按状态给出，忙碌取运行状态的那一档。</summary>
     /// <param name="session">会话视图。</param>
     public static Tone StatusTone(SessionView session) =>
-        session.Busy ? Tone.Running : ToneTable.Of(session.State);
+        ToneTable.Of(session.Busy ? TaskState.Running : session.State);
 
     /// <summary>没有当前会话时的一页。</summary>
     public static IReadOnlyList<ContentLine> None() => [new ContentLine(NoSession, Tone.Hint)];
