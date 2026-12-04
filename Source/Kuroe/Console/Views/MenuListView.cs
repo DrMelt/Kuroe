@@ -6,14 +6,24 @@ using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>带框选择的列表控件：方向键、翻页与首末键移动当前项，Enter 接受。
+/// <summary>带框选择的列表控件：方向键、翻页与首末键移动当前项，Enter 接受，按键由列表自身处理。
 /// 移动判定交给 <see cref="MenuCursor"/>，这里只把按键折成判定并把当前项画出来。</summary>
 /// <typeparam name="T">选项类型。</typeparam>
-/// <param name="choices">选项，按显示顺序。</param>
-/// <param name="label">取选项文案。</param>
-internal sealed class MenuListView<T>(IReadOnlyList<T> choices, Func<T, string> label) : View
+internal sealed class MenuListView<T> : View
 {
-    private readonly MenuCursor _cursor = new(choices.Count);
+    private readonly IReadOnlyList<T> _choices;
+    private readonly Func<T, string> _label;
+    private readonly MenuCursor _cursor;
+
+    /// <param name="choices">选项，按显示顺序。</param>
+    /// <param name="label">取选项文案。</param>
+    public MenuListView(IReadOnlyList<T> choices, Func<T, string> label)
+    {
+        _choices = choices;
+        _label = label;
+        _cursor = new MenuCursor(choices.Count);
+        CanFocus = true;
+    }
 
     /// <summary>当前项序号。</summary>
     public int Index => _cursor.Index;
@@ -57,12 +67,12 @@ internal sealed class MenuListView<T>(IReadOnlyList<T> choices, Func<T, string> 
     {
         base.OnDrawingContent(context);
 
-        for (int row = 0; row < Viewport.Height && row < choices.Count; row++)
+        for (int row = 0; row < Viewport.Height && row < _choices.Count; row++)
         {
             bool current = row == _cursor.Index;
             SetAttribute(ToneAdapter.ToAttribute(current ? Tone.Key : Tone.Menu));
             AddStr(0, row, current ? "> " : "  ");
-            AddStr(2, row, label(choices[row]));
+            AddStr(2, row, _label(_choices[row]));
         }
 
         SetAttribute(TuiAttribute.Default);

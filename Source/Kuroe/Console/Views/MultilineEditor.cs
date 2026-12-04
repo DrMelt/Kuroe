@@ -8,14 +8,19 @@ using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 namespace Kuroe.Console.Views;
 
 /// <summary>多行输入的编辑区：可打印字符追加到当前行，退格删除，Enter 换行，
-/// 单独一行终止符提交。可带初值，初值进入缓冲区作为已有内容，退格到行首时逐行取回改写。
-/// 提交判定交给 <see cref="MultilineBuffer"/>。</summary>
-/// <remarks>可带初值的编辑区，初值预填为已有内容。</remarks>
-/// <param name="initial">初值，可为空。</param>
-internal sealed class MultilineEditor(string? initial = null) : View
+/// 单独一行终止符提交，按键由编辑区自身处理。可带初值，初值进入缓冲区作为已有内容，
+/// 退格到行首时逐行取回改写。提交判定交给 <see cref="MultilineBuffer"/>。</summary>
+internal sealed class MultilineEditor : View
 {
-    private readonly MultilineBuffer _buffer = new(initial);
+    private readonly MultilineBuffer _buffer;
     private readonly StringBuilder _line = new();
+
+    /// <param name="initial">初值，可为空。</param>
+    public MultilineEditor(string? initial = null)
+    {
+        _buffer = new MultilineBuffer(initial);
+        CanFocus = true;
+    }
 
     /// <summary>输入结束，参数为提交的文本，取消时为空。</summary>
     public event Action<string?>? Finished;
