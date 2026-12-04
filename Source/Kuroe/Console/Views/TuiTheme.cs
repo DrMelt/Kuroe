@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Terminal.Gui.Configuration;
 
 namespace Kuroe.Console.Views;
@@ -18,10 +17,7 @@ internal static class TuiTheme
 
         try
         {
-            TuiConfigurationBuilder builder = new("Kuroe")
-            {
-                RuntimeConfig = JsonSerializer.Serialize(new { Theme = theme }),
-            };
+            TuiConfigurationBuilder builder = new("Kuroe");
             builder.ApplyToStaticFacades();
             builder.ThemeManager.SwitchTheme(theme);
         }
