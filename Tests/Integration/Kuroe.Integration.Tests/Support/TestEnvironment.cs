@@ -129,6 +129,10 @@ public sealed class TestEnvironment : IDisposable
     /// <summary>上报无法完成的契约工具，按执行创建。</summary>
     public ITool CannotCompleteToolFor(ExecutionId execution) => ContractTool(execution, ContractTools.CannotComplete);
 
+    /// <summary>撤回无法完成的契约工具，按执行创建。</summary>
+    public ITool WithdrawCannotCompleteToolFor(ExecutionId execution) =>
+        ContractTool(execution, ContractTools.WithdrawCannotComplete);
+
     /// <summary>查看执行契约状态的契约工具，按执行创建。</summary>
     public ITool StatusToolFor(ExecutionId execution) => ContractTool(execution, ContractTools.Status);
 
@@ -146,6 +150,7 @@ public sealed class TestEnvironment : IDisposable
             [
                 new ToolPath(ContractTools.Port),
                 new ToolPath(ContractTools.CannotComplete),
+                new ToolPath(ContractTools.WithdrawCannotComplete),
                 new ToolPath(ContractTools.Status),
             ]));
 

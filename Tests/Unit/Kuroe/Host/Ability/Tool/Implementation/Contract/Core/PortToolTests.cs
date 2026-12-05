@@ -444,6 +444,9 @@ public sealed class PortToolTests
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
             throw new NotSupportedException();
 
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+            throw new NotSupportedException();
+
         public ExecutionStatus Outcome { get; init; } =
             new(new ExecutionStepId("节点"), ExecutionState.Running, [], null);
 

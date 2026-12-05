@@ -49,19 +49,14 @@ public sealed class ExecutionContractRulesTests
     public void Validate_accepts_cannot_complete_without_required_output()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
-        ExecutionContract contract = new(CannotCompleteReason: "无法完成");
+        ExecutionContract contract = new(CannotComplete: new CannotCompleteReport("无法完成"));
 
         Assert.False(ExecutionContractRules.Validate(request, contract).IsError);
     }
 
-    [Fact(DisplayName = "校验拒绝空白的无法完成原因")]
-    public void Validate_rejects_blank_cannot_complete_reason()
-    {
-        ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
-        ExecutionContract contract = new(CannotCompleteReason: "   ");
-
-        Assert.True(ExecutionContractRules.Validate(request, contract).IsError);
-    }
+    [Fact(DisplayName = "无法完成的失败原因文本统一")]
+    public void A_cannot_complete_failure_uses_one_text() =>
+        Assert.Equal("模型报告无法完成：缺少资料", ExecutionContractRules.CannotCompleteFailure(new CannotCompleteReport("缺少资料")));
 
     [Fact(DisplayName = "合并输出接受已声明端口")]
     public void MergeOutputs_accepts_a_declared_port()

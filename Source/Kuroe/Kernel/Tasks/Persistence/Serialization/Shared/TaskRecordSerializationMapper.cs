@@ -5,6 +5,7 @@ using RecordExecutionId = Kuroe.Kernel.Execution.Shared.Identity.ExecutionId;
 using RecordExecutionPortName = Kuroe.Kernel.Execution.Shared.Ports.ExecutionPortName;
 using RecordExecutionOutputValue = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputValue;
 using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
@@ -151,7 +152,11 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ];
         }
 
-        return new ExecutionContractData(outputs, contract.CannotCompleteReason);
+        return new ExecutionContractData(
+            outputs,
+            contract.CannotComplete is { } report
+                ? new CannotCompleteData(report.Reason)
+                : null);
     }
 
     private static PortValueData ToData(RecordExecutionOutputValue value) =>
@@ -280,7 +285,11 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
                 Parts = ReadParts(value.Parts),
             });
 
-        return new ExecutionContractRecord(outputs, dto.CannotCompleteReason);
+        return new ExecutionContractRecord(
+            outputs,
+            dto.CannotComplete?.Reason is { } reason
+                ? new CannotCompleteReport(reason)
+                : null);
     }
 
     private static ExecutionOutputRecord? ReadOutput(ExecutionOutputData? dto) =>

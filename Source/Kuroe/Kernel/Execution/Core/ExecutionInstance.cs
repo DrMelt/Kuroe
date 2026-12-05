@@ -275,6 +275,13 @@ internal sealed class ExecutionInstance : IExecution
                 return Error.Validation("Tool.Argument", "只有进行中的执行能提交端口产出。");
             }
 
+            if (_contract.CannotComplete is { } report)
+            {
+                return Error.Validation(
+                    "Tool.Argument",
+                    $"本轮已上报无法完成：{report.Reason}。撤回后才能交回端口产出。");
+            }
+
             ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> merged =
                 ExecutionContractRules.MergeOutputs(Request, _contract.Outputs, values);
             if (merged.IsError)
@@ -298,14 +305,46 @@ internal sealed class ExecutionInstance : IExecution
                 return Error.Validation("Tool.Argument", "只有进行中的执行能上报无法完成。");
             }
 
-            ExecutionContract contract = _contract with { CannotCompleteReason = reason.Trim() };
+            ErrorOr<CannotCompleteReport> report = CannotCompleteReport.Create(reason);
+            if (report.IsError)
+            {
+                return report.ErrorsOrEmptyList;
+            }
+
+            ExecutionContract contract = _contract with { CannotComplete = report.Value };
             ErrorOr<Success> valid = ExecutionContractRules.Validate(Request, contract);
             if (valid.IsError)
             {
                 return valid.ErrorsOrEmptyList;
             }
 
+            if (_contract.Outputs is { Count: > 0 })
+            {
+                return Error.Validation("Tool.Argument", "本轮已交回端口产出，不能上报无法完成。");
+            }
+
             _contract = contract;
+
+            return ExecutionStatus.Of(Request, _contract, _state);
+        }
+    }
+
+    /// <summary>撤回本轮无法完成的上报，成功时给出撤回后的本轮契约状态。</summary>
+    internal ErrorOr<ExecutionStatus> WithdrawCannotComplete()
+    {
+        lock (_gate)
+        {
+            if (!_state.IsLive())
+            {
+                return Error.Validation("Tool.Argument", "只有进行中的执行能撤回无法完成。");
+            }
+
+            if (_contract.CannotComplete is null)
+            {
+                return Error.Validation("Tool.Argument", "本轮没有上报无法完成。");
+            }
+
+            _contract = _contract with { CannotComplete = null };
 
             return ExecutionStatus.Of(Request, _contract, _state);
         }
@@ -319,9 +358,10 @@ internal sealed class ExecutionInstance : IExecution
             return ExecutionStatus.Of(Request, _contract, _state);
         }
     }
-    /// <summary>进入成功终态并记下产出。</summary>
+    /// <summary>进入成功终态并记下产出；本轮已上报无法完成时进入失败终态，不记产出。</summary>
     internal void MarkSucceeded(ExecutionOutput output)
     {
+        CannotCompleteReport? cannotComplete;
         lock (_gate)
         {
             if (_state.IsSettled())
@@ -329,7 +369,18 @@ internal sealed class ExecutionInstance : IExecution
                 return;
             }
 
-            _output = output;
+            cannotComplete = _contract.CannotComplete;
+            if (cannotComplete is null)
+            {
+                _output = output;
+            }
+        }
+
+        if (cannotComplete is { } report)
+        {
+            Settle(ExecutionState.Failed, [ExecutionContractRules.CannotCompleteFailure(report)]);
+
+            return;
         }
 
         Settle(ExecutionState.Succeeded, []);

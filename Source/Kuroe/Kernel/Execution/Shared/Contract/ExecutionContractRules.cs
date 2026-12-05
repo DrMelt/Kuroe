@@ -5,9 +5,12 @@ using Kuroe.Kernel.Execution.Shared.Request;
 
 namespace Kuroe.Kernel.Execution.Shared.Contract;
 
-/// <summary>执行契约的端口整理与校验：端口归属与合并、触发位规则、未声明端口、必填齐备与空白原因。</summary>
+/// <summary>执行契约的端口整理与校验：端口归属与合并、触发位规则、未声明端口、必填齐备与无法完成上报。</summary>
 public static class ExecutionContractRules
 {
+    /// <summary>以无法完成收口时的失败原因文本。</summary>
+    public static string CannotCompleteFailure(CannotCompleteReport report) => $"模型报告无法完成：{report.Reason}";
+
     /// <summary>把本次交回的契约端口合并进已有产出，同名端口由本次值覆盖。只接受 <see cref="ExecutionOutputOrigin.Contract"/> 端口。</summary>
     public static ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> MergeOutputs(
         ExecutionRequest request,
@@ -101,12 +104,7 @@ public static class ExecutionContractRules
             }
         }
 
-        if (contract.CannotCompleteReason is { } reason && string.IsNullOrWhiteSpace(reason))
-        {
-            return [Error.Validation(ExecutionErrorCodes.Contract, "无法完成原因不能为空白。")];
-        }
-
-        if (!string.IsNullOrWhiteSpace(contract.CannotCompleteReason))
+        if (contract.CannotComplete is not null)
         {
             return Result.Success;
         }

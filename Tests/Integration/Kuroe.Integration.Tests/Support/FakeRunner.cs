@@ -74,6 +74,15 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     /// <summary>上报无法完成时给出的原因。</summary>
     public string CannotCompleteReason { get; set; } = "缺少输入资料";
 
+    /// <summary>上报无法完成发生在交回端口之前；默认在交回端口之后上报。用于验证上报后拒绝交回。</summary>
+    public bool ReportsBeforeSubmitting { get; set; }
+
+    /// <summary>上报无法完成后立即撤回，用于验证撤回后可以交回端口。</summary>
+    public bool WithdrawsCannotComplete { get; set; }
+
+    /// <summary>只有声明了必填输出端口的执行才上报，用于只验证端口节点的上报语义。</summary>
+    public bool ReportsOnPortNodesOnly { get; set; }
+
     /// <summary>端口节点连续提交两次取值，第二次用于验证覆盖与分次提交。</summary>
     public bool DoubleSubmitPorts { get; set; }
 
@@ -282,6 +291,19 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             IReadOnlyList<NeutralExecutionOutputPort> requiredPorts =
                 [.. request.OutputPorts.Where(port => port.Required)];
             IReadOnlyList<ITool> contractTools = ContractToolFactory?.Invoke(requests) ?? [];
+            bool reports = CannotComplete
+                && (!ReportsOnPortNodesOnly || requiredPorts.Count > 0);
+            if (reports && ReportsBeforeSubmitting)
+            {
+                ReportCannotComplete(contractTools);
+                if (WithdrawsCannotComplete)
+                {
+                    _submissions.Enqueue(Call(
+                        Tool(contractTools, ContractTools.WithdrawCannotComplete),
+                        []));
+                }
+            }
+
             if (requiredPorts.Count > 0 && SubmitsPorts)
             {
                 string json = PortValuesJsonFor?.Invoke(started)
@@ -296,11 +318,9 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
                 }
             }
 
-            if (CannotComplete)
+            if (reports && !ReportsBeforeSubmitting)
             {
-                _submissions.Enqueue(Call(
-                    Tool(contractTools, ContractTools.CannotComplete),
-                    new Dictionary<string, object?> { ["reason"] = CannotCompleteReason }));
+                ReportCannotComplete(contractTools);
             }
 
             if (FailsWhen?.Invoke(started) == true)
@@ -421,6 +441,12 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             Gate.Leave(handle);
         }
     }
+
+    /// <summary>按模型调用上报工具的方式记录回执，原因取当前配置。</summary>
+    private void ReportCannotComplete(IReadOnlyList<ITool> contractTools) =>
+        _submissions.Enqueue(Call(
+            Tool(contractTools, ContractTools.CannotComplete),
+            new Dictionary<string, object?> { ["reason"] = CannotCompleteReason }));
 
     /// <summary>按模型调用工具的方式取回执文本，实参按参数名给出。</summary>
     private static string Call(ITool tool, Dictionary<string, object?> arguments) =>

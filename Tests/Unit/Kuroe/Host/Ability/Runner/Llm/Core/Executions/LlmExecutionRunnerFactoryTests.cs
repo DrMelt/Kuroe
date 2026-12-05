@@ -20,7 +20,7 @@ public sealed class LlmExecutionRunnerFactoryTests
     public void Prepare_rejects_an_execution_that_reported_cannot_complete()
     {
         LlmExecutionRunnerFactory factory = new(Factory(), TimeProvider.System);
-        ExecutionRestoreContext context = Context(new ExecutionContract(CannotCompleteReason: "缺少资料"));
+        ExecutionRestoreContext context = Context(new ExecutionContract(CannotComplete: new CannotCompleteReport("缺少资料")));
 
         Assert.True(factory.Prepare(context).IsError);
     }

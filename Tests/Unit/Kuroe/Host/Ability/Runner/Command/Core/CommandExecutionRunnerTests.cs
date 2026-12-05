@@ -319,6 +319,9 @@ public sealed class CommandExecutionRunnerTests
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
             throw new NotSupportedException();
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+            throw new NotSupportedException();
     }
 
     /// <summary>按入队顺序给出进程结果的替身。</summary>

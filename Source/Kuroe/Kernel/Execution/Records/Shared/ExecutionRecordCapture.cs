@@ -37,11 +37,11 @@ public static class ExecutionRecordCapture
                 ? new ExecutionRestoreRecord(restore.Format, restore.Payload)
                 : null,
             snapshot.ContinuedFrom,
-            snapshot.Contract is { Outputs: null, CannotCompleteReason: null }
+            snapshot.Contract is { Outputs: null, CannotComplete: null }
                 ? null
                 : new ExecutionContractRecord(
                     snapshot.Contract.Outputs,
-                    snapshot.Contract.CannotCompleteReason),
+                    snapshot.Contract.CannotComplete),
             snapshot.Output is { Kind: ExecutionOutputKind.Ports } output
                 ? new ExecutionOutputRecord(output.Values)
                 : null);

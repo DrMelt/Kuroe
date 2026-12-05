@@ -66,8 +66,11 @@ public sealed class CodeFlowExecutionTests
         await Harness.RunAsync(execution, new CannotCompleteRunnerFactory());
 
         ExecutionStatus status = ExecutionStatus.Of(execution.Request, execution.Contract, execution.State);
-        Assert.Equal("缺少资料", status.CannotCompleteReason);
+        Assert.Equal("缺少资料", status.CannotComplete?.Reason);
         Assert.Equal([Conclusion], status.OutstandingOutputs);
+        Assert.Equal(ExecutionState.Failed, execution.State);
+        Assert.Null(execution.Output);
+        Assert.Contains("模型报告无法完成：缺少资料", execution.Snapshot().Failures);
     }
 
     [Fact(DisplayName = "代码流程捕获并恢复自己的记录")]

@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -55,4 +56,4 @@ public sealed record TokenUsageRecord(
 /// <summary>一次执行的本轮契约状态。</summary>
 public sealed record ExecutionContractRecord(
     IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? Outputs = null,
-    string? CannotCompleteReason = null);
+    CannotCompleteReport? CannotComplete = null);

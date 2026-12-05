@@ -252,7 +252,7 @@ public sealed class MafFlowSubmission(
                 },
                 record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
                 record.Contract is { } contract
-                    ? new ExecutionContract(contract.Outputs, contract.CannotCompleteReason)
+                    ? new ExecutionContract(contract.Outputs, contract.CannotComplete)
                     : ExecutionContract.Empty,
                 record.ContinuedFrom,
                 record.Output is { } output

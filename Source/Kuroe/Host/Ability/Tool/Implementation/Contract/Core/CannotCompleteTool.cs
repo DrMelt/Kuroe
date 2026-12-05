@@ -34,6 +34,6 @@ public sealed class CannotCompleteTool(IExecutionRequestEntry requests) : ITool
             return outcome.ErrorsOrEmptyList;
         }
 
-        return $"已记录本轮无法完成：{outcome.Value.CannotCompleteReason}。{ContractReceipts.Needs(outcome.Value)}";
+        return $"已记录本轮无法完成：{outcome.Value.CannotComplete?.Reason}。{ContractReceipts.Needs(outcome.Value)}";
     }
 }

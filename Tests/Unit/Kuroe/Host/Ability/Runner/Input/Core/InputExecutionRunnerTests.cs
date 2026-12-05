@@ -81,5 +81,8 @@ public sealed class InputExecutionRunnerTests
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
             throw new NotSupportedException();
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+            throw new NotSupportedException();
     }
 }

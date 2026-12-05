@@ -24,9 +24,9 @@ public sealed class LlmExecutionRunnerFactory(
     {
         try
         {
-            if (context.Contract.CannotCompleteReason is { } reason)
+            if (context.Contract.CannotComplete is { } report)
             {
-                return Error.Failure("Llm.Restore", $"执行已上报无法完成：{reason}");
+                return Error.Failure("Llm.Restore", $"执行已上报无法完成：{report.Reason}");
             }
 
             LlmAgentSessionPayload restored = AgentSessionCodec.Decode(context.Payload);
