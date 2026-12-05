@@ -19,7 +19,6 @@ public static class LlmNodeTypes
     public static NodeTypeShape Shape { get; } = new()
     {
         DispatchesExecutions = true,
-        AcceptsInferredInputs = true,
         InputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
         OutputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
     };

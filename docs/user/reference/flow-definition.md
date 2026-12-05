@@ -114,7 +114,7 @@
 
 类型参数由节点类型解释。Llm 的 `Model` 指定模型输入端口，`PromptInputs` 指定普通消息输入端口，`ContextInputs` 指定上下文消息输入端口，`ContextOutput` 指定承载上下文转发的输出端口，`ToolPorts` 把工具路径变量映射到输入端口。Command 与 File 的 `Variables` 把变量映射到输入端口。端口是否进入模型上下文只由 Llm 的 `PromptInputs` 与 `ContextInputs` 决定。
 
-`Llm`、`Input`、`Approval` 接受 `From` 引入的未声明 `Text` 输入，其他类型要求目标已在 `Inputs` 声明。输入按上游发布原样装配，引擎不截断。
+所有节点的 `From` 目标必须在 `Inputs` 中声明。输入按上游发布原样装配，引擎不截断。
 
 执行节点在输入全部由 `Bindings` 或默认值提供且没有 `From` 时，静态输入就绪后执行；绑定到运行期常量时等待该常量产出。`Bindings` 的来源必须是常量来源，或所属容器的 Constant 转发输入。
 

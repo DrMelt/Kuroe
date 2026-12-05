@@ -40,7 +40,7 @@ public sealed class NodeSpecRulesBindingsTests
 
         Assert.Equal(
             ["输入端口 输入 没有来源。"],
-            Errors(fail => node.CheckBindingCoverage(node.EffectiveInputs, container: false, fail)));
+            Errors(fail => node.CheckBindingCoverage(node.DeclaredInputs, container: false, fail)));
     }
 
     [Fact(DisplayName = "静态输入接受默认值")]
@@ -52,7 +52,7 @@ public sealed class NodeSpecRulesBindingsTests
             Inputs = [new InputPort(Input, defaultValue: "固定值")],
         };
 
-        Assert.Empty(Errors(fail => node.CheckBindingCoverage(node.EffectiveInputs, container: false, fail)));
+        Assert.Empty(Errors(fail => node.CheckBindingCoverage(node.DeclaredInputs, container: false, fail)));
     }
 
     [Fact(DisplayName = "容器静态输入要求绑定")]
@@ -66,7 +66,7 @@ public sealed class NodeSpecRulesBindingsTests
 
         Assert.Equal(
             ["输入端口 输入 没有来源。"],
-            Errors(fail => node.CheckBindingCoverage(node.EffectiveInputs, container: true, fail)));
+            Errors(fail => node.CheckBindingCoverage(node.DeclaredInputs, container: true, fail)));
     }
 
     private static List<string> Errors(Action<ValidationMessageHandler> check)

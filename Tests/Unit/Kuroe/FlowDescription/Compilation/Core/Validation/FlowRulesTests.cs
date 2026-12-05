@@ -91,12 +91,19 @@ public sealed class FlowRulesTests
             Errors(new FlowDefinition(new FlowName("默认"), null,
                 [ContextPort("目标")], Container("整体", Exec("干活", new ExecutableSpec()) with { From = [] }))));
 
-    [Fact(DisplayName = "来源目标推断为文本内容输入")]
-    public void From_target_is_inferred_as_a_text_content_input()
+    [Fact(DisplayName = "来源目标必须在节点上声明")]
+    public void From_target_must_be_declared()
     {
-        NodeSpec node = Exec("干活", new ExecutableSpec());
+        NodeSpec node = NodeSpec.Define(new NodeName("干活")) with
+        {
+            Type = TestNodeTypes.PlainExecutable,
+            Spec = new ExecutableSpec(),
+            From = [StartRef()],
+        };
 
-        Assert.NotNull(node.FindInput(PN("目标")));
+        Assert.Equal(
+            [NodeError("干活", "From 连接的目标输入端口 目标 没有在节点上声明。")],
+            Errors(Flow(Container("整体", node))));
     }
 
     [Fact(DisplayName = "含常量端口的开始节点被接受")]
@@ -184,13 +191,17 @@ public sealed class FlowRulesTests
             Errors(Flow(
                 Container("整体",
                     Plan("制定计划"),
-                    Container("容器", Text("内部") with { From = [Ref("不存在", "结论")] })))));
+                    Container("容器", Text("内部") with { Inputs = [In("结论")], From = [Ref("不存在", "结论")] })))));
 
     [Fact(DisplayName = "信号来自缺失节点被拒绝")]
     public void Signal_from_missing_node_is_rejected() =>
         Assert.Equal(
             [NodeError("触发", "引用的节点 不存在 不在流程里。")],
-            Errors(Flow(Text("触发") with { From = [Signal("不存在", "结论")] })));
+            Errors(Flow(Text("触发") with
+            {
+                Inputs = [In("结论", PortTypes.Signal)],
+                From = [Signal("不存在", "结论")],
+            })));
 
     [Fact(DisplayName = "引用缺失端口被拒绝")]
     public void Reference_to_missing_port_is_rejected() =>
@@ -199,7 +210,7 @@ public sealed class FlowRulesTests
             Errors(Flow(
                 Container("整体",
                     Text("分析") with { Outputs = [P("结论")] },
-                    Text("实施") with { From = [Ref("分析", "不存在")] }))));
+                    Text("实施") with { Inputs = [In("不存在")], From = [Ref("分析", "不存在")] }))));
 
     [Fact(DisplayName = "文本输出接上下文输入被拒绝")]
     public void Context_input_from_text_output_is_rejected() =>
@@ -229,7 +240,7 @@ public sealed class FlowRulesTests
             Errors(Flow(
                 Container("整体",
                     Text("来源") with { Outputs = [P("结论")] },
-                    Text("接收") with { From = [Twice("结论", "来源", "结论")] }))));
+                    Text("接收") with { Inputs = [In("结论")], From = [Twice("结论", "来源", "结论")] }))));
 
     [Fact(DisplayName = "组间来源端口不重复：同一来源端口出现在多个组里即接线重复")]
     public void Source_port_repeated_across_groups_is_rejected() =>
@@ -241,6 +252,7 @@ public sealed class FlowRulesTests
                     Text("目标") with { Outputs = [P("结论")] },
                     Text("汇合") with
                     {
+                        Inputs = [In("成员"), new InputPort(PN("目标"), PortTypes.Text, optional: true)],
                         From = [Group(("成员", "结论")), Group(("成员", "结论"), ("目标", "结论"))],
                     }))));
 
@@ -358,8 +370,18 @@ public sealed class FlowRulesTests
             ],
             Errors(Flow(
                 Container("整体",
-                    Text("成员") with { Outputs = [P("结论")], From = [Ref("目标", "结论")] },
-                    Text("目标") with { Outputs = [P("结论")], From = [Ref("成员", "结论")] }))));
+                    Text("成员") with
+                    {
+                        Inputs = [In("结论")],
+                        Outputs = [P("结论")],
+                        From = [Ref("目标", "结论")],
+                    },
+                    Text("目标") with
+                    {
+                        Inputs = [In("结论")],
+                        Outputs = [P("结论")],
+                        From = [Ref("成员", "结论")],
+                    }))));
 
     [Fact(DisplayName = "执行节点引用自身容器被拒绝")]
     public void Executable_referencing_its_own_container_is_rejected() =>
@@ -371,7 +393,12 @@ public sealed class FlowRulesTests
             ],
             Errors(Flow(
                 Container("整体",
-                    Container("交付", Text("撰写") with { Outputs = [P("结论")], From = [Ref("交付", "结论")] }) with
+                    Container("交付", Text("撰写") with
+                    {
+                        Inputs = [In("结论")],
+                        Outputs = [P("结论")],
+                        From = [Ref("交付", "结论")],
+                    }) with
                     {
                         Outputs = [P("结论")],
                         Publish = PublishTo("结论", "撰写", "结论"),
@@ -387,7 +414,12 @@ public sealed class FlowRulesTests
             Errors(Flow(
                 Container("整体",
                     Container("交付",
-                        Text("撰写") with { Outputs = [P("结论")], From = [Ref("交付", "结论")] },
+                        Text("撰写") with
+                        {
+                            Inputs = [In("结论")],
+                            Outputs = [P("结论")],
+                            From = [Ref("交付", "结论")],
+                        },
                         Text("排版")) with
                     {
                         Outputs = [P("结论")],
@@ -404,12 +436,22 @@ public sealed class FlowRulesTests
             ],
             Errors(Flow(
                 Container("整体",
-                    Container("容器成员", Text("成员") with { Outputs = [P("结论")], From = [Ref("容器目标", "结论")] }) with
+                    Container("容器成员", Text("成员") with
+                    {
+                        Inputs = [In("结论")],
+                        Outputs = [P("结论")],
+                        From = [Ref("容器目标", "结论")],
+                    }) with
                     {
                         Outputs = [P("结论")],
                         Publish = PublishTo("结论", "成员", "结论"),
                     },
-                    Container("容器目标", Text("目标") with { Outputs = [P("结论")], From = [Ref("容器成员", "结论")] }) with
+                    Container("容器目标", Text("目标") with
+                    {
+                        Inputs = [In("结论")],
+                        Outputs = [P("结论")],
+                        From = [Ref("容器成员", "结论")],
+                    }) with
                     {
                         Outputs = [P("结论")],
                         Publish = PublishTo("结论", "目标", "结论"),
@@ -547,6 +589,7 @@ public sealed class FlowRulesTests
         {
             Type = TestNodeTypes.PlainExecutable,
             Spec = spec,
+            Inputs = [new InputPort(StartPort, optional: true)],
             From = [StartRef()],
         };
     }
@@ -558,6 +601,7 @@ public sealed class FlowRulesTests
         {
             Type = TestNodeTypes.PlainExecutable,
             Spec = new ExecutableSpec(),
+            Inputs = [new InputPort(StartPort, optional: true)],
             From = [StartRef()],
         };
     }

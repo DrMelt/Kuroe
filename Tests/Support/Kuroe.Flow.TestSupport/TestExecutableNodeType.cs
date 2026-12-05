@@ -21,7 +21,6 @@ public sealed class TestExecutableNodeType(bool withContractInput = true)
     public NodeTypeShape Shape { get; } = new()
     {
         DispatchesExecutions = true,
-        AcceptsInferredInputs = true,
         ContractInputs = withContractInput
             ? [new InputPort(StaticPort, PortTypes.Text, "测试静态输入。", "执行者")]
             : [],

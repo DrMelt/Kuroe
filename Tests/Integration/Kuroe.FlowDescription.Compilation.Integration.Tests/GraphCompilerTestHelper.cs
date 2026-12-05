@@ -18,11 +18,18 @@ internal static class GraphCompilerTestHelper
     /// <summary>按类型注册表编译文档并建立图执行视图。</summary>
     public static ErrorOr<IReadOnlyList<FlowGraph>> Compile(
         INodeTypeDescriptionRegistry types,
-        FlowDescriptionSet document)
+        FlowDescriptionSet document,
+        bool ensureFromInputs = true)
     {
         IFlowSemanticsAnalyzer semantics = new FlowSemanticsAnalyzer();
         IFlowDescriptionCompiler descriptions = new FlowDescriptionCompiler(types, new NodeLibraryExpander(), semantics);
-        ErrorOr<IReadOnlyList<FlowDefinition>> expanded = descriptions.Compile(LlmTestDefaults.Apply(document));
+        FlowDescriptionSet prepared = LlmTestDefaults.Apply(document);
+        if (ensureFromInputs)
+        {
+            prepared = FlowTestDefaults.EnsureFromInputs(prepared);
+        }
+
+        ErrorOr<IReadOnlyList<FlowDefinition>> expanded = descriptions.Compile(prepared);
         if (expanded.IsError)
         {
             return expanded.ErrorsOrEmptyList;

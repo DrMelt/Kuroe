@@ -19,7 +19,7 @@ namespace Kuroe.FlowDescription.Compilation.Integration.Tests;
 public sealed class NodeLibraryDescriptionTests
 {
     /// <summary>编译一份流程文档，任一条失败时返回全部错误。</summary>
-    private static ErrorOr<IReadOnlyList<FlowGraph>> Compile(string json)
+    private static ErrorOr<IReadOnlyList<FlowGraph>> Compile(string json, bool ensureFromInputs = true)
     {
         ErrorOr<FlowDescriptionSet> document = FlowDescriptionSetSource.Read(json);
         if (document.IsError)
@@ -27,7 +27,7 @@ public sealed class NodeLibraryDescriptionTests
             return document.ErrorsOrEmptyList;
         }
 
-        return GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), document.Value);
+        return GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), document.Value, ensureFromInputs);
     }
 
     /// <summary>按名字取展开后的流程定义。</summary>
@@ -40,7 +40,8 @@ public sealed class NodeLibraryDescriptionTests
 
     /// <summary>断言编译失败且错误说明包含给定文本。</summary>
     private static void AssertFails(string json, string expected) =>
-        Assert.Contains(Compile(json).ErrorsOrEmptyList, error => error.Description.Contains(expected));
+        Assert.Contains(Compile(json, ensureFromInputs: false).ErrorsOrEmptyList,
+            error => error.Description.Contains(expected));
 
     [Fact(DisplayName = "流程引用库叶子与容器并带端口绑定")]
     public void Flow_references_library_leaf_and_container_with_port_binding()
@@ -881,7 +882,7 @@ public sealed class NodeLibraryDescriptionTests
 
     /// <summary>装配层内联容器声明输出端口，绑定目标端口必须被成员声明。</summary>
     private const string AssemblyContainerOut = """
-        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] } ] } } ] }
+        { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] } ] } } ] }
         """;
 
     /// <summary>校验节点库，取错误说明。</summary>

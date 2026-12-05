@@ -72,7 +72,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
             }
 
             List<FlowSemanticInput> inputs = [];
-            foreach (InputPort port in entry.Spec.EffectiveInputs)
+            foreach (InputPort port in entry.Spec.DeclaredInputs)
             {
                 if (entry.Spec.Bindings?.ContainsKey(port.Name) == true)
                 {
@@ -900,7 +900,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
         {
             foreach (Entry entry in _entries.Where(entry => entry.Spec.IsContainer))
             {
-                foreach (InputPort input in entry.Spec.EffectiveInputs)
+                foreach (InputPort input in entry.Spec.DeclaredInputs)
                 {
                     foreach (FlowSemanticInput record in _nodeByPath[entry.Path].Inputs
                         .Where(record => record.Port.Name == input.Name))

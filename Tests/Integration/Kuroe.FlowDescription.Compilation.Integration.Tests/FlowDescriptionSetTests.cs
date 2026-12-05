@@ -19,8 +19,10 @@ public sealed class FlowDescriptionSetTests
 {
     private static class GraphTestCompiler
     {
-        public static ErrorOr<IReadOnlyList<FlowGraph>> Compile(FlowDescriptionSet document) =>
-            GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), document);
+        public static ErrorOr<IReadOnlyList<FlowGraph>> Compile(
+            FlowDescriptionSet document,
+            bool ensureFromInputs = true) =>
+            GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), document, ensureFromInputs);
     }
 
     [Fact(DisplayName = "没有根节点的流程被拒绝")]
@@ -231,7 +233,7 @@ public sealed class FlowDescriptionSetTests
     [Fact(DisplayName = "引用容器来源必须指向输入")]
     public void Reference_container_from_must_target_an_input() =>
         Assert.Equal(["流程 默认 的节点 组实例：From 连接的目标输入端口 做 没有在节点上声明。"],
-            Errors(ReferenceContainerFrom));
+            RawErrors(ReferenceContainerFrom));
 
     [Fact(DisplayName = "结构字段经写读往返保留")]
     public void Structural_fields_survive_a_write_read_round_trip()
@@ -1078,7 +1080,13 @@ public sealed class FlowDescriptionSetTests
     }
 
     /// <summary>把文件形状的 JSON 装配成流程，取错误说明。</summary>
-    private static IReadOnlyList<string> Errors(string json)
+    private static IReadOnlyList<string> Errors(string json) =>
+        CompileErrors(json, ensureFromInputs: true);
+
+    private static IReadOnlyList<string> RawErrors(string json) =>
+        CompileErrors(json, ensureFromInputs: false);
+
+    private static IReadOnlyList<string> CompileErrors(string json, bool ensureFromInputs)
     {
         ErrorOr<FlowDescriptionSet> content = FlowDescriptionSetSource.Read(json);
         if (content.IsError)
@@ -1086,6 +1094,11 @@ public sealed class FlowDescriptionSetTests
             return [.. content.ErrorsOrEmptyList.Select(error => error.Description)];
         }
 
-        return [.. GraphTestCompiler.Compile(content.Value).ErrorsOrEmptyList.Select(error => error.Description)];
+        return
+        [
+            .. GraphTestCompiler.Compile(content.Value, ensureFromInputs)
+                .ErrorsOrEmptyList
+                .Select(error => error.Description),
+        ];
     }
 }

@@ -16,7 +16,6 @@ public static class InputNodeTypes
         DispatchesExecutions = true,
         AwaitsExternalInput = true,
         StartsUnaided = true,
-        AcceptsInferredInputs = true,
         InputTypes = [PortTypes.Text, PortTypes.Signal],
         OutputTypes = [PortTypes.Text],
     };

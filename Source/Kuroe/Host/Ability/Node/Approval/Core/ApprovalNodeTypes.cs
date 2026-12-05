@@ -15,7 +15,6 @@ public static class ApprovalNodeTypes
     {
         DispatchesExecutions = true,
         AwaitsExternalInput = true,
-        AcceptsInferredInputs = true,
         Outputs = OutputDeclaration.DerivedFromInputs.Instance,
         InputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
         OutputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],

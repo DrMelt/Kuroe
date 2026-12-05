@@ -81,33 +81,8 @@ public sealed record NodeSpec
             ? [.. Inputs, .. contract.Where(port => Inputs.All(input => input.Name != port.Name))]
             : Inputs;
 
-    /// <summary>生效输入端口表：声明输入加 <see cref="From"/> 目标引入的内容端口。<see cref="From"/> 目标只在类型允许推断时补成 <see cref="PortTypes.Text"/> 内容输入。</summary>
-    public IReadOnlyList<InputPort> EffectiveInputs
-    {
-        get
-        {
-            IReadOnlyList<InputPort> declared = DeclaredInputs;
-            if (Type?.Shape.AcceptsInferredInputs != true || From.Count == 0)
-            {
-                return declared;
-            }
-
-            HashSet<PortName> names = [.. declared.Select(port => port.Name)];
-            List<InputPort> inferred = [];
-            foreach (PortName name in From
-                .SelectMany(group => group.Links)
-                .Select(link => link.Input)
-                .Where(name => names.Add(name)))
-            {
-                inferred.Add(new InputPort(name, PortTypes.Text));
-            }
-
-            return inferred.Count > 0 ? [.. declared, .. inferred] : declared;
-        }
-    }
-
-    /// <summary>按名字取生效输入端口声明，未声明时为空。</summary>
-    public InputPort? FindInput(PortName name) => EffectiveInputs.Find(name);
+    /// <summary>按名字取声明输入端口，未声明时为空。</summary>
+    public InputPort? FindInput(PortName name) => DeclaredInputs.Find(name);
 
     /// <summary>执行配置，非空即执行节点或输入节点，只有派发执行的类型会用到其中的执行方式。</summary>
     public ExecutableSpec? Spec { get; init; }

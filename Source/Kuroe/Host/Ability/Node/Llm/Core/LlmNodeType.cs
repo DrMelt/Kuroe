@@ -74,6 +74,24 @@ public sealed class LlmNodeType(
         }
 
         IReadOnlyList<PortName> promptInputs = Parameters?.PromptInputs ?? [];
+        foreach (PortName promptInput in promptInputs)
+        {
+            if (string.IsNullOrWhiteSpace(promptInput.Value))
+            {
+                fail(scope.Node(node.Label.Value, "PromptInputs 的端口名不能为空。"));
+            }
+            else if (node.DeclaredInputs.Find(promptInput) is not { } declared)
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"PromptInputs 的端口 {promptInput} 没有在 Inputs 中声明。"));
+            }
+            else if (declared.Type != PortTypes.Text)
+            {
+                fail(scope.Node(node.Label.Value,
+                    $"PromptInputs 的端口 {promptInput} 类型只能是 Text。"));
+            }
+        }
+
         foreach (PortName contextInput in Parameters?.ContextInputs ?? [])
         {
             if (promptInputs.Contains(contextInput))
