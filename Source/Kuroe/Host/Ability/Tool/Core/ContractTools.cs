@@ -10,6 +10,9 @@ public static class ContractTools
     /// <summary>上报本轮无法完成的工具路径，所有执行节点放行。</summary>
     public const string CannotComplete = "ReportCannotComplete";
 
+    /// <summary>撤回本轮无法完成的上报的工具路径，所有执行节点放行。</summary>
+    public const string WithdrawCannotComplete = "WithdrawCannotComplete";
+
     /// <summary>查看本轮执行契约状态的工具路径，所有执行节点放行。</summary>
     public const string Status = "GetStatus";
 }

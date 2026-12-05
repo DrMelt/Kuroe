@@ -282,14 +282,14 @@ public sealed class GraphExecution : IGraphExecution
                         new ExecutionPortName(pair.Key.Value),
                         pair.Value.Text,
                         pair.Value.Fires)),
-                contract.CannotCompleteReason);
+                contract.CannotComplete);
 
     private static GraphExecutionContract ToContract(ExecutionContract contract) =>
         new(
             contract.Outputs?.ToDictionary(
                 pair => new PortName(pair.Key.Value),
                 pair => new PortValue(pair.Value.Text, pair.Value.Fires)),
-            contract.CannotCompleteReason);
+            contract.CannotComplete);
 
     /// <summary>把图侧契约状态转为中性形状，供恢复计划装配使用。</summary>
     internal static ExecutionContract ToNeutralContract(GraphExecutionContract contract) =>
@@ -300,5 +300,5 @@ public sealed class GraphExecution : IGraphExecution
                     new ExecutionPortName(pair.Key.Value),
                     pair.Value.Text,
                     pair.Value.Fires)),
-            contract.CannotCompleteReason);
+            contract.CannotComplete);
 }

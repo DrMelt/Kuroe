@@ -37,12 +37,13 @@ public sealed class StatusTool(
         var text = new StringBuilder();
         text.AppendLine($"步骤 {status.Step} · 第 {attempt} 轮 · 执行上限 {limit}");
         text.AppendLine($"执行状态：{status.State.Label()}");
-        text.AppendLine(ContractReceipts.Needs(status));
 
-        if (status.CannotCompleteReason is { } reason)
+        if (status.CannotComplete is { } report)
         {
-            text.AppendLine($"已上报无法完成：{reason}");
+            text.AppendLine($"已上报无法完成：{report.Reason}");
         }
+
+        text.AppendLine(ContractReceipts.Needs(status));
 
         return text.ToString().TrimEnd();
     }

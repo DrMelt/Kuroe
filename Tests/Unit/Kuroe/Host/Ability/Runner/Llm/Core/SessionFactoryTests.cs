@@ -148,6 +148,9 @@ public sealed class SessionFactoryTests
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
             throw new NotSupportedException();
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+            throw new NotSupportedException();
     }
 
     private sealed class ToolFactory : IToolFactory

@@ -26,4 +26,8 @@ internal sealed class ExecutionRequestEntry(ExecutionInstance execution) : IExec
     /// <inheritdoc/>
     public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
         execution.ReportCannotComplete(reason);
+
+    /// <inheritdoc/>
+    public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+        execution.WithdrawCannotComplete();
 }

@@ -95,7 +95,7 @@ public static class ExecutionResultRules
             }
         }
 
-        if (string.IsNullOrWhiteSpace(contract.CannotCompleteReason))
+        if (contract.CannotComplete is null)
         {
             ExecutionOutputPort? missing = request.OutputPorts.FirstOrDefault(port =>
                 port.Origin == ExecutionOutputOrigin.Contract

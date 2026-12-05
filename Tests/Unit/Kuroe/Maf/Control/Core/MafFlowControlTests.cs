@@ -178,6 +178,24 @@ public sealed class MafFlowControlTests
         Assert.Equal("失败", step.Block);
     }
 
+    [Fact(DisplayName = "上报无法完成的步骤停在阻塞且不标记完成")]
+    public async Task A_cannot_complete_step_settles_blocked()
+    {
+        FakeRunnerFactory runners = new(() => new FakeRunner { CannotCompleteReason = "缺少资料" });
+        Harness harness = new(runners, TestFlow.SingleStep(runners));
+        harness.Start();
+
+        await harness.WaitUntilAsync(() => harness.Work.State == TaskState.Blocked);
+
+        var execution = Assert.Single(harness.Work.Executions);
+        Assert.Equal(ExecutionState.Failed, execution.State);
+        Assert.Null(execution.Output);
+        Assert.False(harness.Work.Completed);
+        FlowStepView step = Assert.Single(harness.Work.Snapshot().View.Steps);
+        Assert.Equal(FlowItemState.Blocked, step.State);
+        Assert.Equal("模型报告无法完成：缺少资料", step.Block);
+    }
+
     [Fact(DisplayName = "恢复重建状态执行与检查点")]
     public async Task Restore_rebuilds_state_executions_and_checkpoint()
     {

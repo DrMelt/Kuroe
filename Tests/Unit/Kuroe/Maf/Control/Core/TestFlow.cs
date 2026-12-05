@@ -104,6 +104,7 @@ internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRun
         IExecutionRequestEntry requests)
     {
         FakeRunner runner = create();
+        runner.Requests = requests;
         lock (_runners)
         {
             _runners.Add(runner);
@@ -123,6 +124,15 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
     internal string? Content { get; set; }
 
     internal Error? Failure { get; set; }
+
+    /// <summary>本次执行的请求入口，由工厂在建立运行器时给出。</summary>
+    internal IExecutionRequestEntry? Requests { get; set; }
+
+    /// <summary>非空时在收口前上报无法完成，用于验证执行核的失败语义。</summary>
+    internal string? CannotCompleteReason { get; set; }
+
+    /// <summary>上报后是否立即撤回。</summary>
+    internal bool WithdrawsCannotComplete { get; set; }
 
     internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -162,6 +172,15 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
         if (Failure is { } failure)
         {
             return failure;
+        }
+
+        if (Requests is { } requests && CannotCompleteReason is { } reason)
+        {
+            _ = requests.ReportCannotComplete(reason);
+            if (WithdrawsCannotComplete)
+            {
+                _ = requests.WithdrawCannotComplete();
+            }
         }
 
         return Content is { } content

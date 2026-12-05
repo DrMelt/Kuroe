@@ -138,6 +138,9 @@ public sealed class KuroeToolFactoryTests
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
             throw new NotSupportedException();
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+            throw new NotSupportedException();
     }
 
     private sealed class FilteringToolSource(params ToolEntry[] entries) : ToolSource(entries)

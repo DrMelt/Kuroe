@@ -51,6 +51,85 @@ public sealed class ExecutionTests
         Assert.Equal(ExecutionOutputKind.Ports, snapshot.Output?.Kind);
     }
 
+    [Fact(DisplayName = "上报无法完成后不能交回端口，撤回后可以交回并成功收口")]
+    public void Cannot_complete_blocks_outputs_until_withdrawn()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = new(
+            new ExecutionId(1),
+            Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)),
+            TimeProvider.System);
+        ExecutionRequestEntry requests = new(unit);
+        unit.MarkRunning();
+
+        Assert.False(requests.ReportCannotComplete("缺少资料").IsError);
+
+        ErrorOr<ExecutionStatus> blocked = requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
+        Assert.True(blocked.IsError);
+        Assert.Contains("撤回", blocked.FirstError.Description, StringComparison.Ordinal);
+
+        ErrorOr<ExecutionStatus> withdrawn = requests.WithdrawCannotComplete();
+        Assert.False(withdrawn.IsError, withdrawn.FirstError.Description);
+        Assert.Null(withdrawn.Value.CannotComplete);
+
+        ErrorOr<ExecutionStatus> submitted = requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
+        Assert.False(submitted.IsError, submitted.FirstError.Description);
+        Assert.Empty(submitted.Value.OutstandingOutputs);
+
+        unit.MarkSucceeded(ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "结果")]));
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Succeeded, snapshot.State);
+        Assert.Equal(ExecutionOutputKind.Ports, snapshot.Output?.Kind);
+    }
+
+    [Fact(DisplayName = "没有上报时撤回返回错误")]
+    public void Withdraw_without_a_report_returns_an_error()
+    {
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        unit.MarkRunning();
+
+        ErrorOr<ExecutionStatus> withdrawn = new ExecutionRequestEntry(unit).WithdrawCannotComplete();
+
+        Assert.True(withdrawn.IsError);
+        Assert.Contains("没有上报无法完成", withdrawn.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "已交回端口后不能上报无法完成")]
+    public void Reporting_after_outputs_were_submitted_is_rejected()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = new(
+            new ExecutionId(1),
+            Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)),
+            TimeProvider.System);
+        ExecutionRequestEntry requests = new(unit);
+        unit.MarkRunning();
+        Assert.False(requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]).IsError);
+
+        ErrorOr<ExecutionStatus> reported = requests.ReportCannotComplete("缺少资料");
+
+        Assert.True(reported.IsError);
+        Assert.Contains("不能上报无法完成", reported.FirstError.Description, StringComparison.Ordinal);
+        Assert.Null(unit.Snapshot().Contract.CannotComplete);
+    }
+
+    [Fact(DisplayName = "以无法完成收口的执行记为失败且不带产出")]
+    public void A_cannot_complete_execution_settles_as_failed_without_output()
+    {
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        unit.MarkRunning();
+        Assert.False(new ExecutionRequestEntry(unit).ReportCannotComplete("缺少资料").IsError);
+
+        unit.MarkSucceeded(ExecutionOutput.FromPorts([]));
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Failed, snapshot.State);
+        Assert.Null(snapshot.Output);
+        Assert.Equal("缺少资料", snapshot.Contract.CannotComplete?.Reason);
+        Assert.Contains("模型报告无法完成：缺少资料", snapshot.Failures);
+    }
+
     [Fact(DisplayName = "分次提交的端口合并进本轮契约")]
     public void Outputs_submitted_in_parts_are_merged()
     {

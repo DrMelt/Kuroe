@@ -13,7 +13,7 @@ internal sealed class ContractReminder(IExecutionRequestEntry requests)
         ExecutionStatus round = requests.ReadStatus();
 
         // 已上报无法完成的执行，缺项是它主动留下的，不再追问
-        if (round.CannotCompleteReason is not null || round.OutstandingOutputs.Count == 0)
+        if (round.CannotComplete is not null || round.OutstandingOutputs.Count == 0)
         {
             return null;
         }

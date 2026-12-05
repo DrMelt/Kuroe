@@ -15,6 +15,7 @@ using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Flow.Control.Runtime.Nodes;
 using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
 using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Notice;
 using Kuroe.Kernel.Execution.Shared.Ports;
@@ -464,10 +465,10 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return Block(node, execution);
         }
 
-        // 上报无法完成的当轮不产出，直接停驻并把原因留给重新执行
-        if (execution.Contract.CannotCompleteReason is { } cannotComplete)
+        // 契约带有无法完成上报时不发布产出，直接停驻；新执行在收口时已记为失败
+        if (execution.Contract.CannotComplete is { } cannotComplete)
         {
-            _executions.Reject(execution.Unit, $"模型报告无法完成：{cannotComplete}");
+            _executions.Reject(execution.Unit, ExecutionContractRules.CannotCompleteFailure(cannotComplete));
 
             return Block(node, execution);
         }

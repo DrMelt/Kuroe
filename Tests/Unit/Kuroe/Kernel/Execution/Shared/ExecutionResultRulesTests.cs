@@ -115,7 +115,7 @@ public sealed class ExecutionResultRulesTests
     public void Cannot_complete_skips_required_contract_port()
     {
         ExecutionRequest request = Request(Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Contract));
-        ExecutionContract contract = new(CannotCompleteReason: "无法完成");
+        ExecutionContract contract = new(CannotComplete: new CannotCompleteReport("无法完成"));
 
         var result = ExecutionResultRules.Assemble(request, contract, ExecutionOutput.FromPorts([]));
 

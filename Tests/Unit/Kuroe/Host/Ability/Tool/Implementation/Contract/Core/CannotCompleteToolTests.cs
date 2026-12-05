@@ -18,7 +18,8 @@ public sealed class CannotCompleteToolTests
         FakeEntry submitter = new()
         {
             Status = new ExecutionStatus(
-                new ExecutionStepId("节点"), ExecutionState.Failed, [new ExecutionPortName("结论")], "缺少输入资料"),
+                new ExecutionStepId("节点"), ExecutionState.Failed, [new ExecutionPortName("结论")],
+                new CannotCompleteReport("缺少输入资料")),
         };
         CannotCompleteTool tool = new(submitter);
 
@@ -64,5 +65,8 @@ public sealed class CannotCompleteToolTests
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
             Failure is { } error ? error : Status;
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
+            throw new NotSupportedException();
     }
 }

@@ -17,7 +17,8 @@ public sealed class StatusToolTests
     {
         StatusTool tool = new(
             new FakeEntry(new ExecutionStatus(
-                new ExecutionStepId("节点"), ExecutionState.Failed, [new ExecutionPortName("结论")], "缺少输入资料")),
+                new ExecutionStepId("节点"), ExecutionState.Failed, [new ExecutionPortName("结论")],
+                new CannotCompleteReport("缺少输入资料"))),
             2,
             5);
 
@@ -25,8 +26,8 @@ public sealed class StatusToolTests
 
         Assert.False(result.IsError);
         Assert.Contains("步骤 节点 · 第 2 轮 · 执行上限 5", result.Value, StringComparison.Ordinal);
-        Assert.Contains("本轮仍需交回：端口「结论」", result.Value, StringComparison.Ordinal);
         Assert.Contains("已上报无法完成：缺少输入资料", result.Value, StringComparison.Ordinal);
+        Assert.Contains("撤回后才能交回：端口「结论」", result.Value, StringComparison.Ordinal);
     }
 
     private sealed class FakeEntry(ExecutionStatus status) : IExecutionRequestEntry
@@ -41,6 +42,9 @@ public sealed class StatusToolTests
             throw new NotSupportedException();
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
+            throw new NotSupportedException();
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
             throw new NotSupportedException();
     }
 }

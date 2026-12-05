@@ -21,12 +21,18 @@ public sealed class ExecutionContractTests
         IGraphExecution ported = Ported(environment);
         ITool port = environment.PortToolFor(ported.Id);
         ITool cannotComplete = environment.CannotCompleteToolFor(ported.Id);
+        ITool withdraw = environment.WithdrawCannotCompleteToolFor(ported.Id);
         ITool status = environment.StatusToolFor(ported.Id);
 
-        ITool[] tools = [port, cannotComplete, status];
+        ITool[] tools = [port, cannotComplete, withdraw, status];
 
         Assert.Equal(
-            [ContractTools.Port, ContractTools.CannotComplete, ContractTools.Status],
+            [
+                ContractTools.Port,
+                ContractTools.CannotComplete,
+                ContractTools.WithdrawCannotComplete,
+                ContractTools.Status,
+            ],
             tools.Select(tool => Assert.Single(tool.Functions).Definition.Path.Value));
 
         ToolParameter parameter = Assert.Single(Assert.Single(port.Functions).Definition.Parameters);
@@ -51,7 +57,7 @@ public sealed class ExecutionContractTests
             text => text.Contains("已记录 2 个端口的产出。本轮产出已齐备。", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "上报无法完成：本轮停驻阻塞，原因写进失败，回执附带仍缺的端口，之后不再追问")]
+    [Fact(DisplayName = "上报无法完成：本轮停驻阻塞，执行记为失败，回执让撤回后再交回")]
     public void Cannot_complete_report_stops_without_asking_again()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
@@ -64,10 +70,60 @@ public sealed class ExecutionContractTests
         Assert.Equal(TaskState.Blocked, blocked.State);
 
         IGraphExecution execution = Ported(environment);
+        Assert.Equal(ExecutionState.Failed, execution.State);
         Assert.Contains("模型报告无法完成：缺少输入资料", string.Join('；', execution.Snapshot().Failures), StringComparison.Ordinal);
         Assert.Contains(environment.Runner.Submissions, text =>
             text.Contains("已记录本轮无法完成：缺少输入资料", StringComparison.Ordinal)
-            && text.Contains("本轮仍需交回：端口「结论」、「理由」", StringComparison.Ordinal));
+            && text.Contains("撤回后才能交回：端口「结论」、「理由」", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "上报无法完成后撤回：交回端口并正常收口")]
+    public void Withdrawing_the_report_allows_outputs_and_success()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
+        environment.Runner.CannotComplete = true;
+        environment.Runner.ReportsBeforeSubmitting = true;
+        environment.Runner.WithdrawsCannotComplete = true;
+
+        TaskId id = environment.Submit("目标");
+        TaskSnapshot done = environment.Settle(id);
+
+        Assert.Equal(TaskState.Done, done.State);
+
+        IGraphExecution execution = Ported(environment);
+        Assert.Equal(ExecutionState.Succeeded, execution.State);
+        Assert.Contains(environment.Runner.Submissions,
+            text => text.Contains("已撤回本轮无法完成", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "上报无法完成后未撤回：交回端口被拒绝")]
+    public void Submitting_after_the_report_is_rejected()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
+        environment.Runner.CannotComplete = true;
+        environment.Runner.ReportsBeforeSubmitting = true;
+
+        TaskId id = environment.Submit("目标");
+        TaskSnapshot blocked = environment.Settle(id);
+
+        Assert.Equal(TaskState.Blocked, blocked.State);
+        Assert.Contains(environment.Runner.Submissions,
+            text => text.Contains("撤回后才能交回端口产出", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "已交回端口后上报无法完成被拒绝")]
+    public void Reporting_after_the_outputs_is_rejected()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
+        environment.Runner.CannotComplete = true;
+        environment.Runner.ReportsOnPortNodesOnly = true;
+
+        TaskId id = environment.Submit("目标");
+        TaskSnapshot done = environment.Settle(id);
+
+        Assert.Equal(TaskState.Done, done.State);
+        Assert.Contains(environment.Runner.Submissions,
+            text => text.Contains("不能上报无法完成", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "上报无法完成必须给出原因，缺原因时按拒绝交回，本轮照常收口")]

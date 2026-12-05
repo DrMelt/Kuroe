@@ -19,6 +19,7 @@ public static class ExecutionToolPaths
         }
 
         paths.Add(new ToolPath(ContractTools.CannotComplete));
+        paths.Add(new ToolPath(ContractTools.WithdrawCannotComplete));
         paths.Add(new ToolPath(ContractTools.Status));
 
         return paths;

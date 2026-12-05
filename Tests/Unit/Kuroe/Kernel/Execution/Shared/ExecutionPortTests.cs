@@ -48,7 +48,7 @@ public sealed class ExecutionPortTests
     public void Contract_empty_has_no_outputs()
     {
         Assert.Null(ExecutionContract.Empty.Outputs);
-        Assert.Null(ExecutionContract.Empty.CannotCompleteReason);
+        Assert.Null(ExecutionContract.Empty.CannotComplete);
     }
 
     [Fact(DisplayName = "输出值默认触发")]

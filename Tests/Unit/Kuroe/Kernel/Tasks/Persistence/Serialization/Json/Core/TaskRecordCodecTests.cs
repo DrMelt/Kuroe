@@ -1,4 +1,5 @@
 using Kuroe.Kernel.Execution.Records.Shared;
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -56,6 +57,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [InlineData(13, Label = "版本十三")]
     [InlineData(14, Label = "版本十四")]
     [InlineData(15, Label = "版本十五")]
+    [InlineData(22, Label = "版本二十二")]
     public void Read_rejects_previous_versions(int version)
     {
         string previous = $"{{\"Version\":{version},\"Task\":{{}}}}";
@@ -154,7 +156,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Execution.Shared.Ports.ExecutionOutputValue value = new(port, "内容", false);
         ExecutionContractRecord contract = new(
             new Dictionary<Execution.Shared.Ports.ExecutionPortName, Execution.Shared.Ports.ExecutionOutputValue> { [port] = value },
-            "缺少资料");
+            new CannotCompleteReport("缺少资料"));
         ExecutionRecord first = record.Executions[0] with { Contract = contract };
         TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
@@ -164,8 +166,10 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         ExecutionContractRecord? restored = loaded.Executions[0].Contract;
 
         Assert.Contains("\"Contract\":", json);
+        Assert.Contains("\"CannotComplete\":", json);
+        Assert.Contains("\"Reason\": \"缺少资料\"", json);
         Assert.NotNull(restored);
-        Assert.Equal("缺少资料", restored.CannotCompleteReason);
+        Assert.Equal("缺少资料", restored.CannotComplete?.Reason);
         IReadOnlyDictionary<
             Execution.Shared.Ports.ExecutionPortName,
             Execution.Shared.Ports.ExecutionOutputValue> outputs =

@@ -76,7 +76,10 @@ public sealed record RestorePayloadData(string? Format, string? Payload);
 /// <summary>一次执行的本轮契约状态。</summary>
 public sealed record ExecutionContractData(
     List<PortValueData>? Outputs,
-    string? CannotCompleteReason);
+    CannotCompleteData? CannotComplete);
+
+/// <summary>一次执行的无法完成上报。</summary>
+public sealed record CannotCompleteData(string? Reason);
 
 /// <summary>一个交回端口的值。</summary>
 public sealed record PortValueData(string? Port, string? Text, bool? Trigger)

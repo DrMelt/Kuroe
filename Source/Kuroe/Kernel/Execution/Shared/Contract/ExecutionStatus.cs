@@ -5,12 +5,12 @@ using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Kernel.Execution.Shared.Contract;
 
-/// <summary>一次执行在本轮的契约状态：步骤、执行状态、尚缺的契约输出端口与无法完成原因。</summary>
+/// <summary>一次执行在本轮的契约状态：步骤、执行状态、尚缺的契约输出端口与无法完成上报。</summary>
 public sealed record ExecutionStatus(
     ExecutionStepId Step,
     ExecutionState State,
     IReadOnlyList<ExecutionPortName> OutstandingOutputs,
-    string? CannotCompleteReason)
+    CannotCompleteReport? CannotComplete)
 {
     /// <summary>按执行请求、当前契约与执行状态算出本轮状态。</summary>
     public static ExecutionStatus Of(
@@ -32,6 +32,6 @@ public sealed record ExecutionStatus(
             request.Step,
             state,
             outstanding,
-            contract.CannotCompleteReason);
+            contract.CannotComplete);
     }
 }

@@ -48,15 +48,15 @@ public sealed class ContractReminderTests
     [Fact(DisplayName = "无法完成报告不给出提醒")]
     public void Cannot_complete_report_gives_no_reminder()
     {
-        ContractReminder reminder = new(new FakeEntry(Status([Conclusion], "缺少输入资料")));
+        ContractReminder reminder = new(new FakeEntry(Status([Conclusion], new CannotCompleteReport("缺少输入资料"))));
 
         Assert.Null(reminder.Text());
     }
 
     private static ExecutionStatus Status(
         IReadOnlyList<ExecutionPortName> outstanding,
-        string? reason = null) =>
-        new(new ExecutionStepId("实施"), ExecutionState.Running, outstanding, reason);
+        CannotCompleteReport? cannotComplete = null) =>
+        new(new ExecutionStepId("实施"), ExecutionState.Running, outstanding, cannotComplete);
 
     private sealed class FakeEntry(ExecutionStatus status) : IExecutionRequestEntry
     {
@@ -70,6 +70,9 @@ public sealed class ContractReminderTests
             throw new NotSupportedException();
 
         public ErrorOr<ExecutionStatus> ReportCannotComplete(string reason) =>
+            throw new NotSupportedException();
+
+        public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
             throw new NotSupportedException();
     }
 }

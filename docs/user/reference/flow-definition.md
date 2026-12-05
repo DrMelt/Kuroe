@@ -120,7 +120,7 @@
 
 `Emission: Once` 的节点不能声明 `From`。首次成功发布后冻结，发布前可以失败重试与重新执行，`MaxExecutions` 是尝试上限。`Repeated` 节点不能声明没有 `Value` 的常量输出。图流程与 MAF 步骤、容器中容器实例建立后，实例内的运行期状态属于新实例，旧实例记录保留；根级节点按任务生命周期。图流程的执行记录保存所属实例，实例标识由父实例、容器路径与序号组成，恢复时按实例重建执行尝试与节点进展。
 
-节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。动态 `Context` 输出由节点实现产出，不需要模型交回；Llm 的 `Context` 输出由 `ContextOutput` 指定并从 `ContextInputs` 产出。另附 `GetStatus` 与 `ReportCannotComplete`，见[契约工具](tools/contract.md)。
+节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。动态 `Context` 输出由节点实现产出，不需要模型交回；Llm 的 `Context` 输出由 `ContextOutput` 指定并从 `ContextInputs` 产出。另附 `GetStatus`、`ReportCannotComplete` 与 `WithdrawCannotComplete`，见[契约工具](tools/contract.md)。
 
 恢复语义见[契约工具](tools/contract.md)与[任务与执行](../usage/tasks-and-execution.md#暂停与恢复)。
 

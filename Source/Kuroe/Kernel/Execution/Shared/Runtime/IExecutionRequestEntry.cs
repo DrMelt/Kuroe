@@ -6,7 +6,7 @@ using Kuroe.Kernel.Execution.Shared.Request;
 
 namespace Kuroe.Kernel.Execution.Shared.Runtime;
 
-/// <summary>一次执行的请求入口：运行器与工具经它读取请求、交回端口、上报无法完成与读取契约状态。</summary>
+/// <summary>一次执行的请求入口：运行器与工具经它读取请求、交回端口、上报与撤回无法完成、读取契约状态。</summary>
 public interface IExecutionRequestEntry
 {
     /// <summary>执行标识。</summary>
@@ -23,4 +23,7 @@ public interface IExecutionRequestEntry
 
     /// <summary>上报本轮无法完成并给出原因，成功时给出上报后的本轮契约状态。</summary>
     ErrorOr<ExecutionStatus> ReportCannotComplete(string reason);
+
+    /// <summary>撤回本轮的无法完成上报，成功时给出撤回后的本轮契约状态。</summary>
+    ErrorOr<ExecutionStatus> WithdrawCannotComplete();
 }
