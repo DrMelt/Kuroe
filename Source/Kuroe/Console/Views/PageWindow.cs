@@ -13,22 +13,25 @@ using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>全屏界面的常驻外壳：菜单栏、层级标题、正文、页面操作、通知与状态栏同时存在，
-/// 页面动作由视图事件推进。页命令仍由执行端口承担，通知经同一条界面线程写出。</summary>
+/// <summary>全屏界面的常驻外壳：标题行、主内容、详情或编辑、上下文操作、通知与状态栏六区同时存在，
+/// 各区职责固定，页面动作由视图事件推进。页命令仍由执行端口承担，通知经同一条界面线程写出。</summary>
 internal sealed class PageWindow : Window
 {
     private string HelpText =>
         "F10 打开菜单；方向键移动，Enter 选择，Esc 关闭菜单。\n"
-        + "正文中带动作的行用方向键移动，Enter、空格或鼠标双击打开或执行。\n"
+        + "正文中带动作的条目用方向键移动，Enter、空格或鼠标双击打开或执行。\n"
         + "操作列表用方向键移动，Enter 打开，Esc 返回上级。\n"
+        + "Tab 在菜单栏、主内容、详情区与上下文操作之间移动焦点。\n"
         + "助手页输入框用 Enter 发送，Shift+Enter 换行，F2 也可发送。\n"
         + "正文可用方向键、PageUp、PageDown、Home、End 或鼠标滚轮滚动。\n"
         + $"{_preferences.RefreshKey} 刷新，{_preferences.NoticesKey} 显示或隐藏通知，"
-        + $"{_preferences.QuitKey} 退出。";
+        + $"{_preferences.OperationsKey} 展开或收起操作列，{_preferences.QuitKey} 退出。";
 
     private readonly IApplication _application;
     private readonly PageController _controller;
-    private readonly PageBodyHost _body;
+    private readonly PageRegionHost _main;
+    private readonly PageRegionHost _detail;
+    private readonly FrameView _detailFrame;
     private readonly AssistantWorkspaceView _chat;
     private readonly ListView _menu;
     private readonly FrameView _menuFrame;
@@ -42,9 +45,11 @@ internal sealed class PageWindow : Window
     private readonly CancellationTokenSource _lifetime = new();
     private int _busy;
     private bool _assistantRefreshPending;
+    private bool _operationsExpanded;
     private bool _disposed;
     private bool _exiting;
     private bool _started;
+    private string? _selectedLabel;
 
     /// <param name="application">界面应用实例。</param>
     /// <param name="content">页面内容来源。</param>
@@ -77,33 +82,49 @@ internal sealed class PageWindow : Window
             X = 0,
             Y = 1,
             Width = Dim.Fill(),
-            Height = 1,
+            Height = PageLabels.TitleRows,
         };
         _spinner = new SpinnerView
         {
             X = Pos.AnchorEnd(12),
             Y = 1,
             Width = 12,
-            Height = 1,
+            Height = PageLabels.TitleRows,
             Visible = false,
         };
-        _body = new PageBodyHost
+        _main = new PageRegionHost
         {
             X = 0,
-            Y = 2,
-            Width = Dim.Fill(PageLabels.MenuWidth),
+            Y = PageLabels.TitleRows + 1,
+            Width = Dim.Fill(),
             Height = Dim.Fill(PageLabels.BottomRowsOf(_noticeRows)),
         };
-        _body.RowActivated += OnRowActivated;
+        _main.ActionInvoked += OnActionInvoked;
+        _detail = new PageRegionHost
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+        };
+        _detail.ActionInvoked += OnActionInvoked;
+        _detailFrame = new FrameView
+        {
+            Title = PageLabels.DetailSection,
+            X = 0,
+            Width = Dim.Fill(),
+            Visible = false,
+        };
+        _detailFrame.Add(_detail);
         _chat = new AssistantWorkspaceView
         {
             X = 0,
-            Y = 2,
+            Y = PageLabels.TitleRows + 1,
             Width = Dim.Fill(),
             Height = Dim.Fill(PageLabels.BottomRowsOf(_noticeRows)),
             Visible = false,
         };
-        _chat.ActionInvoked += OnChatAction;
+        _chat.ActionInvoked += OnActionInvoked;
         _chat.CommandInvoked += OnChatCommand;
         _chat.Submitted += OnChatSubmitted;
         _menu = new ListView
@@ -118,9 +139,9 @@ internal sealed class PageWindow : Window
         _menuFrame = new FrameView
         {
             Title = PageLabels.OperationSection,
-            X = Pos.AnchorEnd(PageLabels.MenuWidth),
-            Y = 2,
-            Width = PageLabels.MenuWidth,
+            X = 0,
+            Y = PageLabels.TitleRows + 1,
+            Width = OperationsLayout.PreferredWidth,
             Height = Dim.Fill(PageLabels.BottomRowsOf(_noticeRows)),
         };
         _menuFrame.Add(_menu);
@@ -132,8 +153,16 @@ internal sealed class PageWindow : Window
             Height = PageLabels.LogRowsOf(_noticeRows),
         };
         StatusBar statusBar = BuildStatusBar();
+
+        // Tab 顺序由子视图的加入顺序固定：菜单栏、主内容、详情区、上下文操作；
+        // 通知区与状态栏显式不设焦点停靠点，因而不参与焦点。
+        _notice.TabStop = TabBehavior.NoStop;
+        statusBar.TabStop = TabBehavior.NoStop;
+        _detailFrame.TabStop = TabBehavior.NoStop;
+        _menuFrame.TabStop = TabBehavior.NoStop;
+        _main.TabStop = TabBehavior.NoStop;
         Sink = _notice.Append;
-        Add(menuBar, _breadcrumb, _spinner, _body, _menuFrame, _chat, _notice, statusBar);
+        Add(menuBar, _breadcrumb, _spinner, _main, _detailFrame, _menuFrame, _chat, _notice, statusBar);
 
         AddCommand(Command.Quit, context =>
         {
@@ -165,13 +194,21 @@ internal sealed class PageWindow : Window
 
             return true;
         });
+        AddCommand(Command.Expand, context =>
+        {
+            ToggleOperations();
+
+            return true;
+        });
         KeyBindings.Add(Key.Esc, Command.Cancel);
         KeyBindings.Add(_preferences.QuitKey, Command.Quit);
         KeyBindings.Add(_preferences.RefreshKey, Command.Refresh);
         KeyBindings.Add(_preferences.NoticesKey, Command.Toggle);
         KeyBindings.Add(_preferences.HelpKey, Command.Context);
+        KeyBindings.Add(_preferences.OperationsKey, Command.Expand);
 
         Initialized += (_, _) => _ = StartAsync();
+        SubViewsLaidOut += (_, _) => LayoutRegions();
     }
 
     /// <summary>通知写出的目标行，界面就绪后才接上。</summary>
@@ -198,6 +235,10 @@ internal sealed class PageWindow : Window
                 "_视图",
                 [
                     new MenuItem(PageNames.Refresh, action: () => _ = RunAsync(_controller.RefreshAsync(_lifetime.Token))),
+                    new MenuItem(
+                        PageLabels.OperationSection,
+                        _preferences.OperationsKey,
+                        ToggleOperations),
                     new MenuItem("通知", action: ToggleNotice),
                     new MenuItem("快捷键", action: ShowHelp),
                 ]),
@@ -216,6 +257,7 @@ internal sealed class PageWindow : Window
             new Shortcut(Key.Empty, "Enter 打开", null),
             new Shortcut(Key.Empty, "Esc 返回", null),
             new Shortcut(Key.Empty, $"{_preferences.RefreshKey} 刷新", null),
+            new Shortcut(Key.Empty, $"{_preferences.OperationsKey} 操作", null),
             new Shortcut(Key.Empty, $"{_preferences.NoticesKey} 通知", null),
             new Shortcut(Key.Empty, $"{_preferences.QuitKey} 退出", null),
         ]);
@@ -261,7 +303,7 @@ internal sealed class PageWindow : Window
         }
     }
 
-    /// <summary>页面变化后重绘标题、正文与操作列表。</summary>
+    /// <summary>页面变化后重绘标题、主内容、详情区与操作列表。</summary>
     private void OnPageChanged() => Render();
 
     private void Render()
@@ -269,26 +311,70 @@ internal sealed class PageWindow : Window
         PageNavigator navigator = _controller.Navigator;
         _breadcrumb.Text = PageLabels.TitleOf(navigator.Path.Title);
         IReadOnlyList<PageMenuItem> menu = navigator.Menu;
-        bool chatMode = navigator.Chat is not null;
-        _body.Visible = !chatMode;
-        _menuFrame.Visible = !chatMode;
-        _chat.Visible = chatMode;
-        if (chatMode)
+        PageShell shell = ShellOf(navigator);
+        _chat.Visible = shell.Chat;
+        _main.Visible = shell.Main;
+        _detailFrame.Visible = shell.Detail;
+        if (shell.Chat)
         {
             _chat.Show(navigator.Chat!, menu);
         }
         else
         {
-            _body.Show(navigator.Rows, navigator.Table, navigator.Tree);
+            _main.Show(navigator.Main);
+            _detail.Show(navigator.Detail);
         }
 
-        _menu.SetSource(new ObservableCollection<string>(menu.Select(item => item.Label)));
-        if (menu.Count > 0)
+        IReadOnlyList<string> labels = [.. menu.Select(item => item.Label)];
+        int restored = PageSelection.Restore(labels, _selectedLabel);
+        _selectedLabel = restored >= 0 ? labels[restored] : null;
+        _menu.SetSource(new ObservableCollection<string>(labels));
+        if (restored >= 0)
         {
-            _menu.SelectedItem = 0;
+            _menu.SelectedItem = restored;
         }
 
+        LayoutRegions();
         SetNeedsDraw();
+        _application.LayoutAndDraw();
+    }
+
+    /// <summary>正文区为通知区与状态栏预留的行数，通知区收起时只留状态栏。</summary>
+    private int BottomRows =>
+        _notice.Visible ? PageLabels.BottomRowsOf(_noticeRows) : PageLabels.StatusRows;
+
+    /// <summary>主内容与详情区共用的可用行数，按布局期取到的实际高度给出。</summary>
+    private int AvailableRows => Math.Max(0, Viewport.Height - PageLabels.TitleRows - 1 - BottomRows);
+
+    /// <summary>本帧各区的落位，判定交给与界面库无关的纯函数。</summary>
+    /// <param name="navigator">导航器。</param>
+    private PageShell ShellOf(PageNavigator navigator) =>
+        PageShellPolicy.Of(navigator.Chat is not null, navigator.Detail, AvailableRows);
+
+    /// <summary>按布局期取到的可用宽度与高度定出六区落位：可用宽度足够时操作列并排显示并留出主内容的保底可读宽度，
+    /// 不足时收起，只有展开时才以覆盖层出现在主内容之上；详情区高度由纯函数按内容行数与可用高度给出，
+    /// 为空或可用高度不足时收起且不占位。</summary>
+    private void LayoutRegions()
+    {
+        PageShell shell = ShellOf(_controller.Navigator);
+        OperationsColumn column = OperationsLayout.Of(Math.Max(0, Viewport.Width));
+        bool docked = !column.Collapsed;
+        bool overlay = !docked && _operationsExpanded;
+        int detailRows = shell.DetailRows;
+        bool showDetail = shell.Detail;
+        int operationsWidth = docked ? column.Width : OperationsLayout.PreferredWidth;
+
+        _menuFrame.Visible = shell.Operations && (docked || overlay);
+        _menuFrame.Width = operationsWidth;
+        _menuFrame.X = Pos.AnchorEnd(operationsWidth);
+        Dim regionWidth = Dim.Fill(docked ? operationsWidth : 0);
+        _main.Width = regionWidth;
+        _detailFrame.Width = regionWidth;
+        _detailFrame.Visible = showDetail;
+        _detailFrame.Height = detailRows;
+        _detailFrame.Y = Pos.AnchorEnd(detailRows);
+        _main.Height = Dim.Fill(BottomRows + detailRows);
+        SetNeedsLayout();
         _application.LayoutAndDraw();
     }
 
@@ -306,13 +392,12 @@ internal sealed class PageWindow : Window
             return;
         }
 
+        _selectedLabel = menu[index].Label;
+        CollapseOperations();
         _ = ApplyAsync(menu[index]);
     }
 
-    private void OnRowActivated(PageRow row) => _ = ActivateRowAsync(row);
-
-    private void OnChatAction(PageRowAction action) =>
-        _ = ActivateRowAsync(new PageRow(string.Empty, Tone.Normal, action));
+    private void OnActionInvoked(PageRowAction action) => _ = ActivateAsync(action);
 
     private void OnChatCommand(PageMenuItem item)
     {
@@ -383,13 +468,13 @@ internal sealed class PageWindow : Window
         _ = RunAsync(_controller.RefreshAsync(_lifetime.Token));
     }
 
-    private async Task ActivateRowAsync(PageRow row)
+    private async Task ActivateAsync(PageRowAction action)
     {
         BeginBusy();
 
         try
         {
-            bool exit = await _controller.ActivateRowAsync(row, _lifetime.Token).ConfigureAwait(true);
+            bool exit = await _controller.ActivateAsync(action, _lifetime.Token).ConfigureAwait(true);
             if (exit && !_disposed)
             {
                 _application.RequestStop(this);
@@ -417,21 +502,30 @@ internal sealed class PageWindow : Window
         }
     }
 
-    /// <summary>正文有行时聚焦正文，否则聚焦操作列表。</summary>
+    /// <summary>按焦点规则聚焦：对话工作区接管正文时交给工作区，其余按主内容、详情区、上下文操作依次退让。</summary>
     private void FocusPrimary()
     {
-        if (_controller.Navigator.Chat is not null)
+        PageNavigator navigator = _controller.Navigator;
+        PageShell shell = ShellOf(navigator);
+        PageShellFocus focus = PageShellPolicy.FocusOf(
+            shell,
+            navigator.Focus,
+            PageRegionLayout.HasActionable(navigator.Main) || PageRegionLayout.HasEntries(navigator.Main),
+            PageRegionLayout.HasEntries(navigator.Detail));
+
+        if (focus == PageShellFocus.Workspace)
         {
             _chat.FocusPrimary();
-
-            return;
         }
-
-        if (_controller.Navigator.Rows.Count > 0)
+        else if (focus == PageShellFocus.Main)
         {
-            _body.FocusBody();
+            _main.FocusRegion();
         }
-        else
+        else if (focus == PageShellFocus.Detail)
+        {
+            _detail.FocusRegion();
+        }
+        else if (_menuFrame.Visible)
         {
             _menu.SetFocus();
         }
@@ -546,16 +640,33 @@ internal sealed class PageWindow : Window
         }
     }
 
-    /// <summary>通知区在显示与收起之间切换，正文与操作列表随之为底部让出或收回行数。</summary>
+    /// <summary>通知区在显示与收起之间切换，各区随之为底部让出或收回行数；主内容与详情区的落位
+    /// 交给布局期重算，详情区高度随可用高度一并更新。</summary>
     private void ToggleNotice()
     {
         _notice.Visible = !_notice.Visible;
         Dim height = Dim.Fill(_notice.Visible ? PageLabels.BottomRowsOf(_noticeRows) : PageLabels.StatusRows);
-        _body.Height = height;
         _menuFrame.Height = height;
         _chat.Height = height;
         SetNeedsLayout();
-        _application.LayoutAndDraw();
+        LayoutRegions();
+    }
+
+    /// <summary>操作列在展开与收起之间切换：可用宽度不足时收起为覆盖层，展开后覆盖在主内容之上。</summary>
+    private void ToggleOperations()
+    {
+        _operationsExpanded = !_operationsExpanded;
+        LayoutRegions();
+    }
+
+    /// <summary>选中操作后按原路径执行并收起覆盖层，并排显示时保持不动。</summary>
+    private void CollapseOperations()
+    {
+        if (_operationsExpanded)
+        {
+            _operationsExpanded = false;
+            LayoutRegions();
+        }
     }
 
     private void BeginBusy()
@@ -602,8 +713,9 @@ internal sealed class PageWindow : Window
             _disposed = true;
             _assistantRefreshPending = false;
             _controller.Changed -= OnPageChanged;
-            _body.RowActivated -= OnRowActivated;
-            _chat.ActionInvoked -= OnChatAction;
+            _main.ActionInvoked -= OnActionInvoked;
+            _detail.ActionInvoked -= OnActionInvoked;
+            _chat.ActionInvoked -= OnActionInvoked;
             _chat.CommandInvoked -= OnChatCommand;
             _chat.Submitted -= OnChatSubmitted;
             _lifetime.Cancel();
@@ -643,14 +755,17 @@ internal static class PageLabels
     /// <summary>正文区为通知区预留的行数。</summary>
     public const int ReservedRows = LogRows;
 
-    /// <summary>页面操作列表的宽度。</summary>
-    public const int MenuWidth = 34;
-
     /// <summary>通知区的区块标题。</summary>
     public const string NoticeSection = "通知";
 
-    /// <summary>页面操作列表的区块标题。</summary>
+    /// <summary>上下文操作区的区块标题。</summary>
     public const string OperationSection = "操作";
+
+    /// <summary>详情区的区块标题。</summary>
+    public const string DetailSection = "详情";
+
+    /// <summary>带边框的区域在内容之外多占的行数：上边框（区块标题写在它上面）与下边框各一行。</summary>
+    public const int FrameRows = 2;
 
     /// <summary>助手工作区会话栏的区块标题。</summary>
     public const string SessionSection = "会话";

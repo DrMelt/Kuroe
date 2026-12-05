@@ -46,7 +46,7 @@ public sealed class PageNavigatorTests
 
         navigator.Start();
 
-        Assert.Contains(navigator.Lines, line => line.Tone == Tone.Error);
+        Assert.Contains(PageViews.Texts(navigator.Main), line => line.Tone == Tone.Error);
         Assert.Equal(PageNames.Root, navigator.Path.Title);
     }
 
@@ -136,7 +136,7 @@ public sealed class PageNavigatorTests
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", navigator.Path.Title);
     }
 
-    [Fact(DisplayName = "内容来源给出的命令、快照与正文一起换新")]
+    [Fact(DisplayName = "内容来源给出的命令、快照与内容块一起换新")]
     public void Content_replaces_lines_commands_and_the_snapshots()
     {
         CountingContent content = new()
@@ -218,7 +218,7 @@ public sealed class PageNavigatorTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageView Read(PagePath path) => new([new ContentLine(path.Title, Tone.Normal)]);
+        public PageView Read(PagePath path) => PageView.Text([new ContentLine(path.Title, Tone.Normal)]);
 
         /// <inheritdoc/>
         public async Task<PageView> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
@@ -263,7 +263,7 @@ public sealed class PageNavigatorTests
         {
             Reads++;
 
-            return new PageView([new ContentLine(path.Title, Tone.Normal)])
+            return PageView.Text([new ContentLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
                 Task = Task,

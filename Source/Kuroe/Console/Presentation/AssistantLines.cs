@@ -42,12 +42,6 @@ internal static class AssistantLines
     /// <summary>左侧会话栏的新建会话项。</summary>
     public const string NewSessionEntry = "＋ 新建会话";
 
-    /// <summary>左侧会话栏里当前会话的标记。</summary>
-    public const string CurrentMark = "●";
-
-    /// <summary>左侧会话栏里其它会话的标记。</summary>
-    public const string OtherMark = "○";
-
     /// <summary>输入栏可用时的按键提示。</summary>
     public const string ComposerHint = "Enter 发送 · Shift+Enter 换行";
 
@@ -95,7 +89,7 @@ internal static class AssistantLines
         List<ContentLine> lines = Head(session);
         foreach (ChatMessage message in Body(history, truncate: true))
         {
-            AddLines(lines, message);
+            lines.AddRange(message.Lines);
         }
 
         return lines;
@@ -147,7 +141,7 @@ internal static class AssistantLines
             session?.Id.Value ?? string.Empty,
             session?.Title ?? PageNames.Assistant,
             header,
-            Entries(sessions, session?.Id),
+            Sessions(sessions),
             messages,
             composer);
     }
@@ -162,30 +156,13 @@ internal static class AssistantLines
         Field("状态", Status(session), StatusTone(session)),
     ];
 
-    /// <summary>左侧会话栏：首项为新建会话，其后每个会话一行，当前会话带标记。</summary>
-    private static List<ChatEntry> Entries(IReadOnlyList<SessionView> sessions, TaskId? active)
-    {
-        List<ChatEntry> entries =
-        [
-            new ChatEntry(
-                NewSessionEntry,
-                Tone.Menu,
-                false,
-                PageRowAction.Run(PageCommand.NewSession)),
-        ];
-
-        foreach (SessionView session in sessions)
-        {
-            bool current = active is { } id && session.Id == id;
-            entries.Add(new ChatEntry(
-                $"{(current ? CurrentMark : OtherMark)} {Truncation.Marked(session.Title, Truncation.TitleLimit)}",
-                StatusTone(session),
-                current,
-                PageRowAction.Run(new PageCommand(PageCommandKind.SelectSession, session.Id.Value))));
-        }
-
-        return entries;
-    }
+    /// <summary>左侧会话栏：首项为新建会话，其后是独立会话列表页的同一批条目，
+    /// 当前会话因而只由本页给出的会话标识判定。</summary>
+    private static List<PageEntry> Sessions(IReadOnlyList<SessionView> sessions) =>
+    [
+        PageEntry.Command(NewSessionEntry, Tone.Menu, PageCommand.NewSession),
+        .. sessions.Select(SessionListLines.Entry),
+    ];
 
     /// <summary>历史消息与尾部执行：读取错误、省略提示、双方文本与执行状态按顺序给出。</summary>
     private static List<ChatMessage> Body(DialogueHistoryView history, bool truncate)
@@ -194,7 +171,7 @@ internal static class AssistantLines
 
         foreach (Error error in history.Errors)
         {
-            messages.Add(new ChatMessage(string.Empty, Tone.Hint, $"{HistoryFailed}{error.Description}", Tone.Error, false));
+            messages.Add(Notice($"{HistoryFailed}{error.Description}", Tone.Error));
         }
 
         AddMessages(
@@ -218,14 +195,14 @@ internal static class AssistantLines
         if (shown.Count > MessageLimit)
         {
             shown = [.. shown.Skip(shown.Count - MessageLimit)];
-            messages.Add(new ChatMessage(string.Empty, Tone.Hint, MessagesOmitted, Tone.Hint, false));
+            messages.Add(Notice(MessagesOmitted, Tone.Hint));
         }
 
         if (shown.Count == 0)
         {
             if (showEmptyHint)
             {
-                messages.Add(new ChatMessage(string.Empty, Tone.Hint, EmptyHistory, Tone.Hint, false));
+                messages.Add(Notice(EmptyHistory, Tone.Hint));
             }
 
             return;
@@ -233,12 +210,10 @@ internal static class AssistantLines
 
         foreach (DialogueMessageView message in shown)
         {
-            messages.Add(new ChatMessage(
-                message.FromUser ? User : Assistant,
-                message.FromUser ? Tone.Input : Tone.Section,
+            messages.Add(Said(
+                message.FromUser,
                 truncate ? Truncation.Marked(message.Text, Truncation.MessageLimit) : message.Text,
-                Tone.Normal,
-                message.FromUser));
+                Tone.Normal));
         }
     }
 
@@ -252,62 +227,73 @@ internal static class AssistantLines
         if (shown.Count > TailLimit)
         {
             shown = [.. shown.Skip(shown.Count - TailLimit)];
-            messages.Add(new ChatMessage(string.Empty, Tone.Hint, TailOmitted, Tone.Hint, false));
+            messages.Add(Notice(TailOmitted, Tone.Hint));
         }
 
         foreach (DialogueTailView execution in shown)
         {
             if (execution.Input.Length > 0)
             {
-                messages.Add(new ChatMessage(
-                    User,
-                    Tone.Input,
+                messages.Add(Said(
+                    true,
                     truncate ? Truncation.Marked(execution.Input, Truncation.MessageLimit) : execution.Input,
-                    Tone.Normal,
-                    true));
+                    Tone.Normal));
             }
 
             string state = $"〔{Labels.Of(execution.State)}〕";
             string text = execution.Failures.Count == 0
                 ? state
                 : $"{state}{string.Join('；', execution.Failures)}";
-            messages.Add(new ChatMessage(Assistant, Tone.Section, text, ToneTable.Of(execution.State), false));
+            messages.Add(Said(false, text, ToneTable.Of(execution.State)));
         }
     }
 
-    /// <summary>把一条消息展成正文行：有角色标题时标题先行。</summary>
-    private static void AddLines(List<ContentLine> lines, ChatMessage message)
-    {
-        if (message.Speaker.Length > 0)
-        {
-            lines.Add(new ContentLine(message.Speaker, Tone.Section));
-        }
+    /// <summary>一条消息：角色标题与正文各为一行，色调随行在这里一次给定。
+    /// 角色标题是区块标题，两种视角取同一色调。</summary>
+    /// <param name="fromUser">是否用户消息。</param>
+    /// <param name="text">正文。</param>
+    /// <param name="tone">正文色调。</param>
+    private static ChatMessage Said(bool fromUser, string text, Tone tone) =>
+        new(
+            [
+                new ContentLine(fromUser ? User : Assistant, Tone.Section),
+                new ContentLine(text, tone),
+            ],
+            fromUser);
 
-        lines.Add(new ContentLine(message.Text, message.TextTone));
-    }
+    /// <summary>一条没有角色标题的提示。</summary>
+    /// <param name="text">提示文案。</param>
+    /// <param name="tone">提示色调。</param>
+    private static ChatMessage Notice(string text, Tone tone) => new([new ContentLine(text, tone)], false);
 
     /// <summary>一行字段：标签与取值。</summary>
     private static ContentLine Field(string label, string value, Tone tone) =>
         new($"{label}：{value}", tone);
 }
 
-/// <summary>会话列表的行：一行一个会话，给出标识、标题、模型、模式、状态与最近活动。</summary>
+/// <summary>会话列表的条目：一条一个会话，给出标识、标题、模型、模式、状态与最近活动，
+/// 条目以会话标识为稳定标识并携带选择会话的命令。没有会话时由内容来源另给只读文本块。
+/// 助手页左栏与独立会话列表页取同一批条目。</summary>
 internal static class SessionListLines
 {
     /// <summary>还没有会话时的一行提示。</summary>
     public const string Empty = "还没有会话，选择「新建会话」开始对话。";
 
-    /// <summary>会话列表的正文行，按端口给出的顺序。</summary>
+    /// <summary>会话列表的条目，按端口给出的顺序。</summary>
     /// <param name="sessions">全部会话。</param>
-    public static IReadOnlyList<ContentLine> Of(IReadOnlyList<SessionView> sessions)
-    {
-        if (sessions.Count == 0)
-        {
-            return [new ContentLine(Empty, Tone.Hint)];
-        }
+    public static IReadOnlyList<PageEntry> Entries(IReadOnlyList<SessionView> sessions) =>
+        [.. sessions.Select(Entry)];
 
-        return [.. sessions.Select(Line)];
-    }
+    /// <summary>一个会话的条目：稳定标识取会话标识，动作是选择该会话并回到会话页。</summary>
+    /// <param name="session">会话视图。</param>
+    public static PageEntry Entry(SessionView session) =>
+        new(
+            session.Id.Value,
+            Text(session),
+            AssistantLines.StatusTone(session),
+            PageRowAction.Run(
+                new PageCommand(PageCommandKind.SelectSession, session.Id.Value),
+                PageNames.Assistant));
 
     /// <summary>选择会话时的一项：标识与标题、模型与状态。</summary>
     /// <param name="session">会话视图。</param>
@@ -315,13 +301,11 @@ internal static class SessionListLines
         $"#{session.Id.Short} {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
         + $" · {session.Model} · {AssistantLines.Status(session)}";
 
-    /// <summary>一个会话的一行。</summary>
-    private static ContentLine Line(SessionView session) =>
-        new(
-            $"#{session.Id.Short} · {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
-            + $" · {session.Model} · {session.ModeLabel} · {AssistantLines.Status(session)}"
-            + $" · 最近 {Labels.Clock(session.LastActivityAt)}",
-            AssistantLines.StatusTone(session));
+    /// <summary>一个会话的一条的文本。</summary>
+    private static string Text(SessionView session) =>
+        $"#{session.Id.Short} · {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
+        + $" · {session.Model} · {session.ModeLabel} · {AssistantLines.Status(session)}"
+        + $" · 最近 {Labels.Clock(session.LastActivityAt)}";
 }
 
 /// <summary>助手会话动作的结果文案与后台轮次的通知文案，文案只在这里出现。</summary>

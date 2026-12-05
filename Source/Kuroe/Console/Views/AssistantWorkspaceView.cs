@@ -22,7 +22,7 @@ internal sealed class AssistantWorkspaceView : View
     private readonly ChatInputView _composer;
     private readonly ToneLinesView _hint;
     private readonly ChatSendView _send;
-    private IReadOnlyList<ChatEntry> _entries = [];
+    private IReadOnlyList<PageEntry> _entries = [];
     private IReadOnlyList<PageMenuItem> _menu = [];
     private string _shownKey = string.Empty;
 
@@ -164,10 +164,11 @@ internal sealed class AssistantWorkspaceView : View
 
         _entries = chat.Sessions;
         _sessions.SetSource(new ObservableCollection<string>([.. _entries.Select(entry => entry.Text)]));
-        int current = Array.FindIndex([.. _entries], entry => entry.Current);
-        if (_entries.Count > 0)
+        // 当前会话项由对话工作区给出的会话标识判定，与独立会话列表页共用同一批条目。
+        int current = PageSelection.Restore(_entries, chat.Key, -1);
+        if (current >= 0)
         {
-            _sessions.SelectedItem = current >= 0 ? current : 0;
+            _sessions.SelectedItem = current;
         }
 
         _menu = menu;
@@ -202,12 +203,15 @@ internal sealed class AssistantWorkspaceView : View
 
     private void ActivateEntry()
     {
-        if (_sessions.SelectedItem is not { } index || index < 0 || index >= _entries.Count)
+        if (_sessions.SelectedItem is not { } index
+            || index < 0
+            || index >= _entries.Count
+            || _entries[index].Action is not { } action)
         {
             return;
         }
 
-        ActionInvoked?.Invoke(_entries[index].Action);
+        ActionInvoked?.Invoke(action);
     }
 
     private void ActivateMenu()

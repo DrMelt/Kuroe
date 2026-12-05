@@ -1,0 +1,164 @@
+using Kuroe.Console.Navigation;
+using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
+using Kuroe.Console.Views;
+using Xunit;
+
+namespace Kuroe.Console.Tests.Views;
+
+/// <summary>区域的构成：块按块序纵向排列，仅最后一个表格、树或文本块取满剩余高度，
+/// 其余块按内容行数取高；详情区为空时高度为零且不占位。判定是纯函数。</summary>
+public sealed class PageRegionLayoutTests
+{
+    [Fact(DisplayName = "只有一块文本时该块取满剩余高度")]
+    public void A_single_text_block_fills_the_region()
+    {
+        PageRegionSlot slot = Assert.Single(PageRegionLayout.Plan([Text("一", "二")]));
+
+        Assert.True(slot.Fills);
+        Assert.Equal(PageBlockKind.Text, slot.Kind);
+        Assert.Equal(0, slot.Top);
+    }
+
+    [Fact(DisplayName = "条目块之后只有一个表格块取满剩余高度")]
+    public void Only_the_last_flexible_block_fills_the_region()
+    {
+        IPageBlock[] blocks =
+        [
+            new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)]),
+            Text("一", "二"),
+            Text("三"),
+        ];
+
+        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(blocks);
+
+        Assert.Equal(3, plan.Count);
+        Assert.False(plan[0].Fills);
+        Assert.False(plan[1].Fills);
+        Assert.True(plan[2].Fills);
+        Assert.Equal(0, plan[0].Top);
+        Assert.Equal(1, plan[1].Top);
+        Assert.Equal(3, plan[2].Top);
+    }
+
+    [Fact(DisplayName = "取满高度块之后的块自区域底部起算")]
+    public void Blocks_after_the_filling_block_are_measured_from_the_bottom()
+    {
+        IPageBlock[] blocks =
+        [
+            Text("一"),
+            new PageFieldBlock([new PageField("标签", "取值", Tone.Normal), new PageField("另一", "取值", Tone.Normal)]),
+            new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)]),
+        ];
+
+        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(blocks);
+
+        Assert.True(plan[0].Fills);
+        Assert.False(plan[1].Fills);
+        Assert.Equal(0, plan[1].Top);
+        Assert.Equal(1, plan[1].Bottom);
+        // 末块之下没有块，自底部起算的行数为零
+        Assert.Equal(0, plan[2].Bottom);
+    }
+
+    [Fact(DisplayName = "只有条目块时都不取满高度，区域按内容行数计高")]
+    public void Entry_only_regions_keep_their_row_count()
+    {
+        IPageBlock[] blocks = [new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal), PageEntry.Plain("乙", Tone.Normal)])];
+
+        Assert.DoesNotContain(PageRegionLayout.Plan(blocks), slot => slot.Fills);
+        Assert.Equal(2, PageRegionLayout.RowsOf(blocks));
+    }
+
+    [Fact(DisplayName = "只有取满高度的块时区域取最小可读行数")]
+    public void A_lone_filling_block_takes_the_minimum_readable_rows()
+    {
+        IPageBlock[] blocks = [Text("一", "二")];
+
+        Assert.Equal(PageRegionLayout.MinimumFillRows, PageRegionLayout.RowsOf(blocks));
+        Assert.Equal(
+            PageRegionLayout.MinimumFillRows,
+            PageRegionLayout.RowsOf([new PageTableBlock(new PageTable(["列"], []))]));
+    }
+
+    [Fact(DisplayName = "详情区为空时没有块，行数为零且不占位")]
+    public void An_empty_detail_region_takes_no_rows()
+    {
+        Assert.Empty(PageRegionLayout.Plan([]));
+        Assert.Equal(0, PageRegionLayout.RowsOf([]));
+        Assert.Equal(0, PageRegionLayout.DetailRowsOf(30, []));
+        Assert.False(PageRegionLayout.HasEntries([]));
+        Assert.False(PageRegionLayout.HasActionable([]));
+    }
+
+    [Fact(DisplayName = "详情区高度为内容行数加边框，未触及上限时如实取用")]
+    public void Detail_rows_follow_the_content_until_the_cap()
+    {
+        IPageBlock fields = new PageFieldBlock(
+        [
+            new PageField("标签", "取值", Tone.Normal),
+            new PageField("另一", "取值", Tone.Normal),
+        ]);
+
+        Assert.Equal(2 + PageLabels.FrameRows, PageRegionLayout.DetailRowsOf(40, [fields]));
+        // 取满高度的块在详情区没有其它块可参考时取最小可读行数
+        Assert.Equal(PageRegionLayout.MinimumFillRows + PageLabels.FrameRows, PageRegionLayout.DetailRowsOf(40, [Text("一")]));
+    }
+
+    [Fact(DisplayName = "详情区内容再多也不超过可用高度的固定比例")]
+    public void Detail_rows_stop_at_the_share_of_the_available_height()
+    {
+        IPageBlock many = new PageFieldBlock(
+            [.. Enumerable.Range(0, 40).Select(index => new PageField($"标签 {index}", "取值", Tone.Normal))]);
+
+        int rows = PageRegionLayout.DetailRowsOf(50, [many]);
+
+        Assert.Equal(50 * PageRegionLayout.DetailShare / PageRegionLayout.DetailShareBase, rows);
+        Assert.True(rows < 40 + PageLabels.FrameRows);
+    }
+
+    [Fact(DisplayName = "可用高度不足时详情区收起，为主内容留出保底可读行数")]
+    public void Detail_rows_collapse_when_the_height_is_tight()
+    {
+        IPageBlock fields = new PageFieldBlock(
+            [.. Enumerable.Range(0, 20).Select(index => new PageField($"标签 {index}", "取值", Tone.Normal))]);
+
+        Assert.Equal(0, PageRegionLayout.DetailRowsOf(0, [fields]));
+        Assert.Equal(0, PageRegionLayout.DetailRowsOf(PageRegionLayout.MinimumMainRows, [fields]));
+        Assert.Equal(
+            PageLabels.FrameRows + 1,
+            PageRegionLayout.DetailRowsOf(PageRegionLayout.MinimumMainRows + PageLabels.FrameRows + 1, [fields]));
+        foreach (int available in new[] { 12, 20, 30, 50 })
+        {
+            int rows = PageRegionLayout.DetailRowsOf(available, [fields]);
+
+            Assert.True(available - rows >= PageRegionLayout.MinimumMainRows);
+        }
+    }
+
+    [Fact(DisplayName = "清单条目、表格行与树节点携带动作时该区域可操作")]
+    public void Actions_count_on_entries_rows_and_nodes()
+    {
+        PageRowAction open = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
+
+        Assert.True(PageRegionLayout.HasActionable([new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal) with { Action = open }])]));
+        Assert.True(PageRegionLayout.HasActionable(
+            [new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], open)]))]));
+        Assert.True(PageRegionLayout.HasActionable(
+            [new PageTreeBlock(new PageTree([new PageTreeNode("根", [], open)]))]));
+        Assert.False(PageRegionLayout.HasActionable([Text("一")]));
+    }
+
+    [Fact(DisplayName = "字段块与清单条目块可聚焦，文本、表格与树块不交条目视图")]
+    public void Fields_and_entries_are_focusable()
+    {
+        Assert.True(PageRegionLayout.HasEntries([new PageFieldBlock([])]));
+        Assert.True(PageRegionLayout.HasEntries([new PageEntryBlock([])]));
+        Assert.False(PageRegionLayout.HasEntries([Text("一")]));
+        Assert.False(PageRegionLayout.HasEntries([new PageTreeBlock(new PageTree([]))]));
+        Assert.False(PageRegionLayout.HasEntries([new PageTableBlock(new PageTable([], []))]));
+    }
+
+    private static PageTextBlock Text(params string[] lines) =>
+        new([.. lines.Select(line => new ContentLine(line, Tone.Normal))]);
+}

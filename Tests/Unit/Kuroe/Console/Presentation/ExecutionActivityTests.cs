@@ -13,15 +13,15 @@ public sealed class ExecutionActivityTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 10, 0, TimeSpan.Zero);
 
-    [Fact(DisplayName = "执行详情的状态行在未收口时附上当前活动")]
+    [Fact(DisplayName = "执行详情的状态字段在未收口时附上当前活动")]
     public void Execution_detail_appends_the_activity_while_it_is_live()
     {
         Assert.Contains(
-            ExecutionDetailLines.Of(Task("调用工具 file/read"), Snapshot("调用工具 file/read"), Now),
-            line => line.Text == $"状态：{Labels.Of(ExecutionState.Running)}（调用工具 file/read）");
+            ExecutionDetailBlocks.Detail(Task("调用工具 file/read"), Snapshot("调用工具 file/read"), Now).Fields,
+            field => field.Text == $"状态：{Labels.Of(ExecutionState.Running)}（调用工具 file/read）");
         Assert.Contains(
-            ExecutionDetailLines.Of(Task("思考"), Snapshot("思考"), Now),
-            line => line.Text == $"状态：{Labels.Of(ExecutionState.Running)}（思考）");
+            ExecutionDetailBlocks.Detail(Task("思考"), Snapshot("思考"), Now).Fields,
+            field => field.Text == $"状态：{Labels.Of(ExecutionState.Running)}（思考）");
     }
 
     [Fact(DisplayName = "已收口的执行即使留有活动也只给状态")]
@@ -34,8 +34,8 @@ public sealed class ExecutionActivityTests
         };
 
         Assert.Contains(
-            ExecutionDetailLines.Of(Task("输出"), settled, Now),
-            line => line.Text == $"状态：{Labels.Of(ExecutionState.Succeeded)}");
+            ExecutionDetailBlocks.Detail(Task("输出"), settled, Now).Fields,
+            field => field.Text == $"状态：{Labels.Of(ExecutionState.Succeeded)}");
     }
 
     [Fact(DisplayName = "任务概览的执行清单在未收口时附上当前活动")]
@@ -48,13 +48,13 @@ public sealed class ExecutionActivityTests
             [Snapshot("调用工具 git/read")]);
 
         Assert.Contains(
-            TaskOverviewLines.Of(task),
-            line => line.Text.Contains(
+            PageViews.Entries(TaskOverviewBlocks.Blocks(task)),
+            entry => entry.Text.Contains(
                 $"{Labels.Of(ExecutionState.Running)}（调用工具 git/read）",
                 StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "节点树的执行行在未收口时附上当前活动")]
+    [Fact(DisplayName = "节点树的执行节点在未收口时附上当前活动")]
     public void Node_tree_execution_rows_append_the_activity()
     {
         TaskSnapshot task = TaskSnapshots.With(
@@ -64,8 +64,8 @@ public sealed class ExecutionActivityTests
             [Snapshot("输出")]);
 
         Assert.Contains(
-            TreeNodeLines.Of(task, Now),
-            line => line.Text.Contains(
+            PageViews.TreeTexts(TreeNodeLines.Tree(task, Now)),
+            text => text.Contains(
                 $"{Labels.Of(ExecutionState.Running)}（输出）",
                 StringComparison.Ordinal));
     }
@@ -87,12 +87,12 @@ public sealed class ExecutionActivityTests
         Assert.Equal(Labels.Of(ExecutionState.Running), Labels.Activity(ExecutionState.Running, null));
         Assert.Equal(Labels.Of(ExecutionState.Running), Labels.Activity(ExecutionState.Running, string.Empty));
         Assert.Contains(
-            TaskOverviewLines.Of(overview),
-            line => line.Text.Contains(Labels.Of(ExecutionState.Running), StringComparison.Ordinal)
-                && !line.Text.Contains('（', StringComparison.Ordinal));
+            PageViews.Entries(TaskOverviewBlocks.Blocks(overview)),
+            entry => entry.Text.Contains(Labels.Of(ExecutionState.Running), StringComparison.Ordinal)
+                && !entry.Text.Contains('（', StringComparison.Ordinal));
         Assert.Contains(
-            TreeNodeLines.Of(tree, Now),
-            line => line.Text.Contains($"第 1 轮 · {Labels.Of(ExecutionState.Running)} ·", StringComparison.Ordinal));
+            PageViews.TreeTexts(TreeNodeLines.Tree(tree, Now)),
+            text => text.Contains($"第 1 轮 · {Labels.Of(ExecutionState.Running)} ·", StringComparison.Ordinal));
     }
 
     /// <summary>一个展示用执行，过程记录给出的当前活动由用例给出。</summary>

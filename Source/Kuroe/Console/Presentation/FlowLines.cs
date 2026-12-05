@@ -3,60 +3,78 @@ using Kuroe.Kernel.Presentation.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>流程页的文案与行：流程库规模、一条流程的一行、流程详情字段与节点树。
-/// 只给行，渲染由界面决定；流程实现与装配规则不在这一层。</summary>
+/// <summary>流程页的文案与字段：流程库规模、一条流程的一条、流程详情的字段与开始端口，
+/// 以及流程详情的节点树。层级只由树块承载，不再以缩进表达；流程实现与装配规则不在这一层。</summary>
 internal static class FlowLines
 {
     /// <summary>流程库为空时的一行提示。</summary>
     public const string Empty = "流程库为空，选择「导入流程」导入流程文件。";
 
-    /// <summary>流程页的正文行：流程库规模与逐条流程。</summary>
+    /// <summary>流程库规模的字段：流程条数与实现个数。</summary>
     /// <param name="templates">全部流程模板。</param>
-    public static IReadOnlyList<ContentLine> Of(IReadOnlyList<FlowTemplateView> templates)
+    public static PageField Scale(IReadOnlyList<FlowTemplateView> templates)
     {
-        if (templates.Count == 0)
+        int names = templates.Select(template => template.Name).Distinct(StringComparer.Ordinal).Count();
+
+        return new PageField("流程", $"{names} 条，实现 {templates.Count} 个", Tone.Section);
+    }
+
+    /// <summary>流程详情的字段：流程名、引擎、执行节点数、容器数、说明与开始端口。</summary>
+    /// <param name="template">流程模板。</param>
+    public static IReadOnlyList<PageField> DetailFields(FlowTemplateView template) =>
+    [
+        new("流程", template.Name, Tone.Normal),
+        new("引擎", Engine(template), Tone.Hint),
+        new("执行节点", $"{template.Steps.Count}", Tone.Normal),
+        new("容器", $"{template.Groups.Count}", Tone.Normal),
+        new("说明", DescriptionText(template), Tone.Hint),
+        new("开始端口", StartPorts(template), Tone.Hint),
+    ];
+
+    /// <summary>一条流程的一条：流程名、引擎、执行节点与容器数，说明过长时截断并标注。</summary>
+    /// <param name="template">流程模板。</param>
+    public static PageEntry Entry(FlowTemplateView template) =>
+        PageEntry.Plain(
+            $"{template.Label} · 执行节点 {template.Steps.Count} · 容器 {template.Groups.Count}"
+            + Description(template),
+            Tone.Normal);
+
+    /// <summary>流程详情的节点树：容器按父容器链成层，执行节点挂在其容器之下，不在任何容器下的自成一棵根。</summary>
+    /// <param name="template">流程模板。</param>
+    public static PageTree Tree(FlowTemplateView template)
+    {
+        List<Branch> roots = [];
+        Dictionary<string, Branch> groups = new(StringComparer.Ordinal);
+
+        foreach (FlowGroupView group in template.Groups)
         {
-            return [new ContentLine(Empty, Tone.Hint)];
+            Branch branch = new(GroupText(group));
+            groups[group.Path] = branch;
+            if (group.ParentGroupPath is { Length: > 0 } parent && groups.TryGetValue(parent, out Branch? owner))
+            {
+                owner.Add(branch);
+            }
+            else
+            {
+                roots.Add(branch);
+            }
         }
 
-        int names = templates.Select(template => template.Name).Distinct(StringComparer.Ordinal).Count();
-        List<ContentLine> lines =
-        [
-            new($"流程 {names} 条，实现 {templates.Count} 个", Tone.Section),
-            .. templates.Select(Template),
-        ];
+        foreach (FlowStepView step in template.Steps)
+        {
+            Branch branch = new(StepText(step));
+            if (step.GroupPath is { Length: > 0 } owner && groups.TryGetValue(owner, out Branch? group))
+            {
+                group.Add(branch);
+            }
+            else
+            {
+                roots.Add(branch);
+            }
+        }
 
-        return lines;
+        return new PageTree([.. roots.Select(branch => branch.Freeze())]);
     }
-
-    /// <summary>流程详情的正文行：字段、开始端口与节点树。</summary>
-    /// <param name="template">流程模板。</param>
-    public static IReadOnlyList<ContentLine> Detail(FlowTemplateView template)
-    {
-        List<ContentLine> lines =
-        [
-            new($"流程：{template.Name}", Tone.Normal),
-            new($"引擎：{Engine(template)}", Tone.Hint),
-            new($"执行节点：{template.Steps.Count}", Tone.Normal),
-            new($"容器：{template.Groups.Count}", Tone.Normal),
-            new($"说明：{DescriptionText(template)}", Tone.Hint),
-            new($"开始端口：{StartPorts(template)}", Tone.Hint),
-            new($"节点 {template.Steps.Count + template.Groups.Count} 个", Tone.Section),
-        ];
-
-        lines.AddRange(template.Groups.Select(Group));
-        lines.AddRange(template.Steps.Select(Step));
-
-        return lines;
-    }
-
-    /// <summary>一条流程的一行：流程名、引擎、执行节点与容器数。</summary>
-    private static ContentLine Template(FlowTemplateView template) =>
-        new(
-            $"{template.Name} · {Engine(template)} · 执行节点 {template.Steps.Count}"
-            + $" · 容器 {template.Groups.Count}"
-            + $"{Description(template)}",
-            Tone.Normal);
 
     /// <summary>流程说明，没有说明时给占位。</summary>
     private static string DescriptionText(FlowTemplateView template) =>
@@ -66,7 +84,7 @@ internal static class FlowLines
     private static string Engine(FlowTemplateView template) =>
         template.Engine is { Length: > 0 } engine ? engine : "—";
 
-    /// <summary>列表行里的说明片段，没有说明时为空串。</summary>
+    /// <summary>列表条目里的说明片段，没有说明时为空串。</summary>
     private static string Description(FlowTemplateView template) =>
         template.Description is { Length: > 0 } text
             ? $" · {Truncation.Marked(text, Truncation.QuestionLimit)}"
@@ -79,7 +97,7 @@ internal static class FlowLines
             : string.Join('、', template.StartPorts.Select(port => port.Label));
 
     /// <summary>容器的一行：标签、类型、输出与上限。</summary>
-    private static ContentLine Group(FlowGroupView group)
+    private static string GroupText(FlowGroupView group)
     {
         List<string> parts = [group.Label, group.TypeName ?? "容器"];
         if (group.Outputs.Count > 0)
@@ -92,11 +110,11 @@ internal static class FlowLines
             parts.Add($"上限 {group.MaxExecutions}");
         }
 
-        return new ContentLine($"  {string.Join(" · ", parts)}", Tone.Hint);
+        return string.Join(" · ", parts);
     }
 
     /// <summary>执行节点的一行：标签、种类、模型、输入输出、上限与上游。</summary>
-    private static ContentLine Step(FlowStepView step)
+    private static string StepText(FlowStepView step)
     {
         List<string> parts = [step.Label, step.Kind];
         if (step.Model is { Length: > 0 } model)
@@ -125,7 +143,18 @@ internal static class FlowLines
             parts.Add($"上游 {string.Join(" 或 ", step.SourceBindings)}");
         }
 
-        return new ContentLine($"  {string.Join(" · ", parts)}", Tone.Normal);
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>构造过程中的节点：文本与子节点，可继续追加子节点。</summary>
+    /// <param name="text">节点文本。</param>
+    private sealed class Branch(string text)
+    {
+        private readonly List<Branch> _children = [];
+
+        public void Add(Branch child) => _children.Add(child);
+
+        public PageTreeNode Freeze() => new(text, [.. _children.Select(child => child.Freeze())]);
     }
 }
 

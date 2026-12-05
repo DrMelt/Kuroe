@@ -24,15 +24,13 @@ public sealed class FlowAndToolPageTests
 
         PageView view = Content(flows: flows).Read(FlowsPath());
 
-        Assert.Contains(
-            view.Lines,
-            line => line.Text == "流程 2 条，实现 3 个");
-        Assert.Contains(view.Lines, line => line.Text.Contains("默认", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "流程：2 条，实现 3 个");
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains("默认", StringComparison.Ordinal));
         Assert.Equal([PageCommand.ImportFlow], view.Commands);
         Assert.Equal(3, view.Children.Count);
         Assert.Equal(
             view.Children.Select(child => child.Key),
-            view.Rows.Where(row => row.Action is not null).Select(row => row.Action!.Target!.Key));
+            PageViews.OpenTargets(PageViews.Entries(view)));
         Assert.Equal(PageKeys.Flow("默认", "graph"), view.Children[0].Key);
         Assert.Equal("默认 · 图流程", view.Children[0].Name);
     }
@@ -42,22 +40,24 @@ public sealed class FlowAndToolPageTests
     {
         PageView view = Content().Read(FlowsPath());
 
-        Assert.Equal(FlowLines.Empty, Assert.Single(view.Lines).Text);
+        Assert.Equal(FlowLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Equal([PageCommand.ImportFlow], view.Commands);
         Assert.Empty(view.Children);
     }
 
-    [Fact(DisplayName = "流程详情给出字段、开始端口与节点树，只读呈现")]
+    [Fact(DisplayName = "流程详情的字段与开始端口进详情区，节点树进主内容，只读呈现")]
     public void Flow_detail_gives_the_fields_and_the_tree()
     {
         PageView view = Content(flows: new StubFlowTemplates(Template("默认", "graph")))
             .Read(FlowsPath().Append(PageKeys.Flow("默认", "graph")));
 
-        Assert.Contains(view.Lines, line => line.Text == "流程：默认");
-        Assert.Contains(view.Lines, line => line.Text == "引擎：图流程");
-        Assert.Contains(view.Lines, line => line.Text == "执行节点：1");
-        Assert.Contains(view.Lines, line => line.Text.Contains("开始端口：目标", StringComparison.Ordinal));
-        Assert.Contains(view.Lines, line => line.Text.Contains("节点甲", StringComparison.Ordinal));
+        Assert.Equal(PageBlockKind.Tree, Assert.Single(view.Main).Kind);
+        IReadOnlyList<PageField> fields = PageViews.Fields(view);
+        Assert.Contains(fields, field => field.Text == "流程：默认");
+        Assert.Contains(fields, field => field.Text == "引擎：图流程");
+        Assert.Contains(fields, field => field.Text == "执行节点：1");
+        Assert.Contains(fields, field => field.Text.StartsWith("开始端口：目标", StringComparison.Ordinal));
+        Assert.Contains(PageViews.TreeTexts(view), text => text.Contains("节点甲", StringComparison.Ordinal));
         Assert.Equal("默认 · 图流程", view.Name);
         Assert.Empty(view.Commands);
     }
@@ -68,10 +68,10 @@ public sealed class FlowAndToolPageTests
         PageView view = Content(flows: new StubFlowTemplates(Template("默认", "graph")))
             .Read(FlowsPath().Append(PageKeys.Flow("另一条", "graph")));
 
-        Assert.Equal(PageNames.Missing, Assert.Single(view.Lines).Text);
+        Assert.Equal(PageNames.Missing, Assert.Single(PageViews.Texts(view)).Text);
     }
 
-    [Fact(DisplayName = "工具页按路径分段成层，叶行给出函数名、说明与参数")]
+    [Fact(DisplayName = "工具页只给规模文本与标准树，树按路径分段成层，叶节点给出函数名、说明与参数")]
     public void Tool_page_lays_out_the_tree_by_path_segments()
     {
         StubToolCatalog tools = new(
@@ -81,19 +81,18 @@ public sealed class FlowAndToolPageTests
 
         PageView view = Content(tools: tools).Read(ToolsPath());
 
-        Assert.Equal("工具 3 个", view.Lines[0].Text);
-        Assert.Contains(view.Lines, line => line.Text == "file");
-        Assert.Contains(view.Lines, line => line.Text == "git");
-        Assert.Contains(
-            view.Lines,
-            line => line.Text.StartsWith("  write · 写入文件 · 模板 {{content}} · 参数 内容*", StringComparison.Ordinal));
+        Assert.Equal([PageBlockKind.Text, PageBlockKind.Tree], PageViews.Kinds(view));
+        Assert.Equal("工具 3 个", PageViews.Texts(view)[0].Text);
         Assert.Empty(view.Commands);
         Assert.Equal(PageNames.Tools, view.Name);
-        Assert.NotNull(view.Tree);
-        Assert.Equal(["file", "git"], view.Tree.Roots.Select(root => root.Text));
+        PageTree tree = Assert.IsType<PageTreeBlock>(view.Main[^1]).Tree;
+        Assert.Equal(["file", "git"], tree.Roots.Select(root => root.Text));
         Assert.Equal(
             ["read", "write"],
-            view.Tree.Roots[0].Children.Select(child => child.Text.Split(" · ")[0]));
+            tree.Roots[0].Children.Select(child => child.Text.Split(" · ")[0]));
+        Assert.Equal(
+            "write · 写入文件 · 模板 {{content}} · 参数 内容*",
+            tree.Roots[0].Children[1].Text);
     }
 
     [Fact(DisplayName = "同一前缀只建一个分支")]
@@ -105,15 +104,16 @@ public sealed class FlowAndToolPageTests
 
         PageView view = Content(tools: tools).Read(ToolsPath());
 
-        Assert.Single(view.Lines, line => line.Text == "file");
+        Assert.Single(PageViews.TreeTexts(view), text => text == "file");
     }
 
-    [Fact(DisplayName = "没有可用工具时给出来源提示")]
+    [Fact(DisplayName = "没有可用工具时只给来源提示的文本块")]
     public void Empty_tool_tree_states_the_reason()
     {
         PageView view = Content().Read(ToolsPath());
 
-        Assert.Equal(ToolLines.Empty, Assert.Single(view.Lines).Text);
+        Assert.Equal(ToolLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
+        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Main).Kind);
     }
 
     [Fact(DisplayName = "经导航从主菜单进流程列表、流程详情并返回，逐级标题与菜单按页给出")]
@@ -138,7 +138,7 @@ public sealed class FlowAndToolPageTests
         navigator.Back();
 
         Assert.Equal([PageNames.Root, PageNames.Flows], navigator.Path.Keys);
-        Assert.Equal("流程 1 条，实现 1 个", navigator.Lines[0].Text);
+        Assert.Equal("流程：1 条，实现 1 个", PageViews.Texts(navigator.Main)[0].Text);
     }
 
     [Fact(DisplayName = "工具页是只读页，菜单只有刷新与返回")]
@@ -170,8 +170,8 @@ public sealed class FlowAndToolPageTests
         PageView view = Content(flows: new StubFlowTemplates(Template("默认", "graph")), library: library)
             .Read(FlowsPath());
 
-        Assert.Equal(Tone.Error, view.Lines[0].Tone);
-        Assert.Contains(view.Lines, line => line.Text.Contains("默认", StringComparison.Ordinal));
+        Assert.Equal(Tone.Error, PageViews.Texts(view)[0].Tone);
+        Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("默认", StringComparison.Ordinal));
         Assert.Equal([PageCommand.ImportFlow], view.Commands);
         Assert.Single(view.Children);
     }

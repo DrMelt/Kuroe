@@ -12,39 +12,44 @@ public sealed class CatalogAndSettingPageTests
 {
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
-    [Fact(DisplayName = "目录页给出当前模型、提供商与模型清单，凭据只给状态")]
+    [Fact(DisplayName = "目录页给出当前模型字段、提供商与模型两个条目块，凭据只给状态")]
     public void Catalog_page_lists_providers_and_models()
     {
         PageView view = Content(catalog: Catalog()).Read(CatalogPath());
 
-        Assert.Contains(view.Lines, line => line.Text == "当前模型：示例模型");
-        PageRow providerRow = Assert.Single(view.Rows, row => row.Action?.Target?.Key == PageKeys.Provider("示例提供商"));
-        Assert.Equal(PageKeys.Provider("示例提供商"), providerRow.Action!.Target!.Key);
-        Assert.Contains(view.Lines, line => line.Text.Contains($"示例提供商 · https://example.test · {CatalogLines.CredentialSet}", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(view), field => field.Text == "当前模型：示例模型");
+        Assert.Equal(
+            [PageBlockKind.Entries, PageBlockKind.Entries, PageBlockKind.Entries],
+            PageViews.Kinds(view));
+        PageEntry providerEntry = Assert.Single(PageViews.Entries(view), entry => entry.Action?.Target?.Key == PageKeys.Provider("示例提供商"));
+        Assert.Equal(PageKeys.Provider("示例提供商"), providerEntry.Action!.Target!.Key);
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains($"示例提供商 · https://example.test · {CatalogLines.CredentialSet}", StringComparison.Ordinal));
         Assert.Contains(
-            view.Lines,
-            line => line.Text.Contains($"占位提供商 · https://placeholder.test · {CatalogLines.CredentialPlaceholder}", StringComparison.Ordinal));
-        Assert.Contains(view.Lines, line => line.Text.Contains("示例模型 · 示例提供商 · provider-model · 当前", StringComparison.Ordinal));
-        Assert.DoesNotContain(view.Lines, line => line.Text.Contains("secret-key", StringComparison.Ordinal));
-        PageRow[] models = [.. view.Rows.Where(row => row.Action?.Command?.Kind == PageCommandKind.SelectModel)];
-        Assert.Equal(["示例模型"], models.Select(row => row.Action!.Command!.Subject));
+            PageViews.Entries(view),
+            entry => entry.Text.Contains($"占位提供商 · https://placeholder.test · {CatalogLines.CredentialPlaceholder}", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains("示例模型 · 示例提供商 · provider-model · 当前", StringComparison.Ordinal));
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text.Contains("secret-key", StringComparison.Ordinal));
+        PageEntry[] models = [.. PageViews.Entries(view).Where(entry => entry.Action?.Command?.Kind == PageCommandKind.SelectModel)];
+        Assert.Equal(["示例模型"], models.Select(entry => entry.Action!.Command!.Subject));
     }
 
-    [Fact(DisplayName = "提供商详情列出该提供商的模型，命令限定到该提供商")]
+    [Fact(DisplayName = "提供商详情的提供商字段进详情区，模型条目进主内容，命令限定到该提供商")]
     public void Provider_detail_limits_commands_to_the_provider()
     {
         PageView view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.Provider("示例提供商")));
 
         Assert.Equal("示例提供商", view.Name);
-        Assert.Contains(view.Lines, line => line.Text.Contains("示例提供商 · https://example.test", StringComparison.Ordinal));
-        Assert.Contains(view.Lines, line => line.Text.Contains("示例模型 · 示例提供商 · provider-model", StringComparison.Ordinal));
+        Assert.Equal(
+            ["提供商：示例提供商", "端点：https://example.test", $"凭据：{CatalogLines.CredentialSet}"],
+            PageViews.Fields(view).Select(field => field.Text));
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains("示例模型 · 示例提供商 · provider-model", StringComparison.Ordinal));
         Assert.Equal(
             [
                 new PageCommand(PageCommandKind.SetProviderKey, "示例提供商"),
                 new PageCommand(PageCommandKind.AddModel, "示例提供商"),
             ],
             view.Commands);
-        Assert.Equal("示例模型", Assert.Single(view.Rows, row => row.Action is not null).Action!.Command!.Subject);
+        Assert.Equal("示例模型", Assert.Single(PageViews.Entries(view), entry => entry.Action is not null).Action!.Command!.Subject);
     }
 
     [Fact(DisplayName = "目录页的菜单覆盖提供商与模型的维护、选择与导出导入")]
@@ -70,8 +75,8 @@ public sealed class CatalogAndSettingPageTests
     public void Empty_catalog_and_missing_models_say_so()
     {
         PageView empty = Content().Read(CatalogPath());
-        Assert.Contains(empty.Lines, line => line.Text == CatalogLines.NoProvider);
-        Assert.Contains(empty.Lines, line => line.Text == CatalogLines.NoModelRegistered);
+        Assert.Contains(PageViews.Entries(empty), entry => entry.Text == CatalogLines.NoProvider);
+        Assert.Contains(PageViews.Entries(empty), entry => entry.Text == CatalogLines.NoModelRegistered);
 
         StubCatalogPort providers = new()
         {
@@ -81,8 +86,8 @@ public sealed class CatalogAndSettingPageTests
                 "示例模型"),
         };
         PageView partial = Content(catalog: providers).Read(CatalogPath());
-        Assert.DoesNotContain(partial.Lines, line => line.Text == CatalogLines.NoProvider);
-        Assert.Contains(partial.Lines, line => line.Text == CatalogLines.NoModelRegistered);
+        Assert.DoesNotContain(PageViews.Entries(partial), entry => entry.Text == CatalogLines.NoProvider);
+        Assert.Contains(PageViews.Entries(partial), entry => entry.Text == CatalogLines.NoModelRegistered);
     }
 
     [Fact(DisplayName = "目录只读页取同一份快照，菜单只有刷新与返回")]
@@ -93,21 +98,21 @@ public sealed class CatalogAndSettingPageTests
         navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Catalog));
         navigator.Enter(navigator.Children.First(child => child.Name == PageNames.CatalogList));
 
-        Assert.Contains(navigator.Lines, line => line.Text == "当前模型：示例模型");
+        Assert.Contains(PageViews.Texts(navigator.Main), line => line.Text == "当前模型：示例模型");
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
     }
 
-    [Fact(DisplayName = "设置页给出用户层文件路径与按节列出的设置项，逐项标记来源")]
+    [Fact(DisplayName = "设置页给出用户层文件字段与每节一个条目块，逐项标记来源")]
     public void Setting_page_lists_sections_and_sources()
     {
         StubSettingsPort settings = Settings();
 
         PageView view = Content(settings: settings).Read(SettingsPath());
 
-        Assert.Equal($"{SettingLines.UserLayer}{settings.UserLayerFile}", view.Lines[0].Text);
-        Assert.Contains(view.Lines, line => line is { Text: "运行时", Tone: Tone.Section });
-        Assert.Contains(view.Lines, line => line.Text.Contains(SettingLines.Set, StringComparison.Ordinal));
-        Assert.Contains(view.Lines, line => line.Text.Contains(SettingLines.Unset, StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(view), field => field.Text == $"{SettingLines.UserLayer}{settings.UserLayerFile}");
+        Assert.Contains(PageViews.Texts(view), line => line is { Text: "运行时", Tone: Tone.Section });
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains(SettingLines.Set, StringComparison.Ordinal));
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains(SettingLines.Unset, StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "设置页的下级页只给可写设置项")]
@@ -124,20 +129,22 @@ public sealed class CatalogAndSettingPageTests
         Assert.Contains("Assistant:Language", view.Children[1].Name, StringComparison.Ordinal);
         Assert.Equal(
             view.Children.Select(child => child.Key),
-            view.Rows.Where(row => row.Action is not null).Select(row => row.Action!.Target!.Key));
+            PageViews.Entries(view).Where(entry => entry.Action is not null).Select(entry => entry.Action!.Target!.Key));
         Assert.Empty(view.Commands);
     }
 
-    [Fact(DisplayName = "设置项编辑页给出路径、项名、当前值与来源")]
+    [Fact(DisplayName = "设置项编辑页把路径、项名、当前值与来源放进详情区，主内容不另给清单")]
     public void Setting_detail_states_the_entry()
     {
         PageView view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
 
-        Assert.Contains(view.Lines, line => line.Text == "设置项：Assistant:Language");
-        Assert.Contains(view.Lines, line => line.Text == "名称：回复语言");
-        Assert.Contains(view.Lines, line => line.Text == "当前值：zh-CN");
-        Assert.Contains(view.Lines, line => line.Text == $"来源：{SettingLines.Set}");
+        IReadOnlyList<PageField> fields = PageViews.Fields(view.Detail);
+        Assert.Contains(fields, field => field.Text == "设置项：Assistant:Language");
+        Assert.Contains(fields, field => field.Text == "名称：回复语言");
+        Assert.Contains(fields, field => field.Text == "当前值：zh-CN");
+        Assert.Contains(fields, field => field.Text == $"来源：{SettingLines.Set}");
+        Assert.Empty(view.Main);
     }
 
     [Fact(DisplayName = "写作新值一律给出，用户层已设置时另有删除用户层设置")]
@@ -163,7 +170,8 @@ public sealed class CatalogAndSettingPageTests
         Assert.Equal(
             [PageNames.Root, PageNames.Settings, PageKeys.Setting("Assistant:Language")],
             navigator.Path.Keys);
-        Assert.Contains(navigator.Lines, line => line.Text == "设置项：Assistant:Language");
+        Assert.Contains(PageViews.Fields(navigator.Detail), field => field.Text == "设置项：Assistant:Language");
+        Assert.Empty(navigator.Main);
         Assert.Equal(
             [PageNames.Refresh, CommandLabels.SetSetting, CommandLabels.ClearSetting, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
@@ -180,7 +188,7 @@ public sealed class CatalogAndSettingPageTests
         PageView view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("没有:这一项")));
 
-        Assert.Equal(PageNames.Missing, Assert.Single(view.Lines).Text);
+        Assert.Equal(PageNames.Missing, Assert.Single(PageViews.Texts(view)).Text);
     }
 
     /// <summary>目录页的层级路径。</summary>

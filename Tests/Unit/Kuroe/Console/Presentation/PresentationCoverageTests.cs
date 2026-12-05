@@ -23,11 +23,10 @@ public sealed class PresentationCoverageTests
             Title = new string('题', Truncation.TitleLimit + 10),
         };
 
-        ContentLine line = Assert.Single(TaskListLines.Of([task]));
+        string cell = Assert.Single(Assert.Single(TaskListLines.Table([task]).Rows).Cells.Skip(1).Take(1));
 
-        Assert.Contains(Truncation.Mark, line.Text, StringComparison.Ordinal);
-        Assert.DoesNotContain(task.Title, line.Text, StringComparison.Ordinal);
-        Assert.Equal(ToneTable.Of(task.State), line.Tone);
+        Assert.Contains(Truncation.Mark, cell, StringComparison.Ordinal);
+        Assert.DoesNotContain(task.Title, cell, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "概览的待处理提问与阻塞原因超长时截断并标注")]
@@ -47,14 +46,14 @@ public sealed class PresentationCoverageTests
                 []),
         };
 
-        IReadOnlyList<ContentLine> lines = TaskOverviewLines.Of(task);
+        IReadOnlyList<PageEntry> entries = PageViews.Entries(TaskOverviewBlocks.Blocks(task));
 
         Assert.Contains(
-            lines,
-            line => line.Text.Contains(Labels.Of(PendingStepKind.Approve), StringComparison.Ordinal)
-                && line.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
-        Assert.Contains(lines, line => line.Text.Contains("节点乙", StringComparison.Ordinal)
-            && line.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
+            entries,
+            entry => entry.Text.Contains(Labels.Of(PendingStepKind.Approve), StringComparison.Ordinal)
+                && entry.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(entries, entry => entry.Text.Contains("节点乙", StringComparison.Ordinal)
+            && entry.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "节点树的等待提问与阻塞原因超长时截断并标注")]
@@ -77,15 +76,15 @@ public sealed class PresentationCoverageTests
                 []),
         };
 
-        IReadOnlyList<ContentLine> lines = TreeNodeLines.Of(task, TaskSnapshots.Created);
+        IReadOnlyList<string> texts = PageViews.TreeTexts(TreeNodeLines.Tree(task, TaskSnapshots.Created));
 
-        Assert.Contains(lines, line => line.Text.Contains(Labels.Of(PendingStepKind.Input), StringComparison.Ordinal)
-            && line.Text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
-        Assert.Contains(lines, line => line.Text.Contains("阻塞原因", StringComparison.Ordinal)
-            && line.Text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(texts, text => text.Contains(Labels.Of(PendingStepKind.Input), StringComparison.Ordinal)
+            && text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(texts, text => text.Contains("阻塞原因", StringComparison.Ordinal)
+            && text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "设置页的取值超长时截断并标注")]
+    [Fact(DisplayName = "设置项的取值超长时截断并标注")]
     public void Setting_entries_truncate_long_values()
     {
         SettingEntryView entry = new(
@@ -94,10 +93,10 @@ public sealed class PresentationCoverageTests
             new string('值', Truncation.ValueLimit + 5),
             false);
 
-        ContentLine line = SettingLines.Of("用户层文件", [new SettingSectionView("助手", [entry])])[^1];
+        PageEntry row = SettingLines.Entry(entry);
 
-        Assert.Contains(Truncation.Mark, line.Text, StringComparison.Ordinal);
-        Assert.Contains(SettingLines.Unset, line.Text, StringComparison.Ordinal);
+        Assert.Contains(Truncation.Mark, row.Text, StringComparison.Ordinal);
+        Assert.Contains(SettingLines.Unset, row.Text, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "会话尾部的执行过多时只显示最近一段并给省略提示")]
@@ -114,9 +113,9 @@ public sealed class PresentationCoverageTests
 
         PageView view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(view.Lines, line => line.Text == AssistantLines.TailOmitted);
-        Assert.Contains(view.Lines, line => line.Text == $"第 {AssistantLines.TailLimit + 2} 轮");
-        Assert.DoesNotContain(view.Lines, line => line.Text == "第 0 轮");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == AssistantLines.TailOmitted);
+        Assert.Contains(PageViews.Texts(view), line => line.Text == $"第 {AssistantLines.TailLimit + 2} 轮");
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text == "第 0 轮");
     }
 
     [Fact(DisplayName = "会话列表的超长标题截断并标注")]
@@ -128,7 +127,7 @@ public sealed class PresentationCoverageTests
 
         PageView view = content.Read(AssistantPath().Append(PageNames.SessionList));
 
-        ContentLine line = Assert.Single(view.Lines);
+        ContentLine line = Assert.Single(PageViews.Texts(view));
         Assert.Contains(Truncation.Mark, line.Text, StringComparison.Ordinal);
         Assert.Contains(AssistantLines.WaitingInput, line.Text, StringComparison.Ordinal);
         Assert.Equal(ToneTable.Of(TaskState.Running), line.Tone);
@@ -144,10 +143,10 @@ public sealed class PresentationCoverageTests
         };
 
         Assert.Contains(
-            Content(waiting).Read(AssistantPath()).Lines,
+            PageViews.Texts(Content(waiting).Read(AssistantPath())),
             line => line.Text == $"状态：{AssistantLines.WaitingInput}");
         Assert.Contains(
-            Content(busy).Read(AssistantPath()).Lines,
+            PageViews.Texts(Content(busy).Read(AssistantPath())),
             line => line.Text == $"状态：{AssistantLines.Busy}");
     }
 
@@ -166,8 +165,8 @@ public sealed class PresentationCoverageTests
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
         Assert.Equal(PageNames.Journal, journal.Name);
-        Assert.Contains(tree.Lines, line => line.Text.StartsWith("开始端口：", StringComparison.Ordinal));
-        Assert.Contains(journal.Lines, line => line.Text == "还没有记录。");
+        Assert.Contains(PageViews.TreeTexts(tree), text => text.StartsWith("开始端口：", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Texts(journal), line => line.Text == "还没有记录。");
         Assert.Empty(tree.Commands);
         Assert.Empty(journal.Commands);
     }

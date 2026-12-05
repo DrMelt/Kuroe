@@ -4,75 +4,78 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>任务节点树的内容构建：按流程视图列出分组、步骤与执行，执行作为步骤的子行，
-/// 等待中的步骤给出等待种类与提问，缩进表达层级。只给行，渲染由界面决定。</summary>
+/// <summary>任务节点树的内容构建：开始端口是根，分组按父分组链成层，步骤挂在其分组之下，执行挂在所属步骤之下，
+/// 等待中的步骤给出等待种类与提问。层级只由树块承载，不再以缩进文本重复。</summary>
 internal static class TreeNodeLines
 {
-    /// <summary>每深一层的缩进。</summary>
-    public const string Indent = "  ";
-
-    /// <summary>节点树的正文行。</summary>
+    /// <summary>任务节点树：开始端口为根，其后是各棵分组与根级步骤。</summary>
     /// <param name="task">任务快照。</param>
     /// <param name="now">取当前时刻以算未收口执行的耗时。</param>
-    public static IReadOnlyList<ContentLine> Of(TaskSnapshot task, DateTimeOffset now)
+    public static PageTree Tree(TaskSnapshot task, DateTimeOffset now)
     {
-        Dictionary<string, string> parents = [];
-        foreach (FlowGroupView group in task.View.Groups)
-        {
-            if (group.ParentGroupPath is { } parent)
-            {
-                parents[group.Path] = parent;
-            }
-        }
-
         Dictionary<string, FlowStepView> steps = task.View.Steps.ToDictionary(step => step.Path, StringComparer.Ordinal);
-        List<ContentLine> lines = [StartPorts(task)];
+        List<Branch> roots = [];
+        Dictionary<string, Branch> groups = new(StringComparer.Ordinal);
 
         foreach (FlowGroupView group in task.View.Groups)
         {
-            lines.Add(GroupLine(group, Depth(group.Path, parents), steps));
+            Branch branch = new(GroupText(group, steps));
+            groups[group.Path] = branch;
+            if (group.ParentGroupPath is { Length: > 0 } parent && groups.TryGetValue(parent, out Branch? owner))
+            {
+                owner.Add(branch);
+            }
+            else
+            {
+                roots.Add(branch);
+            }
         }
 
         foreach (FlowStepView step in task.View.Steps)
         {
-            int depth = Depth(step.GroupPath, parents);
-            lines.Add(StepLine(task, step, depth));
-            lines.AddRange(step.Executions
+            Branch branch = new(StepText(task, step));
+            branch.AddRange(step.Executions
                 .OrderBy(execution => execution.Id)
-                .Select(execution => ExecutionLine(execution, depth + 1, now)));
+                .Select(execution => new Branch(ExecutionText(execution, now))));
+            if (step.GroupPath is { Length: > 0 } owner && groups.TryGetValue(owner, out Branch? group))
+            {
+                group.Add(branch);
+            }
+            else
+            {
+                roots.Add(branch);
+            }
         }
 
-        return lines;
+        List<Branch> all = [new(StartPorts(task)), .. roots];
+
+        return new PageTree([.. all.Select(branch => branch.Freeze())]);
     }
 
-    /// <summary>开始端口一行：端口名与取值。</summary>
-    private static ContentLine StartPorts(TaskSnapshot task)
+    /// <summary>开始端口一行的文本：端口名与取值。</summary>
+    /// <param name="task">任务快照。</param>
+    public static string StartPorts(TaskSnapshot task)
     {
         IReadOnlyList<FlowPortView> ports = task.View.StartPorts;
         string text = ports.Count == 0
             ? "—"
             : string.Join('、', ports.Select(port => port.Text ?? port.Name));
 
-        return new ContentLine($"开始端口：{text}", Tone.Hint);
+        return $"开始端口：{text}";
     }
 
-    /// <summary>分组一行：标签、容器状态与成员完成进度。</summary>
-    private static ContentLine GroupLine(
-        FlowGroupView group,
-        int depth,
-        Dictionary<string, FlowStepView> steps)
+    /// <summary>分组节点：标签、容器状态与成员完成进度。</summary>
+    private static string GroupText(FlowGroupView group, Dictionary<string, FlowStepView> steps)
     {
         int total = group.Members.Count;
         int done = group.Members.Count(member =>
             steps.TryGetValue(member, out FlowStepView? step) && step.State == FlowItemState.Done);
 
-        return new ContentLine(
-            $"{Pad(depth)}{group.Label} · 容器 · {Labels.Of(group.State)} · 成员 {done}/{total} 完成",
-            ToneTable.Of(group.State));
+        return $"{group.Label} · 容器 · {Labels.Of(group.State)} · 成员 {done}/{total} 完成";
     }
 
-    /// <summary>步骤一行：标签、种类、状态或等待、阻塞原因与执行次数。</summary>
-    private static ContentLine StepLine(TaskSnapshot task, FlowStepView step, int depth)
+    /// <summary>步骤节点：标签、种类、状态或等待、阻塞原因与执行次数。</summary>
+    private static string StepText(TaskSnapshot task, FlowStepView step)
     {
         List<string> parts = [step.Label, step.Kind];
 
@@ -103,13 +106,11 @@ internal static class TreeNodeLines
             parts.Add($"执行 {step.ExecutionCount} 次");
         }
 
-        Tone tone = waiting is not null || step.Block is not null ? Tone.Warning : ToneTable.Of(step.State);
-
-        return new ContentLine($"{Pad(depth)}{string.Join(" · ", parts)}", tone);
+        return string.Join(" · ", parts);
     }
 
     /// <summary>一条执行：执行号、轮次、状态、耗时与失败条数，未收口时状态后附当前活动。</summary>
-    private static ContentLine ExecutionLine(FlowExecutionView execution, int depth, DateTimeOffset now)
+    private static string ExecutionText(FlowExecutionView execution, DateTimeOffset now)
     {
         List<string> parts =
         [
@@ -123,23 +124,19 @@ internal static class TreeNodeLines
             parts.Add($"失败 {execution.Failures.Count} 条");
         }
 
-        return new ContentLine($"{Pad(depth)}{string.Join(" · ", parts)}", ToneTable.Of(execution.State));
+        return string.Join(" · ", parts);
     }
 
-    /// <summary>按父分组链算缩进深度，父分组不在表里即根级。</summary>
-    private static int Depth(string? path, Dictionary<string, string> parents)
+    /// <summary>构造过程中的节点：文本与子节点，可继续追加子节点。</summary>
+    /// <param name="text">节点文本。</param>
+    private sealed class Branch(string text)
     {
-        int depth = 0;
-        string? current = path;
-        while (current is { Length: > 0 } && parents.TryGetValue(current, out string? parent))
-        {
-            depth++;
-            current = parent;
-        }
+        private readonly List<Branch> _children = [];
 
-        return depth;
+        public void Add(Branch child) => _children.Add(child);
+
+        public void AddRange(IEnumerable<Branch> children) => _children.AddRange(children);
+
+        public PageTreeNode Freeze() => new(text, [.. _children.Select(child => child.Freeze())]);
     }
-
-    /// <summary>按深度给出的缩进。</summary>
-    private static string Pad(int depth) => string.Concat(Enumerable.Repeat(Indent, depth));
 }

@@ -2,7 +2,7 @@ using Terminal.Gui.Input;
 
 namespace Kuroe.Console;
 
-/// <summary>全屏终端的外观与按键偏好：主题、通知保留行数与四个全局命令的按键。
+/// <summary>全屏终端的外观与按键偏好：主题、通知保留行数与五个全局命令的按键。
 /// 未给出或取值无效时使用默认值，环境变量只覆盖给出的项。</summary>
 internal sealed record TuiPreferences
 {
@@ -27,9 +27,12 @@ internal sealed record TuiPreferences
     /// <summary>帮助键，F1 默认。</summary>
     public Key HelpKey { get; init; } = Key.F1;
 
+    /// <summary>操作列展开与收起的按键，F9 默认。</summary>
+    public Key OperationsKey { get; init; } = Key.F9;
+
     /// <summary>从环境变量读取偏好，未给出或无效的项保持默认。主题变量为 KUROE_TUI_THEME，
     /// 通知行数为 KUROE_TUI_NOTICE_ROWS，按键为 KUROE_TUI_KEY_QUIT、KUROE_TUI_KEY_REFRESH、
-    /// KUROE_TUI_KEY_NOTICES 与 KUROE_TUI_KEY_HELP。</summary>
+    /// KUROE_TUI_KEY_NOTICES、KUROE_TUI_KEY_HELP 与 KUROE_TUI_KEY_OPERATIONS。</summary>
     public static TuiPreferences FromEnvironment()
     {
         TuiPreferences defaults = new();
@@ -42,6 +45,7 @@ internal sealed record TuiPreferences
             RefreshKey = KeyOf("KUROE_TUI_KEY_REFRESH", defaults.RefreshKey),
             NoticesKey = KeyOf("KUROE_TUI_KEY_NOTICES", defaults.NoticesKey),
             HelpKey = KeyOf("KUROE_TUI_KEY_HELP", defaults.HelpKey),
+            OperationsKey = KeyOf("KUROE_TUI_KEY_OPERATIONS", defaults.OperationsKey),
         };
     }
 

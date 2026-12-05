@@ -1,0 +1,105 @@
+using Kuroe.Console.Ports;
+
+namespace Kuroe.Console.Views;
+
+/// <summary>一块内容在区域里的落位：交给哪一类视图、是否取满剩余高度，以及纵向起点。
+/// 起点取上距时是绝对行号，取下距时是自区域底部起的行数。</summary>
+/// <param name="Block">块。</param>
+/// <param name="Kind">承载该块的视图类别。</param>
+/// <param name="Fills">是否取满区域的剩余高度。</param>
+/// <param name="Top">自上而下的绝对行号，取下距时为 0。</param>
+/// <param name="Bottom">自下而上的行数，取上距时为 0。</param>
+internal sealed record PageRegionSlot(IPageBlock Block, PageBlockKind Kind, bool Fills, int Top, int Bottom);
+
+/// <summary>一个区域的排布：块按块序纵向排列，仅最后一个表格、树或文本块取满剩余高度，
+/// 其余块按内容行数取高，排在取满高度的块之后的块自区域底部起算。判定是纯函数，
+/// 界面只在布局期取用结果，不在绘制期按常量假设。</summary>
+internal static class PageRegionLayout
+{
+    /// <summary>按块序给出各块的落位。</summary>
+    /// <param name="blocks">区域的块序列。</param>
+    public static IReadOnlyList<PageRegionSlot> Plan(IReadOnlyList<IPageBlock> blocks)
+    {
+        int flexible = -1;
+        for (int index = 0; index < blocks.Count; index++)
+        {
+            if (blocks[index].Kind is PageBlockKind.Text or PageBlockKind.Table or PageBlockKind.Tree)
+            {
+                flexible = index;
+            }
+        }
+
+        int[] rows = [.. blocks.Select(block => Math.Max(1, block.RowCount))];
+        List<PageRegionSlot> plan = [];
+        int top = 0;
+        for (int index = 0; index < blocks.Count; index++)
+        {
+            IPageBlock block = blocks[index];
+            if (index > flexible)
+            {
+                plan.Add(new PageRegionSlot(block, block.Kind, false, Top: 0, Bottom: rows[(index + 1)..].Sum()));
+
+                continue;
+            }
+
+            plan.Add(new PageRegionSlot(block, block.Kind, index == flexible, Top: top, Bottom: 0));
+            top += rows[index];
+        }
+
+        return plan;
+    }
+
+    /// <summary>该区域是否有可操作的块：清单条目、表格行或树节点携带动作。</summary>
+    /// <param name="blocks">区域的块序列。</param>
+    public static bool HasActionable(IReadOnlyList<IPageBlock> blocks) =>
+        blocks.Any(block => block.Actions.Any());
+
+    /// <summary>该区域是否有可聚焦的条目：字段块或清单条目块。</summary>
+    /// <param name="blocks">区域的块序列。</param>
+    public static bool HasEntries(IReadOnlyList<IPageBlock> blocks) =>
+        blocks.Any(block => block.Kind == PageBlockKind.Entries);
+
+    /// <summary>取满高度的块在区域内没有其它块可参考时占用的最小行数。</summary>
+    public const int MinimumFillRows = 3;
+
+    /// <summary>详情区高度上限占可用高度的分母中的份数。</summary>
+    public const int DetailShare = 2;
+
+    /// <summary>详情区高度上限占可用高度的分母。</summary>
+    public const int DetailShareBase = 5;
+
+    /// <summary>详情区出现时主内容保底可读的行数。</summary>
+    public const int MinimumMainRows = 5;
+
+    /// <summary>详情区占用的行数：内容行数加上下边框，上限为可用高度的固定比例，
+    /// 同时为主内容留出保底可读行数；详情区为空或可用高度不足时为零，即收起且不占位。
+    /// 判定是纯函数，布局期按实际可用高度取用。</summary>
+    /// <param name="available">主内容与详情区共用的可用行数。</param>
+    /// <param name="blocks">详情区的块序列。</param>
+    public static int DetailRowsOf(int available, IReadOnlyList<IPageBlock> blocks)
+    {
+        if (blocks.Count == 0 || available <= 0)
+        {
+            return 0;
+        }
+
+        int capped = Math.Min(available * DetailShare / DetailShareBase, available - MinimumMainRows);
+        if (capped < PageLabels.FrameRows + 1)
+        {
+            return 0;
+        }
+
+        return Math.Min(RowsOf(blocks) + PageLabels.FrameRows, capped);
+    }
+
+    /// <summary>区域按内容取高时占用的行数：按内容行数的块各算其行数，取满高度的块只在不与其他块同区时
+    /// 取最小可读行数，与其同区时由剩余高度决定。</summary>
+    /// <param name="blocks">区域的块序列。</param>
+    public static int RowsOf(IReadOnlyList<IPageBlock> blocks)
+    {
+        IReadOnlyList<PageRegionSlot> plan = Plan(blocks);
+        int fixedRows = plan.Where(slot => !slot.Fills).Sum(slot => Math.Max(1, slot.Block.RowCount));
+
+        return plan.Any(slot => slot.Fills) && fixedRows == 0 ? MinimumFillRows : fixedRows;
+    }
+}

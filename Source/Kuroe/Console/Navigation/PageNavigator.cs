@@ -7,18 +7,17 @@ namespace Kuroe.Console.Navigation;
 
 /// <summary>页面导航：进入下级即读一次内容并重绘，刷新重读并重绘，返回弹栈还原上级标题并清理离开页的页名。
 /// 它只认页面描述与内容来源，不认业务域；下级页既可以是页面描述里的静态页，也可以是内容来源给出的动态页，
-/// 本帧标题可用内容给出的页名刷新。内容读取走异步接口，读取失败转为错误行。</summary>
+/// 本帧标题可用内容给出的页名刷新。内容读取走异步接口，读取失败转为错误块。</summary>
 /// <param name="content">页面内容来源。</param>
 /// <param name="root">主菜单页面。</param>
 internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 {
     private readonly List<PageDescriptor> _stack = [root];
     private readonly Dictionary<PageDescriptor, string> _names = [];
-    private IReadOnlyList<PageRow> _rows = [];
+    private IReadOnlyList<IPageBlock> _main = [];
+    private IReadOnlyList<IPageBlock> _detail = [];
     private IReadOnlyList<PageCommand> _commands = [];
     private IReadOnlyList<PageDescriptor> _children = [];
-    private PageTable? _table;
-    private PageTree? _tree;
     private PageChat? _chat;
 
     /// <summary>内容读取次数，每进入或刷新一次加一。</summary>
@@ -33,20 +32,14 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面的层级路径，末级标题取本帧标题。</summary>
     public PagePath Path => BuildPath();
 
-    /// <summary>当前页面的正文行。</summary>
-    public IReadOnlyList<PageRow> Rows => _rows;
+    /// <summary>当前页面主内容的块序列。</summary>
+    public IReadOnlyList<IPageBlock> Main => _main;
 
-    /// <summary>当前页面的标准表格，没有时为空。</summary>
-    public PageTable? Table => _table;
-
-    /// <summary>当前页面的标准树，没有时为空。</summary>
-    public PageTree? Tree => _tree;
+    /// <summary>当前页面详情区的块序列，没有详情区时为空。</summary>
+    public IReadOnlyList<IPageBlock> Detail => _detail;
 
     /// <summary>当前页面的对话工作区，没有时为空。</summary>
     public PageChat? Chat => _chat;
-
-    /// <summary>当前页面的只读文本行，供尚未迁移的展示路径使用。</summary>
-    public IReadOnlyList<ContentLine> Lines => [.. _rows.Select(row => row.ToLine())];
 
     /// <summary>当前页面此刻可用的命令。</summary>
     public IReadOnlyList<PageCommand> Commands => _commands;
@@ -60,8 +53,11 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面正在展示的执行快照，没有时为空。</summary>
     public ExecutionSnapshot? Execution { get; private set; }
 
-    /// <summary>当前页面的菜单项，正文行已经承担的打开目标不再重复列出。</summary>
-    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, RowTargets());
+    /// <summary>内容给出的初始焦点，没有时为空。</summary>
+    public PageFocus? Focus { get; private set; }
+
+    /// <summary>当前页面的菜单项，块已经承担的打开目标不再重复列出。</summary>
+    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, BlockTargets());
 
     /// <summary>进入下级页面：压栈后立即读取内容。</summary>
     public void Enter(PageDescriptor page) => EnterAsync(page).GetAwaiter().GetResult();
@@ -159,12 +155,12 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PageView failure = PageFallbacks.ReadFailure(ex.Message);
-            _rows = failure.Rows;
+            _main = failure.Main;
+            _detail = [];
             _commands = [];
             _children = [];
-            _table = null;
-            _tree = null;
             _chat = null;
+            Focus = null;
             Task = null;
             Execution = null;
             _names.Remove(Current);
@@ -172,12 +168,12 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
             return;
         }
 
-        _rows = view.Rows;
+        _main = view.Main;
+        _detail = view.Detail;
         _commands = view.Commands;
         _children = [.. Current.Children, .. view.Children];
-        _table = view.Table;
-        _tree = view.Tree;
         _chat = view.Chat;
+        Focus = view.Focus;
         Task = view.Task;
         Execution = view.Execution;
         if (view.Name is { Length: > 0 } name)
@@ -190,15 +186,18 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         }
     }
 
-    /// <summary>正文行承担的下级页标识集合。</summary>
-    private HashSet<string> RowTargets()
+    /// <summary>两区块承担的打开目标标识集合：清单条目、表格行与树节点都算。</summary>
+    private HashSet<string> BlockTargets()
     {
         HashSet<string> targets = new(StringComparer.Ordinal);
-        foreach (PageRow row in _rows)
+        foreach (IPageBlock block in _main.Concat(_detail))
         {
-            if (row.Action is { Action: PageAction.Open, Target: { } target })
+            foreach (PageRowAction action in block.Actions)
             {
-                targets.Add(target.Key);
+                if (action is { Action: PageAction.Open, Target: { } target })
+                {
+                    targets.Add(target.Key);
+                }
             }
         }
 

@@ -28,7 +28,7 @@ public sealed class PageMenuCoverageTests
         Assert.Equal([PageNames.Exit], navigator.Menu.Select(item => item.Label));
         Assert.Equal(
             PageCatalog.Root().Children.Select(child => child.Key),
-            navigator.Rows.Where(row => row.Action is not null).Select(row => row.Action!.Target!.Key));
+            PageViews.OpenTargets(PageViews.Entries(navigator.Main)));
     }
 
     [Fact(DisplayName = "会话列表菜单为刷新、新建会话、选择会话与返回")]
@@ -193,6 +193,50 @@ public sealed class PageMenuCoverageTests
             navigator.Menu.Select(item => item.Label));
     }
 
+    [Fact(DisplayName = "清单条目、表格行与树节点携带的打开目标都不再重复进入菜单")]
+    public void Block_targets_are_not_repeated_in_the_menu()
+    {
+        PageDescriptor fromEntry = new("动态:条目", "条目里的页", []);
+        PageDescriptor fromRow = new("动态:行", "行里的页", []);
+        PageDescriptor fromNode = new("动态:节点", "节点里的页", []);
+        PageDescriptor unreached = new("动态:未承担", "未承担的页", []);
+        StubBlocks content = new([
+            new PageEntryBlock([PageEntry.Open("条目", Tone.Normal, fromEntry)]),
+            new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], PageRowAction.Open(fromRow))])),
+            new PageTreeBlock(new PageTree([new PageTreeNode("根", [], PageRowAction.Open(fromNode))])),
+        ])
+        {
+            Children = [fromEntry, fromRow, fromNode, unreached],
+        };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+
+        Assert.Equal(
+            [
+                unreached.Name,
+                PageNames.Refresh,
+                PageNames.Back,
+            ],
+            navigator.Menu.Select(item => item.Label));
+    }
+
+    [Fact(DisplayName = "详情区的条目承担的下级页同样不再进入菜单")]
+    public void Detail_block_targets_are_not_repeated_in_the_menu()
+    {
+        PageDescriptor fromDetail = new("动态:详情条目", "详情里的页", []);
+        StubBlocks content = new([new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)])])
+        {
+            Children = [fromDetail],
+            Detail = [new PageEntryBlock([PageEntry.Open("详情条目", Tone.Normal, fromDetail)])],
+        };
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        navigator.Start();
+        navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Tasks));
+
+        Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+    }
+
     /// <summary>进入菜单里名字含给定片段的下级页，用于页名带前缀或后缀的动态下级页。</summary>
     private static void Enter(PageNavigator navigator, string name) =>
         navigator.Enter(navigator.Children.First(child => child.Name.Contains(name, StringComparison.Ordinal)));
@@ -252,5 +296,18 @@ public sealed class PageMenuCoverageTests
         settings.UserLayerPaths.Add("Assistant:Language");
 
         return settings;
+    }
+
+    /// <summary>给出固定块序列的内容来源，各页都给出同一组块、同一组详情块与同一组动态下级页。</summary>
+    private sealed class StubBlocks(IReadOnlyList<IPageBlock> blocks) : IPageContent
+    {
+        /// <summary>各页都给出的动态下级页。</summary>
+        public IReadOnlyList<PageDescriptor> Children { get; init; } = [];
+
+        /// <summary>各页都给出的详情区块序列。</summary>
+        public IReadOnlyList<IPageBlock> Detail { get; init; } = [];
+
+        /// <inheritdoc/>
+        public PageView Read(PagePath path) => new(blocks, Detail) { Children = Children };
     }
 }

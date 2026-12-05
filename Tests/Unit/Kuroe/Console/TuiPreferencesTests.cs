@@ -36,5 +36,14 @@ public sealed class TuiPreferencesTests
         Assert.Equal(Key.F5, preferences.RefreshKey);
         Assert.Equal(Key.F8, preferences.NoticesKey);
         Assert.Equal(Key.F1, preferences.HelpKey);
+        Assert.Equal(Key.F9, preferences.OperationsKey);
+    }
+
+    [Fact(DisplayName = "操作列的按键按偏好解析，无法解析时回退 F9")]
+    public void The_operations_key_falls_back_to_f9()
+    {
+        Assert.Equal(Key.F9, TuiPreferences.KeyOf(null, Key.F9));
+        Assert.Equal(Key.F9, TuiPreferences.KeyOf("不是按键", Key.F9));
+        Assert.Equal(Key.F7, TuiPreferences.KeyOf("F7", Key.F9));
     }
 }

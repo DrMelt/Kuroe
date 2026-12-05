@@ -127,16 +127,11 @@ internal sealed class PageController(
         }
     }
 
-    /// <summary>激活正文行动作：打开目标页或执行该行命令，走与菜单项相同的推进与重载路径。</summary>
-    /// <param name="row">正文行。</param>
+    /// <summary>激活块携带的动作：打开目标页或执行该动作的命令，走与菜单项相同的推进与重载路径。</summary>
+    /// <param name="action">清单条目、表格行或树节点携带的动作。</param>
     /// <param name="cancellationToken">取消标记。</param>
-    public async Task<bool> ActivateRowAsync(PageRow row, CancellationToken cancellationToken = default)
+    public async Task<bool> ActivateAsync(PageRowAction action, CancellationToken cancellationToken = default)
     {
-        if (row.Action is not { } action)
-        {
-            return false;
-        }
-
         if (action.Action == PageAction.Command && action.Command is { } command)
         {
             if (Busy)

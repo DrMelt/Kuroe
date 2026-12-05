@@ -2,7 +2,7 @@ using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Navigation;
 
-/// <summary>主菜单的页面描述：七个入口，助手与任务的下级页由内容来源按层级给出，
+/// <summary>主菜单的页面描述：六个入口加退出，助手与任务的下级页由内容来源按层级给出，
 /// 工具页在此声明为只读。其余下级页一律由内容来源动态给出，容器不关心内容属于哪个业务域。</summary>
 internal static class PageCatalog
 {

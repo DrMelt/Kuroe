@@ -2,7 +2,7 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>目录页的文案与行：提供商与模型两张清单、一条提供商或模型的一行、选择项与分类标记。
+/// <summary>目录页的文案与字段：当前模型字段、提供商与模型两条清单的条目、只读目录页的行与选择项。
 /// 凭据只给是否已设置与是否为占位符，原文不进入行。渲染由界面决定。</summary>
 internal static class CatalogLines
 {
@@ -21,7 +21,7 @@ internal static class CatalogLines
     /// <summary>凭据仍是导出时的占位符。</summary>
     public const string CredentialPlaceholder = "凭据是占位符";
 
-    /// <summary>目录页与目录只读页的正文行：当前模型、提供商与模型两张清单。</summary>
+    /// <summary>只读目录页的正文行：当前模型、提供商与模型两张清单。</summary>
     /// <param name="catalog">目录快照。</param>
     public static IReadOnlyList<ContentLine> Of(CatalogView catalog)
     {
@@ -33,6 +33,11 @@ internal static class CatalogLines
         return lines;
     }
 
+    /// <summary>当前模型的字段。</summary>
+    /// <param name="catalog">目录快照。</param>
+    public static PageField CurrentModelField(CatalogView catalog) =>
+        new("当前模型", catalog.CurrentModel ?? NoModel, Tone.Normal);
+
     /// <summary>当前模型的一行。</summary>
     /// <param name="catalog">目录快照。</param>
     public static ContentLine CurrentModelLine(CatalogView catalog) =>
@@ -40,11 +45,49 @@ internal static class CatalogLines
 
     /// <summary>提供商清单的区块标题。</summary>
     /// <param name="count">提供商数量。</param>
-    public static ContentLine ProviderSection(int count) => new($"提供商 {count} 个", Tone.Section);
+    public static string ProviderTitle(int count) => $"提供商 {count} 个";
 
     /// <summary>模型清单的区块标题。</summary>
     /// <param name="count">模型数量。</param>
-    public static ContentLine ModelSection(int count) => new($"模型 {count} 个", Tone.Section);
+    public static string ModelTitle(int count) => $"模型 {count} 个";
+
+    /// <summary>提供商清单的区块标题行，只读目录页使用。</summary>
+    /// <param name="count">提供商数量。</param>
+    public static ContentLine ProviderSection(int count) => new(ProviderTitle(count), Tone.Section);
+
+    /// <summary>模型清单的区块标题行，只读目录页使用。</summary>
+    /// <param name="count">模型数量。</param>
+    public static ContentLine ModelSection(int count) => new(ModelTitle(count), Tone.Section);
+
+    /// <summary>一个提供商的一条：名称、端点与凭据状态。</summary>
+    /// <param name="provider">提供商。</param>
+    public static PageEntry ProviderEntry(ProviderEntry provider)
+    {
+        ContentLine line = ProviderLine(provider);
+
+        return PageEntry.Plain(line.Text, line.Tone);
+    }
+
+    /// <summary>一个模型的一条，当前模型另行标注。</summary>
+    /// <param name="model">模型。</param>
+    public static PageEntry ModelEntry(ModelEntry model)
+    {
+        ContentLine line = ModelLine(model);
+
+        return PageEntry.Plain(line.Text, line.Tone);
+    }
+
+    /// <summary>提供商详情的字段：名称、端点与凭据状态。</summary>
+    /// <param name="provider">提供商。</param>
+    public static IReadOnlyList<PageField> ProviderFields(ProviderEntry provider) =>
+    [
+        new("提供商", provider.Name, Tone.Normal),
+        new("端点", provider.Endpoint, Tone.Hint),
+        new(
+            "凭据",
+            provider.CredentialSet ? CredentialSet : CredentialPlaceholder,
+            provider.CredentialSet ? Tone.Normal : Tone.Warning),
+    ];
 
     /// <summary>一个提供商的一行。</summary>
     /// <param name="provider">提供商。</param>

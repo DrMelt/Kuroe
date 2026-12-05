@@ -9,6 +9,7 @@ using Xunit;
 namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>助手页与会话列表页的呈现：会话页给出标题、模型、回复语言、模式与状态，
+/// 对话工作区的会话项与独立会话列表页同出一处，消息以内容行给出角色标题与正文；
 /// 历史按用户与助手分区块、只取双方文本、超长截取并给省略提示，读取失败先给错误行且尾部照常显示；
 /// 会话列表一行一会话。全程以端口替身驱动，不启动终端。</summary>
 public sealed class AssistantPageTests
@@ -21,11 +22,11 @@ public sealed class AssistantPageTests
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
         PageView view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(view.Lines, line => line.Text == $"会话：{assistant.CurrentSession.Title}");
-        Assert.Contains(view.Lines, line => line.Text == "模型：示例模型");
-        Assert.Contains(view.Lines, line => line.Text == "回复语言：zh-CN");
-        Assert.Contains(view.Lines, line => line.Text == "模式：只读");
-        Assert.Contains(view.Lines, line => line.Text == $"状态：{AssistantLines.WaitingInput}");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == $"会话：{assistant.CurrentSession.Title}");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "模型：示例模型");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "回复语言：zh-CN");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "模式：只读");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == $"状态：{AssistantLines.WaitingInput}");
         Assert.Equal(assistant.CurrentSession.Title, view.Name);
     }
 
@@ -70,15 +71,18 @@ public sealed class AssistantPageTests
         Assert.Contains(
             chat.Sessions,
             entry => entry.Text == AssistantLines.NewSessionEntry
-                && entry.Action.Command?.Kind == PageCommandKind.NewSession);
+                && entry.Action?.Command?.Kind == PageCommandKind.NewSession);
+
+        // 左栏会话项与独立会话列表页同出一处，当前会话只由本页给出的会话标识判定
+        Assert.Equal(
+            SessionListLines.Entries(assistant.Sessions),
+            chat.Sessions.Skip(1));
+        Assert.Contains(chat.Sessions.Skip(1), entry => entry.Key == chat.Key);
+        Assert.Contains(chat.Sessions.Skip(1), entry => entry.Text.Contains("第二次对话", StringComparison.Ordinal));
+        Assert.Contains(chat.Messages, message => message.FromUser && PageViews.Body(message).Text == "你好");
         Assert.Contains(
-            chat.Sessions,
-            entry => entry.Current && entry.Text.Contains(current.Title, StringComparison.Ordinal));
-        Assert.Contains(
-            chat.Sessions,
-            entry => !entry.Current && entry.Text.Contains("第二次对话", StringComparison.Ordinal));
-        Assert.Contains(chat.Messages, message => message.FromUser && message.Text == "你好");
-        Assert.Contains(chat.Messages, message => !message.FromUser && message.Text == "你好，需要什么帮助");
+            chat.Messages,
+            message => !message.FromUser && PageViews.Body(message).Text == "你好，需要什么帮助");
         Assert.Equal(PageCommand.SendMessage, chat.Composer.Submit);
         Assert.True(chat.Composer.Enabled);
     }
@@ -111,6 +115,55 @@ public sealed class AssistantPageTests
         Assert.Equal(AssistantLines.ComposerBusy, chat.Composer.DisabledHint);
     }
 
+    [Fact(DisplayName = "对话工作区的消息以内容行给出，角色标题与正文各为一行")]
+    public void Chat_messages_are_content_lines()
+    {
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = Session("第一次对话"),
+            HistoryView = new DialogueHistoryView(
+                [new DialogueMessageView(true, "你好"), new DialogueMessageView(false, "你好，需要什么帮助")],
+                [],
+                []),
+        };
+        assistant.Sessions.Add(assistant.CurrentSession);
+
+        PageChat chat = Assert.IsType<PageChat>(Content(assistant).Read(AssistantPath()).Chat);
+
+        ChatMessage said = Assert.Single(chat.Messages, message => message.FromUser);
+        Assert.Equal(
+            [AssistantLines.User, "你好"],
+            said.Lines.Select(line => line.Text));
+        Assert.Equal([Tone.Section, Tone.Normal], said.Lines.Select(line => line.Tone));
+
+        ChatMessage reply = Assert.Single(chat.Messages, message => !message.FromUser);
+        Assert.Equal(AssistantLines.Assistant, reply.Lines[0].Text);
+        Assert.Equal("你好，需要什么帮助", reply.Lines[^1].Text);
+
+        // 正文与标题的色调只由内容层给定一次，界面不再拼另一套文本与色调
+        Assert.Equal(Tone.Normal, reply.Lines[^1].Tone);
+        Assert.Equal(Tone.Section, reply.Lines[0].Tone);
+    }
+
+    [Fact(DisplayName = "对话工作区的左栏会话项与独立会话列表页同出一处")]
+    public void Chat_sessions_reuse_the_session_list_entries()
+    {
+        StubAssistantSessions assistant = new();
+        SessionView current = Session("第一次对话");
+        assistant.CurrentSession = current;
+        assistant.Sessions.Add(current);
+        assistant.Sessions.Add(current with { Id = new TaskId(2), Title = "第二次对话" });
+
+        PageView chatPage = Content(assistant).Read(AssistantPath());
+        PageView listPage = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
+        PageChat chat = Assert.IsType<PageChat>(chatPage.Chat);
+
+        Assert.Equal(PageViews.Entries(listPage), chat.Sessions.Skip(1));
+        Assert.Equal(current.Id.Value, chat.Key);
+        Assert.All(chat.Sessions.Skip(1), entry => Assert.Equal(PageNames.Assistant, entry.Action!.AfterRoot));
+        Assert.All(chat.Sessions.Skip(1), entry => Assert.Equal(PageCommandKind.SelectSession, entry.Action!.Command!.Kind));
+    }
+
     [Fact(DisplayName = "历史按用户与助手分区块，只取双方文本")]
     public void History_splits_user_and_assistant_blocks()
     {
@@ -125,10 +178,10 @@ public sealed class AssistantPageTests
 
         PageView view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(view.Lines, line => line is { Text: AssistantLines.User, Tone: Tone.Section });
-        Assert.Contains(view.Lines, line => line is { Text: AssistantLines.Assistant, Tone: Tone.Section });
-        Assert.Contains(view.Lines, line => line.Text == "你好");
-        Assert.Contains(view.Lines, line => line.Text == "你好，需要什么帮助");
+        Assert.Contains(PageViews.Texts(view), line => line is { Text: AssistantLines.User, Tone: Tone.Section });
+        Assert.Contains(PageViews.Texts(view), line => line is { Text: AssistantLines.Assistant, Tone: Tone.Section });
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "你好");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "你好，需要什么帮助");
     }
 
     [Fact(DisplayName = "对话工作区的长消息保留完整文本")]
@@ -144,8 +197,8 @@ public sealed class AssistantPageTests
 
         PageChat chat = Assert.IsType<PageChat>(Content(assistant).Read(AssistantPath()).Chat);
 
-        Assert.Contains(chat.Messages, message => message.Text == text);
-        Assert.DoesNotContain(chat.Messages, message => message.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(chat.Messages, message => PageViews.Body(message).Text == text);
+        Assert.DoesNotContain(PageViews.Texts(chat), line => line.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "超长消息截取并给出省略标注")]
@@ -161,7 +214,7 @@ public sealed class AssistantPageTests
         PageView view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(
-            view.Lines,
+            PageViews.Texts(view),
             line => line.Text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
     }
 
@@ -178,9 +231,9 @@ public sealed class AssistantPageTests
 
         PageView view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(view.Lines, line => line.Text == AssistantLines.MessagesOmitted);
-        Assert.Contains(view.Lines, line => line.Text == $"第 {AssistantLines.MessageLimit + 4} 条");
-        Assert.DoesNotContain(view.Lines, line => line.Text == "第 0 条");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == AssistantLines.MessagesOmitted);
+        Assert.Contains(PageViews.Texts(view), line => line.Text == $"第 {AssistantLines.MessageLimit + 4} 条");
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text == "第 0 条");
     }
 
     [Fact(DisplayName = "尾部执行给出用户输入与执行状态，失败原因附在状态后")]
@@ -197,9 +250,9 @@ public sealed class AssistantPageTests
 
         PageView view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(view.Lines, line => line.Text == "再来一轮");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "再来一轮");
         Assert.Contains(
-            view.Lines,
+            PageViews.Texts(view),
             line => line.Text.Contains(Labels.Of(ExecutionState.Failed), StringComparison.Ordinal)
                 && line.Text.Contains("模型调用失败", StringComparison.Ordinal));
     }
@@ -216,7 +269,7 @@ public sealed class AssistantPageTests
                 [Error.Failure("History.Read", "恢复数据不可读。")]),
         };
 
-        IReadOnlyList<ContentLine> lines = Content(assistant).Read(AssistantPath()).Lines;
+        IReadOnlyList<ContentLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
 
         ContentLine error = Assert.Single(lines, line => line.Tone == Tone.Error);
         Assert.Equal($"{AssistantLines.HistoryFailed}恢复数据不可读。", error.Text);
@@ -233,7 +286,7 @@ public sealed class AssistantPageTests
             HistoryErrors = [Error.Failure("History.Read", "没有会话记录。")],
         };
 
-        IReadOnlyList<ContentLine> lines = Content(assistant).Read(AssistantPath()).Lines;
+        IReadOnlyList<ContentLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
 
         Assert.Contains(lines, line => line.Tone == Tone.Error && line.Text.Contains("没有会话记录。", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, line => line.Text == AssistantLines.EmptyHistory);
@@ -244,11 +297,11 @@ public sealed class AssistantPageTests
     {
         PageView view = Content(new StubAssistantSessions()).Read(AssistantPath());
 
-        Assert.Equal(AssistantLines.NoSession, Assert.Single(view.Lines).Text);
+        Assert.Equal(AssistantLines.NoSession, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Equal([PageCommand.NewSession], view.Commands);
     }
 
-    [Fact(DisplayName = "会话列表一行一个会话，命令为新建会话与选择会话")]
+    [Fact(DisplayName = "会话列表一条一个会话，条目带稳定标识与选择命令")]
     public void Session_list_shows_one_line_per_session()
     {
         StubAssistantSessions assistant = new();
@@ -257,25 +310,30 @@ public sealed class AssistantPageTests
 
         PageView view = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
 
-        Assert.Equal(2, view.Lines.Count);
-        Assert.Contains(view.Lines, line => line.Text.Contains("第一次对话", StringComparison.Ordinal));
-        Assert.Contains(view.Lines, line => line.Text.Contains("第二次对话", StringComparison.Ordinal));
+        Assert.Equal(2, PageViews.Entries(view).Count);
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains("第一次对话", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains("第二次对话", StringComparison.Ordinal));
         Assert.Equal([PageCommand.NewSession, PageCommand.SelectSession], view.Commands);
         Assert.Equal(
             assistant.Sessions.Select(session => session.Id.Value),
-            view.Rows.Select(row => row.Action!.Command!.Subject));
-        Assert.All(view.Rows, row => Assert.Equal(PageCommandKind.SelectSession, row.Action!.Command!.Kind));
-        Assert.All(view.Rows, row => Assert.Equal(PageNames.Assistant, row.Action!.AfterRoot));
+            PageViews.Entries(view).Select(entry => entry.Action!.Command!.Subject));
+        Assert.Equal(
+            assistant.Sessions.Select(session => session.Id.Value),
+            PageViews.Entries(view).Select(entry => entry.Key));
+        Assert.All(PageViews.Entries(view), entry =>
+            Assert.Equal(PageCommandKind.SelectSession, entry.Action!.Command!.Kind));
+        Assert.All(PageViews.Entries(view), entry => Assert.Equal(PageNames.Assistant, entry.Action!.AfterRoot));
         Assert.Equal(PageNames.SessionList, view.Name);
     }
 
-    [Fact(DisplayName = "会话列表没有会话时给一行提示")]
+    [Fact(DisplayName = "会话列表没有会话时只给一行提示文本")]
     public void Empty_session_list_states_it()
     {
         PageView view = Content(new StubAssistantSessions()).Read(AssistantPath().Append(PageNames.SessionList));
 
-        Assert.Equal(SessionListLines.Empty, Assert.Single(view.Lines).Text);
-        Assert.Null(Assert.Single(view.Rows).Action);
+        Assert.Equal(SessionListLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
+        Assert.Empty(PageViews.Entries(view));
+        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Main).Kind);
     }
 
     [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]
@@ -285,7 +343,7 @@ public sealed class AssistantPageTests
 
         PageView view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(view.Lines, line => line.Text == $"状态：{AssistantLines.Busy}");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == $"状态：{AssistantLines.Busy}");
         Assert.Equal(Labels.Of(TaskState.Running), AssistantLines.Busy);
     }
 
@@ -299,10 +357,10 @@ public sealed class AssistantPageTests
         };
 
         Assert.Contains(
-            Content(waiting).Read(AssistantPath()).Lines,
+            PageViews.Texts(Content(waiting).Read(AssistantPath())),
             line => line.Text == $"状态：{AssistantLines.WaitingInput}");
         Assert.Contains(
-            Content(paused).Read(AssistantPath()).Lines,
+            PageViews.Texts(Content(paused).Read(AssistantPath())),
             line => line.Text == $"状态：{Labels.Of(TaskState.Paused)}");
     }
 

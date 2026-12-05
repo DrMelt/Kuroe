@@ -2,7 +2,7 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>设置页的文案与行：用户层文件路径、按节列出的设置项与逐项来源标记，
+/// <summary>设置页的文案与字段：用户层文件路径、按节列出的设置项与逐项来源标记，
 /// 以及改动影响的两句措辞。改动是否生效由库给出的影响决定，这一层只按影响选措辞。</summary>
 internal static class SettingLines
 {
@@ -31,41 +31,25 @@ internal static class SettingLines
     /// <param name="path">设置项路径。</param>
     public static string NotSet(string path) => $"{path} 未在用户层设置。";
 
-    /// <summary>设置页的正文行：用户层文件路径与按节列出的设置项。</summary>
+    /// <summary>设置页的字段：用户层文件路径。</summary>
     /// <param name="userLayerFile">用户层文件路径。</param>
-    /// <param name="sections">各配置节。</param>
-    public static IReadOnlyList<ContentLine> Of(
-        string userLayerFile,
-        IReadOnlyList<SettingSectionView> sections)
-    {
-        return [FileLine(userLayerFile), .. sections.SelectMany(Section)];
-    }
+    public static PageField FileField(string userLayerFile) => new("用户层文件", userLayerFile, Tone.Hint);
 
-    /// <summary>设置项编辑页的正文行：路径、项名、当前值与来源。</summary>
+    /// <summary>设置项编辑页的字段：路径、项名、当前值与来源。</summary>
     /// <param name="entry">设置项。</param>
-    public static IReadOnlyList<ContentLine> Detail(SettingEntryView entry) =>
+    public static IReadOnlyList<PageField> DetailFields(SettingEntryView entry) =>
     [
-        new($"设置项：{entry.Path}", Tone.Normal),
-        new($"名称：{entry.Name}", Tone.Normal),
-        new($"当前值：{entry.Value}", Tone.Normal),
-        new($"来源：{(entry.FromUserLayer ? Set : Unset)}", entry.FromUserLayer ? Tone.Normal : Tone.Hint),
+        new("设置项", entry.Path, Tone.Normal),
+        new("名称", entry.Name, Tone.Normal),
+        new("当前值", entry.Value, Tone.Normal),
+        new("来源", entry.FromUserLayer ? Set : Unset, entry.FromUserLayer ? Tone.Normal : Tone.Hint),
     ];
 
-    /// <summary>用户层文件路径的一行。</summary>
-    /// <param name="userLayerFile">用户层文件路径。</param>
-    public static ContentLine FileLine(string userLayerFile) =>
-        new($"{UserLayer}{userLayerFile}", Tone.Hint);
-
-    /// <summary>一个配置节的区块标题与逐项内容。</summary>
-    /// <param name="section">配置节。</param>
-    public static IReadOnlyList<ContentLine> Section(SettingSectionView section) =>
-        [new ContentLine(section.Name, Tone.Section), .. section.Entries.Select(Entry)];
-
-    /// <summary>一个设置项的一行：路径、当前值与来源。</summary>
+    /// <summary>一个设置项的一条：路径、当前值与来源，取值过长时截断并标注。</summary>
     /// <param name="entry">设置项。</param>
-    public static ContentLine Entry(SettingEntryView entry) =>
-        new(
-            $"  {entry.Path} · {Truncation.Marked(entry.Value, Truncation.ValueLimit)} · "
+    public static PageEntry Entry(SettingEntryView entry) =>
+        PageEntry.Plain(
+            $"{entry.Path} · {Truncation.Marked(entry.Value, Truncation.ValueLimit)} · "
             + (entry.FromUserLayer ? Set : Unset),
             entry.FromUserLayer ? Tone.Normal : Tone.Hint);
 

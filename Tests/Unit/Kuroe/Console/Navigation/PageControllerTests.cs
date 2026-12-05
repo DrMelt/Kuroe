@@ -44,35 +44,33 @@ public sealed class PageControllerTests
             controller.Navigator.Path.Title);
     }
 
-    [Fact(DisplayName = "正文行携带目标页时直接打开目标页")]
-    public async Task Activating_a_row_opens_its_target()
+    [Fact(DisplayName = "清单条目携带目标页时直接打开目标页")]
+    public async Task Activating_an_entry_opens_its_target()
     {
         CountingContent content = new();
         PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
         await controller.StartAsync(TestContext.Current.CancellationToken);
         PageDescriptor tasks = controller.Navigator.Children.First(child => child.Name == PageNames.Tasks);
-        PageRow row = PageRow.Open(PageNames.Tasks, Tone.Normal, tasks);
+        PageRowAction action = PageRowAction.Open(tasks);
 
-        bool exit = await controller.ActivateRowAsync(row, TestContext.Current.CancellationToken);
+        bool exit = await controller.ActivateAsync(action, TestContext.Current.CancellationToken);
 
         Assert.False(exit);
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", controller.Navigator.Path.Title);
     }
 
-    [Fact(DisplayName = "行命令执行后可以进入指定的主菜单入口")]
-    public async Task Row_command_can_enter_a_root_entry_afterward()
+    [Fact(DisplayName = "条目命令执行后可以进入指定的主菜单入口")]
+    public async Task Entry_command_can_enter_a_root_entry_afterward()
     {
         CountingContent content = new();
         RecordingCommands commands = new();
         PageController controller = new(content, new ScriptedInteraction(), commands);
         await controller.StartAsync(TestContext.Current.CancellationToken);
-        PageRow row = PageRow.Command(
-            "选择会话",
-            Tone.Normal,
+        PageRowAction action = PageRowAction.Run(
             new PageCommand(PageCommandKind.SelectSession, "session"),
             PageNames.Flows);
 
-        bool exit = await controller.ActivateRowAsync(row, TestContext.Current.CancellationToken);
+        bool exit = await controller.ActivateAsync(action, TestContext.Current.CancellationToken);
 
         Assert.False(exit);
         RecordingCommands.Call call = Assert.Single(commands.Calls);
@@ -193,7 +191,7 @@ public sealed class PageControllerTests
         {
             Reads++;
 
-            return new PageView([new ContentLine(path.Title, Tone.Normal)])
+            return PageView.Text([new ContentLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
             };

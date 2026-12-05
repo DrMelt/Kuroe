@@ -11,7 +11,7 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.Console;
 
 /// <summary>页面内容的只读来源：主菜单给启动横幅与回到主菜单后的规模概览，任务是三级下钻与两个只读页，助手给会话页与会话列表，
-/// 流程、工具、模型与提供商、设置按页给出浏览与维护动作。行、命令、动态下级页、页名、标准表格与树在此给出，渲染由界面决定。
+/// 流程、工具、模型与提供商、设置按页给出浏览与维护动作。块、命令、动态下级页、页名与对话工作区在此给出，渲染由界面决定。
 /// 内容只经端口取数据，不判断菜单出现条件的领域规则，命令只取自该页正展示的快照或端口给出的现状。</summary>
 /// <param name="tasks">任务快照的只读查询面。</param>
 /// <param name="summary">启动摘要，供首屏横幅使用。</param>
@@ -67,24 +67,24 @@ internal sealed class TuiPageContent(
     public Task<PageView> ReadAsync(PagePath path, CancellationToken cancellationToken = default) =>
         Task.Run(() => Read(path), cancellationToken);
 
-    /// <summary>主菜单：首屏给启动横幅，回到主菜单时给当前模型与任务、目录、流程、工具的规模，随后是入口行。</summary>
+    /// <summary>主菜单：首屏给启动横幅，回到主菜单时给当前模型与任务、目录、流程、工具的规模，随后是入口条目。</summary>
     private PageView RootPage()
     {
         IReadOnlyList<ContentLine> banner = _banner.Next();
-        List<PageRow> rows = [.. PageView.Text(banner).Rows];
+        List<PageEntry> entries = [.. banner.Select(PageEntry.From)];
         if (banner.Count == 0)
         {
-            rows.AddRange(RootOverview());
+            entries.AddRange(RootOverview());
         }
 
-        rows.AddRange(PageCatalog.Root().Children.Select(child =>
-            PageRow.Open(child.Name, Tone.Normal, child)));
+        entries.AddRange(PageCatalog.Root().Children.Select(child =>
+            PageEntry.Open(child.Name, Tone.Normal, child)));
 
-        return new PageView(rows) { Name = PageNames.Root };
+        return new PageView([new PageEntryBlock(entries)]) { Name = PageNames.Root };
     }
 
     /// <summary>主菜单概览：当前模型、任务与在跑执行、目录、流程与工具的规模。</summary>
-    private IReadOnlyList<PageRow> RootOverview()
+    private IReadOnlyList<PageEntry> RootOverview()
     {
         CatalogView catalogView = catalog.Read();
         int taskCount = tasks.Snapshots().Count;
@@ -92,19 +92,19 @@ internal sealed class TuiPageContent(
 
         return
         [
-            PageRow.From(CatalogLines.CurrentModelLine(catalogView)),
-            PageRow.From(new ContentLine(
+            PageEntry.From(CatalogLines.CurrentModelLine(catalogView)),
+            PageEntry.From(new ContentLine(
                 $"任务 {taskCount} 个 · 在跑执行 {liveCount} 个",
                 Tone.Hint)),
-            PageRow.From(new ContentLine(
+            PageEntry.From(new ContentLine(
                 $"提供商 {catalogView.Providers.Count} 个 · 模型 {catalogView.Models.Count} 个"
                 + $" · 流程 {flows.All().Count} 条 · 工具 {tools.All().Count} 个",
                 Tone.Hint)),
-            PageRow.Plain(string.Empty, Tone.Normal),
+            PageEntry.Plain(string.Empty, Tone.Normal),
         ];
     }
 
-    /// <summary>助手层级：会话页与会话列表，会话列表一行一个会话。</summary>
+    /// <summary>助手层级：会话页与会话列表，会话列表一条一个会话。</summary>
     private PageView AssistantPage(IReadOnlyList<string> keys)
     {
         if (keys.Count == 2)
@@ -124,7 +124,7 @@ internal sealed class TuiPageContent(
         IReadOnlyList<SessionView> sessions = assistant.All();
         if (assistant.Active is not { } session)
         {
-            return new PageView(AssistantLines.None())
+            return PageView.Text(AssistantLines.None()) with
             {
                 Commands = [PageCommand.NewSession],
                 Children = AssistantChildren(),
@@ -141,7 +141,7 @@ internal sealed class TuiPageContent(
             ? AssistantLines.Failed(session, history.ErrorsOrEmptyList)
             : AssistantLines.Of(session, read);
 
-        return new PageView(lines)
+        return PageView.Text(lines) with
         {
             Commands =
             [
@@ -157,24 +157,16 @@ internal sealed class TuiPageContent(
         };
     }
 
-    /// <summary>会话列表页：一行一个会话，命令为新建会话与选择会话。</summary>
+    /// <summary>会话列表页：一条一个会话，条目携带选择会话的动作；没有会话时只给一行提示。
+    /// 命令为新建会话与选择会话。</summary>
     private PageView SessionListPage()
     {
         IReadOnlyList<SessionView> sessions = assistant.All();
-        List<PageRow> rows = [.. SessionListLines.Of(sessions).Select(PageRow.From)];
+        IReadOnlyList<IPageBlock> main = sessions.Count == 0
+            ? [new PageTextBlock([new ContentLine(SessionListLines.Empty, Tone.Hint)])]
+            : [new PageEntryBlock(SessionListLines.Entries(sessions))];
 
-        for (int index = 0; index < sessions.Count; index++)
-        {
-            SessionView session = sessions[index];
-            rows[index] = rows[index] with
-            {
-                Action = PageRowAction.Run(
-                    new PageCommand(PageCommandKind.SelectSession, session.Id.Value),
-                    PageNames.Assistant),
-            };
-        }
-
-        return new PageView(rows)
+        return new PageView(main)
         {
             Commands = [PageCommand.NewSession, PageCommand.SelectSession],
             Name = PageNames.SessionList,
@@ -208,17 +200,30 @@ internal sealed class TuiPageContent(
             : PageFallbacks.Missing();
     }
 
-    /// <summary>流程列表：每轮进入或刷新都先重新读取流程库，再给规模与逐条流程。
-    /// 下级页为各流程详情，命令为导入流程；重新读取失败时先给错误行，已装配的流程照常列出。</summary>
+    /// <summary>流程列表：每轮进入或刷新都先重新读取流程库，再给规模字段与逐条流程的条目块。
+    /// 下级页为各流程详情，命令为导入流程；重新读取失败时先给错误文本块，已装配的流程照常列出。</summary>
     private PageView FlowList()
     {
         ErrorOr<Success> reloaded = library.Reload();
         IReadOnlyList<FlowTemplateView> templates = flows.All();
-        List<PageRow> rows = reloaded.IsError
-            ? [.. reloaded.ErrorsOrEmptyList.Select(error => PageRow.Plain(error.Description, Tone.Error))]
-            : [];
-        int flowStart = rows.Count;
-        rows.AddRange(FlowLines.Of(templates).Select(PageRow.From));
+        List<IPageBlock> main = [];
+        if (reloaded.IsError)
+        {
+            main.Add(new PageTextBlock([.. reloaded.ErrorsOrEmptyList
+                .Select(error => new ContentLine(error.Description, Tone.Error))]));
+        }
+
+        if (templates.Count == 0)
+        {
+            main.Add(new PageTextBlock([new ContentLine(FlowLines.Empty, Tone.Hint)]));
+
+            return new PageView(main)
+            {
+                Commands = [PageCommand.ImportFlow],
+                Children = [],
+            };
+        }
+
         List<PageDescriptor> children =
         [
             .. templates.Select(template => new PageDescriptor(
@@ -226,42 +231,63 @@ internal sealed class TuiPageContent(
                 template.Label,
                 [])),
         ];
+        PageEntry[] entries =
+        [
+            .. templates.Select((template, index) => FlowLines.Entry(template) with
+            {
+                Key = children[index].Key,
+                Action = PageRowAction.Open(children[index]),
+            }),
+        ];
 
-        for (int index = 0; index < children.Count; index++)
-        {
-            int rowIndex = flowStart + 1 + index;
-            rows[rowIndex] = rows[rowIndex] with { Action = PageRowAction.Open(children[index]) };
-        }
+        main.Add(new PageFieldBlock([FlowLines.Scale(templates)]));
+        main.Add(new PageEntryBlock(entries));
 
-        return new PageView(rows)
+        return new PageView(main)
         {
             Commands = [PageCommand.ImportFlow],
             Children = children,
         };
     }
 
-    /// <summary>流程详情：字段、开始端口与节点树，只读呈现。</summary>
+    /// <summary>流程详情：字段与开始端口进字段块，容器与执行节点进节点树块，只读呈现。</summary>
     private PageView FlowDetail(string name, string implementation)
     {
         FlowTemplateView? template = flows.All().FirstOrDefault(candidate =>
             string.Equals(candidate.Name, name, StringComparison.Ordinal)
             && string.Equals(candidate.Implementation?.Value ?? string.Empty, implementation, StringComparison.Ordinal));
 
-        return template is null
-            ? PageFallbacks.Missing()
-            : PageView.Text(FlowLines.Detail(template)) with { Name = template.Label };
+        if (template is null)
+        {
+            return PageFallbacks.Missing();
+        }
+
+        return new PageView(
+            [new PageTreeBlock(FlowLines.Tree(template))],
+            [new PageFieldBlock(FlowLines.DetailFields(template))])
+        {
+            Name = template.Label,
+        };
     }
 
-    /// <summary>工具只读页：全部工具按路径分段成层，标准树承载层级，文本行保留完整说明。</summary>
+    /// <summary>工具只读页：全部工具按路径分段成层，标准树承载层级，规模用只读文本块；
+    /// 没有工具时只给来源提示的文本块。</summary>
     private PageView ToolPage()
     {
         IReadOnlyList<ToolCatalogEntry> entries = tools.All();
-        IReadOnlyList<ContentLine> lines = ToolLines.Of(entries);
-        PageTree? tree = entries.Count == 0
-            ? null
-            : PageTrees.FromLines([.. lines.Skip(1)]);
+        if (entries.Count == 0)
+        {
+            return PageView.Text([new ContentLine(ToolLines.Empty, Tone.Hint)]) with { Name = PageNames.Tools };
+        }
 
-        return PageView.Text(lines) with { Name = PageNames.Tools, Tree = tree };
+        return new PageView(
+        [
+            new PageTextBlock([ToolLines.Scale(entries.Count)]),
+            new PageTreeBlock(ToolLines.Tree(entries)),
+        ])
+        {
+            Name = PageNames.Tools,
+        };
     }
 
     /// <summary>模型与提供商层级：目录页与目录只读页。</summary>
@@ -269,58 +295,7 @@ internal sealed class TuiPageContent(
     {
         if (keys.Count == 2)
         {
-            CatalogView view = catalog.Read();
-            IReadOnlyList<PageDescriptor> children = CatalogChildren(view);
-            List<PageRow> rows =
-            [
-                PageRow.From(CatalogLines.CurrentModelLine(view)),
-                PageRow.From(CatalogLines.ProviderSection(view.Providers.Count)),
-            ];
-            if (view.Providers.Count == 0)
-            {
-                rows.Add(PageRow.Plain(CatalogLines.NoProvider, Tone.Hint));
-            }
-            else
-            {
-                for (int index = 0; index < view.Providers.Count; index++)
-                {
-                    ContentLine line = CatalogLines.ProviderLine(view.Providers[index]);
-                    rows.Add(PageRow.Open(line.Text, line.Tone, children[index]));
-                }
-            }
-
-            rows.Add(PageRow.From(CatalogLines.ModelSection(view.Models.Count)));
-            if (view.Models.Count == 0)
-            {
-                rows.Add(PageRow.Plain(CatalogLines.NoModelRegistered, Tone.Hint));
-            }
-            else
-            {
-                foreach (ModelEntry model in view.Models)
-                {
-                    PageRow row = PageRow.From(CatalogLines.ModelLine(model)) with
-                    {
-                        Action = PageRowAction.Run(new PageCommand(PageCommandKind.SelectModel, model.Name)),
-                    };
-                    rows.Add(row);
-                }
-            }
-
-            return new PageView(rows)
-            {
-                Commands =
-                [
-                    PageCommand.AddProvider,
-                    PageCommand.SetProviderKey,
-                    PageCommand.RemoveProvider,
-                    PageCommand.AddModel,
-                    PageCommand.SelectModel,
-                    PageCommand.RemoveModel,
-                    PageCommand.ExportCatalog,
-                    PageCommand.ImportCatalog,
-                ],
-                Children = children,
-            };
+            return CatalogOverview();
         }
 
         if (keys[2] == PageNames.CatalogList)
@@ -333,7 +308,49 @@ internal sealed class TuiPageContent(
             : PageFallbacks.Missing();
     }
 
-    /// <summary>提供商详情：提供商的一行与属于它的模型，命令限定到该提供商。</summary>
+    /// <summary>目录页：当前模型进字段块，提供商与模型各一个条目块；提供商条目打开该提供商的详情，
+    /// 模型条目直接选择该模型，清单为空时各给一行提示条目。</summary>
+    private PageView CatalogOverview()
+    {
+        CatalogView view = catalog.Read();
+        IReadOnlyList<PageDescriptor> children = CatalogChildren(view);
+        List<PageEntry> providerEntries = view.Providers.Count == 0
+            ? [PageEntry.Plain(CatalogLines.NoProvider, Tone.Hint)]
+            : [.. view.Providers.Select((provider, index) => CatalogLines.ProviderEntry(provider) with
+            {
+                Key = children[index].Key,
+                Action = PageRowAction.Open(children[index]),
+            })];
+        List<PageEntry> modelEntries = view.Models.Count == 0
+            ? [PageEntry.Plain(CatalogLines.NoModelRegistered, Tone.Hint)]
+            : [.. view.Models.Select(model => CatalogLines.ModelEntry(model) with
+            {
+                Action = PageRowAction.Run(new PageCommand(PageCommandKind.SelectModel, model.Name)),
+            })];
+
+        return new PageView(
+        [
+            new PageFieldBlock([CatalogLines.CurrentModelField(view)]),
+            new PageEntryBlock(providerEntries, CatalogLines.ProviderTitle(view.Providers.Count)),
+            new PageEntryBlock(modelEntries, CatalogLines.ModelTitle(view.Models.Count)),
+        ])
+        {
+            Commands =
+            [
+                PageCommand.AddProvider,
+                PageCommand.SetProviderKey,
+                PageCommand.RemoveProvider,
+                PageCommand.AddModel,
+                PageCommand.SelectModel,
+                PageCommand.RemoveModel,
+                PageCommand.ExportCatalog,
+                PageCommand.ImportCatalog,
+            ],
+            Children = children,
+        };
+    }
+
+    /// <summary>提供商详情：提供商字段块与属于它的模型条目块，命令限定到该提供商。</summary>
     private PageView ProviderDetail(string name)
     {
         CatalogView view = catalog.Read();
@@ -346,28 +363,18 @@ internal sealed class TuiPageContent(
 
         IReadOnlyList<ModelEntry> models =
             [.. view.Models.Where(model => string.Equals(model.Provider, name, StringComparison.Ordinal))];
-        List<PageRow> rows =
-        [
-            PageRow.From(CatalogLines.ProviderLine(provider)),
-            PageRow.From(CatalogLines.ModelSection(models.Count)),
-        ];
-        if (models.Count == 0)
-        {
-            rows.Add(PageRow.Plain(CatalogLines.NoModelRegistered, Tone.Hint));
-        }
-        else
-        {
-            foreach (ModelEntry model in models)
+        List<PageEntry> modelEntries = models.Count == 0
+            ? [PageEntry.Plain(CatalogLines.NoModelRegistered, Tone.Hint)]
+            : [.. models.Select(model => CatalogLines.ModelEntry(model) with
             {
-                PageRow row = PageRow.From(CatalogLines.ModelLine(model)) with
-                {
-                    Action = PageRowAction.Run(new PageCommand(PageCommandKind.SelectModel, model.Name)),
-                };
-                rows.Add(row);
-            }
-        }
+                Action = PageRowAction.Run(new PageCommand(PageCommandKind.SelectModel, model.Name)),
+            })];
 
-        return new PageView(rows)
+        return new PageView(
+        [
+            new PageFieldBlock(CatalogLines.ProviderFields(provider)),
+            new PageEntryBlock(modelEntries, CatalogLines.ModelTitle(models.Count)),
+        ])
         {
             Commands =
             [
@@ -391,37 +398,44 @@ internal sealed class TuiPageContent(
             : PageFallbacks.Missing();
     }
 
-    /// <summary>设置页：用户层文件路径与按节列出的设置项，下级页为各可写设置项。</summary>
+    /// <summary>设置页：用户层文件路径进字段块，每节一个带节名的条目块，下级页为各可写设置项。</summary>
     private PageView SettingOverview()
     {
         IReadOnlyList<SettingSectionView> sections = settings.Sections();
-        List<PageRow> rows = [PageRow.From(SettingLines.FileLine(settings.UserLayerFile))];
+        List<IPageBlock> main = [new PageFieldBlock([SettingLines.FileField(settings.UserLayerFile)])];
         List<PageDescriptor> children = [];
 
         foreach (SettingSectionView section in sections)
         {
-            rows.Add(PageRow.From(new ContentLine(section.Name, Tone.Section)));
+            List<PageEntry> entries = [];
             foreach (SettingEntryView entry in section.Entries)
             {
-                PageRow row = PageRow.From(SettingLines.Entry(entry));
+                PageEntry pageEntry = SettingLines.Entry(entry);
                 if (settings.Editable(entry.Path))
                 {
                     PageDescriptor child = new(PageKeys.Setting(entry.Path), Label(entry), []);
                     children.Add(child);
-                    row = row with { Action = PageRowAction.Open(child) };
+                    pageEntry = pageEntry with
+                    {
+                        Key = child.Key,
+                        Action = PageRowAction.Open(child),
+                    };
                 }
 
-                rows.Add(row);
+                entries.Add(pageEntry);
             }
+
+            main.Add(new PageEntryBlock(entries, section.Name));
         }
 
-        return new PageView(rows)
+        return new PageView(main)
         {
             Children = children,
         };
     }
 
-    /// <summary>设置项编辑页：路径、项名、当前值与来源，命令为写入新值，用户层已设置时另有删除。</summary>
+    /// <summary>设置项编辑页：路径、项名、当前值与来源进详情区，主内容不另给清单；
+    /// 命令为写入新值，用户层已设置时另有删除。</summary>
     private PageView SettingDetail(string path)
     {
         SettingEntryView? entry = settings.Sections()
@@ -432,7 +446,7 @@ internal sealed class TuiPageContent(
             return PageFallbacks.Missing();
         }
 
-        return new PageView(SettingLines.Detail(entry))
+        return new PageView([], [new PageFieldBlock(SettingLines.DetailFields(entry))])
         {
             Commands = entry.FromUserLayer
                 ? [PageCommand.SetSetting, PageCommand.ClearSetting]
@@ -466,43 +480,36 @@ internal sealed class TuiPageContent(
     private PageView UpstreamExecution(string taskKey, string key) =>
         PageKeys.TryExecution(key, out _) ? Execution(taskKey, key) : PageFallbacks.Missing();
 
-    /// <summary>任务列表：一行一个任务，下级页为各任务概览，命令为提交与清理。任务行可以直接打开任务概览。</summary>
+    /// <summary>任务列表：一张标准表格，行携带打开任务概览的动作；没有任务时给一行提示文本。
+    /// 下级页为各任务概览，命令为提交与清理。</summary>
     private PageView TaskList()
     {
         IReadOnlyList<TaskSnapshot> snapshots = tasks.Snapshots();
-        IReadOnlyList<ContentLine> lines = TaskListLines.Of(snapshots);
-        List<PageRow> rows = [.. lines.Select(PageRow.From)];
-        List<PageDescriptor> children = [];
-
-        for (int index = 0; index < snapshots.Count; index++)
-        {
-            TaskSnapshot snapshot = snapshots[index];
-            PageDescriptor child = new(
+        List<PageDescriptor> children =
+        [
+            .. snapshots.Select(snapshot => new PageDescriptor(
                 PageKeys.Task(snapshot.Id),
                 Labels.TaskPage(snapshot.Id, snapshot.Title),
-                []);
-            children.Add(child);
-            rows[index] = rows[index] with { Action = PageRowAction.Open(child) };
-        }
+                [])),
+        ];
 
-        PageTable? table = null;
-        if (snapshots.Count > 0)
+        if (snapshots.Count == 0)
         {
-            PageTable built = TaskListLines.Table(snapshots);
-            List<PageTableRow> tableRows = [.. built.Rows];
-            for (int index = 0; index < children.Count; index++)
+            return new PageView([new PageTextBlock([new ContentLine(TaskListLines.Empty, Tone.Hint)])])
             {
-                tableRows[index] = tableRows[index] with { Action = PageRowAction.Open(children[index]) };
-            }
-
-            table = built with { Rows = tableRows };
+                Commands = [PageCommand.SubmitTask, PageCommand.ClearSettled],
+                Children = [],
+            };
         }
 
-        return new PageView(rows)
+        PageTable table = TaskListLines.Table(snapshots);
+        IEnumerable<PageTableRow> rows = table.Rows.Select((row, index) =>
+            row with { Action = PageRowAction.Open(children[index]) });
+
+        return new PageView([new PageTableBlock(table with { Rows = [.. rows] })])
         {
             Commands = [PageCommand.SubmitTask, PageCommand.ClearSettled],
             Children = children,
-            Table = table,
         };
     }
 
@@ -535,8 +542,10 @@ internal sealed class TuiPageContent(
 
         TaskSnapshot task = found.Value;
 
-        return PageView.OfTask(TaskOverviewLines.Of(task), task) with
+        return new PageView(TaskOverviewBlocks.Blocks(task))
         {
+            Commands = TaskCommands.Of(task),
+            Task = task,
             Children = TaskChildren(task),
             Name = Labels.TaskPage(task.Id, task.Title),
         };
@@ -570,12 +579,15 @@ internal sealed class TuiPageContent(
         }
 
         (TaskSnapshot owner, ExecutionSnapshot snapshot) = found.Value;
+        DateTimeOffset now = time.GetUtcNow();
 
-        return PageView.OfExecution(
-            ExecutionDetailLines.Of(owner, snapshot, time.GetUtcNow()),
-            owner,
-            snapshot) with
+        return new PageView(
+            ExecutionDetailBlocks.Of(owner, snapshot),
+            [ExecutionDetailBlocks.Detail(owner, snapshot, now)])
         {
+            Commands = TaskCommands.OfExecution(snapshot),
+            Task = owner,
+            Execution = snapshot,
             Children = Upstreams(snapshot),
             Name = Labels.ExecutionPage(snapshot.Id, snapshot.Request.Step.Value),
         };
@@ -609,18 +621,9 @@ internal sealed class TuiPageContent(
         return [new PageDescriptor(PageKeys.Execution(upstream), name, [])];
     }
 
-    /// <summary>节点树只读页。</summary>
-    /// <summary>任务节点树只读页：标准树承载层级，文本行保留等待、阻塞与执行细节。</summary>
-    private PageView TreeNodePage(TaskSnapshot task)
-    {
-        IReadOnlyList<ContentLine> lines = TreeNodeLines.Of(task, time.GetUtcNow());
-
-        return PageView.Text(lines) with
-        {
-            Name = PageNames.NodeTree,
-            Tree = PageTrees.FromLines(lines),
-        };
-    }
+    /// <summary>任务节点树只读页：标准树承载层级，开始端口为根，等待、阻塞与执行细节都在节点文本里。</summary>
+    private PageView TreeNodePage(TaskSnapshot task) =>
+        new([new PageTreeBlock(TreeNodeLines.Tree(task, time.GetUtcNow()))]) { Name = PageNames.NodeTree };
 
     /// <summary>过程记录只读页。</summary>
     private static PageView JournalPage(TaskSnapshot task) =>

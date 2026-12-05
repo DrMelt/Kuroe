@@ -26,14 +26,14 @@ public sealed class PageViewTests
                 PageCommand.StopTask,
                 PageCommand.RenameTask,
             ],
-            PageView.OfTask([], both).Commands);
+            TaskCommands.Of(both));
 
         Assert.Contains(
             PageCommand.AnswerPending,
-            PageView.OfTask([], TaskSnapshots.Waiting(1, new PendingStepView("输入", PendingStepKind.Input, null))).Commands);
+            TaskCommands.Of(TaskSnapshots.Waiting(1, new PendingStepView("输入", PendingStepKind.Input, null))));
         Assert.Contains(
             PageCommand.ApprovePending,
-            PageView.OfTask([], TaskSnapshots.Waiting(1, new PendingStepView("审批", PendingStepKind.Approve, null))).Commands);
+            TaskCommands.Of(TaskSnapshots.Waiting(1, new PendingStepView("审批", PendingStepKind.Approve, null))));
     }
 
     [Fact(DisplayName = "没有待处理项时不给交付命令，也不带任务快照")]
@@ -44,7 +44,7 @@ public sealed class PageViewTests
         Assert.Empty(view.Commands);
         Assert.Null(view.Task);
 
-        PageView settled = PageView.OfTask([], TaskSnapshots.With(1, TaskState.Done));
+        PageView settled = PageView.Text([]) with { Commands = [], Task = TaskSnapshots.With(1, TaskState.Done) };
         Assert.DoesNotContain(settled.Commands, command => command.Kind == PageCommandKind.AnswerPending);
         Assert.DoesNotContain(settled.Commands, command => command.Kind == PageCommandKind.ApprovePending);
     }
@@ -122,12 +122,10 @@ public sealed class PageViewTests
     {
         Assert.Equal(
             [PageCommand.StopExecution],
-            PageView.OfExecution([], TaskSnapshots.Settled(1), TaskSnapshots.Snapshot(7)).Commands);
+            TaskCommands.OfExecution(TaskSnapshots.Snapshot(7)));
 
-        Assert.Empty(PageView.OfExecution(
-            [],
-            TaskSnapshots.Settled(1),
-            TaskSnapshots.Snapshot(7, Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)).Commands);
+        Assert.Empty(TaskCommands.OfExecution(
+            TaskSnapshots.Snapshot(7, Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
     }
 
     [Fact(DisplayName = "命令文案取自同一文案表")]
@@ -143,5 +141,30 @@ public sealed class PageViewTests
         Assert.Equal(CommandLabels.Rerun, PageCommand.RerunBlocked.Label);
         Assert.Equal(CommandLabels.StopTask, PageCommand.StopTask.Label);
         Assert.Equal(CommandLabels.StopExecution, PageCommand.StopExecution.Label);
+    }
+
+    [Fact(DisplayName = "一页由主内容与详情两块块序列组成，详情可为空")]
+    public void A_page_carries_the_two_regions()
+    {
+        PageView view = new(
+            [new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)])],
+            [new PageFieldBlock([new PageField("标签", "取值", Tone.Normal)])]);
+
+        Assert.Equal(PageBlockKind.Entries, Assert.Single(view.Main).Kind);
+        Assert.Equal(PageBlockKind.Entries, Assert.Single(view.Detail).Kind);
+        Assert.Empty(PageView.Text([new ContentLine("只读", Tone.Normal)]).Detail);
+        Assert.Empty(new PageView([new PageEntryBlock([])]).Detail);
+    }
+
+    [Fact(DisplayName = "初始焦点取主内容、详情区与上下文操作三值，可为空")]
+    public void The_initial_focus_is_one_of_three()
+    {
+        PageView view = PageView.Text([]) with { Focus = PageFocus.Detail };
+
+        Assert.Equal(PageFocus.Detail, view.Focus);
+        Assert.Null(PageView.Text([]).Focus);
+        Assert.Equal(
+            [PageFocus.Main, PageFocus.Detail, PageFocus.Operations],
+            Enum.GetValues<PageFocus>());
     }
 }

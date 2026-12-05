@@ -7,11 +7,13 @@ using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>页面正文的显示区：逐行按色调画出内容行，行可以携带动作。可获焦点，方向键与翻页键移动当前行，
-/// Enter 或空格激活当前行，鼠标单击选中行，双击激活行，滚轮滚动正文。页面标题在专用标题行显示，不进入滚动内容。</summary>
+/// <summary>页面正文的条目显示区：逐行按色调画出清单条目，条目可以携带动作。可获焦点，
+/// 方向键与翻页键移动当前条目，Enter 或空格激活当前条目，鼠标单击选中，双击激活，滚轮滚动正文。
+/// 字段块与清单条目块都由它承载，块标题作为首行画出且不参与选中；页面标题在专用标题行显示，不进入滚动内容。</summary>
 internal sealed class PageBodyView : View
 {
-    private IReadOnlyList<PageRow> _rows = [];
+    private IReadOnlyList<PageEntry> _entries = [];
+    private string? _title;
     private int _selected = -1;
 
     public PageBodyView()
@@ -20,25 +22,33 @@ internal sealed class PageBodyView : View
         ViewportSettings |= ViewportSettingsFlags.HasVerticalScrollBar;
     }
 
-    /// <summary>当前行动作被请求，界面据此交给页面控制器。</summary>
-    public event Action<PageRow>? RowActivated;
+    /// <summary>当前条目携带的动作被请求，界面据此交给页面控制器。</summary>
+    public event Action<PageRowAction>? ActionInvoked;
 
-    /// <summary>当前行序号，没有正文行时为 -1。</summary>
+    /// <summary>当前条目序号，没有条目时为 -1。</summary>
     public int SelectedIndex => _selected;
 
-    /// <summary>当前行，没有正文行时为空。</summary>
-    public PageRow? SelectedRow => _selected >= 0 && _selected < _rows.Count ? _rows[_selected] : null;
+    /// <summary>当前条目，没有条目时为空。</summary>
+    public PageEntry? SelectedEntry => _selected >= 0 && _selected < _entries.Count ? _entries[_selected] : null;
 
-    /// <summary>换一组正文行并重绘，当前行回到第一行，滚动位置回到顶部。</summary>
-    /// <param name="rows">正文行。</param>
-    public void Show(IReadOnlyList<PageRow> rows)
+    /// <summary>换一组条目并重绘：带稳定标识的条目按标识复原选中项，否则按原序号钳制，
+    /// 再否则回到首个可操作条目。刷新、命令执行、返回上级与直接切换入口都走这同一处。</summary>
+    /// <param name="entries">清单条目。</param>
+    /// <param name="title">块标题，没有时为空。标题作为首行画出，不参与选中。</param>
+    public void Show(IReadOnlyList<PageEntry> entries, string? title = null)
     {
-        _rows = rows;
-        _selected = FirstActionable(rows);
-        SetContentHeight(Math.Max(0, rows.Count));
-        Viewport = Viewport with { Y = 0 };
+        int previousOffset = Viewport.Y;
+        string? key = _selected >= 0 && _selected < _entries.Count ? _entries[_selected].Key : null;
+        _entries = entries;
+        _title = title is { Length: > 0 } text ? text : null;
+        _selected = PageSelection.Restore(entries, key, _selected);
+        SetContentHeight(ContentRows);
+        Viewport = Viewport with { Y = PageSelection.Scroll(previousOffset, ContentRows, Viewport.Height) };
         SetNeedsDraw();
     }
+
+    /// <summary>正文占用的行数：块标题行加条目行。</summary>
+    private int ContentRows => _entries.Count + (_title is null ? 0 : 1);
 
     /// <summary>按行滚动正文，滚动范围不越过内容首尾。</summary>
     /// <param name="lines">向下为正的行数。</param>
@@ -69,7 +79,7 @@ internal sealed class PageBodyView : View
         }
         else if (key == Key.End)
         {
-            Select(_rows.Count - 1);
+            Select(_entries.Count - 1);
         }
         else if (key == Key.Enter || key == Key.Space)
         {
@@ -128,20 +138,28 @@ internal sealed class PageBodyView : View
         base.OnDrawingContent(context);
 
         int rows = Math.Max(0, Viewport.Height);
-        for (int row = 0; row < rows && Viewport.Y + row < _rows.Count; row++)
+        for (int row = 0; row < rows && Viewport.Y + row < ContentRows; row++)
         {
-            int index = Viewport.Y + row;
-            PageRow pageRow = _rows[index];
-            if (index == _selected)
+            int content = Viewport.Y + row;
+            if (content < TitleRowCount)
+            {
+                SetAttribute(ToneAdapter.ToAttribute(Tone.Section));
+                AddStr(0, row, Pad(_title ?? string.Empty));
+
+                continue;
+            }
+
+            PageEntry entry = _entries[content - TitleRowCount];
+            if (content - TitleRowCount == _selected)
             {
                 SetAttributeForRole(HasFocus ? VisualRole.Focus : VisualRole.Active);
             }
             else
             {
-                SetAttribute(ToneAdapter.ToAttribute(pageRow.Tone));
+                SetAttribute(ToneAdapter.ToAttribute(entry.Tone));
             }
 
-            AddStr(0, row, Pad(pageRow.Text));
+            AddStr(0, row, Pad(entry.Text));
         }
 
         SetAttribute(TuiAttribute.Default);
@@ -153,49 +171,39 @@ internal sealed class PageBodyView : View
     protected override void OnHasFocusChanged(bool newHasFocus, View? previousFocusedView, View? focusedView) =>
         SetNeedsDraw();
 
+    /// <summary>块标题占用的行数：有标题时一行。</summary>
+    private int TitleRowCount => _title is null ? 0 : 1;
+
     private int PageRows() => Math.Max(1, Viewport.Height - 1);
-
-    private static int FirstActionable(IReadOnlyList<PageRow> rows)
-    {
-        for (int index = 0; index < rows.Count; index++)
-        {
-            if (rows[index].Action is not null)
-            {
-                return index;
-            }
-        }
-
-        return rows.Count > 0 ? 0 : -1;
-    }
 
     private int? HitRow(int viewportRow)
     {
-        int row = Viewport.Y + viewportRow;
+        int index = Viewport.Y + viewportRow - TitleRowCount;
 
-        return row >= 0 && row < _rows.Count ? row : null;
+        return index >= 0 && index < _entries.Count ? index : null;
     }
 
     private void MoveSelection(int delta) => Select(_selected + delta);
 
     private void Select(int index)
     {
-        if (_rows.Count == 0)
+        if (_entries.Count == 0)
         {
             _selected = -1;
 
             return;
         }
 
-        _selected = Math.Clamp(index, 0, _rows.Count - 1);
+        _selected = Math.Clamp(index, 0, _entries.Count - 1);
         EnsureVisible();
         SetNeedsDraw();
     }
 
     private void ActivateSelected()
     {
-        if (SelectedRow is { Action: not null } row)
+        if (SelectedEntry is { Action: { } action })
         {
-            RowActivated?.Invoke(row);
+            ActionInvoked?.Invoke(action);
         }
     }
 
@@ -207,14 +215,15 @@ internal sealed class PageBodyView : View
             return;
         }
 
+        int content = _selected + TitleRowCount;
         int top = Viewport.Y;
-        if (_selected < top)
+        if (content < top)
         {
-            top = _selected;
+            top = content;
         }
-        else if (_selected >= top + height)
+        else if (content >= top + height)
         {
-            top = _selected - height + 1;
+            top = content - height + 1;
         }
 
         ScrollTo(top);
@@ -222,7 +231,7 @@ internal sealed class PageBodyView : View
 
     private void ScrollTo(int offset)
     {
-        int max = Math.Max(0, _rows.Count - Math.Max(0, Viewport.Height));
+        int max = Math.Max(0, ContentRows - Math.Max(0, Viewport.Height));
         int next = Math.Clamp(offset, 0, max);
         if (next == Viewport.Y)
         {

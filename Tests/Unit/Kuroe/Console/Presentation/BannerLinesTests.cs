@@ -64,10 +64,10 @@ public sealed class BannerLinesTests
         PageView first = content.Read(PagePath.Empty.Append(PageNames.Root));
         PageView second = content.Read(PagePath.Empty.Append(PageNames.Root));
 
-        Assert.Contains(first.Lines, line => line.Text.Contains("示例模型", StringComparison.Ordinal));
-        Assert.DoesNotContain(second.Lines, line => line.Text.Contains("示例模型", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Texts(first), line => line.Text.Contains("示例模型", StringComparison.Ordinal));
+        Assert.DoesNotContain(PageViews.Texts(second), line => line.Text.Contains("示例模型", StringComparison.Ordinal));
         Assert.Equal(
             PageCatalog.Root().Children.Count,
-            second.Rows.Count(row => row.Action is not null));
+            PageViews.Entries(second).Count(entry => entry.Action is not null));
     }
 }

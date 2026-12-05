@@ -7,7 +7,8 @@ using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>消息流：用户消息右对齐，助手消息左对齐，按宽度换行，新内容自动滚到底部。</summary>
+/// <summary>消息流：用户消息右对齐，助手消息左对齐，按宽度换行，新内容自动滚到底部。
+/// 文本与色调取自消息的内容行，这里只按角色归属决定对齐。</summary>
 internal sealed class ChatTranscriptView : View
 {
     private IReadOnlyList<ChatMessage> _messages = [];
@@ -142,23 +143,18 @@ internal sealed class ChatTranscriptView : View
                 rows.Add(new TranscriptRow(string.Empty, Tone.Normal));
             }
 
-            if (message.Speaker.Length > 0)
+            foreach (ContentLine line in message.Lines)
             {
-                string speaker = message.FromUser
-                    ? PadToWidth(message.Speaker, width)
-                    : message.Speaker;
-                rows.Add(new TranscriptRow(speaker, message.SpeakerTone));
-            }
-
-            foreach (string line in TextFormatter.Format(
-                message.Text,
-                width,
-                Alignment.Start,
-                wordWrap: true,
-                multiLine: true))
-            {
-                string text = message.FromUser ? PadToWidth(line, width) : line;
-                rows.Add(new TranscriptRow(text, message.TextTone));
+                foreach (string wrapped in TextFormatter.Format(
+                    line.Text,
+                    width,
+                    Alignment.Start,
+                    wordWrap: true,
+                    multiLine: true))
+                {
+                    string text = message.FromUser ? PadToWidth(wrapped, width) : wrapped;
+                    rows.Add(new TranscriptRow(text, line.Tone));
+                }
             }
         }
 
