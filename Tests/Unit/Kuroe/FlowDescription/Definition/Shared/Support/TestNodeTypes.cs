@@ -26,7 +26,6 @@ public static class TestNodeTypes
     public static INodeType Executable { get; } = new TestNodeType(ExecutableKind, new NodeTypeShape
     {
         DispatchesExecutions = true,
-        AcceptsInferredInputs = true,
         InputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
         OutputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
     });

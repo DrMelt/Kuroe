@@ -558,7 +558,7 @@ internal static class MafFlowProjection
 
             IReadOnlyList<MafInputPort> inputs =
             [
-                .. container.Spec.EffectiveInputs.Select(port => InputMetadata(
+                .. container.Spec.DeclaredInputs.Select(port => InputMetadata(
                     port,
                     container.Inputs.Where(input => input.Port.Name == port.Name),
                     container: true)),
@@ -819,7 +819,7 @@ internal static class MafFlowProjection
         FlowSemanticNode executable,
         FlowActivationPlan activation) =>
         [
-            .. executable.Spec.EffectiveInputs.Select(port => InputMetadata(
+            .. executable.Spec.DeclaredInputs.Select(port => InputMetadata(
                 port,
                 activation.Inputs.Where(input => input.Port.Name == port.Name),
                 container: false)),

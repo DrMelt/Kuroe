@@ -331,6 +331,7 @@ public sealed class TestEnvironment : IDisposable
     private static void WriteFlowFiles(KuroePaths paths, string text)
     {
         text = LlmTestDefaults.ApplyJson(text);
+        text = FlowTestDefaults.EnsureFromInputsJson(text);
         System.IO.Directory.CreateDirectory(paths.ConfigDirectory);
         string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
         string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");

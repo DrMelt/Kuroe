@@ -170,11 +170,82 @@ public sealed class LlmNodeTypeTests
         LlmNodeType type = Type(promptInputs: [Goal, Goal]);
 
         type.Validate(
-            Node(type, new ExecutableSpec()),
+            Node(type, new ExecutableSpec(), inputs:
+            [
+                new InputPort(ModelPort, PortTypes.Text),
+                new InputPort(Goal, PortTypes.Text),
+            ]),
             NodeScope.Flow("测试"),
             error => errors.Add(error.Description));
 
         Assert.Contains("流程 测试 的节点 干活：PromptInputs 的端口 目标 重复。", errors);
+    }
+
+    [Fact(DisplayName = "PromptInputs 的端口必须已声明")]
+    public void Prompt_input_ports_must_be_declared()
+    {
+        List<string> errors = [];
+        PortName report = new("检查报告");
+        LlmNodeType type = Type(promptInputs: [report]);
+
+        type.Validate(
+            Node(type, new ExecutableSpec()),
+            NodeScope.Flow("测试"),
+            error => errors.Add(error.Description));
+
+        Assert.Contains("流程 测试 的节点 干活：PromptInputs 的端口 检查报告 没有在 Inputs 中声明。", errors);
+    }
+
+    [Fact(DisplayName = "PromptInputs 的端口必须是文本")]
+    public void Prompt_input_ports_must_be_text()
+    {
+        List<string> errors = [];
+        LlmNodeType type = Type(promptInputs: [Goal]);
+
+        type.Validate(
+            Node(type, new ExecutableSpec(), inputs:
+            [
+                new InputPort(ModelPort, PortTypes.Text),
+                new InputPort(Goal, PortTypes.Signal),
+            ]),
+            NodeScope.Flow("测试"),
+            error => errors.Add(error.Description));
+
+        Assert.Contains("流程 测试 的节点 干活：PromptInputs 的端口 目标 类型只能是 Text。", errors);
+    }
+
+    [Fact(DisplayName = "PromptInputs 的端口名不能为空")]
+    public void Prompt_input_port_names_cannot_be_blank()
+    {
+        List<string> errors = [];
+        LlmNodeType type = Type(promptInputs: [new PortName(" ")]);
+
+        type.Validate(
+            Node(type, new ExecutableSpec()),
+            NodeScope.Flow("测试"),
+            error => errors.Add(error.Description));
+
+        Assert.Equal(["流程 测试 的节点 干活：PromptInputs 的端口名不能为空。"], errors);
+    }
+
+
+
+    [Fact(DisplayName = "声明的文本 PromptInputs 端口被接受")]
+    public void Declared_text_prompt_inputs_are_accepted()
+    {
+        List<string> errors = [];
+        LlmNodeType type = Type(promptInputs: [Goal]);
+
+        type.Validate(
+            Node(type, new ExecutableSpec(), inputs:
+            [
+                new InputPort(ModelPort, PortTypes.Text),
+                new InputPort(Goal, PortTypes.Text),
+            ]),
+            NodeScope.Flow("测试"),
+            error => errors.Add(error.Description));
+
+        Assert.Empty(errors);
     }
 
     [Fact(DisplayName = "显式绑定的 Context 输入与输出被接受")]

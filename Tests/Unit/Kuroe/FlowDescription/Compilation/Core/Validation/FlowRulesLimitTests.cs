@@ -112,6 +112,7 @@ public sealed class FlowRulesLimitTests
         {
             Type = TestNodeTypes.PlainExecutable,
             Spec = new ExecutableSpec { MaxExecutions = max },
+            Inputs = [new InputPort(StartPort, optional: true)],
             From = [StartRef()],
         };
 

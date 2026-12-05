@@ -16,7 +16,7 @@ public static partial class NodeSpecRules
         if (context == NodeRuleContext.FlowDefinition && (node.IsContainer || node.Spec is not null))
         {
             node.CheckFrom(fail);
-            node.CheckBindingCoverage(node.EffectiveInputs, node.IsContainer, fail);
+            node.CheckBindingCoverage(node.DeclaredInputs, node.IsContainer, fail);
         }
 
         node.CheckInterface(node.Type?.Shape, fail);

@@ -17,7 +17,7 @@ internal static class ContainerScopeRules
         NodeViolationHandler fail)
     {
         HashSet<NodeLabel> labels = SubtreeLabels(members, find);
-        HashSet<PortName> ports = [.. container.EffectiveInputs.Select(port => port.Name)];
+        HashSet<PortName> ports = [.. container.DeclaredInputs.Select(port => port.Name)];
         foreach (NodeSpec member in members)
         {
             foreach ((PortRef reference, string field) in References(member))

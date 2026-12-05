@@ -79,7 +79,7 @@ public static class FlowTemplateProjection
             node.Label.Value,
             node.EffectiveKind.Value,
             FlowItemState.Pending,
-            [.. node.EffectiveInputs.Select(port => Input(port, node))],
+            [.. node.DeclaredInputs.Select(port => Input(port, node))],
             [.. node.Outputs.Select(Output)],
             [],
             node.MaxExecutions ?? FlowStepView.DefaultMaxExecutions)
@@ -100,7 +100,7 @@ public static class FlowTemplateProjection
         {
             ParentGroupPath = path.Parent?.Value,
             TypeName = node.Type?.Kind.Value,
-            Inputs = [.. node.EffectiveInputs.Select(port => Input(port, node))],
+            Inputs = [.. node.DeclaredInputs.Select(port => Input(port, node))],
             Outputs = [.. node.Outputs.Select(Output)],
             MaxExecutions = node.MaxExecutions ?? int.MaxValue,
         };

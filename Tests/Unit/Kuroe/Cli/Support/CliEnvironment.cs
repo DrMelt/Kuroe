@@ -89,6 +89,7 @@ internal sealed class CliEnvironment : IAsyncDisposable
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, string config, string text)
     {
         text = LlmTestDefaults.ApplyJson(text);
+        text = FlowTestDefaults.EnsureFromInputsJson(text);
         string flowsFile = Path.Combine(config, "flows.flow.json");
         try
         {

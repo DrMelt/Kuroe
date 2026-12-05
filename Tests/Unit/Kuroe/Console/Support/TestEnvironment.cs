@@ -137,9 +137,9 @@ public sealed class TestEnvironment : IDisposable
                 "Name": "整体",
                 "Kind": "Container",
                 "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-                  { "Name": "制定计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Parameters": { "Prompt": "把目标写成可实施的计划。" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "From": [ { "目标": "@目标" } ] },
+                  { "Name": "制定计划", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Parameters": { "Prompt": "把目标写成可实施的计划。" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] },
                   { "Name": "交付", "Kind": "Container", "Inputs": [{ "Name": "计划" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "计划": "制定计划@计划" } ], "Nodes": [
-                    { "Name": "分配执行", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Parameters": { "Tools": ["GetLocalTime"] }, "From": [ { "计划": "@计划" } ] }
+                    { "Name": "分配执行", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Parameters": { "Tools": ["GetLocalTime"] }, "Inputs": [{ "Name": "计划" }], "From": [ { "计划": "@计划" } ] }
                   ] }
                 ]
               }
@@ -249,6 +249,7 @@ public sealed class TestEnvironment : IDisposable
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, KuroePaths paths, string text)
     {
         text = LlmTestDefaults.ApplyJson(text);
+        text = FlowTestDefaults.EnsureFromInputsJson(text);
         string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
         string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");
         try

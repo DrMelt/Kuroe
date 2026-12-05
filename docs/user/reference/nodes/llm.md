@@ -7,7 +7,7 @@
 - `Model` 指定模型输入端口的名字。该端口必须在 `Inputs` 中声明，类型为 `Text`，不能是可选输入，值由 `Bindings` 提供。模型输入只用于本次执行配置，不进入输入消息。开始端口与宿主绑定的写法见[模型接入](../../usage/model-integration.md)。
 - 输入与输出端口取 `Text`、`Context` 与 `Signal`，模式取值与默认值见[端口与模式](../flow-definition.md#端口与模式)。
 - `Context` 输入与输出必须显式声明，并由 `ContextInputs` 与 `ContextOutput` 显式绑定。Llm 不自动排序 Context 输入，也不自动透传 Context 输出。
-- `Llm` 接受 `From` 引入的未声明 `Text` 输入。
+- 所有 `From` 目标必须在 `Inputs` 中声明。
 
 ## 类型参数
 
@@ -22,7 +22,7 @@
 | `SystemPrompt` | string[] | 恒定系统指令块，按序拼接置于请求最前，不包含输出端口说明                |
 | `ToolPorts`    | object   | 工具路径变量到输入端口的映射，见[工具变量](../flow-definition.md#工具变量)     |
 
-`Model` 与 `PromptInputs` 必须写出。`PromptInputs` 写空数组表示没有普通消息输入。端口名不能重复。
+`Model` 与 `PromptInputs` 必须写出。`PromptInputs` 写空数组表示没有普通消息输入。`PromptInputs` 的端口必须在 `Inputs` 中声明为 `Text`，端口名不能重复。
 
 `ContextInputs` 与 `ContextOutput` 只在流程显式使用 Context 时写出。`ContextInputs` 的端口必须在 `Inputs` 中声明为 `Context`，并必须由 `Bindings` 或 `From` 提供来源。声明了 `Context` 输出时必须写 `ContextOutput`，指向同名输出端口。Context 输出由 Llm 从 `ContextInputs` 产出，不要求模型交回。
 

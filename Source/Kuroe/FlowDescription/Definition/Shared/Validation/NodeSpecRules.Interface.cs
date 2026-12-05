@@ -17,7 +17,7 @@ public static partial class NodeSpecRules
     {
         bool container = shape?.Organizes ?? node.IsContainer;
         bool organizes = node.IsContainer;
-        IReadOnlyList<InputPort> inputs = node.EffectiveInputs;
+        IReadOnlyList<InputPort> inputs = node.DeclaredInputs;
         foreach (PortName port in Duplicates([.. inputs.Select(port => port.Name)]))
         {
             fail($"输入端口 {port.Value} 重复。");

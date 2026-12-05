@@ -104,7 +104,7 @@ internal static class NodeLibraryRules
                 errors.Add(NodeScope.Library.Node(member.Label.Value, message)));
             if (member.Spec is not null)
             {
-                member.CheckBindingCoverage(member.EffectiveInputs, container: false, message =>
+                member.CheckBindingCoverage(member.DeclaredInputs, container: false, message =>
                     errors.Add(NodeScope.Library.Node(member.Label.Value, message)));
             }
 
