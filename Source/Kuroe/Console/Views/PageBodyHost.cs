@@ -1,6 +1,5 @@
 using System.Data;
 using System.Drawing;
-using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Ports;
@@ -127,20 +126,9 @@ internal sealed class PageBodyHost : View
             FullRowSelect = true,
             Visible = false,
         };
-        _table.KeyDown += (_, key) =>
-        {
-            if (key != Key.Enter || _table.Value is not { } selection)
-            {
-                return;
-            }
-
-            int row = selection.SelectedCell.Y;
-            if (row >= 0 && row < _tableRows.Count && _tableRows[row].Action is { } action)
-            {
-                ActionInvoked?.Invoke(action);
-                key.Handled = true;
-            }
-        };
+        // Enter 与双击在界面库里同属接受动作，行与节点因而只在这一条路径上交出动作，不重复触发。
+        _table.Accepted += (_, _) =>
+            Activate(PageSelectedAction.OfTableRow(_tableRows, _table.Value?.SelectedCell.Y));
         _tree = new TreeView
         {
             X = 0,
@@ -149,15 +137,7 @@ internal sealed class PageBodyHost : View
             Height = Dim.Fill(),
             Visible = false,
         };
-        _tree.KeyDown += (_, key) =>
-        {
-            if (key == Key.Enter
-                && _tree.SelectedObject is TreeNode { Tag: PageRowAction action })
-            {
-                ActionInvoked?.Invoke(action);
-                key.Handled = true;
-            }
-        };
+        _tree.Accepted += (_, _) => Activate(PageSelectedAction.OfTreeNode(SelectedPageNode()));
         _current = _entries;
         Add(_entries, _text, _table, _tree);
     }
@@ -194,6 +174,20 @@ internal sealed class PageBodyHost : View
     /// <summary>把焦点交给当前承载内容的视图。</summary>
     public void FocusBody() => _current.SetFocus();
 
+    /// <summary>把当前选择的动作交给页面控制器，只读项没有动作时什么也不交出。</summary>
+    /// <param name="action">当前选择的动作，没有时为空。</param>
+    private void Activate(PageRowAction? action)
+    {
+        if (action is { } selected)
+        {
+            ActionInvoked?.Invoke(selected);
+        }
+    }
+
+    /// <summary>树视图的当前节点对应的页树节点，没有当前节点时为空。</summary>
+    private PageTreeNode? SelectedPageNode() =>
+        _tree.SelectedObject is { Tag: PageTreeNode node } ? node : null;
+
     /// <summary>把树节点装进标准树视图并展开全部层级。</summary>
     private TreeView ShowTree(PageTree tree)
     {
@@ -204,16 +198,16 @@ internal sealed class PageBodyHost : View
         return _tree;
     }
 
-    /// <summary>把页树节点转成界面库节点，动作放在 Tag 上供 Enter 激活。</summary>
+    /// <summary>把页树节点转成界面库节点，页树节点放在 Tag 上供接受动作时取值。</summary>
     private static TreeNode BuildNode(PageTreeNode node) =>
         new()
         {
             Text = node.Text,
-            Tag = node.Action,
+            Tag = node,
             Children = [.. node.Children.Select(BuildNode)],
         };
 
-    /// <summary>把表格行装进标准表格视图，保留每行的动作供 Enter 激活。</summary>
+    /// <summary>把表格行装进标准表格视图，保留每行的动作供接受动作时取值。</summary>
     private TableView ShowTable(PageTable table)
     {
         _tableRows = table.Rows;
