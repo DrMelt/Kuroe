@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>区域的构成：块按块序纵向排列并留出间隔，只有表格、树与表单保留自己的视口，
+/// <summary>区域的构成：块按块序纵向排列并留出间隔，只有表格、可操作的树与表单保留自己的视口，
 /// 其余块由区域整体滚动；详情区为空时高度为零且不占位。判定是纯函数。</summary>
 public sealed class PageRegionLayoutTests
 {
@@ -228,6 +228,23 @@ public sealed class PageRegionLayoutTests
 
         Assert.False(slot.Fills);
         Assert.Equal(3, PageRegionLayout.RowsOf([table]));
+    }
+
+    [Fact(DisplayName = "只读树按内容行数取高，带动作的树取满剩余高度")]
+    public void A_read_only_tree_keeps_its_row_count()
+    {
+        PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
+        PageTreeBlock readOnly = new(new PageTree(
+            [new PageTreeNode("根", [new PageTreeNode("子", [])])]));
+        PageTreeBlock actionable = new(new PageTree(
+            [new PageTreeNode("根", [new PageTreeNode("子", [], action)], action)]));
+
+        PageRegionSlot readOnlySlot = Assert.Single(PageRegionLayout.Plan([readOnly]));
+        PageRegionSlot actionableSlot = Assert.Single(PageRegionLayout.Plan([actionable]));
+
+        Assert.False(readOnlySlot.Fills);
+        Assert.Equal(2, PageRegionLayout.RowsOf([readOnly]));
+        Assert.True(actionableSlot.Fills);
     }
 
     private static PageTextBlock Text(params string[] lines) =>

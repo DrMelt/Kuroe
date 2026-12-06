@@ -55,19 +55,27 @@ public sealed class PageBodyHostTests
 
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [])])));
 
-        Assert.IsType<TreeView>(host.CurrentView);
+        Assert.IsType<PageTreeView>(host.CurrentView);
     }
 
-    [Fact(DisplayName = "字段块与清单条目块交可聚焦的条目视图")]
+    [Fact(DisplayName = "字段块与清单条目块交条目视图，只有带动作的条目块可聚焦")]
     public void Field_and_entry_blocks_go_to_the_entries_view()
     {
         PageBodyHost host = new();
 
         host.Show(new PageFieldBlock([new PageField("标签", "取值", Tone.Normal)]));
         PageBodyView fields = Assert.IsType<PageBodyView>(host.CurrentView);
-        Assert.True(fields.CanFocus);
+        Assert.False(fields.CanFocus);
 
         host.Show(new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)]));
+
+        Assert.IsType<PageBodyView>(host.CurrentView);
+        Assert.False(host.CurrentView.CanFocus);
+
+        host.Show(new PageEntryBlock(
+        [
+            PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", [])),
+        ]));
 
         Assert.IsType<PageBodyView>(host.CurrentView);
         Assert.True(host.CurrentView.CanFocus);
@@ -160,7 +168,7 @@ public sealed class PageBodyHostTests
             typeof(PageBodyView),
             typeof(PageBodyView),
             typeof(TableView),
-            typeof(TreeView),
+            typeof(PageTreeView),
             typeof(ToneLinesView),
         ];
 
@@ -190,7 +198,7 @@ public sealed class PageBodyHostTests
 
         activated.Clear();
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [], action)])));
-        TreeView tree = Assert.IsType<TreeView>(host.CurrentView);
+        TreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
         tree.SelectedObject = tree.Objects!.First();
         tree.NewKeyDownEvent(Key.Enter);
         Assert.Equal([action], activated);
@@ -213,7 +221,7 @@ public sealed class PageBodyHostTests
         table.NewMouseEvent(DoubleClick());
 
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [])])));
-        TreeView tree = Assert.IsType<TreeView>(host.CurrentView);
+        TreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
         tree.SelectedObject = tree.Objects!.First();
         tree.NewKeyDownEvent(Key.Enter);
         tree.NewMouseEvent(DoubleClick());
@@ -234,7 +242,7 @@ public sealed class PageBodyHostTests
         table.NewKeyDownEvent(Key.Space);
 
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [], action)])));
-        TreeView tree = Assert.IsType<TreeView>(host.CurrentView);
+        TreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
         tree.SelectedObject = tree.Objects!.First();
         tree.NewKeyDownEvent(Key.Space);
 
@@ -255,7 +263,7 @@ public sealed class PageBodyHostTests
         Assert.Equal(new System.Drawing.Point(0, 0), table.Value?.SelectedCell);
 
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [], action)])));
-        TreeView tree = Assert.IsType<TreeView>(host.CurrentView);
+        TreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
         tree.NewMouseEvent(Click());
 
         Assert.Empty(activated);
@@ -292,16 +300,19 @@ public sealed class PageBodyHostTests
         Assert.Equal(0, table.Value?.SelectedCell.Y);
     }
 
-    [Fact(DisplayName = "树重建后按节点路径复原选择")]
+    [Fact(DisplayName = "带动作的树重建后按节点路径复原选择")]
     public void Tree_selection_is_restored_by_path()
     {
+        PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
+        PageTreeBlock block = new(new PageTree(
+            [new PageTreeNode("甲", [new PageTreeNode("甲一", [], action)], action)]));
         PageBodyHost host = new();
-        host.Show(Tree("甲", "甲一"));
-        TreeView tree = Assert.IsType<TreeView>(host.CurrentView);
+        host.Show(block);
+        TreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
         TreeNode root = Assert.IsType<TreeNode>(tree.Objects!.First());
         tree.SelectedObject = Assert.Single(root.Children);
 
-        host.Show(Tree("甲", "甲一"));
+        host.Show(block);
 
         TreeNode selected = Assert.IsType<TreeNode>(tree.SelectedObject);
         Assert.Equal("甲一", selected.Text);
@@ -343,31 +354,99 @@ public sealed class PageBodyHostTests
         Assert.Equal([3], moved);
     }
 
-    [Fact(DisplayName = "表格行按携带的色调取行方案，没有色调时用默认方案")]
+    [Fact(DisplayName = "表格行按携带的色调取行方案，只读行的选中外观与正常相同")]
     public void Table_rows_take_their_tone()
     {
+        PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
         host.Show(new PageTableBlock(new PageTable(
             ["列"],
             [
-                new PageTableRow(["甲"], Tone: Tone.Warning),
-                new PageTableRow(["乙"]),
+                new PageTableRow(["甲"], action, Tone.Warning),
+                new PageTableRow(["乙"], Tone: Tone.Warning),
             ])));
 
-        Scheme? warning = host.RowSchemeOf(0);
+        Scheme? actionable = host.RowSchemeOf(0);
 
-        Assert.NotNull(warning);
+        Assert.NotNull(actionable);
         Assert.Equal(
             ToneAdapter.Foreground(Tone.Warning),
-            warning.GetAttributeForRole(VisualRole.Normal).Foreground);
-        Assert.Null(host.RowSchemeOf(1));
+            actionable.GetAttributeForRole(VisualRole.Normal).Foreground);
+        Assert.NotEqual(actionable.Normal, actionable.Focus);
+
+        Scheme? readOnly = host.RowSchemeOf(1);
+
+        Assert.NotNull(readOnly);
+        Assert.Equal(
+            ToneAdapter.Foreground(Tone.Warning),
+            readOnly.GetAttributeForRole(VisualRole.Normal).Foreground);
+        Assert.Equal(readOnly.Normal, readOnly.Focus);
+        Assert.Equal(readOnly.Normal, readOnly.Active);
+    }
+
+    [Fact(DisplayName = "只读表格块不可聚焦，选中不改变行外观")]
+    public void A_read_only_table_cannot_take_focus()
+    {
+        PageBodyHost host = new();
+        host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
+        TableView table = Assert.IsType<TableView>(host.CurrentView);
+
+        Assert.False(table.CanFocus);
+        Assert.DoesNotContain(Command.Activate, table.MouseBindings.GetCommands(MouseFlags.LeftButtonClicked));
+        Scheme scheme = Assert.IsType<Scheme>(host.RowSchemeOf(0));
+        Assert.Equal(scheme.Normal, scheme.Focus);
+        Assert.Equal(scheme.Normal, scheme.Active);
+    }
+
+    [Fact(DisplayName = "带动作的表格块可以聚焦，行选中沿用默认外观")]
+    public void An_actionable_table_can_take_focus()
+    {
+        PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
+        PageBodyHost host = new();
+        host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], action)])));
+        TableView table = Assert.IsType<TableView>(host.CurrentView);
+
+        Assert.True(table.CanFocus);
+        Assert.Contains(Command.Activate, table.MouseBindings.GetCommands(MouseFlags.LeftButtonClicked));
+        Assert.Null(host.RowSchemeOf(0));
+    }
+
+    [Fact(DisplayName = "只读树不可聚焦，节点选中不改变外观")]
+    public void A_read_only_tree_cannot_take_focus()
+    {
+        PageBodyHost host = new();
+        host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [])])));
+        PageTreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
+
+        Assert.False(tree.CanFocus);
+        Assert.True(tree.ReadOnly);
+        Assert.DoesNotContain(Command.Activate, tree.MouseBindings.GetCommands(MouseFlags.LeftButtonClicked));
+
+        ITreeNode root = Assert.Single(tree.Objects!);
+        Scheme scheme = Assert.IsType<Scheme>(tree.ColorGetter!(root));
+        Assert.Equal(scheme.Normal, scheme.Focus);
+        Assert.Equal(scheme.Normal, scheme.Active);
+    }
+
+    [Fact(DisplayName = "带动作的树可以聚焦，节点选中沿用树方案")]
+    public void An_actionable_tree_can_take_focus()
+    {
+        PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
+        PageBodyHost host = new();
+        host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [], action)])));
+        PageTreeView tree = Assert.IsType<PageTreeView>(host.CurrentView);
+
+        Assert.True(tree.CanFocus);
+        Assert.False(tree.ReadOnly);
+        Assert.Contains(Command.Activate, tree.MouseBindings.GetCommands(MouseFlags.LeftButtonClicked));
+
+        ITreeNode root = Assert.Single(tree.Objects!);
+        Scheme scheme = Assert.IsType<Scheme>(tree.ColorGetter!(root));
+        Assert.Equal(tree.GetScheme().Normal, scheme.Normal);
     }
 
     private static PageTableRow Row(string text, string key) =>
         new([text], PageRowAction.Open(new PageDescriptor(key, text, [])));
-
-    private static PageTreeBlock Tree(string root, string child) =>
-        new(new PageTree([new PageTreeNode(root, [new PageTreeNode(child, [])])]));
 
     private static Mouse DoubleClick() => MouseAt(MouseFlags.LeftButtonDoubleClicked);
 

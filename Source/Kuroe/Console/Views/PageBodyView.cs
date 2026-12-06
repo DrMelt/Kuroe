@@ -8,9 +8,10 @@ using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面正文的条目显示区：逐行按色调画出清单条目，条目可以携带动作。可获焦点，
-/// 方向键移动当前条目，Enter 或空格激活当前条目，鼠标单击选中，双击激活。
-/// 字段块与清单条目块都由它承载，块标题作为首行画出且不参与选中；页面标题在专用标题行显示，不进入滚动内容。
-/// 条目视图自身按内容取高时由所在区域整体滚动，翻页键与首尾键交给区域，滚轮到边界时同样交给区域。</summary>
+/// 方向键在带动作的条目之间移动当前条目，Enter 或空格激活当前条目，鼠标单击选中，双击激活。
+/// 字段块与清单条目块都由它承载，块标题作为首行画出且不参与选中；只读条目不参与选中，点击与按键都不改变选中。
+/// 页面标题在专用标题行显示，不进入滚动内容。条目视图自身按内容取高时由所在区域整体滚动，
+/// 翻页键与首尾键交给区域，滚轮到边界时同样交给区域。</summary>
 internal sealed class PageBodyView : View
 {
     /// <summary>滚轮一次移动的行数。</summary>
@@ -99,16 +100,15 @@ internal sealed class PageBodyView : View
         }
         else if (key == Key.Home)
         {
-            handled = Select(0);
+            handled = Select(PageSelection.FirstActionable(_entries));
         }
         else if (key == Key.End)
         {
-            handled = Select(_entries.Count - 1);
+            handled = Select(PageSelection.LastActionable(_entries));
         }
         else if (key == Key.Enter || key == Key.Space)
         {
-            ActivateSelected();
-            handled = true;
+            handled = ActivateSelected();
         }
         else
         {
@@ -156,7 +156,8 @@ internal sealed class PageBodyView : View
 
         if ((mouse.IsSingleClicked || mouse.IsDoubleClicked)
             && mouse.Position is { } position
-            && HitRow(position.Y) is { } row)
+            && HitRow(position.Y) is { } row
+            && PageSelection.Selectable(_entries[row]))
         {
             Select(row);
             if (mouse.IsDoubleClicked)
@@ -235,25 +236,55 @@ internal sealed class PageBodyView : View
         return index >= 0 && index < _entries.Count ? index : null;
     }
 
-    private bool MoveSelection(int delta) => Select(_selected + delta);
-
-    private bool Select(int index)
+    private bool MoveSelection(int delta)
     {
-        if (_entries.Count == 0)
-        {
-            bool cleared = _selected != -1;
-            _selected = -1;
-
-            return cleared;
-        }
-
-        int next = Math.Clamp(index, 0, _entries.Count - 1);
-        if (next == _selected)
+        if (delta == 0 || _entries.Count == 0)
         {
             return false;
         }
 
-        _selected = next;
+        int next = _selected;
+        int step = Math.Sign(delta);
+        for (int count = 0; count < Math.Abs(delta); count++)
+        {
+            int candidate;
+            if (step > 0)
+            {
+                candidate = PageSelection.Next(_entries, next);
+            }
+            else if (next < 0)
+            {
+                candidate = PageSelection.LastActionable(_entries);
+            }
+            else
+            {
+                candidate = PageSelection.Previous(_entries, next);
+            }
+
+            if (candidate < 0 || candidate == next)
+            {
+                break;
+            }
+
+            next = candidate;
+        }
+
+        return Select(next);
+    }
+
+    private bool Select(int index)
+    {
+        if (index < 0 || index >= _entries.Count || !PageSelection.Selectable(_entries[index]))
+        {
+            return false;
+        }
+
+        if (index == _selected)
+        {
+            return false;
+        }
+
+        _selected = index;
         EnsureVisible();
         SetNeedsDraw();
         SelectionMoved?.Invoke(SelectedContentRow);
@@ -261,12 +292,16 @@ internal sealed class PageBodyView : View
         return true;
     }
 
-    private void ActivateSelected()
+    private bool ActivateSelected()
     {
         if (SelectedEntry is { Action: { } action })
         {
             ActionInvoked?.Invoke(action);
+
+            return true;
         }
+
+        return false;
     }
 
     private void EnsureVisible()

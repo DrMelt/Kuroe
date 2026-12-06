@@ -24,6 +24,35 @@ internal static class ToneAdapter
         };
     }
 
+    /// <summary>只读表格行使用的方案：正常角色取色调前景，聚焦与选中角色与正常角色相同，选中不改变外观。</summary>
+    /// <param name="tone">行色调。</param>
+    /// <param name="basis">表格当前方案。</param>
+    public static Scheme ReadOnlyTableScheme(Tone tone, Scheme basis)
+    {
+        TuiAttribute normal = basis.GetAttributeForRole(VisualRole.Normal);
+        TuiAttribute visible = new(ToAttribute(tone).Foreground, normal.Background, StyleOf(tone));
+
+        return new Scheme(basis)
+        {
+            Normal = visible,
+            Focus = visible,
+            Active = visible,
+        };
+    }
+
+    /// <summary>只读树节点使用的方案：聚焦与选中角色与正常角色相同，选中不改变外观。</summary>
+    /// <param name="basis">树当前方案。</param>
+    public static Scheme ReadOnlyTreeScheme(Scheme basis)
+    {
+        TuiAttribute normal = basis.GetAttributeForRole(VisualRole.Normal);
+
+        return new Scheme(basis)
+        {
+            Focus = normal,
+            Active = normal,
+        };
+    }
+
     /// <summary>色调对应的前景色。</summary>
     public static Color Foreground(Tone tone) => ToneTable.ColorOf(tone) switch
     {

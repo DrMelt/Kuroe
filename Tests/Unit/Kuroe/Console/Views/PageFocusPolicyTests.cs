@@ -1,3 +1,4 @@
+using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
@@ -40,6 +41,28 @@ public sealed class PageFocusPolicyTests
         Assert.Equal(0, PageSelection.Restore([PageNames.Refresh, PageNames.Root], PageNames.Exit));
         Assert.Equal(0, PageSelection.Restore([PageNames.Refresh], null));
         Assert.Equal(-1, PageSelection.Restore([], PageNames.Refresh));
+    }
+
+    [Fact(DisplayName = "选中跳过只读条目，全只读时没有选中项")]
+    public void Selection_skips_read_only_entries()
+    {
+        PageEntry plain = PageEntry.Plain("只读", Tone.Normal);
+        PageEntry first = PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []));
+        PageEntry second = PageEntry.Open("乙", Tone.Normal, new PageDescriptor("b", "乙", []));
+        PageEntry[] entries = [plain, first, plain, second, plain];
+
+        Assert.Equal(1, PageSelection.FirstActionable(entries));
+        Assert.Equal(3, PageSelection.LastActionable(entries));
+        Assert.Equal(1, PageSelection.Next(entries, -1));
+        Assert.Equal(3, PageSelection.Next(entries, 1));
+        Assert.Equal(-1, PageSelection.Next(entries, 3));
+        Assert.Equal(1, PageSelection.Previous(entries, 3));
+        Assert.Equal(-1, PageSelection.Previous(entries, 1));
+        Assert.Equal(1, PageSelection.Restore(entries, null, -1));
+        Assert.Equal(3, PageSelection.Restore(entries, null, 2));
+        Assert.Equal(1, PageSelection.Restore(entries, "只读", -1));
+        Assert.Equal(-1, PageSelection.Restore([plain], null, 0));
+        Assert.Equal(-1, PageSelection.Restore([], null, -1));
     }
 
     [Fact(DisplayName = "内容行数不减少时保持滚动位置，减少时钳制到末页")]

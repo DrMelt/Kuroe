@@ -35,7 +35,7 @@ public sealed class PageBodyViewTests
         Assert.Equal(second.Action, activated);
     }
 
-    [Fact(DisplayName = "只读条目按 Enter 不请求动作")]
+    [Fact(DisplayName = "只读条目按 Enter 不请求动作，按键交给区域")]
     public void Enter_on_a_read_only_entry_does_nothing()
     {
         PageBodyView body = new();
@@ -43,7 +43,7 @@ public sealed class PageBodyViewTests
         PageRowAction? activated = null;
         body.ActionInvoked += action => activated = action;
 
-        Assert.True(body.NewKeyDownEvent(Key.Enter));
+        Assert.False(body.NewKeyDownEvent(Key.Enter));
 
         Assert.Null(activated);
     }
@@ -110,8 +110,8 @@ public sealed class PageBodyViewTests
         PageBodyView body = new();
         body.Show(
         [
-            PageEntry.Plain("甲", Tone.Normal),
-            PageEntry.Plain("乙", Tone.Normal),
+            PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", [])),
+            PageEntry.Open("乙", Tone.Normal, new PageDescriptor("b", "乙", [])),
         ]);
 
         Assert.True(body.NewKeyDownEvent(Key.CursorDown));
@@ -123,23 +123,88 @@ public sealed class PageBodyViewTests
     public void Page_keys_are_left_to_the_region()
     {
         PageBodyView body = new() { ScrollsParent = true };
-        body.Show([PageEntry.Plain("甲", Tone.Normal)]);
+        body.Show([PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []))]);
 
         Assert.False(body.NewKeyDownEvent(Key.PageDown));
         Assert.False(body.NewKeyDownEvent(Key.Home));
         Assert.False(body.NewKeyDownEvent(Key.End));
     }
 
-    [Fact(DisplayName = "没有稳定标识时按原序号钳制，超出范围回到末项")]
-    public void Without_keys_the_index_is_clamped()
+    [Fact(DisplayName = "方向键跳过只读条目，选中只落在带动作的条目上")]
+    public void Direction_keys_skip_read_only_entries()
     {
         PageBodyView body = new();
-        body.Show([PageEntry.Plain("甲", Tone.Normal), PageEntry.Plain("乙", Tone.Normal)]);
-        Assert.True(body.NewKeyDownEvent(Key.CursorDown));
-        Assert.Equal(1, body.SelectedIndex);
+        PageEntry first = PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []));
+        PageEntry second = PageEntry.Open("乙", Tone.Normal, new PageDescriptor("b", "乙", []));
+        body.Show(
+        [
+            PageEntry.Plain("说明", Tone.Hint),
+            first,
+            PageEntry.Plain("分隔", Tone.Hint),
+            second,
+        ]);
 
-        body.Show([PageEntry.Plain("甲", Tone.Normal)]);
+        Assert.Equal(1, body.SelectedIndex);
+        Assert.True(body.NewKeyDownEvent(Key.CursorDown));
+        Assert.Equal(3, body.SelectedIndex);
+        Assert.False(body.NewKeyDownEvent(Key.CursorDown));
+        Assert.True(body.NewKeyDownEvent(Key.CursorUp));
+        Assert.Equal(1, body.SelectedIndex);
+    }
+
+    [Fact(DisplayName = "全只读条目没有选中项，方向键与 Enter 交给区域")]
+    public void A_block_without_actions_has_no_selection()
+    {
+        PageBodyView body = new();
+        body.Show(
+        [
+            PageEntry.Plain("甲", Tone.Normal),
+            PageEntry.Plain("乙", Tone.Hint),
+        ]);
+
+        Assert.Equal(-1, body.SelectedIndex);
+        Assert.False(body.NewKeyDownEvent(Key.CursorDown));
+        Assert.False(body.NewKeyDownEvent(Key.Enter));
+        Assert.Equal(-1, body.SelectedIndex);
+    }
+
+    [Fact(DisplayName = "点击只读条目不改变当前选中")]
+    public void Clicking_a_read_only_entry_keeps_the_selection()
+    {
+        PageBodyView body = new();
+        body.Show(
+        [
+            PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", [])),
+            PageEntry.Plain("说明", Tone.Hint),
+        ]);
+        Assert.Equal(0, body.SelectedIndex);
+
+        body.NewMouseEvent(Click(1));
 
         Assert.Equal(0, body.SelectedIndex);
     }
+
+    [Fact(DisplayName = "没有稳定标识时按原序号就近取可选条目")]
+    public void Without_keys_the_index_is_clamped()
+    {
+        PageBodyView body = new();
+        body.Show(
+        [
+            PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", [])),
+            PageEntry.Open("乙", Tone.Normal, new PageDescriptor("b", "乙", [])),
+        ]);
+        Assert.True(body.NewKeyDownEvent(Key.CursorDown));
+        Assert.Equal(1, body.SelectedIndex);
+
+        body.Show([PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []))]);
+
+        Assert.Equal(0, body.SelectedIndex);
+    }
+
+    private static Mouse Click(int y) =>
+        new()
+        {
+            Flags = MouseFlags.LeftButtonClicked,
+            Position = new System.Drawing.Point(0, y),
+        };
 }

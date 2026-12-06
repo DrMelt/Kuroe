@@ -11,7 +11,7 @@ using Kuroe.Kernel.Presentation.Shared;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面内一块区域的托管视图：块按块序纵向排列，块之间留一行间隔，每块按信息形态交给色调文本、标准表格、
-/// 标准树、表单或可聚焦的条目视图。表格、树与表单保留自己的视口，最后一个这样的块取满剩余高度；
+/// 标准树、表单或可聚焦的条目视图。表格、可操作的树与表单保留自己的视口，最后一个这样的块取满剩余高度；
 /// 其余区域的块按内容行数取高，由区域整体上下滚动。动作只经清单条目、表格行与树节点交出，
 /// 表单只交出提交请求，区域本身不解释动作含义。</summary>
 internal sealed class PageRegionHost : View
@@ -299,16 +299,16 @@ internal sealed class PageRegionHost : View
 }
 
 /// <summary>页面正文的一块：表格块交给标准 TableView，表格分区标题交给文本视图并与表格同时可见，
-/// 树块交给标准 TreeView，只读文本块交给按行着色的 ToneLinesView，表单块交给 FormPane，
-/// 字段块与清单条目块交给逐行渲染的 PageBodyView。滚动与页码键由所在区域整体承担。</summary>
+/// 带动作的树块交给标准树视图，只读树按内容行数随区域滚动；只读文本块交给按行着色的 ToneLinesView，
+/// 表单块交给 FormPane，字段块与清单条目块交给逐行渲染的 PageBodyView。滚动与页码键由所在区域整体承担。</summary>
 internal sealed class PageBodyHost : View
 {
     private readonly PageBodyView _entries;
     private readonly ToneLinesView _text;
     private readonly ToneLinesView _tableTitle;
     private readonly TableView _table;
-    private readonly TreeView _tree;
-    private readonly Dictionary<Tone, Scheme> _rowSchemes = [];
+    private readonly PageTreeView _tree;
+    private readonly Dictionary<(Tone Tone, bool Selectable), Scheme> _rowSchemes = [];
     private IReadOnlyList<PageTableRow> _tableRows = [];
     private DataTable? _data;
     private FormPane? _form;
@@ -382,7 +382,7 @@ internal sealed class PageBodyHost : View
                 FocusEntered?.Invoke();
             }
         };
-        _tree = new TreeView
+        _tree = new PageTreeView
         {
             X = 0,
             Y = 0,
@@ -390,6 +390,7 @@ internal sealed class PageBodyHost : View
             Height = Dim.Fill(),
             Visible = false,
         };
+        _tree.ColorGetter = TreeScheme;
         _tree.Accepted += (_, _) => Activate(PageSelectedAction.OfTreeNode(SelectedPageNode()));
         _tree.HasFocusChanged += (_, e) =>
         {
@@ -437,19 +438,31 @@ internal sealed class PageBodyHost : View
         }
     }
 
-    /// <summary>表格第几行的色调方案，没有色调或超出范围时为空。</summary>
+    /// <summary>表格第几行的色调方案：带动作的行按行色调取用，只读行取用选中不变外观的方案，
+    /// 没有色调的可操作行沿用默认方案，越界时为空。</summary>
     /// <param name="rowIndex">表格数据行号。</param>
     internal Scheme? RowSchemeOf(int rowIndex)
     {
-        if (rowIndex < 0 || rowIndex >= _tableRows.Count || _tableRows[rowIndex].Tone is not { } tone || tone == Tone.Normal)
+        if (rowIndex < 0 || rowIndex >= _tableRows.Count)
         {
             return null;
         }
 
-        if (!_rowSchemes.TryGetValue(tone, out Scheme? scheme))
+        PageTableRow row = _tableRows[rowIndex];
+        bool selectable = row.Action is not null;
+        Tone tone = row.Tone ?? Tone.Normal;
+        if (selectable && tone == Tone.Normal)
         {
-            scheme = ToneAdapter.TableScheme(tone, _table.GetScheme());
-            _rowSchemes[tone] = scheme;
+            return null;
+        }
+
+        (Tone Tone, bool Selectable) key = (tone, selectable);
+        if (!_rowSchemes.TryGetValue(key, out Scheme? scheme))
+        {
+            scheme = selectable
+                ? ToneAdapter.TableScheme(tone, _table.GetScheme())
+                : ToneAdapter.ReadOnlyTableScheme(tone, _table.GetScheme());
+            _rowSchemes[key] = scheme;
         }
 
         return scheme;
@@ -474,7 +487,7 @@ internal sealed class PageBodyHost : View
         {
             PageTextBlock text => ShowText(text),
             PageTableBlock table => ShowTable(table),
-            PageTreeBlock tree => ShowTree(tree.Tree),
+            PageTreeBlock tree => ShowTree(tree),
             PageFormBlock form => ShowForm(form),
             PageFieldBlock fields => ShowEntries(fields.Entries(), fields.Title),
             PageEntryBlock entries => ShowEntries(entries.Entries, entries.Title),
@@ -551,17 +564,42 @@ internal sealed class PageBodyHost : View
     private PageTreeNode? SelectedPageNode() =>
         _tree.SelectedObject is { Tag: PageTreeNode node } ? node : null;
 
-    /// <summary>把树节点装进标准树视图并展开全部层级，重建后按节点路径复原选择。</summary>
-    private TreeView ShowTree(PageTree tree)
+    /// <summary>把树节点装进标准树视图并展开全部层级，带动作的树按节点路径复原选择。
+    /// 只读树不可聚焦、不恢复选中，鼠标与滚轮交给所在区域。</summary>
+    private PageTreeView ShowTree(PageTreeBlock block)
     {
+        bool actionable = block.Actions.Any();
+        _tree.CanFocus = actionable;
+        _tree.ReadOnly = !actionable;
+        if (actionable)
+        {
+            _tree.MouseBindings.ReplaceCommands(MouseFlags.LeftButtonClicked, Command.Activate);
+            _tree.MouseBindings.ReplaceCommands(MouseFlags.LeftButtonDoubleClicked, Command.Accept);
+        }
+        else
+        {
+            _tree.MouseBindings.Remove(MouseFlags.LeftButtonClicked);
+            _tree.MouseBindings.Remove(MouseFlags.LeftButtonDoubleClicked);
+        }
+
         IReadOnlyList<int>? selected = PathOf(_tree.Objects, _tree.SelectedObject);
         _tree.ClearObjects();
-        _tree.AddObjects([.. tree.Roots.Select(BuildNode)]);
+        _tree.AddObjects([.. block.Tree.Roots.Select(BuildNode)]);
         _tree.ExpandAll();
-        RestoreTreeSelection(selected);
+        if (actionable)
+        {
+            RestoreTreeSelection(selected);
+        }
 
         return _tree;
     }
+
+    /// <summary>树节点方案：只读节点的选中与正常外观相同，带动作的节点沿用树方案。</summary>
+    /// <param name="node">树节点。</param>
+    private Scheme? TreeScheme(ITreeNode node) =>
+        node is TreeNode { Tag: PageTreeNode { Action: null } }
+            ? ToneAdapter.ReadOnlyTreeScheme(_tree.GetScheme())
+            : _tree.GetScheme();
 
     /// <summary>在当前树的根对象里找出选中节点的路径，没有选中或找不到时为空。</summary>
     private static IReadOnlyList<int>? PathOf(IEnumerable<object>? roots, object? selected)
@@ -651,11 +689,37 @@ internal sealed class PageBodyHost : View
         };
 
     /// <summary>把表格行装进标准表格视图，分区标题画在表头上方，表头沿用页面背景，
-    /// 行色调按数据行取用，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。</summary>
+    /// 行色调按数据行取用，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。
+    /// 只读表格不可聚焦，点击与随正文滚动时的滚轮交给区域，行选中不改变外观。</summary>
     /// <param name="block">表格块。</param>
     private TableView ShowTable(PageTableBlock block)
     {
         PageTable table = block.Table;
+        bool actionable = block.Actions.Any();
+        _table.CanFocus = actionable;
+        if (actionable)
+        {
+            _table.MouseBindings.ReplaceCommands(MouseFlags.LeftButtonClicked, Command.Activate);
+            _table.MouseBindings.ReplaceCommands(MouseFlags.LeftButtonDoubleClicked, Command.Accept);
+            _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledUp, Command.Up);
+            _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledDown, Command.Down);
+        }
+        else
+        {
+            _table.MouseBindings.Remove(MouseFlags.LeftButtonClicked);
+            _table.MouseBindings.Remove(MouseFlags.LeftButtonDoubleClicked);
+            if (block.ScrollsWithRegion)
+            {
+                _table.MouseBindings.Remove(MouseFlags.WheeledUp);
+                _table.MouseBindings.Remove(MouseFlags.WheeledDown);
+            }
+            else
+            {
+                _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledUp, Command.Up);
+                _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledDown, Command.Down);
+            }
+        }
+
         _tableTitleShown = block.Title is { Length: > 0 };
         if (block.Title is { Length: > 0 } title)
         {
@@ -729,10 +793,12 @@ internal sealed class PageBodyHost : View
         return _text;
     }
 
-    /// <summary>字段块与清单条目块交可聚焦的条目视图，条目块的区块标题作为首行画出。</summary>
+    /// <summary>字段块与清单条目块交条目视图，只含只读条目的块不可聚焦，由区域承担滚动。
+    /// 条目块的区块标题作为首行画出。</summary>
     private PageBodyView ShowEntries(IReadOnlyList<PageEntry> entries, string? title = null)
     {
         _entries.Show(entries, title);
+        _entries.CanFocus = entries.Any(PageSelection.Selectable);
 
         return _entries;
     }
@@ -776,4 +842,15 @@ internal sealed class PageBodyHost : View
 
         base.Dispose(disposing);
     }
+}
+
+/// <summary>页面树：带动作的树保留标准树的鼠标与滚轮行为，只读树把鼠标事件交给所在区域。
+/// 只读树的选中色由颜色方案压平，节点文本与层级仍由标准树视图绘制。</summary>
+internal sealed class PageTreeView : TreeView
+{
+    /// <summary>是否为只读树。</summary>
+    public bool ReadOnly { get; set; }
+
+    /// <inheritdoc/>
+    protected override bool OnMouseEvent(Mouse me) => !ReadOnly && base.OnMouseEvent(me);
 }

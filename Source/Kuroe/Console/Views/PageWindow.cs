@@ -24,7 +24,7 @@ internal sealed class PageWindow : Window
     private string HelpText =>
         "F10 打开菜单；方向键移动，Enter 选择，Esc 关闭菜单。\n"
         + "正文中带动作的条目用方向键移动，Enter、空格或鼠标双击打开或执行。\n"
-        + "表格行与树节点用方向键移动，Enter 或鼠标双击打开或执行。\n"
+        + "表格与树中带动作的行与节点用方向键移动，Enter 或鼠标双击打开或执行；只读内容不参与选中。\n"
         + "操作列表用方向键移动，Enter 打开，Esc 返回上级。\n"
         + "Tab 在菜单栏、主内容、详情区与上下文操作之间移动焦点。\n"
         + "助手页输入框用 Enter 发送，Shift+Enter 换行，F2 也可发送。\n"
