@@ -1,3 +1,4 @@
+using Terminal.Gui.Text;
 using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Presentation;
@@ -7,7 +8,7 @@ namespace Kuroe.Console.Ports;
 /// <summary>块的承载形态，决定交给哪一类视图。</summary>
 internal enum PageBlockKind
 {
-    /// <summary>只读文本，交标准文本视图。</summary>
+    /// <summary>只读文本，交按行着色的文本视图。</summary>
     Text,
 
     /// <summary>标准表格，交标准表格视图。</summary>
@@ -38,12 +39,18 @@ internal interface IPageBlock
     IEnumerable<PageRowAction> Actions { get; }
 }
 
-/// <summary>只读文本块：可带区块标题的若干内容行，没有动作，交标准文本视图。
+/// <summary>只读文本块：可带区块标题的若干内容行，没有动作，交按行着色的文本视图。
 /// 规模一类只有标题没有内容行时同样成立。</summary>
 /// <param name="Lines">内容行。</param>
 /// <param name="Title">区块标题，没有时为空。</param>
 internal sealed record PageTextBlock(IReadOnlyList<ContentLine> Lines, string? Title = null) : IPageBlock
 {
+    /// <summary>块的稳定标识，过程记录等由内容指定的文本块带标识。滚动位置由所在区域保持，不按该标识重置。</summary>
+    public string? Key { get; init; }
+
+    /// <summary>该块是否接受焦点。过程记录等长文本接受焦点，摘要与提示文本不接受焦点。</summary>
+    public bool Focusable { get; init; }
+
     /// <inheritdoc/>
     public PageBlockKind Kind => PageBlockKind.Text;
 
@@ -52,28 +59,37 @@ internal sealed record PageTextBlock(IReadOnlyList<ContentLine> Lines, string? T
 
     /// <inheritdoc/>
     public IEnumerable<PageRowAction> Actions => [];
-
-    /// <summary>交给文本视图的全文：有区块标题时标题先行，其后逐行内容。</summary>
-    public string Content => Title is { Length: > 0 } title
-        ? string.Join('\n', Lines.Select(line => line.Text).Prepend(title))
-        : string.Join('\n', Lines.Select(line => line.Text));
 }
 
 /// <summary>字段块：标签与取值的若干行，交可聚焦的条目视图。</summary>
 /// <param name="Fields">字段。</param>
-internal sealed record PageFieldBlock(IReadOnlyList<PageField> Fields) : IPageBlock
+/// <param name="Title">区块标题，没有时为空。</param>
+internal sealed record PageFieldBlock(IReadOnlyList<PageField> Fields, string? Title = null) : IPageBlock
 {
     /// <inheritdoc/>
     public PageBlockKind Kind => PageBlockKind.Entries;
 
     /// <inheritdoc/>
-    public int RowCount => Fields.Count;
+    public int RowCount => Fields.Count + (Title is { Length: > 0 } ? 1 : 0);
 
     /// <inheritdoc/>
     public IEnumerable<PageRowAction> Actions => [];
 
-    /// <summary>把字段转成条目视图的内容，字段自身不带动作。</summary>
-    public IReadOnlyList<PageEntry> Entries() => [.. Fields.Select(field => field.ToEntry())];
+    /// <summary>把字段转成条目视图的内容，标签按同块内最宽标签对齐，字段自身不带动作。</summary>
+    public IReadOnlyList<PageEntry> Entries()
+    {
+        int width = Fields.Count == 0 ? 0 : Fields.Max(field => field.Label.GetColumns());
+
+        return [.. Fields.Select(field =>
+            new PageEntry(null, $"{Pad(field.Label, width)}：{field.Value}", field.Tone))];
+    }
+
+    private static string Pad(string label, int width)
+    {
+        int columns = label.GetColumns();
+
+        return columns >= width ? label : label + new string(' ', width - columns);
+    }
 }
 
 /// <summary>清单条目块：可带区块标题的一组条目，条目可以携带动作，交可聚焦的条目视图。</summary>

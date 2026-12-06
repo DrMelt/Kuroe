@@ -2,6 +2,7 @@ using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
+using Terminal.Gui.Text;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Ports;
@@ -154,6 +155,23 @@ public sealed class PageViewTests
         Assert.Equal(PageBlockKind.Entries, Assert.Single(view.Detail).Kind);
         Assert.Empty(PageView.Text([new ContentLine("只读", Tone.Normal)]).Detail);
         Assert.Empty(new PageView([new PageEntryBlock([])]).Detail);
+    }
+
+    [Fact(DisplayName = "字段块按最宽标签对齐，块标题计入行数")]
+    public void Field_labels_align_and_the_title_counts()
+    {
+        PageFieldBlock block = new(
+        [
+            new PageField("长标签", "甲", Tone.Normal),
+            new PageField("短", "乙", Tone.Normal),
+        ],
+            "概要");
+        IReadOnlyList<PageEntry> entries = block.Entries();
+
+        Assert.Equal(3, block.RowCount);
+        Assert.Equal(
+            entries[0].Text[..entries[0].Text.IndexOf('：')].GetColumns(),
+            entries[1].Text[..entries[1].Text.IndexOf('：')].GetColumns());
     }
 
     [Fact(DisplayName = "初始焦点取主内容、详情区与上下文操作三值，可为空")]

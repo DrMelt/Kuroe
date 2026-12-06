@@ -51,6 +51,9 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
     /// <inheritdoc/>
     public event Action<DialogueTurnArrival>? TurnCompleted;
 
+    /// <inheritdoc/>
+    public event Action<TaskId>? TaskChanged;
+
     public TaskLoadReport Restore()
     {
         Restored = true;
@@ -71,6 +74,9 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
 
     /// <summary>模拟一轮后台对话结束的到达。</summary>
     public void RaiseTurn(DialogueTurnArrival arrival) => TurnCompleted?.Invoke(arrival);
+
+    /// <summary>模拟任务状态变化的到达。</summary>
+    public void RaiseTask(TaskId task) => TaskChanged?.Invoke(task);
 }
 
 /// <summary>页面内容替身：任何页面都给出同一行，没有命令也没有快照。</summary>

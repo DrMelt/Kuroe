@@ -52,7 +52,12 @@ internal sealed record PageView(IReadOnlyList<IPageBlock> Main, IReadOnlyList<IP
     /// <summary>该页的初始焦点，为空时按页可用块推得。</summary>
     public PageFocus? Focus { get; init; }
 
+    /// <summary>该页是否关注任务变化：任务变化到达时按正在展示的任务判断是否重读。</summary>
+    public bool WatchesTaskChanges { get; init; }
+
     /// <summary>只有只读文本的一页：没有命令，也没有正在展示的快照与下级页。</summary>
     /// <param name="lines">只读内容行。</param>
-    public static PageView Text(IReadOnlyList<ContentLine> lines) => new([new PageTextBlock(lines)]);
+    /// <param name="key">文本块的稳定标识，没有时为空。</param>
+    public static PageView Text(IReadOnlyList<ContentLine> lines, string? key = null) =>
+        new([new PageTextBlock(lines) { Key = key, Focusable = key is { Length: > 0 } }]);
 }

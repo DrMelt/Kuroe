@@ -6,6 +6,7 @@ using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Kuroe.Kernel.Execution.Shared.Notice;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console;
 
@@ -16,6 +17,7 @@ internal sealed class TerminalGuiShell : ITuiShell
 {
     private readonly ITuiSession _session;
     private readonly IApplication _application;
+    private readonly UiDispatcher _dispatcher;
     private readonly OutputView _output;
     private readonly NoticeInbox _inbox;
     private readonly PageWindow _root;
@@ -31,8 +33,8 @@ internal sealed class TerminalGuiShell : ITuiShell
         PageWindow? root = null;
         try
         {
-            IUiDispatcher dispatcher = new UiDispatcher(_application);
-            _output = new OutputView(dispatcher);
+            _dispatcher = new UiDispatcher(_application);
+            _output = new OutputView(_dispatcher);
             NoticeQueue notices = new(_output);
             TuiInteractionPort interaction = new(_application);
             DiagnosticsReport diagnostics = new(_output);
@@ -46,7 +48,7 @@ internal sealed class TerminalGuiShell : ITuiShell
                 session.Assistant,
                 session.Catalog,
                 session.Settings);
-            _inbox = new NoticeInbox(dispatcher, notices);
+            _inbox = new NoticeInbox(_dispatcher, notices);
             foreach (Error notice in startupNotices)
             {
                 Tone tone = notice.Type == ErrorType.Failure ? Tone.Error : Tone.Hint;
@@ -65,6 +67,7 @@ internal sealed class TerminalGuiShell : ITuiShell
             _output.Attach(_root.Sink);
             session.Notified += OnNotice;
             session.TurnCompleted += OnTurnCompleted;
+            session.TaskChanged += OnTaskChanged;
         }
         catch
         {
@@ -90,6 +93,7 @@ internal sealed class TerminalGuiShell : ITuiShell
     {
         _session.Notified -= OnNotice;
         _session.TurnCompleted -= OnTurnCompleted;
+        _session.TaskChanged -= OnTaskChanged;
         _output.Detach();
         _root.Dispose();
         _application.Dispose();
@@ -98,6 +102,10 @@ internal sealed class TerminalGuiShell : ITuiShell
     /// <summary>后台通知只交出投递动作，入队与上屏都发生在界面线程。</summary>
     private void OnNotice(ExecutionNotice notice) =>
         _inbox.Post(new Notice(notice.Text, ToneTable.Of(notice.Level)));
+
+    /// <summary>任务变化只交出投递动作，相关性判断与重读都发生在界面线程。</summary>
+    private void OnTaskChanged(TaskId task) =>
+        _dispatcher.Post(() => _root.TaskChanged(task));
 
     /// <summary>后台轮次结束也只在界面线程入队一行，成功与失败各取展示层给出的一句与色调。</summary>
     private void OnTurnCompleted(DialogueTurnArrival arrival)

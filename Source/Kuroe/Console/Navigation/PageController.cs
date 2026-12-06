@@ -1,5 +1,6 @@
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Navigation;
 
@@ -24,6 +25,11 @@ internal sealed class PageController(
 
     /// <summary>是否正在处理一次页面动作。</summary>
     public bool Busy { get; private set; }
+
+    /// <summary>当前页是否受给定任务的变化影响：任务列表受任何任务变化影响，任务页只受所展示任务的变化影响。</summary>
+    /// <param name="task">发生变化的任务号。</param>
+    public bool AffectedBy(TaskId task) =>
+        _navigator.WatchesTaskChanges && (_navigator.Task is null || _navigator.Task.Id == task);
 
     /// <summary>进入主菜单并读一次内容。</summary>
     /// <param name="cancellationToken">取消标记。</param>

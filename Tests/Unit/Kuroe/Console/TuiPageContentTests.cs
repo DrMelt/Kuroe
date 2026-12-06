@@ -50,7 +50,7 @@ public sealed class TuiPageContentTests
         PageView view = content.Read(TasksPath());
 
         PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Main));
-        Assert.Equal(["#", "标题", "流程", "创建", "状态", "待处理", "最近"], table.Table.Columns);
+        Assert.Equal(["#", "标题", "流程", "进度", "状态", "待处理", "最近"], table.Table.Columns);
         Assert.Equal(2, table.Table.Rows.Count);
         Assert.Empty(view.Detail);
         Assert.Equal(
@@ -60,6 +60,7 @@ public sealed class TuiPageContentTests
         Assert.Equal(2, view.Children.Count);
         Assert.All(view.Children, child => Assert.Contains("示例任务", child.Name, StringComparison.Ordinal));
         Assert.Null(view.Task);
+        Assert.True(view.WatchesTaskChanges);
     }
 
     [Fact(DisplayName = "没有任务时给一行提示，命令照旧给出")]
@@ -90,10 +91,13 @@ public sealed class TuiPageContentTests
 
         IReadOnlyList<PageField> fields = PageViews.Fields(view);
         Assert.Contains(fields, field => field.Text.StartsWith("流程：", StringComparison.Ordinal));
+        Assert.Contains(fields, field => field.Text == "进度：步骤 2/2 · 0 个执行在跑");
+        Assert.Contains(fields, field => field.Text == "当前：—");
         Assert.Contains(fields, field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
         Assert.Contains(PageViews.Texts(view), line => line.Text == "阻塞 1 项");
         Assert.Contains(PageViews.Texts(view), line => line.Text == "执行 1 次");
         Assert.Equal(task, view.Task);
+        Assert.True(view.WatchesTaskChanges);
         Assert.Equal(
             [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
             view.Commands);
@@ -172,6 +176,7 @@ public sealed class TuiPageContentTests
         Assert.Equal([PageCommand.StopExecution], view.Commands);
         Assert.Equal(7, view.Execution?.Id.Value);
         Assert.Equal(task, view.Task);
+        Assert.True(view.WatchesTaskChanges);
         Assert.Empty(view.Children);
     }
 
@@ -306,11 +311,15 @@ public sealed class TuiPageContentTests
         PageView journal = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Journal(task.Id)));
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
-        Assert.Equal(PageBlockKind.Tree, Assert.Single(tree.Main).Kind);
-        PageTreeBlock treeBlock = Assert.IsType<PageTreeBlock>(tree.Main[0]);
+        Assert.Contains(tree.Main, block => block.Kind == PageBlockKind.Tree);
+        PageTreeBlock treeBlock = Assert.Single(tree.Main.OfType<PageTreeBlock>());
         Assert.Contains(treeBlock.Tree.Roots, root => root.Text.StartsWith("开始端口：", StringComparison.Ordinal));
+        Assert.Equal(task, tree.Task);
+        Assert.True(tree.WatchesTaskChanges);
         Assert.Equal(PageNames.Journal, journal.Name);
         Assert.Contains(PageViews.Texts(journal), line => line.Text == "还没有记录。");
+        Assert.Equal(task, journal.Task);
+        Assert.True(journal.WatchesTaskChanges);
         Assert.Empty(tree.Commands);
         Assert.Empty(journal.Commands);
     }

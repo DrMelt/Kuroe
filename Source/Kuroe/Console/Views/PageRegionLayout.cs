@@ -18,19 +18,23 @@ internal sealed record PageRegionSlot(
     int Top,
     int Bottom);
 
-/// <summary>一个区域的排布：块按块序纵向排列，仅最后一个表格、树、文本或表单块取满剩余高度，
-/// 其余块按内容行数取高，排在取满高度的块之后的块自区域底部起算。判定是纯函数，
-/// 界面只在布局期取用结果，不在绘制期按常量假设。</summary>
+/// <summary>一个区域的排布：块按块序纵向排列，块之间留一行间隔。
+/// 表格、树与表单保留自己的视口，最后一个这样的块取满剩余高度；其余区域由区域整体滚动，
+/// 块按内容行数取高，排在取满高度的块之后的块自区域底部起算。
+/// 判定是纯函数，界面只在布局期取用结果，不在绘制期按常量假设。</summary>
 internal static class PageRegionLayout
 {
-    /// <summary>按块序给出各块的落位。</summary>
+    /// <summary>相邻块之间留出的间隔行数。</summary>
+    public const int GapRows = 1;
+
+    /// <summary>按块序给出各块的落位。没有表格、树或表单块时全部按内容取高，由区域整体滚动。</summary>
     /// <param name="blocks">区域的块序列。</param>
     public static IReadOnlyList<PageRegionSlot> Plan(IReadOnlyList<IPageBlock> blocks)
     {
         int flexible = -1;
         for (int index = 0; index < blocks.Count; index++)
         {
-            if (blocks[index].Kind is PageBlockKind.Text or PageBlockKind.Table or PageBlockKind.Tree or PageBlockKind.Form)
+            if (blocks[index].Kind is PageBlockKind.Table or PageBlockKind.Tree or PageBlockKind.Form)
             {
                 flexible = index;
             }
@@ -42,7 +46,21 @@ internal static class PageRegionLayout
         for (int index = 0; index < blocks.Count; index++)
         {
             IPageBlock block = blocks[index];
-            if (flexible >= 0 && index > flexible)
+            if (flexible < 0)
+            {
+                plan.Add(new PageRegionSlot(
+                    block,
+                    block.Kind,
+                    Fills: false,
+                    FromBottom: false,
+                    Top: top,
+                    Bottom: 0));
+                top += rows[index] + GapRows;
+
+                continue;
+            }
+
+            if (index > flexible)
             {
                 plan.Add(new PageRegionSlot(
                     block,
@@ -50,7 +68,7 @@ internal static class PageRegionLayout
                     Fills: false,
                     FromBottom: true,
                     Top: 0,
-                    Bottom: rows[(index + 1)..].Sum()));
+                    Bottom: rows[(index + 1)..].Sum() + GapRows * (blocks.Count - index - 1)));
 
                 continue;
             }
@@ -61,8 +79,10 @@ internal static class PageRegionLayout
                 index == flexible,
                 FromBottom: false,
                 Top: top,
-                Bottom: 0));
-            top += rows[index];
+                Bottom: index == flexible
+                    ? rows[(index + 1)..].Sum() + GapRows * (blocks.Count - index - 1)
+                    : 0));
+            top += rows[index] + (index < blocks.Count - 1 ? GapRows : 0);
         }
 
         return plan;
@@ -77,6 +97,10 @@ internal static class PageRegionLayout
     /// <param name="blocks">区域的块序列。</param>
     public static bool HasEntries(IReadOnlyList<IPageBlock> blocks) =>
         blocks.Any(block => block.Kind is PageBlockKind.Entries or PageBlockKind.Form);
+
+    /// <summary>该区域是否有可获得焦点的内容：有块即可聚焦区域整体滚动，块内的条目、表格、树与表单再按各自能力获得焦点。</summary>
+    /// <param name="blocks">区域的块序列。</param>
+    public static bool HasFocusable(IReadOnlyList<IPageBlock> blocks) => blocks.Count > 0;
 
     /// <summary>取满高度的块占用的最小可读行数。</summary>
     public const int MinimumFillRows = 3;
@@ -111,14 +135,26 @@ internal static class PageRegionLayout
         return Math.Min(RowsOf(blocks) + PageLabels.FrameRows, capped);
     }
 
-    /// <summary>区域按内容取高时占用的行数：按内容行数的块各算其行数，取满高度的块取最小可读行数。</summary>
+    /// <summary>区域按内容取高时占用的行数：按内容行数的块各算其行数并计入块间隔，取满高度的块取最小可读行数。
+    /// 没有表格、树或表单块时内容由区域整体滚动，行数按全部块的自然高度给出。</summary>
     /// <param name="blocks">区域的块序列。</param>
     public static int RowsOf(IReadOnlyList<IPageBlock> blocks)
     {
         IReadOnlyList<PageRegionSlot> plan = Plan(blocks);
-        int fixedRows = plan.Where(slot => !slot.Fills).Sum(slot => Math.Max(1, slot.Block.RowCount));
-        int fillRows = plan.Any(slot => slot.Fills) ? MinimumFillRows : 0;
+        if (plan.Count == 0)
+        {
+            return 0;
+        }
 
-        return fixedRows + fillRows;
+        if (plan.Any(slot => slot.Fills))
+        {
+            int fixedRows = plan.Where(slot => !slot.Fills).Sum(slot => Math.Max(1, slot.Block.RowCount));
+
+            return fixedRows + MinimumFillRows + GapRows * Math.Max(0, plan.Count - 1);
+        }
+
+        PageRegionSlot last = plan[^1];
+
+        return last.Top + Math.Max(1, last.Block.RowCount);
     }
 }

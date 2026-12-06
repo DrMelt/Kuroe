@@ -29,7 +29,11 @@ internal static class ExecutionDetailBlocks
             AddPorts(blocks, execution);
         }
 
-        blocks.Add(new PageTextBlock(ScopedJournalLines(execution), "过程记录"));
+        blocks.Add(new PageTextBlock(ScopedJournalLines(execution), "过程记录")
+        {
+            Key = PageKeys.Execution(execution.Id),
+            Focusable = true,
+        });
 
         return blocks;
     }
@@ -39,7 +43,7 @@ internal static class ExecutionDetailBlocks
     /// <param name="execution">执行快照。</param>
     /// <param name="now">取当前时刻以算未收口执行的耗时。</param>
     public static PageFieldBlock Detail(TaskSnapshot task, ExecutionSnapshot execution, DateTimeOffset now) =>
-        new(Fields(task, execution, now));
+        new(Fields(task, execution, now), "概要");
 
     /// <summary>概要字段：任务、节点、轮次、请求、模型、用量、上下文、状态、失败、恢复数据、继续来源与起止耗时。
     /// 失败字段只在有失败时出现。</summary>

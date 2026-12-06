@@ -19,6 +19,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     private IReadOnlyList<PageCommand> _commands = [];
     private IReadOnlyList<PageDescriptor> _children = [];
     private PageChat? _chat;
+    private bool _watchesTaskChanges;
 
     /// <summary>内容读取次数，每进入或刷新一次加一。</summary>
     public int Reads { get; private set; }
@@ -40,6 +41,9 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 
     /// <summary>当前页面的对话工作区，没有时为空。</summary>
     public PageChat? Chat => _chat;
+
+    /// <summary>当前页面是否关注任务变化。</summary>
+    public bool WatchesTaskChanges => _watchesTaskChanges;
 
     /// <summary>当前页面此刻可用的命令。</summary>
     public IReadOnlyList<PageCommand> Commands => _commands;
@@ -175,6 +179,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
             Focus = null;
             Task = null;
             Execution = null;
+            _watchesTaskChanges = false;
             _names.Remove(Current);
 
             return;
@@ -188,6 +193,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         Focus = view.Focus;
         Task = view.Task;
         Execution = view.Execution;
+        _watchesTaskChanges = view.WatchesTaskChanges;
         if (view.Name is { Length: > 0 } name)
         {
             _names[Current] = name;

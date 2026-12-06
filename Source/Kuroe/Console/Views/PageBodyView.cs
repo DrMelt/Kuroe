@@ -8,10 +8,14 @@ using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面正文的条目显示区：逐行按色调画出清单条目，条目可以携带动作。可获焦点，
-/// 方向键与翻页键移动当前条目，Enter 或空格激活当前条目，鼠标单击选中，双击激活，滚轮滚动正文。
-/// 字段块与清单条目块都由它承载，块标题作为首行画出且不参与选中；页面标题在专用标题行显示，不进入滚动内容。</summary>
+/// 方向键移动当前条目，Enter 或空格激活当前条目，鼠标单击选中，双击激活。
+/// 字段块与清单条目块都由它承载，块标题作为首行画出且不参与选中；页面标题在专用标题行显示，不进入滚动内容。
+/// 条目视图自身按内容取高时由所在区域整体滚动，翻页键与首尾键交给区域，滚轮到边界时同样交给区域。</summary>
 internal sealed class PageBodyView : View
 {
+    /// <summary>滚轮一次移动的行数。</summary>
+    private const int WheelRows = 3;
+
     private IReadOnlyList<PageEntry> _entries = [];
     private string? _title;
     private int _selected = -1;
@@ -25,11 +29,23 @@ internal sealed class PageBodyView : View
     /// <summary>当前条目携带的动作被请求，界面据此交给页面控制器。</summary>
     public event Action<PageRowAction>? ActionInvoked;
 
+    /// <summary>当前选中行变化，行号是包含块标题的内容行号。</summary>
+    public event Action<int>? SelectionMoved;
+
+    /// <summary>视图已到自身滚动边界，请求所在区域滚动，行数向下为正。</summary>
+    public event Action<int>? ScrollRequested;
+
+    /// <summary>翻页键与首尾键是否交给所在区域，由区域承载整体滚动。</summary>
+    public bool ScrollsParent { get; set; }
+
     /// <summary>当前条目序号，没有条目时为 -1。</summary>
     public int SelectedIndex => _selected;
 
     /// <summary>当前条目，没有条目时为空。</summary>
     public PageEntry? SelectedEntry => _selected >= 0 && _selected < _entries.Count ? _entries[_selected] : null;
+
+    /// <summary>当前选中行在块内的内容行号，没有条目时为 0。</summary>
+    public int SelectedContentRow => _selected < 0 ? 0 : _selected + TitleRowCount;
 
     /// <summary>换一组条目并重绘：带稳定标识的条目按标识复原选中项，否则按原序号钳制，
     /// 再否则回到首个可操作条目。刷新、命令执行、返回上级与直接切换入口都走这同一处。</summary>
@@ -52,40 +68,54 @@ internal sealed class PageBodyView : View
 
     /// <summary>按行滚动正文，滚动范围不越过内容首尾。</summary>
     /// <param name="lines">向下为正的行数。</param>
-    public void ScrollBy(int lines) => ScrollTo(Viewport.Y + lines);
+    /// <returns>视图位置是否改变。</returns>
+    public bool ScrollBy(int lines) => ScrollTo(Viewport.Y + lines);
 
     /// <inheritdoc/>
     protected override bool OnKeyDown(Key key)
     {
+        if (ScrollsParent
+            && (key == Key.PageUp || key == Key.PageDown || key == Key.Home || key == Key.End))
+        {
+            return base.OnKeyDown(key);
+        }
+
+        bool handled;
         if (key == Key.CursorUp)
         {
-            MoveSelection(-1);
+            handled = MoveSelection(-1);
         }
         else if (key == Key.CursorDown)
         {
-            MoveSelection(1);
+            handled = MoveSelection(1);
         }
         else if (key == Key.PageUp)
         {
-            MoveSelection(-PageRows());
+            handled = MoveSelection(-PageRows());
         }
         else if (key == Key.PageDown)
         {
-            MoveSelection(PageRows());
+            handled = MoveSelection(PageRows());
         }
         else if (key == Key.Home)
         {
-            Select(0);
+            handled = Select(0);
         }
         else if (key == Key.End)
         {
-            Select(_entries.Count - 1);
+            handled = Select(_entries.Count - 1);
         }
         else if (key == Key.Enter || key == Key.Space)
         {
             ActivateSelected();
+            handled = true;
         }
         else
+        {
+            return base.OnKeyDown(key);
+        }
+
+        if (!handled)
         {
             return base.OnKeyDown(key);
         }
@@ -100,7 +130,12 @@ internal sealed class PageBodyView : View
     {
         if ((mouse.Flags & MouseFlags.WheeledUp) != 0)
         {
-            ScrollBy(-PageRows());
+            int lines = -WheelRows;
+            if (!ScrollBy(lines))
+            {
+                ScrollRequested?.Invoke(lines);
+            }
+
             mouse.Handled = true;
 
             return true;
@@ -108,7 +143,12 @@ internal sealed class PageBodyView : View
 
         if ((mouse.Flags & MouseFlags.WheeledDown) != 0)
         {
-            ScrollBy(PageRows());
+            int lines = WheelRows;
+            if (!ScrollBy(lines))
+            {
+                ScrollRequested?.Invoke(lines);
+            }
+
             mouse.Handled = true;
 
             return true;
@@ -171,6 +211,18 @@ internal sealed class PageBodyView : View
     protected override void OnHasFocusChanged(bool newHasFocus, View? previousFocusedView, View? focusedView) =>
         SetNeedsDraw();
 
+    /// <summary>视口高度变化后钳制内部偏移；条目按内容取高时内部偏移回到 0，滚动交给所在区域。</summary>
+    /// <param name="e">视口变化参数。</param>
+    protected override void OnViewportChanged(DrawEventArgs e)
+    {
+        base.OnViewportChanged(e);
+        int max = Math.Max(0, ContentRows - Math.Max(0, Viewport.Height));
+        if (Viewport.Y > max)
+        {
+            Viewport = Viewport with { Y = max };
+        }
+    }
+
     /// <summary>块标题占用的行数：有标题时一行。</summary>
     private int TitleRowCount => _title is null ? 0 : 1;
 
@@ -183,20 +235,30 @@ internal sealed class PageBodyView : View
         return index >= 0 && index < _entries.Count ? index : null;
     }
 
-    private void MoveSelection(int delta) => Select(_selected + delta);
+    private bool MoveSelection(int delta) => Select(_selected + delta);
 
-    private void Select(int index)
+    private bool Select(int index)
     {
         if (_entries.Count == 0)
         {
+            bool cleared = _selected != -1;
             _selected = -1;
 
-            return;
+            return cleared;
         }
 
-        _selected = Math.Clamp(index, 0, _entries.Count - 1);
+        int next = Math.Clamp(index, 0, _entries.Count - 1);
+        if (next == _selected)
+        {
+            return false;
+        }
+
+        _selected = next;
         EnsureVisible();
         SetNeedsDraw();
+        SelectionMoved?.Invoke(SelectedContentRow);
+
+        return true;
     }
 
     private void ActivateSelected()
@@ -229,17 +291,19 @@ internal sealed class PageBodyView : View
         ScrollTo(top);
     }
 
-    private void ScrollTo(int offset)
+    private bool ScrollTo(int offset)
     {
         int max = Math.Max(0, ContentRows - Math.Max(0, Viewport.Height));
         int next = Math.Clamp(offset, 0, max);
         if (next == Viewport.Y)
         {
-            return;
+            return false;
         }
 
         Viewport = Viewport with { Y = next };
         SetNeedsDraw();
+
+        return true;
     }
 
     private string Pad(string text)

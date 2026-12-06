@@ -7,7 +7,7 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>任务概览的内容构建：字段块给出输入取值、流程、完整任务键、状态、创建时间与最近活动，
+/// <summary>任务概览的内容构建：字段块给出输入取值、流程、步骤前沿与当前活动、完整任务键、状态、创建时间与最近活动，
 /// 随后是待处理、阻塞与执行三个条目块，分区为空时沿用原提示条目，执行条目携带打开执行详情的动作。
 /// 区块标题由块标题承担，条目文本不再以缩进表达层级。</summary>
 internal static class TaskOverviewBlocks
@@ -16,7 +16,7 @@ internal static class TaskOverviewBlocks
     /// <param name="task">任务快照。</param>
     public static IReadOnlyList<IPageBlock> Blocks(TaskSnapshot task)
     {
-        List<IPageBlock> blocks = [new PageFieldBlock(Fields(task))];
+        List<IPageBlock> blocks = [new PageFieldBlock(Fields(task), "任务")];
         AddPending(blocks, task);
         AddBlocked(blocks, task);
         AddExecutions(blocks, task);
@@ -24,7 +24,7 @@ internal static class TaskOverviewBlocks
         return blocks;
     }
 
-    /// <summary>字段：输入取值、流程、任务键、状态、创建时间与最近活动。</summary>
+    /// <summary>字段：输入取值、流程、进度、当前活动、任务键、状态、创建时间与最近活动。</summary>
     /// <param name="task">任务快照。</param>
     private static List<PageField> Fields(TaskSnapshot task)
     {
@@ -34,7 +34,10 @@ internal static class TaskOverviewBlocks
             fields.Add(new PageField($"输入 {input.Port}", input.Text, Tone.Normal));
         }
 
+        (string current, Tone currentTone) = TaskProgressText.Current(task);
         fields.Add(new PageField("流程", task.View.Name, Tone.Normal));
+        fields.Add(new PageField("进度", TaskProgressText.WithLive(task), Tone.Normal));
+        fields.Add(new PageField("当前", current, currentTone));
         fields.Add(new PageField("任务键", task.Id.Value, Tone.Hint));
         fields.Add(new PageField("状态", Labels.Of(task.State), ToneTable.Of(task.State)));
         fields.Add(new PageField("创建时间", Labels.Clock(task.CreatedAt), Tone.Hint));

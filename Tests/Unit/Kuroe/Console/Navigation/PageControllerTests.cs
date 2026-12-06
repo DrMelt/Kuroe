@@ -1,6 +1,8 @@
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Navigation;
@@ -223,6 +225,30 @@ public sealed class PageControllerTests
         Assert.False(await declined.ApplyAsync(kept, TestContext.Current.CancellationToken));
     }
 
+    [Fact(DisplayName = "任务变化只影响正在展示该任务或任务列表的页面")]
+    public async Task Task_changes_affect_only_the_matching_page()
+    {
+        TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running);
+        TaskSnapshot other = TaskSnapshots.With(2, TaskState.Running);
+        PageController controller = new(
+            new TaskPageContent(task),
+            new ScriptedInteraction(),
+            new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        Assert.False(controller.AffectedBy(task.Id));
+
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+        Assert.True(controller.AffectedBy(task.Id));
+        Assert.True(controller.AffectedBy(other.Id));
+
+        PageDescriptor page = Assert.Single(controller.Navigator.Children);
+        await controller.ActivateAsync(PageRowAction.Open(page), TestContext.Current.CancellationToken);
+        Assert.True(controller.AffectedBy(task.Id));
+        Assert.False(controller.AffectedBy(other.Id));
+    }
+
     /// <summary>记录读取次数并给出固定命令的内容来源。</summary>
     private sealed class CountingContent : IPageContent
     {
@@ -244,6 +270,35 @@ public sealed class PageControllerTests
             {
                 Commands = Commands,
                 Children = Children,
+            };
+        }
+    }
+
+    /// <summary>任务列表与单个任务页的内容来源：列表关注任何任务变化，任务页有关注的任务快照。</summary>
+    private sealed class TaskPageContent(TaskSnapshot task) : IPageContent
+    {
+        public PageView Read(PagePath path)
+        {
+            if (path.Keys.Count == 1)
+            {
+                return PageView.Text([new ContentLine(PageNames.Root, Tone.Normal)]);
+            }
+
+            if (path.Keys.Count == 2)
+            {
+                PageDescriptor page = new(task.Id.Value, "任务", []);
+
+                return new PageView([new PageEntryBlock([PageEntry.Open("任务", Tone.Normal, page)])])
+                {
+                    Children = [page],
+                    WatchesTaskChanges = true,
+                };
+            }
+
+            return new PageView([new PageEntryBlock([PageEntry.Plain("任务页", Tone.Normal)])])
+            {
+                Task = task,
+                WatchesTaskChanges = true,
             };
         }
     }

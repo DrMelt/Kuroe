@@ -240,7 +240,7 @@ internal sealed class TuiPageContent(
             }),
         ];
 
-        main.Add(new PageFieldBlock([FlowLines.Scale(templates)]));
+        main.Add(new PageFieldBlock([FlowLines.Scale(templates)], "规模"));
         main.Add(new PageEntryBlock(entries));
 
         return new PageView(main)
@@ -264,7 +264,7 @@ internal sealed class TuiPageContent(
 
         return new PageView(
             [new PageTreeBlock(FlowLines.Tree(template))],
-            [new PageFieldBlock(FlowLines.DetailFields(template))])
+            [new PageFieldBlock(FlowLines.DetailFields(template), "流程")])
         {
             Name = template.Label,
         };
@@ -330,7 +330,7 @@ internal sealed class TuiPageContent(
 
         return new PageView(
         [
-            new PageFieldBlock([CatalogLines.CurrentModelField(view)]),
+            new PageFieldBlock([CatalogLines.CurrentModelField(view)], "当前模型"),
             new PageEntryBlock(providerEntries, CatalogLines.ProviderTitle(view.Providers.Count)),
             new PageEntryBlock(modelEntries, CatalogLines.ModelTitle(view.Models.Count)),
         ])
@@ -372,7 +372,7 @@ internal sealed class TuiPageContent(
 
         return new PageView(
         [
-            new PageFieldBlock(CatalogLines.ProviderFields(provider)),
+            new PageFieldBlock(CatalogLines.ProviderFields(provider), "提供商"),
             new PageEntryBlock(modelEntries, CatalogLines.ModelTitle(models.Count)),
         ])
         {
@@ -402,7 +402,7 @@ internal sealed class TuiPageContent(
     private PageView SettingOverview()
     {
         IReadOnlyList<SettingSectionView> sections = settings.Sections();
-        List<IPageBlock> main = [new PageFieldBlock([SettingLines.FileField(settings.UserLayerFile)])];
+        List<IPageBlock> main = [new PageFieldBlock([SettingLines.FileField(settings.UserLayerFile)], "用户层文件")];
         List<PageDescriptor> children = [];
 
         foreach (SettingSectionView section in sections)
@@ -446,7 +446,7 @@ internal sealed class TuiPageContent(
             return PageFallbacks.Missing();
         }
 
-        return new PageView([], [new PageFieldBlock(SettingLines.DetailFields(entry))])
+        return new PageView([], [new PageFieldBlock(SettingLines.DetailFields(entry), "设置项")])
         {
             Commands = entry.FromUserLayer
                 ? [PageCommand.SetSetting, PageCommand.ClearSetting]
@@ -509,6 +509,7 @@ internal sealed class TuiPageContent(
             {
                 Commands = [PageCommand.SubmitTask, PageCommand.ClearSettled],
                 Children = [],
+                WatchesTaskChanges = true,
             };
         }
 
@@ -520,6 +521,7 @@ internal sealed class TuiPageContent(
         {
             Commands = [PageCommand.SubmitTask, PageCommand.ClearSettled],
             Children = children,
+            WatchesTaskChanges = true,
         };
     }
 
@@ -605,7 +607,7 @@ internal sealed class TuiPageContent(
     }
 
     /// <summary>开始输入表单的稳定标识：流程标识与开始端口的名称、默认值、固定值、来源与宿主绑定。
-/// 同一流程的刷新沿用输入，端口或取值变化时重建。</summary>
+    /// 同一流程的刷新沿用输入，端口或取值变化时重建。</summary>
     /// <param name="key">流程标识。</param>
     /// <param name="template">流程模板。</param>
     private static string FormKey(string key, FlowTemplateView template) =>
@@ -647,6 +649,7 @@ internal sealed class TuiPageContent(
             Task = task,
             Children = TaskChildren(task),
             Name = Labels.TaskPage(task.Id, task.Title),
+            WatchesTaskChanges = true,
         };
     }
 
@@ -689,6 +692,7 @@ internal sealed class TuiPageContent(
             Execution = snapshot,
             Children = Upstreams(snapshot),
             Name = Labels.ExecutionPage(snapshot.Id, snapshot.Request.Step.Value),
+            WatchesTaskChanges = true,
         };
     }
 
@@ -720,13 +724,27 @@ internal sealed class TuiPageContent(
         return [new PageDescriptor(PageKeys.Execution(upstream), name, [])];
     }
 
-    /// <summary>任务节点树只读页：标准树承载层级，开始端口为根，等待、阻塞与执行细节都在节点文本里。</summary>
+    /// <summary>任务节点树只读页：摘要行给出状态、进度与当前活动，标准树承载层级，开始端口为根，
+    /// 等待、阻塞与执行细节都在节点文本里。</summary>
     private PageView TreeNodePage(TaskSnapshot task) =>
-        new([new PageTreeBlock(TreeNodeLines.Tree(task, time.GetUtcNow()))]) { Name = PageNames.NodeTree };
+        new([
+            new PageTextBlock([new ContentLine(TaskProgressText.Summary(task), ToneTable.Of(task.State))]),
+            new PageTreeBlock(TreeNodeLines.Tree(task, time.GetUtcNow())),
+        ])
+        {
+            Name = PageNames.NodeTree,
+            Task = task,
+            WatchesTaskChanges = true,
+        };
 
-    /// <summary>过程记录只读页。</summary>
+    /// <summary>过程记录只读页：显示全部条目，文本块以任务号为稳定标识，刷新时保持滚动位置。</summary>
     private static PageView JournalPage(TaskSnapshot task) =>
-        PageView.Text(JournalLines.Of(task.Journal, task.DroppedJournal)) with { Name = PageNames.Journal };
+        PageView.Text(JournalLines.Of(task.Journal, task.DroppedJournal), PageKeys.Journal(task.Id)) with
+        {
+            Name = PageNames.Journal,
+            Task = task,
+            WatchesTaskChanges = true,
+        };
 
     /// <summary>取任务后交给页面构建，任务不存在时给出错误行。</summary>
     private PageView WithTask(string taskKey, Func<TaskSnapshot, PageView> page)

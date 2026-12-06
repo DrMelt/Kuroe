@@ -51,8 +51,8 @@ internal static class PageShellPolicy
     /// 详情区不出现时既不被退让链选中，也不接受页给出的初值。</summary>
     /// <param name="shell">本帧各区的落位。</param>
     /// <param name="preferred">页给出的初始焦点，没有时为空。</param>
-    /// <param name="main">主内容是否有可操作条目或可聚焦的条目。</param>
-    /// <param name="detail">详情区是否有字段或编辑项。</param>
+    /// <param name="main">主内容是否有可聚焦的块。</param>
+    /// <param name="detail">详情区是否有可聚焦的块。</param>
     public static PageShellFocus FocusOf(PageShell shell, PageFocus? preferred, bool main, bool detail)
     {
         if (shell.Chat)

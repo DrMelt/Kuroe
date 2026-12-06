@@ -7,22 +7,20 @@ using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 using Xunit;
 
-#pragma warning disable CS0618 // 只读长文本仍用标准 TextView，EditorView 尚未接入。
-
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>视图选择：由块组成决定，纯只读文本块交标准文本视图，表格块交标准表格视图，
+/// <summary>视图选择：由块组成决定，纯只读文本块交按行着色的文本视图，表格块交标准表格视图，
 /// 树块交标准树视图，字段块与清单条目块交可聚焦的条目视图。表格行与树节点接受一次请求只交出一个动作。</summary>
 public sealed class PageBodyHostTests
 {
-    [Fact(DisplayName = "只读文本块交标准文本视图")]
+    [Fact(DisplayName = "只读文本块交按行着色的文本视图")]
     public void Text_blocks_go_to_the_text_view()
     {
         PageBodyHost host = new();
 
         host.Show(new PageTextBlock([new ContentLine("只读", Tone.Normal)]));
 
-        Assert.IsType<TextView>(host.CurrentView);
+        Assert.IsType<ToneLinesView>(host.CurrentView);
     }
 
     [Fact(DisplayName = "表格块交标准表格视图")]
@@ -148,7 +146,7 @@ public sealed class PageBodyHostTests
             typeof(PageBodyView),
             typeof(TableView),
             typeof(TreeView),
-            typeof(TextView),
+            typeof(ToneLinesView),
         ];
 
         for (int index = 0; index < blocks.Length; index++)
@@ -263,6 +261,42 @@ public sealed class PageBodyHostTests
 
         Assert.Empty(activated);
     }
+
+    [Fact(DisplayName = "表格重建后按行目标标识复原选择")]
+    public void Table_selection_is_restored_by_target()
+    {
+        PageTableRow first = Row("甲", "a");
+        PageTableRow second = Row("乙", "b");
+        PageBodyHost host = new();
+        host.Show(new PageTableBlock(new PageTable(["列"], [first, second])));
+        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        table.Value = new TableSelection(new System.Drawing.Point(0, 1));
+
+        host.Show(new PageTableBlock(new PageTable(["列"], [second, first])));
+
+        Assert.Equal(0, table.Value?.SelectedCell.Y);
+    }
+
+    [Fact(DisplayName = "树重建后按节点路径复原选择")]
+    public void Tree_selection_is_restored_by_path()
+    {
+        PageBodyHost host = new();
+        host.Show(Tree("甲", "甲一"));
+        TreeView tree = Assert.IsType<TreeView>(host.CurrentView);
+        TreeNode root = Assert.IsType<TreeNode>(tree.Objects!.First());
+        tree.SelectedObject = Assert.Single(root.Children);
+
+        host.Show(Tree("甲", "甲一"));
+
+        TreeNode selected = Assert.IsType<TreeNode>(tree.SelectedObject);
+        Assert.Equal("甲一", selected.Text);
+    }
+
+    private static PageTableRow Row(string text, string key) =>
+        new([text], PageRowAction.Open(new PageDescriptor(key, text, [])));
+
+    private static PageTreeBlock Tree(string root, string child) =>
+        new(new PageTree([new PageTreeNode(root, [new PageTreeNode(child, [])])]));
 
     private static Mouse DoubleClick() => MouseAt(MouseFlags.LeftButtonDoubleClicked);
 

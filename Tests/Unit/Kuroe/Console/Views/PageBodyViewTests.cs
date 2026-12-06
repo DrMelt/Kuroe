@@ -85,6 +85,51 @@ public sealed class PageBodyViewTests
         Assert.Equal(first, body.SelectedEntry);
     }
 
+    [Fact(DisplayName = "选中行变化时给出包含块标题的内容行号")]
+    public void Selection_moves_report_the_content_row()
+    {
+        PageBodyView body = new();
+        body.Show(
+        [
+            PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", [])),
+            PageEntry.Open("乙", Tone.Normal, new PageDescriptor("b", "乙", [])),
+        ],
+            "区块");
+        int? moved = null;
+        body.SelectionMoved += row => moved = row;
+
+        Assert.True(body.NewKeyDownEvent(Key.CursorDown));
+
+        Assert.Equal(2, moved);
+        Assert.Equal(2, body.SelectedContentRow);
+    }
+
+    [Fact(DisplayName = "条目已到首尾时方向键交给区域滚动")]
+    public void A_key_at_the_entry_boundary_is_left_to_the_region()
+    {
+        PageBodyView body = new();
+        body.Show(
+        [
+            PageEntry.Plain("甲", Tone.Normal),
+            PageEntry.Plain("乙", Tone.Normal),
+        ]);
+
+        Assert.True(body.NewKeyDownEvent(Key.CursorDown));
+        Assert.False(body.NewKeyDownEvent(Key.CursorDown));
+        Assert.Equal(1, body.SelectedIndex);
+    }
+
+    [Fact(DisplayName = "区域整体滚动时翻页键与首尾键交给区域")]
+    public void Page_keys_are_left_to_the_region()
+    {
+        PageBodyView body = new() { ScrollsParent = true };
+        body.Show([PageEntry.Plain("甲", Tone.Normal)]);
+
+        Assert.False(body.NewKeyDownEvent(Key.PageDown));
+        Assert.False(body.NewKeyDownEvent(Key.Home));
+        Assert.False(body.NewKeyDownEvent(Key.End));
+    }
+
     [Fact(DisplayName = "没有稳定标识时按原序号钳制，超出范围回到末项")]
     public void Without_keys_the_index_is_clamped()
     {

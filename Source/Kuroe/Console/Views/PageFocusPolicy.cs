@@ -2,21 +2,21 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>页面的初始焦点：页给出的初值优先，否则先取主内容的首个可操作条目，
-/// 其次取详情区的字段或编辑项，退让链末位是上下文操作。判定与界面库无关。</summary>
+/// <summary>页面的初始焦点：页给出的初值优先，否则先取主内容的可聚焦块，
+/// 其次取详情区的可聚焦块，退让链末位是上下文操作。判定与界面库无关。</summary>
 internal static class PageFocusPolicy
 {
     /// <summary>按页给出的初值与两区的可用性定出焦点落在哪一区。主内容与详情区都不可聚焦时，
     /// 退让链末位即上下文操作，因而只由前两区决定。</summary>
     /// <param name="preferred">页给出的初始焦点，没有时为空。</param>
-    /// <param name="main">主内容是否有可操作条目或可聚焦的条目。</param>
-    /// <param name="detail">详情区是否有字段或编辑项。</param>
+    /// <param name="main">主内容是否有可聚焦的块。</param>
+    /// <param name="detail">详情区是否有可聚焦的块。</param>
     public static PageFocus Of(PageFocus? preferred, bool main, bool detail) =>
         preferred ?? Default(main, detail);
 
     /// <summary>页未给出初值时的默认焦点：主内容可聚焦即取主内容，否则退到详情区，再退到上下文操作。</summary>
-    /// <param name="main">主内容是否有可操作条目或可聚焦的条目。</param>
-    /// <param name="detail">详情区是否有字段或编辑项。</param>
+    /// <param name="main">主内容是否有可聚焦的块。</param>
+    /// <param name="detail">详情区是否有可聚焦的块。</param>
     public static PageFocus Default(bool main, bool detail)
     {
         if (main)

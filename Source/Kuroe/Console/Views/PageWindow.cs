@@ -10,6 +10,7 @@ using Kuroe.Console.Navigation;
 using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Views;
 
@@ -17,6 +18,9 @@ namespace Kuroe.Console.Views;
 /// 各区职责固定，页面动作由视图事件推进。页命令仍由执行端口承担，通知经同一条界面线程写出。</summary>
 internal sealed class PageWindow : Window
 {
+    /// <summary>任务变化合并为一次重读的延迟毫秒数。</summary>
+    private const int TaskRefreshDelayMilliseconds = 500;
+
     private string HelpText =>
         "F10 打开菜单；方向键移动，Enter 选择，Esc 关闭菜单。\n"
         + "正文中带动作的条目用方向键移动，Enter、空格或鼠标双击打开或执行。\n"
@@ -52,6 +56,11 @@ internal sealed class PageWindow : Window
     private bool _exiting;
     private bool _started;
     private string? _selectedLabel;
+    private string? _shownPageKey;
+    private object? _taskRefreshToken;
+    private bool _taskRefreshPending;
+    private bool _taskRefreshInFlight;
+    private TaskId? _taskRefreshTask;
 
     /// <param name="application">界面应用实例。</param>
     /// <param name="content">页面内容来源。</param>
@@ -321,12 +330,16 @@ internal sealed class PageWindow : Window
         _detailFrame.Visible = shell.Detail;
         if (shell.Chat)
         {
+            _shownPageKey = null;
             _chat.Show(navigator.Chat!, menu);
         }
         else
         {
-            _main.Show(navigator.Main);
-            _detail.Show(navigator.Detail);
+            string pageKey = navigator.Path.Key;
+            bool pageChanged = !string.Equals(_shownPageKey, pageKey, StringComparison.Ordinal);
+            _shownPageKey = pageKey;
+            _main.Show(navigator.Main, resetScroll: pageChanged);
+            _detail.Show(navigator.Detail, resetScroll: pageChanged);
         }
 
         IReadOnlyList<string> labels = [.. menu.Select(item => item.Label)];
@@ -500,6 +513,20 @@ internal sealed class PageWindow : Window
         }
     }
 
+    /// <summary>任务变化到达：当前页受影响时合并一次后台重读，不显示忙碌指示。</summary>
+    /// <param name="task">发生变化的任务号。</param>
+    public void TaskChanged(TaskId task)
+    {
+        if (_disposed || !_controller.AffectedBy(task))
+        {
+            return;
+        }
+
+        _taskRefreshTask = task;
+        _taskRefreshPending = true;
+        ScheduleTaskRefresh();
+    }
+
     /// <summary>助手页可见时重读一次当前页；有页面动作在跑时留到该动作结束后再刷新。</summary>
     public void RefreshAssistant()
     {
@@ -516,6 +543,78 @@ internal sealed class PageWindow : Window
         }
 
         _ = RunAsync(_controller.RefreshAsync(_lifetime.Token));
+    }
+
+    /// <summary>登记一次合并后的任务重读，已有延迟或正在重读时不重复登记。</summary>
+    private void ScheduleTaskRefresh()
+    {
+        if (_disposed || _taskRefreshInFlight || _taskRefreshToken is not null || !_taskRefreshPending)
+        {
+            return;
+        }
+
+        _taskRefreshToken = _application.AddTimeout(
+            TimeSpan.FromMilliseconds(TaskRefreshDelayMilliseconds),
+            OnTaskRefreshTimeout);
+    }
+
+    /// <summary>延迟到达：页面动作在跑时留到动作结束后，否则发起一次不显示忙碌指示的重读。</summary>
+    private bool OnTaskRefreshTimeout()
+    {
+        _taskRefreshToken = null;
+        if (_disposed)
+        {
+            return false;
+        }
+
+        if (_busy > 0 || _controller.Busy)
+        {
+            ScheduleTaskRefresh();
+
+            return false;
+        }
+
+        if (!_taskRefreshPending
+            || _taskRefreshTask is not { } task
+            || !_controller.AffectedBy(task))
+        {
+            _taskRefreshPending = false;
+            _taskRefreshTask = null;
+
+            return false;
+        }
+
+        _taskRefreshPending = false;
+        _taskRefreshTask = null;
+        _taskRefreshInFlight = true;
+        _ = RefreshAfterTaskChangeAsync();
+
+        return false;
+    }
+
+    /// <summary>后台重读当前页，失败写入集中诊断；重读期间到达的变化留到结束后再合并。</summary>
+    private async Task RefreshAfterTaskChangeAsync()
+    {
+        try
+        {
+            await _controller.RefreshAsync(_lifetime.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // 界面释放会取消本轮重读。
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed)
+            {
+                _diagnostics.Reject([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+            }
+        }
+        finally
+        {
+            _taskRefreshInFlight = false;
+            ScheduleTaskRefresh();
+        }
     }
 
     private async Task ActivateAsync(PageRowAction action)
@@ -560,8 +659,8 @@ internal sealed class PageWindow : Window
         PageShellFocus focus = PageShellPolicy.FocusOf(
             shell,
             navigator.Focus,
-            PageRegionLayout.HasActionable(navigator.Main) || PageRegionLayout.HasEntries(navigator.Main),
-            PageRegionLayout.HasEntries(navigator.Detail));
+            PageRegionLayout.HasFocusable(navigator.Main),
+            PageRegionLayout.HasFocusable(navigator.Detail));
 
         if (focus == PageShellFocus.Workspace)
         {
@@ -762,6 +861,15 @@ internal sealed class PageWindow : Window
         {
             _disposed = true;
             _assistantRefreshPending = false;
+            if (_taskRefreshToken is { } token)
+            {
+                _application.RemoveTimeout(token);
+            }
+
+            _taskRefreshToken = null;
+            _taskRefreshPending = false;
+            _taskRefreshInFlight = false;
+            _taskRefreshTask = null;
             _controller.Changed -= OnPageChanged;
             _main.ActionInvoked -= OnActionInvoked;
             _main.FormSubmitted -= OnFormSubmitted;
