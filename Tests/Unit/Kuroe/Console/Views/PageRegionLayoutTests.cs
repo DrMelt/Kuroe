@@ -57,17 +57,28 @@ public sealed class PageRegionLayoutTests
         Assert.False(plan[1].Fills);
         Assert.Equal(0, plan[1].Top);
         Assert.Equal(1, plan[1].Bottom);
+        Assert.True(plan[1].FromBottom);
         // 末块之下没有块，自底部起算的行数为零
         Assert.Equal(0, plan[2].Bottom);
+        Assert.True(plan[2].FromBottom);
     }
 
     [Fact(DisplayName = "只有条目块时都不取满高度，区域按内容行数计高")]
     public void Entry_only_regions_keep_their_row_count()
     {
-        IPageBlock[] blocks = [new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal), PageEntry.Plain("乙", Tone.Normal)])];
+        IPageBlock[] blocks =
+        [
+            new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal), PageEntry.Plain("乙", Tone.Normal)]),
+            new PageEntryBlock([PageEntry.Plain("丙", Tone.Normal)]),
+        ];
 
-        Assert.DoesNotContain(PageRegionLayout.Plan(blocks), slot => slot.Fills);
-        Assert.Equal(2, PageRegionLayout.RowsOf(blocks));
+        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(blocks);
+
+        Assert.DoesNotContain(plan, slot => slot.Fills);
+        Assert.DoesNotContain(plan, slot => slot.FromBottom);
+        Assert.Equal(0, plan[0].Top);
+        Assert.Equal(2, plan[1].Top);
+        Assert.Equal(3, PageRegionLayout.RowsOf(blocks));
     }
 
     [Fact(DisplayName = "只有取满高度的块时区域取最小可读行数")]
@@ -79,6 +90,23 @@ public sealed class PageRegionLayoutTests
         Assert.Equal(
             PageRegionLayout.MinimumFillRows,
             PageRegionLayout.RowsOf([new PageTableBlock(new PageTable(["列"], []))]));
+    }
+
+    [Fact(DisplayName = "固定块与取满高度块同区时取满高度块保留最小可读行数")]
+    public void A_filling_block_keeps_its_minimum_next_to_fixed_blocks()
+    {
+        IPageBlock fields = new PageFieldBlock(
+        [
+            new PageField("标签", "取值", Tone.Normal),
+            new PageField("另一", "取值", Tone.Normal),
+        ]);
+        IPageBlock text = Text("一");
+
+        Assert.Equal(2 + PageRegionLayout.MinimumFillRows, PageRegionLayout.RowsOf([fields, text]));
+        Assert.Equal(
+            2 + PageRegionLayout.MinimumFillRows + PageLabels.FrameRows,
+            PageRegionLayout.DetailRowsOf(40, [fields, text]));
+        Assert.Equal(2 + PageRegionLayout.MinimumFillRows, PageRegionLayout.RowsOf([text, fields]));
     }
 
     [Fact(DisplayName = "详情区为空时没有块，行数为零且不占位")]

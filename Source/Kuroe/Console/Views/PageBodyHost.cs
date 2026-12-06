@@ -61,9 +61,10 @@ internal sealed class PageRegionHost : View
         {
             PageRegionSlot slot = plan[index];
             PageBodyHost host = _hosts[index];
+            int rows = Math.Max(1, slot.Block.RowCount);
             host.Show(slot.Block);
-            host.Y = slot.Bottom > 0 ? Pos.AnchorEnd(slot.Bottom) : slot.Top;
-            host.Height = slot.Fills ? Dim.Fill(slot.Bottom) : Dim.Absolute(Math.Max(1, slot.Block.RowCount));
+            host.Y = slot.FromBottom ? Pos.AnchorEnd(rows + slot.Bottom) : slot.Top;
+            host.Height = slot.Fills ? Dim.Fill(slot.Bottom) : Dim.Absolute(rows);
         }
 
         SetNeedsLayout();

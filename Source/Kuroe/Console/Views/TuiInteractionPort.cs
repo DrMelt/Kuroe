@@ -205,8 +205,8 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     /// <summary>提交的文本，空白视为取消。</summary>
     private static string? Text(string? result) => TextEntry.Accepted(result);
 
-    /// <summary>带滚动条的列表选择会话，Enter 接受当前项，Esc 取消。</summary>
-    private sealed class MenuDialog : Dialog<int>
+    /// <summary>带滚动条的列表选择会话，Enter 或双击接受当前项，Esc 取消。列表声明可见行数，对话框高度由边框与列表共同给出。</summary>
+    internal sealed class MenuDialog : Dialog<int>
     {
         private readonly ListView _list;
 
@@ -214,21 +214,21 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
         {
             Title = title;
             Width = Dim.Fill();
-            Height = Math.Min(Math.Max(1, labels.Count), MenuRows);
             _list = new ListView
             {
                 X = 0,
                 Y = 0,
                 Width = Dim.Fill(),
-                Height = Dim.Fill(),
+                Height = Math.Clamp(labels.Count, 1, MenuRows),
             };
             _list.ViewportSettings |= ViewportSettingsFlags.HasVerticalScrollBar;
             _list.SetSource(new ObservableCollection<string>(labels));
-            _list.Accepted += (_, _) =>
+            _list.Accepting += (_, args) =>
             {
                 if (_list.SelectedItem is { } index)
                 {
                     Result = index;
+                    args.Handled = true;
                     RequestStop();
                 }
             };

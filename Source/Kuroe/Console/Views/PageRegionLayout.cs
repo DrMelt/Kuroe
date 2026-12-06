@@ -2,14 +2,21 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>一块内容在区域里的落位：交给哪一类视图、是否取满剩余高度，以及纵向起点。
-/// 起点取上距时是绝对行号，取下距时是自区域底部起的行数。</summary>
+/// <summary>一块内容在区域里的落位：交给哪一类视图、是否取满剩余高度、纵向起点从哪一侧起算。
+/// 起点取上距时是自上而下的绝对行号，取下距时是自区域底部起的行数。</summary>
 /// <param name="Block">块。</param>
 /// <param name="Kind">承载该块的视图类别。</param>
 /// <param name="Fills">是否取满区域的剩余高度。</param>
-/// <param name="Top">自上而下的绝对行号，取下距时为 0。</param>
-/// <param name="Bottom">自下而上的行数，取上距时为 0。</param>
-internal sealed record PageRegionSlot(IPageBlock Block, PageBlockKind Kind, bool Fills, int Top, int Bottom);
+/// <param name="FromBottom">是否自区域底部起算，否则自上而下起算。</param>
+/// <param name="Top">自上而下的绝对行号，自底部起算时为 0。</param>
+/// <param name="Bottom">自下而上的行数，自上而下起算时为 0。</param>
+internal sealed record PageRegionSlot(
+    IPageBlock Block,
+    PageBlockKind Kind,
+    bool Fills,
+    bool FromBottom,
+    int Top,
+    int Bottom);
 
 /// <summary>一个区域的排布：块按块序纵向排列，仅最后一个表格、树或文本块取满剩余高度，
 /// 其余块按内容行数取高，排在取满高度的块之后的块自区域底部起算。判定是纯函数，
@@ -35,14 +42,26 @@ internal static class PageRegionLayout
         for (int index = 0; index < blocks.Count; index++)
         {
             IPageBlock block = blocks[index];
-            if (index > flexible)
+            if (flexible >= 0 && index > flexible)
             {
-                plan.Add(new PageRegionSlot(block, block.Kind, false, Top: 0, Bottom: rows[(index + 1)..].Sum()));
+                plan.Add(new PageRegionSlot(
+                    block,
+                    block.Kind,
+                    Fills: false,
+                    FromBottom: true,
+                    Top: 0,
+                    Bottom: rows[(index + 1)..].Sum()));
 
                 continue;
             }
 
-            plan.Add(new PageRegionSlot(block, block.Kind, index == flexible, Top: top, Bottom: 0));
+            plan.Add(new PageRegionSlot(
+                block,
+                block.Kind,
+                index == flexible,
+                FromBottom: false,
+                Top: top,
+                Bottom: 0));
             top += rows[index];
         }
 
@@ -59,7 +78,7 @@ internal static class PageRegionLayout
     public static bool HasEntries(IReadOnlyList<IPageBlock> blocks) =>
         blocks.Any(block => block.Kind == PageBlockKind.Entries);
 
-    /// <summary>取满高度的块在区域内没有其它块可参考时占用的最小行数。</summary>
+    /// <summary>取满高度的块占用的最小可读行数。</summary>
     public const int MinimumFillRows = 3;
 
     /// <summary>详情区高度上限占可用高度的分母中的份数。</summary>
@@ -92,14 +111,14 @@ internal static class PageRegionLayout
         return Math.Min(RowsOf(blocks) + PageLabels.FrameRows, capped);
     }
 
-    /// <summary>区域按内容取高时占用的行数：按内容行数的块各算其行数，取满高度的块只在不与其他块同区时
-    /// 取最小可读行数，与其同区时由剩余高度决定。</summary>
+    /// <summary>区域按内容取高时占用的行数：按内容行数的块各算其行数，取满高度的块取最小可读行数。</summary>
     /// <param name="blocks">区域的块序列。</param>
     public static int RowsOf(IReadOnlyList<IPageBlock> blocks)
     {
         IReadOnlyList<PageRegionSlot> plan = Plan(blocks);
         int fixedRows = plan.Where(slot => !slot.Fills).Sum(slot => Math.Max(1, slot.Block.RowCount));
+        int fillRows = plan.Any(slot => slot.Fills) ? MinimumFillRows : 0;
 
-        return plan.Any(slot => slot.Fills) && fixedRows == 0 ? MinimumFillRows : fixedRows;
+        return fixedRows + fillRows;
     }
 }
