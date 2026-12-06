@@ -53,6 +53,29 @@ public sealed class PageRegionHostTests
         Assert.Equal(10, region.ContentRows);
     }
 
+    [Fact(DisplayName = "随正文滚动的表格块按内容高度排布，区域整体滚动")]
+    public void A_scrolling_table_leaves_the_region_scrollable()
+    {
+        PageRegionHost region = new() { Width = 20, Height = 10 };
+        region.Show(
+        [
+            new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])]))
+            {
+                Title = "分区",
+                ScrollsWithRegion = true,
+            },
+            new PageTextBlock([new ContentLine("后续", Tone.Normal)]),
+        ]);
+
+        region.Layout();
+
+        PageBodyHost[] hosts = [.. region.SubViews.OfType<PageBodyHost>()];
+        Assert.True(region.ScrollsContent);
+        Assert.Equal(5, region.ContentRows);
+        Assert.Equal(3, hosts[0].Frame.Height);
+        Assert.Equal(4, hosts[1].Frame.Y);
+    }
+
     [Fact(DisplayName = "区域按内容总高滚动，偏移不越过首尾")]
     public void The_region_scrolls_the_whole_content()
     {

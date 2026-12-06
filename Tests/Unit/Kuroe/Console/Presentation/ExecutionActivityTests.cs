@@ -1,3 +1,4 @@
+using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
@@ -38,7 +39,7 @@ public sealed class ExecutionActivityTests
             field => field.Text == $"状态：{Labels.Of(ExecutionState.Succeeded)}");
     }
 
-    [Fact(DisplayName = "任务概览的执行清单在未收口时附上当前活动")]
+    [Fact(DisplayName = "任务概览的执行表把状态与当前活动分列")]
     public void Overview_execution_list_appends_the_activity()
     {
         TaskSnapshot task = TaskSnapshots.With(
@@ -47,11 +48,11 @@ public sealed class ExecutionActivityTests
             [TaskSnapshots.Step("节点甲", FlowItemState.Running, Flow("调用工具 git/read", ExecutionState.Running))],
             [Snapshot("调用工具 git/read")]);
 
-        Assert.Contains(
-            PageViews.Entries(TaskOverviewBlocks.Blocks(task)),
-            entry => entry.Text.Contains(
-                $"{Labels.Of(ExecutionState.Running)}（调用工具 git/read）",
-                StringComparison.Ordinal));
+        PageTableBlock executions = Executions(task, Now);
+        PageTableRow row = Assert.Single(executions.Table.Rows);
+
+        Assert.Equal(Labels.Of(ExecutionState.Running), row.Cells[3]);
+        Assert.Equal("调用工具 git/read", row.Cells[4]);
     }
 
     [Fact(DisplayName = "节点树的执行节点在未收口时附上当前活动")]
@@ -86,14 +87,22 @@ public sealed class ExecutionActivityTests
 
         Assert.Equal(Labels.Of(ExecutionState.Running), Labels.Activity(ExecutionState.Running, null));
         Assert.Equal(Labels.Of(ExecutionState.Running), Labels.Activity(ExecutionState.Running, string.Empty));
-        Assert.Contains(
-            PageViews.Entries(TaskOverviewBlocks.Blocks(overview)),
-            entry => entry.Text.Contains(Labels.Of(ExecutionState.Running), StringComparison.Ordinal)
-                && !entry.Text.Contains('（', StringComparison.Ordinal));
+        PageTableRow row = Assert.Single(Executions(overview, Now).Table.Rows);
+        Assert.Equal(Labels.Of(ExecutionState.Running), row.Cells[3]);
+        Assert.Equal("—", row.Cells[4]);
+        Assert.DoesNotContain("（", row.Cells[3], StringComparison.Ordinal);
         Assert.Contains(
             PageViews.TreeTexts(TreeNodeLines.Tree(tree, Now)),
             text => text.Contains($"第 1 轮 · {Labels.Of(ExecutionState.Running)} ·", StringComparison.Ordinal));
     }
+
+    /// <summary>概览里的执行表，按分区标题定位。</summary>
+    /// <param name="task">任务快照。</param>
+    /// <param name="now">当前时刻。</param>
+    private static PageTableBlock Executions(TaskSnapshot task, DateTimeOffset now) =>
+        Assert.Single(
+            TaskOverviewBlocks.Blocks(task, now).OfType<PageTableBlock>(),
+            block => block.Title?.StartsWith("执行", StringComparison.Ordinal) == true);
 
     /// <summary>一个展示用执行，过程记录给出的当前活动由用例给出。</summary>
     /// <param name="progress">当前活动，可为空。</param>

@@ -19,8 +19,8 @@ internal sealed record PageRegionSlot(
     int Bottom);
 
 /// <summary>一个区域的排布：块按块序纵向排列，块之间留一行间隔。
-/// 表格、树与表单保留自己的视口，最后一个这样的块取满剩余高度；其余区域由区域整体滚动，
-/// 块按内容行数取高，排在取满高度的块之后的块自区域底部起算。
+/// 保留自身视口的表格、树与表单中，最后一个取满剩余高度；随正文滚动的表格按内容行数取高。
+/// 其余区域由区域整体滚动，块按内容行数取高，排在取满高度的块之后的块自区域底部起算。
 /// 判定是纯函数，界面只在布局期取用结果，不在绘制期按常量假设。</summary>
 internal static class PageRegionLayout
 {
@@ -34,7 +34,7 @@ internal static class PageRegionLayout
         int flexible = -1;
         for (int index = 0; index < blocks.Count; index++)
         {
-            if (blocks[index].Kind is PageBlockKind.Table or PageBlockKind.Tree or PageBlockKind.Form)
+            if (Fills(blocks[index]))
             {
                 flexible = index;
             }
@@ -87,6 +87,15 @@ internal static class PageRegionLayout
 
         return plan;
     }
+
+    /// <summary>该块是否保留自身视口并争取取满剩余高度。随正文滚动的表格按内容行数取高。</summary>
+    /// <param name="block">块。</param>
+    private static bool Fills(IPageBlock block) => block switch
+    {
+        PageTableBlock table => !table.ScrollsWithRegion,
+        PageTreeBlock or PageFormBlock => true,
+        _ => false,
+    };
 
     /// <summary>该区域是否有可操作的块：清单条目、表格行或树节点携带动作。</summary>
     /// <param name="blocks">区域的块序列。</param>

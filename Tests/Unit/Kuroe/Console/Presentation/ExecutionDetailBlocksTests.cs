@@ -48,16 +48,19 @@ public sealed class ExecutionDetailBlocksTests
             null,
             [Port("长说明", longText), Port("短说明", ShortText)]);
 
-        IReadOnlyList<PageEntry> entries =
-            PageViews.Entries(ExecutionDetailBlocks.Of(Task(Step("节点甲")), execution));
+        IReadOnlyList<IPageBlock> blocks = ExecutionDetailBlocks.Of(Task(Step("节点甲")), execution);
+        PageTableBlock ports = Assert.Single(
+            blocks.OfType<PageTableBlock>(),
+            block => block.Title?.StartsWith("契约端口", StringComparison.Ordinal) == true);
 
         Assert.Contains(
-            entries,
-            entry => entry.Text == $"长说明 · Text · Plain · {new string('说', Truncation.PortLimit)}{Truncation.Mark}");
-        Assert.Contains(entries, entry => entry.Text == $"短说明 · Text · Plain · {ShortText}");
+            ports.Table.Rows,
+            row => row.Cells[0] == "长说明"
+                && row.Cells[3] == $"{new string('说', Truncation.PortLimit)}{Truncation.Mark}");
+        Assert.Contains(ports.Table.Rows, row => row.Cells[0] == "短说明" && row.Cells[3] == ShortText);
         Assert.DoesNotContain(
-            entries,
-            entry => entry.Text == $"短说明 · Text · Plain · {ShortText}{Truncation.Mark}");
+            ports.Table.Rows,
+            row => row.Cells[0] == "短说明" && row.Cells[3] == $"{ShortText}{Truncation.Mark}");
     }
 
     [Fact(DisplayName = "模型节点的执行列出契约端口，非模型节点的执行不列这一块")]
@@ -85,14 +88,60 @@ public sealed class ExecutionDetailBlocksTests
         IReadOnlyList<IPageBlock> blocks = ExecutionDetailBlocks.Of(Task(Step("节点甲")), execution);
 
         Assert.Equal(
-            [PageBlockKind.Entries, PageBlockKind.Entries, PageBlockKind.Text],
+            [PageBlockKind.Entries, PageBlockKind.Entries, PageBlockKind.Text, PageBlockKind.Text],
             blocks.Select(block => block.Kind));
         Assert.Equal("输入取值 0 条", ((PageEntryBlock)blocks[0]).Title);
         Assert.Equal("契约端口 0 个", ((PageEntryBlock)blocks[1]).Title);
-        Assert.Equal("过程记录", ((PageTextBlock)blocks[2]).Title);
+        Assert.Equal("失败 1 条", ((PageTextBlock)blocks[2]).Title);
+        Assert.Equal("过程记录", ((PageTextBlock)blocks[3]).Title);
         Assert.Contains(
             PageViews.Fields([ExecutionDetailBlocks.Detail(Task(Step("节点甲")), execution, Now)]),
-            field => field.Text == "失败：失败一");
+            field => field.Text == "失败：1 条");
+    }
+
+    [Fact(DisplayName = "输入取值进入表格，内容超长时截断并标注")]
+    public void Inputs_form_a_table_with_truncated_content()
+    {
+        string longText = new('值', Truncation.ValueLimit + 5);
+        ExecutionSnapshot execution = TaskSnapshots.Snapshot(
+            7,
+            ExecutionState.Running,
+            [
+                new ExecutionInputValue(new ExecutionPortName("目标"), longText, "静态"),
+                new ExecutionInputValue(new ExecutionPortName("仓库"), "路径", "绑定"),
+            ]);
+
+        IReadOnlyList<IPageBlock> blocks = ExecutionDetailBlocks.Of(Task(Step("节点甲")), execution);
+        PageTableBlock inputs = Assert.Single(
+            blocks.OfType<PageTableBlock>(),
+            block => block.Title?.StartsWith("输入取值", StringComparison.Ordinal) == true);
+
+        Assert.Equal(["来源", "端口", "内容"], inputs.Table.Columns);
+        Assert.Contains(
+            inputs.Table.Rows,
+            row => row.Cells[0] == "静态"
+                && row.Cells[1] == "目标"
+                && row.Cells[2] == $"{new string('值', Truncation.ValueLimit)}{Truncation.Mark}");
+        Assert.Contains(inputs.Table.Rows, row => row.Cells[0] == "绑定" && row.Cells[2] == "路径");
+    }
+
+    [Fact(DisplayName = "失败说明进入独立文本块并保留原始换行")]
+    public void Failures_form_their_own_text_block()
+    {
+        ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Failed) with
+        {
+            Failures = ["第一行\n第二行", "另一条"],
+        };
+
+        IReadOnlyList<IPageBlock> blocks = ExecutionDetailBlocks.Of(Task(Step("节点甲")), execution);
+        PageTextBlock failures = Assert.Single(
+            blocks.OfType<PageTextBlock>(),
+            block => block.Title?.StartsWith("失败", StringComparison.Ordinal) == true);
+
+        Assert.Equal("失败 2 条", failures.Title);
+        Assert.Contains(failures.Lines, line => line.Text == "  第一行" && line.Tone == Tone.Error);
+        Assert.Contains(failures.Lines, line => line.Text == "    第二行" && line.Tone == Tone.Error);
+        Assert.Contains(failures.Lines, line => line.Text == "  另一条" && line.Tone == Tone.Error);
     }
 
     /// <summary>一个要交回的契约端口。</summary>

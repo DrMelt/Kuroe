@@ -22,7 +22,7 @@ internal static class TaskProgressText
         ExecutionSnapshot? live = task.Executions.FirstOrDefault(execution =>
             execution.State.IsLive() && execution.Progress.Length > 0);
 
-        return live is null ? null : $"{live.Request.Step.Value} · {live.Progress}";
+        return live is null ? null : $"{live.Request.Step.Value} · {Truncation.Marked(live.Progress, Truncation.ActivityLimit)}";
     }
 
     /// <summary>当前活动字段的取值与色调，没有活动时给占位。</summary>

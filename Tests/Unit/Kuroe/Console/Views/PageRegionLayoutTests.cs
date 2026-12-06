@@ -215,6 +215,21 @@ public sealed class PageRegionLayoutTests
         Assert.True(PageRegionLayout.HasEntries([form]));
     }
 
+    [Fact(DisplayName = "随正文滚动的表格块不取满高度，按标题、表头与数据行计高")]
+    public void A_scrolling_table_keeps_its_row_count()
+    {
+        PageTableBlock table = new(new PageTable(["列"], [new PageTableRow(["值"])]))
+        {
+            Title = "分区",
+            ScrollsWithRegion = true,
+        };
+
+        PageRegionSlot slot = Assert.Single(PageRegionLayout.Plan([table]));
+
+        Assert.False(slot.Fills);
+        Assert.Equal(3, PageRegionLayout.RowsOf([table]));
+    }
+
     private static PageTextBlock Text(params string[] lines) =>
         new([.. lines.Select(line => new ContentLine(line, Tone.Normal))]);
 }

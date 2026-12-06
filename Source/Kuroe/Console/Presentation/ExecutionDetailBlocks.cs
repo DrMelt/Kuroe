@@ -6,9 +6,9 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>执行详情的内容构建：概要字段块含任务、节点、轮次、请求次数、模型、用量、上下文、状态、失败、恢复数据、
-/// 继续来源与起止耗时，未收口时状态后附当前活动；主内容依次是输入取值与契约端口两个条目块和过程记录文本块，
-/// 契约端口只在模型节点出现，且只为需要交回的端口列出。区块标题由块标题承担，条目文本不再以缩进表达层级。</summary>
+/// <summary>执行详情的内容构建：概要字段块含任务、节点、轮次、状态、请求次数、模型、用量、上下文、失败条数、恢复数据、
+/// 继续来源与起止耗时，未收口时状态后附当前活动；主内容依次是输入取值表、契约端口表、失败说明文本块与过程记录文本块。
+/// 契约端口只在模型节点出现，且只为需要交回的端口列出。</summary>
 internal static class ExecutionDetailBlocks
 {
     /// <summary>只对模型节点显示契约端口的节点种类名，与流程文件里的 Kind 取值一致。</summary>
@@ -29,6 +29,7 @@ internal static class ExecutionDetailBlocks
             AddPorts(blocks, execution);
         }
 
+        AddFailures(blocks, execution);
         blocks.Add(new PageTextBlock(ScopedJournalLines(execution), "过程记录")
         {
             Key = PageKeys.Execution(execution.Id),
@@ -45,8 +46,8 @@ internal static class ExecutionDetailBlocks
     public static PageFieldBlock Detail(TaskSnapshot task, ExecutionSnapshot execution, DateTimeOffset now) =>
         new(Fields(task, execution, now), "概要");
 
-    /// <summary>概要字段：任务、节点、轮次、请求、模型、用量、上下文、状态、失败、恢复数据、继续来源与起止耗时。
-    /// 失败字段只在有失败时出现。</summary>
+    /// <summary>概要字段：任务、节点、轮次、状态、请求次数、模型、用量、上下文、失败条数、恢复数据、继续来源与起止耗时。
+    /// 失败字段只在有失败时出现，失败说明另起文本块。</summary>
     private static List<PageField> Fields(
         TaskSnapshot task,
         ExecutionSnapshot execution,
@@ -54,10 +55,11 @@ internal static class ExecutionDetailBlocks
     {
         List<PageField> fields =
         [
-            new("任务", $"{task.Id} {task.Title}", Tone.Normal),
+            new("任务", Truncation.Marked($"{task.Id} {task.Title}", Truncation.ValueLimit), Tone.Normal),
             new("节点", execution.Request.Step.Value, Tone.Normal),
             new("轮次", $"第 {task.RoundOf(execution)} 轮", Tone.Normal),
-            new("请求", Labels.Requests(execution.Usage), Tone.Normal),
+            new("状态", Labels.Activity(execution.State, execution.Progress), Tone.Normal),
+            new("请求次数", Labels.Requests(execution.Usage), Tone.Normal),
             new("模型", Model(task, execution), Tone.Normal),
         ];
 
@@ -65,15 +67,14 @@ internal static class ExecutionDetailBlocks
             .Select(entry => new PageField(entry.Label, entry.Value, Tone.Normal)));
 
         fields.Add(new PageField("上下文", Labels.Context(execution.Usage), Tone.Normal));
-        fields.Add(new PageField("状态", Labels.Activity(execution.State, execution.Progress), Tone.Normal));
 
-        // 失败说明并入概要的失败字段，一次执行的失败逐条连接，不单占一块
         if (execution.Failures.Count > 0)
         {
-            fields.Add(new PageField("失败", string.Join('；', execution.Failures), Tone.Error));
+            fields.Add(new PageField("失败", $"{execution.Failures.Count} 条", Tone.Error));
         }
+
         fields.Add(new PageField("恢复数据", execution.RestoreData is null ? "无" : "有", Tone.Normal));
-        fields.Add(new PageField("继续自", execution.ContinuedFrom?.ToString() ?? "—", Tone.Normal));
+        fields.Add(new PageField("继续来源", execution.ContinuedFrom?.ToString() ?? "—", Tone.Normal));
         fields.Add(new PageField("开始", Labels.Clock(execution.StartedAt), Tone.Normal));
         fields.Add(new PageField("结束", Labels.Clock(execution.FinishedAt), Tone.Normal));
         fields.Add(new PageField(
@@ -95,40 +96,95 @@ internal static class ExecutionDetailBlocks
         return owner is null || string.Equals(owner.Kind, LlmKind, StringComparison.Ordinal);
     }
 
-    /// <summary>输入取值条目块：来源与目标输入端口分列，内容一行内截断并标注。</summary>
+    /// <summary>输入取值表格块：来源、目标输入端口与内容分列，内容一行内截断并标注；没有输入时给提示条目。</summary>
     private static void AddInputs(List<IPageBlock> blocks, ExecutionSnapshot execution)
     {
-        List<PageEntry> entries = execution.Request.Inputs.Count == 0
-            ? [PageEntry.Plain("没有取到任何来源内容。", Tone.Hint)]
-            : [.. execution.Request.Inputs.Select(value => PageEntry.Plain(
-                $"{value.Source ?? "—"} · {value.Port.Value}"
-                + $" · {Truncation.Marked(value.Text, Truncation.ValueLimit)}",
-                Tone.Normal))];
+        if (execution.Request.Inputs.Count == 0)
+        {
+            blocks.Add(new PageEntryBlock(
+                [PageEntry.Plain("没有取到任何来源内容。", Tone.Hint)],
+                "输入取值 0 条"));
 
-        blocks.Add(new PageEntryBlock(entries, $"输入取值 {execution.Request.Inputs.Count} 条"));
+            return;
+        }
+
+        List<PageTableRow> rows =
+        [
+            .. execution.Request.Inputs.Select(value => new PageTableRow(
+            [
+                value.Source is { Length: > 0 } source ? source : "—",
+                value.Port.Value,
+                Truncation.Marked(value.Text, Truncation.ValueLimit),
+            ])),
+        ];
+
+        blocks.Add(new PageTableBlock(new PageTable(["来源", "端口", "内容"], rows))
+        {
+            Title = $"输入取值 {rows.Count} 条",
+            ScrollsWithRegion = true,
+        });
     }
 
-    /// <summary>契约端口条目块：只为需要交回的端口出现。</summary>
+    /// <summary>契约端口表格块：端口、类型、模式与说明分列；只有模型节点的执行出现，没有端口时给提示条目。</summary>
     private static void AddPorts(List<IPageBlock> blocks, ExecutionSnapshot execution)
     {
         IReadOnlyList<ExecutionOutputPort> ports =
             [.. execution.Request.OutputPorts.Where(port => port.Required)];
-        List<PageEntry> entries = ports.Count == 0
-            ? [PageEntry.Plain("本次执行没有需要交回的端口。", Tone.Hint)]
-            : [.. ports.Select(port => PageEntry.Plain(PortText(port), Tone.Hint))];
+        if (ports.Count == 0)
+        {
+            blocks.Add(new PageEntryBlock(
+                [PageEntry.Plain("本次执行没有需要交回的端口。", Tone.Hint)],
+                "契约端口 0 个"));
 
-        blocks.Add(new PageEntryBlock(entries, $"契约端口 {ports.Count} 个"));
+            return;
+        }
+
+        List<PageTableRow> rows =
+        [
+            .. ports.Select(port => new PageTableRow(
+            [
+                port.Name.Value,
+                port.Kind.ToString(),
+                port.CarriesTrigger ? "Trigger" : "Plain",
+                port.Description is { Length: > 0 } text
+                    ? Truncation.Marked(text, Truncation.PortLimit)
+                    : "—",
+            ],
+                Tone: Tone.Hint)),
+        ];
+
+        blocks.Add(new PageTableBlock(new PageTable(["端口", "类型", "模式", "说明"], rows))
+        {
+            Title = $"契约端口 {ports.Count} 个",
+            ScrollsWithRegion = true,
+        });
     }
 
-    /// <summary>一个契约端口的一条：端口名、类型、模式与说明，说明过长时截断并标注。</summary>
-    private static string PortText(ExecutionOutputPort port)
+    /// <summary>失败说明文本块：逐条保留原始换行，每条按错误色呈现。</summary>
+    private static void AddFailures(List<IPageBlock> blocks, ExecutionSnapshot execution)
     {
-        string description = port.Description is { Length: > 0 } text
-            ? Truncation.Marked(text, Truncation.PortLimit)
-            : string.Empty;
+        if (execution.Failures.Count == 0)
+        {
+            return;
+        }
 
-        return $"{port.Name.Value} · {port.Kind} · {(port.CarriesTrigger ? "Trigger" : "Plain")}"
-            + $" · {description}";
+        List<ContentLine> lines = [];
+        foreach (string failure in execution.Failures)
+        {
+            if (string.IsNullOrWhiteSpace(failure))
+            {
+                lines.Add(new ContentLine("  —", Tone.Error));
+
+                continue;
+            }
+
+            string[] parts = JournalText.Lines(failure);
+            lines.Add(new ContentLine($"  {parts[0]}", Tone.Error));
+            lines.AddRange(parts.Skip(1)
+                .Select(line => new ContentLine($"    {line}", Tone.Error)));
+        }
+
+        blocks.Add(new PageTextBlock(lines, $"失败 {execution.Failures.Count} 条"));
     }
 
     /// <summary>本次执行使用的模型：按任务视图里该执行所属的步骤取模板绑定的模型名，取不到时给占位。

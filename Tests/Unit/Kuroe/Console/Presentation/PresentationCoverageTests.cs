@@ -46,14 +46,17 @@ public sealed class PresentationCoverageTests
                 []),
         };
 
-        IReadOnlyList<PageEntry> entries = PageViews.Entries(TaskOverviewBlocks.Blocks(task));
+        IReadOnlyList<IPageBlock> blocks = TaskOverviewBlocks.Blocks(task, TaskSnapshots.Created);
+        PageTableBlock pending = Assert.Single(
+            blocks.OfType<PageTableBlock>(),
+            block => block.Title?.StartsWith("待处理", StringComparison.Ordinal) == true);
+        PageTableBlock blocked = Assert.Single(
+            blocks.OfType<PageTableBlock>(),
+            block => block.Title?.StartsWith("阻塞", StringComparison.Ordinal) == true);
 
-        Assert.Contains(
-            entries,
-            entry => entry.Text.Contains(Labels.Of(PendingStepKind.Approve), StringComparison.Ordinal)
-                && entry.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
-        Assert.Contains(entries, entry => entry.Text.Contains("节点乙", StringComparison.Ordinal)
-            && entry.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(pending.Table.Rows, row => row.Cells[2].Contains(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(blocked.Table.Rows, row => row.Cells[0] == "节点乙"
+            && row.Cells[2].Contains(Truncation.Mark, StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "节点树的等待提问与阻塞原因超长时截断并标注")]

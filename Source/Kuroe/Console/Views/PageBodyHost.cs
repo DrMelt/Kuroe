@@ -1,9 +1,12 @@
 using System.Data;
 using System.Drawing;
+using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Presentation.Shared;
 
 namespace Kuroe.Console.Views;
 
@@ -295,20 +298,24 @@ internal sealed class PageRegionHost : View
     private int PageRows() => Math.Max(1, Viewport.Height - 1);
 }
 
-/// <summary>页面正文的一块：表格块交给标准 TableView，树块交给标准 TreeView，只读文本块交给按行着色的 ToneLinesView，
-/// 表单块交给 FormPane，字段块与清单条目块交给逐行渲染的 PageBodyView。滚动与页码键由所在区域整体承担。
-/// 同一时刻只有一个视图可见。</summary>
+/// <summary>页面正文的一块：表格块交给标准 TableView，表格分区标题交给文本视图并与表格同时可见，
+/// 树块交给标准 TreeView，只读文本块交给按行着色的 ToneLinesView，表单块交给 FormPane，
+/// 字段块与清单条目块交给逐行渲染的 PageBodyView。滚动与页码键由所在区域整体承担。</summary>
 internal sealed class PageBodyHost : View
 {
     private readonly PageBodyView _entries;
     private readonly ToneLinesView _text;
+    private readonly ToneLinesView _tableTitle;
     private readonly TableView _table;
     private readonly TreeView _tree;
+    private readonly Dictionary<Tone, Scheme> _rowSchemes = [];
     private IReadOnlyList<PageTableRow> _tableRows = [];
     private DataTable? _data;
     private FormPane? _form;
     private string? _formKey;
     private View _current;
+    private bool _restoringTable;
+    private bool _tableTitleShown;
 
     public PageBodyHost()
     {
@@ -346,6 +353,15 @@ internal sealed class PageBodyHost : View
                 FocusEntered?.Invoke();
             }
         };
+        _tableTitle = new ToneLinesView
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = 1,
+            Visible = false,
+        };
+        _tableTitle.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
         _table = new TableView
         {
             X = 0,
@@ -358,6 +374,14 @@ internal sealed class PageBodyHost : View
         // Enter 与双击在界面库里同属接受动作，行与节点因而只在这一条路径上交出动作，不重复触发。
         _table.Accepted += (_, _) =>
             Activate(PageSelectedAction.OfTableRow(_tableRows, _table.Value?.SelectedCell.Y));
+        _table.ValueChanged += (_, _) => OnTableSelectionChanged();
+        _table.HasFocusChanged += (_, e) =>
+        {
+            if (e.NewValue)
+            {
+                FocusEntered?.Invoke();
+            }
+        };
         _tree = new TreeView
         {
             X = 0,
@@ -367,8 +391,15 @@ internal sealed class PageBodyHost : View
             Visible = false,
         };
         _tree.Accepted += (_, _) => Activate(PageSelectedAction.OfTreeNode(SelectedPageNode()));
+        _tree.HasFocusChanged += (_, e) =>
+        {
+            if (e.NewValue)
+            {
+                FocusEntered?.Invoke();
+            }
+        };
         _current = _entries;
-        Add(_entries, _text, _table, _tree);
+        Add(_entries, _tableTitle, _text, _table, _tree);
     }
 
     /// <summary>块携带的动作被请求，界面据此交给页面控制器。</summary>
@@ -392,8 +423,37 @@ internal sealed class PageBodyHost : View
     /// <summary>当前承载内容的视图是否可以获得焦点。</summary>
     public bool CanFocusBody => _current.CanFocus;
 
-    /// <summary>当前选中行在块内的内容行号，当前块不是条目视图时为空。</summary>
-    public int? SelectedRow => ReferenceEquals(_current, _entries) ? _entries.SelectedContentRow : null;
+    /// <summary>当前选中行在块内的内容行号，当前块不是条目视图或表格时为空。</summary>
+    public int? SelectedRow
+    {
+        get
+        {
+            if (ReferenceEquals(_current, _entries))
+            {
+                return _entries.SelectedContentRow;
+            }
+
+            return ReferenceEquals(_current, _table) ? TableSelectedRow() : null;
+        }
+    }
+
+    /// <summary>表格第几行的色调方案，没有色调或超出范围时为空。</summary>
+    /// <param name="rowIndex">表格数据行号。</param>
+    internal Scheme? RowSchemeOf(int rowIndex)
+    {
+        if (rowIndex < 0 || rowIndex >= _tableRows.Count || _tableRows[rowIndex].Tone is not { } tone || tone == Tone.Normal)
+        {
+            return null;
+        }
+
+        if (!_rowSchemes.TryGetValue(tone, out Scheme? scheme))
+        {
+            scheme = ToneAdapter.TableScheme(tone, _table.GetScheme());
+            _rowSchemes[tone] = scheme;
+        }
+
+        return scheme;
+    }
 
     /// <summary>条目视图是否把翻页键交给所在区域；区域整体滚动时开启，否则由条目视图自行滚动。</summary>
     public bool ScrollsParent
@@ -413,7 +473,7 @@ internal sealed class PageBodyHost : View
         View next = block switch
         {
             PageTextBlock text => ShowText(text),
-            PageTableBlock table => ShowTable(table.Table),
+            PageTableBlock table => ShowTable(table),
             PageTreeBlock tree => ShowTree(tree.Tree),
             PageFormBlock form => ShowForm(form),
             PageFieldBlock fields => ShowEntries(fields.Entries(), fields.Title),
@@ -431,6 +491,7 @@ internal sealed class PageBodyHost : View
         }
 
         _entries.Visible = ReferenceEquals(_entries, next);
+        _tableTitle.Visible = ReferenceEquals(_table, next) && _tableTitleShown;
         _text.Visible = ReferenceEquals(_text, next);
         _table.Visible = ReferenceEquals(_table, next);
         _tree.Visible = ReferenceEquals(_tree, next);
@@ -462,6 +523,28 @@ internal sealed class PageBodyHost : View
         {
             ActionInvoked?.Invoke(selected);
         }
+    }
+
+    /// <summary>表格当前选择在块内的内容行号，包含分区标题行与表头行，没有选择时为空。</summary>
+    private int? TableSelectedRow()
+    {
+        if (_table.Value is not { } selection)
+        {
+            return null;
+        }
+
+        return Math.Max(0, selection.SelectedCell.Y) + 1 + (_tableTitleShown ? 1 : 0);
+    }
+
+    /// <summary>表格选择移动后把内容行交给所在区域，重建时压住事件。</summary>
+    private void OnTableSelectionChanged()
+    {
+        if (_restoringTable || !ReferenceEquals(_current, _table) || TableSelectedRow() is not { } row)
+        {
+            return;
+        }
+
+        SelectionMoved?.Invoke(row);
     }
 
     /// <summary>树视图的当前节点对应的页树节点，没有当前节点时为空。</summary>
@@ -567,15 +650,27 @@ internal sealed class PageBodyHost : View
             Children = [.. node.Children.Select(BuildNode)],
         };
 
-    /// <summary>把表格行装进标准表格视图，表头沿用页面背景，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。</summary>
-    private TableView ShowTable(PageTable table)
+    /// <summary>把表格行装进标准表格视图，分区标题画在表头上方，表头沿用页面背景，
+    /// 行色调按数据行取用，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。</summary>
+    /// <param name="block">表格块。</param>
+    private TableView ShowTable(PageTableBlock block)
     {
+        PageTable table = block.Table;
+        _tableTitleShown = block.Title is { Length: > 0 };
+        if (block.Title is { Length: > 0 } title)
+        {
+            _tableTitle.Show([new ContentLine(title, Tone.Section)]);
+        }
+
+        _table.Y = _tableTitleShown ? 1 : 0;
+        _table.Height = Dim.Fill();
         _table.Style.HeaderScheme = TuiTheme.HeaderScheme(_table.GetScheme());
         int? selectedRow = _table.Value?.SelectedCell.Y;
         string? selectedKey = selectedRow is { } index && index >= 0 && index < _tableRows.Count
             ? _tableRows[index].Action?.Target?.Key
             : null;
         _tableRows = table.Rows;
+        _table.Style.RowColorGetter = args => RowSchemeOf(args.RowIndex);
         _data?.Dispose();
         _data = new DataTable();
         foreach (string column in table.Columns)
@@ -597,7 +692,16 @@ internal sealed class PageBodyHost : View
             restore = Math.Clamp(selectedRow ?? 0, 0, table.Rows.Count - 1);
         }
 
-        _table.Value = table.Rows.Count == 0 ? null : new TableSelection(new Point(0, restore));
+        _restoringTable = true;
+
+        try
+        {
+            _table.Value = table.Rows.Count == 0 ? null : new TableSelection(new Point(0, restore));
+        }
+        finally
+        {
+            _restoringTable = false;
+        }
 
         return _table;
     }

@@ -643,7 +643,7 @@ internal sealed class TuiPageContent(
 
         TaskSnapshot task = found.Value;
 
-        return new PageView(TaskOverviewBlocks.Blocks(task))
+        return new PageView(TaskOverviewBlocks.Blocks(task, time.GetUtcNow()))
         {
             Commands = TaskCommands.Of(task),
             Task = task,

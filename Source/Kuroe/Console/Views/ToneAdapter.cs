@@ -10,6 +10,20 @@ internal static class ToneAdapter
     /// <summary>色调对应的属性，只改前景色，背景沿用终端与主题的默认背景。</summary>
     public static TuiAttribute ToAttribute(Tone tone) => new(Foreground(tone), Color.None, StyleOf(tone));
 
+    /// <summary>表格整行使用的方案：正常角色取色调前景，背景沿用表格方案，聚焦与选中角色保留原样。</summary>
+    /// <param name="tone">行色调。</param>
+    /// <param name="basis">表格当前方案。</param>
+    public static Scheme TableScheme(Tone tone, Scheme basis)
+    {
+        TuiAttribute normal = basis.GetAttributeForRole(VisualRole.Normal);
+        TuiAttribute colored = ToAttribute(tone);
+
+        return new Scheme(basis)
+        {
+            Normal = new TuiAttribute(colored.Foreground, normal.Background, colored.Style),
+        };
+    }
+
     /// <summary>色调对应的前景色。</summary>
     public static Color Foreground(Tone tone) => ToneTable.ColorOf(tone) switch
     {

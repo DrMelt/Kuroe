@@ -135,15 +135,22 @@ internal sealed record PageForm(
     PageCommand Submit,
     string Hint);
 
-/// <summary>标准表格块：表格页的持久内容由页面内容给出，渲染由界面库的标准表格视图承担。</summary>
+/// <summary>标准表格块：表格页的持久内容由页面内容给出，渲染由界面库的标准表格视图承担。
+/// 表格可以带分区标题，也可以声明随正文滚动，与长文本和其它表格同页时由所在区域整体滚动。</summary>
 /// <param name="Table">表格。</param>
 internal sealed record PageTableBlock(PageTable Table) : IPageBlock
 {
+    /// <summary>分区标题，没有时为空。</summary>
+    public string? Title { get; init; }
+
+    /// <summary>是否随正文整体滚动。为假时表格保留自身视口，最后一个这样的块取满剩余高度。</summary>
+    public bool ScrollsWithRegion { get; init; }
+
     /// <inheritdoc/>
     public PageBlockKind Kind => PageBlockKind.Table;
 
     /// <inheritdoc/>
-    public int RowCount => Table.Rows.Count + 1;
+    public int RowCount => Table.Rows.Count + 1 + (Title is { Length: > 0 } ? 1 : 0);
 
     /// <inheritdoc/>
     public IEnumerable<PageRowAction> Actions =>

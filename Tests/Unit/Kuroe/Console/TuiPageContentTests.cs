@@ -94,8 +94,8 @@ public sealed class TuiPageContentTests
         Assert.Contains(fields, field => field.Text == "进度：步骤 2/2 · 0 个执行在跑");
         Assert.Contains(fields, field => field.Text == "当前：—");
         Assert.Contains(fields, field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
-        Assert.Contains(PageViews.Texts(view), line => line.Text == "阻塞 1 项");
-        Assert.Contains(PageViews.Texts(view), line => line.Text == "执行 1 次");
+        Assert.Contains(view.Main, block => block is PageTableBlock { Title: "阻塞 1 项" });
+        Assert.Contains(view.Main, block => block is PageTableBlock { Title: "执行 1 次" });
         Assert.Equal(task, view.Task);
         Assert.True(view.WatchesTaskChanges);
         Assert.Equal(
@@ -139,19 +139,22 @@ public sealed class TuiPageContentTests
         Assert.Equal(
             [
                 PageBlockKind.Entries,
-                PageBlockKind.Entries,
-                PageBlockKind.Entries,
-                PageBlockKind.Entries,
+                PageBlockKind.Table,
+                PageBlockKind.Table,
+                PageBlockKind.Table,
             ],
             PageViews.Kinds(view));
         Assert.Single(view.Main.OfType<PageFieldBlock>());
         Assert.Equal(
             ["待处理 1 项", "阻塞 1 项", "执行 1 次"],
-            view.Main.OfType<PageEntryBlock>().Select(block => block.Title ?? string.Empty));
+            view.Main.OfType<PageTableBlock>().Select(block => block.Title ?? string.Empty));
         Assert.Empty(view.Detail);
         Assert.Equal(
             PageKeys.Execution(TaskSnapshots.Snapshot(7).Id),
-            Assert.Single(PageViews.OpenTargets(PageViews.Entries(view))));
+            Assert.Single(view.Main.OfType<PageTableBlock>()
+                .SelectMany(block => block.Table.Rows)
+                .Select(row => row.Action?.Target?.Key)
+                .OfType<string>()));
     }
 
     [Fact(DisplayName = "执行详情给概要、输入取值、契约端口与过程记录，命令为停止该执行")]

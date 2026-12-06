@@ -307,6 +307,62 @@ public sealed class PageBodyHostTests
         Assert.Equal("甲一", selected.Text);
     }
 
+    [Fact(DisplayName = "表格分区标题画在表头上方，表格让出标题行")]
+    public void A_table_title_sits_above_the_header()
+    {
+        PageBodyHost host = new() { Width = 40, Height = 10 };
+        host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])]))
+        {
+            Title = "执行 1 次",
+        });
+
+        host.Layout(new System.Drawing.Size(40, 10));
+
+        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        Assert.Equal(1, table.Frame.Y);
+        Assert.Equal(host.Frame.Height - 1, table.Frame.Height);
+    }
+
+    [Fact(DisplayName = "表格选中行把标题行与表头行计入内容行号")]
+    public void Table_selection_reports_the_content_row()
+    {
+        PageBodyHost host = new() { Width = 40, Height = 10 };
+        host.Show(new PageTableBlock(new PageTable(
+            ["列"],
+            [new PageTableRow(["甲"]), new PageTableRow(["乙"])]))
+        {
+            Title = "分区",
+        });
+        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        List<int> moved = [];
+        host.SelectionMoved += moved.Add;
+
+        table.Value = new TableSelection(new System.Drawing.Point(0, 1));
+
+        Assert.Equal(3, host.SelectedRow);
+        Assert.Equal([3], moved);
+    }
+
+    [Fact(DisplayName = "表格行按携带的色调取行方案，没有色调时用默认方案")]
+    public void Table_rows_take_their_tone()
+    {
+        PageBodyHost host = new();
+        host.Show(new PageTableBlock(new PageTable(
+            ["列"],
+            [
+                new PageTableRow(["甲"], Tone: Tone.Warning),
+                new PageTableRow(["乙"]),
+            ])));
+
+        Scheme? warning = host.RowSchemeOf(0);
+
+        Assert.NotNull(warning);
+        Assert.Equal(
+            ToneAdapter.Foreground(Tone.Warning),
+            warning.GetAttributeForRole(VisualRole.Normal).Foreground);
+        Assert.Null(host.RowSchemeOf(1));
+    }
+
     private static PageTableRow Row(string text, string key) =>
         new([text], PageRowAction.Open(new PageDescriptor(key, text, [])));
 

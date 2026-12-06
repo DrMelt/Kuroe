@@ -29,7 +29,7 @@ internal static class Labels
     /// <param name="progress">过程记录给出的当前活动，为空表示此刻没有活动。</param>
     public static string Activity(ExecutionState state, string? progress) =>
         state.IsLive() && progress is { Length: > 0 } activity
-            ? $"{Of(state)}（{activity}）"
+            ? $"{Of(state)}（{Truncation.Marked(activity, Truncation.ActivityLimit)}）"
             : Of(state);
 
     /// <summary>时刻的展示名。</summary>

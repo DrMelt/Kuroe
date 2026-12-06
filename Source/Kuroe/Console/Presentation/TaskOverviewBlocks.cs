@@ -1,52 +1,75 @@
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
-using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>任务概览的内容构建：字段块给出输入取值、流程、步骤前沿与当前活动、完整任务键、状态、创建时间与最近活动，
-/// 随后是待处理、阻塞与执行三个条目块，分区为空时沿用原提示条目，执行条目携带打开执行详情的动作。
-/// 区块标题由块标题承担，条目文本不再以缩进表达层级。</summary>
+/// <summary>任务概览的内容构建：字段块给出状态、进度、当前活动、流程、任务键与时间，随后是任务输入文本块、
+/// 待处理与阻塞两个表格块和执行表格块。长文本保留原始换行，集合按列承载，分区为空时不出现该块。</summary>
 internal static class TaskOverviewBlocks
 {
     /// <summary>任务概览主内容的块，按块序。</summary>
     /// <param name="task">任务快照。</param>
-    public static IReadOnlyList<IPageBlock> Blocks(TaskSnapshot task)
+    /// <param name="now">取当前时刻以算未收口执行的耗时。</param>
+    public static IReadOnlyList<IPageBlock> Blocks(TaskSnapshot task, DateTimeOffset now)
     {
         List<IPageBlock> blocks = [new PageFieldBlock(Fields(task), "任务")];
+        AddInputs(blocks, task);
         AddPending(blocks, task);
         AddBlocked(blocks, task);
-        AddExecutions(blocks, task);
+        AddExecutions(blocks, task, now);
 
         return blocks;
     }
 
-    /// <summary>字段：输入取值、流程、进度、当前活动、任务键、状态、创建时间与最近活动。</summary>
+    /// <summary>字段：状态、进度、当前活动、流程、任务键、创建时间与最近活动。</summary>
     /// <param name="task">任务快照。</param>
     private static List<PageField> Fields(TaskSnapshot task)
     {
-        List<PageField> fields = [];
-        foreach (StartInput input in task.Inputs.Values)
-        {
-            fields.Add(new PageField($"输入 {input.Port}", input.Text, Tone.Normal));
-        }
-
         (string current, Tone currentTone) = TaskProgressText.Current(task);
-        fields.Add(new PageField("流程", task.View.Name, Tone.Normal));
-        fields.Add(new PageField("进度", TaskProgressText.WithLive(task), Tone.Normal));
-        fields.Add(new PageField("当前", current, currentTone));
-        fields.Add(new PageField("任务键", task.Id.Value, Tone.Hint));
-        fields.Add(new PageField("状态", Labels.Of(task.State), ToneTable.Of(task.State)));
-        fields.Add(new PageField("创建时间", Labels.Clock(task.CreatedAt), Tone.Hint));
-        fields.Add(new PageField("最近活动", Labels.Clock(task.LastActivityAt), Tone.Hint));
 
-        return fields;
+        return
+        [
+            new PageField("状态", Labels.Of(task.State), ToneTable.Of(task.State)),
+            new PageField("进度", TaskProgressText.WithLive(task), Tone.Normal),
+            new PageField("当前", current, currentTone),
+            new PageField("流程", task.View.Name, Tone.Normal),
+            new PageField("任务键", task.Id.Value, Tone.Hint),
+            new PageField("创建时间", Labels.Clock(task.CreatedAt), Tone.Hint),
+            new PageField("最近活动", Labels.Clock(task.LastActivityAt), Tone.Hint),
+        ];
     }
 
-    /// <summary>待处理条目块：路径、等待种类与提问，回答与批准不需要先看节点树。</summary>
+    /// <summary>任务输入文本块：按开始端口逐个给出端口名与内容，内容保留原始换行。</summary>
+    private static void AddInputs(List<IPageBlock> blocks, TaskSnapshot task)
+    {
+        if (task.Inputs.Values.Count == 0)
+        {
+            return;
+        }
+
+        List<ContentLine> lines = [];
+        foreach (StartInput input in task.Inputs.Values)
+        {
+            lines.Add(new ContentLine($"  {input.Port.Value}", Tone.Hint));
+            if (string.IsNullOrWhiteSpace(input.Text))
+            {
+                lines.Add(new ContentLine("    —", Tone.Hint));
+
+                continue;
+            }
+
+            lines.AddRange(JournalText.Lines(input.Text)
+                .Select(line => new ContentLine($"    {line}", Tone.Normal)));
+        }
+
+        blocks.Add(new PageTextBlock(lines, $"任务输入 {task.Inputs.Values.Count} 项"));
+    }
+
+    /// <summary>待处理表格块：节点、等待种类与提问，行色调为警告色。</summary>
     private static void AddPending(List<IPageBlock> blocks, TaskSnapshot task)
     {
         if (task.Pending.Count == 0)
@@ -54,19 +77,27 @@ internal static class TaskOverviewBlocks
             return;
         }
 
-        List<PageEntry> entries = [];
-        foreach (PendingStepView step in task.Pending)
-        {
-            string question = step.Question is { Length: > 0 } text
-                ? Truncation.Marked(text, Truncation.QuestionLimit)
-                : "—";
-            entries.Add(PageEntry.Plain($"{step.Path} · {Labels.Of(step.Kind)} · {question}", Tone.Warning));
-        }
+        List<PageTableRow> rows =
+        [
+            .. task.Pending.Select(step => new PageTableRow(
+            [
+                step.Path,
+                Labels.Of(step.Kind),
+                step.Question is { Length: > 0 } question
+                    ? Truncation.Marked(question, Truncation.QuestionLimit)
+                    : "—",
+            ],
+                Tone: Tone.Warning)),
+        ];
 
-        blocks.Add(new PageEntryBlock(entries, $"待处理 {task.Pending.Count} 项"));
+        blocks.Add(new PageTableBlock(new PageTable(["节点", "种类", "提问"], rows))
+        {
+            Title = $"待处理 {task.Pending.Count} 项",
+            ScrollsWithRegion = true,
+        });
     }
 
-    /// <summary>阻塞条目块：路径、是否可恢复与原因。</summary>
+    /// <summary>阻塞表格块：节点、是否可恢复与原因，行色调为警告色。</summary>
     private static void AddBlocked(List<IPageBlock> blocks, TaskSnapshot task)
     {
         IReadOnlyList<FlowStepView> blocked = [.. task.View.Steps.Where(step => step.Block is not null)];
@@ -75,66 +106,69 @@ internal static class TaskOverviewBlocks
             return;
         }
 
-        List<PageEntry> entries = [];
-        foreach (FlowStepView step in blocked)
-        {
-            string restore = step.CanRestore ? "可恢复" : "—";
-            string reason = Truncation.Marked(step.Block ?? string.Empty, Truncation.BlockLimit);
-            entries.Add(PageEntry.Plain($"{step.Path} · {restore} · {reason}", Tone.Warning));
-        }
+        List<PageTableRow> rows =
+        [
+            .. blocked.Select(step => new PageTableRow(
+            [
+                step.Path,
+                step.CanRestore ? "可恢复" : "—",
+                Truncation.Marked(step.Block ?? string.Empty, Truncation.BlockLimit),
+            ],
+                Tone: Tone.Warning)),
+        ];
 
-        blocks.Add(new PageEntryBlock(entries, $"阻塞 {blocked.Count} 项"));
+        blocks.Add(new PageTableBlock(new PageTable(["节点", "可恢复", "原因"], rows))
+        {
+            Title = $"阻塞 {blocked.Count} 项",
+            ScrollsWithRegion = true,
+        });
     }
 
-    /// <summary>执行条目块：按执行节点列出执行，条目携带打开执行详情的动作；没有执行时给一行提示。</summary>
-    private static void AddExecutions(List<IPageBlock> blocks, TaskSnapshot task)
+    /// <summary>执行表格块：按执行号列出全部执行，行携带打开执行详情的动作；没有执行时给一行提示。</summary>
+    private static void AddExecutions(List<IPageBlock> blocks, TaskSnapshot task, DateTimeOffset now)
     {
-        IReadOnlyList<FlowStepView> executed = [.. task.View.Steps.Where(step => step.Executions.Count > 0)];
-        if (executed.Count == 0)
+        if (task.Executions.Count == 0)
         {
-            blocks.Add(new PageEntryBlock([PageEntry.Plain("还没有执行。", Tone.Hint)]));
+            blocks.Add(new PageTextBlock([new ContentLine("还没有执行。", Tone.Hint)]));
 
             return;
         }
 
-        int total = executed.Sum(step => step.Executions.Count);
-        List<PageEntry> entries = [];
-        foreach (FlowStepView node in executed)
+        List<PageTableRow> rows = [];
+        foreach (ExecutionSnapshot execution in task.Executions.OrderBy(execution => execution.Id.Value))
         {
-            foreach (FlowExecutionView execution in node.Executions.OrderBy(execution => execution.Id))
-            {
-                ExecutionId id = new(execution.Id);
-                PageDescriptor target = new(
-                    PageKeys.Execution(id),
-                    Labels.ExecutionPage(id, node.Path),
-                    []);
-                entries.Add(new PageEntry(
-                    target.Key,
-                    ExecutionText(node.Path, execution),
-                    ToneTable.Of(execution.State),
-                    PageRowAction.Open(target)));
-            }
+            FlowStepView? owner = task.View.Steps.FirstOrDefault(step =>
+                step.Executions.Any(found => found.Id == execution.Id.Value));
+            string node = owner?.Path ?? execution.Request.Step.Value;
+            PageDescriptor target = new(
+                PageKeys.Execution(execution.Id),
+                Labels.ExecutionPage(execution.Id, node),
+                []);
+            rows.Add(new PageTableRow(
+            [
+                $"#{execution.Id.Value}",
+                node,
+                $"第 {task.RoundOf(execution)} 轮",
+                Labels.Of(execution.State),
+                Activity(execution),
+                Labels.Elapsed((execution.FinishedAt ?? now) - (execution.StartedAt ?? execution.CreatedAt)),
+                execution.Failures.Count > 0 ? $"{execution.Failures.Count} 条" : "—",
+            ],
+                PageRowAction.Open(target),
+                ToneTable.Of(execution.State)));
         }
 
-        blocks.Add(new PageEntryBlock(entries, $"执行 {total} 次"));
-    }
-
-    /// <summary>一条执行：执行号、节点、轮次、状态、耗时与失败条数，未收口时状态后附当前活动。</summary>
-    private static string ExecutionText(string node, FlowExecutionView execution)
-    {
-        List<string> parts =
-        [
-            $"执行 #{execution.Id}",
-            node,
-            $"第 {execution.Round} 轮",
-            Labels.Activity(execution.State, execution.Progress),
-            Labels.Elapsed(execution.ElapsedAt(execution.FinishedAt ?? execution.CreatedAt)),
-        ];
-        if (execution.Failures.Count > 0)
+        blocks.Add(new PageTableBlock(
+            new PageTable(["执行", "节点", "轮次", "状态", "活动", "耗时", "失败"], rows))
         {
-            parts.Add($"失败 {execution.Failures.Count} 条");
-        }
-
-        return string.Join(" · ", parts);
+            Title = $"执行 {task.Executions.Count} 次",
+            ScrollsWithRegion = true,
+        });
     }
+
+    /// <summary>一条执行的当前活动：未收口且有活动时给出截断后的活动，否则给占位。</summary>
+    private static string Activity(ExecutionSnapshot execution) =>
+        execution.State.IsLive() && execution.Progress is { Length: > 0 } activity
+            ? Truncation.Marked(activity, Truncation.ActivityLimit)
+            : "—";
 }

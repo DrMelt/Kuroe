@@ -20,6 +20,9 @@ internal static class Truncation
     /// <summary>契约端口说明一行能看到的字符数。</summary>
     public const int PortLimit = 60;
 
+    /// <summary>执行当前活动一行能看到的字符数。</summary>
+    public const int ActivityLimit = 40;
+
     /// <summary>一条会话消息一行能看到的字符数。</summary>
     public const int MessageLimit = 200;
 
