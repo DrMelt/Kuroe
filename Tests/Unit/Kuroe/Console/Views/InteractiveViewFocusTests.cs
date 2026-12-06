@@ -14,6 +14,13 @@ public sealed class InteractiveViewFocusTests
         Assert.True(body.CanFocus);
     }
 
+    [Fact(DisplayName = "页面区域允许其子视图获得焦点")]
+    public void Page_region_allows_subviews_to_focus()
+    {
+        using PageRegionHost region = new();
+
+        Assert.True(region.CanFocus);
+    }
     [Fact(DisplayName = "多行编辑区可获焦点")]
     public void Multiline_editor_can_focus()
     {

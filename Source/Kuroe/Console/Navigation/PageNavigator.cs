@@ -83,16 +83,28 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 
     /// <summary>异步返回上级页面。</summary>
     /// <param name="cancellationToken">取消标记。</param>
-    public async Task BackAsync(CancellationToken cancellationToken = default)
+    public Task BackAsync(CancellationToken cancellationToken = default) =>
+        BackAsync(1, cancellationToken);
+
+    /// <summary>异步返回指定层数的上级页面，一次移除后重读目标页，越过主菜单时停在主菜单。</summary>
+    /// <param name="levels">返回的层数，至少一层。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task BackAsync(int levels, CancellationToken cancellationToken = default)
     {
         if (Current.IsRoot)
         {
             return;
         }
 
-        PageDescriptor leaving = _stack[^1];
-        _stack.RemoveAt(_stack.Count - 1);
-        _names.Remove(leaving);
+        int remaining = Math.Max(1, levels);
+        while (remaining > 0 && !Current.IsRoot)
+        {
+            PageDescriptor leaving = _stack[^1];
+            _stack.RemoveAt(_stack.Count - 1);
+            _names.Remove(leaving);
+            remaining--;
+        }
+
         await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 

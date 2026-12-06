@@ -12,6 +12,9 @@ internal static class PageNames
     /// <summary>任务页。</summary>
     public const string Tasks = "任务";
 
+    /// <summary>提交任务页。</summary>
+    public const string SubmitTask = "提交任务";
+
     /// <summary>流程页。</summary>
     public const string Flows = "流程";
 

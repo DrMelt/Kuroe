@@ -35,44 +35,49 @@ internal sealed class TaskCommandRouter(
     ISettingsPort settings) : IPageCommandPort
 {
     /// <inheritdoc/>
-    public void Execute(
+    public PageCommandOutcome Execute(
         PagePath page,
         PageCommandKind command,
         TaskSnapshot? task,
         ExecutionSnapshot? execution,
         string? subject = null,
-        string? text = null)
+        string? text = null,
+        IReadOnlyList<string>? values = null)
     {
         try
         {
-            ExecuteCore(page, command, task, execution, subject, text);
+            return ExecuteCore(page, command, task, execution, subject, text, values);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             diagnostics.Failed([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+
+            return PageCommandOutcome.Stay;
         }
     }
 
     /// <summary>按命令标识分派，异常由入口统一折算为诊断行。</summary>
-    private void ExecuteCore(
+    private PageCommandOutcome ExecuteCore(
         PagePath page,
         PageCommandKind command,
         TaskSnapshot? task,
         ExecutionSnapshot? execution,
         string? subject,
-        string? text)
+        string? text,
+        IReadOnlyList<string>? values)
     {
         switch (command)
         {
             case PageCommandKind.SubmitTask:
-                Submit();
+                return OpenSubmit();
 
-                return;
+            case PageCommandKind.SubmitDraft:
+                return Submit(page, values);
 
             case PageCommandKind.ClearSettled:
                 Clear();
 
-                return;
+                return PageCommandOutcome.Stay;
 
             case PageCommandKind.StopExecution:
                 if (execution is { } snapshot)
@@ -80,33 +85,35 @@ internal sealed class TaskCommandRouter(
                     StopExecution(snapshot.Id);
                 }
 
-                return;
+                return PageCommandOutcome.Stay;
 
             case PageCommandKind.AnswerPending:
                 Answer(task);
 
-                return;
+                return PageCommandOutcome.Stay;
 
             case PageCommandKind.ApprovePending:
                 Approve(task);
 
-                return;
+                return PageCommandOutcome.Stay;
         }
 
         if (Assistant(command, subject, text))
         {
-            return;
+            return PageCommandOutcome.Stay;
         }
 
         if (FlowOrCatalogOrSetting(command, page, subject))
         {
-            return;
+            return PageCommandOutcome.Stay;
         }
 
         if (task is { } current)
         {
             OnTask(current, command);
         }
+
+        return PageCommandOutcome.Stay;
     }
 
     /// <summary>助手类命令：发送、切换模型、切换模式、改名、删除、新建与选择会话。</summary>
@@ -336,85 +343,75 @@ internal sealed class TaskCommandRouter(
         diagnostics.Result(TaskResults.Cleared(cleared.Value.Count));
     }
 
-    /// <summary>提交任务：先选流程，再在一张表单里一次填写全部可填开始端口，填完再次确认。</summary>
-    private void Submit()
+    /// <summary>提交任务：进入流程选择页，不读入任何内容。</summary>
+    private static PageCommandOutcome OpenSubmit() =>
+        PageCommandOutcome.Enter(new PageDescriptor(PageKeys.SubmitTask, PageNames.SubmitTask, []));
+
+    /// <summary>按页面路径末级的流程标识与表单值提交任务。流程不存在、没有实现或输入不完整时停留并给错误，
+    /// 提交成功后回到任务列表。</summary>
+    /// <param name="page">命令所在页面的层级路径。</param>
+    /// <param name="values">页面表单的可编辑字段取值，按字段声明顺序。</param>
+    private PageCommandOutcome Submit(PagePath page, IReadOnlyList<string>? values)
     {
-        IReadOnlyList<FlowTemplateView> templates = flows.All();
-        if (templates.Count == 0)
+        if (page.Keys.Count < 4 || !PageKeys.TryFlow(page.Keys[^1], out string name, out string implementation))
         {
-            diagnostics.Result(SubmitGuides.NoFlow);
+            diagnostics.Failed([Error.Validation(FlowErrorCodes.TaskInput, "提交页缺少流程标识，返回重新选择。")]);
 
-            return;
+            return PageCommandOutcome.Stay;
         }
 
-        MenuChoice<FlowTemplateView> picked = interaction.Choose(
-            CommandLabels.PickFlow,
-            templates,
-            template => template.Label,
-            templates[0]);
-        if (picked.Canceled)
+        FlowTemplateView? flow = flows.All().FirstOrDefault(candidate =>
+            string.Equals(candidate.Name, name, StringComparison.Ordinal)
+            && string.Equals(candidate.Implementation?.Value ?? string.Empty, implementation, StringComparison.Ordinal));
+        if (flow is null)
         {
-            return;
+            diagnostics.Failed([Error.Validation(FlowErrorCodes.FlowNotFound, $"流程 {name} 不存在，返回重新选择。")]);
+
+            return PageCommandOutcome.Stay;
         }
 
-        FlowTemplateView flow = picked.Value;
         if (flow.Implementation is null)
         {
             diagnostics.Result(SubmitGuides.NoImplementation);
 
-            return;
+            return PageCommandOutcome.Stay;
         }
 
-        // 固定值、宿主绑定与自动放行的端口不需填写，只作只读行呈现
-        foreach (string line in StartPorts.ReadOnlyLines(flow))
+        IReadOnlyList<StartPortLine> editable = StartPorts.Editable(flow);
+        IReadOnlyList<string> texts = values ?? [];
+        if (texts.Count != editable.Count)
         {
-            diagnostics.Note(line);
+            diagnostics.Failed([Error.Validation(FlowErrorCodes.TaskInput, "开始输入与开始端口不一致，请重新填写。")]);
+
+            return PageCommandOutcome.Stay;
         }
 
-        if (AskInputs(flow) is not { } inputs)
+        for (int index = 0; index < editable.Count; index++)
         {
-            return;
+            if (texts[index].Length == 0)
+            {
+                diagnostics.Failed([Error.Validation(
+                    FlowErrorCodes.TaskInput,
+                    $"开始端口「{editable[index].Port.Name}」需要填写内容。")]);
+
+                return PageCommandOutcome.Stay;
+            }
         }
 
-        ErrorOr<TaskSnapshot> submitted = actions.Submit(flow, inputs);
+        ErrorOr<TaskSnapshot> submitted = actions.Submit(
+            flow,
+            new StartInputs(
+                [.. editable.Select((line, index) => new StartInput(new PortName(line.Port.Name), texts[index]))]));
         if (submitted.IsError)
         {
             diagnostics.Failed(submitted.ErrorsOrEmptyList);
 
-            return;
+            return PageCommandOutcome.Stay;
         }
 
         diagnostics.Result(TaskResults.Submitted(submitted.Value));
-    }
 
-    /// <summary>按开始端口在一张表单里询问全部内容输入，默认值作为初值预填；固定值、宿主绑定与自动放行的端口只作只读行。
-    /// 任一回答取消、字段缺失或内容为空即放弃提交，最后再确认整个提交。</summary>
-    private StartInputs? AskInputs(FlowTemplateView flow)
-    {
-        IReadOnlyList<StartPortLine> editable = StartPorts.Editable(flow);
-        IReadOnlyList<string> texts = [];
-        if (editable.Count > 0)
-        {
-            IReadOnlyList<string>? values = interaction.AskFields(
-                CommandLabels.StartInputTitle,
-                [.. editable.Select(line => new FormField(line.Port.Name, line.Port.Default, Multiline: true))]);
-            if (values is not { } received
-                || received.Count != editable.Count
-                || received.Any(text => text.Length == 0))
-            {
-                return null;
-            }
-
-            texts = received;
-        }
-
-        return interaction.Confirm(
-            CommandLabels.ConfirmSubmit,
-            CommandLabels.ConfirmSubmitYes,
-            CommandLabels.ConfirmSubmitNo)
-            ? new StartInputs(
-                [.. editable.Select((line, index) => new StartInput(new PortName(line.Port.Name), texts[index]))])
-            : null;
+        return PageCommandOutcome.Back(2);
     }
 
     /// <summary>发送消息：会话忙碌时拒绝并给一行警告；没有当前会话时新建会话；给出内联输入时直接使用，否则读入内容后交给后端轮次并立即返回。</summary>

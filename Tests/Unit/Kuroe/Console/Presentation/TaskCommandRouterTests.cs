@@ -12,7 +12,7 @@ using Xunit;
 namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>页命令的路由：按标识分派到交付端口或任务动作端口，成功一行结果、失败错误行与指引；
-/// 提交任务在一张表单里一次询问全部可填开始端口并再次确认；终止任务再次确认且默认停在保留任务的选项。</summary>
+/// 提交任务进入流程选择页，开始输入提交成功回到任务列表，失败停留并写错误；终止任务再次确认且默认停在保留任务的选项。</summary>
 public sealed class TaskCommandRouterTests
 {
     private static readonly PagePath TasksPage = PagePath.Empty.Append(PageNames.Root).Append(PageNames.Tasks);
@@ -334,173 +334,11 @@ public sealed class TaskCommandRouterTests
             line => Assert.Equal(Tone.Hint, line.Tone));
     }
 
-    [Fact(DisplayName = "提交任务只把内容端口放进一张表单，固定值、宿主绑定与自动放行的端口不出现在输入里")]
-    public void Submit_asks_only_the_content_ports()
+    [Fact(DisplayName = "提交任务只进入流程选择页，不读交互也不调用动作端口")]
+    public void Submit_opens_the_flow_picker()
     {
         StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], ["目标内容"], [true]);
-        RecordingOutput output = new();
-        FlowTemplateView flow = TaskSnapshots.Template(
-            TaskSnapshots.Port("目标", FlowStartKind.Content),
-            TaskSnapshots.Port("固定", FlowStartKind.Fixed),
-            new FlowStartPortView("宿主", "Text", null, null, null, FlowStartKind.Host, "目标输入"),
-            TaskSnapshots.Port("放行", FlowStartKind.Automatic));
-        TaskCommandRouter router = Router(
-            new StubPendingDelivery(),
-            interaction,
-            output,
-            actions,
-            new StubFlowTemplates(flow));
-
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
-
-        Assert.Equal(["submit"], actions.Calls);
-        Assert.Equal(flow, actions.SubmittedFlow);
-        (string Title, IReadOnlyList<FormField> Fields) = Assert.Single(interaction.Forms);
-        Assert.Equal(CommandLabels.StartInputTitle, Title);
-        FormField field = Assert.Single(Fields);
-        Assert.Equal("目标", field.Label);
-        Assert.True(field.Multiline);
-        Assert.False(field.Secret);
-        Assert.False(field.Optional);
-        Assert.Null(field.Initial);
-        Assert.Equal(
-            [CommandLabels.PickFlow, CommandLabels.StartInputTitle, CommandLabels.ConfirmSubmit],
-            interaction.Asked);
-        Assert.Equal(
-            [new StartInput(new PortName("目标"), "目标内容")],
-            actions.SubmittedInputs?.Values ?? []);
-
-        // 只读端口各写一行次要信息，成功结果排在最后
-        Assert.Equal(
-            [
-                StartPorts.ReadOnlyLines(flow)[0],
-                StartPorts.ReadOnlyLines(flow)[1],
-                StartPorts.ReadOnlyLines(flow)[2],
-            ],
-            output.Lines.Take(3).Select(line => line.Text));
-        Assert.All(output.Lines.Take(3), line => Assert.Equal(Tone.Hint, line.Tone));
-        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
-    }
-
-    [Fact(DisplayName = "多个可填开始端口在同一张表单里按声明顺序一次交出")]
-    public void Multiple_content_ports_are_asked_in_one_form()
-    {
-        StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], ["内容甲", "内容乙"], [true]);
-        RecordingOutput output = new();
-        FlowTemplateView flow = TaskSnapshots.Template(
-            TaskSnapshots.Port("甲", FlowStartKind.Content),
-            TaskSnapshots.Port("乙", FlowStartKind.Content),
-            TaskSnapshots.Port("固定", FlowStartKind.Fixed));
-        TaskCommandRouter router = Router(
-            new StubPendingDelivery(),
-            interaction,
-            output,
-            actions,
-            new StubFlowTemplates(flow));
-
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
-
-        (string Title, IReadOnlyList<FormField> Fields) = Assert.Single(interaction.Forms);
-        Assert.Equal(CommandLabels.StartInputTitle, Title);
-        Assert.Equal(["甲", "乙"], Fields.Select(item => item.Label));
-        Assert.All(Fields, item => Assert.True(item.Multiline));
-        Assert.Equal(
-            [CommandLabels.PickFlow, CommandLabels.StartInputTitle, CommandLabels.ConfirmSubmit],
-            interaction.Asked);
-        Assert.Equal(
-            [
-                new StartInput(new PortName("甲"), "内容甲"),
-                new StartInput(new PortName("乙"), "内容乙"),
-            ],
-            actions.SubmittedInputs?.Values ?? []);
-        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
-    }
-
-    [Fact(DisplayName = "没有可填开始端口时不打开表单，确认后直接提交")]
-    public void Without_content_ports_the_form_is_skipped()
-    {
-        StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], answers: [], confirmations: [true]);
-        RecordingOutput output = new();
-        FlowTemplateView flow = TaskSnapshots.Template(
-            TaskSnapshots.Port("固定", FlowStartKind.Fixed),
-            TaskSnapshots.Port("放行", FlowStartKind.Automatic));
-        TaskCommandRouter router = Router(
-            new StubPendingDelivery(),
-            interaction,
-            output,
-            actions,
-            new StubFlowTemplates(flow));
-
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
-
-        Assert.Empty(interaction.Forms);
-        Assert.Equal([CommandLabels.PickFlow, CommandLabels.ConfirmSubmit], interaction.Asked);
-        Assert.Empty(actions.SubmittedInputs?.Values ?? []);
-        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
-    }
-
-    [Fact(DisplayName = "带默认值的开始端口把默认值预填进表单字段，直接提交即原样交出默认值")]
-    public void Default_port_values_are_prefilled_and_submitted_as_is()
-    {
-        StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], answers: [], confirmations: [true]);
-        RecordingOutput output = new();
-        FlowTemplateView flow = TaskSnapshots.Template(
-            TaskSnapshots.Port("目标", FlowStartKind.Content, "默认目标"));
-        TaskCommandRouter router = Router(
-            new StubPendingDelivery(),
-            interaction,
-            output,
-            actions,
-            new StubFlowTemplates(flow));
-
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
-
-        // 默认值作为初值交给表单字段，用户不再重打也能提交
-        (string _, IReadOnlyList<FormField> Fields) = Assert.Single(interaction.Forms);
-        FormField field = Assert.Single(Fields);
-        Assert.Equal("默认目标", field.Initial);
-        Assert.True(field.Multiline);
-        Assert.Equal([CommandLabels.PickFlow, CommandLabels.StartInputTitle, CommandLabels.ConfirmSubmit], interaction.Asked);
-        Assert.Equal(
-            [new StartInput(new PortName("目标"), "默认目标")],
-            actions.SubmittedInputs?.Values ?? []);
-        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
-    }
-
-    [Fact(DisplayName = "预填默认值后仍可改写，提交的是改写后的内容")]
-    public void Prefilled_default_values_can_be_rewritten()
-    {
-        StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], ["改写后的目标"], [true]);
-        RecordingOutput output = new();
-        FlowTemplateView flow = TaskSnapshots.Template(
-            TaskSnapshots.Port("目标", FlowStartKind.Content, "默认目标"));
-        TaskCommandRouter router = Router(
-            new StubPendingDelivery(),
-            interaction,
-            output,
-            actions,
-            new StubFlowTemplates(flow));
-
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
-
-        FormField field = Assert.Single(Assert.Single(interaction.Forms).Fields);
-        Assert.Equal("默认目标", field.Initial);
-        Assert.Equal(
-            [new StartInput(new PortName("目标"), "改写后的目标")],
-            actions.SubmittedInputs?.Values ?? []);
-        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
-    }
-
-    [Fact(DisplayName = "没有默认值的开始端口不给初值，空回答仍按放弃提交处理")]
-    public void Ports_without_defaults_get_no_initial_value()
-    {
-        StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], answers: [], confirmations: [true]);
+        ScriptedInteraction interaction = new();
         RecordingOutput output = new();
         FlowTemplateView flow = TaskSnapshots.Template(
             TaskSnapshots.Port("目标", FlowStartKind.Content));
@@ -511,69 +349,226 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
+        PageCommandOutcome outcome = router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
 
-        FormField field = Assert.Single(Assert.Single(interaction.Forms).Fields);
-        Assert.Null(field.Initial);
+        Assert.Equal(PageCommandDisposition.Enter, outcome.Disposition);
+        Assert.Equal(PageKeys.SubmitTask, outcome.Target?.Key);
+        Assert.Empty(interaction.Asked);
         Assert.Empty(actions.Calls);
         Assert.Empty(output.Lines);
     }
 
-    [Fact(DisplayName = "任一可填开始端口为空即放弃提交，不调用动作端口")]
-    public void An_empty_content_port_abandons_the_submission()
+    [Fact(DisplayName = "开始输入提交成功后回到任务列表并覆盖全部可填端口")]
+    public void Submit_draft_succeeds_and_returns_to_the_task_list()
     {
         StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], ["内容甲", ""], [true]);
         RecordingOutput output = new();
+        FlowTemplateView flow = TaskSnapshots.Template(
+            TaskSnapshots.Port("甲", FlowStartKind.Content),
+            TaskSnapshots.Port("乙", FlowStartKind.Content),
+            TaskSnapshots.Port("固定", FlowStartKind.Fixed));
         TaskCommandRouter router = Router(
             new StubPendingDelivery(),
-            interaction,
+            new ScriptedInteraction(),
             output,
             actions,
-            new StubFlowTemplates(TaskSnapshots.Template(
-                TaskSnapshots.Port("甲", FlowStartKind.Content),
-                TaskSnapshots.Port("乙", FlowStartKind.Content))));
+            new StubFlowTemplates(flow));
 
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
+        PageCommandOutcome outcome = router.Execute(
+            FormPage(flow),
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: ["内容甲", "内容乙"]);
 
-        Assert.Single(interaction.Forms);
-        Assert.Empty(actions.Calls);
-        Assert.Empty(output.Lines);
+        Assert.Equal(PageCommandDisposition.Back, outcome.Disposition);
+        Assert.Equal(2, outcome.Levels);
+        Assert.Equal(flow, actions.SubmittedFlow);
+        Assert.Equal(
+            [new StartInput(new PortName("甲"), "内容甲"), new StartInput(new PortName("乙"), "内容乙")],
+            actions.SubmittedInputs?.Values ?? []);
+        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
     }
 
-    [Fact(DisplayName = "提交任务填完后再次确认，拒绝即放弃提交")]
-    public void Submit_requires_a_final_confirmation()
+    [Fact(DisplayName = "没有可填开始端口时表单值可为空，提交直接成功")]
+    public void Without_content_ports_the_form_values_are_empty()
     {
         StubTaskActions actions = new();
-        ScriptedInteraction interaction = new([0], ["目标内容"], [false]);
         RecordingOutput output = new();
+        FlowTemplateView flow = TaskSnapshots.Template(
+            TaskSnapshots.Port("固定", FlowStartKind.Fixed),
+            TaskSnapshots.Port("放行", FlowStartKind.Automatic));
         TaskCommandRouter router = Router(
             new StubPendingDelivery(),
-            interaction,
+            new ScriptedInteraction(),
             output,
             actions,
-            new StubFlowTemplates(TaskSnapshots.Template(TaskSnapshots.Port("目标", FlowStartKind.Content))));
+            new StubFlowTemplates(flow));
 
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
+        PageCommandOutcome outcome = router.Execute(
+            FormPage(flow),
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: []);
 
-        Assert.Empty(actions.Calls);
-        Assert.Empty(output.Lines);
+        Assert.Equal(PageCommandDisposition.Back, outcome.Disposition);
+        Assert.Empty(actions.SubmittedInputs?.Values ?? []);
+        Assert.Equal(Tone.Success, output.Lines[^1].Tone);
     }
 
-    [Fact(DisplayName = "流程库为空时不询问也不调用动作端口")]
-    public void Empty_flow_library_reports_a_guide()
+    [Fact(DisplayName = "任一可填开始端口为空时停留并给错误，不调用动作端口")]
+    public void An_empty_content_port_stays_on_the_form()
+    {
+        StubTaskActions actions = new();
+        RecordingOutput output = new();
+        FlowTemplateView flow = TaskSnapshots.Template(
+            TaskSnapshots.Port("甲", FlowStartKind.Content),
+            TaskSnapshots.Port("乙", FlowStartKind.Content));
+        TaskCommandRouter router = Router(
+            new StubPendingDelivery(),
+            new ScriptedInteraction(),
+            output,
+            actions,
+            new StubFlowTemplates(flow));
+
+        PageCommandOutcome outcome = router.Execute(
+            FormPage(flow),
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: ["内容甲", ""]);
+
+        Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
+        Assert.Empty(actions.Calls);
+        (string Text, Tone Tone) error = Assert.Single(output.Lines);
+        Assert.Equal(Tone.Error, error.Tone);
+        Assert.Contains("乙", error.Text, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "表单值与开始端口数量不一致时停留并给错误")]
+    public void A_value_count_mismatch_stays_on_the_form()
+    {
+        StubTaskActions actions = new();
+        RecordingOutput output = new();
+        FlowTemplateView flow = TaskSnapshots.Template(
+            TaskSnapshots.Port("甲", FlowStartKind.Content),
+            TaskSnapshots.Port("乙", FlowStartKind.Content));
+        TaskCommandRouter router = Router(
+            new StubPendingDelivery(),
+            new ScriptedInteraction(),
+            output,
+            actions,
+            new StubFlowTemplates(flow));
+
+        PageCommandOutcome outcome = router.Execute(
+            FormPage(flow),
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: ["只有一项"]);
+
+        Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
+        Assert.Empty(actions.Calls);
+        Assert.Equal(Tone.Error, Assert.Single(output.Lines).Tone);
+    }
+
+    [Fact(DisplayName = "流程没有实现标识时停留并给提示")]
+    public void A_flow_without_an_implementation_stays()
+    {
+        StubTaskActions actions = new();
+        RecordingOutput output = new();
+        FlowTemplateView flow = new(
+            "默认",
+            null,
+            [TaskSnapshots.Port("目标", FlowStartKind.Content)],
+            [],
+            []);
+        TaskCommandRouter router = Router(
+            new StubPendingDelivery(),
+            new ScriptedInteraction(),
+            output,
+            actions,
+            new StubFlowTemplates(flow));
+
+        PageCommandOutcome outcome = router.Execute(
+            FormPage(flow),
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: ["内容"]);
+
+        Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
+        Assert.Empty(actions.Calls);
+        Assert.Equal(SubmitGuides.NoImplementation, Assert.Single(output.Lines).Text);
+    }
+
+    [Fact(DisplayName = "流程标识匹配不到流程时停留并给错误")]
+    public void An_unknown_flow_stays()
+    {
+        StubTaskActions actions = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
+        PagePath page = TasksPage.Append(PageKeys.SubmitTask).Append(PageKeys.Flow("不存在", "graph"));
+
+        PageCommandOutcome outcome = router.Execute(
+            page,
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: []);
+
+        Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
+        Assert.Empty(actions.Calls);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Error);
+    }
+
+    [Fact(DisplayName = "动作端口拒绝提交时停留并写错误行")]
+    public void A_rejected_submission_stays()
+    {
+        StubTaskActions actions = new();
+        actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskInput, "输入不成立。")]);
+        RecordingOutput output = new();
+        FlowTemplateView flow = TaskSnapshots.Template(
+            TaskSnapshots.Port("目标", FlowStartKind.Content));
+        TaskCommandRouter router = Router(
+            new StubPendingDelivery(),
+            new ScriptedInteraction(),
+            output,
+            actions,
+            new StubFlowTemplates(flow));
+
+        PageCommandOutcome outcome = router.Execute(
+            FormPage(flow),
+            PageCommandKind.SubmitDraft,
+            null,
+            null,
+            values: ["内容"]);
+
+        Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
+        Assert.Equal(Tone.Error, output.Lines[0].Tone);
+    }
+
+    [Fact(DisplayName = "流程库为空时提交任务仍进入流程选择页，不写通知")]
+    public void An_empty_flow_library_still_opens_the_picker()
     {
         StubTaskActions actions = new();
         ScriptedInteraction interaction = new();
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), interaction, output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
+        PageCommandOutcome outcome = router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
 
+        Assert.Equal(PageCommandDisposition.Enter, outcome.Disposition);
         Assert.Empty(interaction.Asked);
         Assert.Empty(actions.Calls);
-        Assert.Equal(SubmitGuides.NoFlow, Assert.Single(output.Lines).Text);
+        Assert.Empty(output.Lines);
     }
+
+    /// <summary>开始输入页的层级路径：任务、提交任务与流程标识。</summary>
+    /// <param name="flow">流程模板。</param>
+    private static PagePath FormPage(FlowTemplateView flow) =>
+        TasksPage.Append(PageKeys.SubmitTask).Append(PageKeys.Flow(flow.Name, flow.Implementation?.Value));
 
     /// <summary>装配一个路由，集中诊断出口写进给定上屏端口。</summary>
     private static TaskCommandRouter Router(

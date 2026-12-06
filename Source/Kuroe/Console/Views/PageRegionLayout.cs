@@ -18,7 +18,7 @@ internal sealed record PageRegionSlot(
     int Top,
     int Bottom);
 
-/// <summary>一个区域的排布：块按块序纵向排列，仅最后一个表格、树或文本块取满剩余高度，
+/// <summary>一个区域的排布：块按块序纵向排列，仅最后一个表格、树、文本或表单块取满剩余高度，
 /// 其余块按内容行数取高，排在取满高度的块之后的块自区域底部起算。判定是纯函数，
 /// 界面只在布局期取用结果，不在绘制期按常量假设。</summary>
 internal static class PageRegionLayout
@@ -30,7 +30,7 @@ internal static class PageRegionLayout
         int flexible = -1;
         for (int index = 0; index < blocks.Count; index++)
         {
-            if (blocks[index].Kind is PageBlockKind.Text or PageBlockKind.Table or PageBlockKind.Tree)
+            if (blocks[index].Kind is PageBlockKind.Text or PageBlockKind.Table or PageBlockKind.Tree or PageBlockKind.Form)
             {
                 flexible = index;
             }
@@ -73,10 +73,10 @@ internal static class PageRegionLayout
     public static bool HasActionable(IReadOnlyList<IPageBlock> blocks) =>
         blocks.Any(block => block.Actions.Any());
 
-    /// <summary>该区域是否有可聚焦的条目：字段块或清单条目块。</summary>
+    /// <summary>该区域是否有可聚焦的项：字段块、清单条目块或表单块。</summary>
     /// <param name="blocks">区域的块序列。</param>
     public static bool HasEntries(IReadOnlyList<IPageBlock> blocks) =>
-        blocks.Any(block => block.Kind == PageBlockKind.Entries);
+        blocks.Any(block => block.Kind is PageBlockKind.Entries or PageBlockKind.Form);
 
     /// <summary>取满高度的块占用的最小可读行数。</summary>
     public const int MinimumFillRows = 3;

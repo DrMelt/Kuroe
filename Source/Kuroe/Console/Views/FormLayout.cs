@@ -13,8 +13,8 @@ internal sealed record FormFieldSlot(int LabelRow, int InputRow, int InputRows);
 /// <param name="Rows">内容总行数。</param>
 internal sealed record FormLayoutPlan(IReadOnlyList<FormFieldSlot> Slots, int Rows);
 
-/// <summary>表单的多字段排布：每个字段占一行标签与至少一行输入，剩余高度在可多行字段间平均分配。
-/// 可用高度足够时全部字段同时可见；不足时按最小行数排布并由承载区滚动。
+/// <summary>表单的多字段排布：每个可编辑字段占一行标签与至少一行输入，只读项占一行；剩余高度在可多行字段间平均分配。
+/// 可用高度足够时全部项同时可见；不足时按最小行数排布并由承载区滚动。
 /// 排布与滚动范围是纯函数，视图只在布局期取用结果。</summary>
 internal static class FormLayout
 {
@@ -24,22 +24,30 @@ internal static class FormLayout
     /// <summary>每个字段输入占用的最小行数。</summary>
     public const int MinimumInputRows = 1;
 
-    /// <summary>按字段声明顺序给出落位与内容总行数。</summary>
-    /// <param name="fields">表单字段。</param>
+    /// <summary>按声明顺序给出落位与内容总行数。</summary>
+    /// <param name="items">表单项。</param>
     /// <param name="availableRows">承载区的可见行数。</param>
-    public static FormLayoutPlan Plan(IReadOnlyList<FormField> fields, int availableRows)
+    public static FormLayoutPlan Plan(IReadOnlyList<FormItem> items, int availableRows)
     {
-        int minimumRows = fields.Count * (LabelRows + MinimumInputRows);
+        int minimumRows = items.Sum(item => item is FormField ? LabelRows + MinimumInputRows : 1);
         int contentRows = Math.Max(minimumRows, availableRows);
         int extraRows = Math.Max(0, contentRows - minimumRows);
-        int multilineCount = fields.Count(field => field.Multiline);
+        int multilineCount = items.Count(item => item is FormField { Multiline: true });
         int sharedRows = multilineCount == 0 ? 0 : extraRows / multilineCount;
         int remainder = multilineCount == 0 ? 0 : extraRows % multilineCount;
 
         List<FormFieldSlot> slots = [];
         int top = 0;
-        foreach (FormField field in fields)
+        foreach (FormItem item in items)
         {
+            if (item is not FormField field)
+            {
+                slots.Add(new FormFieldSlot(LabelRow: top, InputRow: top, InputRows: 1));
+                top++;
+
+                continue;
+            }
+
             int labelRow = top++;
             int inputRows = MinimumInputRows;
             if (field.Multiline)

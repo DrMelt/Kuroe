@@ -135,6 +135,52 @@ public sealed class PageControllerTests
         Assert.Equal(PageCommandKind.AnswerPending, call.Command);
     }
 
+    [Fact(DisplayName = "命令结果要求进入目标页时压栈并读取目标页")]
+    public async Task A_command_can_enter_a_target_page()
+    {
+        CountingContent content = new() { Commands = [PageCommand.SubmitTask] };
+        RecordingCommands commands = new()
+        {
+            Outcome = PageCommandOutcome.Enter(new PageDescriptor("目标", "目标", [])),
+        };
+        PageController controller = new(content, new ScriptedInteraction(), commands);
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        PageMenuItem submit = controller.Navigator.Menu.First(item => item.Label == CommandLabels.Submit);
+
+        bool exit = await controller.ApplyAsync(submit, TestContext.Current.CancellationToken);
+
+        Assert.False(exit);
+        Assert.Equal("目标", controller.Navigator.Current.Name);
+    }
+
+    [Fact(DisplayName = "命令结果要求返回两层时回到上级的上级并重读一次")]
+    public async Task A_command_can_return_two_levels()
+    {
+        CountingContent content = new()
+        {
+            Commands = [PageCommand.SubmitDraft],
+            Children = [new PageDescriptor("子页", "子页", [])],
+        };
+        RecordingCommands commands = new();
+        PageController controller = new(content, new ScriptedInteraction(), commands);
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == "子页"),
+            TestContext.Current.CancellationToken);
+        int reads = content.Reads;
+        commands.Outcome = PageCommandOutcome.Back(2);
+
+        await controller.ApplyAsync(
+            controller.Navigator.Menu.First(item => item.Label == CommandLabels.SubmitDraft),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(PageNames.Root, controller.Navigator.Current.Name);
+        Assert.Equal(reads + 1, content.Reads);
+    }
+
     [Fact(DisplayName = "带输入的命令把文本交给执行端口并重载当前页")]
     public async Task Run_command_passes_the_text_and_reloads()
     {
@@ -183,6 +229,9 @@ public sealed class PageControllerTests
         /// <summary>各页都给出的命令。</summary>
         public IReadOnlyList<PageCommand> Commands { get; set; } = [];
 
+        /// <summary>各页都给出的动态下级页。</summary>
+        public IReadOnlyList<PageDescriptor> Children { get; set; } = [];
+
         /// <summary>内容读取次数。</summary>
         public int Reads { get; private set; }
 
@@ -194,6 +243,7 @@ public sealed class PageControllerTests
             return PageView.Text([new ContentLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
+                Children = Children,
             };
         }
     }

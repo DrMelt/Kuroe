@@ -24,6 +24,7 @@ internal sealed class PageWindow : Window
         + "操作列表用方向键移动，Enter 打开，Esc 返回上级。\n"
         + "Tab 在菜单栏、主内容、详情区与上下文操作之间移动焦点。\n"
         + "助手页输入框用 Enter 发送，Shift+Enter 换行，F2 也可发送。\n"
+        + "表单用 Tab 切换字段，F2 或 Ctrl+Enter 提交。\n"
         + "正文可用方向键、PageUp、PageDown、Home、End 或鼠标滚轮滚动。\n"
         + $"{_preferences.RefreshKey} 刷新，{_preferences.NoticesKey} 显示或隐藏通知，"
         + $"{_preferences.OperationsKey} 展开或收起操作列，{_preferences.QuitKey} 退出。";
@@ -101,6 +102,7 @@ internal sealed class PageWindow : Window
             Height = Dim.Fill(PageLabels.BottomRowsOf(_noticeRows)),
         };
         _main.ActionInvoked += OnActionInvoked;
+        _main.FormSubmitted += OnFormSubmitted;
         _detail = new PageRegionHost
         {
             X = 0,
@@ -109,6 +111,7 @@ internal sealed class PageWindow : Window
             Height = Dim.Fill(),
         };
         _detail.ActionInvoked += OnActionInvoked;
+        _detail.FormSubmitted += OnFormSubmitted;
         _detailFrame = new FrameView
         {
             Title = PageLabels.DetailSection,
@@ -400,6 +403,52 @@ internal sealed class PageWindow : Window
 
     private void OnActionInvoked(PageRowAction action) => _ = ActivateAsync(action);
 
+    /// <summary>当前页的表单块，主内容优先。</summary>
+    private PageFormBlock? CurrentForm => _main.Form ?? _detail.Form;
+
+    /// <summary>当前页表单的可编辑字段取值，没有表单时为空。</summary>
+    private IReadOnlyList<string>? FormValues() => _main.FormValues ?? _detail.FormValues;
+
+    private void OnFormSubmitted() => _ = SubmitFormAsync();
+
+    /// <summary>页面表单请求提交，命令结束后回到原页面并恢复焦点。</summary>
+    private async Task SubmitFormAsync()
+    {
+        if (CurrentForm is not { } form)
+        {
+            return;
+        }
+
+        BeginBusy();
+
+        try
+        {
+            await _controller.RunCommandAsync(
+                form.Form.Submit,
+                values: FormValues(),
+                cancellationToken: _lifetime.Token).ConfigureAwait(true);
+            if (!_disposed)
+            {
+                FocusPrimary();
+            }
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // 界面释放会取消本轮动作。
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed)
+            {
+                _diagnostics.Reject([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+            }
+        }
+        finally
+        {
+            EndBusy();
+        }
+    }
+
     private void OnChatCommand(PageMenuItem item)
     {
         if (item.Action == PageAction.Command && item.Command == PageCommandKind.SendMessage)
@@ -538,7 +587,7 @@ internal sealed class PageWindow : Window
 
         try
         {
-            bool exit = await _controller.ApplyAsync(item, _lifetime.Token).ConfigureAwait(true);
+            bool exit = await _controller.ApplyAsync(item, FormValues(), _lifetime.Token).ConfigureAwait(true);
             if (exit && !_disposed)
             {
                 _application.RequestStop(this);
@@ -715,7 +764,9 @@ internal sealed class PageWindow : Window
             _assistantRefreshPending = false;
             _controller.Changed -= OnPageChanged;
             _main.ActionInvoked -= OnActionInvoked;
+            _main.FormSubmitted -= OnFormSubmitted;
             _detail.ActionInvoked -= OnActionInvoked;
+            _detail.FormSubmitted -= OnFormSubmitted;
             _chat.ActionInvoked -= OnActionInvoked;
             _chat.CommandInvoked -= OnChatCommand;
             _chat.Submitted -= OnChatSubmitted;

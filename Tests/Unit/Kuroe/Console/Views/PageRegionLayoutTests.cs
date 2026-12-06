@@ -1,3 +1,4 @@
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -185,6 +186,23 @@ public sealed class PageRegionLayoutTests
         Assert.False(PageRegionLayout.HasEntries([Text("一")]));
         Assert.False(PageRegionLayout.HasEntries([new PageTreeBlock(new PageTree([]))]));
         Assert.False(PageRegionLayout.HasEntries([new PageTableBlock(new PageTable([], []))]));
+    }
+
+    [Fact(DisplayName = "表单块与文本、表格、树一样取满剩余高度，并算作可聚焦区域")]
+    public void Form_blocks_fill_and_are_focusable()
+    {
+        IPageBlock form = new PageFormBlock(new PageForm(
+            "key",
+            "标题",
+            [new FormField("字段")],
+            PageCommand.SubmitDraft,
+            "提示"));
+
+        PageRegionSlot slot = Assert.Single(PageRegionLayout.Plan([form]));
+
+        Assert.True(slot.Fills);
+        Assert.Equal(PageBlockKind.Form, slot.Kind);
+        Assert.True(PageRegionLayout.HasEntries([form]));
     }
 
     private static PageTextBlock Text(params string[] lines) =>

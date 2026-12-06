@@ -7,6 +7,9 @@ namespace Kuroe.Console.Presentation;
 /// 内容来源据此认出该页，页面名另给标题。</summary>
 internal static class PageKeys
 {
+    /// <summary>提交任务页的标识。</summary>
+    public const string SubmitTask = "提交任务";
+
     /// <summary>过程记录只读页的标识前缀。</summary>
     public const string JournalPrefix = "journal:";
 

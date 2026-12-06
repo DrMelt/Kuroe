@@ -84,10 +84,20 @@ internal sealed class PageController(
     public Task<bool> BackAsync(CancellationToken cancellationToken = default) =>
         ApplyAsync(new PageMenuItem(PageNames.Back, PageAction.Back), cancellationToken);
 
-    /// <summary>按菜单项推进：退出项先再次确认，命令项交给执行端口后重载当前页，其余按导航动作走。</summary>
+    /// <summary>按菜单项推进：退出项先再次确认，命令项交给执行端口后按去向重载、返回或进入，其余按导航动作走。</summary>
     /// <param name="item">菜单项。</param>
     /// <param name="cancellationToken">取消标记。</param>
-    public async Task<bool> ApplyAsync(PageMenuItem item, CancellationToken cancellationToken = default)
+    public Task<bool> ApplyAsync(PageMenuItem item, CancellationToken cancellationToken = default) =>
+        ApplyAsync(item, null, cancellationToken);
+
+    /// <summary>按菜单项推进，命令项带上页面表单的可编辑字段取值。</summary>
+    /// <param name="item">菜单项。</param>
+    /// <param name="values">页面表单取值，当前页没有表单时为空。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task<bool> ApplyAsync(
+        PageMenuItem item,
+        IReadOnlyList<string>? values,
+        CancellationToken cancellationToken = default)
     {
         if (Busy)
         {
@@ -107,7 +117,7 @@ internal sealed class PageController(
             {
                 if (item.Command is { } command)
                 {
-                    await ExecuteCommandAsync(command, item.Subject, null, cancellationToken).ConfigureAwait(true);
+                    await ExecuteCommandAsync(command, item.Subject, null, values, cancellationToken).ConfigureAwait(true);
                 }
 
                 exit = false;
@@ -143,7 +153,7 @@ internal sealed class PageController(
 
             try
             {
-                await ExecuteCommandAsync(command.Kind, command.Subject, null, cancellationToken).ConfigureAwait(true);
+                await ExecuteCommandAsync(command.Kind, command.Subject, null, null, cancellationToken).ConfigureAwait(true);
                 if (action.AfterRoot is { Length: > 0 } root)
                 {
                     await OpenRootCoreAsync(root, cancellationToken).ConfigureAwait(true);
@@ -171,13 +181,25 @@ internal sealed class PageController(
         return await ApplyAsync(item, cancellationToken).ConfigureAwait(true);
     }
 
-    /// <summary>执行一条带可选输入的命令并重载当前页，层级路径与所在页保持不变。</summary>
+    /// <summary>执行一条带可选输入的命令，层级路径与所在页按命令结果保持、返回或进入。</summary>
     /// <param name="command">要执行的命令。</param>
     /// <param name="text">命令附带的用户输入，没有内联输入时为空。</param>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task RunCommandAsync(
+        PageCommand command,
+        string? text,
+        CancellationToken cancellationToken) =>
+        RunCommandAsync(command, text, null, cancellationToken);
+
+    /// <summary>执行一条带可选输入与表单取值的命令。</summary>
+    /// <param name="command">要执行的命令。</param>
+    /// <param name="text">命令附带的用户输入，没有内联输入时为空。</param>
+    /// <param name="values">页面表单的可编辑字段取值，当前页没有表单时为空。</param>
     /// <param name="cancellationToken">取消标记。</param>
     public async Task RunCommandAsync(
         PageCommand command,
         string? text = null,
+        IReadOnlyList<string>? values = null,
         CancellationToken cancellationToken = default)
     {
         if (Busy)
@@ -189,7 +211,7 @@ internal sealed class PageController(
 
         try
         {
-            await ExecuteCommandAsync(command.Kind, command.Subject, text, cancellationToken).ConfigureAwait(true);
+            await ExecuteCommandAsync(command.Kind, command.Subject, text, values, cancellationToken).ConfigureAwait(true);
             Changed?.Invoke();
         }
         finally
@@ -198,15 +220,39 @@ internal sealed class PageController(
         }
     }
 
-    /// <summary>执行一条命令并重载当前页，调用方负责忙碌标记。</summary>
+    /// <summary>执行一条命令并按结果导航，调用方负责忙碌标记。</summary>
     private async Task ExecuteCommandAsync(
         PageCommandKind command,
         string? subject,
         string? text,
+        IReadOnlyList<string>? values,
         CancellationToken cancellationToken)
     {
-        commands.Execute(_navigator.Path, command, _navigator.Task, _navigator.Execution, subject, text);
-        await _navigator.ReloadAsync(cancellationToken).ConfigureAwait(true);
+        PageCommandOutcome outcome = commands.Execute(
+            _navigator.Path,
+            command,
+            _navigator.Task,
+            _navigator.Execution,
+            subject,
+            text,
+            values);
+        switch (outcome.Disposition)
+        {
+            case PageCommandDisposition.Back:
+                await _navigator.BackAsync(outcome.Levels, cancellationToken).ConfigureAwait(true);
+
+                break;
+
+            case PageCommandDisposition.Enter when outcome.Target is { } target:
+                await _navigator.EnterAsync(target, cancellationToken).ConfigureAwait(true);
+
+                break;
+
+            default:
+                await _navigator.ReloadAsync(cancellationToken).ConfigureAwait(true);
+
+                break;
+        }
     }
 
     /// <summary>退出前的再次确认，默认停在返回主菜单的选项，只有选中确认项才退出。</summary>

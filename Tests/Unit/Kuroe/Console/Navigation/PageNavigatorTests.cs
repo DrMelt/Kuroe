@@ -78,6 +78,26 @@ public sealed class PageNavigatorTests
         Assert.Equal(PageNames.Root, navigator.Current.Name);
     }
 
+    [Fact(DisplayName = "一次返回指定层数并只重读目标页")]
+    public async Task Back_with_levels_moves_up_and_reads_once()
+    {
+        CountingContent content = new();
+        PageNavigator navigator = new(content, PageCatalog.Root());
+        await navigator.StartAsync(TestContext.Current.CancellationToken);
+        await navigator.EnterAsync(
+            navigator.Current.Children.First(child => child.Name == PageNames.Tasks),
+            TestContext.Current.CancellationToken);
+        await navigator.EnterAsync(
+            new PageDescriptor("子页", "子页", []),
+            TestContext.Current.CancellationToken);
+        int reads = content.Reads;
+
+        await navigator.BackAsync(2, TestContext.Current.CancellationToken);
+
+        Assert.Equal(PageNames.Root, navigator.Current.Name);
+        Assert.Equal(reads + 1, content.Reads);
+    }
+
     [Fact(DisplayName = "只读页只有刷新与返回两项")]
     public void Read_only_page_has_only_refresh_and_back()
     {

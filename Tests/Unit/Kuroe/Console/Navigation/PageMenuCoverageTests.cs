@@ -65,6 +65,26 @@ public sealed class PageMenuCoverageTests
             navigator.Menu.Select(item => item.Label));
     }
 
+    [Fact(DisplayName = "提交任务的流程选择页只有刷新与返回，开始输入页给提交命令")]
+    public void Submit_pages_offer_their_commands()
+    {
+        PageNavigator navigator = Navigator(flows: new StubFlowTemplates(Template()));
+        Enter(navigator, PageNames.Tasks);
+        navigator.Enter(new PageDescriptor(PageKeys.SubmitTask, PageNames.SubmitTask, []));
+
+        Assert.Equal(
+            [PageNames.Refresh, PageNames.Back],
+            navigator.Menu.Select(item => item.Label));
+
+        PageDescriptor form = Assert.Single(navigator.Children);
+        Assert.Equal(CommandLabels.StartInputTitle, form.Name);
+
+        navigator.Enter(form);
+        Assert.Equal(
+            [PageNames.Refresh, CommandLabels.SubmitDraft, PageNames.Back],
+            navigator.Menu.Select(item => item.Label));
+    }
+
     [Fact(DisplayName = "等待输入的概览给出回答命令，没有获批节点时不给批准")]
     public void Overview_commands_follow_the_pending_state()
     {

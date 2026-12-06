@@ -19,6 +19,9 @@ internal sealed record PageCommand(PageCommandKind Kind, string? Subject = null)
     /// <summary>提交任务的命令。</summary>
     public static PageCommand SubmitTask { get; } = new(PageCommandKind.SubmitTask);
 
+    /// <summary>提交页面表单的命令。</summary>
+    public static PageCommand SubmitDraft { get; } = new(PageCommandKind.SubmitDraft);
+
     /// <summary>清理已完成与已终止任务的命令。</summary>
     public static PageCommand ClearSettled { get; } = new(PageCommandKind.ClearSettled);
 

@@ -1,3 +1,4 @@
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Presentation;
 
@@ -17,11 +18,14 @@ internal enum PageBlockKind
 
     /// <summary>可聚焦的条目，交条目视图。</summary>
     Entries,
+
+    /// <summary>可编辑表单，交表单视图。</summary>
+    Form,
 }
 
-/// <summary>页面内容的一个块：只读文本、字段、清单条目、标准表格或标准树。
+/// <summary>页面内容的一个块：只读文本、字段、清单条目、标准表格、标准树或可编辑表单。
 /// 块按块序纵向排列，视图按块的信息形态选择；动作只挂在清单条目、表格行与树节点上。
-/// 实现限定在本文件的五个块类型内，块的取值集合因而是封闭的。</summary>
+/// 实现限定在本文件的六个块类型内，块的取值集合因而是封闭的。</summary>
 internal interface IPageBlock
 {
     /// <summary>该块交给哪一类视图。</summary>
@@ -86,6 +90,34 @@ internal sealed record PageEntryBlock(IReadOnlyList<PageEntry> Entries, string? 
     /// <inheritdoc/>
     public IEnumerable<PageRowAction> Actions => [.. Entries.Select(entry => entry.Action).OfType<PageRowAction>()];
 }
+
+/// <summary>表单块：可编辑字段与只读项按声明顺序排布，交表单视图；块本身不携带行动作。</summary>
+/// <param name="Form">表单。</param>
+internal sealed record PageFormBlock(PageForm Form) : IPageBlock
+{
+    /// <inheritdoc/>
+    public PageBlockKind Kind => PageBlockKind.Form;
+
+    /// <inheritdoc/>
+    public int RowCount => Form.Items.Count + 2;
+
+    /// <inheritdoc/>
+    public IEnumerable<PageRowAction> Actions => [];
+}
+
+/// <summary>页面表单：稳定标识、标题、项、提交命令与提交提示。稳定标识相同即沿用同一份输入，
+/// 提交失败与刷新不丢失已填内容，切换流程或重新进入时标识变化即重建。</summary>
+/// <param name="Key">稳定标识。</param>
+/// <param name="Title">表单标题。</param>
+/// <param name="Items">可编辑字段与只读项，按声明顺序。</param>
+/// <param name="Submit">提交表单的页面命令。</param>
+/// <param name="Hint">提交提示。</param>
+internal sealed record PageForm(
+    string Key,
+    string Title,
+    IReadOnlyList<FormItem> Items,
+    PageCommand Submit,
+    string Hint);
 
 /// <summary>标准表格块：表格页的持久内容由页面内容给出，渲染由界面库的标准表格视图承担。</summary>
 /// <param name="Table">表格。</param>

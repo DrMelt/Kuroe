@@ -1,3 +1,4 @@
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -384,16 +385,115 @@ public sealed class TuiPageContentTests
                     .Append("不是执行键")))).Text);
     }
 
+    [Fact(DisplayName = "提交任务的流程选择页用表格列出流程，行打开开始输入页")]
+    public void Submit_flow_page_lists_flows_in_a_table()
+    {
+        FlowTemplateView first = TaskSnapshots.Template(
+            TaskSnapshots.Port("目标", FlowStartKind.Content));
+        FlowTemplateView second = TaskSnapshots.Template(
+            TaskSnapshots.Port("风格", FlowStartKind.Content)) with
+        {
+            Name = "另一条",
+        };
+        TuiPageContent content = Content(new StubTaskReader(), new StubFlowTemplates(first, second));
+
+        PageView view = content.Read(TasksPath().Append(PageKeys.SubmitTask));
+
+        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Main));
+        Assert.Equal(SubmitLines.Columns, table.Table.Columns);
+        Assert.Equal(2, table.Table.Rows.Count);
+        Assert.Equal(PageNames.SubmitTask, view.Name);
+        Assert.Equal(
+            view.Children.Select(child => child.Key),
+            table.Table.Rows.Select(row => row.Action!.Target!.Key));
+        Assert.All(view.Children, child => Assert.Equal(CommandLabels.StartInputTitle, child.Name));
+        Assert.Empty(view.Commands);
+    }
+
+    [Fact(DisplayName = "流程库为空时提交任务的流程选择页只给导入指引")]
+    public void Submit_flow_page_reports_an_empty_library()
+    {
+        PageView view = Content(new StubTaskReader()).Read(TasksPath().Append(PageKeys.SubmitTask));
+
+        Assert.Equal(SubmitGuides.NoFlow, Assert.Single(PageViews.Texts(view)).Text);
+        Assert.Equal(PageNames.SubmitTask, view.Name);
+        Assert.Empty(view.Children);
+        Assert.Empty(view.Commands);
+    }
+
+    [Fact(DisplayName = "开始输入页按流程给出可填字段与只读项，命令为提交")]
+    public void Submit_form_page_gives_the_form()
+    {
+        FlowTemplateView flow = TaskSnapshots.Template(
+            TaskSnapshots.Port("目标", FlowStartKind.Content, "默认目标"),
+            new FlowStartPortView("固定", "Text", null, null, "写死的值", FlowStartKind.Fixed, null),
+            new FlowStartPortView("宿主", "Text", null, null, null, FlowStartKind.Host, "目标输入"),
+            TaskSnapshots.Port("放行", FlowStartKind.Automatic));
+        TuiPageContent content = Content(new StubTaskReader(), new StubFlowTemplates(flow));
+        string key = PageKeys.Flow(flow.Name, flow.Implementation?.Value);
+
+        PageView view = content.Read(TasksPath().Append(PageKeys.SubmitTask).Append(key));
+
+        PageFormBlock block = Assert.IsType<PageFormBlock>(Assert.Single(view.Main));
+        PageForm form = block.Form;
+        Assert.StartsWith(key, form.Key);
+        Assert.Equal(flow.Label, form.Title);
+        Assert.Equal(SubmitLines.Hint, form.Hint);
+        Assert.Equal(PageCommand.SubmitDraft, form.Submit);
+        Assert.Equal([PageCommand.SubmitDraft], view.Commands);
+        Assert.Equal(CommandLabels.StartInputTitle, view.Name);
+        Assert.Equal(4, form.Items.Count);
+
+        FormField field = Assert.IsType<FormField>(form.Items[0]);
+        Assert.Equal("目标", field.Label);
+        Assert.Equal("默认目标", field.Initial);
+        Assert.True(field.Multiline);
+        Assert.IsType<FormValue>(form.Items[1]);
+        Assert.IsType<FormValue>(form.Items[2]);
+        Assert.IsType<FormValue>(form.Items[3]);
+    }
+
+    [Fact(DisplayName = "流程没有实现标识时开始输入页只给提示，不给表单与提交命令")]
+    public void Submit_form_page_reports_a_flow_without_an_implementation()
+    {
+        FlowTemplateView flow = new(
+            "默认",
+            null,
+            [TaskSnapshots.Port("目标", FlowStartKind.Content)],
+            [],
+            []);
+        TuiPageContent content = Content(new StubTaskReader(), new StubFlowTemplates(flow));
+
+        PageView view = content.Read(
+            TasksPath().Append(PageKeys.SubmitTask).Append(PageKeys.Flow("默认", null)));
+
+        Assert.Equal(SubmitGuides.NoImplementation, Assert.Single(PageViews.Texts(view)).Text);
+        Assert.Empty(view.Commands);
+    }
+
+    [Fact(DisplayName = "开始输入页的流程标识匹配不到流程时给未接入提示")]
+    public void Submit_form_page_reports_an_unknown_flow()
+    {
+        TuiPageContent content = Content(new StubTaskReader());
+
+        PageView view = content.Read(
+            TasksPath().Append(PageKeys.SubmitTask).Append(PageKeys.Flow("不存在", "graph")));
+
+        Assert.Equal(PageNames.Missing, Assert.Single(PageViews.Texts(view)).Text);
+    }
+
     /// <summary>任务列表的层级路径。</summary>
     private static PagePath TasksPath() => PagePath.Empty.Append(PageNames.Root).Append(PageNames.Tasks);
 
     /// <summary>装配一个任务页内容来源，时钟固定，其余端口给空替身。</summary>
-    private static TuiPageContent Content(StubTaskReader reader) => new(
+    /// <param name="reader">任务查询面替身。</param>
+    /// <param name="flows">流程模板替身，没有给出即空库。</param>
+    private static TuiPageContent Content(StubTaskReader reader, StubFlowTemplates? flows = null) => new(
         reader,
         Summary,
         FakeTime.At(),
         new StubAssistantSessions(),
-        new StubFlowTemplates(),
+        flows ?? new StubFlowTemplates(),
         new StubFlowLibrary(),
         new StubToolCatalog(),
         new StubCatalogPort(),

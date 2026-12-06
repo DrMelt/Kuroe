@@ -588,7 +588,7 @@ internal sealed class StubToolCatalog(params ToolCatalogEntry[] entries) : ITool
     public IReadOnlyList<ToolCatalogEntry> All() => entries;
 }
 
-/// <summary>页命令替身：记下每次执行的页面路径、命令标识与快照，按用例给出的动作改页面内容。</summary>
+/// <summary>页命令替身：记下每次执行的页面路径、命令标识、快照与表单取值，按用例给出的动作改页面内容并返回给定的去向。</summary>
 internal sealed class RecordingCommands : IPageCommandPort
 {
     /// <summary>执行过的命令，按执行顺序。</summary>
@@ -597,17 +597,23 @@ internal sealed class RecordingCommands : IPageCommandPort
     /// <summary>执行后要做的动作，供用例模拟命令交付后页面内容的变化。</summary>
     public Action? After { get; set; }
 
+    /// <summary>命令返回的去向，没有给出即停留并重载当前页。</summary>
+    public PageCommandOutcome Outcome { get; set; } = PageCommandOutcome.Stay;
+
     /// <inheritdoc/>
-    public void Execute(
+    public PageCommandOutcome Execute(
         PagePath page,
         PageCommandKind command,
         TaskSnapshot? task,
         ExecutionSnapshot? execution,
         string? subject = null,
-        string? text = null)
+        string? text = null,
+        IReadOnlyList<string>? values = null)
     {
-        Calls.Add(new Call(page, command, task, execution, subject, text));
+        Calls.Add(new Call(page, command, task, execution, subject, text, values));
         After?.Invoke();
+
+        return Outcome;
     }
 
     /// <summary>一次命令调用的参数。</summary>
@@ -615,13 +621,17 @@ internal sealed class RecordingCommands : IPageCommandPort
     /// <param name="Command">命令标识。</param>
     /// <param name="Task">该页展示的任务快照。</param>
     /// <param name="Execution">该页展示的执行快照。</param>
+    /// <param name="Subject">命令作用的对象主体。</param>
+    /// <param name="Text">命令附带的用户输入。</param>
+    /// <param name="Values">命令附带的表单取值。</param>
     public sealed record Call(
         PagePath Page,
         PageCommandKind Command,
         TaskSnapshot? Task,
         ExecutionSnapshot? Execution,
         string? Subject = null,
-        string? Text = null);
+        string? Text = null,
+        IReadOnlyList<string>? Values = null);
 }
 
 /// <summary>界面替身：不接触真实终端，运行与释放都记进调用序列。</summary>

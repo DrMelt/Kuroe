@@ -1,3 +1,4 @@
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -59,6 +60,76 @@ public sealed class PageBodyHostTests
         Assert.True(host.CurrentView.CanFocus);
     }
 
+    [Fact(DisplayName = "表单块交表单视图，取值按可编辑字段给出，提交事件冒泡")]
+    public void Form_blocks_go_to_the_form_view()
+    {
+        PageBodyHost host = new();
+        int submitted = 0;
+        host.FormSubmitted += () => submitted++;
+        PageFormBlock block = new(new PageForm(
+            "key",
+            "标题",
+            [new FormField("字段", "初值")],
+            PageCommand.SubmitDraft,
+            "提示"));
+
+        host.Show(block);
+
+        FormPane pane = Assert.IsType<FormPane>(host.CurrentView);
+        Assert.Equal(["初值"], host.FormValues ?? []);
+        pane.Submit();
+        Assert.Equal(1, submitted);
+
+        // 同一标识沿用同一份输入，标识变化即重建
+        host.Show(block);
+        Assert.Same(pane, host.CurrentView);
+        host.Show(new PageFormBlock(block.Form with { Key = "另一份" }));
+        FormPane other = Assert.IsType<FormPane>(host.CurrentView);
+        Assert.NotSame(pane, other);
+
+        // 离开表单块后重新进入即重建，已填内容不会带到下一次
+        host.Show(new PageTextBlock([new ContentLine("其他", Tone.Normal)]));
+        host.Show(block);
+        Assert.NotSame(other, host.CurrentView);
+    }
+
+    [Fact(DisplayName = "表单块获得焦点时首个可编辑字段获得焦点")]
+    public void Form_blocks_focus_the_first_input()
+    {
+        PageBodyHost host = new();
+        host.Show(new PageFormBlock(new PageForm(
+            "key",
+            "标题",
+            [new FormField("字段")],
+            PageCommand.SubmitDraft,
+            "提示")));
+        host.Layout(new System.Drawing.Size(80, 20));
+
+        host.FocusBody();
+
+        FormPane pane = Assert.IsType<FormPane>(host.CurrentView);
+        Assert.NotNull(pane.Focused);
+        Assert.NotNull(pane.Focused.Focused);
+    }
+    [Fact(DisplayName = "页面区域内的表单字段可以获得焦点")]
+    public void Form_inside_a_region_takes_focus()
+    {
+        using PageRegionHost region = new();
+        region.Show([new PageFormBlock(new PageForm(
+            "key",
+            "标题",
+            [new FormField("字段")],
+            PageCommand.SubmitDraft,
+            "提示"))]);
+        region.Layout(new System.Drawing.Size(80, 20));
+
+        region.FocusRegion();
+
+        PageBodyHost host = Assert.IsType<PageBodyHost>(Assert.Single(region.SubViews));
+        FormPane pane = Assert.IsType<FormPane>(host.CurrentView);
+        Assert.NotNull(pane.Focused);
+        Assert.NotNull(pane.Focused.Focused);
+    }
     [Fact(DisplayName = "块按块序逐块换承载视图，视图选择只由块组成决定")]
     public void The_view_follows_the_block_order()
     {

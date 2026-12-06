@@ -1,5 +1,6 @@
 using System.Drawing;
 using Kuroe.Console.Input;
+using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
@@ -109,6 +110,37 @@ public sealed class FormFieldsViewTests
         multiline.Text = "第一行\r\n第二行\n\n";
 
         Assert.Equal(["单行", "第一行\n第二行"], form.Values);
+    }
+
+    [Fact(DisplayName = "只读项不产生输入，取值只按可编辑字段给出")]
+    public void Read_only_items_do_not_produce_inputs()
+    {
+        using FormFieldsView form = new(
+        [
+            new FormValue("固定 · 固定值", "值", Tone.Hint),
+            new FormField("目标"),
+            new FormValue("放行 · 自动放行", "自动放行", Tone.Hint),
+        ]);
+        form.Layout(new Size(60, 12));
+
+        TextField field = Assert.IsType<TextField>(Assert.Single(form.Inputs));
+        field.Text = " 内容 ";
+
+        Assert.Equal(["内容"], form.Values);
+    }
+
+    [Fact(DisplayName = "焦点在单行字段时 F2 或 Ctrl+Enter 提交整张表")]
+    public void Singleline_input_requests_one_submission()
+    {
+        using FormFieldsView form = new([new FormField("单行")]);
+        form.Layout(new Size(60, 12));
+        int submitted = 0;
+        form.SubmitRequested += () => submitted++;
+
+        Assert.True(form.Inputs[0].NewKeyDownEvent(Key.F2));
+        Assert.Equal(1, submitted);
+        Assert.True(form.Inputs[0].NewKeyDownEvent(Key.Enter.WithCtrl));
+        Assert.Equal(2, submitted);
     }
 
     private static FormFieldsView Form(int multiline)

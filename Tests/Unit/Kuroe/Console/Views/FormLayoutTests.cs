@@ -1,4 +1,5 @@
 using Kuroe.Console.Input;
+using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Xunit;
 
@@ -86,6 +87,28 @@ public sealed class FormLayoutTests
 
         Assert.Empty(plan.Slots);
         Assert.Equal(7, plan.Rows);
+    }
+
+    [Fact(DisplayName = "只读项占一行，剩余高度只分给可多行字段")]
+    public void Read_only_items_take_one_row()
+    {
+        FormItem[] items =
+        [
+            new FormValue("固定 · 固定值", "值", Tone.Hint),
+            Multiline("乙"),
+            new FormField("丙"),
+        ];
+
+        FormLayoutPlan plan = FormLayout.Plan(items, availableRows: 10);
+
+        Assert.Equal(
+            [
+                new FormFieldSlot(LabelRow: 0, InputRow: 0, InputRows: 1),
+                new FormFieldSlot(LabelRow: 1, InputRow: 2, InputRows: 6),
+                new FormFieldSlot(LabelRow: 8, InputRow: 9, InputRows: 1),
+            ],
+            plan.Slots);
+        Assert.Equal(10, plan.Rows);
     }
 
     private static FormField Singleline(string label) => new(label);

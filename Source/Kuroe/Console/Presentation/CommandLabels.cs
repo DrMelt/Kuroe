@@ -14,6 +14,9 @@ internal enum PageCommandKind
     /// <summary>提交任务。</summary>
     SubmitTask,
 
+    /// <summary>提交页面表单。</summary>
+    SubmitDraft,
+
     /// <summary>清理已完成与已终止的任务。</summary>
     ClearSettled,
 
@@ -102,6 +105,9 @@ internal static class CommandLabels
     /// <summary>提交任务的菜单文案。</summary>
     public const string Submit = "提交任务";
 
+    /// <summary>提交页面表单的菜单文案。</summary>
+    public const string SubmitDraft = "提交";
+
     /// <summary>清理已完成与已终止任务的菜单文案。</summary>
     public const string Clear = "清理已完成与已终止的任务";
 
@@ -183,23 +189,11 @@ internal static class CommandLabels
     /// <summary>回答输入的标题。</summary>
     public const string AnswerTitle = "回答等待输入的内容";
 
-    /// <summary>选择流程的标题。</summary>
-    public const string PickFlow = "选择流程";
-
     /// <summary>开始输入的标题。</summary>
     public const string StartInputTitle = "开始输入";
 
     /// <summary>改任务标题的输入标题。</summary>
     public const string RenameTitle = "输入新的任务标题";
-
-    /// <summary>提交前再确认的标题。</summary>
-    public const string ConfirmSubmit = "提交这个任务？";
-
-    /// <summary>提交确认项。</summary>
-    public const string ConfirmSubmitYes = "提交任务";
-
-    /// <summary>提交保留现状项。</summary>
-    public const string ConfirmSubmitNo = "取消提交";
 
     /// <summary>终止任务前再确认的标题。</summary>
     public const string ConfirmStopTask = "终止这个任务？";
@@ -309,6 +303,7 @@ internal static class CommandLabels
     {
         PageCommandKind.ApprovePending => Approve,
         PageCommandKind.SubmitTask => Submit,
+        PageCommandKind.SubmitDraft => SubmitDraft,
         PageCommandKind.ClearSettled => Clear,
         PageCommandKind.RenameTask => Rename,
         PageCommandKind.PauseTask => Pause,

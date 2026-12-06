@@ -467,6 +467,16 @@ internal sealed class TuiPageContent(
             return TaskList();
         }
 
+        if (keys[2] == PageKeys.SubmitTask)
+        {
+            return keys.Count switch
+            {
+                3 => SubmitFlowPage(),
+                4 => SubmitFormPage(keys[3]),
+                _ => PageFallbacks.Missing(),
+            };
+        }
+
         return keys.Count switch
         {
             3 => UnderTask(keys[2]),
@@ -512,6 +522,95 @@ internal sealed class TuiPageContent(
             Children = children,
         };
     }
+
+    /// <summary>提交任务的流程选择页：重新读取流程库，流程进表格，行打开该流程的开始输入页；流程库为空时只给导入指引。</summary>
+    private PageView SubmitFlowPage()
+    {
+        ErrorOr<Success> reloaded = library.Reload();
+        List<IPageBlock> main = [];
+        if (reloaded.IsError)
+        {
+            main.Add(new PageTextBlock([.. reloaded.ErrorsOrEmptyList
+                .Select(error => new ContentLine(error.Description, Tone.Error))]));
+        }
+
+        IReadOnlyList<FlowTemplateView> templates = flows.All();
+        if (templates.Count == 0)
+        {
+            main.Add(new PageTextBlock([new ContentLine(SubmitGuides.NoFlow, Tone.Hint)]));
+
+            return new PageView(main) { Name = PageNames.SubmitTask };
+        }
+
+        List<PageDescriptor> children =
+        [
+            .. templates.Select(template => new PageDescriptor(
+                PageKeys.Flow(template.Name, template.Implementation?.Value),
+                CommandLabels.StartInputTitle,
+                [])),
+        ];
+        PageTableRow[] rows =
+        [
+            .. templates.Select((template, index) => new PageTableRow(
+                SubmitLines.Cells(template),
+                PageRowAction.Open(children[index]))),
+        ];
+
+        main.Add(new PageTableBlock(new PageTable(SubmitLines.Columns, rows)));
+
+        return new PageView(main)
+        {
+            Children = children,
+            Name = PageNames.SubmitTask,
+        };
+    }
+
+    /// <summary>开始输入页：按路径末级的流程标识给出表单，内容端口可填，固定值、宿主绑定与自动放行为只读项。
+    /// 流程没有实现标识时只给提示，不给表单与提交命令。</summary>
+    private PageView SubmitFormPage(string key)
+    {
+        if (!PageKeys.TryFlow(key, out string name, out string implementation))
+        {
+            return PageFallbacks.Missing();
+        }
+
+        FlowTemplateView? template = flows.All().FirstOrDefault(candidate =>
+            string.Equals(candidate.Name, name, StringComparison.Ordinal)
+            && string.Equals(candidate.Implementation?.Value ?? string.Empty, implementation, StringComparison.Ordinal));
+        if (template is null)
+        {
+            return PageFallbacks.Missing();
+        }
+
+        if (template.Implementation is null)
+        {
+            return PageView.Text([new ContentLine(SubmitGuides.NoImplementation, Tone.Hint)]) with
+            {
+                Name = CommandLabels.StartInputTitle,
+            };
+        }
+
+        PageForm form = new(
+            FormKey(key, template),
+            template.Label,
+            StartPorts.Items(template),
+            PageCommand.SubmitDraft,
+            SubmitLines.Hint);
+
+        return new PageView([new PageFormBlock(form)])
+        {
+            Commands = [PageCommand.SubmitDraft],
+            Name = CommandLabels.StartInputTitle,
+        };
+    }
+
+    /// <summary>开始输入表单的稳定标识：流程标识与开始端口的名称、默认值、固定值、来源与宿主绑定。
+/// 同一流程的刷新沿用输入，端口或取值变化时重建。</summary>
+    /// <param name="key">流程标识。</param>
+    /// <param name="template">流程模板。</param>
+    private static string FormKey(string key, FlowTemplateView template) =>
+        $"{key}|{template.Label}|{string.Join('|', template.StartPorts.Select(port =>
+            $"{port.Name}:{port.Default}:{port.Value}:{port.InputKind}:{port.HostInput}"))}";
 
     /// <summary>任务下的页面：任务概览、节点树或过程记录。</summary>
     private PageView UnderTask(string key)

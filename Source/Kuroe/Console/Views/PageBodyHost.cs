@@ -9,8 +9,8 @@ using Kuroe.Console.Ports;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面内一块区域的托管视图：块按块序纵向排列，每块按信息形态交给标准文本、标准表格、
-/// 标准树或可聚焦的条目视图；只有最后一个表格、树或文本块取满剩余高度，其余块按内容行数取高。
-/// 动作只经清单条目、表格行与树节点交出，区域本身不解释动作含义。</summary>
+/// 标准树、表单或可聚焦的条目视图；只有最后一个表格、树、文本或表单块取满剩余高度，其余块按内容行数取高。
+/// 动作只经清单条目、表格行与树节点交出，表单只交出提交请求，区域本身不解释动作含义。</summary>
 internal sealed class PageRegionHost : View
 {
     private readonly List<PageBodyHost> _hosts = [];
@@ -18,18 +18,42 @@ internal sealed class PageRegionHost : View
 
     public PageRegionHost()
     {
-        CanFocus = false;
+        // 正文区域的子视图需要可聚焦，父视图的 CanFocus 必须为真；区域自身不参与 Tab 停靠。
+        CanFocus = true;
         TabStop = TabBehavior.NoStop;
     }
 
     /// <summary>块携带的动作被请求，界面据此交给页面控制器。</summary>
     public event Action<PageRowAction>? ActionInvoked;
 
+    /// <summary>表单请求提交，界面据此读取表单值并交给页面控制器。</summary>
+    public event Action? FormSubmitted;
+
     /// <summary>该区域当前是否有可操作的条目、表格行或树节点。</summary>
     public bool HasActionable => PageRegionLayout.HasActionable(_blocks);
 
-    /// <summary>该区域当前是否有可聚焦的条目视图。</summary>
+    /// <summary>该区域当前是否有可聚焦的条目视图或表单。</summary>
     public bool HasEntries => PageRegionLayout.HasEntries(_blocks);
+
+    /// <summary>该区域的表单块，没有时为空。</summary>
+    public PageFormBlock? Form => _blocks.OfType<PageFormBlock>().FirstOrDefault();
+
+    /// <summary>该区域表单的可编辑字段当前取值，没有表单时为空。</summary>
+    public IReadOnlyList<string>? FormValues
+    {
+        get
+        {
+            for (int index = 0; index < _blocks.Count; index++)
+            {
+                if (_blocks[index] is PageFormBlock)
+                {
+                    return _hosts[index].FormValues;
+                }
+            }
+
+            return null;
+        }
+    }
 
     /// <summary>换一区的块序列并按块序重排。</summary>
     /// <param name="blocks">区域的块序列。</param>
@@ -52,6 +76,7 @@ internal sealed class PageRegionHost : View
                 Width = Dim.Fill(),
             };
             host.ActionInvoked += action => ActionInvoked?.Invoke(action);
+            host.FormSubmitted += () => FormSubmitted?.Invoke();
             Add(host);
             _hosts.Add(host);
         }
@@ -87,7 +112,7 @@ internal sealed class PageRegionHost : View
 }
 
 /// <summary>页面正文的一块：表格块交给标准 TableView，树块交给标准 TreeView，只读文本块交给标准 TextView，
-/// 字段块与清单条目块交给逐行渲染的 PageBodyView。同一时刻只有一个视图可见。</summary>
+/// 表单块交给 FormPane，字段块与清单条目块交给逐行渲染的 PageBodyView。同一时刻只有一个视图可见。</summary>
 internal sealed class PageBodyHost : View
 {
     private readonly PageBodyView _entries;
@@ -96,6 +121,8 @@ internal sealed class PageBodyHost : View
     private readonly TreeView _tree;
     private IReadOnlyList<PageTableRow> _tableRows = [];
     private DataTable? _data;
+    private FormPane? _form;
+    private string? _formKey;
     private View _current;
 
     public PageBodyHost()
@@ -146,10 +173,17 @@ internal sealed class PageBodyHost : View
     /// <summary>块携带的动作被请求，界面据此交给页面控制器。</summary>
     public event Action<PageRowAction>? ActionInvoked;
 
+    /// <summary>表单请求提交，界面据此读取表单值并交给页面控制器。</summary>
+    public event Action? FormSubmitted;
+
     /// <summary>当前承载内容的视图。</summary>
     public View CurrentView => _current;
 
-    /// <summary>换一块内容，按块的信息形态选择标准树、标准表格、标准文本或条目视图。</summary>
+    /// <summary>当前表单的可编辑字段取值，当前块不是表单时为空。</summary>
+    public IReadOnlyList<string>? FormValues =>
+        ReferenceEquals(_current, _form) && _form is not null ? _form.Values : null;
+
+    /// <summary>换一块内容，按块的信息形态选择标准树、标准表格、标准文本、表单或条目视图。</summary>
     /// <param name="block">块。</param>
     public void Show(IPageBlock block)
     {
@@ -158,22 +192,46 @@ internal sealed class PageBodyHost : View
             PageTextBlock text => ShowText(text),
             PageTableBlock table => ShowTable(table.Table),
             PageTreeBlock tree => ShowTree(tree.Tree),
+            PageFormBlock form => ShowForm(form),
             PageFieldBlock fields => ShowEntries(fields.Entries()),
             PageEntryBlock entries => ShowEntries(entries.Entries, entries.Title),
             _ => _entries,
         };
 
-        foreach (View view in (ReadOnlySpan<View>)[_entries, _text, _table, _tree])
+        // 离开表单块即释放表单，重新进入时按新表单重建，已提交的输入不会带到下一次。
+        if (_form is not null && !ReferenceEquals(_form, next))
         {
-            view.Visible = ReferenceEquals(view, next);
+            Remove(_form);
+            _form.Dispose();
+            _form = null;
+            _formKey = null;
+        }
+
+        _entries.Visible = ReferenceEquals(_entries, next);
+        _text.Visible = ReferenceEquals(_text, next);
+        _table.Visible = ReferenceEquals(_table, next);
+        _tree.Visible = ReferenceEquals(_tree, next);
+        if (_form is not null)
+        {
+            _form.Visible = ReferenceEquals(_form, next);
         }
 
         _current = next;
         SetNeedsDraw();
     }
 
-    /// <summary>把焦点交给当前承载内容的视图。</summary>
-    public void FocusBody() => _current.SetFocus();
+    /// <summary>把焦点交给当前承载内容的视图，表单交给首个可编辑字段。</summary>
+    public void FocusBody()
+    {
+        if (ReferenceEquals(_current, _form) && _form is not null)
+        {
+            _form.FocusFirst();
+
+            return;
+        }
+
+        _current.SetFocus();
+    }
 
     /// <summary>把当前选择的动作交给页面控制器，只读项没有动作时什么也不交出。</summary>
     /// <param name="action">当前选择的动作，没有时为空。</param>
@@ -246,6 +304,35 @@ internal sealed class PageBodyHost : View
         _entries.Show(entries, title);
 
         return _entries;
+    }
+
+    /// <summary>表单块交表单区，稳定标识不变时沿用同一份输入。</summary>
+    /// <param name="block">表单块。</param>
+    private FormPane ShowForm(PageFormBlock block)
+    {
+        if (_form is not null && string.Equals(_formKey, block.Form.Key, StringComparison.Ordinal))
+        {
+            return _form;
+        }
+
+        if (_form is not null)
+        {
+            Remove(_form);
+            _form.Dispose();
+        }
+
+        _formKey = block.Form.Key;
+        _form = new FormPane(block.Form)
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+        };
+        _form.SubmitRequested += () => FormSubmitted?.Invoke();
+        Add(_form);
+
+        return _form;
     }
 
     /// <inheritdoc/>
