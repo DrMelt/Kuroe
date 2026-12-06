@@ -125,7 +125,7 @@ public sealed class PageViewTests
             TaskCommands.OfExecution(TaskSnapshots.Snapshot(7)));
 
         Assert.Empty(TaskCommands.OfExecution(
-            TaskSnapshots.Snapshot(7, Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
+            TaskSnapshots.Snapshot(7, Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
     }
 
     [Fact(DisplayName = "命令文案取自同一文案表")]

@@ -35,7 +35,7 @@ public sealed class GraphExecutionTests
             [
                 new FlowDescription.Definition.Shared.Ports.Port(
                     new PortName("结论"),
-                    Kuroe.FlowDescription.Definition.Shared.Ports.PortTypes.Text,
+                    FlowDescription.Definition.Shared.Ports.PortTypes.Text,
                     description: "结论文本"),
             ],
         };

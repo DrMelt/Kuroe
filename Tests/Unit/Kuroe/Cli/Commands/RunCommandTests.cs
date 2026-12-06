@@ -125,7 +125,7 @@ public sealed class RunCommandTests
         environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
             1,
             1,
-            Kuroe.Kernel.Execution.Shared.Usage.TokenUsage.None);
+            Kernel.Execution.Shared.Usage.TokenUsage.None);
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);

@@ -336,7 +336,7 @@ internal sealed class TaskCommandRouter(
         diagnostics.Result(TaskResults.Cleared(cleared.Value.Count));
     }
 
-    /// <summary>提交任务：先选流程，再按开始端口种类分成可填的多行输入与只读行，填完再次确认。</summary>
+    /// <summary>提交任务：先选流程，再在一张表单里一次填写全部可填开始端口，填完再次确认。</summary>
     private void Submit()
     {
         IReadOnlyList<FlowTemplateView> templates = flows.All();
@@ -387,44 +387,34 @@ internal sealed class TaskCommandRouter(
         diagnostics.Result(TaskResults.Submitted(submitted.Value));
     }
 
-    /// <summary>按开始端口询问内容输入，默认值作为初始内容预填；固定值、宿主绑定与自动放行的端口只作只读行。
-    /// 内容端口全部填完才出现提交项，任一回答取消即放弃提交，最后再确认整个提交。</summary>
+    /// <summary>按开始端口在一张表单里询问全部内容输入，默认值作为初值预填；固定值、宿主绑定与自动放行的端口只作只读行。
+    /// 任一回答取消、字段缺失或内容为空即放弃提交，最后再确认整个提交。</summary>
     private StartInputs? AskInputs(FlowTemplateView flow)
     {
         IReadOnlyList<StartPortLine> editable = StartPorts.Editable(flow);
-        List<StartInput> values = [];
-        foreach (StartPortLine line in editable)
+        IReadOnlyList<string> texts = [];
+        if (editable.Count > 0)
         {
-            if (!TryAsk(line, out StartInput input))
+            IReadOnlyList<string>? values = interaction.AskFields(
+                CommandLabels.StartInputTitle,
+                [.. editable.Select(line => new FormField(line.Port.Name, line.Port.Default, Multiline: true))]);
+            if (values is not { } received
+                || received.Count != editable.Count
+                || received.Any(text => text.Length == 0))
             {
                 return null;
             }
 
-            values.Add(input);
+            texts = received;
         }
 
         return interaction.Confirm(
             CommandLabels.ConfirmSubmit,
             CommandLabels.ConfirmSubmitYes,
             CommandLabels.ConfirmSubmitNo)
-            ? new StartInputs(values)
+            ? new StartInputs(
+                [.. editable.Select((line, index) => new StartInput(new PortName(line.Port.Name), texts[index]))])
             : null;
-    }
-
-    /// <summary>读入一个开始端口的内容，端口声明默认值时把默认值预填进多行输入，取消时返回假。</summary>
-    private bool TryAsk(StartPortLine line, out StartInput input)
-    {
-        input = default;
-        FlowStartPortView port = line.Port;
-        string label = $"{CommandLabels.StartInputTitle}：{port.Name}";
-        if (interaction.AskMultiline(label, port.Default) is not { } text)
-        {
-            return false;
-        }
-
-        input = new StartInput(new PortName(port.Name), text);
-
-        return true;
     }
 
     /// <summary>发送消息：会话忙碌时拒绝并给一行警告；没有当前会话时新建会话；给出内联输入时直接使用，否则读入内容后交给后端轮次并立即返回。</summary>

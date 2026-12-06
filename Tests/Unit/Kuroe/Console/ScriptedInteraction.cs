@@ -3,8 +3,9 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Tests;
 
-/// <summary>脚本化交互替身：按序给出点中项、文本回答与确认结果，并记录问过的文案与多行初值。
-/// 点中项与回答按序列给出，序列用完即按取消处理；多行读入没有回答时交出预填的初值；确认按序列给出，序列用完即按拒绝处理。</summary>
+/// <summary>脚本化交互替身：按序给出点中项、文本回答与确认结果，并记录问过的文案、多行初值与表单字段。
+/// 点中项与回答按序列给出，序列用完即按取消处理；多行读入与表单字段没有回答时交出预填的初值；
+/// 确认按序列给出，序列用完即按拒绝处理。</summary>
 /// <remarks>按序号序列、文本回答序列与确认序列给出结果。</remarks>
 /// <param name="picked">依次点中的序号，用完即取消。</param>
 /// <param name="answers">依次给出的文本回答，用完即取消。</param>
@@ -79,9 +80,11 @@ internal sealed class ScriptedInteraction(int[] picked, string[] answers, bool[]
         Forms.Add((title, fields));
         Asked.Add(title);
         List<string> values = [];
-        foreach (FormField _ in fields)
+        foreach (FormField field in fields)
         {
-            if (!_answers.TryDequeue(out string? answer))
+            // 没有给出文本回答时，表单提交的就是预填的初值；没有初值即空回答，按取消处理
+            string? answer = _answers.TryDequeue(out string? given) ? given : field.Initial;
+            if (answer is null)
             {
                 return null;
             }

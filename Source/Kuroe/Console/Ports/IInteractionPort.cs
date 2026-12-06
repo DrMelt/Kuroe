@@ -19,7 +19,8 @@ internal interface IInteractionPort
     /// 给出初值时编辑器以该值初始化，提交即带上该值，用户仍可修改。</summary>
     string? AskMultiline(string label, string? initial = null);
 
-    /// <summary>读一张多字段表单，字段按给出顺序呈现，整张表一次提交；Esc 或取消返回 null。</summary>
+    /// <summary>读一张多字段表单，字段按给出顺序同时呈现，整张表一次提交；多行字段回车换行，Tab 切换字段，
+    /// F2 或 Ctrl+Enter 提交整张表；Esc 或取消返回 null。</summary>
     IReadOnlyList<string>? AskFields(string title, IReadOnlyList<FormField> fields);
 
     /// <summary>用文件选择对话框选择一个已有文件，取消返回 null。</summary>

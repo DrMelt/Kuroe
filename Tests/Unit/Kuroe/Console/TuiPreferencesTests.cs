@@ -31,7 +31,7 @@ public sealed class TuiPreferencesTests
         TuiPreferences preferences = new();
 
         Assert.Equal(TuiPreferences.DefaultTheme, preferences.Theme);
-        Assert.Equal(Kuroe.Console.Presentation.NoticeRows.Capacity, preferences.NoticeRowCount);
+        Assert.Equal(Console.Presentation.NoticeRows.Capacity, preferences.NoticeRowCount);
         Assert.Equal(Key.Q.WithCtrl, preferences.QuitKey);
         Assert.Equal(Key.F5, preferences.RefreshKey);
         Assert.Equal(Key.F8, preferences.NoticesKey);

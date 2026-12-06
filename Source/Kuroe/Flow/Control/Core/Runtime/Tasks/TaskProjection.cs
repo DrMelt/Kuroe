@@ -52,7 +52,7 @@ internal sealed class TaskProjection(
     {
         ExecutableStateSnapshot state = State(node.Path);
         InstanceId instance =
-            materializer.Find(node.Path)?.Progress.Instance ?? Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root;
+            materializer.Find(node.Path)?.Progress.Instance ?? InstanceId.Root;
         IPortTexts staticTexts = staticPorts.For(node, instance);
         IPortTexts constantTexts = staticPorts.ConstantsFor(node, instance);
 

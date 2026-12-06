@@ -245,7 +245,7 @@ public sealed class TestEnvironment : IDisposable
         string? root = null)
     {
         root ??= Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-        System.IO.Directory.CreateDirectory(root);
+        Directory.CreateDirectory(root);
 
         KuroePaths paths = KuroePaths.At(root);
         string? flowsText = flowsJson ?? TestFlowFile;
@@ -332,7 +332,7 @@ public sealed class TestEnvironment : IDisposable
     {
         text = LlmTestDefaults.ApplyJson(text);
         text = FlowTestDefaults.EnsureFromInputsJson(text);
-        System.IO.Directory.CreateDirectory(paths.ConfigDirectory);
+        Directory.CreateDirectory(paths.ConfigDirectory);
         string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
         string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");
 
@@ -433,7 +433,7 @@ public sealed class TestEnvironment : IDisposable
 
         try
         {
-            System.IO.Directory.Delete(Root, recursive: true);
+            Directory.Delete(Root, recursive: true);
         }
         catch (IOException)
         {

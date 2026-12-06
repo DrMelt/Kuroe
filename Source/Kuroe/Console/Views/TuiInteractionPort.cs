@@ -8,8 +8,9 @@ using Kuroe.Console.Ports;
 namespace Kuroe.Console.Views;
 
 /// <summary>交互端口的界面实现：九种读入各用一个标准模态会话，取消一律返回空值。
-/// 单行、多行与多字段使用 Prompt，文件路径使用 OpenDialog 与 SaveDialog，选择使用带滚动条的 ListView，
-/// 再确认使用双按钮对话框。判定仍由 <see cref="MultilineText"/> 与 <see cref="Confirmation"/> 给出。</summary>
+/// 单行、多行与多字段使用 Prompt，多字段表单由 FormFieldsView 承载同时显示的字段；
+/// 文件路径使用 OpenDialog 与 SaveDialog，选择使用带滚动条的 ListView，再确认使用双按钮对话框。
+/// 判定仍由 <see cref="MultilineText"/> 与 <see cref="Confirmation"/> 给出。</summary>
 /// <param name="application">界面应用实例，模态会话挂在它上面。</param>
 internal sealed class TuiInteractionPort(IApplication application) : IInteractionPort
 {
@@ -58,46 +59,22 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
     /// <inheritdoc/>
     public IReadOnlyList<string>? AskFields(string title, IReadOnlyList<FormField> fields)
     {
-        View form = new()
-        {
-            Width = Dim.Fill(),
-            Height = fields.Count * 2,
-        };
-        List<TextField> inputs = [];
-        for (int index = 0; index < fields.Count; index++)
-        {
-            FormField field = fields[index];
-            int y = index * 2;
-            form.Add(new Label
-            {
-                Text = field.Optional ? $"{field.Label}（可留空）" : field.Label,
-                X = 0,
-                Y = y,
-                Width = Dim.Fill(),
-                Height = 1,
-            });
-            TextField input = new()
-            {
-                Text = field.Initial ?? string.Empty,
-                Secret = field.Secret,
-                X = 0,
-                Y = y + 1,
-                Width = Dim.Fill(),
-            };
-            form.Add(input);
-            inputs.Add(input);
-        }
-
+        FormFieldsView form = new(fields);
         Prompt<View, string[]> prompt = new(form)
         {
             Title = title,
             Width = Dim.Fill(),
             Height = Dim.Fill(),
-            ResultExtractor = _ => [.. inputs.Select(input => input.Text?.Trim() ?? string.Empty)],
+            ResultExtractor = _ => [.. form.Values],
         };
-        if (inputs.Count > 0)
+        form.SubmitRequested += () =>
         {
-            prompt.Initialized += (_, _) => inputs[0].SetFocus();
+            prompt.Result = [.. form.Values];
+            prompt.RequestStop();
+        };
+        if (fields.Count > 0)
+        {
+            prompt.Initialized += (_, _) => form.FocusFirst();
         }
 
         prompt.Buttons[0].Title = "取消";

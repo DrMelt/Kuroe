@@ -108,7 +108,7 @@ public static class TaskRecordFixture
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 1),
                     GraphRecordSteps.Format(plan),
-                    Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded,
+                    Kernel.Execution.Shared.State.ExecutionState.Succeeded,
                     "完成",
                     At(3, 4, 10),
                     At(3, 4, 11),
@@ -124,7 +124,7 @@ public static class TaskRecordFixture
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 2),
                     GraphRecordSteps.Format(read),
-                    Kuroe.Kernel.Execution.Shared.State.ExecutionState.Failed,
+                    Kernel.Execution.Shared.State.ExecutionState.Failed,
                     "失败",
                     At(3, 4, 20),
                     At(3, 4, 21),
@@ -135,7 +135,7 @@ public static class TaskRecordFixture
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 3),
                     GraphRecordSteps.Format(answer),
-                    Kuroe.Kernel.Execution.Shared.State.ExecutionState.Interrupted,
+                    Kernel.Execution.Shared.State.ExecutionState.Interrupted,
                     "已中断",
                     At(3, 4, 30),
                     At(3, 4, 31),
