@@ -60,8 +60,8 @@ public sealed class ToneTableTests
         Assert.DoesNotContain(ToneTable.ColorOf(Tone.Normal), tiers);
     }
 
-    [Fact(DisplayName = "菜单项与输入标签各取独立色")]
-    public void Menu_and_input_do_not_fall_back_to_the_body_color()
+    [Fact(DisplayName = "菜单项与表单项标题各取独立色")]
+    public void Menu_and_form_title_do_not_fall_back_to_the_body_color()
     {
         ToneColor body = ToneTable.ColorOf(Tone.Normal);
 

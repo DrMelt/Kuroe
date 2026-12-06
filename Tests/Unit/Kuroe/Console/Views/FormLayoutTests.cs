@@ -1,16 +1,15 @@
 using Kuroe.Console.Input;
-using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>表单排布：字段按声明顺序逐块落位，剩余高度只分给可多行字段，
-/// 可用高度足够时全部字段同时可见，不足时按最小行数排布并由承载区滚动。</summary>
+/// <summary>表单排布：每项占一行标题与给定内容行数，内容总行数小于可见高度时保留空白，
+/// 大于可见高度时由承载区滚动；多行输入最少三行且没有上限。</summary>
 public sealed class FormLayoutTests
 {
-    [Fact(DisplayName = "字段按声明顺序落位，可用高度足够时全部字段同时可见")]
-    public void Every_field_is_visible_when_the_height_is_enough()
+    [Fact(DisplayName = "按给定内容行数逐项落位，内容总行数取可见高度")]
+    public void Items_follow_the_given_content_rows()
     {
         FormField[] fields =
         [
@@ -18,56 +17,66 @@ public sealed class FormLayoutTests
             Multiline("乙"),
         ];
 
-        FormLayoutPlan plan = FormLayout.Plan(fields, availableRows: 12);
+        FormLayoutPlan plan = FormLayout.Plan(fields, [5, 5], availableRows: 12);
 
         Assert.Equal(12, plan.Rows);
         Assert.Equal(
-            [new FormFieldSlot(LabelRow: 0, InputRow: 1, InputRows: 5), new FormFieldSlot(LabelRow: 6, InputRow: 7, InputRows: 5)],
-            plan.Slots);
-        Assert.All(plan.Slots, slot => Assert.True(slot.InputRow + slot.InputRows <= plan.Rows));
-    }
-
-    [Fact(DisplayName = "剩余高度只分给可多行字段，单行字段保持一行输入")]
-    public void Extra_rows_go_to_multiline_fields_only()
-    {
-        FormField[] fields =
-        [
-            Singleline("甲"),
-            Multiline("乙"),
-            Singleline("丙"),
-        ];
-
-        FormLayoutPlan plan = FormLayout.Plan(fields, availableRows: 10);
-
-        Assert.Equal(
             [
-                new FormFieldSlot(LabelRow: 0, InputRow: 1, InputRows: 1),
-                new FormFieldSlot(LabelRow: 2, InputRow: 3, InputRows: 5),
-                new FormFieldSlot(LabelRow: 8, InputRow: 9, InputRows: 1),
+                new FormFieldSlot(LabelRow: 0, ContentRow: 1, ContentRows: 5),
+                new FormFieldSlot(LabelRow: 6, ContentRow: 7, ContentRows: 5),
             ],
             plan.Slots);
+        Assert.All(plan.Slots, slot => Assert.True(slot.ContentRow + slot.ContentRows <= plan.Rows));
     }
 
-    [Fact(DisplayName = "可用高度不足时按每字段两行排布，内容总行数大于可见高度")]
-    public void A_short_viewport_keeps_one_input_row_per_field()
+    [Fact(DisplayName = "单行字段与只读项按一行内容排布")]
+    public void Singleline_and_read_only_items_take_one_content_row()
     {
-        FormField[] fields =
+        FormItem[] items =
         [
-            Multiline("甲"),
-            Multiline("乙"),
+            Singleline("甲"),
+            new FormValue("乙", "值", "固定值"),
             Multiline("丙"),
         ];
 
-        FormLayoutPlan plan = FormLayout.Plan(fields, availableRows: 4);
+        FormLayoutPlan plan = FormLayout.Plan(items, [1, 1, 4], availableRows: 20);
 
-        Assert.Equal(6, plan.Rows);
         Assert.Equal(
             [
-                new FormFieldSlot(LabelRow: 0, InputRow: 1, InputRows: 1),
-                new FormFieldSlot(LabelRow: 2, InputRow: 3, InputRows: 1),
-                new FormFieldSlot(LabelRow: 4, InputRow: 5, InputRows: 1),
+                new FormFieldSlot(LabelRow: 0, ContentRow: 1, ContentRows: 1),
+                new FormFieldSlot(LabelRow: 2, ContentRow: 3, ContentRows: 1),
+                new FormFieldSlot(LabelRow: 4, ContentRow: 5, ContentRows: 4),
             ],
             plan.Slots);
+        Assert.Equal(20, plan.Rows);
+    }
+
+    [Fact(DisplayName = "内容高于可见高度时总行数取内容行数，由承载区滚动")]
+    public void Content_taller_than_the_viewport_scrolls()
+    {
+        FormLayoutPlan plan = FormLayout.Plan([Multiline("甲")], [8], availableRows: 4);
+
+        Assert.Equal(9, plan.Rows);
+        Assert.Equal([new FormFieldSlot(LabelRow: 0, ContentRow: 1, ContentRows: 8)], plan.Slots);
+    }
+
+    [Fact(DisplayName = "多行输入最少一行，行数增加时回到实际行数且没有上限")]
+    public void Multiline_rows_follow_the_line_count()
+    {
+        Assert.Equal(1, FormLayout.MultilineRows(0));
+        Assert.Equal(1, FormLayout.MultilineRows(1));
+        Assert.Equal(3, FormLayout.MultilineRows(3));
+        Assert.Equal(8, FormLayout.MultilineRows(8));
+        Assert.Equal(40, FormLayout.MultilineRows(40));
+    }
+
+    [Fact(DisplayName = "内容行数少于最小行数时按最小行数排布")]
+    public void Content_rows_are_clamped_to_the_minimum()
+    {
+        FormLayoutPlan plan = FormLayout.Plan([Singleline("甲")], [0], availableRows: 4);
+
+        Assert.Equal([new FormFieldSlot(LabelRow: 0, ContentRow: 1, ContentRows: 1)], plan.Slots);
+        Assert.Equal(4, plan.Rows);
     }
 
     [Fact(DisplayName = "滚动偏移把内容带入可见范围，高于可见区时对齐顶部并收敛到内容首尾")]
@@ -83,32 +92,10 @@ public sealed class FormLayoutTests
     [Fact(DisplayName = "没有字段时内容总行数取可见高度，不留落位")]
     public void An_empty_form_has_no_slots()
     {
-        FormLayoutPlan plan = FormLayout.Plan([], availableRows: 7);
+        FormLayoutPlan plan = FormLayout.Plan([], [], availableRows: 7);
 
         Assert.Empty(plan.Slots);
         Assert.Equal(7, plan.Rows);
-    }
-
-    [Fact(DisplayName = "只读项占一行，剩余高度只分给可多行字段")]
-    public void Read_only_items_take_one_row()
-    {
-        FormItem[] items =
-        [
-            new FormValue("固定 · 固定值", "值", Tone.Hint),
-            Multiline("乙"),
-            new FormField("丙"),
-        ];
-
-        FormLayoutPlan plan = FormLayout.Plan(items, availableRows: 10);
-
-        Assert.Equal(
-            [
-                new FormFieldSlot(LabelRow: 0, InputRow: 0, InputRows: 1),
-                new FormFieldSlot(LabelRow: 1, InputRow: 2, InputRows: 6),
-                new FormFieldSlot(LabelRow: 8, InputRow: 9, InputRows: 1),
-            ],
-            plan.Slots);
-        Assert.Equal(10, plan.Rows);
     }
 
     private static FormField Singleline(string label) => new(label);

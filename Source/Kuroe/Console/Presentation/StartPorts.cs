@@ -3,7 +3,7 @@ using Kuroe.Kernel.Presentation.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>开始端口的一行：端口与来源分类。内容端口要用户填，其余只作只读项。</summary>
+/// <summary>开始端口的一行：端口与来源分类。内容端口要用户填，其余只作只读项，只读项在标题右侧标明来源。</summary>
 /// <param name="Port">开始端口。</param>
 internal sealed record StartPortLine(FlowStartPortView Port)
 {
@@ -14,9 +14,9 @@ internal sealed record StartPortLine(FlowStartPortView Port)
     public FormItem FormItem => Port.InputKind switch
     {
         FlowStartKind.Content => new FormField(Port.Name, Port.Default, Multiline: true),
-        FlowStartKind.Fixed => new FormValue($"{Port.Name} · 固定值", Port.Value ?? string.Empty, Tone.Hint),
-        FlowStartKind.Host => new FormValue($"{Port.Name} · 宿主绑定", Port.HostInput ?? string.Empty, Tone.Hint),
-        _ => new FormValue($"{Port.Name} · 自动放行", "自动放行", Tone.Hint),
+        FlowStartKind.Fixed => new FormValue(Port.Name, Port.Value ?? string.Empty, "固定值"),
+        FlowStartKind.Host => new FormValue(Port.Name, Port.HostInput ?? string.Empty, "宿主绑定"),
+        _ => new FormValue(Port.Name, "—", "自动放行"),
     };
 }
 

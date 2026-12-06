@@ -99,7 +99,7 @@ internal sealed record PageFormBlock(PageForm Form) : IPageBlock
     public PageBlockKind Kind => PageBlockKind.Form;
 
     /// <inheritdoc/>
-    public int RowCount => Form.Items.Count + 2;
+    public int RowCount => Form.Items.Count * 2 + 2;
 
     /// <inheritdoc/>
     public IEnumerable<PageRowAction> Actions => [];

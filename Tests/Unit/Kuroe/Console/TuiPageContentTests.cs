@@ -448,9 +448,12 @@ public sealed class TuiPageContentTests
         Assert.Equal("目标", field.Label);
         Assert.Equal("默认目标", field.Initial);
         Assert.True(field.Multiline);
-        Assert.IsType<FormValue>(form.Items[1]);
-        Assert.IsType<FormValue>(form.Items[2]);
-        Assert.IsType<FormValue>(form.Items[3]);
+        FormValue fixedValue = Assert.IsType<FormValue>(form.Items[1]);
+        Assert.Equal(("固定", "写死的值", "固定值"), (fixedValue.Label, fixedValue.Value, fixedValue.Hint));
+        FormValue hostValue = Assert.IsType<FormValue>(form.Items[2]);
+        Assert.Equal(("宿主", "目标输入", "宿主绑定"), (hostValue.Label, hostValue.Value, hostValue.Hint));
+        FormValue automaticValue = Assert.IsType<FormValue>(form.Items[3]);
+        Assert.Equal(("放行", "—", "自动放行"), (automaticValue.Label, automaticValue.Value, automaticValue.Hint));
     }
 
     [Fact(DisplayName = "流程没有实现标识时开始输入页只给提示，不给表单与提交命令")]

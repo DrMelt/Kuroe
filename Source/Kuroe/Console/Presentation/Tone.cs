@@ -34,6 +34,6 @@ internal enum Tone
     /// <summary>菜单项。</summary>
     Menu,
 
-    /// <summary>输入项标签。</summary>
+    /// <summary>表单项标题。</summary>
     Input,
 }

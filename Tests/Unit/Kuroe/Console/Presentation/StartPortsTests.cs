@@ -25,9 +25,9 @@ public sealed class StartPortsTests
         Assert.Equal("默认目标", field.Initial);
         Assert.True(field.Multiline);
 
-        AssertReadOnly(items[1], "固定 · 固定值", "写死的值");
-        AssertReadOnly(items[2], "宿主 · 宿主绑定", "目标输入");
-        AssertReadOnly(items[3], "放行 · 自动放行", "自动放行");
+        AssertReadOnly(items[1], "固定", "写死的值", "固定值");
+        AssertReadOnly(items[2], "宿主", "目标输入", "宿主绑定");
+        AssertReadOnly(items[3], "放行", "—", "自动放行");
     }
 
     [Fact(DisplayName = "没有只读端口时只给可填字段，顺序与声明一致")]
@@ -41,12 +41,12 @@ public sealed class StartPortsTests
         Assert.Equal("目标", field.Label);
     }
 
-    /// <summary>只读项按端口名与来源给出标签，取值为来源值。</summary>
-    private static void AssertReadOnly(FormItem item, string label, string value)
+    /// <summary>只读项标题取端口名，取值与来源分列。</summary>
+    private static void AssertReadOnly(FormItem item, string label, string value, string hint)
     {
         FormValue readOnly = Assert.IsType<FormValue>(item);
         Assert.Equal(label, readOnly.Label);
         Assert.Equal(value, readOnly.Value);
-        Assert.Equal(Tone.Hint, readOnly.Tone);
+        Assert.Equal(hint, readOnly.Hint);
     }
 }

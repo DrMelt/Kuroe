@@ -1,13 +1,15 @@
-using Kuroe.Console.Presentation;
-
 namespace Kuroe.Console.Input;
 
-/// <summary>多字段表单中的一项：标签与可编辑或只读的形态。标签是字段提示，取值按形态交回调用方。</summary>
-/// <param name="Label">字段提示。</param>
-internal abstract record FormItem(string Label);
+/// <summary>多字段表单中的一项：标题、标题旁的提示与可编辑或只读的形态。标题是字段名，提示说明来源或可留空，取值按形态交回调用方。</summary>
+/// <param name="Label">字段标题。</param>
+internal abstract record FormItem(string Label)
+{
+    /// <summary>标题右侧的提示，没有时为空。</summary>
+    public abstract string? Hint { get; }
+}
 
 /// <summary>可编辑字段：初值、掩码、可留空与多行。取值原样交回调用方。</summary>
-/// <param name="Label">字段提示。</param>
+/// <param name="Label">字段标题。</param>
 /// <param name="Initial">初始值，没有时为空。</param>
 /// <param name="Secret">输入是否按掩码回显。</param>
 /// <param name="Optional">字段是否允许留空。</param>
@@ -17,10 +19,18 @@ internal sealed record FormField(
     string? Initial = null,
     bool Secret = false,
     bool Optional = false,
-    bool Multiline = false) : FormItem(Label);
+    bool Multiline = false) : FormItem(Label)
+{
+    /// <inheritdoc/>
+    public override string? Hint => Optional ? "可留空" : null;
+}
 
-/// <summary>只读项：标签、取值与色调，只作展示，不参与输入与取值。</summary>
-/// <param name="Label">字段提示。</param>
+/// <summary>只读项：标题、取值与来源，只作展示，不参与输入与取值。来源在标题右侧提示。</summary>
+/// <param name="Label">字段标题。</param>
 /// <param name="Value">展示取值。</param>
-/// <param name="Tone">呈现色调。</param>
-internal sealed record FormValue(string Label, string Value, Tone Tone) : FormItem(Label);
+/// <param name="Source">来源提示，没有时为空。</param>
+internal sealed record FormValue(string Label, string Value, string? Source = null) : FormItem(Label)
+{
+    /// <inheritdoc/>
+    public override string? Hint => Source;
+}
