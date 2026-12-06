@@ -567,9 +567,10 @@ internal sealed class PageBodyHost : View
             Children = [.. node.Children.Select(BuildNode)],
         };
 
-    /// <summary>把表格行装进标准表格视图，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。</summary>
+    /// <summary>把表格行装进标准表格视图，表头沿用页面背景，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。</summary>
     private TableView ShowTable(PageTable table)
     {
+        _table.Style.HeaderScheme = TuiTheme.HeaderScheme(_table.GetScheme());
         int? selectedRow = _table.Value?.SelectedCell.Y;
         string? selectedKey = selectedRow is { } index && index >= 0 && index < _tableRows.Count
             ? _tableRows[index].Action?.Target?.Key

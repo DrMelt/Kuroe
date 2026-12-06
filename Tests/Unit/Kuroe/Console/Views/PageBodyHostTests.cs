@@ -3,6 +3,7 @@ using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
+using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 using Xunit;
@@ -31,6 +32,20 @@ public sealed class PageBodyHostTests
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
 
         Assert.IsType<TableView>(host.CurrentView);
+    }
+
+    [Fact(DisplayName = "表格表头聚焦时沿用页面背景")]
+    public void The_table_header_uses_the_page_background()
+    {
+        PageBodyHost host = new();
+
+        host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
+
+        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        Scheme header = Assert.IsType<Scheme>(table.Style.HeaderScheme);
+        Assert.Equal(
+            table.GetScheme().Normal.Background,
+            header.GetAttributeForRole(VisualRole.Focus).Background);
     }
 
     [Fact(DisplayName = "树块交标准树视图")]

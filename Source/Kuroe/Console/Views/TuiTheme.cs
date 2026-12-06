@@ -60,4 +60,17 @@ internal static class TuiTheme
             Editable = new TuiAttribute(editable.Foreground, InputBackground, editable.Style),
         };
     }
+
+    /// <summary>表头方案：聚焦时沿用 Normal 的背景，保留聚焦的前景色与样式，列标题不出现块状底色。</summary>
+    /// <param name="scheme">表格当前方案。</param>
+    internal static Scheme HeaderScheme(Scheme scheme)
+    {
+        TuiAttribute normal = scheme.GetAttributeForRole(VisualRole.Normal);
+        TuiAttribute focus = scheme.GetAttributeForRole(VisualRole.Focus);
+
+        return new Scheme(scheme)
+        {
+            Focus = new TuiAttribute(focus.Foreground, normal.Background, focus.Style),
+        };
+    }
 }
