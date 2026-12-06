@@ -6,20 +6,26 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>把文本覆盖写入路径基准目录内文件的工具。路径解析后必须落回工作路径内，父目录缺失时自动创建。</summary>
+/// <summary>把文本覆盖或追加写入路径基准目录内文件的工具。路径解析后必须落回工作路径内，父目录缺失时自动创建。</summary>
 public sealed class WriteFileTool : ITool
 {
+    private const string PathName = "path";
+    private const string ContentName = "content";
+    private const string EncodingName = "encoding";
+    private const string AppendName = "append";
+
     private readonly IFileScope _scope;
     private readonly IWorkspaceFiles _files;
 
-    /// <summary>覆盖写入文件。</summary>
+    /// <summary>覆盖或追加写入文件。</summary>
     public static ToolDefinition Definition { get; } = new(
         new ToolPath("file/write/WriteFile"),
-        "把文本覆盖写入路径基准目录内的文件，文件不存在时创建，已存在时直接覆盖其内容；父目录缺失时自动创建。",
+        $"把文本写入路径基准目录内的文件，文件不存在时创建，已存在时覆盖；{AppendName} 为真时追加到文件末尾。父目录缺失时自动创建。",
         [
-            new ToolParameter(new ToolName("path"), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName("content"), $"要写入文件的文本，上限 {FileTools.ContentLimit} 字符", Required: true),
-            new ToolParameter(new ToolName("encoding"), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
+            new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
+            new ToolParameter(new ToolName(ContentName), "要写入文件的文本", Required: true),
+            new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
+            new ToolParameter(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", Flag: true),
         ], [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
@@ -45,23 +51,18 @@ public sealed class WriteFileTool : ITool
         Functions = [Definition.Bind(Write, scope.Paths)];
     }
 
-    /// <summary>把文本覆盖写入工作目录内的文件，父目录缺失时自动创建，已有文件直接覆盖；错误与拒绝以 ErrorOr 表达。编码按 encoding 参数，缺省 UTF-8 无 BOM。</summary>
+    /// <summary>把文本覆盖或追加写入工作目录内的文件，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。编码按 encoding 参数，缺省 UTF-8 无 BOM。</summary>
     private ErrorOr<string> Write(ToolArguments arguments)
     {
-        string path = arguments.RequiredText(new ToolName("path"));
+        string path = arguments.RequiredText(new ToolName(PathName));
 
-        string? content = arguments.Text(new ToolName("content"));
+        string? content = arguments.Text(new ToolName(ContentName));
         if (content is null)
         {
-            return ToolErrors.Argument("缺少参数 content。");
+            return ToolErrors.Argument($"缺少参数 {ContentName}。");
         }
 
-        if (content.Length > FileTools.ContentLimit)
-        {
-            return ToolErrors.Argument($"content 超过上限 {FileTools.ContentLimit} 字符，本次写入不执行。");
-        }
-
-        ErrorOr<Encoding> encoding = FileTools.ParseEncoding(arguments.Text(new ToolName("encoding")));
+        ErrorOr<Encoding> encoding = FileTools.ParseEncoding(arguments.Text(new ToolName(EncodingName)), EncodingName);
         if (encoding.IsError)
         {
             return encoding.ErrorsOrEmptyList;
@@ -78,6 +79,7 @@ public sealed class WriteFileTool : ITool
             return ToolErrors.Path($"{path} 是目录，不能写入。");
         }
 
+        bool append = arguments.Flag(new ToolName(AppendName)) == true;
         try
         {
             string? directory = Path.GetDirectoryName(resolved.Value);
@@ -86,13 +88,22 @@ public sealed class WriteFileTool : ITool
                 _files.CreateDirectory(directory);
             }
 
-            _files.WriteText(resolved.Value, content, encoding.Value);
+            if (append)
+            {
+                _files.AppendText(resolved.Value, content, encoding.Value);
+            }
+            else
+            {
+                _files.WriteText(resolved.Value, content, encoding.Value);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return ToolErrors.WriteFailed($"写入 {path} 失败：{ex.Message}");
         }
 
-        return $"已写入 {content.Length} 字符到 {path}。";
+        return append
+            ? $"已追加 {content.Length} 字符到 {path}。"
+            : $"已写入 {content.Length} 字符到 {path}。";
     }
 }

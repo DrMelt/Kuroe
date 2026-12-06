@@ -1,6 +1,8 @@
+using System.Globalization;
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
+using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
@@ -9,14 +11,30 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 /// <summary>列出路径基准目录内目录条目的工具。路径解析后必须落回工作路径内。</summary>
 public sealed class ListDirectoryTool : ITool
 {
-    private readonly IFileScope _scope;
+    private const string PathName = "path";
+    private const string Include = "include";
+    private const string Exclude = "exclude";
+    private const string Recursive = "recursive";
+    private const string Depth = "depth";
+    private const string Kind = "kind";
 
-    /// <summary>列出目录的直接子项。</summary>
+    private readonly IFileScope _scope;
+    private readonly DirectoryWalker _walker;
+
+    /// <summary>列出目录条目。</summary>
     public static ToolDefinition Definition { get; } = new(
         new ToolPath("file/read/ListDirectory"),
-        "列出路径基准目录内一个目录的直接子项。",
-        [new ToolParameter(new ToolName("path"), "相对路径基准目录的目录路径，缺省为路径基准目录", Path: true, PathAccess: FileTools.PathAccess)],
-        [PathVariables.RootName], WorkingPath: "{root}");
+        $"列出路径基准目录内一个目录的条目。缺省只列直接子项，{Recursive} 为真或给出 {Depth} 时递归。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选输出条目，排除模式命中目录时整棵子树不再进入。",
+        [
+            new ToolParameter(new ToolName(PathName), "相对路径基准目录的目录路径，缺省为路径基准目录", Path: true, PathAccess: FileTools.PathAccess),
+            new ToolParameter(new ToolName(Include), "只包含名称匹配的条目，支持 * 与 ?，区分大小写，省略时不限制", List: true),
+            new ToolParameter(new ToolName(Exclude), "排除名称匹配的条目，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
+            new ToolParameter(new ToolName(Recursive), "递归列出全部层级，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Depth), $"最大层级，1 只列直接子项，2 包含下一层，与 {Recursive} 互斥"),
+            new ToolParameter(new ToolName(Kind), "条目类型，all、file 或 directory，缺省 all"),
+        ], [PathVariables.RootName],
+        [new ToolParameterGroup([new ToolName(Recursive), new ToolName(Depth)])],
+        WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -29,29 +47,78 @@ public sealed class ListDirectoryTool : ITool
 
     /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
     public ListDirectoryTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, definition, files))
+        : this(FileTools.Scope(binding, definition, files), files)
     {
     }
 
-    /// <summary>用已建立的文件访问作用域建立载体。</summary>
-    public ListDirectoryTool(IFileScope scope)
+    /// <summary>用已建立的文件访问作用域与文件访问实现建立载体。</summary>
+    public ListDirectoryTool(IFileScope scope, IWorkspaceFiles files)
     {
         _scope = scope;
+        _walker = new DirectoryWalker(scope, files, FileTools.PathAccess);
         Functions = [Definition.Bind(List, scope.Paths)];
     }
 
-    /// <summary>列出目录的直接子项，按名字排序并标注目录；错误与拒绝以 ErrorOr 表达。</summary>
+    /// <summary>列出目录条目，按相对路径序数排序并标注目录；错误与拒绝以 ErrorOr 表达。</summary>
     private ErrorOr<string> List(ToolArguments arguments)
     {
-        string? path = arguments.Text(new ToolName("path"));
-        path ??= string.Empty;
+        string path = arguments.Text(new ToolName(PathName)) ?? string.Empty;
 
-        ErrorOr<IReadOnlyList<DirectoryEntry>> entries = _scope.ListEntries(path, "ReadFile");
+        ErrorOr<int?> depth = ParseDepth(arguments.Text(new ToolName(Depth)));
+        if (depth.IsError)
+        {
+            return depth.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<DirectoryKind> kind = ParseKind(arguments.Text(new ToolName(Kind)));
+        if (kind.IsError)
+        {
+            return kind.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<FileFilter> filter = FileFilter.Create(
+            arguments.List(new ToolName(Include)),
+            arguments.List(new ToolName(Exclude)));
+        if (filter.IsError)
+        {
+            return filter.ErrorsOrEmptyList;
+        }
+
+        bool recursive = arguments.Flag(new ToolName(Recursive)) == true;
+        int? effectiveDepth = depth.Value ?? (recursive ? null : 1);
+
+        ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
+            _walker.Walk(path, effectiveDepth, kind.Value, filter.Value);
         if (entries.IsError)
         {
             return entries.ErrorsOrEmptyList;
         }
 
-        return new DirectoryListingText(_scope.Display(path), entries.Value).ToString();
+        return new DirectoryTreeText(_scope.Display(path), entries.Value).ToString();
     }
+
+    /// <summary>解析最大层级。省略时为空，小于 1 与非数字拒绝。</summary>
+    private static ErrorOr<int?> ParseDepth(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return (int?)null;
+        }
+
+        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= 1
+            ? value
+            : ToolErrors.Argument($"参数 {Depth} 要写成不小于 1 的整数，收到 {text}。");
+    }
+
+    /// <summary>解析条目类型。缺省为全部，未知值拒绝。</summary>
+    private static ErrorOr<DirectoryKind> ParseKind(string? text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? DirectoryKind.All
+            : text.Trim().ToLowerInvariant() switch
+            {
+                "all" => DirectoryKind.All,
+                "file" or "files" => DirectoryKind.File,
+                "directory" or "directories" => DirectoryKind.Directory,
+                _ => ToolErrors.Argument($"参数 {Kind} 只支持 all、file 或 directory，收到 {text}。"),
+            };
 }

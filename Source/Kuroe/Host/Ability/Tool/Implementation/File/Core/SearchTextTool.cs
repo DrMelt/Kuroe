@@ -14,20 +14,32 @@ public sealed class SearchTextTool : ITool
     /// <summary>判定不唯一需要观察到的出现次数，第二次出现即停止文件内容扫描。</summary>
     private const int DuplicateThreshold = 2;
 
+    private const string Pattern = "pattern";
+    private const string Paths = "paths";
+    private const string Include = "include";
+    private const string Exclude = "exclude";
+    private const string Regex = "regex";
+    private const string Unique = "unique";
+    private const string FirstPerFile = "firstPerFile";
+
     private readonly IFileScope _scope;
     private readonly IFileSearch _search;
 
     /// <summary>在路径范围内按字面文本或正则表达式搜索文件内容。</summary>
     public static ToolDefinition Definition { get; } = new(
         new ToolPath("file/read/SearchText"),
-        "在路径基准目录内按字面文本或正则表达式搜索文件内容，按文件分组返回相对路径与带行号的匹配行。正则逐行匹配，^ 与 $ 对应行首与行尾，模式中的换行不匹配，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件，匹配整行，同一行多处只展示一行，输出单行保留包含命中位置的 1000 字符窗口，被截断时在保留内容后标注包含终止符的完整行长与展示的行内容区间，输出超过 8000 字符时截断。",
+        "在路径基准目录内按字面文本或正则表达式搜索文件内容，按文件分组返回相对路径与带行号的匹配行。正则逐行匹配，^ 与 $ 对应行首与行尾，模式中的换行不匹配，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件，匹配整行，同一行多处只展示一行，输出单行保留包含命中位置的 1000 字符窗口，被截断时在保留内容后标注包含终止符的完整行长与展示的行内容区间，输出超过 8000 字符时截断。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         [
-            new ToolParameter(new ToolName("pattern"), "要搜索的文本，regex 为假时按字面文本解释，为真时按 .NET 正则解释，空拒绝", Required: true),
-            new ToolParameter(new ToolName("paths"), "相对路径基准目录的目录或文件路径列表，省略时搜索整个路径基准目录", List: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName("extensions"), "限定文件后缀名，例如 cs 或 .cs，省略时不限制", List: true),
-            new ToolParameter(new ToolName("regex"), "pattern 是否按正则表达式解释，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName("unique"), "要求 pattern 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假", Flag: true),
-        ], [PathVariables.RootName], WorkingPath: "{root}");
+            new ToolParameter(new ToolName(Pattern), $"要搜索的文本，{Regex} 为假时按字面文本解释，为真时按 .NET 正则解释，空拒绝", Required: true),
+            new ToolParameter(new ToolName(Paths), "相对路径基准目录的目录或文件路径列表，省略时搜索整个路径基准目录", List: true, Path: true, PathAccess: FileTools.PathAccess),
+            new ToolParameter(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制", List: true),
+            new ToolParameter(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
+            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Unique), $"要求 {Pattern} 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(FirstPerFile), $"每个文件只返回首个匹配行，与 {Unique} 互斥，布尔，缺省为假", Flag: true),
+        ], [PathVariables.RootName],
+        [new ToolParameterGroup([new ToolName(Unique), new ToolName(FirstPerFile)])],
+        WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -58,25 +70,34 @@ public sealed class SearchTextTool : ITool
         Functions = [Definition.Bind(Search, scope.Paths)];
     }
 
-    /// <summary>按范围、后缀与文本搜索，错误与拒绝以 ErrorOr 表达。unique 为真时要求恰好出现 1 次。</summary>
+    /// <summary>按路径范围、名称筛选与文本搜索，错误与拒绝以 ErrorOr 表达。unique 为真时要求恰好出现 1 次。</summary>
     private ErrorOr<string> Search(ToolArguments arguments)
     {
         ErrorOr<TextQuery> query = TextQuery.Create(
-            arguments.Text(new ToolName("pattern")),
-            arguments.List(new ToolName("extensions")),
-            arguments.Flag(new ToolName("regex")) == true);
+            arguments.Text(new ToolName(Pattern)),
+            arguments.Flag(new ToolName(Regex)) == true);
         if (query.IsError)
         {
             return query.ErrorsOrEmptyList;
         }
 
-        IReadOnlyList<string> paths = arguments.List(new ToolName("paths")) ?? [];
+        ErrorOr<FileSelection> selection = FileSelection.Create(
+            arguments.List(new ToolName(Paths)),
+            arguments.List(new ToolName(Include)),
+            arguments.List(new ToolName(Exclude)));
+        if (selection.IsError)
+        {
+            return selection.ErrorsOrEmptyList;
+        }
+
+        IReadOnlyList<string> paths = selection.Value.Paths;
         string scope = Scope(paths);
-        bool unique = arguments.Flag(new ToolName("unique")) == true;
+        bool unique = arguments.Flag(new ToolName(Unique)) == true;
+        bool firstPerFile = arguments.Flag(new ToolName(FirstPerFile)) == true;
 
         ErrorOr<TextSearchResult> result = unique
-            ? _search.Search(paths, query.Value, characterBudget: int.MaxValue, occurrenceLimit: DuplicateThreshold)
-            : _search.Search(paths, query.Value, TextOutputLimit.Characters);
+            ? _search.Search(selection.Value, query.Value, characterBudget: int.MaxValue, occurrenceLimit: DuplicateThreshold)
+            : _search.Search(selection.Value, query.Value, TextOutputLimit.Characters, firstPerFile: firstPerFile);
         if (result.IsError)
         {
             return result.ErrorsOrEmptyList;

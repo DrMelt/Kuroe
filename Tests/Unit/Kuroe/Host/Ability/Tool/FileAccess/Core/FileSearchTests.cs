@@ -29,14 +29,14 @@ public sealed class FileSearchTests
         Assert.Equal(3, result.ScannedFiles);
     }
 
-    [Fact(DisplayName = "文件搜索按范围与扩展名过滤")]
-    public void Search_filters_by_scope_and_extension()
+    [Fact(DisplayName = "文件搜索按范围与名称过滤")]
+    public void Search_filters_by_scope_and_name()
     {
         _files.AddFile(Path.Combine(_root, "Source", "a.cs"), "needle\n");
         _files.AddFile(Path.Combine(_root, "Source", "b.md"), "needle\n");
         _files.AddFile(Path.Combine(_root, "Tests", "c.cs"), "needle\n");
 
-        TextSearchResult result = Run(["Source"], Query("needle", ["cs"]));
+        TextSearchResult result = Run(["Source"], Query("needle"), include: ["*.cs"]);
 
         TextSearchMatch match = Assert.Single(result.Matches);
         Assert.EndsWith(Path.Combine("Source", "a.cs"), match.File, StringComparison.Ordinal);
@@ -54,12 +54,12 @@ public sealed class FileSearchTests
         Assert.Single(result.Matches, match => Path.GetFileName(match.File) == "a.txt");
     }
 
-    [Fact(DisplayName = "搜索按扩展名过滤显式文件")]
-    public void Search_filters_explicit_files_by_extension()
+    [Fact(DisplayName = "搜索按名称过滤显式文件")]
+    public void Search_filters_explicit_files_by_name()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle\n");
 
-        TextSearchResult result = Run(["a.txt"], Query("needle", ["md"]));
+        TextSearchResult result = Run(["a.txt"], Query("needle"), include: ["*.md"]);
 
         Assert.Empty(result.Matches);
         Assert.Equal(0, result.ScannedFiles);
@@ -172,7 +172,7 @@ public sealed class FileSearchTests
     public void Search_rejects_a_non_positive_occurrence_limit()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
-            .Search([], Query("needle"), TextOutputLimit.Characters, 0);
+            .Search(Selection([]), Query("needle"), TextOutputLimit.Characters, 0);
 
         Assert.True(result.IsError);
         Assert.Contains("出现次数上限", result.FirstError.Description, StringComparison.Ordinal);
@@ -296,7 +296,7 @@ public sealed class FileSearchTests
     public void Search_rejects_a_missing_scope()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
-            .Search(["nope"], Query("needle"), TextOutputLimit.Characters);
+            .Search(Selection(["nope"]), Query("needle"), TextOutputLimit.Characters);
 
         Assert.True(result.IsError);
         Assert.Contains("不存在", result.FirstError.Description, StringComparison.Ordinal);
@@ -366,6 +366,42 @@ public sealed class FileSearchTests
         Assert.Single(result.Matches);
     }
 
+    [Fact(DisplayName = "搜索按名称排除目录子树")]
+    public void Search_excludes_a_directory_subtree_by_name()
+    {
+        _files.AddFile(Path.Combine(_root, "Tests", "a.cs"), "needle\n");
+        _files.AddFile(Path.Combine(_root, "Source", "b.cs"), "needle\n");
+
+        TextSearchResult result = Run([], Query("needle"), exclude: ["Tests"]);
+
+        TextSearchMatch match = Assert.Single(result.Matches);
+        Assert.EndsWith(Path.Combine("Source", "b.cs"), match.File, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "名称包含区分大小写")]
+    public void Search_name_include_is_case_sensitive()
+    {
+        _files.AddFile(Path.Combine(_root, "A.CS"), "needle\n");
+        _files.AddFile(Path.Combine(_root, "b.cs"), "needle\n");
+
+        TextSearchResult result = Run([], Query("needle"), include: ["*.cs"]);
+
+        TextSearchMatch match = Assert.Single(result.Matches);
+        Assert.EndsWith("b.cs", match.File, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "每个文件只收集首个匹配")]
+    public void Search_collects_the_first_match_per_file()
+    {
+        _files.AddFile(Path.Combine(_root, "a.txt"), "needle\nneedle\n");
+        _files.AddFile(Path.Combine(_root, "b.txt"), "needle\nneedle\n");
+
+        TextSearchResult result = Run([], Query("needle"), firstPerFile: true);
+
+        Assert.Equal(2, result.Matches.Count);
+        Assert.All(result.Matches, match => Assert.Equal(1, match.Line));
+    }
+
     private FileScope Scope() => new(_root, "工作目录", _files);
 
     private TextSearchResult Run(
@@ -373,20 +409,30 @@ public sealed class FileSearchTests
         TextQuery query,
         ToolPathAccess? access = null,
         int characterBudget = TextOutputLimit.Characters,
-        int occurrenceLimit = int.MaxValue)
+        int occurrenceLimit = int.MaxValue,
+        IReadOnlyList<string>? include = null,
+        IReadOnlyList<string>? exclude = null,
+        bool firstPerFile = false)
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope(), access)
-            .Search(paths, query, characterBudget, occurrenceLimit);
+            .Search(Selection(paths, include, exclude), query, characterBudget, occurrenceLimit, firstPerFile);
         Assert.False(result.IsError);
         return result.Value;
     }
 
-    private static TextQuery Query(
-        string pattern,
-        IReadOnlyList<string>? extensions = null,
-        bool regex = false)
+    private static FileSelection Selection(
+        IReadOnlyList<string> paths,
+        IReadOnlyList<string>? include = null,
+        IReadOnlyList<string>? exclude = null)
     {
-        ErrorOr<TextQuery> query = TextQuery.Create(pattern, extensions, regex);
+        ErrorOr<FileSelection> selection = FileSelection.Create(paths, include, exclude);
+        Assert.False(selection.IsError);
+        return selection.Value;
+    }
+
+    private static TextQuery Query(string pattern, bool regex = false)
+    {
+        ErrorOr<TextQuery> query = TextQuery.Create(pattern, regex);
         Assert.False(query.IsError);
         return query.Value;
     }

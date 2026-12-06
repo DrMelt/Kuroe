@@ -78,7 +78,7 @@ public sealed class TextReplacementTests
 
     private static TextQuery Query(string pattern, bool regex = false)
     {
-        ErrorOr<TextQuery> query = TextQuery.Create(pattern, null, regex);
+        ErrorOr<TextQuery> query = TextQuery.Create(pattern, regex);
         Assert.False(query.IsError);
 
         return query.Value;

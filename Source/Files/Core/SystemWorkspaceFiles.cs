@@ -45,6 +45,9 @@ public sealed class SystemWorkspaceFiles : IWorkspaceFiles
     public void WriteText(string path, string text, Encoding encoding) => File.WriteAllText(path, text, encoding);
 
     /// <inheritdoc/>
+    public void AppendText(string path, string text, Encoding encoding) => File.AppendAllText(path, text, encoding);
+
+    /// <inheritdoc/>
     /// <remarks>先写临时文件再替换。临时文件带进程号，多个进程写同一目标时不互相覆盖。</remarks>
     public void WriteTextAtomic(string path, string text)
     {

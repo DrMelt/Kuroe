@@ -165,6 +165,25 @@ public sealed class InMemoryWorkspaceFiles : IWorkspaceFiles
     }
 
     /// <inheritdoc/>
+    public void AppendText(string path, string text, Encoding encoding)
+    {
+        string file = Full(path);
+        lock (_gate)
+        {
+            if (_directories.Contains(file))
+            {
+                throw new IOException($"目标是目录：{path}");
+            }
+
+            RequireParent(file);
+            _facts.Remove(file);
+            _files[file] = _files.TryGetValue(file, out byte[]? existing) && existing.Length > 0
+                ? [.. existing, .. encoding.GetBytes(text)]
+                : [.. encoding.GetPreamble(), .. encoding.GetBytes(text)];
+        }
+    }
+
+    /// <inheritdoc/>
     public void WriteTextAtomic(string path, string text)
     {
         string file = Full(path);

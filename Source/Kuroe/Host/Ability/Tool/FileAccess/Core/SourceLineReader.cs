@@ -54,6 +54,36 @@ public static class SourceLineReader
         return new SourceLineReadResult(lines, toBeyondEnd);
     }
 
+    /// <summary>读取文件末尾指定行数，保留真实行号与每行终止符。结果总是到达文件尾。</summary>
+    /// <param name="reader">文本来源。</param>
+    /// <param name="tail">读取的行数，从 1 起。</param>
+    /// <param name="lineCharacterBudget">单行行长上限，含终止符，大于 0。</param>
+    public static SourceLineReadResult ReadTail(TextReader reader, int tail, int lineCharacterBudget)
+    {
+        SourceLineCursor cursor = new(reader);
+        Queue<(string Text, NewLineStyle? Terminator)> buffer = new();
+        int total = 0;
+
+        while (cursor.TryReadLine(out string text, out NewLineStyle? terminator))
+        {
+            total++;
+            buffer.Enqueue((text, terminator));
+            if (buffer.Count > tail)
+            {
+                buffer.Dequeue();
+            }
+        }
+
+        List<SourceLine> lines = [];
+        int number = total - buffer.Count + 1;
+        foreach ((string text, NewLineStyle? terminator) in buffer)
+        {
+            lines.Add(Limit(number++, text, terminator, lineCharacterBudget));
+        }
+
+        return new SourceLineReadResult(lines, ToBeyondEnd: true);
+    }
+
     /// <summary>按单行上限生成源行。超限时保留内容前缀并丢弃终止符，原始行长写入结果。</summary>
     private static SourceLine Limit(
         int number,

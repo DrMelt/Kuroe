@@ -40,7 +40,7 @@ public readonly record struct SourceLineText(IReadOnlyList<SourceLine> Lines, bo
     }
 
     /// <summary>行内容的展示文本。截断行在内容后标注原始行长。</summary>
-    private static string DisplayText(SourceLine line) =>
+    internal static string DisplayText(SourceLine line) =>
         line.Truncated
             ? $"{line.Text}（本行共 {line.LineLength} 字符，已截断）"
             : line.Text;

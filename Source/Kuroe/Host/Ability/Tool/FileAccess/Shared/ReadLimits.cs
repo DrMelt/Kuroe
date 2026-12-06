@@ -8,6 +8,12 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 /// <param name="LineCharacters">单行行长上限。</param>
 public readonly record struct ReadLimits(int Characters, int LineCharacters)
 {
+    /// <summary>正文总字符上限的参数名。</summary>
+    public const string MaxCharsName = "maxChars";
+
+    /// <summary>单行行长上限的参数名。</summary>
+    public const string MaxLineCharsName = "maxLineChars";
+
     /// <summary>正文总字符上限的缺省值。</summary>
     public const int DefaultCharacters = 10000;
 
@@ -21,8 +27,8 @@ public readonly record struct ReadLimits(int Characters, int LineCharacters)
     public static ErrorOr<ReadLimits> Parse(ToolArguments arguments)
     {
         ErrorOr<int> characters = ParseNumber(
-            "maxChars",
-            arguments.Text(new ToolName("maxChars")),
+            MaxCharsName,
+            arguments.Text(new ToolName(MaxCharsName)),
             DefaultCharacters);
         if (characters.IsError)
         {
@@ -32,12 +38,12 @@ public readonly record struct ReadLimits(int Characters, int LineCharacters)
         if (characters.Value is < 1 or > MaximumCharacters)
         {
             return ToolErrors.Argument(
-                $"参数 maxChars 要在 1 到 {MaximumCharacters} 之间，收到 {characters.Value}。");
+                $"参数 {MaxCharsName} 要在 1 到 {MaximumCharacters} 之间，收到 {characters.Value}。");
         }
 
         ErrorOr<int> lineCharacters = ParseNumber(
-            "maxLineChars",
-            arguments.Text(new ToolName("maxLineChars")),
+            MaxLineCharsName,
+            arguments.Text(new ToolName(MaxLineCharsName)),
             DefaultLineCharacters);
         if (lineCharacters.IsError)
         {
@@ -46,7 +52,7 @@ public readonly record struct ReadLimits(int Characters, int LineCharacters)
 
         if (lineCharacters.Value < 1)
         {
-            return ToolErrors.Argument($"参数 maxLineChars 必须大于 0，收到 {lineCharacters.Value}。");
+            return ToolErrors.Argument($"参数 {MaxLineCharsName} 必须大于 0，收到 {lineCharacters.Value}。");
         }
 
         return new ReadLimits(characters.Value, lineCharacters.Value);
