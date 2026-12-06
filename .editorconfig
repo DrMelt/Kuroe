@@ -8,6 +8,6 @@ indent_size = 4
 [*.cs]
 max_line_length = 120
 
-dotnet_diagnostic.IDE0005.severity = suggestion
-
 dotnet_diagnostic.IDE0001.severity = suggestion
+dotnet_diagnostic.IDE0002.severity = suggestion
+dotnet_diagnostic.IDE0005.severity = suggestion
