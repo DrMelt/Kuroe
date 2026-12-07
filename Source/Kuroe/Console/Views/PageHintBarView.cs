@@ -54,12 +54,6 @@ internal sealed class PageHintBarView : View
             x = Add(x, hint.Text, Tone.Hint);
         }
 
-        if (x < width)
-        {
-            SetAttribute(TuiAttribute.Default);
-            AddStr(x, 0, new string(' ', width - x));
-        }
-
         SetAttribute(TuiAttribute.Default);
 
         return true;
