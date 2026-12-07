@@ -53,7 +53,19 @@ public sealed class GraphExecution : IGraphExecution
         ITaskExecutionGateway executions,
         IGraphNodeCapabilities capabilities)
     {
-        ExecutionRequest request = BuildRequest(input);
+        ExecutionRequest request = BuildRequest(input, capabilities);
+        if (record.Executor != request.Executor)
+        {
+            throw new FormatException(
+                $"存档执行的执行器 {record.Executor} 与步骤 {request.Step} 的执行器 {request.Executor} 不一致。");
+        }
+
+        if (record.Report.Executor != record.Executor)
+        {
+            throw new FormatException(
+                $"存档报告的执行器 {record.Report.Executor} 与执行记录的 {record.Executor} 不一致。");
+        }
+
         IExecution unit = executions.Restore(
             new ExecutionRestorePlan(
                 record.Id,
@@ -67,6 +79,7 @@ public sealed class GraphExecution : IGraphExecution
                 FromRecord(record.Usage),
                 record.RestoreData is { } data ? new ExecutionRestoreState(data.Format, data.Payload) : null,
                 NeutralContract(record.Contract),
+                record.Report,
                 record.ContinuedFrom,
                 record.Output is { } output
                     ? ExecutionOutput.FromPorts(output.Values ?? [])
@@ -156,13 +169,19 @@ public sealed class GraphExecution : IGraphExecution
             unit.Journal,
             unit.Usage,
             unit.RestoreData is not null,
-            unit.ContinuedFrom);
+            unit.ContinuedFrom)
+        {
+            Output = unit.Output,
+        };
     }
 
-    internal static ExecutionRequest BuildRequest(GraphExecutionInput input) =>
+    internal static ExecutionRequest BuildRequest(
+        GraphExecutionInput input,
+        IGraphNodeCapabilities capabilities) =>
         new(
             new ExecutionOwnerId(input.Task.Value),
             GraphRecordSteps.Format(input.Node),
+            ExecutorOf(input, capabilities),
             [
                 .. input.InputPorts.Select(port => new ExecutionInputPort(
                     new ExecutionPortName(port.Name.Value),
@@ -233,9 +252,22 @@ public sealed class GraphExecution : IGraphExecution
 
         return new ExecutionInvocation(
             GraphRecordSteps.Format(input.Node),
+            binder.Executor,
             binder.RunnerFactory,
             parameters.Value);
     }
+
+    /// <summary>节点类型的执行器身份，由执行器绑定给出。绑定身份必须与类型声明的身份一致，展示与执行使用同一身份。</summary>
+    private static ExecutorIdentity ExecutorOf(
+        GraphExecutionInput input,
+        IGraphNodeCapabilities capabilities) => NodeExecutors.Of(input.Type, BinderOf(input, capabilities));
+
+    /// <summary>节点类型的执行器绑定，类型没有绑定时报出。</summary>
+    private static IExecutionBinder BinderOf(
+        GraphExecutionInput input,
+        IGraphNodeCapabilities capabilities) =>
+        capabilities.Execution(input.Type)
+            ?? throw new InvalidOperationException($"节点类型 {input.Type.Kind.Value} 没有执行器绑定。");
 
     private static string? SourceOf(ContextSource source) => source switch
     {

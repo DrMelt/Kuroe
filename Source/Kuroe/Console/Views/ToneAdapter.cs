@@ -40,6 +40,11 @@ internal static class ToneAdapter
         };
     }
 
+    /// <summary>树节点使用的方案：正常角色取色调前景，聚焦与选中角色保留原样。</summary>
+    /// <param name="tone">节点色调。</param>
+    /// <param name="basis">树当前方案。</param>
+    public static Scheme TreeScheme(Tone tone, Scheme basis) => TableScheme(tone, basis);
+
     /// <summary>只读树节点使用的方案：聚焦与选中角色与正常角色相同，选中不改变外观。</summary>
     /// <param name="basis">树当前方案。</param>
     public static Scheme ReadOnlyTreeScheme(Scheme basis)
@@ -50,6 +55,23 @@ internal static class ToneAdapter
         {
             Focus = normal,
             Active = normal,
+        };
+    }
+
+    /// <summary>带色调的只读树节点方案：聚焦、选中与正常角色都取色调前景，选中不改变外观。</summary>
+    /// <param name="tone">节点色调。</param>
+    /// <param name="basis">树当前方案。</param>
+    public static Scheme ReadOnlyTreeScheme(Tone tone, Scheme basis)
+    {
+        Scheme readOnly = ReadOnlyTreeScheme(basis);
+        TuiAttribute normal = basis.GetAttributeForRole(VisualRole.Normal);
+        TuiAttribute visible = new(ToAttribute(tone).Foreground, normal.Background, StyleOf(tone));
+
+        return new Scheme(readOnly)
+        {
+            Normal = visible,
+            Focus = visible,
+            Active = visible,
         };
     }
 

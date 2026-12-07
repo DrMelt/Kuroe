@@ -12,15 +12,16 @@ public sealed class FileContentTests
 
     private readonly InMemoryWorkspaceFiles _files = new();
 
-    [Fact(DisplayName = "读取按上限截断")]
+    [Fact(DisplayName = "读取按上限截断并标记截断")]
     public void Read_truncates_at_the_limit()
     {
         _files.AddFile("big.txt", new string('a', ReadLimit + 10));
 
-        string content = FileContent.Read(_files, "big.txt", ReadLimit);
+        FileContent.FileReadContent content = FileContent.Read(_files, "big.txt", ReadLimit);
 
-        Assert.Equal(ReadLimit + "…内容已截断".Length, content.Length);
-        Assert.EndsWith("…内容已截断", content);
+        Assert.Equal(ReadLimit + FileContent.TruncationMark.Length, content.Text.Length);
+        Assert.EndsWith(FileContent.TruncationMark, content.Text);
+        Assert.True(content.Truncated);
     }
 
     [Fact(DisplayName = "没有上限时读取返回整个文件")]
@@ -29,17 +30,31 @@ public sealed class FileContentTests
         string expected = new('a', ReadLimit + 10);
         _files.AddFile("big.txt", expected);
 
-        string content = FileContent.Read(_files, "big.txt", 0);
+        FileContent.FileReadContent content = FileContent.Read(_files, "big.txt", 0);
 
-        Assert.Equal(expected, content);
+        Assert.Equal(expected, content.Text);
+        Assert.False(content.Truncated);
+    }
+
+    [Fact(DisplayName = "读取在上限处不标记截断")]
+    public void Read_at_the_limit_is_not_truncated()
+    {
+        string expected = new('a', ReadLimit);
+        _files.AddFile("big.txt", expected);
+
+        FileContent.FileReadContent content = FileContent.Read(_files, "big.txt", ReadLimit);
+
+        Assert.Equal(expected, content.Text);
+        Assert.False(content.Truncated);
     }
 
     [Fact(DisplayName = "写入拒绝超出上限的内容")]
     public void Write_rejects_content_over_the_limit()
     {
-        string? failure = FileContent.Write(_files, "out.txt", new string('a', WriteLimit + 1), WriteLimit);
+        FileContent.FileWriteContent written = FileContent.Write(_files, "out.txt", new string('a', WriteLimit + 1), WriteLimit);
 
-        Assert.Contains($"写入内容超过上限 {WriteLimit} 字符", failure);
+        Assert.False(written.Written);
+        Assert.Contains($"写入内容超过上限 {WriteLimit} 字符", written.Rejection);
         Assert.False(_files.FileExists("out.txt"));
     }
 
@@ -48,9 +63,10 @@ public sealed class FileContentTests
     {
         string content = new('a', WriteLimit);
 
-        string? failure = FileContent.Write(_files, "out.txt", content, WriteLimit);
+        FileContent.FileWriteContent written = FileContent.Write(_files, "out.txt", content, WriteLimit);
 
-        Assert.Null(failure);
+        Assert.True(written.Written);
+        Assert.Null(written.Rejection);
         Assert.Equal(content, _files.ReadText("out.txt"));
     }
 
@@ -59,9 +75,9 @@ public sealed class FileContentTests
     {
         string content = new('a', WriteLimit + 10);
 
-        string? failure = FileContent.Write(_files, "out.txt", content, 0);
+        FileContent.FileWriteContent written = FileContent.Write(_files, "out.txt", content, 0);
 
-        Assert.Null(failure);
+        Assert.True(written.Written);
         Assert.Equal(content, _files.ReadText("out.txt"));
     }
 }

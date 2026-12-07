@@ -6,21 +6,21 @@ using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Presentation.Shared;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>页面内一块区域的托管视图：块按块序纵向排列，块之间留一行间隔，每块按信息形态交给色调文本、标准表格、
-/// 标准树、表单或可聚焦的条目视图。未声明随正文滚动的表格、可操作的树与表单保留自身视口，最后一个这样的块取满剩余高度；
-/// 其余区域由自身承载整体滚动，块按内容行数取高，选择与焦点把目标行带入可见范围。
-/// 动作只经清单条目、表格行与树节点交出，表单只交出提交请求，区域本身不解释动作含义。</summary>
+/// <summary>页面内一块区域的托管视图：段按段序纵向排列，段之间留一行间隔，每段按形状交给色调文本、标准表格、
+/// 标准树、表单或条目视图；表单页面的表单排在段之后并保留自身视口。未声明随正文滚动的表格与表单保留自身视口，
+/// 最后一个这样的项取满剩余高度；其余区域由自身承载整体滚动，段按内容行数取高，选择与焦点把目标行带入可见范围。
+/// 动作只经条目、表格行与树节点交出，表单只交出提交请求，区域本身不解释动作含义。</summary>
 internal sealed class PageRegionHost : View
 {
     /// <summary>滚轮一次移动的行数。</summary>
     private const int WheelRows = 3;
 
     private readonly List<PageBodyHost> _hosts = [];
-    private IReadOnlyList<IPageBlock> _blocks = [];
+    private IReadOnlyList<PageSegment> _segments = [];
+    private PageForm? _form;
     private int _contentRows;
     private int _offset;
     private bool _scrollable;
@@ -42,46 +42,46 @@ internal sealed class PageRegionHost : View
     /// <summary>区域是否由自身承载整体滚动。</summary>
     public bool ScrollsContent => _scrollable;
 
-    /// <summary>块携带的动作被请求，界面据此交给页面控制器。</summary>
+    /// <summary>段携带的动作被请求，界面据此交给页面控制器。</summary>
     public event Action<PageRowAction>? ActionInvoked;
 
     /// <summary>表单请求提交，界面据此读取表单值并交给页面控制器。</summary>
     public event Action? FormSubmitted;
 
     /// <summary>该区域当前是否有可获得焦点的内容。</summary>
-    public bool HasFocusable => PageRegionLayout.HasFocusable(_blocks);
+    public bool HasFocusable => PageRegionLayout.HasFocusable(_segments, _form is not null);
 
-    /// <summary>该区域的表单块，没有时为空。</summary>
-    public PageFormBlock? Form => _blocks.OfType<PageFormBlock>().FirstOrDefault();
+    /// <summary>该区域的表单，没有时为空。</summary>
+    public PageForm? Form => _form;
 
     /// <summary>该区域表单的可编辑字段当前取值，没有表单时为空。</summary>
     public IReadOnlyList<string>? FormValues
     {
         get
         {
-            for (int index = 0; index < _blocks.Count; index++)
+            if (_form is null)
             {
-                if (_blocks[index] is PageFormBlock)
-                {
-                    return _hosts[index].FormValues;
-                }
+                return null;
             }
 
-            return null;
+            return _hosts.Count > _segments.Count ? _hosts[^1].FormValues : null;
         }
     }
 
-    /// <summary>换一区的块序列并按块序重排。刷新同一页时保留滚动位置，进入新页时可回到开头。</summary>
-    /// <param name="blocks">区域的块序列。</param>
+    /// <summary>换一区的段与表单并按段序重排。刷新同一页时保留滚动位置，进入新页时可回到开头。</summary>
+    /// <param name="segments">区域的段序列。</param>
+    /// <param name="form">段之后的表单，没有时为空。</param>
     /// <param name="resetScroll">是否回到内容开头。</param>
-    public void Show(IReadOnlyList<IPageBlock> blocks, bool resetScroll = false)
+    public void Show(IReadOnlyList<PageSegment> segments, PageForm? form = null, bool resetScroll = false)
     {
         int previousRows = _contentRows;
         bool followsTail = _scrollable
             && previousRows > 0
             && _offset + Math.Max(0, Viewport.Height) >= previousRows;
-        _blocks = blocks;
-        while (_hosts.Count > blocks.Count)
+        _segments = segments;
+        _form = form;
+        int count = segments.Count + (form is null ? 0 : 1);
+        while (_hosts.Count > count)
         {
             PageBodyHost last = _hosts[^1];
             Remove(last);
@@ -89,7 +89,7 @@ internal sealed class PageRegionHost : View
             _hosts.RemoveAt(_hosts.Count - 1);
         }
 
-        while (_hosts.Count < blocks.Count)
+        while (_hosts.Count < count)
         {
             PageBodyHost host = new()
             {
@@ -106,12 +106,18 @@ internal sealed class PageRegionHost : View
             _hosts.Add(host);
         }
 
-        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(blocks);
+        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(segments, null, form is not null);
         _scrollable = plan.Count > 0 && !plan.Any(slot => slot.Fills);
-        for (int index = 0; index < blocks.Count; index++)
+        for (int index = 0; index < segments.Count; index++)
         {
-            _hosts[index].Show(blocks[index]);
+            _hosts[index].Show(segments[index]);
             _hosts[index].ScrollsParent = _scrollable;
+        }
+
+        if (form is not null)
+        {
+            _hosts[^1].ShowForm(form);
+            _hosts[^1].ScrollsParent = _scrollable;
         }
 
         ApplyLayout();
@@ -129,16 +135,17 @@ internal sealed class PageRegionHost : View
         SetNeedsDraw();
     }
 
-    /// <summary>按各块的实际行数重新排列，表单行数变化时也走这一处。</summary>
+    /// <summary>按各项的实际行数重新排列，表单行数变化时也走这一处。</summary>
     private void ApplyLayout()
     {
-        if (_hosts.Count != _blocks.Count)
+        if (_hosts.Count != _segments.Count + (_form is null ? 0 : 1))
         {
             return;
         }
 
         int[] rows = [.. _hosts.Select(host => Math.Max(1, host.ContentRows))];
-        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(_blocks, rows);
+        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(
+            _segments, [.. rows.Take(_segments.Count)], _form is not null);
         for (int index = 0; index < plan.Count; index++)
         {
             PageRegionSlot slot = plan[index];
@@ -161,11 +168,11 @@ internal sealed class PageRegionHost : View
             Viewport = Viewport with { Y = 0 };
         }
 
-        _contentRows = _blocks.Count == 0 ? 0 : Math.Max(0, Viewport.Height);
+        _contentRows = plan.Count == 0 ? 0 : Math.Max(0, Viewport.Height);
         SetContentHeight(_contentRows);
     }
 
-    /// <summary>某块的实际行数变化后重排；表单多行字段增减时触发。</summary>
+    /// <summary>某项的实际行数变化后重排；表单多行字段增减时触发。</summary>
     private void OnHostRowsChanged()
     {
         ApplyLayout();
@@ -325,22 +332,22 @@ internal sealed class PageRegionHost : View
             Viewport = Viewport with { Y = 0 };
         }
 
-        _contentRows = _blocks.Count == 0 ? 0 : Math.Max(0, Viewport.Height);
+        _contentRows = _segments.Count == 0 && _form is null ? 0 : Math.Max(0, Viewport.Height);
         SetContentHeight(_contentRows);
     }
 
     private int PageRows() => Math.Max(1, Viewport.Height - 1);
 }
 
-/// <summary>页面正文的一块：表格块交给标准 TableView，表格分区标题交给文本视图并与表格同时可见，
-/// 带动作的树块交给标准树视图，只读树按内容行数随区域滚动；只读文本块交给按行着色的 ToneLinesView，
-/// 表单块交给 FormPane，字段块与清单条目块交给逐行渲染的 PageBodyView。
+/// <summary>页面正文的一段或表单：表格段交给标准 TableView，段标题交给文本视图并与表格同时可见，
+/// 带动作的树段交给标准树视图，只读树按内容行数随区域滚动；文本段交给按行着色的 ToneLinesView，
+/// 表单交给 FormPane，字段段与条目段交给逐行渲染的 PageBodyView。
 /// 随正文滚动时页码键与滚轮交给所在区域，保留自身视口时由控件自身滚动。</summary>
 internal sealed class PageBodyHost : View
 {
     private readonly PageBodyView _entries;
     private readonly ToneLinesView _text;
-    private readonly ToneLinesView _tableTitle;
+    private readonly ToneLinesView _sectionTitle;
     private readonly PageTableView _table;
     private readonly PageTreeView _tree;
     private readonly Dictionary<(Tone Tone, bool Selectable), Scheme> _rowSchemes = [];
@@ -353,6 +360,7 @@ internal sealed class PageBodyHost : View
     private bool _restoringTree;
     private bool _scrollsParent = true;
     private bool _tableTitleShown;
+    private bool _treeTitleShown;
     private int _treeRows;
 
     public PageBodyHost()
@@ -390,7 +398,7 @@ internal sealed class PageBodyHost : View
                 FocusEntered?.Invoke();
             }
         };
-        _tableTitle = new ToneLinesView
+        _sectionTitle = new ToneLinesView
         {
             X = 0,
             Y = 0,
@@ -398,7 +406,7 @@ internal sealed class PageBodyHost : View
             Height = 1,
             Visible = false,
         };
-        _tableTitle.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
+        _sectionTitle.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
         _table = new PageTableView
         {
             X = 0,
@@ -429,8 +437,8 @@ internal sealed class PageBodyHost : View
             Height = Dim.Fill(),
             Visible = false,
             ScrollsParent = true,
+            ColorGetter = TreeScheme
         };
-        _tree.ColorGetter = TreeScheme;
         _tree.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
         _tree.SelectionChanged += (_, _) => OnTreeSelectionChanged();
         _tree.Accepted += (_, _) => Activate(PageSelectedAction.OfTreeNode(SelectedPageNode()));
@@ -442,25 +450,25 @@ internal sealed class PageBodyHost : View
             }
         };
         _current = _entries;
-        Add(_entries, _tableTitle, _text, _table, _tree);
+        Add(_entries, _sectionTitle, _text, _table, _tree);
     }
 
-    /// <summary>块携带的动作被请求，界面据此交给页面控制器。</summary>
+    /// <summary>段携带的动作被请求，界面据此交给页面控制器。</summary>
     public event Action<PageRowAction>? ActionInvoked;
 
     /// <summary>表单请求提交，界面据此读取表单值并交给页面控制器。</summary>
     public event Action? FormSubmitted;
 
-    /// <summary>当前选中行变化，行号是块内内容行号。</summary>
+    /// <summary>当前选中行变化，行号是段内内容行号。</summary>
     public event Action<int>? SelectionMoved;
 
-    /// <summary>块内视图请求滚动区域，行数向下为正。</summary>
+    /// <summary>段内视图请求滚动区域，行数向下为正。</summary>
     public event Action<int>? ScrollRequested;
 
-    /// <summary>焦点进入块内视图，区域据此把该块带入可见范围。</summary>
+    /// <summary>焦点进入段内视图，区域据此把该段带入可见范围。</summary>
     public event Action? FocusEntered;
 
-    /// <summary>块的实际行数变化，区域据此重新排列；表单多行字段增减时触发。</summary>
+    /// <summary>该块的实际行数变化，区域据此重新排列；表单多行字段增减时触发。</summary>
     public event Action? RowsChanged;
 
     /// <summary>当前承载内容的视图。</summary>
@@ -474,7 +482,7 @@ internal sealed class PageBodyHost : View
     {
         PageBodyView entries => entries.ContentRows,
         ToneLinesView text => text.ContentRows,
-        PageTableView => _tableRows.Count + PageTableBlock.HeaderRows + (_tableTitleShown ? 1 : 0),
+        PageTableView => _tableRows.Count + PageTable.HeaderRows + (_tableTitleShown ? 1 : 0),
         PageTreeView => _treeRows,
         FormPane form => form.ContentRows,
         _ => Math.Max(1, _current.Frame.Height),
@@ -545,41 +553,26 @@ internal sealed class PageBodyHost : View
     public IReadOnlyList<string>? FormValues =>
         ReferenceEquals(_current, _form) && _form is not null ? _form.Values : null;
 
-    /// <summary>换一块内容，按块的信息形态选择标准树、标准表格、标准文本、表单或条目视图。</summary>
-    /// <param name="block">块。</param>
-    public void Show(IPageBlock block)
+    /// <summary>换一段内容，按段的形状选择标准树、标准表格、标准文本、表单或条目视图。</summary>
+    /// <param name="segment">段。</param>
+    public void Show(PageSegment segment)
     {
-        View next = block switch
+        View next = segment switch
         {
-            PageTextBlock text => ShowText(text),
-            PageTableBlock table => ShowTable(table),
-            PageTreeBlock tree => ShowTree(tree),
-            PageFormBlock form => ShowForm(form),
-            PageFieldBlock fields => ShowEntries(fields.Entries(), fields.Title),
-            PageEntryBlock entries => ShowEntries(entries.Entries, entries.Title),
+            PageSegment.Text text => ShowText(text),
+            PageSegment.Table table => ShowTable(table),
+            PageSegment.Tree tree => ShowTree(tree),
+            PageSegment.Fields fields => ShowEntries([.. fields.Values.Select(field => field.ToEntry())], fields.Title),
+            PageSegment.Entries entries => ShowEntries(entries.Values, entries.Title),
             _ => _entries,
         };
 
-        // 离开表单块即释放表单，重新进入时按新表单重建，已提交的输入不会带到下一次。
-        if (_form is not null && !ReferenceEquals(_form, next))
-        {
-            Remove(_form);
-            _form.Dispose();
-            _form = null;
-            _formKey = null;
-        }
-
-        _entries.Visible = ReferenceEquals(_entries, next);
-        _tableTitle.Visible = ReferenceEquals(_table, next) && _tableTitleShown;
-        _text.Visible = ReferenceEquals(_text, next);
-        _table.Visible = ReferenceEquals(_table, next);
-        _tree.Visible = ReferenceEquals(_tree, next);
-        _form?.Visible = ReferenceEquals(_form, next);
-
-        _current = next;
-        SetNeedsLayout();
-        SetNeedsDraw();
+        Apply(next);
     }
+
+    /// <summary>换一段表单，稳定标识不变时沿用同一份输入。</summary>
+    /// <param name="form">页面表单。</param>
+    public void ShowForm(PageForm form) => Apply(ShowFormCore(form));
 
     /// <summary>把焦点交给当前承载内容的视图，表单交给首个可编辑字段。</summary>
     public void FocusBody()
@@ -594,6 +587,32 @@ internal sealed class PageBodyHost : View
         _current.SetFocus();
     }
 
+    /// <summary>换承载视图后统一可见性与重绘；离开表单即释放表单，重新进入时按新表单重建。</summary>
+    /// <param name="next">新的承载视图。</param>
+    private void Apply(View next)
+    {
+        // 离开表单即释放表单，重新进入时按新表单重建，已提交的输入不会带到下一次。
+        if (_form is not null && !ReferenceEquals(_form, next))
+        {
+            Remove(_form);
+            _form.Dispose();
+            _form = null;
+            _formKey = null;
+        }
+
+        _entries.Visible = ReferenceEquals(_entries, next);
+        _sectionTitle.Visible = ReferenceEquals(_table, next) && _tableTitleShown
+            || ReferenceEquals(_tree, next) && _treeTitleShown;
+        _text.Visible = ReferenceEquals(_text, next);
+        _table.Visible = ReferenceEquals(_table, next);
+        _tree.Visible = ReferenceEquals(_tree, next);
+        _form?.Visible = ReferenceEquals(_form, next);
+
+        _current = next;
+        SetNeedsLayout();
+        SetNeedsDraw();
+    }
+
     /// <summary>把当前选择的动作交给页面控制器，只读项没有动作时什么也不交出。</summary>
     /// <param name="action">当前选择的动作，没有时为空。</param>
     private void Activate(PageRowAction? action)
@@ -604,7 +623,7 @@ internal sealed class PageBodyHost : View
         }
     }
 
-    /// <summary>表格当前选择在块内的内容行号，包含分区标题行与表头行，没有选择时为空。</summary>
+    /// <summary>表格当前选择在块内的内容行号，包含段标题行与表头行，没有选择时为空。</summary>
     private int? TableSelectedRow()
     {
         if (_table.Value is not { } selection)
@@ -612,7 +631,7 @@ internal sealed class PageBodyHost : View
             return null;
         }
 
-        return Math.Max(0, selection.SelectedCell.Y) + PageTableBlock.HeaderRows + (_tableTitleShown ? 1 : 0);
+        return Math.Max(0, selection.SelectedCell.Y) + PageTable.HeaderRows + (_tableTitleShown ? 1 : 0);
     }
 
     /// <summary>表格选择移动后把内容行交给所在区域，重建时压住事件。</summary>
@@ -635,8 +654,9 @@ internal sealed class PageBodyHost : View
         }
 
         int row = _tree.GetScrollOffsetOf(selected);
+        int titleRows = _treeTitleShown ? 1 : 0;
 
-        return row >= 0 ? row : null;
+        return row >= 0 ? row + titleRows : null;
     }
 
     /// <summary>树选择移动后把内容行交给所在区域，重建时压住事件。</summary>
@@ -656,9 +676,9 @@ internal sealed class PageBodyHost : View
 
     /// <summary>把树节点装进标准树视图并展开全部层级，带动作的树按节点路径复原选择。
     /// 只读树不可聚焦、不恢复选中，鼠标与滚轮交给所在区域。</summary>
-    private PageTreeView ShowTree(PageTreeBlock block)
+    private PageTreeView ShowTree(PageSegment.Tree segment)
     {
-        bool actionable = block.Actions.Any();
+        bool actionable = segment.Actions.Any();
         _tree.CanFocus = actionable;
         _tree.ReadOnly = !actionable;
         if (actionable)
@@ -672,14 +692,22 @@ internal sealed class PageBodyHost : View
             _tree.MouseBindings.Remove(MouseFlags.LeftButtonDoubleClicked);
         }
 
+        _treeTitleShown = segment.Title is { Length: > 0 };
+        if (segment.Title is { Length: > 0 } title)
+        {
+            _sectionTitle.Show([new PageLine(title, Tone.Section)]);
+        }
+
+        _tree.Y = _treeTitleShown ? 1 : 0;
+        _tree.Height = Dim.Fill();
         IReadOnlyList<int>? selected = PathOf(_tree.Objects, _tree.SelectedObject);
-        _treeRows = block.RowCount;
+        _treeRows = segment.RowCount;
         _restoringTree = true;
 
         try
         {
             _tree.ClearObjects();
-            _tree.AddObjects([.. block.Tree.Roots.Select(BuildNode)]);
+            _tree.AddObjects([.. segment.Value.Roots.Select(BuildNode)]);
             _tree.ExpandAll();
             if (actionable)
             {
@@ -694,12 +722,27 @@ internal sealed class PageBodyHost : View
         return _tree;
     }
 
-    /// <summary>树节点方案：只读节点的选中与正常外观相同，带动作的节点沿用树方案。</summary>
+    /// <summary>树节点方案：按节点色调取前景，只读节点的选中与正常外观相同，带动作的节点保留聚焦与选中角色。</summary>
     /// <param name="node">树节点。</param>
-    private Scheme? TreeScheme(ITreeNode node) =>
-        node is TreeNode { Tag: PageTreeNode { Action: null } }
-            ? ToneAdapter.ReadOnlyTreeScheme(_tree.GetScheme())
-            : _tree.GetScheme();
+    private Scheme? TreeScheme(ITreeNode node)
+    {
+        if (node is not TreeNode { Tag: PageTreeNode page })
+        {
+            return _tree.GetScheme();
+        }
+
+        Scheme basis = _tree.GetScheme();
+        if (page.Action is null)
+        {
+            return page.Tone == Tone.Normal
+                ? ToneAdapter.ReadOnlyTreeScheme(basis)
+                : ToneAdapter.ReadOnlyTreeScheme(page.Tone, basis);
+        }
+
+        return page.Tone == Tone.Normal
+            ? basis
+            : ToneAdapter.TreeScheme(page.Tone, basis);
+    }
 
     /// <summary>在当前树的根对象里找出选中节点的路径，没有选中或找不到时为空。</summary>
     private static IReadOnlyList<int>? PathOf(IEnumerable<object>? roots, object? selected)
@@ -788,14 +831,14 @@ internal sealed class PageBodyHost : View
             Children = [.. node.Children.Select(BuildNode)],
         };
 
-    /// <summary>把表格行装进标准表格视图，分区标题画在表头上方，表头沿用页面背景，
+    /// <summary>把表格行装进标准表格视图，段标题画在表头上方，表头沿用页面背景，
     /// 行色调按数据行取用，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。
     /// 只读表格不可聚焦，点击不改变选中外观；滚轮随区域滚动方式交给区域或留给表格。</summary>
-    /// <param name="block">表格块。</param>
-    private TableView ShowTable(PageTableBlock block)
+    /// <param name="segment">表格段。</param>
+    private PageTableView ShowTable(PageSegment.Table segment)
     {
-        PageTable table = block.Table;
-        bool actionable = block.Actions.Any();
+        PageTable table = segment.Value;
+        bool actionable = segment.Actions.Any();
         _table.CanFocus = actionable;
         if (actionable)
         {
@@ -808,10 +851,10 @@ internal sealed class PageBodyHost : View
             _table.MouseBindings.Remove(MouseFlags.LeftButtonDoubleClicked);
         }
 
-        _tableTitleShown = block.Title is { Length: > 0 };
-        if (block.Title is { Length: > 0 } title)
+        _tableTitleShown = segment.Title is { Length: > 0 };
+        if (segment.Title is { Length: > 0 } title)
         {
-            _tableTitle.Show([new ContentLine(title, Tone.Section)]);
+            _sectionTitle.Show([new PageLine(title, Tone.Section)]);
         }
 
         _table.Y = _tableTitleShown ? 1 : 0;
@@ -872,19 +915,19 @@ internal sealed class PageBodyHost : View
         return -1;
     }
 
-    /// <summary>只读文本块交按行着色的文本视图，滚动由所在区域整体承担。</summary>
-    private ToneLinesView ShowText(PageTextBlock block)
+    /// <summary>文本段交按行着色的文本视图，滚动由所在区域整体承担。</summary>
+    private ToneLinesView ShowText(PageSegment.Text segment)
     {
-        _text.CanFocus = block.Focusable;
-        _text.Show(block.Title is { Length: > 0 } title
-            ? [new ContentLine(title, Tone.Section), .. block.Lines]
-            : block.Lines);
+        _text.CanFocus = segment.Focusable;
+        _text.Show(segment.Title is { Length: > 0 } title
+            ? [new PageLine(title, Tone.Section), .. segment.Lines]
+            : segment.Lines);
 
         return _text;
     }
 
-    /// <summary>字段块与清单条目块交条目视图，只含只读条目的块不可聚焦，由区域承担滚动。
-    /// 条目块的区块标题作为首行画出。</summary>
+    /// <summary>字段段与条目段交条目视图，只含只读条目的段不可聚焦，由区域承担滚动。
+    /// 段的标题作为首行画出。</summary>
     private PageBodyView ShowEntries(IReadOnlyList<PageEntry> entries, string? title = null)
     {
         _entries.Show(entries, title);
@@ -893,11 +936,11 @@ internal sealed class PageBodyHost : View
         return _entries;
     }
 
-    /// <summary>表单块交表单区，稳定标识不变时沿用同一份输入。</summary>
-    /// <param name="block">表单块。</param>
-    private FormPane ShowForm(PageFormBlock block)
+    /// <summary>表单交表单区，稳定标识不变时沿用同一份输入。</summary>
+    /// <param name="form">页面表单。</param>
+    private FormPane ShowFormCore(PageForm form)
     {
-        if (_form is not null && string.Equals(_formKey, block.Form.Key, StringComparison.Ordinal))
+        if (_form is not null && string.Equals(_formKey, form.Key, StringComparison.Ordinal))
         {
             return _form;
         }
@@ -908,8 +951,8 @@ internal sealed class PageBodyHost : View
             _form.Dispose();
         }
 
-        _formKey = block.Form.Key;
-        _form = new FormPane(block.Form)
+        _formKey = form.Key;
+        _form = new FormPane(form)
         {
             X = 0,
             Y = 0,

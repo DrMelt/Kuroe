@@ -130,6 +130,7 @@ public sealed class ExecutionHistoryTests
         new(
             new ExecutionOwnerId("1"),
             new ExecutionStepId("实施"),
+            LlmExecutionReports.Executor,
             ports ?? [],
             inputs,
             []);

@@ -4,7 +4,7 @@ using Kuroe.Kernel.Presentation.Shared;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>流程页的文案与字段：流程库规模、一条流程的一条、流程详情的字段与开始端口，
-/// 以及流程详情的节点树。层级只由树块承载，不再以缩进表达；流程实现与装配规则不在这一层。</summary>
+/// 以及流程详情的节点树。层级只由树段承载，不以缩进表达；流程实现与装配规则不在这一层。</summary>
 internal static class FlowLines
 {
     /// <summary>流程库为空时的一行提示。</summary>

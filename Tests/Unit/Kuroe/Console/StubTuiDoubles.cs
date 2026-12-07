@@ -86,7 +86,7 @@ internal sealed class StubPageContent : IPageContent
     public const string Line = "页面内容替身。";
 
     /// <inheritdoc/>
-    public PageView Read(PagePath path) => PageView.Text([new ContentLine(Line, Tone.Normal)]);
+    public PageDocument Read(PagePath path) => PageDocument.Text([PageLine.Plain(Line)]);
 }
 
 /// <summary>交付端口替身：记下每次交付的参数，按用例给出的错误集合返回，没有给出即交付成立。</summary>
@@ -615,37 +615,37 @@ internal sealed class RecordingCommands : IPageCommandPort
     public PageCommandOutcome Outcome { get; set; } = PageCommandOutcome.Stay;
 
     /// <inheritdoc/>
-    public PageCommandOutcome Execute(
-        PagePath page,
-        PageCommandKind command,
-        TaskSnapshot? task,
-        ExecutionSnapshot? execution,
-        string? subject = null,
-        string? text = null,
-        IReadOnlyList<string>? values = null)
+    public PageCommandOutcome Execute(PageCommandKind command, PageCommandContext context)
     {
-        Calls.Add(new Call(page, command, task, execution, subject, text, values));
+        Calls.Add(new Call(command, context));
         After?.Invoke();
 
         return Outcome;
     }
 
-    /// <summary>一次命令调用的参数。</summary>
-    /// <param name="Page">命令所在页面路径。</param>
+    /// <summary>一次命令调用的参数：命令标识与命令上下文。</summary>
     /// <param name="Command">命令标识。</param>
-    /// <param name="Task">该页展示的任务快照。</param>
-    /// <param name="Execution">该页展示的执行快照。</param>
-    /// <param name="Subject">命令作用的对象主体。</param>
-    /// <param name="Text">命令附带的用户输入。</param>
-    /// <param name="Values">命令附带的表单取值。</param>
-    public sealed record Call(
-        PagePath Page,
-        PageCommandKind Command,
-        TaskSnapshot? Task,
-        ExecutionSnapshot? Execution,
-        string? Subject = null,
-        string? Text = null,
-        IReadOnlyList<string>? Values = null);
+    /// <param name="Context">命令上下文。</param>
+    public sealed record Call(PageCommandKind Command, PageCommandContext Context)
+    {
+        /// <summary>命令所在页面路径。</summary>
+        public PagePath? Page => Context.Page;
+
+        /// <summary>该页展示的任务快照。</summary>
+        public TaskSnapshot? Task => Context.Task;
+
+        /// <summary>该页展示的执行快照。</summary>
+        public ExecutionSnapshot? Execution => Context.Execution;
+
+        /// <summary>命令作用的对象主体。</summary>
+        public string? Subject => Context.Subject;
+
+        /// <summary>命令附带的用户输入。</summary>
+        public string? Text => Context.Text;
+
+        /// <summary>命令附带的表单取值。</summary>
+        public IReadOnlyList<string>? Values => Context.Values;
+    }
 }
 
 /// <summary>界面替身：不接触真实终端，运行与释放都记进调用序列。</summary>

@@ -1,6 +1,7 @@
 using ErrorOr;
 using Process;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
@@ -15,9 +16,21 @@ internal sealed class CommandExecutionRunner(
 {
     private readonly ExecutionJournal _journal = new(time);
     private readonly IExecutionRequestEntry _requests = requests;
+    private readonly ExecutionReportSource _report = new(CommandExecutionReports.Executor);
+    private readonly TimeProvider _time = time;
 
     /// <summary>本次执行的过程记录。</summary>
     public IProcessJournal Journal => _journal;
+
+    /// <summary>本次执行的报告。</summary>
+    public ExecutionReport Report => _report.Report;
+
+    /// <summary>报告变化后触发。</summary>
+    public event Action? ReportChanged
+    {
+        add => _report.ReportChanged += value;
+        remove => _report.ReportChanged -= value;
+    }
 
     /// <summary>执行一次命令，成功时给出合并输出。</summary>
     public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
@@ -30,7 +43,7 @@ internal sealed class CommandExecutionRunner(
             parameters.RootDirectory);
         if (variables.IsError)
         {
-            return Failure(variables.FirstError.Description);
+            return Failure(variables.FirstError.Description, []);
         }
 
         string workingDirectory = variables.Value.BaseDirectory;
@@ -42,7 +55,7 @@ internal sealed class CommandExecutionRunner(
                 parameters.RootDirectory);
             if (expanded.IsError)
             {
-                return Failure(expanded.FirstError.Description);
+                return Failure(expanded.FirstError.Description, [], workingDirectory);
             }
 
             workingDirectory = expanded.Value;
@@ -53,10 +66,13 @@ internal sealed class CommandExecutionRunner(
             variables.Value.Variables);
         if (arguments.IsError)
         {
-            return Failure(arguments.FirstError.Description);
+            return Failure(arguments.FirstError.Description, [], workingDirectory);
         }
 
         _journal.ReportProgress($"执行 {parameters.Program}");
+        Publish(ExecutionReportPhase.Started, arguments.Value, workingDirectory, null, null, false, 0, null);
+
+        DateTimeOffset startedAt = _time.GetUtcNow();
         ProcessResult result;
         try
         {
@@ -69,18 +85,43 @@ internal sealed class CommandExecutionRunner(
         }
         catch (ProcessStartException ex)
         {
-            return Failure(ex.Message);
+            return Failure(ex.Message, arguments.Value, workingDirectory);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Publish(
+                ExecutionReportPhase.Interrupted,
+                arguments.Value,
+                workingDirectory,
+                _time.GetUtcNow() - startedAt,
+                exitCode: null,
+                timedOut: false,
+                outputChars: 0,
+                detail: "执行被中断。");
+            throw;
         }
 
+        TimeSpan elapsed = _time.GetUtcNow() - startedAt;
         string output = result.Output.TrimEnd();
         if (result.TimedOut)
         {
-            return Failure($"命令在 {parameters.TimeoutSeconds} 秒内未结束，已终止。");
+            return Failure(
+                $"命令在 {parameters.TimeoutSeconds} 秒内未结束，已终止。",
+                arguments.Value,
+                workingDirectory,
+                elapsed,
+                timedOut: true);
         }
 
         if (result.ExitCode != 0 && parameters.FailOnNonZeroExitCode)
         {
-            return Failure($"命令退出码 {result.ExitCode}：{Detail(output)}");
+            return Failure(
+                $"命令退出码 {result.ExitCode}：{Detail(output)}",
+                arguments.Value,
+                workingDirectory,
+                elapsed,
+                result.ExitCode,
+                outputChars: output.Length);
         }
 
         string content = Limit(output);
@@ -92,6 +133,16 @@ internal sealed class CommandExecutionRunner(
         {
             _journal.Append("输出", "无输出。");
         }
+
+        Publish(
+            ExecutionReportPhase.Succeeded,
+            arguments.Value,
+            workingDirectory,
+            elapsed,
+            result.ExitCode,
+            timedOut: false,
+            outputChars: content.Length,
+            detail: null);
 
         return ExecutionOutput.FromContent(content);
     }
@@ -105,11 +156,49 @@ internal sealed class CommandExecutionRunner(
     /// <summary>失败说明里的输出按同一上限截断，没有输出时给出说明。</summary>
     private string Detail(string text) => text.Length > 0 ? Limit(text) : "无输出。";
 
-    /// <summary>记下失败原因并给出失败的执行结果。</summary>
-    private ErrorOr<ExecutionOutput> Failure(string message)
+    /// <summary>记下失败原因与报告，给出失败的执行结果。</summary>
+    private ErrorOr<ExecutionOutput> Failure(
+        string message,
+        IReadOnlyList<string> arguments,
+        string? workingDirectory = null,
+        TimeSpan? elapsed = null,
+        int? exitCode = null,
+        bool timedOut = false,
+        int outputChars = 0)
     {
         _journal.Append("命令", message, JournalLevel.Warning);
+        Publish(
+            ExecutionReportPhase.Failed,
+            arguments,
+            workingDirectory,
+            elapsed,
+            exitCode,
+            timedOut,
+            outputChars,
+            message);
 
         return Error.Failure("Command.Failed", message);
     }
+
+    /// <summary>写出当前报告，报告变化经执行变更通知转给订阅者。</summary>
+    private void Publish(
+        ExecutionReportPhase phase,
+        IReadOnlyList<string> arguments,
+        string? workingDirectory,
+        TimeSpan? elapsed,
+        int? exitCode,
+        bool timedOut,
+        int outputChars,
+        string? detail) =>
+        _report.Publish(CommandReportCodec.Encode(new CommandExecutionReportPayload(
+            phase,
+            parameters.Program,
+            arguments,
+            workingDirectory,
+            parameters.TimeoutSeconds,
+            timedOut,
+            exitCode,
+            elapsed,
+            outputChars,
+            detail)));
 }

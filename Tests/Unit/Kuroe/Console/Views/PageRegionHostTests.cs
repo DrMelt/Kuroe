@@ -1,3 +1,5 @@
+using Kuroe.Console.Input;
+using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
@@ -7,23 +9,23 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>区域落位与滚动：块之间留一行间隔。保留自身视口的表格、可操作的树与表单取满剩余高度，
-/// 后续块自底部起算；没有保留视口的块时由区域整体滚动，进入新页可回到开头，刷新同一页保留偏移并跟随末尾。</summary>
+/// <summary>区域落位与滚动：段之间留一行间隔。保留自身视口的表格与表单取满剩余高度，
+/// 后续段自底部起算；没有保留视口的段时由区域整体滚动，进入新页可回到开头，刷新同一页保留偏移并跟随末尾。</summary>
 public sealed class PageRegionHostTests
 {
-    [Fact(DisplayName = "各块按内容高度排列并留出一行间隔")]
-    public void Blocks_stack_at_their_content_height_with_a_gap()
+    [Fact(DisplayName = "各段按内容高度排列并留出一行间隔")]
+    public void Segments_stack_at_their_content_height_with_a_gap()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
         [
-            new PageTextBlock([new ContentLine("一", Tone.Normal)]),
-            new PageFieldBlock(
+            new PageSegment.Text([PageLine.Plain("一")]),
+            new PageSegment.Fields(
             [
                 new PageField("标签", "取值", Tone.Normal),
                 new PageField("另一", "取值", Tone.Normal),
             ]),
-            new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)]),
+            new PageSegment.Entries([PageEntry.Plain("甲", Tone.Normal)]),
         ]);
 
         region.Layout();
@@ -43,7 +45,7 @@ public sealed class PageRegionHostTests
     public void A_table_fills_the_region()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
-        region.Show([new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])]))]);
+        region.Show([new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])]))]);
 
         region.Layout();
 
@@ -55,17 +57,17 @@ public sealed class PageRegionHostTests
         Assert.Equal(0, region.Offset);
     }
 
-    [Fact(DisplayName = "表格保留自身视口时后续块自区域底部起算")]
-    public void A_titled_table_leaves_the_following_block_at_the_bottom()
+    [Fact(DisplayName = "表格保留自身视口时后续段自区域底部起算")]
+    public void A_titled_table_leaves_the_following_segment_at_the_bottom()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
         [
-            new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])]))
+            new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])]))
             {
                 Title = "分区",
             },
-            new PageTextBlock([new ContentLine("后续", Tone.Normal)]),
+            new PageSegment.Text([PageLine.Plain("后续")]),
         ]);
 
         region.Layout();
@@ -84,7 +86,7 @@ public sealed class PageRegionHostTests
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
         [
-            new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])]))
+            new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])]))
             {
                 ScrollsWithRegion = true,
             },
@@ -103,7 +105,7 @@ public sealed class PageRegionHostTests
     public void A_read_only_tree_in_a_scrolling_region_hides_its_own_scrollbars()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
-        region.Show([new PageTreeBlock(new PageTree([new PageTreeNode("根", [])]))]);
+        region.Show([new PageSegment.Tree(new PageTree([new PageTreeNode("根", [])]))]);
 
         region.Layout();
 
@@ -113,17 +115,36 @@ public sealed class PageRegionHostTests
         Assert.False(tree.ViewportSettings.HasFlag(ViewportSettingsFlags.HasScrollBars));
     }
 
+    [Fact(DisplayName = "表单页面把表单排在段之后并取满剩余高度")]
+    public void A_form_page_puts_the_form_after_the_segments()
+    {
+        PageRegionHost region = new() { Width = 40, Height = 10 };
+        region.Show(
+            [new PageSegment.Text([PageLine.Plain("说明")])],
+            new PageForm("key", "标题", [new FormField("字段")], PageCommand.SubmitDraft, "提示"));
+
+        region.Layout(new System.Drawing.Size(40, 10));
+
+        PageBodyHost[] hosts = [.. region.SubViews.OfType<PageBodyHost>()];
+        Assert.Equal(2, hosts.Length);
+        Assert.False(region.ScrollsContent);
+        Assert.Equal(1, hosts[0].Frame.Height);
+        Assert.Equal(2, hosts[1].Frame.Y);
+        Assert.Equal(8, hosts[1].Frame.Height);
+        Assert.NotNull(region.Form);
+    }
+
     [Fact(DisplayName = "区域按内容总高滚动，偏移不越过首尾")]
     public void The_region_scrolls_the_whole_content()
     {
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show(
         [
-            new PageEntryBlock(
+            new PageSegment.Entries(
                 [.. Enumerable.Range(0, 10).Select(index => PageEntry.Open(
                     $"条目 {index}",
                     Tone.Normal,
-                    new Kuroe.Console.Navigation.PageDescriptor($"i{index}", $"条目 {index}", [])))]),
+                    new PageDescriptor($"i{index}", $"条目 {index}", [])))]),
         ]);
         region.Layout(new System.Drawing.Size(20, 5));
 
@@ -155,7 +176,7 @@ public sealed class PageRegionHostTests
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show(
         [
-            new PageEntryBlock(
+            new PageSegment.Entries(
                 [.. Enumerable.Range(0, 10).Select(index => PageEntry.Plain($"条目 {index}", Tone.Normal))]),
         ]);
         region.Layout(new System.Drawing.Size(20, 5));
@@ -163,7 +184,7 @@ public sealed class PageRegionHostTests
 
         region.Show(
         [
-            new PageEntryBlock(
+            new PageSegment.Entries(
                 [.. Enumerable.Range(0, 20).Select(index => PageEntry.Plain($"条目 {index}", Tone.Normal))]),
         ]);
 
@@ -176,7 +197,7 @@ public sealed class PageRegionHostTests
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show(
         [
-            new PageEntryBlock(
+            new PageSegment.Entries(
                 [.. Enumerable.Range(0, 10).Select(index => PageEntry.Plain($"条目 {index}", Tone.Normal))]),
         ]);
         region.Layout(new System.Drawing.Size(20, 5));
@@ -184,14 +205,14 @@ public sealed class PageRegionHostTests
 
         region.Show(
         [
-            new PageEntryBlock(
+            new PageSegment.Entries(
                 [.. Enumerable.Range(0, 20).Select(index => PageEntry.Plain($"条目 {index}", Tone.Normal))]),
         ]);
         Assert.Equal(4, region.Offset);
 
         region.Show(
         [
-            new PageEntryBlock(
+            new PageSegment.Entries(
                 [.. Enumerable.Range(0, 20).Select(index => PageEntry.Plain($"条目 {index}", Tone.Normal))]),
         ],
         resetScroll: true);

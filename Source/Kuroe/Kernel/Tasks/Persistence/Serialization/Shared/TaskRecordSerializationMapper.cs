@@ -9,6 +9,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
 
@@ -109,6 +110,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
         new(
             execution.Id.Value,
             execution.Step.Value,
+            execution.Executor.Value,
             execution.State,
             execution.Progress,
             execution.CreatedAt,
@@ -118,9 +120,13 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ToData(execution.Usage),
             [.. execution.Inputs.Select(ToData)],
             ToData(execution.RestoreData),
-            execution.ContinuedFrom?.Value,
             ToData(execution.Contract),
-            ToData(execution.Output));
+            ToData(execution.Output),
+            ToData(execution.Report),
+            execution.ContinuedFrom?.Value);
+
+    private static ExecutionReportData ToData(ExecutionReport report) =>
+        new(report.Format, report.Payload);
 
     private static ExecutionInputData ToData(ExecutionInputRecord input) =>
         new(input.Port.Value, input.Source, input.Text);
@@ -245,10 +251,14 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             : new FlowRecord(identity, definition.Value, state.Value);
     }
 
-    private static ExecutionRecord ReadExecution(ExecutionData dto) =>
-        new(
+    private static ExecutionRecord ReadExecution(ExecutionData dto)
+    {
+        ExecutorIdentity executor = new(RequiredText(dto.Executor, "执行器身份"));
+
+        return new ExecutionRecord(
             new RecordExecutionId(dto.Id),
             new ExecutionStepId(RequiredText(dto.Step, "执行步骤")),
+            executor,
             dto.State,
             dto.Progress ?? string.Empty,
             dto.CreatedAt,
@@ -258,9 +268,11 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ReadUsage(dto.Usage),
             [.. (dto.Inputs ?? []).Select(ReadExecutionInput)],
             ReadRestoreData(dto.RestoreData),
-            dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null,
             ReadContract(dto.Contract),
-            ReadOutput(dto.Output));
+            ReadOutput(dto.Output),
+            ReadReport(dto.Report, executor),
+            dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null);
+    }
 
     private static ExecutionInputRecord ReadExecutionInput(ExecutionInputData dto) =>
         new(
@@ -320,6 +332,19 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             : new ExecutionRestoreRecord(
                 dto.Format ?? throw new FormatException("恢复数据缺少格式。"),
                 dto.Payload ?? throw new FormatException("恢复数据缺少负载。"));
+
+    private static ExecutionReport ReadReport(ExecutionReportData? dto, ExecutorIdentity executor)
+    {
+        if (dto is null)
+        {
+            throw new FormatException("执行记录缺少执行器报告。");
+        }
+
+        return new ExecutionReport(
+            executor,
+            RequiredText(dto.Format, "执行报告格式"),
+            dto.Payload ?? throw new FormatException("执行报告缺少负载。"));
+    }
 
     private static ExecutionUsageRecord ReadUsage(ExecutionUsageData? dto)
     {

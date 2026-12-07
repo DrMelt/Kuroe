@@ -1,5 +1,6 @@
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
@@ -14,6 +15,34 @@ internal static class TaskSnapshots
 {
     /// <summary>用例固定的创建时刻。</summary>
     public static readonly DateTimeOffset Created = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>用例固定的执行器身份。</summary>
+    public static readonly ExecutorIdentity Executor = new("console.test.executor");
+
+    /// <summary>用例固定的流程实现标识。</summary>
+    public static readonly FlowImplementation Implementation = new("graph");
+
+    /// <summary>不带步骤的流程视图。</summary>
+    public static FlowView View()
+    {
+        return View([]);
+    }
+
+    /// <summary>按给定步骤装配流程视图，块页面形态，没有表现段。</summary>
+    /// <param name="steps">流程步骤。</param>
+    public static FlowView View(IReadOnlyList<FlowStepView> steps)
+    {
+        return new FlowView(
+            "默认",
+            "Graph",
+            null,
+            [],
+            steps,
+            [],
+            Implementation,
+            FlowPageShapes.Block,
+            []);
+    }
 
     /// <summary>带待处理项的任务快照。</summary>
     /// <param name="id">任务号的固定值。</param>
@@ -38,7 +67,7 @@ internal static class TaskSnapshots
         Build(id) with
         {
             State = state,
-            View = new FlowView("默认", "Graph", null, [], steps ?? [], []),
+            View = View(steps ?? []),
             Executions = executions ?? [],
         };
 
@@ -50,7 +79,7 @@ internal static class TaskSnapshots
         string path,
         FlowItemState state,
         params FlowExecutionView[] executions) =>
-        new(path, path, "Llm", state, [], [], executions, FlowStepView.DefaultMaxExecutions);
+        new(path, path, "Llm", state, [], [], executions, FlowStepView.DefaultMaxExecutions, Executor);
 
     /// <summary>一个被阻塞的步骤，可恢复与否由用例给出。</summary>
     /// <param name="path">步骤路径。</param>
@@ -79,6 +108,7 @@ internal static class TaskSnapshots
             new ExecutionRequest(
                 new ExecutionOwnerId("root"),
                 new ExecutionStepId("节点甲"),
+                Executor,
                 [],
                 inputs ?? [],
                 outputs ?? []),
@@ -93,6 +123,7 @@ internal static class TaskSnapshots
             null,
             ExecutionContract.Empty,
             null,
+            ExecutionReport.NotRecorded(Executor),
             null);
 
     /// <summary>一个开始端口。</summary>
@@ -104,14 +135,24 @@ internal static class TaskSnapshots
 
     /// <summary>一个带实现的流程模板。</summary>
     /// <param name="startPorts">开始端口。</param>
-    public static FlowTemplateView Template(params FlowStartPortView[] startPorts) =>
-        new("默认", null, startPorts, [], []) { Implementation = new FlowImplementation("graph") };
+    public static FlowTemplateView Template(params FlowStartPortView[] startPorts)
+    {
+        return new(
+            "默认",
+            null,
+            startPorts,
+            [],
+            [],
+            Implementation,
+            FlowPageShapes.Block,
+            []);
+    }
 
     private static TaskSnapshot Build(int id) => new(
         new TaskId(id),
         "示例任务",
         new StartInputs([]),
-        new FlowView("默认", "Graph", null, [], [], []),
+        View(),
         TaskState.Running,
         0,
         [],

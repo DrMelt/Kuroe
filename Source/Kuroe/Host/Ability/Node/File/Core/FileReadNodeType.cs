@@ -4,18 +4,22 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Host.Ability.Runner.File;
+using Kuroe.Kernel.Execution.Shared.Identity;
 
 namespace Kuroe.Host.Ability.Node.File;
 
 /// <summary>文件读取节点类型：按路径变量解析路径并读取文件内容，内容作为产出写入唯一的输出端口。</summary>
 public sealed class FileReadNodeType(FileExecutionParameters? parameters)
-    : INodeType, INodeTypeValidation
+    : INodeType, INodeTypeValidation, IExecutorIdentitySource
 {
     /// <summary>本节点的类型专属声明，未声明时为空。</summary>
     public FileExecutionParameters? Parameters { get; } = parameters;
 
     /// <summary>类型名。</summary>
     public NodeKind Kind => FileReadNodeTypes.Name;
+
+    /// <summary>本类型的执行器身份，与本类型执行器绑定给出的身份一致。</summary>
+    public ExecutorIdentity Executor => FileExecutionReports.ReadExecutor;
 
     /// <summary>文件读取节点类型的静态形状。</summary>
     public NodeTypeShape Shape => FileReadNodeTypes.Shape;

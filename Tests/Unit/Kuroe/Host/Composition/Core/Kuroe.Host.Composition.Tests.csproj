@@ -25,6 +25,10 @@
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Runner\Command\Core\Kuroe.Host.Ability.Runner.Command.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Runner\File\Core\Kuroe.Host.Ability.Runner.File.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Runner\Input\Core\Kuroe.Host.Ability.Runner.Input.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Runner\Approval\Core\Kuroe.Host.Ability.Runner.Approval.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Compilation\Core\Kuroe.FlowDescription.Compilation.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Semantics\Shared\Kuroe.FlowDescription.Semantics.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Semantics\Core\Kuroe.FlowDescription.Semantics.csproj" />

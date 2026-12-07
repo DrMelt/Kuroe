@@ -26,7 +26,7 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(delivery, interaction, output);
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView("节点甲", PendingStepKind.Input, "要什么"));
 
-        router.Execute(TasksPage, PageCommandKind.AnswerPending, task, null);
+        router.Execute(PageCommandKind.AnswerPending, new PageCommandContext { Page = TasksPage, Task = task });
 
         StubPendingDelivery.Delivery call = Assert.Single(delivery.Calls);
         Assert.Equal("answer", call.Kind);
@@ -48,7 +48,7 @@ public sealed class TaskCommandRouterTests
             new PendingStepView("节点甲", PendingStepKind.Input, "要甲"),
             new PendingStepView("节点乙", PendingStepKind.Input, "要乙"));
 
-        router.Execute(TasksPage, PageCommandKind.AnswerPending, task, null);
+        router.Execute(PageCommandKind.AnswerPending, new PageCommandContext { Page = TasksPage, Task = task });
 
         Assert.Contains(CommandLabels.Pick, interaction.Asked);
         StubPendingDelivery.Delivery call = Assert.Single(delivery.Calls);
@@ -78,7 +78,7 @@ public sealed class TaskCommandRouterTests
             new PendingStepView("节点甲", PendingStepKind.Input, null),
             new PendingStepView("节点乙", PendingStepKind.Input, null));
 
-        router.Execute(TasksPage, PageCommandKind.AnswerPending, task, null);
+        router.Execute(PageCommandKind.AnswerPending, new PageCommandContext { Page = TasksPage, Task = task });
 
         Assert.Empty(delivery.Calls);
         Assert.Empty(output.Lines);
@@ -92,7 +92,7 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(delivery, new ScriptedInteraction(), output);
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView("节点甲", PendingStepKind.Input, null));
 
-        router.Execute(TasksPage, PageCommandKind.AnswerPending, task, null);
+        router.Execute(PageCommandKind.AnswerPending, new PageCommandContext { Page = TasksPage, Task = task });
 
         Assert.Empty(delivery.Calls);
         Assert.Empty(output.Lines);
@@ -107,7 +107,7 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(delivery, new ScriptedInteraction([], ["   "]), output);
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView("节点甲", PendingStepKind.Input, null));
 
-        router.Execute(TasksPage, PageCommandKind.AnswerPending, task, null);
+        router.Execute(PageCommandKind.AnswerPending, new PageCommandContext { Page = TasksPage, Task = task });
 
         Assert.Equal("   ", Assert.Single(delivery.Calls).Answer);
         Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
@@ -131,7 +131,7 @@ public sealed class TaskCommandRouterTests
             new PendingStepView("审批甲", PendingStepKind.Approve, null),
             new PendingStepView("审批乙", PendingStepKind.Approve, null));
 
-        router.Execute(TasksPage, PageCommandKind.ApprovePending, task, null);
+        router.Execute(PageCommandKind.ApprovePending, new PageCommandContext { Page = TasksPage, Task = task });
 
         StubPendingDelivery.Delivery call = Assert.Single(delivery.Calls);
         Assert.Equal("approve", call.Kind);
@@ -150,7 +150,7 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(delivery, new ScriptedInteraction(), output);
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView("审批甲", PendingStepKind.Approve, null));
 
-        router.Execute(TasksPage, PageCommandKind.ApprovePending, task, null);
+        router.Execute(PageCommandKind.ApprovePending, new PageCommandContext { Page = TasksPage, Task = task });
 
         Assert.Equal(2, output.Lines.Count);
         Assert.Equal(Tone.Error, output.Lines[0].Tone);
@@ -166,8 +166,8 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(delivery, new ScriptedInteraction(), output);
 
-        router.Execute(TasksPage, PageCommandKind.AnswerPending, null, null);
-        router.Execute(TasksPage, PageCommandKind.ApprovePending, null, null);
+        router.Execute(PageCommandKind.AnswerPending, new PageCommandContext { Page = TasksPage });
+        router.Execute(PageCommandKind.ApprovePending, new PageCommandContext { Page = TasksPage });
 
         Assert.Empty(delivery.Calls);
         Assert.Empty(output.Lines);
@@ -181,9 +181,9 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
         TaskSnapshot task = TaskSnapshots.Settled(1);
 
-        router.Execute(TasksPage, PageCommandKind.PauseTask, task, null);
-        router.Execute(TasksPage, PageCommandKind.ResumeTask, task, null);
-        router.Execute(TasksPage, PageCommandKind.RerunBlocked, task, null);
+        router.Execute(PageCommandKind.PauseTask, new PageCommandContext { Page = TasksPage, Task = task });
+        router.Execute(PageCommandKind.ResumeTask, new PageCommandContext { Page = TasksPage, Task = task });
+        router.Execute(PageCommandKind.RerunBlocked, new PageCommandContext { Page = TasksPage, Task = task });
 
         Assert.Equal(["pause", "resume", "rerun"], actions.Calls);
         Assert.Equal(
@@ -200,7 +200,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.PauseTask, TaskSnapshots.Settled(1), null);
+        router.Execute(PageCommandKind.PauseTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.Equal(2, output.Lines.Count);
         Assert.Equal(Tone.Error, output.Lines[0].Tone);
@@ -216,7 +216,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), interaction, output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.RenameTask, TaskSnapshots.Settled(1), null);
+        router.Execute(PageCommandKind.RenameTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.Equal("新标题", actions.RenamedTitle);
         Assert.Equal(TaskResults.Renamed(new TaskId(1)), Assert.Single(output.Lines).Text);
@@ -229,7 +229,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.RenameTask, TaskSnapshots.Settled(1), null);
+        router.Execute(PageCommandKind.RenameTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.Empty(actions.Calls);
         Assert.Empty(output.Lines);
@@ -243,7 +243,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), accepted, output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.StopTask, TaskSnapshots.Settled(1), null);
+        router.Execute(PageCommandKind.StopTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.Equal(["stopTask"], actions.Calls);
         Assert.Equal([CommandLabels.ConfirmStopTask], accepted.Asked);
@@ -257,7 +257,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.StopTask, TaskSnapshots.Settled(1), null);
+        router.Execute(PageCommandKind.StopTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.Empty(actions.Calls);
         Assert.Empty(output.Lines);
@@ -275,7 +275,7 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
         Kernel.Execution.Shared.State.ExecutionSnapshot execution = TaskSnapshots.Snapshot(7);
 
-        router.Execute(TasksPage, PageCommandKind.StopExecution, null, execution);
+        router.Execute(PageCommandKind.StopExecution, new PageCommandContext { Page = TasksPage, Execution = execution });
 
         Assert.Equal(["stopExecution"], actions.Calls);
         Assert.Equal(TaskResults.StoppedExecution("执行 #7"), Assert.Single(output.Lines).Text);
@@ -288,7 +288,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.ClearSettled, null, null);
+        router.Execute(PageCommandKind.ClearSettled, new PageCommandContext { Page = TasksPage });
 
         Assert.Equal(["clear"], actions.Calls);
         Assert.Equal(TaskResults.Cleared(3), Assert.Single(output.Lines).Text);
@@ -302,7 +302,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.ClearSettled, null, null);
+        router.Execute(PageCommandKind.ClearSettled, new PageCommandContext { Page = TasksPage });
 
         Assert.Equal(["clear"], actions.Calls);
         Assert.Equal(Tone.Error, output.Lines[0].Tone);
@@ -320,9 +320,9 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
-        router.Execute(TasksPage, PageCommandKind.PauseTask, TaskSnapshots.Settled(1), null);
-        router.Execute(TasksPage, PageCommandKind.ResumeTask, TaskSnapshots.Settled(1), null);
-        router.Execute(TasksPage, PageCommandKind.RerunBlocked, TaskSnapshots.Settled(1), null);
+        router.Execute(PageCommandKind.PauseTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
+        router.Execute(PageCommandKind.ResumeTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
+        router.Execute(PageCommandKind.RerunBlocked, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
         Assert.Equal(6, output.Lines.Count);
@@ -349,7 +349,7 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        PageCommandOutcome outcome = router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitTask, new PageCommandContext { Page = TasksPage });
 
         Assert.Equal(PageCommandDisposition.Enter, outcome.Disposition);
         Assert.Equal(PageKeys.SubmitTask, outcome.Target?.Key);
@@ -374,12 +374,7 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        PageCommandOutcome outcome = router.Execute(
-            FormPage(flow),
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: ["内容甲", "内容乙"]);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = FormPage(flow), Task = null, Execution = null, Values = ["内容甲", "内容乙"] });
 
         Assert.Equal(PageCommandDisposition.Back, outcome.Disposition);
         Assert.Equal(2, outcome.Levels);
@@ -405,12 +400,7 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        PageCommandOutcome outcome = router.Execute(
-            FormPage(flow),
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: []);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = FormPage(flow), Task = null, Execution = null, Values = [] });
 
         Assert.Equal(PageCommandDisposition.Back, outcome.Disposition);
         Assert.Empty(actions.SubmittedInputs?.Values ?? []);
@@ -432,12 +422,7 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        PageCommandOutcome outcome = router.Execute(
-            FormPage(flow),
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: ["内容甲", ""]);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = FormPage(flow), Task = null, Execution = null, Values = ["内容甲", ""] });
 
         Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
         Assert.Empty(actions.Calls);
@@ -461,20 +446,15 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        PageCommandOutcome outcome = router.Execute(
-            FormPage(flow),
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: ["只有一项"]);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = FormPage(flow), Task = null, Execution = null, Values = ["只有一项"] });
 
         Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
         Assert.Empty(actions.Calls);
         Assert.Equal(Tone.Error, Assert.Single(output.Lines).Tone);
     }
 
-    [Fact(DisplayName = "流程没有实现标识时停留并给提示")]
-    public void A_flow_without_an_implementation_stays()
+    [Fact(DisplayName = "流程实现标识不匹配时停留并给错误")]
+    public void A_mismatched_implementation_stays()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -483,6 +463,9 @@ public sealed class TaskCommandRouterTests
             null,
             [TaskSnapshots.Port("目标", FlowStartKind.Content)],
             [],
+            [],
+            new FlowImplementation("graph"),
+            FlowPageShapes.Block,
             []);
         TaskCommandRouter router = Router(
             new StubPendingDelivery(),
@@ -490,17 +473,13 @@ public sealed class TaskCommandRouterTests
             output,
             actions,
             new StubFlowTemplates(flow));
+        PagePath page = TasksPage.Append(PageKeys.SubmitTask).Append(PageKeys.Flow(flow.Name, "other"));
 
-        PageCommandOutcome outcome = router.Execute(
-            FormPage(flow),
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: ["内容"]);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = page, Task = null, Execution = null, Values = ["内容"] });
 
         Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
         Assert.Empty(actions.Calls);
-        Assert.Equal(SubmitGuides.NoImplementation, Assert.Single(output.Lines).Text);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Error);
     }
 
     [Fact(DisplayName = "流程标识匹配不到流程时停留并给错误")]
@@ -511,12 +490,7 @@ public sealed class TaskCommandRouterTests
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
         PagePath page = TasksPage.Append(PageKeys.SubmitTask).Append(PageKeys.Flow("不存在", "graph"));
 
-        PageCommandOutcome outcome = router.Execute(
-            page,
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: []);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = page, Task = null, Execution = null, Values = [] });
 
         Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
         Assert.Empty(actions.Calls);
@@ -538,12 +512,7 @@ public sealed class TaskCommandRouterTests
             actions,
             new StubFlowTemplates(flow));
 
-        PageCommandOutcome outcome = router.Execute(
-            FormPage(flow),
-            PageCommandKind.SubmitDraft,
-            null,
-            null,
-            values: ["内容"]);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitDraft, new PageCommandContext { Page = FormPage(flow), Task = null, Execution = null, Values = ["内容"] });
 
         Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
         Assert.Equal(Tone.Error, output.Lines[0].Tone);
@@ -557,7 +526,7 @@ public sealed class TaskCommandRouterTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), interaction, output, actions);
 
-        PageCommandOutcome outcome = router.Execute(TasksPage, PageCommandKind.SubmitTask, null, null);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.SubmitTask, new PageCommandContext { Page = TasksPage });
 
         Assert.Equal(PageCommandDisposition.Enter, outcome.Disposition);
         Assert.Empty(interaction.Asked);
@@ -568,7 +537,7 @@ public sealed class TaskCommandRouterTests
     /// <summary>开始输入页的层级路径：任务、提交任务与流程标识。</summary>
     /// <param name="flow">流程模板。</param>
     private static PagePath FormPage(FlowTemplateView flow) =>
-        TasksPage.Append(PageKeys.SubmitTask).Append(PageKeys.Flow(flow.Name, flow.Implementation?.Value));
+        TasksPage.Append(PageKeys.SubmitTask).Append(PageKeys.Flow(flow.Name, flow.Implementation.Value));
 
     /// <summary>装配一个路由，集中诊断出口写进给定上屏端口。</summary>
     private static TaskCommandRouter Router(

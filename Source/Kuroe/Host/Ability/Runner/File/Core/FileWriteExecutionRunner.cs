@@ -1,6 +1,7 @@
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.File;
@@ -11,38 +12,60 @@ internal sealed class FileWriteExecutionRunner(
     IWorkspaceFiles files,
     IExecutionRequestEntry requests,
     TimeProvider time)
-    : FileExecutionRunner(parameters, files, requests, time)
+    : FileExecutionRunner(parameters, files, requests, FileExecutionReports.WriteExecutor, time)
 {
     /// <inheritdoc/>
     public override Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        if (cancellationToken.IsCancellationRequested)
+        {
+            Publish(ExecutionReportPhase.Interrupted, "写入", string.Empty, 0, false, null, "执行被中断。");
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
         if (ResolveTarget(out string fullPath) is { } failure)
         {
-            return Task.FromResult(Failure(failure));
+            return Task.FromResult(Failure("写入", failure));
         }
 
         if (Files.DirectoryExists(fullPath))
         {
-            return Task.FromResult(Failure($"写入 {Parameters.Path} 失败：目标是目录。"));
+            return Task.FromResult(Failure("写入", $"写入 {Parameters.Path} 失败：目标是目录。"));
         }
 
+        Publish(ExecutionReportPhase.Started, "写入", fullPath, 0, false, null, null);
+
         string content = Content();
+        FileContent.FileWriteContent written;
         try
         {
-            if (FileContent.Write(Files, fullPath, content, Parameters.MaxChars) is { } writeFailure)
-            {
-                return Task.FromResult(Failure(writeFailure));
-            }
+            written = FileContent.Write(Files, fullPath, content, Parameters.MaxChars);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Publish(ExecutionReportPhase.Interrupted, "写入", fullPath, 0, false, null, "执行被中断。");
+            throw;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return Task.FromResult(Failure("写入", ex));
         }
 
-        Report($"写入 {Parameters.Path}");
+        if (!written.Written)
+        {
+            return Task.FromResult(Failure("写入", written.Rejection ?? "写入未执行。", written.Rejection));
+        }
+
+        ReportProgress($"写入 {Parameters.Path}");
+        Publish(
+            ExecutionReportPhase.Succeeded,
+            "写入",
+            fullPath,
+            content.Length,
+            truncated: false,
+            rejection: null,
+            detail: null);
 
         return Task.FromResult<ErrorOr<ExecutionOutput>>(ExecutionOutput.FromContent(content));
     }

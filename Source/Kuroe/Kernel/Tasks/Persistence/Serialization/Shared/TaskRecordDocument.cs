@@ -47,6 +47,7 @@ public sealed record FlowData(
 public sealed record ExecutionData(
     int Id,
     string? Step,
+    string? Executor,
     ExecutionState State,
     string? Progress,
     DateTimeOffset CreatedAt,
@@ -55,14 +56,11 @@ public sealed record ExecutionData(
     List<string>? Failures,
     ExecutionUsageData? Usage,
     List<ExecutionInputData>? Inputs,
-    RestorePayloadData? RestoreData = null,
-    int? ContinuedFrom = null,
-    ExecutionContractData? Contract = null,
-    ExecutionOutputData? Output = null)
-{
-    /// <summary>旧存档读取兼容字段，当前不写出也不参与恢复。</summary>
-    public int? Attempt { get; init; }
-}
+    RestorePayloadData? RestoreData,
+    ExecutionContractData? Contract,
+    ExecutionOutputData? Output,
+    ExecutionReportData? Report,
+    int? ContinuedFrom = null);
 
 /// <summary>一次执行的最终产出。</summary>
 public sealed record ExecutionOutputData(List<PortValueData>? Values);
@@ -72,6 +70,9 @@ public sealed record ExecutionInputData(string? Port, string? Source, string? Te
 
 /// <summary>一次执行保留的恢复负载。</summary>
 public sealed record RestorePayloadData(string? Format, string? Payload);
+
+/// <summary>一次执行的执行器报告：报告格式与负载，执行器身份取自所在执行记录。</summary>
+public sealed record ExecutionReportData(string? Format, string? Payload);
 
 /// <summary>一次执行的本轮契约状态。</summary>
 public sealed record ExecutionContractData(

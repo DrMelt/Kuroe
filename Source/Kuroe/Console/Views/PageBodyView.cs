@@ -260,7 +260,7 @@ internal sealed class NoticeLogView(int limit) : View
     /// <summary>默认保留的行数，超出时丢弃最早的。</summary>
     public const int Capacity = NoticeRows.Capacity;
 
-    private readonly Queue<ContentLine> _lines = new();
+    private readonly Queue<PageLine> _lines = new();
     private readonly int _limit = Math.Max(0, limit);
 
     /// <summary>按默认保留行数创建。</summary>
@@ -275,7 +275,7 @@ internal sealed class NoticeLogView(int limit) : View
     /// <summary>追加一行并重绘。</summary>
     public void Append(string text, Tone tone)
     {
-        _lines.Enqueue(new ContentLine(text, tone));
+        _lines.Enqueue(new PageLine(text, tone));
         while (_lines.Count > _limit)
         {
             _lines.Dequeue();
@@ -292,13 +292,13 @@ internal sealed class NoticeLogView(int limit) : View
         SetAttribute(ToneAdapter.ToAttribute(Tone.Section));
         AddStr(0, 0, PageLabels.NoticeSection);
 
-        ContentLine[] lines = [.. _lines];
+        PageLine[] lines = [.. _lines];
         int rows = Math.Max(0, Viewport.Height - PageLabels.SectionRows);
         int shown = Math.Min(rows, lines.Length);
         int first = NoticeRows.FirstVisible(lines.Length, rows);
         for (int index = 0; index < shown; index++)
         {
-            ContentLine line = lines[first + index];
+            PageLine line = lines[first + index];
             SetAttribute(ToneAdapter.ToAttribute(line.Tone));
             AddStr(0, PageLabels.SectionRows + index, line.Text);
         }

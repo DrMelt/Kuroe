@@ -5,14 +5,14 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>页面模板：路径、正文与提示三段；没有提示时页脚不占行，正文补满剩余高度。</summary>
+/// <summary>页面模板：路径、正文与底部提示三段；没有提示时页脚不占行，正文补满剩余高度。</summary>
 public sealed class PageTemplateViewTests
 {
     [Fact(DisplayName = "没有操作提示时页脚不占行，正文补满剩余高度")]
     public void An_empty_hint_list_takes_no_rows()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowBlocks([Text("一")], resetScroll: true);
+        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([]);
 
         template.Layout(new System.Drawing.Size(40, 10));
@@ -26,7 +26,7 @@ public sealed class PageTemplateViewTests
     public void A_hint_list_takes_one_row()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowBlocks([Text("一")], resetScroll: true);
+        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([new PageHint("F5", "刷新")]);
 
         template.Layout(new System.Drawing.Size(40, 10));
@@ -40,7 +40,7 @@ public sealed class PageTemplateViewTests
     public void Notice_rows_are_taken_from_the_body()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowBlocks([Text("一")], resetScroll: true);
+        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([new PageHint("F5", "刷新")]);
 
         template.ShowNoticeRows(3);
@@ -58,7 +58,7 @@ public sealed class PageTemplateViewTests
     public void Clearing_the_hints_restores_the_body_row()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowBlocks([Text("一")], resetScroll: true);
+        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([new PageHint("F5", "刷新")]);
         template.Layout(new System.Drawing.Size(40, 10));
 
@@ -69,6 +69,5 @@ public sealed class PageTemplateViewTests
         Assert.Equal(9, template.Body.Frame.Height);
     }
 
-    private static PageTextBlock Text(string text) =>
-        new([new ContentLine(text, Tone.Normal)]);
+    private static PageSegment.Text Text(string text) => new([PageLine.Plain(text)]);
 }

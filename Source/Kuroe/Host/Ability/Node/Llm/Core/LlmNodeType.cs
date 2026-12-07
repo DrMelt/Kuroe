@@ -3,7 +3,9 @@ using Kuroe.FlowDescription.Definition.Shared.Validation;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Tool;
 
 namespace Kuroe.Host.Ability.Node.Llm;
@@ -12,7 +14,7 @@ namespace Kuroe.Host.Ability.Node.Llm;
 public sealed class LlmNodeType(
     LlmParameters? parameters,
     IToolContractCatalog? contracts = null)
-    : INodeType, INodeTypeValidation
+    : INodeType, INodeTypeValidation, IExecutorIdentitySource
 {
     /// <summary>本节点的类型专属声明，未声明时为空。</summary>
     public LlmParameters? Parameters { get; } = parameters;
@@ -22,6 +24,9 @@ public sealed class LlmNodeType(
 
     /// <summary>类型名。</summary>
     public NodeKind Kind => LlmNodeTypes.Name;
+
+    /// <summary>本类型的执行器身份，与本类型执行器绑定给出的身份一致。</summary>
+    public ExecutorIdentity Executor => LlmExecutionReports.Executor;
 
     /// <summary>Llm 类型的静态形状。</summary>
     public NodeTypeShape Shape => LlmNodeTypes.Shape;

@@ -1,9 +1,11 @@
 using ErrorOr;
 using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -22,6 +24,7 @@ public sealed class ExecutionRunTests
         {
             Usage = new ExecutionUsage(1, 0, new TokenUsage(10, 2, 12, null, null)),
             RestoreData = new ExecutionRestoreState("test", "data"),
+            Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"succeeded\"}"),
         };
         runner.OnExecute = _ =>
         {
@@ -39,6 +42,7 @@ public sealed class ExecutionRunTests
         Assert.Equal("运行", Assert.Single(snapshot.Journal).Text);
         Assert.Equal(runner.Usage, snapshot.Usage);
         Assert.Equal(runner.RestoreData, snapshot.RestoreData);
+        Assert.Equal(runner.Report, snapshot.Report);
     }
 
     [Fact(DisplayName = "运行把运行器错误记录为失败")]
@@ -46,6 +50,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
+            Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"failed\"}"),
             OnExecute = _ => Task.FromResult<ErrorOr<ExecutionOutput>>(
                 Error.Failure("Test.Failure", "失败。")),
         };
@@ -57,6 +62,8 @@ public sealed class ExecutionRunTests
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
         Assert.Contains("失败。", snapshot.Failures);
+        Assert.Equal(Executor, snapshot.Report.Executor);
+        Assert.True(snapshot.Report.IsRecorded);
     }
 
     [Fact(DisplayName = "运行把意外异常映射为失败")]
@@ -64,6 +71,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
+            Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"failed\"}"),
             OnExecute = _ => throw new InvalidOperationException("坏了"),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
@@ -74,6 +82,8 @@ public sealed class ExecutionRunTests
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
         Assert.Contains("执行失败：坏了", snapshot.Failures);
+        Assert.Equal(Executor, snapshot.Report.Executor);
+        Assert.True(snapshot.Report.IsRecorded);
     }
 
     [Fact(DisplayName = "运行把取消映射为已中断")]
@@ -81,6 +91,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
+            Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"interrupted\"}"),
             OnExecute = token => throw new OperationCanceledException(token),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
@@ -92,12 +103,61 @@ public sealed class ExecutionRunTests
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Interrupted, snapshot.State);
         Assert.Contains("测试中断。", snapshot.Failures);
+        Assert.Equal(Executor, snapshot.Report.Executor);
+        Assert.True(snapshot.Report.IsRecorded);
+    }
+
+    [Fact(DisplayName = "执行器不给出报告的执行收口后保留未记录报告")]
+    public async Task An_execution_without_a_report_keeps_the_not_recorded_report()
+    {
+        TestRunner runner = new();
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+
+        ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
+        await run.ExecuteAsync();
+
+        ExecutionSnapshot snapshot = execution.Snapshot();
+        Assert.Equal(ExecutionState.Succeeded, snapshot.State);
+        Assert.False(snapshot.Report.IsRecorded);
+        Assert.Equal(Executor, snapshot.Report.Executor);
+    }
+
+    [Fact(DisplayName = "恢复运行附加运行器报告并收口为可读报告")]
+    public async Task Restored_run_attaches_the_runner_report()
+    {
+        TestRunner runner = new()
+        {
+            Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"succeeded\"}"),
+        };
+        NeutralExecution execution = new(new ExecutionId(2), Request(), TimeProvider.System);
+        ExecutionRestoreContext context = new(
+            execution.Id,
+            execution.Request,
+            Invocation(runner),
+            new ExecutionRestoreState("test.restore.v1", "{}"),
+            ExecutionContract.Empty);
+
+        ExecutionInvocation invocation = new(
+            execution.Request.Step,
+            Executor,
+            new TestRestorer(runner),
+            EmptyExecutionParameters.Instance);
+
+        ExecutionRun run = ExecutionRun.Restore(execution, invocation, context, new TestRestoreData());
+        await run.ExecuteAsync();
+
+        ExecutionSnapshot snapshot = execution.Snapshot();
+        Assert.Equal(ExecutionState.Succeeded, snapshot.State);
+        Assert.True(snapshot.Report.IsRecorded);
+        Assert.Equal("test.report.v1", snapshot.Report.Format);
+        Assert.Equal(Executor, snapshot.Report.Executor);
     }
 
     private static ExecutionRequest Request() =>
         new(
             new ExecutionOwnerId("任务"),
             new ExecutionStepId("节点"),
+            Executor,
             [],
             [],
             []);
@@ -105,8 +165,11 @@ public sealed class ExecutionRunTests
     private static ExecutionInvocation Invocation(IExecutionRunner runner) =>
         new(
             new ExecutionStepId("节点"),
+            Executor,
             new TestFactory(runner),
             EmptyExecutionParameters.Instance);
+
+    private static ExecutorIdentity Executor { get; } = new("test.executor");
 
     private sealed class TestFactory(IExecutionRunner runner) : IExecutionRunnerFactory
     {
@@ -116,6 +179,24 @@ public sealed class ExecutionRunTests
             runner;
     }
 
+    private sealed class TestRestorer(IExecutionRunner runner) : IExecutionRunnerFactory, IExecutionRestorer
+    {
+        public IExecutionRunner Create(
+            IExecutionParameters parameters,
+            IExecutionRequestEntry requests) =>
+            runner;
+
+        public ErrorOr<IExecutionRestoreData> Prepare(ExecutionRestoreContext context) => new TestRestoreData();
+
+        public IExecutionRunner CreateRestored(
+            ExecutionRestoreContext context,
+            IExecutionRestoreData data,
+            IExecutionRequestEntry requests) =>
+            runner;
+    }
+
+    private sealed class TestRestoreData : IExecutionRestoreData;
+
     private sealed class TestRunner : IExecutionRunner, IExecutionUsageSource, IExecutionRestoreDataSource
     {
         private readonly ExecutionJournal _journal = new(TimeProvider.System);
@@ -124,6 +205,15 @@ public sealed class ExecutionRunTests
         public ExecutionJournal Log => _journal;
 
         public IProcessJournal Journal => _journal;
+
+        /// <summary>测试给出的报告，缺省为未记录，收口前的快照即为此值。</summary>
+        public ExecutionReport Report { get; set; } = ExecutionReport.NotRecorded(Executor);
+
+        public event Action? ReportChanged
+        {
+            add => _ = value;
+            remove => _ = value;
+        }
 
         /// <summary>测试设定的执行动作。</summary>
         public Func<CancellationToken, Task<ErrorOr<ExecutionOutput>>> OnExecute { get; set; } =

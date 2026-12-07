@@ -2,16 +2,16 @@ using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Terminal.Gui.Text;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Ports;
 
-/// <summary>页内容给出的命令：推进类命令按任务状态与待处理项给，条件与旧入口一致；
-/// 改标题与任务进展无关，凡任务概览一律给出；执行页只给可停止的执行。</summary>
-public sealed class PageViewTests
+/// <summary>页面文档与页面 ViewModel：文档给出页面 ViewModel、命令、动态下级页、页名与是否关注任务变化，
+/// 任务与执行快照只进命令上下文；页面 ViewModel 只表达形态与已备好的内容段，块页面、对话页面与表单页面三态足够；
+/// 页面段按形状分字段、文本、表格、树与条目五种，自身不含界面库类型与动作含义。</summary>
+public sealed class PageDocumentTests
 {
-    [Fact(DisplayName = "有待输入节点给回答命令，有待批准节点给批准命令")]
+    [Fact(DisplayName = "推进类命令按任务状态与待处理项给出")]
     public void Commands_follow_the_pending_kinds()
     {
         TaskSnapshot both = TaskSnapshots.Waiting(
@@ -37,17 +37,27 @@ public sealed class PageViewTests
             TaskCommands.Of(TaskSnapshots.Waiting(1, new PendingStepView("审批", PendingStepKind.Approve, null))));
     }
 
-    [Fact(DisplayName = "没有待处理项时不给交付命令，也不带任务快照")]
-    public void Settled_tasks_offer_no_delivery_commands()
+    [Fact(DisplayName = "页面文档不承载任务与执行快照，快照只进命令上下文")]
+    public void The_document_keeps_snapshots_out_of_the_page_view()
     {
-        PageView view = PageView.Text([]);
+        TaskSnapshot task = TaskSnapshots.With(1, TaskState.Done);
 
-        Assert.Empty(view.Commands);
-        Assert.Null(view.Task);
+        PageDocument document = PageDocument.Text([PageLine.Plain("只读")]) with
+        {
+            Context = new PageCommandContext { Task = task },
+        };
 
-        PageView settled = PageView.Text([]) with { Commands = [], Task = TaskSnapshots.With(1, TaskState.Done) };
-        Assert.DoesNotContain(settled.Commands, command => command.Kind == PageCommandKind.AnswerPending);
-        Assert.DoesNotContain(settled.Commands, command => command.Kind == PageCommandKind.ApprovePending);
+        Assert.Empty(document.Commands);
+        Assert.Null(document.Name);
+        Assert.False(document.WatchesTaskChanges);
+        Assert.Same(task, document.Context.Task);
+        Assert.Null(document.Context.Execution);
+
+        // 页面 ViewModel 只有形态与内容段，不持快照
+        PageViewModel.BlockPage block = Assert.IsType<PageViewModel.BlockPage>(document.View);
+        Assert.Single(block.Segments);
+        Assert.Null(typeof(PageDocument).GetProperty("Task"));
+        Assert.Null(typeof(PageDocument).GetProperty("Execution"));
     }
 
     [Fact(DisplayName = "已完成与已终止的任务不再有推进类命令")]
@@ -144,36 +154,38 @@ public sealed class PageViewTests
         Assert.Equal(CommandLabels.StopExecution, PageCommand.StopExecution.Label);
     }
 
-    [Fact(DisplayName = "一页由一条块序列组成，块按阅读顺序排列")]
-    public void A_page_carries_one_block_sequence()
+    [Fact(DisplayName = "块页面的正文是一条按阅读顺序排列的段序列")]
+    public void A_block_page_carries_one_segment_sequence()
     {
-        PageView view = new(
+        PageViewModel.BlockPage page = new(
         [
-            new PageFieldBlock([new PageField("标签", "取值", Tone.Normal)]),
-            new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)]),
+            new PageSegment.Fields([new PageField("标签", "取值", Tone.Normal)]),
+            new PageSegment.Entries([PageEntry.Plain("甲", Tone.Normal)]),
         ]);
 
-        Assert.Equal(
-            [PageBlockKind.Entries, PageBlockKind.Entries],
-            [.. view.Blocks.Select(block => block.Kind)]);
-        Assert.Single(PageView.Text([new ContentLine("只读", Tone.Normal)]).Blocks);
+        Assert.Equal(2, page.Segments.Count);
+        Assert.IsType<PageSegment.Fields>(page.Segments[0]);
+        Assert.IsType<PageSegment.Entries>(page.Segments[1]);
+        Assert.Single(Assert.IsType<PageViewModel.BlockPage>(PageDocument.Text([PageLine.Plain("只读")]).View).Segments);
     }
 
-    [Fact(DisplayName = "字段块按最宽标签对齐，块标题计入行数")]
-    public void Field_labels_align_and_the_title_counts()
+    [Fact(DisplayName = "字段段只给标签与取值，段标题计入行数")]
+    public void Fields_carry_the_label_and_the_value_and_the_title_counts()
     {
-        PageFieldBlock block = new(
+        PageSegment.Fields segment = new(
         [
             new PageField("长标签", "甲", Tone.Normal),
             new PageField("短", "乙", Tone.Normal),
-        ],
-            "概要");
-        IReadOnlyList<PageEntry> entries = block.Entries();
+        ])
+        {
+            Title = "概要",
+        };
 
-        Assert.Equal(3, block.RowCount);
+        // 对齐属于视图排布，段只给标签与取值，不带占位空白
+        Assert.Equal(3, segment.RowCount);
         Assert.Equal(
-            entries[0].Text[..entries[0].Text.IndexOf('：')].GetColumns(),
-            entries[1].Text[..entries[1].Text.IndexOf('：')].GetColumns());
+            ["长标签：甲", "短：乙"],
+            segment.Values.Select(field => field.Text));
+        Assert.Equal(["长标签：甲", "短：乙"], segment.Values.Select(field => field.ToEntry().Text));
     }
-
-    }
+}

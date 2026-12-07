@@ -118,8 +118,8 @@ internal sealed class PageTemplateView : View
     /// <summary>页面正文区域，供布局用例断言。</summary>
     internal PageRegionHost Body => _body;
 
-    /// <summary>当前页的表单块，正文里没有表单时为空。</summary>
-    public PageFormBlock? Form => _body.Form;
+    /// <summary>当前页的表单，正文里没有表单时为空。</summary>
+    public PageForm? Form => _body.Form;
 
     /// <summary>当前页表单的可编辑字段取值，没有表单时为空。</summary>
     public IReadOnlyList<string>? FormValues => _body.FormValues;
@@ -128,15 +128,22 @@ internal sealed class PageTemplateView : View
     /// <param name="path">页面路径。</param>
     public void ShowPath(PagePath path) => _path.Show(path.Title);
 
-    /// <summary>把页面块交给正文；进入新页时回到内容开头。</summary>
-    /// <param name="blocks">页面的块序列。</param>
+    /// <summary>把块页面或表单页面的正文交给正文区；进入新页时回到内容开头。</summary>
+    /// <param name="page">块页面或表单页面。</param>
     /// <param name="resetScroll">是否回到内容开头。</param>
-    public void ShowBlocks(IReadOnlyList<IPageBlock> blocks, bool resetScroll)
+    public void ShowPage(PageViewModel page, bool resetScroll)
     {
+        (IReadOnlyList<PageSegment> segments, PageForm? form) = page switch
+        {
+            PageViewModel.BlockPage block => (block.Segments, (PageForm?)null),
+            PageViewModel.FormPage withForm => (withForm.Segments, withForm.Value),
+            _ => ([], null),
+        };
+
         _operationsApplicable = true;
         _chat.Visible = false;
         _body.Visible = true;
-        _body.Show(blocks, resetScroll);
+        _body.Show(segments, form, resetScroll);
         ApplyRegionLayout();
         SetNeedsLayout();
         SetNeedsDraw();
@@ -150,7 +157,7 @@ internal sealed class PageTemplateView : View
         _operationsApplicable = false;
         _operationsExpanded = false;
         _body.Visible = false;
-        _body.Show([], resetScroll: true);
+        _body.Show([], null, resetScroll: true);
         _chat.Visible = true;
         _chat.Show(chat, menu);
         ApplyRegionLayout();

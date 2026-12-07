@@ -5,6 +5,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -210,6 +211,7 @@ public sealed class ExecutionTests
             ExecutionUsage.None,
             null,
             ExecutionContract.Empty,
+            ExecutionReport.NotRecorded(new ExecutorIdentity("test.executor")),
             null,
             null,
             TimeProvider.System);
@@ -225,6 +227,7 @@ public sealed class ExecutionTests
         IExecution execution = runtime.Create(new ExecutionId(1), Request());
         ExecutionInvocation invocation = new(
             new ExecutionStepId("其他"),
+            new ExecutorIdentity("test.executor"),
             new UnusedFactory(),
             EmptyExecutionParameters.Instance);
 
@@ -236,10 +239,57 @@ public sealed class ExecutionTests
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
 
+    [Fact(DisplayName = "运行拒绝执行器身份不一致的目标")]
+    public async Task Run_rejects_a_target_with_a_different_executor()
+    {
+        ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
+        IExecution execution = runtime.Create(new ExecutionId(1), Request());
+        ExecutionInvocation invocation = new(
+            new ExecutionStepId("节点"),
+            new ExecutorIdentity("其他执行器"),
+            new UnusedFactory(),
+            EmptyExecutionParameters.Instance);
+
+        ErrorOr<Success> result = await runtime.RunAsync(
+            execution,
+            invocation);
+
+        Assert.True(result.IsError);
+        Assert.Contains("不一致", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Equal(ExecutionState.Failed, execution.State);
+    }
+
+    [Fact(DisplayName = "恢复的执行器身份取自请求")]
+    public void A_restored_execution_keeps_the_request_executor()
+    {
+        NeutralExecution unit = NeutralExecution.Restore(
+            new ExecutionId(1),
+            Request(),
+            DateTimeOffset.UnixEpoch,
+            ExecutionState.Succeeded,
+            "完成",
+            DateTimeOffset.UnixEpoch,
+            DateTimeOffset.UnixEpoch,
+            [],
+            ExecutionUsage.None,
+            null,
+            ExecutionContract.Empty,
+            ExecutionReport.NotRecorded(new ExecutorIdentity("test.executor")),
+            null,
+            null,
+            TimeProvider.System);
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal("test.executor", snapshot.Request.Executor.Value);
+        Assert.Equal("test.executor", snapshot.Report.Executor.Value);
+        Assert.False(snapshot.Report.IsRecorded);
+    }
+
     private static ExecutionRequest Request(params ExecutionOutputPort[] ports) =>
         new(
             new ExecutionOwnerId("任务"),
             new ExecutionStepId("节点"),
+            new ExecutorIdentity("test.executor"),
             [],
             [],
             ports);

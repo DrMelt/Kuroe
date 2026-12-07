@@ -8,6 +8,7 @@ using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
@@ -41,6 +42,15 @@ public sealed class ApprovalExecutionRunnerTests
         Assert.False(outcome.IsError);
         Assert.Empty(outcome.Value.Values);
         Assert.Empty(channel.Declined);
+
+        ApprovalExecutionReportPayload report = ApprovalReportCodec.Decode(runner.Report);
+        Assert.Equal(ApprovalExecutionReports.Executor, runner.Report.Executor);
+        Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
+        Assert.True(report.Approved);
+        Assert.Equal("确认计划", report.Question);
+        Assert.Equal(0, report.OutputPorts);
+        Assert.NotNull(report.Waited);
+        Assert.Null(report.Detail);
     }
 
     [Fact(DisplayName = "审批按同名执行器端口产出停驻输入")]
@@ -84,12 +94,18 @@ public sealed class ApprovalExecutionRunnerTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
         Assert.Equal([Step], channel.Declined);
+
+        ApprovalExecutionReportPayload report = ApprovalReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Interrupted, report.Phase);
+        Assert.False(report.Approved);
+        Assert.NotNull(report.Detail);
     }
 
     private static ExecutionRequest Request(params ExecutionOutputPort[] outputs) =>
         new(
             new ExecutionOwnerId("task-1"),
             ExecutionStepPaths.From(Path),
+            ApprovalExecutionReports.Executor,
             [new ExecutionInputPort(new ExecutionPortName("正文"), ExecutionPortKind.Text, true, null)],
             [new ExecutionInputValue(new ExecutionPortName("正文"), "内容", null)],
             outputs);

@@ -68,11 +68,13 @@ public sealed class LlmExecutionRunnerFactoryTests
         ExecutionRequest request = new(
             new ExecutionOwnerId("1"),
             new ExecutionStepId("实施"),
+            LlmExecutionReports.Executor,
             [],
             [],
             []);
         ExecutionInvocation target = new(
             new ExecutionStepId("实施"),
+            LlmExecutionReports.Executor,
             new LlmExecutionRunnerFactory(Factory(), TimeProvider.System),
             new LlmExecutionParameters(null, [], [], new Dictionary<string, IReadOnlyDictionary<string, string>>(), "fake"));
 

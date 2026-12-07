@@ -12,7 +12,7 @@ internal sealed class ToneLinesView : View
     /// <summary>滚轮一次移动的行数。</summary>
     private const int WheelRows = 3;
 
-    private IReadOnlyList<ContentLine> _lines = [];
+    private IReadOnlyList<PageLine> _lines = [];
 
     /// <summary>请求所在区域滚动，行数向下为正。</summary>
     public event Action<int>? ScrollRequested;
@@ -22,7 +22,7 @@ internal sealed class ToneLinesView : View
 
     /// <summary>换一组行并重绘。</summary>
     /// <param name="lines">内容行。</param>
-    public void Show(IReadOnlyList<ContentLine> lines)
+    public void Show(IReadOnlyList<PageLine> lines)
     {
         _lines = lines;
         SetNeedsDraw();
@@ -58,7 +58,7 @@ internal sealed class ToneLinesView : View
         int rows = Math.Max(0, Viewport.Height);
         for (int row = 0; row < rows && row < _lines.Count; row++)
         {
-            ContentLine line = _lines[row];
+            PageLine line = _lines[row];
             SetAttribute(ToneAdapter.ToAttribute(line.Tone));
             AddStr(0, row, Pad(line.Text));
         }

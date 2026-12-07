@@ -20,12 +20,12 @@ services.AddKuroeMafFlows(
                 new MafNodeId("计划"),
                 "计划",
                 [new PortName("计划")],
-                new MafStepInvocationFactory(composition.LlmRunner, context => CreateParameters(context))),
+                new MafStepInvocationFactory(LlmExecutionReports.Executor, composition.LlmRunner, context => CreateParameters(context))),
             new MafStep(
                 new MafNodeId("执行"),
                 "执行",
                 [new PortName("结论")],
-                new MafStepInvocationFactory(composition.LlmRunner, context => CreateParameters(context))),
+                new MafStepInvocationFactory(LlmExecutionReports.Executor, composition.LlmRunner, context => CreateParameters(context))),
         ],
         [
             new MafEdge(new MafNodeId("计划"), new MafNodeId("执行")),
@@ -35,7 +35,7 @@ services.AddKuroeMafFlows(
     });
 ```
 
-`CreateParameters` 接收 `ExecutionParameterContext`，返回 `ErrorOr<IExecutionParameters>`，由宿主按模型与当前轮次构造参数。步骤的每次运行建立一次参数。`MafStepInvocationFactory` 持有执行运行器工厂实例，由框架建立执行装配结果，装配结果使用步骤标识。需要自定义执行装配时实现 `IMafStepInvocationFactory`，提交时校验装配结果的步骤标识必须与步骤标识一致。`AddKuroeMafFlows` 同时注册流程实现、存档编解码与流程模板，流程进入流程目录，可以从 Console 与 CLI 按名字提交。传入 `IMafFlowSource` 时按该来源取定义。
+`CreateParameters` 接收 `ExecutionParameterContext`，返回 `ErrorOr<IExecutionParameters>`，由宿主按模型与当前轮次构造参数。步骤的每次运行建立一次参数。`MafStepInvocationFactory` 持有执行器身份与执行运行器工厂实例，由框架建立执行装配结果，装配结果使用步骤标识与该执行器身份。需要自定义执行装配时实现 `IMafStepInvocationFactory` 并给出步骤的执行器身份，提交时校验装配结果的步骤标识必须与步骤标识一致，执行核派发时另校验执行器身份与请求一致。`AddKuroeMafFlows` 同时注册流程实现、存档编解码与流程模板，流程进入流程目录，可以从 Console 与 CLI 按名字提交。传入 `IMafFlowSource` 时按该来源取定义。
 
 ## 定义
 
@@ -101,7 +101,7 @@ MAF 目标消费流程描述语义给出的启动计划，并承载以下构造�
 - 产出形态：执行核把执行器端口与契约端口装配为最终端口结果，执行器端口缺失是合法结果，必填契约端口缺失使执行不成立。步骤只把最终结果映射为消息，不补值、不补触发。
 - 等待型节点：`Input` 与 `Approval` 由执行输入通道登记等待，审批输出按端口聚合停驻输入，`Context` 保留内容列表。
 - 容器：所有容器生成发布节点，容器触发门控、发布触发、发布上限、多成员输出与深层输出来源都由发布节点承载。容器输出在发布来源齐备、门控放行且发布来源有新版本时发布；有发布触发时只认触发来源的新版本且触发为 true，没有触发时认任一发布来源，没有发布配置时按全部直接成员。没有动态输出的容器仍发布版本，供外层容器观察发布来源齐备。所有容器都有运行期实例，成员属于直接父容器实例。
-- 展示：目标定义保留节点类型名、输入端口、输出常量与说明、开始端口说明、节点属性与模型来源，流程模板与任务视图按这些记录呈现。
+- 展示：目标定义保留节点类型名、输入端口、输出常量与说明、开始端口说明、节点属性与模型来源，流程模板与任务视图按这些记录呈现。模板视图与运行视图都填实现标识、块页面形态与表现段，步骤执行器身份取步骤执行装配给出的身份，表现段覆盖分组、步骤、发布次数与检查点。
 
 当前目标不支持以下构造，装配期给出目标诊断：
 

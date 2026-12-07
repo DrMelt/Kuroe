@@ -9,7 +9,7 @@ internal sealed class StartupBanner(StartupSummary summary)
     private bool _shown;
 
     /// <summary>取这一次主菜单该显示的横幅行，已经不是首次读取时为空。</summary>
-    public IReadOnlyList<ContentLine> Next()
+    public IReadOnlyList<PageLine> Next()
     {
         if (_shown)
         {

@@ -45,14 +45,14 @@ internal static class CatalogLines
 
     /// <summary>当前模型的一行。</summary>
     /// <param name="catalog">目录快照。</param>
-    public static ContentLine CurrentModelLine(CatalogView catalog) =>
-        new($"当前模型：{catalog.CurrentModel ?? NoModel}", Tone.Normal);
+    public static PageLine CurrentModelLine(CatalogView catalog) =>
+        PageLine.Plain($"当前模型：{catalog.CurrentModel ?? NoModel}");
 
-    /// <summary>提供商表的区块标题。</summary>
+    /// <summary>提供商表的段标题。</summary>
     /// <param name="count">提供商数量。</param>
     public static string ProviderTitle(int count) => $"提供商 {count} 个";
 
-    /// <summary>模型表的区块标题。</summary>
+    /// <summary>模型表的段标题。</summary>
     /// <param name="count">模型数量。</param>
     public static string ModelTitle(int count) => $"模型 {count} 个";
 

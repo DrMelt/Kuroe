@@ -3,18 +3,23 @@ using Kuroe.FlowDescription.Definition.Shared.Validation;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Host.Ability.Runner.Input;
+using Kuroe.Kernel.Execution.Shared.Identity;
 
 namespace Kuroe.Host.Ability.Node.Input;
 
 /// <summary>输入节点类型：启动执行后等待用户回答，回答即产出放行下游。</summary>
 public sealed class InputNodeType(InputParameters? parameters)
-    : INodeType, INodeTypeValidation
+    : INodeType, INodeTypeValidation, IExecutorIdentitySource
 {
     /// <summary>本节点的类型专属声明，未声明时为空。</summary>
     public InputParameters? Parameters { get; } = parameters;
 
     /// <summary>类型名。</summary>
     public NodeKind Kind => InputNodeTypes.Name;
+
+    /// <summary>本类型的执行器身份，与本类型执行器绑定给出的身份一致。</summary>
+    public ExecutorIdentity Executor => InputExecutionReports.Executor;
 
     /// <summary>输入节点类型的静态形状。</summary>
     public NodeTypeShape Shape => InputNodeTypes.Shape;

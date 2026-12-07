@@ -46,7 +46,7 @@ public sealed class PageNavigatorTests
 
         navigator.Start();
 
-        Assert.Contains(PageViews.Texts(navigator.Blocks), line => line.Tone == Tone.Error);
+        Assert.Contains(PageViews.Texts(navigator.Document!), line => line.Tone == Tone.Error);
         Assert.Equal(PageNames.Root, navigator.Path.Title);
     }
 
@@ -238,10 +238,10 @@ public sealed class PageNavigatorTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageView Read(PagePath path) => PageView.Text([new ContentLine(path.Title, Tone.Normal)]);
+        public PageDocument Read(PagePath path) => PageDocument.Text([new PageLine(path.Title, Tone.Normal)]);
 
         /// <inheritdoc/>
-        public async Task<PageView> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
+        public async Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
         {
             await Task.Yield();
             Reads++;
@@ -254,7 +254,7 @@ public sealed class PageNavigatorTests
     private sealed class ThrowingContent : IPageContent
     {
         /// <inheritdoc/>
-        public PageView Read(PagePath path) => throw new InvalidOperationException("读取失败。");
+        public PageDocument Read(PagePath path) => throw new InvalidOperationException("读取失败。");
     }
 
     /// <summary>记录读取次数并给出可替换命令、快照、下级页与页名的内容来源。</summary>
@@ -279,15 +279,14 @@ public sealed class PageNavigatorTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageView Read(PagePath path)
+        public PageDocument Read(PagePath path)
         {
             Reads++;
 
-            return PageView.Text([new ContentLine(path.Title, Tone.Normal)]) with
+            return PageDocument.Text([new PageLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
-                Task = Task,
-                Execution = Execution,
+                Context = new PageCommandContext { Task = Task, Execution = Execution },
                 Children = Children,
                 Name = Names.GetValueOrDefault(path.Keys[^1]),
             };

@@ -7,22 +7,22 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>任务概览的内容构建：字段块给出状态、进度、当前活动、流程、任务键与时间，随后是任务输入文本块、
-/// 待处理与阻塞两个表格块和执行表格块。长文本保留原始换行，集合按列承载，分区为空时不出现该块。</summary>
-internal static class TaskOverviewBlocks
+/// <summary>任务概览的内容构建：字段段给出状态、进度、当前活动、流程、任务键与时间，随后是任务输入文本段、
+/// 待处理与阻塞两个表格段和执行表格段。长文本保留原始换行，集合按列承载，集合为空时不出现该段。</summary>
+internal static class TaskOverview
 {
-    /// <summary>任务概览的块，按块序。</summary>
+    /// <summary>任务概览的段，按段序。</summary>
     /// <param name="task">任务快照。</param>
     /// <param name="now">取当前时刻以算未收口执行的耗时。</param>
-    public static IReadOnlyList<IPageBlock> Blocks(TaskSnapshot task, DateTimeOffset now)
+    public static IReadOnlyList<PageSegment> Segments(TaskSnapshot task, DateTimeOffset now)
     {
-        List<IPageBlock> blocks = [new PageFieldBlock(Fields(task), "任务")];
-        AddInputs(blocks, task);
-        AddPending(blocks, task);
-        AddBlocked(blocks, task);
-        AddExecutions(blocks, task, now);
+        List<PageSegment> segments = [new PageSegment.Fields(Fields(task)) { Title = "任务" }];
+        AddInputs(segments, task);
+        AddPending(segments, task);
+        AddBlocked(segments, task);
+        AddExecutions(segments, task, now);
 
-        return blocks;
+        return segments;
     }
 
     /// <summary>字段：状态、进度、当前活动、流程、任务键、创建时间与最近活动。</summary>
@@ -43,34 +43,33 @@ internal static class TaskOverviewBlocks
         ];
     }
 
-    /// <summary>任务输入文本块：按开始端口逐个给出端口名与内容，内容保留原始换行。</summary>
-    private static void AddInputs(List<IPageBlock> blocks, TaskSnapshot task)
+    /// <summary>任务输入文本段：按开始端口逐个给出端口名与内容，内容保留原始换行。</summary>
+    private static void AddInputs(List<PageSegment> segments, TaskSnapshot task)
     {
         if (task.Inputs.Values.Count == 0)
         {
             return;
         }
 
-        List<ContentLine> lines = [];
+        List<PageLine> lines = [];
         foreach (StartInput input in task.Inputs.Values)
         {
-            lines.Add(new ContentLine($"  {input.Port.Value}", Tone.Hint));
+            lines.Add(PageLine.Hint($"  {input.Port.Value}"));
             if (string.IsNullOrWhiteSpace(input.Text))
             {
-                lines.Add(new ContentLine("    —", Tone.Hint));
+                lines.Add(PageLine.Hint("    —"));
 
                 continue;
             }
 
-            lines.AddRange(JournalText.Lines(input.Text)
-                .Select(line => new ContentLine($"    {line}", Tone.Normal)));
+            lines.AddRange(JournalText.Lines(input.Text).Select(line => PageLine.Plain($"    {line}")));
         }
 
-        blocks.Add(new PageTextBlock(lines, $"任务输入 {task.Inputs.Values.Count} 项"));
+        segments.Add(new PageSegment.Text(lines) { Title = $"任务输入 {task.Inputs.Values.Count} 项" });
     }
 
-    /// <summary>待处理表格块：节点、等待种类与提问，行色调为警告色。</summary>
-    private static void AddPending(List<IPageBlock> blocks, TaskSnapshot task)
+    /// <summary>待处理表格段：节点、等待种类与提问，行色调为警告色。</summary>
+    private static void AddPending(List<PageSegment> segments, TaskSnapshot task)
     {
         if (task.Pending.Count == 0)
         {
@@ -90,15 +89,15 @@ internal static class TaskOverviewBlocks
                 Tone: Tone.Warning)),
         ];
 
-        blocks.Add(new PageTableBlock(new PageTable(["节点", "种类", "提问"], rows))
+        segments.Add(new PageSegment.Table(new PageTable(["节点", "种类", "提问"], rows))
         {
             Title = $"待处理 {task.Pending.Count} 项",
             ScrollsWithRegion = true,
         });
     }
 
-    /// <summary>阻塞表格块：节点、是否可恢复与原因，行色调为警告色。</summary>
-    private static void AddBlocked(List<IPageBlock> blocks, TaskSnapshot task)
+    /// <summary>阻塞表格段：节点、是否可恢复与原因，行色调为警告色。</summary>
+    private static void AddBlocked(List<PageSegment> segments, TaskSnapshot task)
     {
         IReadOnlyList<FlowStepView> blocked = [.. task.View.Steps.Where(step => step.Block is not null)];
         if (blocked.Count == 0)
@@ -117,19 +116,19 @@ internal static class TaskOverviewBlocks
                 Tone: Tone.Warning)),
         ];
 
-        blocks.Add(new PageTableBlock(new PageTable(["节点", "可恢复", "原因"], rows))
+        segments.Add(new PageSegment.Table(new PageTable(["节点", "可恢复", "原因"], rows))
         {
             Title = $"阻塞 {blocked.Count} 项",
             ScrollsWithRegion = true,
         });
     }
 
-    /// <summary>执行表格块：按执行号列出全部执行，行携带打开执行详情的动作；没有执行时给一行提示。</summary>
-    private static void AddExecutions(List<IPageBlock> blocks, TaskSnapshot task, DateTimeOffset now)
+    /// <summary>执行表格段：按执行号列出全部执行，行携带打开执行详情的动作；没有执行时给一行提示。</summary>
+    private static void AddExecutions(List<PageSegment> segments, TaskSnapshot task, DateTimeOffset now)
     {
         if (task.Executions.Count == 0)
         {
-            blocks.Add(new PageTextBlock([new ContentLine("还没有执行。", Tone.Hint)]));
+            segments.Add(new PageSegment.Text([PageLine.Hint("还没有执行。")]));
 
             return;
         }
@@ -158,7 +157,7 @@ internal static class TaskOverviewBlocks
                 ToneTable.Of(execution.State)));
         }
 
-        blocks.Add(new PageTableBlock(
+        segments.Add(new PageSegment.Table(
             new PageTable(["执行", "节点", "轮次", "状态", "活动", "耗时", "失败"], rows))
         {
             Title = $"执行 {task.Executions.Count} 次",

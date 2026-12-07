@@ -1,6 +1,7 @@
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.State;
 
 
@@ -11,6 +12,7 @@ namespace Kuroe.Kernel.Execution.Records.Shared;
 public sealed record ExecutionRecord(
     ExecutionId Id,
     ExecutionStepId Step,
+    ExecutorIdentity Executor,
     ExecutionState State,
     string Progress,
     DateTimeOffset CreatedAt,
@@ -19,10 +21,11 @@ public sealed record ExecutionRecord(
     IReadOnlyList<string> Failures,
     ExecutionUsageRecord Usage,
     IReadOnlyList<ExecutionInputRecord> Inputs,
-    ExecutionRestoreRecord? RestoreData = null,
-    ExecutionId? ContinuedFrom = null,
-    ExecutionContractRecord? Contract = null,
-    ExecutionOutputRecord? Output = null);
+    ExecutionRestoreRecord? RestoreData,
+    ExecutionContractRecord? Contract,
+    ExecutionOutputRecord? Output,
+    ExecutionReport Report,
+    ExecutionId? ContinuedFrom);
 
 /// <summary>一次执行的最终产出。</summary>
 public sealed record ExecutionOutputRecord(IReadOnlyList<ExecutionOutputValue>? Values);

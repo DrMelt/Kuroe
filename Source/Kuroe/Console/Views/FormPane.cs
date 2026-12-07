@@ -28,7 +28,7 @@ internal sealed class FormPane : View
             Height = 1,
             CanFocus = false,
         };
-        title.Show([new ContentLine(form.Title, Tone.Section)]);
+        title.Show([new PageLine(form.Title, Tone.Section)]);
 
         _fields = new FormFieldsView(form.Items)
         {
@@ -49,7 +49,7 @@ internal sealed class FormPane : View
             Height = 1,
             CanFocus = false,
         };
-        hint.Show([new ContentLine(form.Hint, Tone.Hint)]);
+        hint.Show([new PageLine(form.Hint, Tone.Hint)]);
 
         Add(title, _fields, hint);
     }

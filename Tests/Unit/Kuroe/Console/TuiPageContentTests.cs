@@ -19,7 +19,7 @@ public sealed class TuiPageContentTests
     [Fact(DisplayName = "主菜单的正文入口可以直接打开对应页面")]
     public void Root_page_rows_open_the_entries()
     {
-        PageView view = Content(new StubTaskReader()).Read(PagePath.Empty.Append(PageNames.Root));
+        PageDocument view = Content(new StubTaskReader()).Read(PagePath.Empty.Append(PageNames.Root));
 
         PageEntry[] entries = [.. PageViews.Entries(view).Where(entry => entry.Action is not null)];
         Assert.Equal(PageCatalog.Root().Children.Select(child => child.Key), entries.Select(entry => entry.Action!.Target!.Key));
@@ -32,7 +32,7 @@ public sealed class TuiPageContentTests
         TuiPageContent content = Content(new StubTaskReader(TaskSnapshots.Settled(1)));
         content.Read(PagePath.Empty.Append(PageNames.Root));
 
-        PageView view = content.Read(PagePath.Empty.Append(PageNames.Root));
+        PageDocument view = content.Read(PagePath.Empty.Append(PageNames.Root));
 
         Assert.Contains(PageViews.Texts(view), line => line.Text == "当前模型：未选择");
         Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("任务 1 个", StringComparison.Ordinal));
@@ -47,28 +47,28 @@ public sealed class TuiPageContentTests
         TaskSnapshot second = TaskSnapshots.Settled(2);
         TuiPageContent content = Content(new StubTaskReader(first, second));
 
-        PageView view = content.Read(TasksPath());
+        PageDocument view = content.Read(TasksPath());
 
-        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Blocks));
-        Assert.Equal(["#", "标题", "流程", "进度", "状态", "待处理", "最近"], table.Table.Columns);
-        Assert.Equal(2, table.Table.Rows.Count);
+        PageSegment.Table table = Assert.IsType<PageSegment.Table>(Assert.Single(PageViews.Segments(view)));
+        Assert.Equal(["#", "标题", "流程", "进度", "状态", "待处理", "最近"], table.Value.Columns);
+        Assert.Equal(2, table.Value.Rows.Count);
         Assert.Equal(
             view.Children.Select(child => child.Key),
-            table.Table.Rows.Select(row => row.Action!.Target!.Key));
+            table.Value.Rows.Select(row => row.Action!.Target!.Key));
         Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
         Assert.Equal(2, view.Children.Count);
         Assert.All(view.Children, child => Assert.Contains("示例任务", child.Name, StringComparison.Ordinal));
-        Assert.Null(view.Task);
+        Assert.Null(view.Context.Task);
         Assert.True(view.WatchesTaskChanges);
     }
 
     [Fact(DisplayName = "没有任务时给一行提示，命令照旧给出")]
     public void Empty_task_list_states_it_and_keeps_the_commands()
     {
-        PageView view = Content(new StubTaskReader()).Read(TasksPath());
+        PageDocument view = Content(new StubTaskReader()).Read(TasksPath());
 
-        Assert.Equal(TaskListLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
-        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Blocks).Kind);
+        Assert.Equal(TaskList.Empty, Assert.Single(PageViews.Texts(view)).Text);
+        Assert.IsType<PageSegment.Text>(Assert.Single(PageViews.Segments(view)));
         Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
         Assert.Empty(view.Children);
     }
@@ -86,16 +86,17 @@ public sealed class TuiPageContentTests
             [TaskSnapshots.Snapshot(7)]);
         TuiPageContent content = Content(new StubTaskReader(task));
 
-        PageView view = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
+        PageDocument view = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
 
         IReadOnlyList<PageField> fields = PageViews.Fields(view);
         Assert.Contains(fields, field => field.Text.StartsWith("流程：", StringComparison.Ordinal));
         Assert.Contains(fields, field => field.Text == "进度：步骤 2/2 · 0 个执行在跑");
         Assert.Contains(fields, field => field.Text == "当前：—");
         Assert.Contains(fields, field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
-        Assert.Contains(view.Blocks, block => block is PageTableBlock { Title: "阻塞 1 项" });
-        Assert.Contains(view.Blocks, block => block is PageTableBlock { Title: "执行 1 次" });
-        Assert.Equal(task, view.Task);
+        IReadOnlyList<PageSegment> segments = PageViews.Segments(view);
+        Assert.Contains(segments, segment => segment is PageSegment.Table { Title: "阻塞 1 项" });
+        Assert.Contains(segments, segment => segment is PageSegment.Table { Title: "执行 1 次" });
+        Assert.Equal(task, view.Context.Task);
         Assert.True(view.WatchesTaskChanges);
         Assert.Equal(
             [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
@@ -111,51 +112,41 @@ public sealed class TuiPageContentTests
         Assert.Equal(Labels.TaskPage(task.Id, task.Title), view.Name);
     }
 
-    [Fact(DisplayName = "任务概览按块序给字段块与待处理、阻塞、执行三个条目块")]
-    public void Overview_splits_the_fields_from_the_three_entry_blocks()
+    [Fact(DisplayName = "任务概览按段序给字段段与待处理、阻塞、执行三个表格段")]
+    public void Overview_splits_the_fields_from_the_three_table_segments()
     {
         TaskSnapshot task = TaskSnapshots.Waiting(
             1,
             new PendingStepView("节点丙", PendingStepKind.Input, "要什么")) with
         {
             State = TaskState.Blocked,
-            View = new FlowView(
-                "默认",
-                "Graph",
-                null,
-                [],
+            View = TaskSnapshots.View(
                 [
                     TaskSnapshots.Blocked("节点甲", canRestore: true),
                     TaskSnapshots.Step("节点乙", FlowItemState.Done, TaskSnapshots.Execution(7, ExecutionState.Succeeded)),
-                ],
-                []),
+                ]),
             Executions = [TaskSnapshots.Snapshot(7)],
         };
         TuiPageContent content = Content(new StubTaskReader(task));
 
-        PageView view = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
+        PageDocument view = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
 
+        IReadOnlyList<PageSegment> segments = PageViews.Segments(view);
         Assert.Equal(
-            [
-                PageBlockKind.Entries,
-                PageBlockKind.Table,
-                PageBlockKind.Table,
-                PageBlockKind.Table,
-            ],
-            PageViews.Kinds(view));
-        Assert.Single(view.Blocks.OfType<PageFieldBlock>());
+            [typeof(PageSegment.Fields), typeof(PageSegment.Table), typeof(PageSegment.Table), typeof(PageSegment.Table)],
+            segments.Select(segment => segment.GetType()));
         Assert.Equal(
             ["待处理 1 项", "阻塞 1 项", "执行 1 次"],
-            view.Blocks.OfType<PageTableBlock>().Select(block => block.Title ?? string.Empty));
+            segments.OfType<PageSegment.Table>().Select(segment => segment.Title ?? string.Empty));
         Assert.Equal(
             PageKeys.Execution(TaskSnapshots.Snapshot(7).Id),
-            Assert.Single(view.Blocks.OfType<PageTableBlock>()
-                .SelectMany(block => block.Table.Rows)
+            Assert.Single(segments.OfType<PageSegment.Table>()
+                .SelectMany(segment => segment.Value.Rows)
                 .Select(row => row.Action?.Target?.Key)
                 .OfType<string>()));
     }
 
-    [Fact(DisplayName = "执行详情给概要、输入取值、契约端口与过程记录，命令为停止该执行")]
+    [Fact(DisplayName = "执行详情给概要、执行器表现段、输入取值与过程记录，命令为停止该执行")]
     public void Execution_detail_gives_the_summary_and_the_stop_command()
     {
         TaskSnapshot task = TaskSnapshots.With(
@@ -165,18 +156,21 @@ public sealed class TuiPageContentTests
             [TaskSnapshots.Snapshot(7)]);
         TuiPageContent content = Content(new StubTaskReader(task));
 
-        PageView view = content.Read(
+        PageDocument view = content.Read(
             TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7))));
 
         IReadOnlyList<PageField> fields = PageViews.Fields(view);
         Assert.Contains(fields, field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
         Assert.Contains(fields, field => field.Text.StartsWith("轮次：", StringComparison.Ordinal));
+
+        // 执行器数据一律来自执行表现目录给出的表现段，基础段不按节点种类分支
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "样例执行信息。");
+        Assert.Contains(PageViews.Fields(view), field => field.Text == "阶段：成功");
         Assert.Contains(PageViews.Texts(view), line => line.Text == "输入取值 0 条");
-        Assert.Contains(PageViews.Texts(view), line => line.Text == "契约端口 0 个");
         Assert.Contains(PageViews.Texts(view), line => line.Text == "过程记录");
         Assert.Equal([PageCommand.StopExecution], view.Commands);
-        Assert.Equal(7, view.Execution?.Id.Value);
-        Assert.Equal(task, view.Task);
+        Assert.Equal(7, view.Context.Execution?.Id.Value);
+        Assert.Equal(task, view.Context.Task);
         Assert.True(view.WatchesTaskChanges);
         Assert.Empty(view.Children);
     }
@@ -190,7 +184,7 @@ public sealed class TuiPageContentTests
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [], [upstream, current]);
         TuiPageContent content = Content(new StubTaskReader(task));
 
-        PageView view = content.Read(
+        PageDocument view = content.Read(
             TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(current.Id)));
 
         PageDescriptor child = Assert.Single(view.Children);
@@ -210,9 +204,9 @@ public sealed class TuiPageContentTests
         TuiPageContent content = Content(new StubTaskReader(task));
         PagePath overview = TasksPath().Append(PageKeys.Task(task.Id));
 
-        PageView first = content.Read(
+        PageDocument first = content.Read(
             overview.Append(PageKeys.Execution(current.Id)).Append(PageKeys.Execution(upstream.Id)));
-        PageView second = content.Read(
+        PageDocument second = content.Read(
             overview
                 .Append(PageKeys.Execution(current.Id))
                 .Append(PageKeys.Execution(upstream.Id))
@@ -220,11 +214,11 @@ public sealed class TuiPageContentTests
 
         Assert.DoesNotContain(PageViews.Texts(first), line => line.Text == PageNames.Missing);
         Assert.Contains(PageViews.Fields(first), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
-        Assert.Contains(PageViews.Texts(first), line => line.Text == "契约端口 0 个");
+        Assert.Contains(PageViews.Texts(first), line => line.Text == "样例执行信息。");
         Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), first.Name);
         Assert.Equal([PageCommand.StopExecution], first.Commands);
-        Assert.Equal(upstream.Id, first.Execution?.Id);
-        Assert.Equal(task, first.Task);
+        Assert.Equal(upstream.Id, first.Context.Execution?.Id);
+        Assert.Equal(task, first.Context.Task);
         Assert.Equal(PageKeys.Execution(grand.Id), Assert.Single(first.Children).Key);
 
         // 再进一层上游仍按末级执行标识定位，已收口的执行不给停止命令
@@ -232,7 +226,7 @@ public sealed class TuiPageContentTests
         Assert.Contains(PageViews.Fields(second), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
         Assert.Equal(Labels.ExecutionPage(grand.Id, "节点甲"), second.Name);
         Assert.Empty(second.Commands);
-        Assert.Equal(grand.Id, second.Execution?.Id);
+        Assert.Equal(grand.Id, second.Context.Execution?.Id);
         Assert.Empty(second.Children);
     }
 
@@ -254,7 +248,7 @@ public sealed class TuiPageContentTests
             [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)],
             navigator.Path.Keys);
         Assert.Equal(taskName, navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(navigator.Document!), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
 
         navigator.Enter(navigator.Children.First(child => child.Key == PageKeys.Execution(current.Id)));
 
@@ -279,7 +273,7 @@ public sealed class TuiPageContentTests
         Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), navigator.Path.Leaf);
         Assert.Contains(taskName, navigator.Path.Title, StringComparison.Ordinal);
         Assert.Contains(
-            PageViews.Fields(navigator.Blocks),
+            PageViews.Fields(navigator.Document!),
             field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
 
         navigator.Back();
@@ -287,12 +281,12 @@ public sealed class TuiPageContentTests
             [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id), PageKeys.Execution(current.Id)],
             navigator.Path.Keys);
         Assert.Equal(Labels.ExecutionPage(current.Id, "节点甲"), navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(navigator.Document!), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
 
         navigator.Back();
         Assert.Equal([PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)], navigator.Path.Keys);
         Assert.Equal(taskName, navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(navigator.Document!), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
 
         navigator.Back();
         Assert.Equal([PageNames.Root, PageNames.Tasks], navigator.Path.Keys);
@@ -308,18 +302,17 @@ public sealed class TuiPageContentTests
             [TaskSnapshots.Step("节点甲", FlowItemState.Running)]);
         TuiPageContent content = Content(new StubTaskReader(task));
 
-        PageView tree = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.TreeNode(task.Id)));
-        PageView journal = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Journal(task.Id)));
+        PageDocument tree = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.TreeNode(task.Id)));
+        PageDocument journal = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Journal(task.Id)));
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
-        Assert.Contains(tree.Blocks, block => block.Kind == PageBlockKind.Tree);
-        PageTreeBlock treeBlock = Assert.Single(tree.Blocks.OfType<PageTreeBlock>());
-        Assert.Contains(treeBlock.Tree.Roots, root => root.Text.StartsWith("开始端口：", StringComparison.Ordinal));
-        Assert.Equal(task, tree.Task);
+        PageSegment.Tree treeSegment = Assert.Single(PageViews.Segments(tree).OfType<PageSegment.Tree>());
+        Assert.Contains(treeSegment.Value.Roots, root => root.Text.StartsWith("开始端口：", StringComparison.Ordinal));
+        Assert.Equal(task, tree.Context.Task);
         Assert.True(tree.WatchesTaskChanges);
         Assert.Equal(PageNames.Journal, journal.Name);
         Assert.Contains(PageViews.Texts(journal), line => line.Text == "还没有记录。");
-        Assert.Equal(task, journal.Task);
+        Assert.Equal(task, journal.Context.Task);
         Assert.True(journal.WatchesTaskChanges);
         Assert.Empty(tree.Commands);
         Assert.Empty(journal.Commands);
@@ -333,7 +326,7 @@ public sealed class TuiPageContentTests
             TaskState.Running,
             [TaskSnapshots.Step("节点甲", FlowItemState.Running)]);
         TuiPageContent content = Content(new StubTaskReader(task));
-        PageView overview = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
+        PageDocument overview = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
 
         // 只读标记落在内容给出的页面描述上，日后这两页给出命令也不会漏进菜单
         foreach (string name in new[] { PageNames.NodeTree, PageNames.Journal })
@@ -359,9 +352,9 @@ public sealed class TuiPageContentTests
     {
         TuiPageContent content = Content(new StubTaskReader());
 
-        PageView view = content.Read(TasksPath().Append(new TaskId(42).Value));
+        PageDocument view = content.Read(TasksPath().Append(new TaskId(42).Value));
 
-        ContentLine line = Assert.Single(PageViews.Texts(view));
+        PageLine line = Assert.Single(PageViews.Texts(view));
         Assert.Equal(Tone.Error, line.Tone);
         Assert.Contains("没有任务", line.Text, StringComparison.Ordinal);
     }
@@ -407,15 +400,15 @@ public sealed class TuiPageContentTests
         };
         TuiPageContent content = Content(new StubTaskReader(), new StubFlowTemplates(first, second));
 
-        PageView view = content.Read(TasksPath().Append(PageKeys.SubmitTask));
+        PageDocument view = content.Read(TasksPath().Append(PageKeys.SubmitTask));
 
-        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Blocks));
-        Assert.Equal(SubmitLines.Columns, table.Table.Columns);
-        Assert.Equal(2, table.Table.Rows.Count);
+        PageSegment.Table table = Assert.IsType<PageSegment.Table>(Assert.Single(PageViews.Segments(view)));
+        Assert.Equal(SubmitLines.Columns, table.Value.Columns);
+        Assert.Equal(2, table.Value.Rows.Count);
         Assert.Equal(PageNames.SubmitTask, view.Name);
         Assert.Equal(
             view.Children.Select(child => child.Key),
-            table.Table.Rows.Select(row => row.Action!.Target!.Key));
+            table.Value.Rows.Select(row => row.Action!.Target!.Key));
         Assert.All(view.Children, child => Assert.Equal(CommandLabels.StartInputTitle, child.Name));
         Assert.Empty(view.Commands);
     }
@@ -423,7 +416,7 @@ public sealed class TuiPageContentTests
     [Fact(DisplayName = "流程库为空时提交任务的流程选择页只给导入指引")]
     public void Submit_flow_page_reports_an_empty_library()
     {
-        PageView view = Content(new StubTaskReader()).Read(TasksPath().Append(PageKeys.SubmitTask));
+        PageDocument view = Content(new StubTaskReader()).Read(TasksPath().Append(PageKeys.SubmitTask));
 
         Assert.Equal(SubmitGuides.NoFlow, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Equal(PageNames.SubmitTask, view.Name);
@@ -440,12 +433,12 @@ public sealed class TuiPageContentTests
             new FlowStartPortView("宿主", "Text", null, null, null, FlowStartKind.Host, "目标输入"),
             TaskSnapshots.Port("放行", FlowStartKind.Automatic));
         TuiPageContent content = Content(new StubTaskReader(), new StubFlowTemplates(flow));
-        string key = PageKeys.Flow(flow.Name, flow.Implementation?.Value);
+        string key = PageKeys.Flow(flow.Name, flow.Implementation.Value);
 
-        PageView view = content.Read(TasksPath().Append(PageKeys.SubmitTask).Append(key));
+        PageDocument view = content.Read(TasksPath().Append(PageKeys.SubmitTask).Append(key));
 
-        PageFormBlock block = Assert.IsType<PageFormBlock>(Assert.Single(view.Blocks));
-        PageForm form = block.Form;
+        PageForm form = Assert.IsType<PageViewModel.FormPage>(view.View).Value;
+        Assert.Empty(PageViews.Segments(view));
         Assert.StartsWith(key, form.Key);
         Assert.Equal(flow.Label, form.Title);
         Assert.Equal(SubmitLines.Hint, form.Hint);
@@ -466,21 +459,24 @@ public sealed class TuiPageContentTests
         Assert.Equal(("放行", "—", "自动放行"), (automaticValue.Label, automaticValue.Value, automaticValue.Hint));
     }
 
-    [Fact(DisplayName = "流程没有实现标识时开始输入页只给提示，不给表单与提交命令")]
-    public void Submit_form_page_reports_a_flow_without_an_implementation()
+    [Fact(DisplayName = "流程实现标识不匹配时开始输入页给未接入提示")]
+    public void Submit_form_page_reports_a_mismatched_implementation()
     {
         FlowTemplateView flow = new(
             "默认",
             null,
             [TaskSnapshots.Port("目标", FlowStartKind.Content)],
             [],
+            [],
+            new FlowImplementation("graph"),
+            FlowPageShapes.Block,
             []);
         TuiPageContent content = Content(new StubTaskReader(), new StubFlowTemplates(flow));
 
-        PageView view = content.Read(
-            TasksPath().Append(PageKeys.SubmitTask).Append(PageKeys.Flow("默认", null)));
+        PageDocument view = content.Read(
+            TasksPath().Append(PageKeys.SubmitTask).Append(PageKeys.Flow("默认", "other")));
 
-        Assert.Equal(SubmitGuides.NoImplementation, Assert.Single(PageViews.Texts(view)).Text);
+        Assert.Equal(PageNames.Missing, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Empty(view.Commands);
     }
 
@@ -489,7 +485,7 @@ public sealed class TuiPageContentTests
     {
         TuiPageContent content = Content(new StubTaskReader());
 
-        PageView view = content.Read(
+        PageDocument view = content.Read(
             TasksPath().Append(PageKeys.SubmitTask).Append(PageKeys.Flow("不存在", "graph")));
 
         Assert.Equal(PageNames.Missing, Assert.Single(PageViews.Texts(view)).Text);
@@ -510,5 +506,7 @@ public sealed class TuiPageContentTests
         new StubFlowLibrary(),
         new StubToolCatalog(),
         new StubCatalogPort(),
-        new StubSettingsPort());
+        new StubSettingsPort(),
+        TestPresentations.Catalog(),
+        TestPageShapes.Registry());
 }

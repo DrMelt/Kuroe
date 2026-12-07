@@ -3,7 +3,7 @@ using Kuroe.Console.Ports;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>工具页的内容：按路径分段成层的标准树，同一前缀合为一个分支，叶节点给出函数名、说明、配置形态与参数。
-/// 层级只由树块承载，不再以缩进文本重复；规模与没有工具时的来源提示由只读文本块给出。</summary>
+/// 层级只由树段承载，不以缩进文本重复；规模与没有工具时的来源提示由只读文本段给出。</summary>
 internal static class ToolLines
 {
     /// <summary>没有可用工具时的一行提示。</summary>
@@ -11,7 +11,7 @@ internal static class ToolLines
 
     /// <summary>工具规模的提示行。</summary>
     /// <param name="count">工具个数。</param>
-    public static ContentLine Scale(int count) => new($"工具 {count} 个", Tone.Section);
+    public static PageLine Scale(int count) => new($"工具 {count} 个", Tone.Section);
 
     /// <summary>工具树：按路径分段成层，同一前缀合为一个分支，叶节点给出函数名、说明、配置形态与参数。</summary>
     /// <param name="tools">全部工具条目，按端口给出的顺序。</param>

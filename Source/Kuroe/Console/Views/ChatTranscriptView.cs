@@ -143,7 +143,7 @@ internal sealed class ChatTranscriptView : View
                 rows.Add(new TranscriptRow(string.Empty, Tone.Normal));
             }
 
-            foreach (ContentLine line in message.Lines)
+            foreach (PageLine line in message.Lines)
             {
                 foreach (string wrapped in TextFormatter.Format(
                     line.Text,

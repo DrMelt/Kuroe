@@ -102,6 +102,7 @@ public sealed class SessionFactoryTests
     private static ExecutionRequest Request() => new(
         new ExecutionOwnerId("1"),
         new ExecutionStepId("实施"),
+        LlmExecutionReports.Executor,
         [],
         [],
         []);

@@ -20,6 +20,9 @@ using NeutralExecutionRestoreContext = Kuroe.Kernel.Execution.Shared.Restore.Exe
 using NeutralExecutionRestoreData = Kuroe.Kernel.Execution.Shared.Restore.IExecutionRestoreData;
 using NeutralExecutionRestoreDataSource = Kuroe.Kernel.Execution.Shared.Restore.IExecutionRestoreDataSource;
 using NeutralExecutionRestoreState = Kuroe.Kernel.Execution.Shared.Restore.ExecutionRestoreState;
+using NeutralExecutionReport = Kuroe.Kernel.Execution.Shared.Report.ExecutionReport;
+using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Shared.Report.ExecutionReportSource;
+using NeutralExecutorIdentity = Kuroe.Kernel.Execution.Shared.Identity.ExecutorIdentity;
 using NeutralExecutionRunner = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunner;
 using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunnerFactory;
 using NeutralExecutionRestorer = Kuroe.Kernel.Execution.Shared.Restore.IExecutionRestorer;
@@ -165,6 +168,9 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
 
     /// <summary>执行器上报的恢复数据，未设置时不可恢复。</summary>
     public NeutralExecutionRestoreState? RestoreData { get; set; }
+
+    /// <summary>按执行器身份给出报告，未给出时按未记录报告交回。用于让替身交回指定执行器格式的报告。</summary>
+    public Func<NeutralExecutorIdentity, NeutralExecutionReport?>? ReportFor { get; set; }
 
     /// <summary>各次执行收到的恢复数据，普通启动为空，按建立顺序。</summary>
     public IReadOnlyList<NeutralExecutionRestoreState?> Starts
@@ -462,8 +468,19 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     {
         private readonly RecordingJournal _journal = new();
         private readonly IExecutionRequestEntry _requests = requests;
+        private readonly NeutralExecutionReportSource _report = new(new NeutralExecutorIdentity("integration.fake.runner"));
 
         public IProcessJournal Journal => _journal;
+
+        public NeutralExecutionReport Report =>
+            owner.ReportFor?.Invoke(_requests.Request.Executor)
+            ?? NeutralExecutionReport.NotRecorded(_requests.Request.Executor);
+
+        public event Action? ReportChanged
+        {
+            add => _report.ReportChanged += value;
+            remove => _report.ReportChanged -= value;
+        }
 
         public NeutralExecutionUsage Usage => owner.Usage;
 

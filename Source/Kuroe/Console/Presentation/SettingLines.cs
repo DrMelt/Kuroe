@@ -16,7 +16,7 @@ internal static class SettingLines
     /// <summary>该项取默认值。</summary>
     public const string Unset = "默认";
 
-    /// <summary>可编辑设置表的区块标题。</summary>
+    /// <summary>可编辑设置表的段标题。</summary>
     public const string TableTitle = "可编辑设置";
 
     /// <summary>设置项编辑表单的标题。</summary>
@@ -85,10 +85,10 @@ internal static class SettingLines
 
     /// <summary>设置项编辑页的说明行：取值的书写提示。</summary>
     /// <param name="entry">设置项。</param>
-    public static IReadOnlyList<ContentLine> DetailNotes(SettingEntryView entry) =>
+    public static IReadOnlyList<PageLine> DetailNotes(SettingEntryView entry) =>
         string.IsNullOrEmpty(entry.ValueHint)
             ? []
-            : [new ContentLine($"取值：{entry.ValueHint}", Tone.Hint)];
+            : [PageLine.Hint($"取值：{entry.ValueHint}")];
 
     /// <summary>来源的展示名。</summary>
     /// <param name="entry">设置项。</param>

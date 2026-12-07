@@ -3,10 +3,11 @@ using Kuroe.Kernel.Execution.Shared.Ports;
 
 namespace Kuroe.Kernel.Execution.Shared.Request;
 
-/// <summary>一次执行的输入：归属、步骤、执行端口与全部输入取值。</summary>
+/// <summary>一次执行的输入：归属、步骤、执行器身份、执行端口与全部输入取值。</summary>
 public sealed record ExecutionRequest(
     ExecutionOwnerId Owner,
     ExecutionStepId Step,
+    ExecutorIdentity Executor,
     IReadOnlyList<ExecutionInputPort> InputPorts,
     IReadOnlyList<ExecutionInputValue> Inputs,
     IReadOnlyList<ExecutionOutputPort> OutputPorts)

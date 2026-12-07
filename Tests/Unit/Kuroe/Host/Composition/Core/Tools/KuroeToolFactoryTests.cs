@@ -99,6 +99,7 @@ public sealed class KuroeToolFactoryTests
         new(
             new ExecutionOwnerId("1"),
             new ExecutionStepId("流程/节点"),
+            LlmExecutionReports.Executor,
             [],
             [.. texts.Select(pair => new ExecutionInputValue(pair.Key, pair.Value, null))],
             []);

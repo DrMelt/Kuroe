@@ -12,7 +12,7 @@ public sealed class BannerLinesTests
     [Fact(DisplayName = "横幅给出当前模型、目录规模与流程规模")]
     public void Banner_states_the_model_and_the_catalog_size()
     {
-        IReadOnlyList<ContentLine> lines = BannerLines.Of(new StartupSummary("示例模型", 2, 5, 3, 4));
+        IReadOnlyList<PageLine> lines = BannerLines.Of(new StartupSummary("示例模型", 2, 5, 3, 4));
 
         Assert.Contains(lines, line => line.Text.Contains("示例模型", StringComparison.Ordinal));
         Assert.Contains(
@@ -25,7 +25,7 @@ public sealed class BannerLinesTests
     [Fact(DisplayName = "缺提供商与工具时各给一条指引，有提供商时再给模型指引")]
     public void Missing_pieces_each_get_a_guide()
     {
-        IReadOnlyList<ContentLine> lines = BannerLines.Of(new StartupSummary("未选择", 0, 0, 0, 0));
+        IReadOnlyList<PageLine> lines = BannerLines.Of(new StartupSummary("未选择", 0, 0, 0, 0));
 
         Assert.Contains(lines, line => line.Text == StartupGuidance.AddProvider);
         Assert.Contains(lines, line => line.Text == StartupGuidance.AddTool);
@@ -39,7 +39,7 @@ public sealed class BannerLinesTests
     [Fact(DisplayName = "装配齐全时不给指引，末行是按键说明")]
     public void Complete_setup_has_no_guide()
     {
-        IReadOnlyList<ContentLine> lines = BannerLines.Of(new StartupSummary("示例模型", 1, 1, 1, 1));
+        IReadOnlyList<PageLine> lines = BannerLines.Of(new StartupSummary("示例模型", 1, 1, 1, 1));
 
         Assert.DoesNotContain(lines, line => line.Text == StartupGuidance.AddProvider);
         Assert.DoesNotContain(lines, line => line.Text == StartupGuidance.AddModel);
@@ -59,10 +59,12 @@ public sealed class BannerLinesTests
             new StubFlowLibrary(),
             new StubToolCatalog(),
             new StubCatalogPort(),
-            new StubSettingsPort());
+            new StubSettingsPort(),
+            TestPresentations.Catalog(),
+            TestPageShapes.Registry());
 
-        PageView first = content.Read(PagePath.Empty.Append(PageNames.Root));
-        PageView second = content.Read(PagePath.Empty.Append(PageNames.Root));
+        PageDocument first = content.Read(PagePath.Empty.Append(PageNames.Root));
+        PageDocument second = content.Read(PagePath.Empty.Append(PageNames.Root));
 
         Assert.Contains(PageViews.Texts(first), line => line.Text.Contains("示例模型", StringComparison.Ordinal));
         Assert.DoesNotContain(PageViews.Texts(second), line => line.Text.Contains("示例模型", StringComparison.Ordinal));

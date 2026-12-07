@@ -21,7 +21,7 @@ internal static class DialogueFlowView
                     entry.Snapshot.Id.Value,
                     entry.Snapshot.State,
                     entry.Snapshot.Progress,
-                    [])
+                    FlowExecutionOutputs.Of(entry.Snapshot.Output))
                 {
                     Round = entry.Round,
                     CreatedAt = entry.Snapshot.CreatedAt,
@@ -49,6 +49,22 @@ internal static class DialogueFlowView
                 : FlowItemState.Done;
         }
 
+        FlowStepView step = new(
+            DialogueFlow.ReplyLabel,
+            DialogueFlow.ReplyLabel,
+            LlmNodeTypes.TypeName,
+            stepState,
+            [new FlowPortView(DialogueFlow.InputPort.Value, "Text", null)],
+            [new FlowPortView("完成", "Signal", null, Fires: false)],
+            executions,
+            int.MaxValue,
+            DialogueFlow.Executor)
+        {
+            ExecutionCount = executions.Count,
+        };
+
+        DialogueFlowState state = DialogueFlowState.Of(task);
+
         return new FlowView(
             DialogueFlow.Name.Value,
             CodeFlowKind.Value,
@@ -59,17 +75,23 @@ internal static class DialogueFlowView
                 new FlowPortView(DialogueFlow.ModelPort.Value, "Text", null),
                 new FlowPortView(DialogueFlow.LanguagePort.Value, "Text", null),
             ],
-            [
-                new FlowStepView(
-                    DialogueFlow.ReplyLabel,
-                    DialogueFlow.ReplyLabel,
-                    LlmNodeTypes.TypeName,
-                    stepState,
-                    [new FlowPortView(DialogueFlow.InputPort.Value, "Text", null)],
-                    [new FlowPortView("完成", "Signal", null, Fires: false)],
-                    executions,
-                    int.MaxValue),
-            ],
-            []);
+            [step],
+            [],
+            new FlowImplementation(DialogueFlow.Implementation),
+            FlowPageShapes.Chat,
+            Sections(state, step));
     }
+
+    /// <summary>对话表现段：模型、回复语言、模式与轮次。</summary>
+    private static IReadOnlyList<FlowPresentationSection> Sections(DialogueFlowState state, FlowStepView step) =>
+    [
+        new FlowPresentationSection(
+            "对话",
+            [
+                new FlowSectionElement.Field("模型", state.Model),
+                new FlowSectionElement.Field("回复语言", state.Language),
+                new FlowSectionElement.Field("模式", state.Mode.DisplayName),
+                new FlowSectionElement.Field("轮次", step.ExecutionCount.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ]),
+    ];
 }

@@ -4,18 +4,22 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Host.Ability.Runner.File;
+using Kuroe.Kernel.Execution.Shared.Identity;
 
 namespace Kuroe.Host.Ability.Node.File;
 
 /// <summary>文件写入节点类型：按路径变量解析路径，把唯一的内容 <see cref="PortTypes.Text"/> 输入写入文件，写入内容作为产出。</summary>
 public sealed class FileWriteNodeType(FileExecutionParameters? parameters)
-    : INodeType, INodeTypeValidation
+    : INodeType, INodeTypeValidation, IExecutorIdentitySource
 {
     /// <summary>本节点的类型专属声明，未声明时为空。</summary>
     public FileExecutionParameters? Parameters { get; } = parameters;
 
     /// <summary>类型名。</summary>
     public NodeKind Kind => FileWriteNodeTypes.Name;
+
+    /// <summary>本类型的执行器身份，与本类型执行器绑定给出的身份一致。</summary>
+    public ExecutorIdentity Executor => FileExecutionReports.WriteExecutor;
 
     /// <summary>文件写入节点类型的静态形状。</summary>
     public NodeTypeShape Shape => FileWriteNodeTypes.Shape;

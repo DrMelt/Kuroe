@@ -153,7 +153,7 @@ internal sealed class AssistantWorkspaceView : View
         _send.Enabled = true;
         _hint.Show(
         [
-            new ContentLine(
+            new PageLine(
                 chat.Composer.Enabled ? chat.Composer.Hint : chat.Composer.DisabledHint,
                 chat.Composer.Enabled ? Tone.Hint : Tone.Warning),
         ]);

@@ -35,7 +35,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null);
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage });
 
         Assert.Equal("写一份说明", assistant.Sent);
         Assert.Equal([CommandLabels.SendTitle], interaction.Asked);
@@ -50,7 +50,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null, null, "直接发送");
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage, Text = "直接发送" });
 
         Assert.Equal("直接发送", assistant.Sent);
         Assert.Empty(interaction.Asked);
@@ -65,7 +65,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null, null, "第一句");
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage, Text = "第一句" });
 
         Assert.Contains("create", assistant.Calls);
         Assert.Equal("第一句", assistant.Sent);
@@ -81,7 +81,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null, null, " ");
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage, Text = " " });
 
         Assert.Null(assistant.Sent);
         Assert.Empty(interaction.Asked);
@@ -99,7 +99,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null);
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage });
 
         Assert.Null(assistant.Sent);
         Assert.Empty(interaction.Asked);
@@ -116,7 +116,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SendMessage, null, null);
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage });
 
         // 拒绝一行直接取展示层的常量，状态说明的行取同一处的另一种措辞，两处都不写字面量副本
         Assert.Equal((AssistantLines.BusyRefused, Tone.Warning), Assert.Single(output.Lines));
@@ -132,7 +132,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SwitchMode, null, null);
+        router.Execute(PageCommandKind.SwitchMode, new PageCommandContext { Page = AssistantPage });
 
         Assert.Equal("edit", assistant.Mode);
         Assert.Equal((AssistantResults.ModeSwitched("更改"), Tone.Success), Assert.Single(output.Lines));
@@ -146,7 +146,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.RenameSession, null, null);
+        router.Execute(PageCommandKind.RenameSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.Equal("改名后", assistant.Renamed);
         Assert.Equal((AssistantResults.Renamed, Tone.Success), Assert.Single(output.Lines));
@@ -160,7 +160,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(declined, output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.DeleteSession, null, null);
+        router.Execute(PageCommandKind.DeleteSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.DoesNotContain("delete", assistant.Calls);
         Assert.Empty(output.Lines);
@@ -170,7 +170,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput confirmed = new();
         TaskCommandRouter accepting = Router(accepted, confirmed, assistant: assistant);
 
-        accepting.Execute(AssistantPage, PageCommandKind.DeleteSession, null, null);
+        accepting.Execute(PageCommandKind.DeleteSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.Contains("delete", assistant.Calls);
         Assert.Equal((AssistantResults.Deleted, Tone.Success), Assert.Single(confirmed.Lines));
@@ -183,7 +183,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.NewSession, null, null);
+        router.Execute(PageCommandKind.NewSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.Contains("create", assistant.Calls);
         Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("新对话", StringComparison.Ordinal));
@@ -193,7 +193,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput failed = new();
         TaskCommandRouter refusing = Router(new ScriptedInteraction(), failed, assistant: rejected);
 
-        refusing.Execute(AssistantPage, PageCommandKind.NewSession, null, null);
+        refusing.Execute(PageCommandKind.NewSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.Contains(failed.Lines, line => line.Tone == Tone.Error);
         Assert.Contains(failed.Lines, line => line.Tone == Tone.Hint && line.Text.Contains(CommandLabels.AddModel, StringComparison.Ordinal));
@@ -209,7 +209,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage.Append(PageNames.SessionList), PageCommandKind.SelectSession, null, null);
+        router.Execute(PageCommandKind.SelectSession, new PageCommandContext { Page = AssistantPage.Append(PageNames.SessionList) });
 
         Assert.Contains("select", assistant.Calls);
         Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("第二次对话", StringComparison.Ordinal));
@@ -226,11 +226,12 @@ public sealed class MaintenanceCommandTests
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
         router.Execute(
-            AssistantPage.Append(PageNames.SessionList),
             PageCommandKind.SelectSession,
-            null,
-            null,
-            assistant.Sessions[1].Id.Value);
+            new PageCommandContext
+            {
+                Page = AssistantPage.Append(PageNames.SessionList),
+                Subject = assistant.Sessions[1].Id.Value,
+            });
 
         Assert.Empty(interaction.Asked);
         Assert.Contains("select", assistant.Calls);
@@ -247,13 +248,12 @@ public sealed class MaintenanceCommandTests
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
         PageCommandOutcome outcome = router.Execute(
-            CatalogPage.Append(PageKeys.AddProvider),
             PageCommandKind.SubmitProvider,
-            null,
-            null,
-            null,
-            null,
-            ["", "https://example.test", "secret-key"]);
+            new PageCommandContext
+            {
+                Page = CatalogPage.Append(PageKeys.AddProvider),
+                Values = ["", "https://example.test", "secret-key"],
+            });
 
         Assert.Equal(PageCommandDisposition.Stay, outcome.Disposition);
         Assert.Empty(catalog.Calls);
@@ -268,7 +268,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, library: library);
 
-        router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
+        router.Execute(PageCommandKind.ImportFlow, new PageCommandContext { Page = FlowsPage });
 
         Assert.Equal("flows.flow.json", library.ImportedFile);
         Assert.Equal((CommandLabels.ImportFlowTitle, false), Assert.Single(interaction.FileAsks));
@@ -288,7 +288,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏路径"]), output, library: library);
 
-        router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
+        router.Execute(PageCommandKind.ImportFlow, new PageCommandContext { Page = FlowsPage });
 
         Assert.Equal(2, output.Lines.Count);
         Assert.Equal(Tone.Error, output.Lines[0].Tone);
@@ -304,7 +304,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        PageCommandOutcome outcome = router.Execute(CatalogPage, PageCommandKind.AddProvider, null, null);
+        PageCommandOutcome outcome = router.Execute(PageCommandKind.AddProvider, new PageCommandContext { Page = CatalogPage });
 
         Assert.Equal(PageCommandDisposition.Enter, outcome.Disposition);
         Assert.Equal(PageKeys.AddProvider, outcome.Target!.Key);
@@ -323,13 +323,12 @@ public sealed class MaintenanceCommandTests
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
         PageCommandOutcome outcome = router.Execute(
-            CatalogPage.Append(PageKeys.AddProvider),
             PageCommandKind.SubmitProvider,
-            null,
-            null,
-            null,
-            null,
-            ["示例提供商", "https://example.test", "secret-key"]);
+            new PageCommandContext
+            {
+                Page = CatalogPage.Append(PageKeys.AddProvider),
+                Values = ["示例提供商", "https://example.test", "secret-key"],
+            });
 
         Assert.Contains("addProvider", catalog.Calls);
         Assert.Equal(PageCommandDisposition.Back, outcome.Disposition);
@@ -346,7 +345,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.SetProviderKey, null, null);
+        router.Execute(PageCommandKind.SetProviderKey, new PageCommandContext { Page = CatalogPage });
 
         Assert.Empty(catalog.Calls);
         Assert.Empty(interaction.SecretAsks);
@@ -360,7 +359,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput none = new();
         TaskCommandRouter canceling = Router(new ScriptedInteraction(), none, catalog: canceled);
 
-        canceling.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
+        canceling.Execute(PageCommandKind.ExportCatalog, new PageCommandContext { Page = CatalogPage });
 
         Assert.DoesNotContain("export", canceled.Calls);
         Assert.Empty(none.Lines);
@@ -370,7 +369,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput failed = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏目标"]), failed, catalog: failing);
 
-        router.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
+        router.Execute(PageCommandKind.ExportCatalog, new PageCommandContext { Page = CatalogPage });
 
         Assert.Contains("export", failing.Calls);
         Assert.Equal(Tone.Error, failed.Lines[0].Tone);
@@ -384,7 +383,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput none = new();
         TaskCommandRouter canceling = Router(new ScriptedInteraction(), none, catalog: canceled);
 
-        canceling.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
+        canceling.Execute(PageCommandKind.ImportCatalog, new PageCommandContext { Page = CatalogPage });
 
         Assert.DoesNotContain("import", canceled.Calls);
         Assert.Empty(none.Lines);
@@ -394,7 +393,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput failed = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏来源"]), failed, catalog: failing);
 
-        router.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
+        router.Execute(PageCommandKind.ImportCatalog, new PageCommandContext { Page = CatalogPage });
 
         Assert.Contains("import", failing.Calls);
         Assert.Equal(Tone.Error, failed.Lines[0].Tone);
@@ -408,8 +407,8 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
 
-        router.Execute(AssistantPage, PageCommandKind.SwitchMode, null, null);
-        router.Execute(AssistantPage, PageCommandKind.RenameSession, null, null);
+        router.Execute(PageCommandKind.SwitchMode, new PageCommandContext { Page = AssistantPage });
+        router.Execute(PageCommandKind.RenameSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.DoesNotContain("selectMode", assistant.Calls);
         Assert.DoesNotContain("rename", assistant.Calls);
@@ -424,7 +423,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, assistant: assistant);
 
-        router.Execute(AssistantPage.Append(PageNames.SessionList), PageCommandKind.SelectSession, null, null);
+        router.Execute(PageCommandKind.SelectSession, new PageCommandContext { Page = AssistantPage.Append(PageNames.SessionList) });
 
         Assert.Empty(interaction.Asked);
         Assert.DoesNotContain("select", assistant.Calls);
@@ -438,7 +437,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction(), output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+        router.Execute(PageCommandKind.SetSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.Empty(settings.Calls);
         Assert.Empty(output.Lines);
@@ -451,7 +450,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction(), output, library: library);
 
-        router.Execute(FlowsPage, PageCommandKind.ImportFlow, null, null);
+        router.Execute(PageCommandKind.ImportFlow, new PageCommandContext { Page = FlowsPage });
 
         Assert.Empty(library.Calls);
         Assert.Empty(output.Lines);
@@ -465,7 +464,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.SetProviderKey, null, null, "示例提供商");
+        router.Execute(PageCommandKind.SetProviderKey, new PageCommandContext { Page = CatalogPage, Subject = "示例提供商" });
 
         Assert.Contains("setProviderKey", catalog.Calls);
         Assert.Equal([CommandLabels.NewProviderKeyTitle], interaction.Asked);
@@ -479,7 +478,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput declined = new();
         TaskCommandRouter refusing = Router(new ScriptedInteraction([], [], [false]), declined, catalog: catalog);
 
-        refusing.Execute(CatalogPage, PageCommandKind.RemoveProvider, null, null, "示例提供商");
+        refusing.Execute(PageCommandKind.RemoveProvider, new PageCommandContext { Page = CatalogPage, Subject = "示例提供商" });
 
         Assert.DoesNotContain("removeProvider", catalog.Calls);
         Assert.Empty(declined.Lines);
@@ -488,7 +487,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(accepted, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.RemoveProvider, null, null, "示例提供商");
+        router.Execute(PageCommandKind.RemoveProvider, new PageCommandContext { Page = CatalogPage, Subject = "示例提供商" });
 
         Assert.Contains("removeProvider", catalog.Calls);
         Assert.Equal((CatalogResults.ProviderRemoved("示例提供商"), Tone.Success), Assert.Single(output.Lines));
@@ -502,7 +501,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.AddModel, null, null, "示例提供商");
+        router.Execute(PageCommandKind.AddModel, new PageCommandContext { Page = CatalogPage, Subject = "示例提供商" });
 
         Assert.Contains("addModel", catalog.Calls);
         Assert.Equal([CommandLabels.AddModel], interaction.Asked);
@@ -522,7 +521,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.AddModel, null, null, "示例提供商");
+        router.Execute(PageCommandKind.AddModel, new PageCommandContext { Page = CatalogPage, Subject = "示例提供商" });
 
         Assert.DoesNotContain("addModel", catalog.Calls);
         Assert.Empty(output.Lines);
@@ -537,7 +536,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.AddModel, null, null, "示例提供商");
+        router.Execute(PageCommandKind.AddModel, new PageCommandContext { Page = CatalogPage, Subject = "示例提供商" });
 
         Assert.Contains("addModel", catalog.Calls);
         Assert.Equal([CommandLabels.AddModel], interaction.Asked);
@@ -551,7 +550,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction(0), output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+        router.Execute(PageCommandKind.SelectModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Contains("selectModel", catalog.Calls);
         Assert.Equal((CatalogResults.ModelSelected("示例模型"), Tone.Success), Assert.Single(output.Lines));
@@ -561,7 +560,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput failed = new();
         TaskCommandRouter refusing = Router(new ScriptedInteraction(0), failed, catalog: rejecting);
 
-        refusing.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+        refusing.Execute(PageCommandKind.SelectModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Contains(failed.Lines, line => line.Tone == Tone.Error);
         Assert.Contains(
@@ -577,7 +576,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+        router.Execute(PageCommandKind.SelectModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Contains("unselectModel", catalog.Calls);
         Assert.Equal((CatalogResults.ModelUnselected, Tone.Success), Assert.Single(output.Lines));
@@ -587,7 +586,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput state = new();
         TaskCommandRouter keeping = Router(new ScriptedInteraction(1), state, catalog: unchanged);
 
-        keeping.Execute(CatalogPage, PageCommandKind.SelectModel, null, null);
+        keeping.Execute(PageCommandKind.SelectModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Equal(
             (CatalogResults.ModelAlreadyNone("示例模型"), Tone.Success),
@@ -602,7 +601,7 @@ public sealed class MaintenanceCommandTests
         ScriptedInteraction interaction = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.SelectModel, null, null, "示例模型");
+        router.Execute(PageCommandKind.SelectModel, new PageCommandContext { Page = CatalogPage, Subject = "示例模型" });
 
         Assert.Empty(interaction.Asked);
         Assert.Contains("selectModel", catalog.Calls);
@@ -616,7 +615,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput declined = new();
         TaskCommandRouter refusing = Router(new ScriptedInteraction([0], [], [false]), declined, catalog: catalog);
 
-        refusing.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+        refusing.Execute(PageCommandKind.RemoveModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.DoesNotContain("removeModel", catalog.Calls);
         Assert.Empty(declined.Lines);
@@ -625,7 +624,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(accepted, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+        router.Execute(PageCommandKind.RemoveModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Contains("removeModel", catalog.Calls);
         Assert.Equal(
@@ -641,7 +640,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([0], [], [true]), output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+        router.Execute(PageCommandKind.RemoveModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Equal(
             (CatalogResults.CurrentModelKept("示例模型"), Tone.Warning),
@@ -662,7 +661,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([0], [], [true]), output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null);
+        router.Execute(PageCommandKind.RemoveModel, new PageCommandContext { Page = CatalogPage });
 
         Assert.Equal((CatalogResults.ModelRemoved("另一个模型"), Tone.Success), Assert.Single(output.Lines));
     }
@@ -684,7 +683,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.RemoveModel, null, null, "提供商乙");
+        router.Execute(PageCommandKind.RemoveModel, new PageCommandContext { Page = CatalogPage, Subject = "提供商乙" });
 
         Assert.Equal("乙模型", catalog.RemovedModel);
         Assert.Equal((CatalogResults.CurrentModelRemoved("乙模型"), Tone.Success), Assert.Single(output.Lines));
@@ -698,7 +697,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.ExportCatalog, null, null);
+        router.Execute(PageCommandKind.ExportCatalog, new PageCommandContext { Page = CatalogPage });
 
         Assert.Equal("catalog.json", catalog.ExportedTarget);
         Assert.Equal((CommandLabels.ExportTitle, true), Assert.Single(interaction.FileAsks));
@@ -715,7 +714,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(CatalogPage, PageCommandKind.ImportCatalog, null, null);
+        router.Execute(PageCommandKind.ImportCatalog, new PageCommandContext { Page = CatalogPage });
 
         Assert.Equal("import.json", catalog.ImportedSource);
         Assert.Equal((CommandLabels.ImportCatalogTitle, false), Assert.Single(interaction.FileAsks));
@@ -736,7 +735,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+        router.Execute(PageCommandKind.SetSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.Equal("en-US", settings.Written);
         Assert.Equal((SettingLines.Applied, Tone.Success), Assert.Single(output.Lines));
@@ -748,7 +747,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput restarted = new();
         TaskCommandRouter router2 = Router(new ScriptedInteraction([], ["Debug"]), restarted, settings: restarting);
 
-        router2.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+        router2.Execute(PageCommandKind.SetSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.Equal(
             [
@@ -767,7 +766,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null, null, null, ["en-US"]);
+        router.Execute(PageCommandKind.SetSetting, new PageCommandContext { Page = SettingPage, Values = ["en-US"] });
 
         Assert.Empty(interaction.Asked);
         Assert.Equal("en-US", settings.Written);
@@ -782,7 +781,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null, null, null, [""]);
+        router.Execute(PageCommandKind.SetSetting, new PageCommandContext { Page = SettingPage, Values = [""] });
 
         Assert.Empty(interaction.Asked);
         Assert.Empty(settings.Calls);
@@ -797,7 +796,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["值"]), output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.SetSetting, null, null);
+        router.Execute(PageCommandKind.SetSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.Equal(Tone.Error, output.Lines[0].Tone);
         Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
@@ -813,7 +812,7 @@ public sealed class MaintenanceCommandTests
             declined,
             settings: settings);
 
-        refusing.Execute(SettingPage, PageCommandKind.ClearSetting, null, null);
+        refusing.Execute(PageCommandKind.ClearSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.DoesNotContain("clear", settings.Calls);
         Assert.Empty(declined.Lines);
@@ -821,7 +820,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], [], [true]), output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.ClearSetting, null, null);
+        router.Execute(PageCommandKind.ClearSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.Contains("clear", settings.Calls);
         Assert.Equal((SettingLines.Applied, Tone.Success), Assert.Single(output.Lines));
@@ -835,7 +834,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, settings: settings);
 
-        router.Execute(SettingPage, PageCommandKind.ClearSetting, null, null);
+        router.Execute(PageCommandKind.ClearSetting, new PageCommandContext { Page = SettingPage });
 
         Assert.Empty(interaction.Asked);
         Assert.Empty(settings.Calls);
@@ -850,7 +849,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output, catalog: catalog);
 
-        router.Execute(AssistantPage, PageCommandKind.SwitchModel, null, null);
+        router.Execute(PageCommandKind.SwitchModel, new PageCommandContext { Page = AssistantPage });
 
         Assert.Contains("selectModel", catalog.Calls);
         Assert.Equal(
@@ -868,7 +867,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output = new();
         TaskCommandRouter router = Router(interaction, output);
 
-        router.Execute(AssistantPage, PageCommandKind.SwitchModel, null, null);
+        router.Execute(PageCommandKind.SwitchModel, new PageCommandContext { Page = AssistantPage });
 
         Assert.Empty(interaction.Asked);
         Assert.Equal((CatalogResults.RegisterModel(), Tone.Hint), Assert.Single(output.Lines));

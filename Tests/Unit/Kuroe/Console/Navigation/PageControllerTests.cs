@@ -262,11 +262,11 @@ public sealed class PageControllerTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageView Read(PagePath path)
+        public PageDocument Read(PagePath path)
         {
             Reads++;
 
-            return PageView.Text([new ContentLine(path.Title, Tone.Normal)]) with
+            return PageDocument.Text([new PageLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
                 Children = Children,
@@ -277,27 +277,29 @@ public sealed class PageControllerTests
     /// <summary>任务列表与单个任务页的内容来源：列表关注任何任务变化，任务页有关注的任务快照。</summary>
     private sealed class TaskPageContent(TaskSnapshot task) : IPageContent
     {
-        public PageView Read(PagePath path)
+        public PageDocument Read(PagePath path)
         {
             if (path.Keys.Count == 1)
             {
-                return PageView.Text([new ContentLine(PageNames.Root, Tone.Normal)]);
+                return PageDocument.Text([new PageLine(PageNames.Root, Tone.Normal)]);
             }
 
             if (path.Keys.Count == 2)
             {
                 PageDescriptor page = new(task.Id.Value, "任务", []);
 
-                return new PageView([new PageEntryBlock([PageEntry.Open("任务", Tone.Normal, page)])])
+                return new PageDocument(new PageViewModel.BlockPage(
+                    [new PageSegment.Entries([PageEntry.Open("任务", Tone.Normal, page)])]))
                 {
                     Children = [page],
                     WatchesTaskChanges = true,
                 };
             }
 
-            return new PageView([new PageEntryBlock([PageEntry.Plain("任务页", Tone.Normal)])])
+            return new PageDocument(new PageViewModel.BlockPage(
+                [new PageSegment.Entries([PageEntry.Plain("任务页", Tone.Normal)])]))
             {
-                Task = task,
+                Context = new PageCommandContext { Task = task },
                 WatchesTaskChanges = true,
             };
         }

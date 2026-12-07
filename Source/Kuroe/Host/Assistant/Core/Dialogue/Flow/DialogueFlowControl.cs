@@ -168,6 +168,7 @@ internal sealed class DialogueFlowControl(
             IExecution? previous = task.Executions.Count > 0 ? task.Executions[^1] : null;
             invocation = new ExecutionInvocation(
                 new ExecutionStepId(DialogueFlow.ReplyLabel),
+                DialogueFlow.Executor,
                 _runnerFactory,
                 state.Parameters.ToExecutionParameters(
                     state.Model,
@@ -185,6 +186,7 @@ internal sealed class DialogueFlowControl(
         new(
             new ExecutionOwnerId(task.Id.Value),
             new ExecutionStepId(DialogueFlow.ReplyLabel),
+            DialogueFlow.Executor,
             [],
             [
                 new ExecutionInputValue(new ExecutionPortName(DialogueFlow.InputPort.Value), text, null),

@@ -40,7 +40,7 @@ internal sealed class MafStepExecutor(
         }
 
         string model = ModelOf(inputs);
-        ExecutionRequest request = Request(inputs);
+        ExecutionRequest request = Request(inputs, step.InvocationFactory.Executor);
         ExecutionParameterContext context = new(
             request.Owner,
             request.Step,
@@ -114,7 +114,7 @@ internal sealed class MafStepExecutor(
     }
 
     /// <summary>本次执行的请求：步骤输入端口保留说明，实际输入作为内容，步骤输出端口要求交回。</summary>
-    private ExecutionRequest Request(IReadOnlyList<MafStepInput> inputs)
+    private ExecutionRequest Request(IReadOnlyList<MafStepInput> inputs, ExecutorIdentity executor)
     {
         IReadOnlyList<MafStepInput> ordered = Ordered(inputs);
         ExecutionOwnerId owner = new(task.Id.Value);
@@ -140,6 +140,7 @@ internal sealed class MafStepExecutor(
         return new ExecutionRequest(
             owner,
             step.ExecutionStepId,
+            executor,
             ports,
             values,
             [.. step.OutputPorts().Select(MafExecutionPorts.Output)]);

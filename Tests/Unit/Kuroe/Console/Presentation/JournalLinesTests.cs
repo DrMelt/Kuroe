@@ -19,7 +19,7 @@ public sealed class JournalLinesTests
                 .Select(index => new JournalEntry(At.AddSeconds(index), JournalLevel.Information, "信息", $"条目 {index}")),
         ];
 
-        IReadOnlyList<ContentLine> lines = JournalLines.Of(entries);
+        IReadOnlyList<PageLine> lines = JournalLines.Of(entries);
 
         Assert.Equal(50, lines.Count);
         Assert.Contains(lines, line => line.Text.Contains("条目 0", StringComparison.Ordinal));
@@ -30,7 +30,7 @@ public sealed class JournalLinesTests
     [Fact(DisplayName = "存档恢复的丢弃条数照常提示")]
     public void Dropped_entries_are_still_reported()
     {
-        IReadOnlyList<ContentLine> lines = JournalLines.Of(
+        IReadOnlyList<PageLine> lines = JournalLines.Of(
             [new JournalEntry(At, JournalLevel.Information, "信息", "一条")],
             dropped: 3);
 
@@ -42,7 +42,7 @@ public sealed class JournalLinesTests
     [Fact(DisplayName = "一般记录的详情取提示色，摘要保持正文色")]
     public void Detail_lines_are_secondary()
     {
-        IReadOnlyList<ContentLine> lines = JournalLines.Of(
+        IReadOnlyList<PageLine> lines = JournalLines.Of(
             [new JournalEntry(At, JournalLevel.Information, "信息", "摘要\n详情")]);
 
         Assert.Equal(Tone.Normal, lines[0].Tone);
@@ -52,7 +52,7 @@ public sealed class JournalLinesTests
     [Fact(DisplayName = "没有记录时给一行提示")]
     public void Empty_journal_states_it()
     {
-        ContentLine line = Assert.Single(JournalLines.Of([]));
+        PageLine line = Assert.Single(JournalLines.Of([]));
 
         Assert.Equal("还没有记录。", line.Text);
         Assert.Equal(Tone.Hint, line.Tone);

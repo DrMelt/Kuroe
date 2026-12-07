@@ -1,21 +1,26 @@
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.File;
 
-/// <summary>文件节点的一次执行：保存文件声明，路径解析与失败说明由具体节点复用。</summary>
+/// <summary>文件节点的一次执行：保存文件声明，路径解析、报告写出与失败说明由具体节点复用。</summary>
 internal abstract class FileExecutionRunner(
     FileExecutionParameters parameters,
     IWorkspaceFiles files,
     IExecutionRequestEntry requests,
+    ExecutorIdentity executor,
     TimeProvider time) : IExecutionRunner
 {
     private readonly ExecutionJournal _journal = new(time);
     private readonly IExecutionRequestEntry _requests = requests;
+    private readonly ExecutionReportSource _report = new(executor);
+    private readonly ExecutorIdentity _executor = executor;
 
     /// <summary>本节点的类型专属声明。</summary>
     protected FileExecutionParameters Parameters { get; } = parameters;
@@ -28,6 +33,16 @@ internal abstract class FileExecutionRunner(
 
     /// <summary>本次执行的过程记录。</summary>
     public IProcessJournal Journal => _journal;
+
+    /// <summary>本次执行的报告。</summary>
+    public ExecutionReport Report => _report.Report;
+
+    /// <summary>报告变化后触发。</summary>
+    public event Action? ReportChanged
+    {
+        add => _report.ReportChanged += value;
+        remove => _report.ReportChanged -= value;
+    }
 
     /// <summary>执行一次文件读写，成功时给出内容。</summary>
     public abstract Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
@@ -64,17 +79,61 @@ internal abstract class FileExecutionRunner(
     }
 
     /// <summary>记下执行进展。</summary>
-    protected void Report(string text) => _journal.Append("文件", text);
+    protected void ReportProgress(string text) => _journal.Append("文件", text);
 
-    /// <summary>记下失败原因并给出失败的执行结果。</summary>
-    protected ErrorOr<ExecutionOutput> Failure(string message)
+    /// <summary>按动作与结果写出报告，字节数取自目标文件的文件系统事实，取不到时为空。</summary>
+    protected void Publish(
+        ExecutionReportPhase phase,
+        string action,
+        string fullPath,
+        int chars,
+        bool truncated,
+        string? rejection,
+        string? detail)
+    {
+        FileExecutionReportPayload payload = new(
+            phase,
+            action,
+            Parameters.Path,
+            BytesOf(fullPath),
+            chars,
+            truncated,
+            rejection,
+            detail);
+
+        _report.Publish(_executor == FileExecutionReports.ReadExecutor
+            ? FileReportCodec.EncodeRead(payload)
+            : FileReportCodec.EncodeWrite(payload));
+    }
+
+    /// <summary>记下失败原因并给出失败的执行结果，路径未解析或文件不可读时字节数为空。</summary>
+    protected ErrorOr<ExecutionOutput> Failure(string action, string message, string? rejection = null)
     {
         _journal.Append("文件", message, JournalLevel.Warning);
+        Publish(ExecutionReportPhase.Failed, action, string.Empty, 0, false, rejection, message);
 
         return Error.Failure("File.Failed", message);
     }
 
     /// <summary>把文件系统异常转成失败结果，说明包含动作、路径与异常消息。</summary>
     protected ErrorOr<ExecutionOutput> Failure(string action, Exception exception) =>
-        Failure($"{action} {Parameters.Path} 失败：{exception.Message}");
+        Failure(action, $"{action} {Parameters.Path} 失败：{exception.Message}");
+
+    /// <summary>目标文件的字节数，文件不存在或不可访问时为空。</summary>
+    private long? BytesOf(string fullPath)
+    {
+        if (fullPath.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Files.FileExists(fullPath) ? Files.Inspect(fullPath).Size : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
 }

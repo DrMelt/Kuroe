@@ -16,12 +16,12 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "目录页给出当前模型字段、提供商与模型两张表，凭据只给状态")]
     public void Catalog_page_lists_providers_and_models()
     {
-        PageView view = Content(catalog: Catalog()).Read(CatalogPath());
+        PageDocument view = Content(catalog: Catalog()).Read(CatalogPath());
 
         Assert.Contains(PageViews.Fields(view), field => field.Text == "当前模型：示例模型");
         Assert.Equal(
-            [PageBlockKind.Entries, PageBlockKind.Table, PageBlockKind.Table],
-            PageViews.Kinds(view));
+            [typeof(PageSegment.Fields), typeof(PageSegment.Table), typeof(PageSegment.Table)],
+            PageViews.Segments(view).Select(segment => segment.GetType()));
         IReadOnlyList<PageTable> tables = PageViews.Tables(view);
         Assert.Equal(["名称", "端点", "凭据"], tables[0].Columns);
         PageTableRow providerRow = Assert.Single(tables[0].Rows, row => row.Action?.Target?.Key == PageKeys.Provider("示例提供商"));
@@ -42,7 +42,7 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "提供商详情的提供商字段在正文前部，模型表随后，命令限定到该提供商")]
     public void Provider_detail_limits_commands_to_the_provider()
     {
-        PageView view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.Provider("示例提供商")));
+        PageDocument view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.Provider("示例提供商")));
 
         Assert.Equal("示例提供商", view.Name);
         Assert.Equal(
@@ -63,7 +63,7 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "目录页的菜单覆盖选择与注销模型、导出与导入目录")]
     public void Catalog_page_offers_every_maintenance_command()
     {
-        PageView view = Content(catalog: Catalog()).Read(CatalogPath());
+        PageDocument view = Content(catalog: Catalog()).Read(CatalogPath());
 
         Assert.Equal(
             [
@@ -79,7 +79,7 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "目录为空与只有提供商时表内各给一行提示")]
     public void Empty_catalog_and_missing_models_say_so()
     {
-        PageView empty = Content().Read(CatalogPath());
+        PageDocument empty = Content().Read(CatalogPath());
         IReadOnlyList<PageTable> tables = PageViews.Tables(empty);
         Assert.Contains(tables[0].Rows, row => row.Cells[0] == CatalogLines.NoProvider);
         Assert.Contains(tables[1].Rows, row => row.Cells[0] == CatalogLines.NoModelRegistered);
@@ -91,7 +91,7 @@ public sealed class CatalogAndSettingPageTests
                 [],
                 "示例模型"),
         };
-        PageView partial = Content(catalog: providers).Read(CatalogPath());
+        PageDocument partial = Content(catalog: providers).Read(CatalogPath());
         IReadOnlyList<PageTable> partialTables = PageViews.Tables(partial);
         Assert.DoesNotContain(partialTables[0].Rows, row => row.Cells[0] == CatalogLines.NoProvider);
         Assert.Contains(partialTables[1].Rows, row => row.Cells[0] == CatalogLines.NoModelRegistered);
@@ -100,11 +100,10 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "添加提供商页给出名称、端点与掩码凭据表单")]
     public void Add_provider_page_shows_the_form()
     {
-        PageView view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.AddProvider));
+        PageDocument view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.AddProvider));
 
         Assert.Equal(PageNames.AddProvider, view.Name);
-        Assert.Equal([PageBlockKind.Form], PageViews.Kinds(view));
-        PageForm form = Assert.Single(view.Blocks.OfType<PageFormBlock>()).Form;
+        PageForm form = Assert.IsType<PageViewModel.FormPage>(view.View).Value;
         Assert.Equal(CatalogLines.AddProviderFormTitle, form.Title);
         Assert.Equal(PageCommand.SubmitProvider, form.Submit);
         Assert.Equal(
@@ -120,7 +119,7 @@ public sealed class CatalogAndSettingPageTests
     {
         StubSettingsPort settings = Settings();
 
-        PageView view = Content(settings: settings).Read(SettingsPath());
+        PageDocument view = Content(settings: settings).Read(SettingsPath());
 
         Assert.Contains(PageViews.Fields(view), field => field.Text == $"{SettingLines.UserLayer}：{settings.UserLayerFile}");
         PageTable table = Assert.Single(PageViews.Tables(view));
@@ -136,7 +135,7 @@ public sealed class CatalogAndSettingPageTests
     {
         StubSettingsPort settings = Settings();
 
-        PageView view = Content(settings: settings).Read(SettingsPath());
+        PageDocument view = Content(settings: settings).Read(SettingsPath());
 
         // 模型选择由目录维护，按路径不可写，因此不进入编辑列表
         Assert.Equal(
@@ -154,10 +153,10 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "设置项编辑页把路径、项名、当前值与来源作为只读项，把新值作为可编辑项")]
     public void Setting_detail_states_the_entry()
     {
-        PageView view = Content(settings: Settings())
+        PageDocument view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
 
-        PageForm form = Assert.Single(view.Blocks.OfType<PageFormBlock>()).Form;
+        PageForm form = Assert.IsType<PageViewModel.FormPage>(view.View).Value;
         Assert.Equal(SettingLines.FormTitle, form.Title);
         Assert.Equal(PageCommand.SetSetting, form.Submit);
         Assert.Equal(SettingLines.EditHint, form.Hint);
@@ -178,8 +177,8 @@ public sealed class CatalogAndSettingPageTests
     {
         StubSettingsPort settings = Settings();
 
-        PageView set = Content(settings: settings).Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
-        PageView unset = Content(settings: settings).Read(SettingsPath().Append(PageKeys.Setting("Logging:Level")));
+        PageDocument set = Content(settings: settings).Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
+        PageDocument unset = Content(settings: settings).Read(SettingsPath().Append(PageKeys.Setting("Logging:Level")));
 
         Assert.Equal([PageCommand.ClearSetting], set.Commands);
         Assert.Empty(unset.Commands);
@@ -196,7 +195,7 @@ public sealed class CatalogAndSettingPageTests
         Assert.Equal(
             [PageNames.Root, PageNames.Settings, PageKeys.Setting("Assistant:Language")],
             navigator.Path.Keys);
-        PageForm form = Assert.Single(navigator.Blocks.OfType<PageFormBlock>()).Form;
+        PageForm form = Assert.IsType<PageViewModel.FormPage>(navigator.View).Value;
         Assert.Equal("zh-CN", Assert.IsType<FormField>(form.Items[3]).Initial);
         Assert.Equal(
             [PageNames.Refresh, CommandLabels.ClearSetting, PageNames.Back],
@@ -211,7 +210,7 @@ public sealed class CatalogAndSettingPageTests
     [Fact(DisplayName = "设置项标识无法定位时给未接入提示")]
     public void Unknown_setting_entries_say_so()
     {
-        PageView view = Content(settings: Settings())
+        PageDocument view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("没有:这一项")));
 
         Assert.Equal(PageNames.Missing, Assert.Single(PageViews.Texts(view)).Text);
@@ -277,5 +276,7 @@ public sealed class CatalogAndSettingPageTests
             new StubFlowLibrary(),
             new StubToolCatalog(),
             catalog ?? new StubCatalogPort(),
-            settings ?? new StubSettingsPort());
+            settings ?? new StubSettingsPort(),
+            TestPresentations.Catalog(),
+            TestPageShapes.Registry());
 }

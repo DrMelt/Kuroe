@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Console.Ports;
+using Kuroe.Console.Presentation;
 using Kuroe.Flow.Library;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
@@ -15,6 +16,7 @@ using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Execution.Shared.Notice;
 using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Shared;
@@ -70,7 +72,9 @@ internal sealed class TuiSession : ITuiSession
                 provider.GetRequiredService<ToolCollection>(),
                 provider.GetRequiredService<IReadOnlyList<ConfiguredTool>>()),
             Catalog,
-            Settings);
+            Settings,
+            provider.GetRequiredService<ExecutionPresentationCatalog>(),
+            provider.GetRequiredService<PageShapeRegistry>());
         Summary = summary;
         _dialogue.TurnCompleted += notice =>
             TurnCompleted?.Invoke(new DialogueTurnArrival(notice.Session, notice.Errors));
@@ -169,6 +173,22 @@ internal sealed class TuiSession : ITuiSession
         {
             return new TuiStartup.Rejected(flowResult.Warnings, flowResult.Unavailable);
         }
+
+        // 流程装配之后按全部流程模板的页面形态校验注册表，缺形态即拒绝启动
+        ErrorOr<PageShapeRegistry> shapes = PageShapeRegistry.WithBuiltInShapes();
+        if (shapes.IsError)
+        {
+            return new TuiStartup.Rejected(flowResult.Warnings, shapes.ErrorsOrEmptyList);
+        }
+
+        ErrorOr<Success> verified = shapes.Value.Verify(
+            composition.Value.TemplateCatalog.All().Select(template => template.Page));
+        if (verified.IsError)
+        {
+            return new TuiStartup.Rejected(flowResult.Warnings, verified.ErrorsOrEmptyList);
+        }
+
+        services.AddSingleton(shapes.Value);
 
         ErrorOr<Success> assistant = services.AddKuroeAssistant(composition.Value, sourceDirectory);
         if (assistant.IsError)

@@ -1,5 +1,4 @@
 using Kuroe.Console.Ports;
-using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Terminal.Gui.Input;
 using Xunit;
@@ -48,6 +47,6 @@ public sealed class ToneLinesViewTests
             Position = new System.Drawing.Point(0, 0),
         };
 
-    private static IReadOnlyList<ContentLine> Lines(int count) =>
-        [.. Enumerable.Range(0, count).Select(index => new ContentLine($"行 {index}", Tone.Normal))];
+    private static IReadOnlyList<PageLine> Lines(int count) =>
+        [.. Enumerable.Range(0, count).Select(index => PageLine.Plain($"行 {index}"))];
 }

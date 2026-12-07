@@ -20,7 +20,7 @@ public sealed class AssistantPageTests
     public void Session_page_states_the_fields()
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(PageViews.Texts(view), line => line.Text == $"会话：{assistant.CurrentSession.Title}");
         Assert.Contains(PageViews.Texts(view), line => line.Text == "模型：示例模型");
@@ -35,7 +35,7 @@ public sealed class AssistantPageTests
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Equal(
             [
@@ -61,9 +61,9 @@ public sealed class AssistantPageTests
             [],
             []);
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
-        PageChat chat = Assert.IsType<PageChat>(view.Chat);
+        PageChat chat = Assert.IsType<PageViewModel.ChatPage>(view.View).Chat;
         Assert.Equal(current.Id.Value, chat.Key);
         Assert.Equal(current.Title, chat.Title);
         Assert.Contains(chat.Header, line => line.Text.StartsWith("模型：", StringComparison.Ordinal));
@@ -92,9 +92,9 @@ public sealed class AssistantPageTests
     {
         StubAssistantSessions assistant = new();
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
-        PageChat chat = Assert.IsType<PageChat>(view.Chat);
+        PageChat chat = Assert.IsType<PageViewModel.ChatPage>(view.View).Chat;
         Assert.True(chat.Composer.Enabled);
         Assert.Equal(AssistantLines.NewSessionEntry, chat.Sessions[0].Text);
     }
@@ -108,9 +108,9 @@ public sealed class AssistantPageTests
         };
         assistant.Sessions.Add(assistant.CurrentSession);
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
-        PageChat chat = Assert.IsType<PageChat>(view.Chat);
+        PageChat chat = Assert.IsType<PageViewModel.ChatPage>(view.View).Chat;
         Assert.False(chat.Composer.Enabled);
         Assert.Equal(AssistantLines.ComposerBusy, chat.Composer.DisabledHint);
     }
@@ -128,7 +128,7 @@ public sealed class AssistantPageTests
         };
         assistant.Sessions.Add(assistant.CurrentSession);
 
-        PageChat chat = Assert.IsType<PageChat>(Content(assistant).Read(AssistantPath()).Chat);
+        PageChat chat = Assert.IsType<PageViewModel.ChatPage>(Content(assistant).Read(AssistantPath()).View).Chat;
 
         ChatMessage said = Assert.Single(chat.Messages, message => message.FromUser);
         Assert.Equal(
@@ -154,9 +154,9 @@ public sealed class AssistantPageTests
         assistant.Sessions.Add(current);
         assistant.Sessions.Add(current with { Id = new TaskId(2), Title = "第二次对话" });
 
-        PageView chatPage = Content(assistant).Read(AssistantPath());
-        PageView listPage = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
-        PageChat chat = Assert.IsType<PageChat>(chatPage.Chat);
+        PageDocument chatPage = Content(assistant).Read(AssistantPath());
+        PageDocument listPage = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
+        PageChat chat = Assert.IsType<PageViewModel.ChatPage>(chatPage.View).Chat;
 
         Assert.Equal(PageViews.Entries(listPage), chat.Sessions.Skip(1));
         Assert.Equal(current.Id.Value, chat.Key);
@@ -176,7 +176,7 @@ public sealed class AssistantPageTests
                 []),
         };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(PageViews.Texts(view), line => line is { Text: AssistantLines.User, Tone: Tone.Section });
         Assert.Contains(PageViews.Texts(view), line => line is { Text: AssistantLines.Assistant, Tone: Tone.Section });
@@ -195,14 +195,14 @@ public sealed class AssistantPageTests
         };
         assistant.Sessions.Add(assistant.CurrentSession);
 
-        PageChat chat = Assert.IsType<PageChat>(Content(assistant).Read(AssistantPath()).Chat);
+        PageChat chat = Assert.IsType<PageViewModel.ChatPage>(Content(assistant).Read(AssistantPath()).View).Chat;
 
         Assert.Contains(chat.Messages, message => PageViews.Body(message).Text == text);
         Assert.DoesNotContain(PageViews.Texts(chat), line => line.Text.Contains(Truncation.Mark, StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "超长消息截取并给出省略标注")]
-    public void Long_messages_are_truncated_with_a_mark()
+    [Fact(DisplayName = "对话页面的超长消息不截断，由工作区自行换行")]
+    public void Chat_page_keeps_long_messages_untruncated()
     {
         string text = new('甲', Truncation.MessageLimit + 20);
         StubAssistantSessions assistant = new()
@@ -211,9 +211,10 @@ public sealed class AssistantPageTests
             HistoryView = new DialogueHistoryView([new DialogueMessageView(true, text)], [], []),
         };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
-        Assert.Contains(
+        Assert.Contains(PageViews.Texts(view), line => line.Text == text);
+        Assert.DoesNotContain(
             PageViews.Texts(view),
             line => line.Text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
     }
@@ -229,7 +230,7 @@ public sealed class AssistantPageTests
             HistoryView = new DialogueHistoryView(messages, [], []),
         };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(PageViews.Texts(view), line => line.Text == AssistantLines.MessagesOmitted);
         Assert.Contains(PageViews.Texts(view), line => line.Text == $"第 {AssistantLines.MessageLimit + 4} 条");
@@ -248,7 +249,7 @@ public sealed class AssistantPageTests
                 []),
         };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(PageViews.Texts(view), line => line.Text == "再来一轮");
         Assert.Contains(
@@ -269,9 +270,9 @@ public sealed class AssistantPageTests
                 [Error.Failure("History.Read", "恢复数据不可读。")]),
         };
 
-        IReadOnlyList<ContentLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
+        IReadOnlyList<PageLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
 
-        ContentLine error = Assert.Single(lines, line => line.Tone == Tone.Error);
+        PageLine error = Assert.Single(lines, line => line.Tone == Tone.Error);
         Assert.Equal($"{AssistantLines.HistoryFailed}恢复数据不可读。", error.Text);
         Assert.Contains(lines, line => line.Text == "再来一轮");
         Assert.True(lines.ToList().IndexOf(error) < lines.ToList().FindIndex(line => line.Text == "再来一轮"));
@@ -286,7 +287,7 @@ public sealed class AssistantPageTests
             HistoryErrors = [Error.Failure("History.Read", "没有会话记录。")],
         };
 
-        IReadOnlyList<ContentLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
+        IReadOnlyList<PageLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
 
         Assert.Contains(lines, line => line.Tone == Tone.Error && line.Text.Contains("没有会话记录。", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, line => line.Text == AssistantLines.EmptyHistory);
@@ -295,7 +296,7 @@ public sealed class AssistantPageTests
     [Fact(DisplayName = "没有当前会话时给一行提示，命令为新建会话")]
     public void Missing_session_points_at_creating_one()
     {
-        PageView view = Content(new StubAssistantSessions()).Read(AssistantPath());
+        PageDocument view = Content(new StubAssistantSessions()).Read(AssistantPath());
 
         Assert.Equal(AssistantLines.NoSession, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Equal([PageCommand.NewSession], view.Commands);
@@ -308,7 +309,7 @@ public sealed class AssistantPageTests
         assistant.Sessions.Add(Session("第一次对话"));
         assistant.Sessions.Add(Session("第二次对话"));
 
-        PageView view = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
+        PageDocument view = Content(assistant).Read(AssistantPath().Append(PageNames.SessionList));
 
         Assert.Equal(2, PageViews.Entries(view).Count);
         Assert.Contains(PageViews.Entries(view), entry => entry.Text.Contains("第一次对话", StringComparison.Ordinal));
@@ -329,11 +330,11 @@ public sealed class AssistantPageTests
     [Fact(DisplayName = "会话列表没有会话时只给一行提示文本")]
     public void Empty_session_list_states_it()
     {
-        PageView view = Content(new StubAssistantSessions()).Read(AssistantPath().Append(PageNames.SessionList));
+        PageDocument view = Content(new StubAssistantSessions()).Read(AssistantPath().Append(PageNames.SessionList));
 
         Assert.Equal(SessionListLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Empty(PageViews.Entries(view));
-        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Blocks).Kind);
+        Assert.IsType<PageSegment.Text>(Assert.Single(PageViews.Segments(view)));
     }
 
     [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]
@@ -341,7 +342,7 @@ public sealed class AssistantPageTests
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话", busy: true) };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(PageViews.Texts(view), line => line.Text == $"状态：{AssistantLines.Busy}");
         Assert.Equal(Labels.Of(TaskState.Running), AssistantLines.Busy);
@@ -423,5 +424,7 @@ public sealed class AssistantPageTests
         new StubFlowLibrary(),
         new StubToolCatalog(),
         new StubCatalogPort(),
-        new StubSettingsPort());
+        new StubSettingsPort(),
+        TestPresentations.Catalog(),
+        TestPageShapes.Registry());
 }

@@ -38,10 +38,17 @@ public sealed class FlowTemplateCatalogTests
     }
 
     private static FlowTemplateView Template(string name, string implementation) =>
-        new(name, null, [], [], [])
+        new(
+            name,
+            null,
+            [],
+            [],
+            [],
+            new FlowImplementation(implementation),
+            FlowPageShapes.Block,
+            [])
         {
             Engine = implementation,
-            Implementation = new FlowImplementation(implementation),
         };
 
     private sealed class Source(params FlowTemplateView[] flows) : IFlowTemplateSource

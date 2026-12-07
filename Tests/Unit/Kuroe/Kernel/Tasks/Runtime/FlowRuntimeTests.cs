@@ -290,7 +290,16 @@ internal sealed class TestControls(IFlowControl control) : IFlowControlFactory
 internal sealed class TestPresentation : IFlowPresentation
 {
     public IFlowView CaptureView(ITaskFlowView task) =>
-        new FlowView("测试", "test", null, [], [], []);
+        new FlowView(
+            "测试",
+            "test",
+            null,
+            [],
+            [],
+            [],
+            new FlowImplementation("test"),
+            FlowPageShapes.Block,
+            []);
 
 }
 

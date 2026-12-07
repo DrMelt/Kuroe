@@ -2,114 +2,112 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Views;
 
-/// <summary>一块内容在区域里的落位：交给哪一类视图、按内容取高的行数、是否取满剩余高度、纵向起点从哪一侧起算。
-/// 起点取上距时是自上而下的绝对行号，取下距时是自区域底部起的行数。</summary>
-/// <param name="Block">块。</param>
-/// <param name="Kind">承载该块的视图类别。</param>
-/// <param name="Rows">块占用的内容行数。</param>
+/// <summary>一个段在区域里的落位：按内容取高的行数、是否取满剩余高度、纵向起点从哪一侧起算。
+/// 起点取上距时是自上而下的绝对行号，取下距时是自区域底部起的行数。
+/// 表单页面的表单排在段之后，落位的段为空。</summary>
+/// <param name="Segment">段，表单页面的表单落位为空。</param>
+/// <param name="Rows">占用的内容行数。</param>
 /// <param name="Fills">是否取满区域的剩余高度。</param>
 /// <param name="FromBottom">是否自区域底部起算，否则自上而下起算。</param>
 /// <param name="Top">自上而下的绝对行号，自底部起算时为 0。</param>
 /// <param name="Bottom">自下而上的行数，自上而下起算时为 0。</param>
 internal sealed record PageRegionSlot(
-    IPageBlock Block,
-    PageBlockKind Kind,
+    PageSegment? Segment,
     int Rows,
     bool Fills,
     bool FromBottom,
     int Top,
     int Bottom);
 
-/// <summary>一个区域的排布：块按块序纵向排列，块之间留一行间隔。
-/// 保留自身视口的表格、可操作的树与表单中，最后一个取满剩余高度；随正文滚动的表格与只读树按内容行数取高。
-/// 没有保留视口的块时，全部块按内容行数取高并由区域整体滚动；排在取满高度的块之后的块自区域底部起算。
+/// <summary>一个区域的排布：段按段序纵向排列，段之间留一行间隔；表单页面的表单排在段之后并取满剩余高度。
+/// 保留自身视口的表格中，最后一个取满剩余高度；随正文滚动的表格与只读树按内容行数取高。
+/// 没有保留视口的段时，全部段按内容行数取高并由区域整体滚动；排在取满高度之后的自区域底部起算。
 /// 判定是纯函数，界面只在布局期取用结果，不在绘制期按常量假设。</summary>
 internal static class PageRegionLayout
 {
-    /// <summary>相邻块之间留出的间隔行数。</summary>
+    /// <summary>相邻段之间留出的间隔行数。</summary>
     public const int GapRows = 1;
 
-    /// <summary>取满高度的块占用的最小可读行数。</summary>
+    /// <summary>取满高度的段占用的最小可读行数。</summary>
     public const int MinimumFillRows = 3;
 
-    /// <summary>按块序给出各块的落位。块的行数默认取块自身的行数，可由实际承载视图覆盖。</summary>
-    /// <param name="blocks">区域的块序列。</param>
-    /// <param name="rows">各块的实际行数，未给出时取块自身的行数。</param>
+    /// <summary>按段序给出各段的落位。段的行数默认取段自身的行数，可由实际承载视图覆盖。
+    /// 表单页面把表单作为段之后的取满高度项，落位的段为空。</summary>
+    /// <param name="segments">区域的段序列。</param>
+    /// <param name="rows">各段的实际行数，未给出时取段自身的行数。</param>
+    /// <param name="fillsTail">段之后是否有取满高度的表单。</param>
     public static IReadOnlyList<PageRegionSlot> Plan(
-        IReadOnlyList<IPageBlock> blocks,
-        IReadOnlyList<int>? rows = null)
+        IReadOnlyList<PageSegment> segments,
+        IReadOnlyList<int>? rows = null,
+        bool fillsTail = false)
     {
-        if (rows is not null && rows.Count != blocks.Count)
+        if (rows is not null && rows.Count != segments.Count)
         {
-            throw new ArgumentException("块的行数必须与块序列一一对应。", nameof(rows));
+            throw new ArgumentException("段的行数必须与段序列一一对应。", nameof(rows));
         }
 
+        int count = segments.Count + (fillsTail ? 1 : 0);
         int flexible = -1;
-        for (int index = 0; index < blocks.Count; index++)
+        for (int index = 0; index < count; index++)
         {
-            if (Fills(blocks[index]))
+            if (Fills(segments, index, fillsTail))
             {
                 flexible = index;
             }
         }
 
-        int[] counts = [.. blocks.Select((block, index) => Math.Max(1, rows?[index] ?? block.RowCount))];
+        int[] counts = [.. Enumerable.Range(0, count).Select(index =>
+            index < segments.Count ? Math.Max(1, rows?[index] ?? segments[index].RowCount) : 0)];
         List<PageRegionSlot> plan = [];
         int top = 0;
-        for (int index = 0; index < blocks.Count; index++)
+        for (int index = 0; index < count; index++)
         {
-            IPageBlock block = blocks[index];
-            if (flexible < 0)
+            PageSegment? segment = index < segments.Count ? segments[index] : null;
+            if (flexible < 0 || index < flexible)
             {
-                plan.Add(new PageRegionSlot(block, block.Kind, counts[index], Fills: false, FromBottom: false, top, Bottom: 0));
+                plan.Add(new PageRegionSlot(segment, counts[index], Fills: false, FromBottom: false, top, Bottom: 0));
                 top += counts[index] + GapRows;
 
                 continue;
             }
 
-            if (index < flexible)
-            {
-                plan.Add(new PageRegionSlot(block, block.Kind, counts[index], Fills: false, FromBottom: false, top, Bottom: 0));
-                top += counts[index] + GapRows;
-
-                continue;
-            }
-
-            int bottom = counts[(index + 1)..].Sum() + GapRows * (blocks.Count - index - 1);
+            int bottom = counts[(index + 1)..].Sum() + GapRows * (count - index - 1);
             if (index == flexible)
             {
-                plan.Add(new PageRegionSlot(block, block.Kind, counts[index], Fills: true, FromBottom: false, top, bottom));
+                plan.Add(new PageRegionSlot(segment, counts[index], Fills: true, FromBottom: false, top, bottom));
                 top += counts[index] + GapRows;
 
                 continue;
             }
 
-            plan.Add(new PageRegionSlot(block, block.Kind, counts[index], Fills: false, FromBottom: true, Top: 0, bottom));
+            plan.Add(new PageRegionSlot(segment, counts[index], Fills: false, FromBottom: true, Top: 0, bottom));
         }
 
         return plan;
     }
 
-    /// <summary>该块是否保留自身视口并争取取满剩余高度。随正文滚动的表格与只读树按内容行数取高。</summary>
-    /// <param name="block">块。</param>
-    private static bool Fills(IPageBlock block) => block switch
-    {
-        PageTableBlock table => !table.ScrollsWithRegion,
-        PageTreeBlock tree => tree.Actions.Any(),
-        PageFormBlock => true,
-        _ => false,
-    };
+    /// <summary>该段是否保留自身视口并争取取满剩余高度。随正文滚动的表格按内容行数取高，表单必定取满。</summary>
+    /// <param name="segments">区域的段序列。</param>
+    /// <param name="index">段序里的位置。</param>
+    /// <param name="fillsTail">段之后是否有取满高度的表单。</param>
+    private static bool Fills(IReadOnlyList<PageSegment> segments, int index, bool fillsTail) =>
+        index >= segments.Count
+            ? fillsTail
+            : segments[index] is PageSegment.Table table && !table.ScrollsWithRegion;
 
-    /// <summary>该区域是否有可获得焦点的内容：有块即可聚焦区域整体滚动，块内的条目、表格、树与表单再按各自能力获得焦点。</summary>
-    /// <param name="blocks">区域的块序列。</param>
-    public static bool HasFocusable(IReadOnlyList<IPageBlock> blocks) => blocks.Count > 0;
+    /// <summary>该区域是否有可获得焦点的内容：有段或表单即可聚焦区域整体滚动，段内的条目、表格与树再按各自能力获得焦点。</summary>
+    /// <param name="segments">区域的段序列。</param>
+    /// <param name="fillsTail">段之后是否有取满高度的表单。</param>
+    public static bool HasFocusable(IReadOnlyList<PageSegment> segments, bool fillsTail = false) =>
+        segments.Count > 0 || fillsTail;
 
-    /// <summary>区域按内容取高时占用的行数：按内容行数的块各算其行数并计入块间隔，取满高度的块取最小可读行数。
-    /// 没有保留视口的块时内容由区域整体滚动，行数按全部块的自然高度给出。</summary>
-    /// <param name="blocks">区域的块序列。</param>
-    public static int RowsOf(IReadOnlyList<IPageBlock> blocks)
+    /// <summary>区域按内容取高时占用的行数：按内容行数的段各算其行数并计入段间隔，取满高度的项取最小可读行数。
+    /// 没有保留视口的段时内容由区域整体滚动，行数按全部段的自然高度给出。</summary>
+    /// <param name="segments">区域的段序列。</param>
+    /// <param name="fillsTail">段之后是否有取满高度的表单。</param>
+    public static int RowsOf(IReadOnlyList<PageSegment> segments, bool fillsTail = false)
     {
-        IReadOnlyList<PageRegionSlot> plan = Plan(blocks);
+        IReadOnlyList<PageRegionSlot> plan = Plan(segments, null, fillsTail);
         if (plan.Count == 0)
         {
             return 0;

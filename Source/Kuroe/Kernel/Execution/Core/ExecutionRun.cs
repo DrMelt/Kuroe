@@ -44,6 +44,7 @@ internal sealed class ExecutionRun(
         try
         {
             Execution.AttachJournal(runner.Journal);
+            Execution.AttachReportSource(runner);
             if (runner is IExecutionUsageSource usageReader)
             {
                 Execution.AttachUsageReader(usageReader);
@@ -101,6 +102,8 @@ internal sealed class ExecutionRun(
             {
                 Execution.SettleUsage(usageReader.Usage);
             }
+
+            Execution.SettleReport();
         }
     }
 }

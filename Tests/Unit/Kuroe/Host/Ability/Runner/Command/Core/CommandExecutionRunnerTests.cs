@@ -4,6 +4,7 @@ using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
@@ -55,6 +56,79 @@ public sealed class CommandExecutionRunnerTests
         Assert.Contains("错误", result.FirstError.Description);
     }
 
+    [Fact(DisplayName = "执行交回可解码的成功报告")]
+    public async Task Execute_publishes_a_decodable_success_report()
+    {
+        FakeProcessRunner process = new FakeProcessRunner().Returns("输出");
+        CommandExecutionRunner runner = Runner(Parameters(), process);
+
+        Assert.False((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+
+        ExecutionReport report = runner.Report;
+        Assert.Equal(CommandExecutionReports.Executor, report.Executor);
+        Assert.True(report.IsRecorded);
+
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(report);
+        Assert.Equal(ExecutionReportPhase.Succeeded, payload.Phase);
+        Assert.Equal("dotnet", payload.Program);
+        Assert.Equal(["--version"], payload.Arguments);
+        Assert.Equal(Root, payload.WorkingDirectory);
+        Assert.Equal(5, payload.TimeoutSeconds);
+        Assert.False(payload.TimedOut);
+        Assert.Equal(0, payload.ExitCode);
+        Assert.NotNull(payload.Elapsed);
+        Assert.Equal("输出".Length, payload.OutputChars);
+        Assert.Null(payload.Detail);
+    }
+
+    [Fact(DisplayName = "超时报告记下超时与耗时")]
+    public async Task A_timeout_report_records_the_timeout_and_the_elapsed_time()
+    {
+        FakeProcessRunner process = new FakeProcessRunner().Returns("部分输出", timedOut: true);
+        CommandExecutionRunner runner = Runner(Parameters(), process);
+
+        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
+        Assert.True(payload.TimedOut);
+        Assert.Equal(5, payload.TimeoutSeconds);
+        Assert.NotNull(payload.Elapsed);
+        Assert.NotNull(payload.Detail);
+    }
+
+    [Fact(DisplayName = "启动失败的报告保留参数与目录")]
+    public async Task A_start_failure_report_keeps_the_arguments_and_the_directory()
+    {
+        FakeProcessRunner process = new FakeProcessRunner().Throws("无法启动 dotnet。");
+        CommandExecutionRunner runner = Runner(Parameters(), process);
+
+        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
+        Assert.Equal(["--version"], payload.Arguments);
+        Assert.Equal(Root, payload.WorkingDirectory);
+        Assert.Null(payload.Elapsed);
+        Assert.Null(payload.ExitCode);
+    }
+
+    [Fact(DisplayName = "失败交回可解码的失败报告")]
+    public async Task A_failure_publishes_a_decodable_failure_report()
+    {
+        FakeProcessRunner process = new FakeProcessRunner().Returns("错误", exitCode: 2);
+        CommandExecutionRunner runner = Runner(Parameters(failOnNonZeroExitCode: true), process);
+
+        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
+        Assert.Equal(2, payload.ExitCode);
+        Assert.False(payload.TimedOut);
+        Assert.Equal("错误".Length, payload.OutputChars);
+        Assert.NotNull(payload.Detail);
+    }
+
     [Fact(DisplayName = "空输出以空内容成功")]
     public async Task Empty_output_succeeds_with_empty_content()
     {
@@ -79,6 +153,22 @@ public sealed class CommandExecutionRunnerTests
 
         Assert.True(result.IsError);
         Assert.Equal("命令在 5 秒内未结束，已终止。", result.FirstError.Description);
+    }
+
+    [Fact(DisplayName = "取消交回可解码的中断报告")]
+    public async Task Cancellation_publishes_a_decodable_interrupted_report()
+    {
+        FakeProcessRunner process = new FakeProcessRunner().Returns("不会执行");
+        CommandExecutionRunner runner = Runner(Parameters(), process);
+        using CancellationTokenSource cancellation = new();
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.ExecuteAsync(cancellation.Token));
+
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Interrupted, payload.Phase);
+        Assert.NotNull(payload.Detail);
+        Assert.Equal(0, process.Calls);
     }
 
     [Fact(DisplayName = "启动失败视为失败")]
@@ -283,6 +373,7 @@ public sealed class CommandExecutionRunnerTests
         return new ExecutionRequest(
             new ExecutionOwnerId("1"),
             new ExecutionStepId("整体/节点"),
+            CommandExecutionReports.Executor,
             [],
             [.. values.Select(pair => new ExecutionInputValue(pair.Key, pair.Value, null))],
             []);

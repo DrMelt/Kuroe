@@ -29,6 +29,10 @@
         <ProjectReference Include="..\..\..\Source\Process\Core\Process.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Node\Approval\Core\Kuroe.Host.Ability.Node.Approval.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\Approval\Core\Kuroe.Host.Ability.Runner.Approval.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\Command\Core\Kuroe.Host.Ability.Runner.Command.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\File\Core\Kuroe.Host.Ability.Runner.File.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\Input\Core\Kuroe.Host.Ability.Runner.Input.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Time\Core\Kuroe.Host.Ability.Tool.Implementation.Time.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Dotnet\Core\Kuroe.Host.Ability.Tool.Implementation.Dotnet.csproj" />

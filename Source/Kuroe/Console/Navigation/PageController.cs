@@ -234,14 +234,13 @@ internal sealed class PageController(
         IReadOnlyList<string>? values,
         CancellationToken cancellationToken)
     {
-        PageCommandOutcome outcome = commands.Execute(
-            _navigator.Path,
-            command,
-            _navigator.Task,
-            _navigator.Execution,
-            subject,
-            text,
-            values);
+        PageCommandContext context = (_navigator.Context with
+        {
+            Subject = subject,
+            Text = text,
+            Values = values,
+        }).At(_navigator.Path);
+        PageCommandOutcome outcome = commands.Execute(command, context);
         switch (outcome.Disposition)
         {
             case PageCommandDisposition.Back:

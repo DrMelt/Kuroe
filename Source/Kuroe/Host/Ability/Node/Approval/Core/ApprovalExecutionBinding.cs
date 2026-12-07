@@ -15,6 +15,7 @@ public static class ApprovalExecutionBinding
         IExecutionRunnerFactory runnerFactory) =>
         type is ApprovalNodeType node
             ? new ExecutionBinder(
+                ApprovalExecutionReports.Executor,
                 runnerFactory,
                 context => new ApprovalExecutionParameters(
                     node.Parameters?.Question,

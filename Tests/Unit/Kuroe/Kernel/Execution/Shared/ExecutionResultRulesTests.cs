@@ -164,6 +164,7 @@ public sealed class ExecutionResultRulesTests
         new(
             new ExecutionOwnerId("task"),
             new ExecutionStepId("step"),
+            new ExecutorIdentity("test.executor"),
             [],
             [],
             ports);

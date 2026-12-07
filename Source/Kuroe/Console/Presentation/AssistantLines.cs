@@ -79,14 +79,14 @@ internal static class AssistantLines
         ToneTable.Of(session.Busy ? TaskState.Running : session.State);
 
     /// <summary>没有当前会话时的一页。</summary>
-    public static IReadOnlyList<ContentLine> None() => [new ContentLine(NoSession, Tone.Hint)];
+    public static IReadOnlyList<PageLine> None() => [PageLine.Hint(NoSession)];
 
     /// <summary>会话页的正文行：标题、模型、回复语言、模式与状态，随后是历史与尾部执行。</summary>
     /// <param name="session">会话视图。</param>
     /// <param name="history">会话历史，读取失败时其错误先行写出且尾部照常显示。</param>
-    public static IReadOnlyList<ContentLine> Of(SessionView session, DialogueHistoryView history)
+    public static IReadOnlyList<PageLine> Of(SessionView session, DialogueHistoryView history)
     {
-        List<ContentLine> lines = Head(session);
+        List<PageLine> lines = Head(session);
         foreach (ChatMessage message in Body(history, truncate: true))
         {
             lines.AddRange(message.Lines);
@@ -98,13 +98,13 @@ internal static class AssistantLines
     /// <summary>历史整体读取失败时的一页：头部字段与逐条错误，尾部无处可取。</summary>
     /// <param name="session">会话视图。</param>
     /// <param name="errors">读取失败的错误。</param>
-    public static IReadOnlyList<ContentLine> Failed(SessionView session, IReadOnlyList<Error> errors)
+    public static IReadOnlyList<PageLine> Failed(SessionView session, IReadOnlyList<Error> errors)
     {
-        List<ContentLine> lines = Head(session);
+        List<PageLine> lines = Head(session);
 
         foreach (Error error in errors)
         {
-            lines.Add(new ContentLine($"{HistoryFailed}{error.Description}", Tone.Error));
+            lines.Add(PageLine.Error($"{HistoryFailed}{error.Description}"));
         }
 
         return lines;
@@ -119,12 +119,15 @@ internal static class AssistantLines
         DialogueHistoryView? history,
         IReadOnlyList<SessionView> sessions)
     {
-        IReadOnlyList<ContentLine> header = session is null
-            ? [new ContentLine(NoSession, Tone.Hint)]
+        IReadOnlyList<PageLine> header = session is null
+            ? [PageLine.Hint(NoSession)]
             :
             [
-                new ContentLine($"模型：{session.Model} · 回复语言：{session.Language}", Tone.Hint),
-                new ContentLine($"模式：{session.ModeLabel} · 状态：{Status(session)}", StatusTone(session)),
+                Field("会话", session.Title, Tone.Normal),
+                Field("模型", session.Model, Tone.Normal),
+                Field("回复语言", session.Language, Tone.Normal),
+                Field("模式", session.ModeLabel, Tone.Normal),
+                new PageLine($"状态：{Status(session)}", StatusTone(session)),
             ];
         IReadOnlyList<ChatMessage> messages = session is null || history is null
             ? []
@@ -147,7 +150,7 @@ internal static class AssistantLines
     }
 
     /// <summary>会话页前五行：会话标题、模型、回复语言、模式与状态。</summary>
-    private static List<ContentLine> Head(SessionView session) =>
+    private static List<PageLine> Head(SessionView session) =>
     [
         Field("会话", session.Title, Tone.Normal),
         Field("模型", session.Model, Tone.Normal),
@@ -256,23 +259,23 @@ internal static class AssistantLines
     private static ChatMessage Said(bool fromUser, string text, Tone tone) =>
         new(
             [
-                new ContentLine(fromUser ? User : Assistant, Tone.Section),
-                new ContentLine(text, tone),
+                new PageLine(fromUser ? User : Assistant, Tone.Section),
+                new PageLine(text, tone),
             ],
             fromUser);
 
     /// <summary>一条没有角色标题的提示。</summary>
     /// <param name="text">提示文案。</param>
     /// <param name="tone">提示色调。</param>
-    private static ChatMessage Notice(string text, Tone tone) => new([new ContentLine(text, tone)], false);
+    private static ChatMessage Notice(string text, Tone tone) => new([new PageLine(text, tone)], false);
 
     /// <summary>一行字段：标签与取值。</summary>
-    private static ContentLine Field(string label, string value, Tone tone) =>
+    private static PageLine Field(string label, string value, Tone tone) =>
         new($"{label}：{value}", tone);
 }
 
 /// <summary>会话列表的条目：一条一个会话，给出标识、标题、模型、模式、状态与最近活动，
-/// 条目以会话标识为稳定标识并携带选择会话的命令。没有会话时由内容来源另给只读文本块。
+/// 条目以会话标识为稳定标识并携带选择会话的命令。没有会话时由内容来源另给只读文本段。
 /// 助手页左栏与独立会话列表页取同一批条目。</summary>
 internal static class SessionListLines
 {

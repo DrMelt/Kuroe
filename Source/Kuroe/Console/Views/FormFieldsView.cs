@@ -260,7 +260,7 @@ internal sealed class FormFieldsView : View
             CanFocus = false,
             TabStop = TabBehavior.NoStop,
         };
-        line.Show([new ContentLine(value.Value, Tone.Normal)]);
+        line.Show([new PageLine(value.Value, Tone.Normal)]);
 
         return line;
     }

@@ -20,6 +20,7 @@
         <ProjectReference Include="..\..\..\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
         <ProjectReference Include="..\..\..\Ability\Node\Approval\Core\Kuroe.Host.Ability.Node.Approval.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Shared\Kuroe.Host.Ability.Runner.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Command\Core\Kuroe.Host.Ability.Runner.Command.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\File\Core\Kuroe.Host.Ability.Runner.File.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Input\Core\Kuroe.Host.Ability.Runner.Input.csproj" />

@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Navigation;
 
-/// <summary>逐页菜单的集合与出现条件：正文行承担的下级页不再进入菜单，随后刷新、该页命令、最后返回；
+/// <summary>逐页菜单的集合与出现条件：正文段承担的下级页不再进入菜单，随后刷新、该页命令、最后返回；
 /// 只读页只给刷新与返回；主菜单只有退出、不给刷新，因为首屏横幅只用一次。命令的出现条件由该页状态决定，
 /// 条件不成立时该命令不在菜单里。全程以端口替身与固定时钟驱动，不启动终端。</summary>
 public sealed class PageMenuCoverageTests
@@ -28,7 +28,7 @@ public sealed class PageMenuCoverageTests
         Assert.Equal([PageNames.Exit], navigator.Menu.Select(item => item.Label));
         Assert.Equal(
             PageCatalog.Root().Children.Select(child => child.Key),
-            PageViews.OpenTargets(PageViews.Entries(navigator.Blocks)));
+            PageViews.OpenTargets(PageViews.Entries(navigator.Document!)));
     }
 
     [Fact(DisplayName = "会话列表菜单为刷新、新建会话、选择会话与返回")]
@@ -218,17 +218,17 @@ public sealed class PageMenuCoverageTests
             navigator.Menu.Select(item => item.Label));
     }
 
-    [Fact(DisplayName = "清单条目、表格行与树节点携带的打开目标都不再重复进入菜单")]
-    public void Block_targets_are_not_repeated_in_the_menu()
+    [Fact(DisplayName = "条目、表格行与树节点携带的打开目标都不再重复进入菜单")]
+    public void Segment_targets_are_not_repeated_in_the_menu()
     {
         PageDescriptor fromEntry = new("动态:条目", "条目里的页", []);
         PageDescriptor fromRow = new("动态:行", "行里的页", []);
         PageDescriptor fromNode = new("动态:节点", "节点里的页", []);
         PageDescriptor unreached = new("动态:未承担", "未承担的页", []);
-        StubBlocks content = new([
-            new PageEntryBlock([PageEntry.Open("条目", Tone.Normal, fromEntry)]),
-            new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], PageRowAction.Open(fromRow))])),
-            new PageTreeBlock(new PageTree([new PageTreeNode("根", [], PageRowAction.Open(fromNode))])),
+        StubSegments content = new([
+            new PageSegment.Entries([PageEntry.Open("条目", Tone.Normal, fromEntry)]),
+            new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"], PageRowAction.Open(fromRow))])),
+            new PageSegment.Tree(new PageTree([new PageTreeNode("根", [], PageRowAction.Open(fromNode))])),
         ])
         {
             Children = [fromEntry, fromRow, fromNode, unreached],
@@ -246,14 +246,13 @@ public sealed class PageMenuCoverageTests
             navigator.Menu.Select(item => item.Label));
     }
 
-    [Fact(DisplayName = "追加块的条目承担的下级页同样不再进入菜单")]
-    public void Detail_block_targets_are_not_repeated_in_the_menu()
+    [Fact(DisplayName = "条目段承担的下级页同样不再进入菜单")]
+    public void Entry_segment_targets_are_not_repeated_in_the_menu()
     {
         PageDescriptor fromDetail = new("动态:详情条目", "详情里的页", []);
-        StubBlocks content = new([new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)])])
+        StubSegments content = new([new PageSegment.Entries([PageEntry.Open("详情条目", Tone.Normal, fromDetail)])])
         {
             Children = [fromDetail],
-            Extra = [new PageEntryBlock([PageEntry.Open("详情条目", Tone.Normal, fromDetail)])],
         };
         PageNavigator navigator = new(content, PageCatalog.Root());
         navigator.Start();
@@ -284,7 +283,9 @@ public sealed class PageMenuCoverageTests
             new StubFlowLibrary(),
             new StubToolCatalog(),
             catalog ?? new StubCatalogPort(),
-            settings ?? new StubSettingsPort());
+            settings ?? new StubSettingsPort(),
+            TestPresentations.Catalog(),
+            TestPageShapes.Registry());
         PageNavigator navigator = new(content, PageCatalog.Root());
         navigator.Start();
 
@@ -293,10 +294,17 @@ public sealed class PageMenuCoverageTests
 
     /// <summary>一个带实现的流程模板，节点树里只有一个待执行的步骤。</summary>
     private static FlowTemplateView Template() =>
-        new("默认", null, [], [TaskSnapshots.Step("节点甲", FlowItemState.Pending)], [])
+        new(
+            "默认",
+            null,
+            [],
+            [TaskSnapshots.Step("节点甲", FlowItemState.Pending)],
+            [],
+            TaskSnapshots.Implementation,
+            FlowPageShapes.Block,
+            [])
         {
             Engine = "图流程",
-            Implementation = new FlowImplementation("graph"),
         };
 
     /// <summary>一个含提供商与模型的目录。</summary>
@@ -323,16 +331,14 @@ public sealed class PageMenuCoverageTests
         return settings;
     }
 
-    /// <summary>给出固定块序列的内容来源，各页都给出同一组块、同一组追加块与同一组动态下级页。</summary>
-    private sealed class StubBlocks(IReadOnlyList<IPageBlock> blocks) : IPageContent
+    /// <summary>给出固定段序列的内容来源，各页都给出同一组段与同一组动态下级页。</summary>
+    private sealed class StubSegments(IReadOnlyList<PageSegment> segments) : IPageContent
     {
         /// <summary>各页都给出的动态下级页。</summary>
         public IReadOnlyList<PageDescriptor> Children { get; init; } = [];
 
-        /// <summary>各页都追加在固定块之后的块序列。</summary>
-        public IReadOnlyList<IPageBlock> Extra { get; init; } = [];
-
         /// <inheritdoc/>
-        public PageView Read(PagePath path) => new([.. blocks, .. Extra]) { Children = Children };
+        public PageDocument Read(PagePath path) =>
+            new(new PageViewModel.BlockPage(segments)) { Children = Children };
     }
 }

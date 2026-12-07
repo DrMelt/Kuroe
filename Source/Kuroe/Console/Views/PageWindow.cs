@@ -105,10 +105,9 @@ internal sealed class PageWindow : Window
             Y = Pos.AnchorEnd(PageLabels.LogRowsOf(_noticeRows) + PageTemplateView.HintRows),
             Width = Dim.Fill(),
             Height = PageLabels.LogRowsOf(_noticeRows),
+            // 通知区不设焦点停靠点，因而不参与焦点；页面模板内部固定自定义 Tab 顺序。
+            TabStop = TabBehavior.NoStop
         };
-
-        // 通知区不设焦点停靠点，因而不参与焦点；页面模板内部固定自定义 Tab 顺序。
-        _notice.TabStop = TabBehavior.NoStop;
         Sink = _notice.Append;
         Add(menuBar, _template, _spinner, _notice);
 
@@ -246,18 +245,29 @@ internal sealed class PageWindow : Window
         IReadOnlyList<PageMenuItem> menu = navigator.Menu;
         _template.ShowPath(navigator.Path);
         _template.ShowHints(HintsOf(navigator));
-        if (navigator.Chat is { } chat)
+        switch (navigator.View)
         {
-            _shownPageKey = null;
-            _template.ShowWorkspace(chat, menu);
-        }
-        else
-        {
-            string pageKey = navigator.Path.Key;
-            bool pageChanged = !string.Equals(_shownPageKey, pageKey, StringComparison.Ordinal);
-            _shownPageKey = pageKey;
-            _template.ShowBlocks(navigator.Blocks, resetScroll: pageChanged);
-            _template.ShowOperations(menu);
+            case PageViewModel.ChatPage chat:
+                _shownPageKey = null;
+                _template.ShowWorkspace(chat.Chat, menu);
+
+                break;
+
+            case { } page:
+                string pageKey = navigator.Path.Key;
+                bool pageChanged = !string.Equals(_shownPageKey, pageKey, StringComparison.Ordinal);
+                _shownPageKey = pageKey;
+                _template.ShowPage(page, resetScroll: pageChanged);
+                _template.ShowOperations(menu);
+
+                break;
+
+            default:
+                _shownPageKey = null;
+                _template.ShowPage(new PageViewModel.BlockPage([]), resetScroll: true);
+                _template.ShowOperations(menu);
+
+                break;
         }
 
         LayoutNotice();
@@ -267,7 +277,7 @@ internal sealed class PageWindow : Window
 
     /// <summary>当前页底部可用的操作提示。</summary>
     /// <param name="navigator">导航器。</param>
-    private IReadOnlyList<PageHint> HintsOf(PageNavigator navigator)
+    private List<PageHint> HintsOf(PageNavigator navigator)
     {
         List<PageHint> hints =
         [
@@ -276,7 +286,7 @@ internal sealed class PageWindow : Window
             new("Esc", navigator.Current.IsRoot ? "退出" : "返回"),
             new(_preferences.RefreshKey.ToString(), "刷新"),
         ];
-        if (navigator.Chat is not null)
+        if (navigator.View is PageViewModel.ChatPage)
         {
             hints.Add(new("Enter", "发送"));
             hints.Add(new("Shift+Enter", "换行"));
@@ -285,7 +295,7 @@ internal sealed class PageWindow : Window
         else
         {
             hints.Add(new(_preferences.OperationsKey.ToString(), "操作"));
-            if (navigator.Blocks.OfType<PageFormBlock>().Any())
+            if (navigator.View is PageViewModel.FormPage)
             {
                 hints.Add(new("Tab", "切换字段"));
                 hints.Add(new("F2/Ctrl+Enter", "提交"));
@@ -327,7 +337,7 @@ internal sealed class PageWindow : Window
         try
         {
             await _controller.RunCommandAsync(
-                form.Form.Submit,
+                form.Submit,
                 values: _template.FormValues,
                 cancellationToken: _lifetime.Token).ConfigureAwait(true);
             if (!_disposed)
@@ -420,7 +430,7 @@ internal sealed class PageWindow : Window
     /// <summary>助手页可见时重读一次当前页；有页面动作在跑时留到该动作结束后再刷新。</summary>
     public void RefreshAssistant()
     {
-        if (_disposed || _controller.Navigator.Chat is null)
+        if (_disposed || _controller.Navigator.View is not PageViewModel.ChatPage)
         {
             return;
         }

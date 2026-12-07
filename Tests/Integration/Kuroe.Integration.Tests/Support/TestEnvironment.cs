@@ -16,8 +16,12 @@ using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Flow.Library;
 using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Input;
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Host.Ability.Runner.Approval;
+using Kuroe.Host.Ability.Runner.Command;
+using Kuroe.Host.Ability.Runner.File;
+using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Kernel.Tasks.Persistence.Saving.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
@@ -43,11 +47,12 @@ public sealed class TestEnvironment : IDisposable
     private readonly ContractToolSource _contractTools;
     private readonly NotifiedTaskWaiter _waiter;
 
-    private TestEnvironment(string root, ServiceProvider provider, FakeRunner runner)
+    private TestEnvironment(string root, ServiceProvider provider, FakeRunner runner, bool ownsWorkingDirectory)
     {
         Root = root;
         _provider = provider;
         Runner = runner;
+        OwnsWorkingDirectory = ownsWorkingDirectory;
         Registry = provider.GetRequiredService<TaskRegistry>();
         TaskReader = provider.GetRequiredService<ITaskReader>();
         Executions = provider.GetRequiredService<ExecutionIndex>();
@@ -64,6 +69,9 @@ public sealed class TestEnvironment : IDisposable
 
     /// <summary>临时工作目录。</summary>
     public string Root { get; }
+
+    /// <summary>本实例是否负责删除工作目录。同一目录装配多次时由调用方自己删除。</summary>
+    private bool OwnsWorkingDirectory { get; }
 
     public FakeRunner Runner { get; }
 
@@ -119,6 +127,10 @@ public sealed class TestEnvironment : IDisposable
 
     /// <summary>流程模板目录。</summary>
     public IFlowTemplateCatalog Templates => _provider.GetRequiredService<IFlowTemplateCatalog>();
+
+    /// <summary>执行表现目录，按执行器身份取表现段。</summary>
+    public ExecutionPresentationCatalog Presentations =>
+        _provider.GetRequiredService<ExecutionPresentationCatalog>();
 
     /// <summary>宿主开始输入表，流程展示与任务提交共用。</summary>
     public IHostStartInputs HostStartInputs => _provider.GetRequiredService<IHostStartInputs>();
@@ -224,7 +236,8 @@ public sealed class TestEnvironment : IDisposable
 
     private static GraphFlowOptions CreateGraphOptions(
         IProcessRunner? process,
-        IExecutionRunnerFactory runner) => new()
+        IExecutionRunnerFactory runner,
+        FlowNodeExecutionRunners? executionRunners) => new()
         {
             RegisterNodeTypes = (types, capabilities, runners) =>
             {
@@ -234,7 +247,21 @@ public sealed class TestEnvironment : IDisposable
             },
             CommandNodeProcessRunner = process,
             LlmRunnerFactory = runner,
+            ExecutionRunners = executionRunners,
         };
+
+    /// <summary>命令、文件与等待型节点改用真实运行器，Llm 节点仍用替身执行器。用于验证各执行器写出的报告。</summary>
+    private static FlowNodeExecutionRunners RealRunners(
+        KuroeComposition composition,
+        FakeRunner llm,
+        IProcessRunner process,
+        TimeProvider time) => new(
+        llm,
+        new CommandExecutionRunnerFactory(process, time),
+        new FileReadExecutionRunnerFactory(composition.Files, time),
+        new FileWriteExecutionRunnerFactory(composition.Files, time),
+        new InputExecutionRunnerFactory(composition.InputChannel, time),
+        new ApprovalExecutionRunnerFactory(composition.InputChannel, time));
 
     /// <summary>装配失败时返回错误，用于校验类断言。未给流程文件时写入测试自带流程，flowsJson 传空对象即空流程库。</summary>
     public static ErrorOr<TestEnvironment> TryCreate(
@@ -242,7 +269,10 @@ public sealed class TestEnvironment : IDisposable
         bool seedCatalog = true,
         bool persistTasks = false,
         IProcessRunner? process = null,
-        string? root = null)
+        string? root = null,
+        bool realRunners = false,
+        TimeProvider? time = null,
+        bool ownsRoot = true)
     {
         root ??= Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -257,18 +287,23 @@ public sealed class TestEnvironment : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         var runner = new FakeRunner();
+        TimeProvider clock = time ?? TimeProvider.System;
 
         ErrorOr<KuroeComposition> composition = services.AddKuroeComposition(
             paths,
-            new KuroeCompositionOptions { PersistTasks = persistTasks });
+            new KuroeCompositionOptions { PersistTasks = persistTasks, Time = clock });
         if (composition.IsError)
         {
             return composition.ErrorsOrEmptyList;
         }
 
+        // 真实运行器的装配在组合结果可用之后建立，命令节点仍走进程边界
+        FlowNodeExecutionRunners? executionRunners = realRunners
+            ? RealRunners(composition.Value, runner, process ?? new ProcessRunner(), clock)
+            : null;
         ErrorOr<Success> graph = services.AddKuroeGraphFlows(
             composition.Value,
-            CreateGraphOptions(process, runner));
+            CreateGraphOptions(process, runner, executionRunners));
         if (graph.IsError)
         {
             return graph.ErrorsOrEmptyList;
@@ -311,7 +346,7 @@ public sealed class TestEnvironment : IDisposable
             provider.GetRequiredService<ModelService>().Select(ModelName.Create("fake").Value).ThrowIfError();
         }
 
-        return new TestEnvironment(root, provider, runner);
+        return new TestEnvironment(root, provider, runner, ownsRoot);
     }
 
     public static TestEnvironment Create(
@@ -319,9 +354,20 @@ public sealed class TestEnvironment : IDisposable
         bool seedCatalog = true,
         bool persistTasks = false,
         IProcessRunner? process = null,
-        string? root = null)
+        string? root = null,
+        bool realRunners = false,
+        TimeProvider? time = null,
+        bool ownsRoot = true)
     {
-        TestEnvironment environment = TryCreate(flowsJson, seedCatalog, persistTasks, process, root).ThrowIfError();
+        TestEnvironment environment = TryCreate(
+            flowsJson,
+            seedCatalog,
+            persistTasks,
+            process,
+            root,
+            realRunners,
+            time,
+            ownsRoot).ThrowIfError();
         TestContext.Current.TestOutputHelper?.WriteLine($"工作目录：{environment.Root}");
 
         return environment;
@@ -430,6 +476,11 @@ public sealed class TestEnvironment : IDisposable
         _waiter.Dispose();
         Tasks.ShutdownAsync().GetAwaiter().GetResult();
         _provider.Dispose();
+
+        if (!OwnsWorkingDirectory)
+        {
+            return;
+        }
 
         try
         {

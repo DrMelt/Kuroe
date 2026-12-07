@@ -44,12 +44,7 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
             return ExitCodes.Failure;
         }
 
-        if (selected.Value.Implementation is not { } implementation)
-        {
-            output.Report([Error.Validation(FlowErrorCodes.FlowAssembly, "流程没有实现标识。")]);
-
-            return ExitCodes.Failure;
-        }
+        var implementation = selected.Value.Implementation;
 
         void report(ExecutionNotice notice) => output.Hint(notice.Text);
         session.Registry.Notified += report;

@@ -12,7 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuroe.Host.FlowIntegration.Maf;
 
-/// <summary>MAF 流程的装配入口。宿主在核心装配之上调用，流程实现与存档编解码一并注册。</summary>
+/// <summary>MAF 流程的装配入口。宿主在核心装配之上调用，流程实现与存档编解码一并注册。
+/// 执行表现提供者由完整流程装配入口统一注册与校验，单独装配 MAF 不注册提供者。</summary>
 public static class MafServiceCollectionExtensions
 {
     /// <summary>按给定流程定义注册 MAF 流程实现、流程记录编解码与流程模板目录登记。</summary>

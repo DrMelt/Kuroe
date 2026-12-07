@@ -43,7 +43,8 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
                 [.. step.InputPorts.Select(MafPortView.Input)],
                 [.. step.OutputPorts().Select(MafPortView.Output)],
                 [],
-                step.MaxExecutions)
+                step.MaxExecutions,
+                step.InvocationFactory.Executor)
             {
                 GroupPath = step.GroupPath,
                 Model = ModelOf(step),
@@ -63,6 +64,7 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
             step => step.Path,
             _ => FlowItemState.Pending);
         IReadOnlyList<MafGrouping.Group> groups = MafGrouping.Build(definition);
+        IReadOnlyList<FlowGroupView> views = MafGrouping.Views(groups, states);
 
         return new FlowTemplateView(
             definition.Name.Value,
@@ -71,10 +73,12 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
                 port,
                 hostModel && definition.RequiresModel && port.Name == MafFlowDefinition.ModelPort))],
             steps,
-            MafGrouping.Views(groups, states))
+            views,
+            new FlowImplementation(MafFlowIdentity.Implementation),
+            FlowPageShapes.Block,
+            MafSections.Of(steps, views, checkpoint: null))
         {
             Engine = "MAF 流程",
-            Implementation = new FlowImplementation(MafFlowIdentity.Implementation),
         };
     }
 }

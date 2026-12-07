@@ -3,16 +3,20 @@ using Kuroe.FlowDescription.Definition.Shared.Validation;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.TestSupport;
 
 /// <summary>测试用的执行节点类型：派发执行，端口取值域与执行节点一致，不接受任何类型专属声明。</summary>
 public sealed class TestExecutableNodeType(bool withContractInput = true)
-    : INodeType, INodeTypeValidation
+    : INodeType, INodeTypeValidation, IExecutorIdentitySource
 {
     /// <summary>类型名。</summary>
     public NodeKind Kind => TestNodeTypes.ExecutableKind;
+
+    /// <summary>本类型的执行器身份，与测试能力映射给出的绑定身份一致。</summary>
+    public ExecutorIdentity Executor => TestNodeCapabilities.Executor;
 
     /// <summary>测试执行节点使用的静态输入端口名。</summary>
     public static PortName StaticPort { get; } = new("静态值");

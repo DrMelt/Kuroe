@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Runner.Command;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
@@ -15,6 +16,7 @@ public static class CommandNodeExecution
         IExecutionRunnerFactory runnerFactory) =>
         type is CommandNodeType node
             ? new ExecutionBinder(
+                CommandExecutionReports.Executor,
                 runnerFactory,
                 _ => node.Parameters is { } value
                     ? (ErrorOr<IExecutionParameters>)value

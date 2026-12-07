@@ -7,6 +7,9 @@ using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using NeutralExecutionOutput = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutput;
+using NeutralExecutionReport = Kuroe.Kernel.Execution.Shared.Report.ExecutionReport;
+using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Shared.Report.ExecutionReportSource;
+using NeutralExecutorIdentity = Kuroe.Kernel.Execution.Shared.Identity.ExecutorIdentity;
 using NeutralExecutionRunner = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunner;
 using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunnerFactory;
 using NeutralExecutionParameters = Kuroe.Kernel.Execution.Shared.Request.IExecutionParameters;
@@ -148,14 +151,24 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
     public NeutralExecutionRunner Create(
         NeutralExecutionParameters parameters,
         IExecutionRequestEntry requests) =>
-        new Run(this);
+        new Run(this, requests);
 
     /// <summary>一次执行的运行器：过程记录随执行建立，运行委托给共享的替身状态。</summary>
-    private sealed class Run(StubRunner owner) : NeutralExecutionRunner, NeutralExecutionUsageSource
+    private sealed class Run(StubRunner owner, IExecutionRequestEntry requests)
+        : NeutralExecutionRunner, NeutralExecutionUsageSource
     {
         private readonly StubJournal _journal = new();
+        private readonly NeutralExecutionReportSource _report = new(requests.Request.Executor);
 
         public IProcessJournal Journal => _journal;
+
+        public NeutralExecutionReport Report => _report.Report;
+
+        public event Action? ReportChanged
+        {
+            add => _report.ReportChanged += value;
+            remove => _report.ReportChanged -= value;
+        }
 
         public NeutralExecutionUsage Usage => owner.Usage;
 

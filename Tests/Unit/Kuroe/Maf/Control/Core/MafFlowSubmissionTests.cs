@@ -7,9 +7,12 @@ using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using System.Text.Json;
 using Xunit;
+using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
 
 namespace Kuroe.Maf.Control.Tests;
@@ -209,6 +212,97 @@ public sealed class MafFlowSubmissionTests
         Assert.Contains(restored.ErrorsOrEmptyList, error =>
             error.Description.Contains("定义已变化", StringComparison.Ordinal));
     }
+
+    [Fact(DisplayName = "恢复的执行器身份与报告取自执行记录")]
+    public void Restore_takes_the_executor_and_the_report_from_the_record()
+    {
+        RecordingGateway gateway = new();
+        MafFlowDefinition flow = TestFlow.Definition();
+        ExecutionReport report = new(TestFlow.Executor, "maf.test.report.v1", """{"phase":"failed"}""");
+
+        ErrorOr<FlowRestore> restored = Restore(gateway, Record(flow, TestFlow.Executor, report));
+
+        Assert.False(restored.IsError);
+        ExecutionSnapshot execution = Assert.Single(restored.Value.Executions).Snapshot();
+        Assert.Equal(TestFlow.Executor, execution.Request.Executor);
+        Assert.Equal(report, execution.Report);
+        Assert.True(execution.Report.IsRecorded);
+        Assert.Equal(report, gateway.Plan?.Report);
+    }
+
+    [Fact(DisplayName = "恢复拒绝报告身份与执行记录不一致的记录")]
+    public void Restore_rejects_a_report_with_another_executor()
+    {
+        ExecutionReport report = new(new ExecutorIdentity("其他执行器"), "maf.test.report.v1", "{}");
+
+        ErrorOr<FlowRestore> restored = Restore(
+            new RecordingGateway(),
+            Record(TestFlow.Definition(), TestFlow.Executor, report));
+
+        Assert.True(restored.IsError);
+        Assert.Contains(restored.ErrorsOrEmptyList,
+            error => error.Description.Contains("报告", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "恢复拒绝执行器身份与步骤不一致的记录")]
+    public void Restore_rejects_a_record_with_another_executor()
+    {
+        ExecutionReport report = new(new ExecutorIdentity("其他执行器"), "maf.test.report.v1", "{}");
+
+        ErrorOr<FlowRestore> restored = Restore(
+            new RecordingGateway(),
+            Record(TestFlow.Definition(), new ExecutorIdentity("其他执行器"), report));
+
+        Assert.True(restored.IsError);
+        Assert.Contains(restored.ErrorsOrEmptyList,
+            error => error.Description.Contains("不一致", StringComparison.Ordinal));
+    }
+
+    /// <summary>按给定执行器与报告建立一条只有一个已收口执行的存档。</summary>
+    private static TaskRecord Record(MafFlowDefinition flow, ExecutorIdentity executor, ExecutionReport report)
+    {
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+
+        return new TaskRecord(
+            new TaskIdentity(new TaskId(1), "标题", now, now),
+            now,
+            TaskLifecycle.Active,
+            Completed: false,
+            new TaskJournalRecord([], 0),
+            new FlowRecord(
+                new FlowIdentity(flow.Name, MafFlowKind.Value, MafFlowIdentity.Implementation),
+                new MafFlowDefinitionRecord("maf", flow.Name.Value, flow.Fingerprint),
+                new MafFlowStateRecord(
+                    TestFlow.Inputs(),
+                    new FlowTexts(new Dictionary<PortName, string>()),
+                    "test-model",
+                    null,
+                    null,
+                    null,
+                    [])),
+            [
+                new ExecutionRecord(
+                    new ExecutionId(1),
+                    flow.Steps[0].ExecutionStepId,
+                    executor,
+                    ExecutionState.Failed,
+                    "失败",
+                    now,
+                    now,
+                    now,
+                    ["失败。"],
+                    new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+                    [],
+                    null,
+                    null,
+                    null,
+                    report,
+                    null),
+            ]);
+    }
+
+    private static ErrorOr<FlowRestore> Restore(RecordingGateway gateway, TaskRecord record) =>
+        new MafFlowSubmission(new MafFlowCatalog([TestFlow.Definition()]), gateway).Restore(record);
 
     [Fact(DisplayName = "记录编解码往返定义指纹")]
     public void Record_codec_round_trips_the_definition_fingerprint()
@@ -516,19 +610,24 @@ public sealed class MafFlowSubmissionTests
         new(new MafNodeId(from), new MafNodeId(to));
 
     private static MafStepInvocationFactory Invocation() =>
-        new(TestRunner, _ => EmptyExecutionParameters.Instance);
+        new(TestFlow.Executor, TestRunner, _ => EmptyExecutionParameters.Instance);
 
     private sealed class FailingInvocationFactory : IMafStepInvocationFactory
     {
+        public ExecutorIdentity Executor => TestFlow.Executor;
+
         public ErrorOr<ExecutionInvocation> Create(MafNodeId step, string model, ExecutionParameterContext context) =>
             Error.Validation("Maf.Invocation", "没有执行装配。");
     }
 
     private sealed class MismatchedInvocationFactory : IMafStepInvocationFactory
     {
+        public ExecutorIdentity Executor => TestFlow.Executor;
+
         public ErrorOr<ExecutionInvocation> Create(MafNodeId step, string model, ExecutionParameterContext context) =>
             new ExecutionInvocation(
                 new ExecutionStepId("其他"),
+                Executor,
                 TestRunner,
                 EmptyExecutionParameters.Instance);
     }

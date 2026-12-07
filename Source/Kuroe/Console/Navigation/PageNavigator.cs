@@ -5,20 +5,16 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Console.Navigation;
 
-/// <summary>页面导航：进入下级即读一次内容并重绘，刷新重读并重绘，返回弹栈还原上级标题并清理离开页的页名。
+/// <summary>页面导航：进入下级即读一次文档并重绘，刷新重读并重绘，返回弹栈还原上级标题并清理离开页的页名。
 /// 它只认页面描述与内容来源，不认业务域；下级页既可以是页面描述里的静态页，也可以是内容来源给出的动态页，
-/// 本帧标题可用内容给出的页名刷新。内容读取走异步接口，读取失败转为错误块。</summary>
-/// <param name="content">页面内容来源。</param>
+/// 本帧标题可用内容给出的页名刷新。内容读取走异步接口，读取失败转为错误段。页面文档整份保存，
+/// 任务与执行快照只留在文档的命令上下文里，由控制器交给命令端口。</summary>
+/// <param name="content">页面内容的只读来源。</param>
 /// <param name="root">主菜单页面。</param>
 internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 {
     private readonly List<PageDescriptor> _stack = [root];
     private readonly Dictionary<PageDescriptor, string> _names = [];
-    private IReadOnlyList<IPageBlock> _blocks = [];
-    private IReadOnlyList<PageCommand> _commands = [];
-    private IReadOnlyList<PageDescriptor> _children = [];
-    private PageChat? _chat;
-    private bool _watchesTaskChanges;
 
     /// <summary>内容读取次数，每进入或刷新一次加一。</summary>
     public int Reads { get; private set; }
@@ -32,31 +28,34 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面的层级路径，末级标题取本帧标题。</summary>
     public PagePath Path => BuildPath();
 
-    /// <summary>当前页面的块序列，按阅读顺序排列。</summary>
-    public IReadOnlyList<IPageBlock> Blocks => _blocks;
+    /// <summary>当前页面的文档，尚未读取时为空。</summary>
+    public PageDocument? Document { get; private set; }
 
-    /// <summary>当前页面的对话工作区，没有时为空。</summary>
-    public PageChat? Chat => _chat;
+    /// <summary>当前页面的页面 ViewModel，尚未读取时为空。</summary>
+    public PageViewModel? View => Document?.View;
 
     /// <summary>当前页面是否关注任务变化。</summary>
-    public bool WatchesTaskChanges => _watchesTaskChanges;
+    public bool WatchesTaskChanges => Document?.WatchesTaskChanges ?? false;
 
     /// <summary>当前页面此刻可用的命令。</summary>
-    public IReadOnlyList<PageCommand> Commands => _commands;
+    public IReadOnlyList<PageCommand> Commands => Document?.Commands ?? [];
 
     /// <summary>当前页面此刻的下级页，静态下级页在前，内容给出的动态下级页在后。</summary>
-    public IReadOnlyList<PageDescriptor> Children => _children;
+    public IReadOnlyList<PageDescriptor> Children { get; private set; } = [];
+
+    /// <summary>当前页面的命令上下文，任务与执行快照只留在这一处。</summary>
+    public PageCommandContext Context => Document?.Context ?? new PageCommandContext();
 
     /// <summary>当前页面正在展示的任务快照，没有时为空。</summary>
-    public TaskSnapshot? Task { get; private set; }
+    public TaskSnapshot? Task => Document?.Context.Task;
 
     /// <summary>当前页面正在展示的执行快照，没有时为空。</summary>
-    public ExecutionSnapshot? Execution { get; private set; }
+    public ExecutionSnapshot? Execution => Document?.Context.Execution;
 
-    /// <summary>当前页面的菜单项，块已经承担的打开目标不再重复列出。</summary>
-    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, BlockTargets());
+    /// <summary>当前页面的菜单项，页面段已经承担的打开目标不再重复列出。</summary>
+    public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, SegmentTargets());
 
-    /// <summary>进入下级页面：压栈后立即读取内容。</summary>
+    /// <summary>进入下级页面：压栈后立即读取文档。</summary>
     public void Enter(PageDescriptor page) => EnterAsync(page).GetAwaiter().GetResult();
 
     /// <summary>异步进入下级页面。</summary>
@@ -68,14 +67,14 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
-    /// <summary>刷新当前页面：重读内容。</summary>
+    /// <summary>刷新当前页面：重读文档。</summary>
     public void Refresh() => RefreshAsync().GetAwaiter().GetResult();
 
     /// <summary>异步刷新当前页面。</summary>
     /// <param name="cancellationToken">取消标记。</param>
     public Task RefreshAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
 
-    /// <summary>返回上级页面：弹栈后重读上级内容，已在主菜单时保持不变。</summary>
+    /// <summary>返回上级页面：弹栈后重读上级文档，已在主菜单时保持不变。</summary>
     public void Back() => BackAsync().GetAwaiter().GetResult();
 
     /// <summary>异步返回上级页面。</summary>
@@ -145,7 +144,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         }
     }
 
-    /// <summary>首个页面也要有一次内容与标题。</summary>
+    /// <summary>首个页面也要有一次文档与标题。</summary>
     public void Start() => StartAsync().GetAwaiter().GetResult();
 
     /// <summary>异步读取首个页面。</summary>
@@ -156,34 +155,23 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     {
         Reads++;
 
-        PageView view;
+        PageDocument document;
         try
         {
-            view = await content.ReadAsync(Path, cancellationToken).ConfigureAwait(true);
+            document = await content.ReadAsync(Path, cancellationToken).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            PageView failure = PageFallbacks.ReadFailure(ex.Message);
-            _blocks = failure.Blocks;
-            _commands = [];
-            _children = [];
-            _chat = null;
-            Task = null;
-            Execution = null;
-            _watchesTaskChanges = false;
+            Document = PageFallbacks.ReadFailure(ex.Message);
+            Children = [];
             _names.Remove(Current);
 
             return;
         }
 
-        _blocks = view.Blocks;
-        _commands = view.Commands;
-        _children = [.. Current.Children, .. view.Children];
-        _chat = view.Chat;
-        Task = view.Task;
-        Execution = view.Execution;
-        _watchesTaskChanges = view.WatchesTaskChanges;
-        if (view.Name is { Length: > 0 } name)
+        Document = document;
+        Children = [.. Current.Children, .. document.Children];
+        if (document.Name is { Length: > 0 } name)
         {
             _names[Current] = name;
         }
@@ -193,23 +181,28 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         }
     }
 
-    /// <summary>页面块承担的打开目标标识集合：清单条目、表格行与树节点都算。</summary>
-    private HashSet<string> BlockTargets()
+    /// <summary>页面段承担的打开目标标识集合：条目、表格行与树节点都算。</summary>
+    private HashSet<string> SegmentTargets()
     {
         HashSet<string> targets = new(StringComparer.Ordinal);
-        foreach (IPageBlock block in _blocks)
+        foreach (PageRowAction action in Segments().SelectMany(segment => segment.Actions))
         {
-            foreach (PageRowAction action in block.Actions)
+            if (action is { Action: PageAction.Open, Target: { } target })
             {
-                if (action is { Action: PageAction.Open, Target: { } target })
-                {
-                    targets.Add(target.Key);
-                }
+                targets.Add(target.Key);
             }
         }
 
         return targets;
     }
+
+    /// <summary>当前页面 ViewModel 里的段序列，对话页面与尚未读取时为空。</summary>
+    private IReadOnlyList<PageSegment> Segments() => View switch
+    {
+        PageViewModel.BlockPage block => block.Segments,
+        PageViewModel.FormPage form => form.Segments,
+        _ => [],
+    };
 
     /// <summary>按栈内页面构造路径：各级取该帧标题，末级标题随内容刷新。</summary>
     private PagePath BuildPath()
@@ -220,6 +213,6 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     }
 
     /// <summary>一帧的标识与标题：标识取页面描述的标识，标题取该帧标题。</summary>
-    private PageSegment SegmentOf(PageDescriptor page) =>
+    private PagePathSegment SegmentOf(PageDescriptor page) =>
         new(page.Key, _names.TryGetValue(page, out string? name) ? name : page.Name);
 }

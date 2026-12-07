@@ -61,7 +61,7 @@ public sealed class AssistantWorkspaceTests
         new(
             "session-1",
             "第一次对话",
-            [new ContentLine("模型：示例模型 · 回复语言：zh-CN", Tone.Hint)],
+            [new PageLine("模型：示例模型 · 回复语言：zh-CN", Tone.Hint)],
             [
                 PageEntry.Command(AssistantLines.NewSessionEntry, Tone.Menu, PageCommand.NewSession),
                 new PageEntry(
@@ -70,7 +70,7 @@ public sealed class AssistantWorkspaceTests
                     Tone.Running,
                     PageRowAction.Run(new PageCommand(PageCommandKind.SelectSession, "session-1"), PageNames.Assistant)),
             ],
-            [new ChatMessage([new ContentLine("用户", Tone.Section), new ContentLine("你好", Tone.Normal)], true)],
+            [new ChatMessage([new PageLine("用户", Tone.Section), new PageLine("你好", Tone.Normal)], true)],
             new ChatComposer(
                 CommandLabels.Send,
                 AssistantLines.ComposerHint,

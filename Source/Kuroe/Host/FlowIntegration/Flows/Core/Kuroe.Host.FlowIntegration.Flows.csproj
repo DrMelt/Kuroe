@@ -27,6 +27,7 @@
         <ProjectReference Include="..\..\..\..\Kernel\Control\Runtime\Kuroe.Kernel.Control.Runtime.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\Kernel\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\Maf\Compilation\Core\Kuroe.Maf.Compilation.csproj" />
         <ProjectReference Include="..\..\..\..\Maf\Compilation\Shared\Kuroe.Maf.Compilation.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\Maf\Definition\Core\Kuroe.Maf.Definition.csproj" />

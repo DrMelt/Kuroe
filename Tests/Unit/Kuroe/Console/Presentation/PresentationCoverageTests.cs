@@ -23,7 +23,7 @@ public sealed class PresentationCoverageTests
             Title = new string('题', Truncation.TitleLimit + 10),
         };
 
-        string cell = Assert.Single(Assert.Single(TaskListLines.Table([task]).Rows).Cells.Skip(1).Take(1));
+        string cell = Assert.Single(Assert.Single(TaskList.Table([task]).Rows).Cells.Skip(1).Take(1));
 
         Assert.Contains(Truncation.Mark, cell, StringComparison.Ordinal);
         Assert.DoesNotContain(task.Title, cell, StringComparison.Ordinal);
@@ -37,25 +37,20 @@ public sealed class PresentationCoverageTests
             PendingStepKind.Approve,
             new string('问', Truncation.QuestionLimit + 5))) with
         {
-            View = new FlowView(
-                "默认",
-                "Graph",
-                null,
-                [],
-                [TaskSnapshots.Blocked("节点乙") with { Block = new string('堵', Truncation.BlockLimit + 5) }],
-                []),
+            View = TaskSnapshots.View(
+                [TaskSnapshots.Blocked("节点乙") with { Block = new string('堵', Truncation.BlockLimit + 5) }]),
         };
 
-        IReadOnlyList<IPageBlock> blocks = TaskOverviewBlocks.Blocks(task, TaskSnapshots.Created);
-        PageTableBlock pending = Assert.Single(
-            blocks.OfType<PageTableBlock>(),
-            block => block.Title?.StartsWith("待处理", StringComparison.Ordinal) == true);
-        PageTableBlock blocked = Assert.Single(
-            blocks.OfType<PageTableBlock>(),
-            block => block.Title?.StartsWith("阻塞", StringComparison.Ordinal) == true);
+        IReadOnlyList<PageSegment> segments = TaskOverview.Segments(task, TaskSnapshots.Created);
+        PageSegment.Table pending = Assert.Single(
+            segments.OfType<PageSegment.Table>(),
+            segment => segment.Title?.StartsWith("待处理", StringComparison.Ordinal) == true);
+        PageSegment.Table blocked = Assert.Single(
+            segments.OfType<PageSegment.Table>(),
+            segment => segment.Title?.StartsWith("阻塞", StringComparison.Ordinal) == true);
 
-        Assert.Contains(pending.Table.Rows, row => row.Cells[2].Contains(Truncation.Mark, StringComparison.Ordinal));
-        Assert.Contains(blocked.Table.Rows, row => row.Cells[0] == "节点乙"
+        Assert.Contains(pending.Value.Rows, row => row.Cells[2].Contains(Truncation.Mark, StringComparison.Ordinal));
+        Assert.Contains(blocked.Value.Rows, row => row.Cells[0] == "节点乙"
             && row.Cells[2].Contains(Truncation.Mark, StringComparison.Ordinal));
     }
 
@@ -67,16 +62,11 @@ public sealed class PresentationCoverageTests
             PendingStepKind.Input,
             new string('问', Truncation.QuestionLimit + 5))) with
         {
-            View = new FlowView(
-                "默认",
-                "Graph",
-                null,
-                [],
+            View = TaskSnapshots.View(
                 [
                     TaskSnapshots.Step("节点甲", FlowItemState.Running),
                     TaskSnapshots.Blocked("节点乙") with { Block = new string('堵', Truncation.BlockLimit + 5) },
-                ],
-                []),
+                ]),
         };
 
         IReadOnlyList<string> texts = PageViews.TreeTexts(TreeNodeLines.Tree(task, TaskSnapshots.Created));
@@ -114,7 +104,7 @@ public sealed class PresentationCoverageTests
             HistoryView = new DialogueHistoryView([], tail, []),
         };
 
-        PageView view = Content(assistant).Read(AssistantPath());
+        PageDocument view = Content(assistant).Read(AssistantPath());
 
         Assert.Contains(PageViews.Texts(view), line => line.Text == AssistantLines.TailOmitted);
         Assert.Contains(PageViews.Texts(view), line => line.Text == $"第 {AssistantLines.TailLimit + 2} 轮");
@@ -128,9 +118,9 @@ public sealed class PresentationCoverageTests
         assistant.Sessions.Add(StubAssistantSessions.Session(new string('题', Truncation.TitleLimit + 5)));
         TuiPageContent content = Content(assistant);
 
-        PageView view = content.Read(AssistantPath().Append(PageNames.SessionList));
+        PageDocument view = content.Read(AssistantPath().Append(PageNames.SessionList));
 
-        ContentLine line = Assert.Single(PageViews.Texts(view));
+        PageLine line = Assert.Single(PageViews.Texts(view));
         Assert.Contains(Truncation.Mark, line.Text, StringComparison.Ordinal);
         Assert.Contains(AssistantLines.WaitingInput, line.Text, StringComparison.Ordinal);
         Assert.Equal(ToneTable.Of(TaskState.Running), line.Tone);
@@ -163,8 +153,8 @@ public sealed class PresentationCoverageTests
             .Append(PageNames.Tasks)
             .Append(PageKeys.Task(task.Id));
 
-        PageView tree = content.Read(overview.Append(PageKeys.TreeNode(task.Id)));
-        PageView journal = content.Read(overview.Append(PageKeys.Journal(task.Id)));
+        PageDocument tree = content.Read(overview.Append(PageKeys.TreeNode(task.Id)));
+        PageDocument journal = content.Read(overview.Append(PageKeys.Journal(task.Id)));
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
         Assert.Equal(PageNames.Journal, journal.Name);
@@ -187,5 +177,7 @@ public sealed class PresentationCoverageTests
         new StubFlowLibrary(),
         new StubToolCatalog(),
         new StubCatalogPort(),
-        new StubSettingsPort());
+        new StubSettingsPort(),
+        TestPresentations.Catalog(),
+        TestPageShapes.Registry());
 }

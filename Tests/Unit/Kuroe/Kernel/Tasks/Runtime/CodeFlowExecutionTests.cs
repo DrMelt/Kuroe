@@ -12,6 +12,7 @@ using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -23,6 +24,7 @@ public sealed class CodeFlowExecutionTests
 {
     private static readonly ExecutionPortName Input = new("输入");
     private static readonly ExecutionPortName Conclusion = new("结论");
+    private static readonly ExecutorIdentity Executor = new("code.test.runner");
 
     [Fact(DisplayName = "代码流程提交输出端口并读取其契约")]
     public async Task A_code_flow_submits_output_ports_and_reads_its_contract()
@@ -140,6 +142,7 @@ public sealed class CodeFlowExecutionTests
             ExecutionRequest request = new(
                 new ExecutionOwnerId(Task.Id.Value),
                 new ExecutionStepId("回话"),
+                Executor,
                 [new ExecutionInputPort(Input, ExecutionPortKind.Text, true, null)],
                 [new ExecutionInputValue(Input, "目标", null)],
                 [new ExecutionOutputPort(Conclusion, ExecutionPortKind.Text, true, false)]);
@@ -162,6 +165,7 @@ public sealed class CodeFlowExecutionTests
                     execution,
                     new ExecutionInvocation(
                         execution.Request.Step,
+                        Executor,
                         factory,
                         EmptyExecutionParameters.Instance));
     }
@@ -233,8 +237,12 @@ internal sealed class CodePresentation : IFlowPresentation
                     [new FlowPortView("输入", "Text", null)],
                     [new FlowPortView("结论", "Text", null)],
                     [],
-                    10),
+                    10,
+                    new ExecutorIdentity("code.test.runner")),
             ],
+            [],
+            new FlowImplementation(CodeIdentity.Id),
+            FlowPageShapes.Block,
             []);
 
 }
@@ -253,7 +261,17 @@ internal sealed class PortRunnerFactory(
         ExecutionPortName port,
         string text) : IExecutionRunner
     {
+        private readonly ExecutionReportSource _report = new(requests.Request.Executor);
+
         public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
+        public ExecutionReport Report => _report.Report;
+
+        public event Action? ReportChanged
+        {
+            add => _report.ReportChanged += value;
+            remove => _report.ReportChanged -= value;
+        }
 
         public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)
         {
@@ -289,7 +307,17 @@ internal sealed class CannotCompleteRunnerFactory : IExecutionRunnerFactory
 
     private sealed class Runner(IExecutionRequestEntry requests) : IExecutionRunner
     {
+        private readonly ExecutionReportSource _report = new(requests.Request.Executor);
+
         public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
+        public ExecutionReport Report => _report.Report;
+
+        public event Action? ReportChanged
+        {
+            add => _report.ReportChanged += value;
+            remove => _report.ReportChanged -= value;
+        }
 
         public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)
         {

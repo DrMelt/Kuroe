@@ -58,6 +58,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [InlineData(14, Label = "版本十四")]
     [InlineData(15, Label = "版本十五")]
     [InlineData(22, Label = "版本二十二")]
+    [InlineData(23, Label = "版本二十三")]
     public void Read_rejects_previous_versions(int version)
     {
         string previous = $"{{\"Version\":{version},\"Task\":{{}}}}";
@@ -93,24 +94,52 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.Contains("\"Summary\": \"读取失败。\"", json);
     }
 
-    [Fact(DisplayName = "读取接受旧版尝试字段")]
-    public void Read_accepts_legacy_attempt_field()
+    [Fact(DisplayName = "写入与读取保留执行器身份与报告")]
+    public void Write_and_read_preserve_the_executor_and_the_report()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        System.Text.Json.Nodes.JsonObject root = System.Text.Json.Nodes.JsonNode.Parse(json)?.AsObject()
-            ?? throw new InvalidOperationException("存档不是 JSON 对象。");
-        System.Text.Json.Nodes.JsonArray executions = root["Task"]?["Executions"]?.AsArray()
-            ?? throw new InvalidOperationException("存档没有执行列表。");
-        System.Text.Json.Nodes.JsonObject execution = executions[0]?.AsObject()
-            ?? throw new InvalidOperationException("存档没有执行。");
-        execution["Attempt"] = 2;
+        TaskRecord loaded = codec.Read(json).ThrowIfError();
+        ExecutionRecord original = TaskRecordFixture.Create().Executions[0];
+        ExecutionRecord restored = loaded.Executions[0];
 
-        TaskRecord loaded = codec.Read(root.ToJsonString()).ThrowIfError();
-
-        Assert.Equal(TaskRecordFixture.Create().Executions[0].Id, loaded.Executions[0].Id);
+        Assert.Contains("\"Executor\":", json);
+        Assert.Contains("\"Report\":", json);
+        Assert.Equal(original.Executor, restored.Executor);
+        Assert.Equal(original.Report, restored.Report);
+        Assert.True(restored.Report.IsRecorded);
     }
+
+    [Fact(DisplayName = "读取保留未记录报告")]
+    public void Read_keeps_the_not_recorded_report()
+    {
+        TaskRecordCodec codec = TaskRecordCodecs.Codec();
+        TaskRecord loaded = codec.Read(codec.Write(TaskRecordFixture.Create()).ThrowIfError()).ThrowIfError();
+
+        Assert.False(loaded.Executions[2].Report.IsRecorded);
+        Assert.Equal(TaskRecordFixture.Create().Executions[2].Report, loaded.Executions[2].Report);
+    }
+
+    [Fact(DisplayName = "读取拒绝缺少执行器身份")]
+    public void Read_rejects_a_missing_executor() =>
+        AssertRejected((execution, _) => execution.Remove("Executor"));
+
+    [Fact(DisplayName = "读取拒绝缺少执行器报告")]
+    public void Read_rejects_a_missing_report() =>
+        AssertRejected((execution, _) => execution.Remove("Report"));
+
+    [Fact(DisplayName = "读取拒绝缺少报告格式")]
+    public void Read_rejects_a_report_without_a_format() =>
+        AssertRejected((_, report) => report.Remove("Format"));
+
+    [Fact(DisplayName = "读取拒绝缺少报告负载")]
+    public void Read_rejects_a_report_without_a_payload() =>
+        AssertRejected((_, report) => report.Remove("Payload"));
+
+    [Fact(DisplayName = "读取拒绝旧版尝试字段")]
+    public void Read_rejects_the_legacy_attempt_field() =>
+        AssertRejected((execution, _) => execution["Attempt"] = 2);
 
     [Fact(DisplayName = "写入省略旧版尝试字段")]
     public void Write_omits_legacy_attempt_field()
@@ -118,6 +147,28 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
         Assert.DoesNotContain("\"Attempt\"", json);
+    }
+
+    /// <summary>改写存档里第一条执行与其报告后读取，断言按格式错误拒绝。</summary>
+    private static void AssertRejected(
+        Action<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject> change)
+    {
+        System.Text.Json.Nodes.JsonObject root = System.Text.Json.Nodes.JsonNode
+            .Parse(TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError())
+            ?.AsObject()
+            ?? throw new InvalidOperationException("存档不是 JSON 对象。");
+        System.Text.Json.Nodes.JsonArray executions = root["Task"]?["Executions"]?.AsArray()
+            ?? throw new InvalidOperationException("存档没有执行列表。");
+        System.Text.Json.Nodes.JsonObject execution = executions[0]?.AsObject()
+            ?? throw new InvalidOperationException("存档没有执行。");
+        System.Text.Json.Nodes.JsonObject report = execution["Report"]?.AsObject()
+            ?? throw new InvalidOperationException("存档执行没有报告。");
+
+        change(execution, report);
+
+        Assert.Equal(
+            FlowErrorCodes.RecordFormat,
+            TaskRecordCodecs.Codec().Read(root.ToJsonString()).FirstError.Code);
     }
 
     [Fact(DisplayName = "写入输出上下文用量")]

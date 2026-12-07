@@ -58,6 +58,9 @@ public sealed class MafHostSubmissionTests
             null,
             [new FlowStartPortView(TaskPath.Value, "Text", null, null, null, FlowStartKind.Content, null)],
             [],
+            [],
+            new FlowImplementation("maf"),
+            FlowPageShapes.Block,
             []);
         MafHostTemplates templates = new(new TestTemplates(view), HostInputs());
 

@@ -4,7 +4,6 @@ using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -35,18 +34,11 @@ internal sealed class TaskCommandRouter(
     ISettingsPort settings) : IPageCommandPort
 {
     /// <inheritdoc/>
-    public PageCommandOutcome Execute(
-        PagePath page,
-        PageCommandKind command,
-        TaskSnapshot? task,
-        ExecutionSnapshot? execution,
-        string? subject = null,
-        string? text = null,
-        IReadOnlyList<string>? values = null)
+    public PageCommandOutcome Execute(PageCommandKind command, PageCommandContext context)
     {
         try
         {
-            return ExecuteCore(page, command, task, execution, subject, text, values);
+            return ExecuteCore(command, context);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -56,15 +48,8 @@ internal sealed class TaskCommandRouter(
         }
     }
 
-    /// <summary>按命令标识分派，异常由入口统一折算为诊断行。</summary>
-    private PageCommandOutcome ExecuteCore(
-        PagePath page,
-        PageCommandKind command,
-        TaskSnapshot? task,
-        ExecutionSnapshot? execution,
-        string? subject,
-        string? text,
-        IReadOnlyList<string>? values)
+    /// <summary>按命令标识分派，异常由入口统一折算为诊断行。命令上下文里的任务与执行快照只在这里取用。</summary>
+    private PageCommandOutcome ExecuteCore(PageCommandKind command, PageCommandContext context)
     {
         switch (command)
         {
@@ -72,13 +57,13 @@ internal sealed class TaskCommandRouter(
                 return OpenSubmit();
 
             case PageCommandKind.SubmitDraft:
-                return Submit(page, values);
+                return Submit(context);
 
             case PageCommandKind.AddProvider:
                 return OpenAddProvider();
 
             case PageCommandKind.SubmitProvider:
-                return SubmitProvider(values);
+                return SubmitProvider(context.Values);
 
             case PageCommandKind.ClearSettled:
                 Clear();
@@ -86,7 +71,7 @@ internal sealed class TaskCommandRouter(
                 return PageCommandOutcome.Stay;
 
             case PageCommandKind.StopExecution:
-                if (execution is { } snapshot)
+                if (context.Execution is { } snapshot)
                 {
                     StopExecution(snapshot.Id);
                 }
@@ -94,27 +79,27 @@ internal sealed class TaskCommandRouter(
                 return PageCommandOutcome.Stay;
 
             case PageCommandKind.AnswerPending:
-                Answer(task);
+                Answer(context.Task);
 
                 return PageCommandOutcome.Stay;
 
             case PageCommandKind.ApprovePending:
-                Approve(task);
+                Approve(context.Task);
 
                 return PageCommandOutcome.Stay;
         }
 
-        if (Assistant(command, subject, text))
+        if (Assistant(command, context.Subject, context.Text))
         {
             return PageCommandOutcome.Stay;
         }
 
-        if (FlowOrCatalogOrSetting(command, page, subject, values))
+        if (FlowOrCatalogOrSetting(command, context.Page ?? PagePath.Empty, context.Subject, context.Values))
         {
             return PageCommandOutcome.Stay;
         }
 
-        if (task is { } current)
+        if (context.Task is { } current)
         {
             OnTask(current, command);
         }
@@ -354,10 +339,11 @@ internal sealed class TaskCommandRouter(
 
     /// <summary>按页面路径末级的流程标识与表单值提交任务。流程不存在、没有实现或输入不完整时停留并给错误，
     /// 提交成功后回到任务列表。</summary>
-    /// <param name="page">命令所在页面的层级路径。</param>
-    /// <param name="values">页面表单的可编辑字段取值，按字段声明顺序。</param>
-    private PageCommandOutcome Submit(PagePath page, IReadOnlyList<string>? values)
+    /// <param name="context">命令上下文，含所在页面路径与表单取值。</param>
+    private PageCommandOutcome Submit(PageCommandContext context)
     {
+        PagePath page = context.Page ?? PagePath.Empty;
+        IReadOnlyList<string>? values = context.Values;
         if (page.Keys.Count < 4 || !PageKeys.TryFlow(page.Keys[^1], out string name, out string implementation))
         {
             diagnostics.Failed([Error.Validation(FlowErrorCodes.TaskInput, "提交页缺少流程标识，返回重新选择。")]);
@@ -367,17 +353,10 @@ internal sealed class TaskCommandRouter(
 
         FlowTemplateView? flow = flows.All().FirstOrDefault(candidate =>
             string.Equals(candidate.Name, name, StringComparison.Ordinal)
-            && string.Equals(candidate.Implementation?.Value ?? string.Empty, implementation, StringComparison.Ordinal));
+            && string.Equals(candidate.Implementation.Value, implementation, StringComparison.Ordinal));
         if (flow is null)
         {
             diagnostics.Failed([Error.Validation(FlowErrorCodes.FlowNotFound, $"流程 {name} 不存在，返回重新选择。")]);
-
-            return PageCommandOutcome.Stay;
-        }
-
-        if (flow.Implementation is null)
-        {
-            diagnostics.Result(SubmitGuides.NoImplementation);
 
             return PageCommandOutcome.Stay;
         }
@@ -1036,7 +1015,4 @@ internal static class SubmitGuides
 {
     /// <summary>流程库为空。</summary>
     public const string NoFlow = "流程库为空，先在「流程」菜单导入流程。";
-
-    /// <summary>流程没有实现标识。</summary>
-    public const string NoImplementation = "流程没有实现标识，不能提交。";
 }

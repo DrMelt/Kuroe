@@ -8,32 +8,30 @@ internal static class BannerLines
 {
     /// <summary>横幅的正文行。</summary>
     /// <param name="summary">启动摘要。</param>
-    public static IReadOnlyList<ContentLine> Of(StartupSummary summary)
+    public static IReadOnlyList<PageLine> Of(StartupSummary summary)
     {
-        List<ContentLine> lines =
+        List<PageLine> lines =
         [
-            new($"Kuroe 已启动，当前模型 {summary.Model}。", Tone.Normal),
-            new(
-                $"目录中有 {summary.Providers} 个提供商、{summary.Models} 个模型，流程模板 {summary.Flows} 条。",
-                Tone.Hint),
+            PageLine.Plain($"Kuroe 已启动，当前模型 {summary.Model}。"),
+            PageLine.Hint($"目录中有 {summary.Providers} 个提供商、{summary.Models} 个模型，流程模板 {summary.Flows} 条。"),
         ];
 
         if (summary.Providers == 0)
         {
-            lines.Add(new(StartupGuidance.AddProvider, Tone.Hint));
+            lines.Add(PageLine.Hint(StartupGuidance.AddProvider));
         }
 
         if (summary.Models == 0 && summary.Providers > 0)
         {
-            lines.Add(new(StartupGuidance.AddModel, Tone.Hint));
+            lines.Add(PageLine.Hint(StartupGuidance.AddModel));
         }
 
         if (summary.Tools == 0)
         {
-            lines.Add(new(StartupGuidance.AddTool, Tone.Hint));
+            lines.Add(PageLine.Hint(StartupGuidance.AddTool));
         }
 
-        lines.Add(new(StartupGuidance.Keys, Tone.Hint));
+        lines.Add(PageLine.Hint(StartupGuidance.Keys));
 
         return lines;
     }

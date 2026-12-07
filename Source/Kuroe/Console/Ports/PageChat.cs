@@ -1,7 +1,7 @@
 namespace Kuroe.Console.Ports;
 
 /// <summary>对话工作区：会话信息、左侧会话项、消息流与底部输入栏。页面容器只按这些通用形状渲染，不解释助手业务。
-/// 会话项与其它页面的清单条目同形，消息以内容行给出。</summary>
+/// 会话项与其它页面的条目同形，消息以内容行给出。</summary>
 /// <param name="Key">当前会话标识，切换会话时用于清空输入栏，也是左栏选中项的稳定标识。</param>
 /// <param name="Title">主区标题，取当前会话标题。</param>
 /// <param name="Header">主区顶部的固定信息行。</param>
@@ -11,7 +11,7 @@ namespace Kuroe.Console.Ports;
 internal sealed record PageChat(
     string Key,
     string Title,
-    IReadOnlyList<ContentLine> Header,
+    IReadOnlyList<PageLine> Header,
     IReadOnlyList<PageEntry> Sessions,
     IReadOnlyList<ChatMessage> Messages,
     ChatComposer Composer);
@@ -20,7 +20,7 @@ internal sealed record PageChat(
 /// 界面只按角色归属决定左右对齐，不另持一套文本与色调组合。</summary>
 /// <param name="Lines">内容行，首行可以是角色标题。</param>
 /// <param name="FromUser">是否用户消息，决定左右对齐。</param>
-internal sealed record ChatMessage(IReadOnlyList<ContentLine> Lines, bool FromUser);
+internal sealed record ChatMessage(IReadOnlyList<PageLine> Lines, bool FromUser);
 
 /// <summary>底部输入栏：标题、可用提示、是否可发送、禁用原因与提交命令。</summary>
 /// <param name="Title">输入栏标题。</param>
