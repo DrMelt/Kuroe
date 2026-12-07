@@ -210,6 +210,39 @@ public sealed class FlowAreaTests
         Assert.True(File.Exists(Path.Combine(dialogue, "DialogueFlowRecordSource.cs")), $"{Path.Combine(dialogue, "DialogueFlowRecordSource.cs")} 不存在。");
     }
 
+    [Fact(DisplayName = "图侧契约与最终产出来自执行核的派生属性")]
+    public void Graph_execution_reads_the_contract_and_output_from_the_unit()
+    {
+        string runtime = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Runtime");
+        string execution = File.ReadAllText(Path.Combine(runtime, "GraphExecution.cs"));
+        string settling = File.ReadAllText(Path.Combine(runtime, "Graph", "TaskRuntime.cs"));
+        string binder = File.ReadAllText(Path.Combine(runtime, "Engine", "GraphFlowStateBinder.cs"));
+
+        Assert.Contains("=> ToContract(_unit.Contract);", execution, StringComparison.Ordinal);
+        Assert.Contains("=> _unit.Output;", execution, StringComparison.Ordinal);
+        Assert.Contains("execution.Contract.CannotComplete", settling, StringComparison.Ordinal);
+        Assert.Contains("execution.Output", settling, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Contract", binder, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Output", binder, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "节点发布只携带执行结果中的已产出端口")]
+    public void Graph_publication_carries_only_produced_ports()
+    {
+        string file = Path.Combine(
+            KuroeRoot,
+            "Flow",
+            "Control",
+            "Core",
+            "Runtime",
+            "Nodes",
+            "RuntimeExecutable.cs");
+        string text = File.ReadAllText(file);
+
+        Assert.DoesNotContain("triggers[port.Name] = false;", text, StringComparison.Ordinal);
+        Assert.Contains("foreach (ExecutionOutputValue value in output.Values)", text, StringComparison.Ordinal);
+    }
+
     [Fact(DisplayName = "图执行接口命名为 IGraphExecution")]
     public void Graph_execution_interface_is_named_IGraphExecution()
     {

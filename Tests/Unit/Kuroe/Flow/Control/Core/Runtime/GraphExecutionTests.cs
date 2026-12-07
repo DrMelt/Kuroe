@@ -1,6 +1,14 @@
+using ErrorOr;
 using Kuroe.Flow.Control.Runtime;
 using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
+using Kuroe.Kernel.Execution.Shared.Contract;
+using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -17,7 +25,7 @@ public sealed class GraphExecutionTests
     [Fact(DisplayName = "没有过程记录的快照没有条目")]
     public void Snapshot_without_journal_has_no_entries()
     {
-        GraphExecution execution = Create();
+        GraphExecution execution = NewExecution();
 
         GraphExecutionSnapshot snapshot = execution.Snapshot();
 
@@ -33,15 +41,15 @@ public sealed class GraphExecutionTests
         {
             OutputPorts =
             [
-                new FlowDescription.Definition.Shared.Ports.Port(
+                new Port(
                     new PortName("结论"),
-                    Kuroe.FlowDescription.Definition.Shared.Ports.PortTypes.Text,
+                    PortTypes.Text,
                     description: "结论文本"),
             ],
         };
 
-        Kernel.Execution.Shared.Request.ExecutionRequest request = GraphExecution.BuildRequest(input);
-        Kernel.Execution.Shared.Ports.ExecutionOutputPort port = Assert.Single(request.OutputPorts);
+        ExecutionRequest request = GraphExecution.BuildRequest(input);
+        ExecutionOutputPort port = Assert.Single(request.OutputPorts);
 
         Assert.Equal("结论", port.Name.Value);
         Assert.True(port.Required);
@@ -55,23 +63,96 @@ public sealed class GraphExecutionTests
         {
             InputPorts =
             [
-                new FlowDescription.Definition.Shared.Ports.InputPort(
+                new InputPort(
                     new PortName("目标"),
                     description: "本次目标"),
             ],
         };
 
-        Kernel.Execution.Shared.Request.ExecutionRequest request = GraphExecution.BuildRequest(input);
-        Kernel.Execution.Shared.Ports.ExecutionInputPort port = Assert.Single(request.InputPorts);
+        ExecutionRequest request = GraphExecution.BuildRequest(input);
+        ExecutionInputPort port = Assert.Single(request.InputPorts);
 
         Assert.Equal("目标", port.Name.Value);
         Assert.Equal("本次目标", port.Description);
     }
 
-    private static GraphExecution Create()
+    [Fact(DisplayName = "契约与最终产出都取自输出状态派生属性")]
+    public async Task Contract_and_output_come_from_the_output_state()
     {
-        GraphExecutionInput input = Input();
-        Kernel.Execution.Shared.Request.ExecutionRequest request = GraphExecution.BuildRequest(input);
+        PortName conclusion = new("结论");
+        GraphExecutionInput input = Input() with
+        {
+            OutputPorts = [new Port(conclusion, PortTypes.Text)],
+        };
+        GraphExecution execution = NewExecution(input);
+
+        await RunAsync(execution, [new ExecutionOutputValue(new ExecutionPortName(conclusion.Value), "内容")]);
+
+        Assert.Equal(ExecutionState.Succeeded, execution.State);
+        IReadOnlyDictionary<PortName, PortValue> ports =
+            execution.Contract.Ports ?? throw new InvalidOperationException("契约应给出已交回端口。");
+        Assert.Equal("内容", ports[conclusion].Text);
+        Assert.Equal(
+            [conclusion],
+            execution.Output?.Values.Select(value => new PortName(value.Port.Value)) ?? []);
+    }
+
+    [Fact(DisplayName = "未收口的执行既没有最终产出也没有契约端口")]
+    public void An_unsettled_execution_has_no_output_and_no_contract_ports()
+    {
+        PortName conclusion = new("结论");
+        GraphExecutionInput input = Input() with
+        {
+            OutputPorts = [new Port(conclusion, PortTypes.Text)],
+        };
+        GraphExecution execution = NewExecution(input);
+
+        Assert.Null(execution.Output);
+        Assert.Null(execution.Contract.Ports);
+        Assert.Null(execution.Contract.CannotComplete);
+    }
+
+    private static Task<ErrorOr<Success>> RunAsync(
+        GraphExecution execution,
+        IReadOnlyList<ExecutionOutputValue> values) =>
+        Runtime().RunAsync(
+            execution.Unit,
+            new ExecutionInvocation(
+                execution.Request.Step,
+                new SubmittingFactory(values),
+                EmptyExecutionParameters.Instance));
+
+    private sealed class SubmittingFactory(IReadOnlyList<ExecutionOutputValue> values)
+        : IExecutionRunnerFactory
+    {
+        public IExecutionRunner Create(
+            IExecutionParameters parameters,
+            IExecutionRequestEntry requests) =>
+            new SubmittingRunner(requests, values);
+
+        private sealed class SubmittingRunner(
+            IExecutionRequestEntry requests,
+            IReadOnlyList<ExecutionOutputValue> values) : IExecutionRunner
+        {
+            public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
+            public Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)
+            {
+                ErrorOr<ExecutionStatus> submitted = requests.SubmitOutputs(values);
+
+                return Task.FromResult<ErrorOr<ExecutionOutput>>(
+                    submitted.IsError
+                        ? submitted.ErrorsOrEmptyList
+                        : ExecutionOutput.FromPorts([]));
+            }
+        }
+    }
+
+    private static GraphExecution NewExecution() => NewExecution(Input());
+
+    private static GraphExecution NewExecution(GraphExecutionInput input)
+    {
+        ExecutionRequest request = GraphExecution.BuildRequest(input);
         IExecution unit = Runtime().Create(
             new Kernel.Execution.Shared.Identity.ExecutionId(1),
             request);

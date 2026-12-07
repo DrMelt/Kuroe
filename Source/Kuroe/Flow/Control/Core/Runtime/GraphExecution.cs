@@ -157,6 +157,7 @@ public sealed class GraphExecution : IGraphExecution
             unit.ContinuedFrom);
     }
 
+    /// <summary>把图执行输入装配为中性执行请求：端口、取值与输出校验规则都取自输入，新建与恢复共用同一装配。</summary>
     internal static ExecutionRequest BuildRequest(GraphExecutionInput input) =>
         new(
             new ExecutionOwnerId(input.Task.Value),
@@ -204,7 +205,10 @@ public sealed class GraphExecution : IGraphExecution
                             : ExecutionOutputOrigin.Executor,
                     };
                 }),
-            ]);
+            ])
+        {
+            Rules = input.Rules,
+        };
 
     internal static ExecutionInvocation BuildInvocation(
         GraphExecutionInput input,
