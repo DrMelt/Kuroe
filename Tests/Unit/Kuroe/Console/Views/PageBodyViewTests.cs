@@ -119,15 +119,30 @@ public sealed class PageBodyViewTests
         Assert.Equal(1, body.SelectedIndex);
     }
 
-    [Fact(DisplayName = "区域整体滚动时翻页键与首尾键交给区域")]
+    [Fact(DisplayName = "翻页键与首尾键交给区域")]
     public void Page_keys_are_left_to_the_region()
     {
-        PageBodyView body = new() { ScrollsParent = true };
+        PageBodyView body = new();
         body.Show([PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []))]);
 
+        Assert.False(body.NewKeyDownEvent(Key.PageUp));
         Assert.False(body.NewKeyDownEvent(Key.PageDown));
         Assert.False(body.NewKeyDownEvent(Key.Home));
         Assert.False(body.NewKeyDownEvent(Key.End));
+    }
+
+    [Fact(DisplayName = "鼠标滚轮交给区域")]
+    public void Mouse_wheel_is_left_to_the_region()
+    {
+        PageBodyView body = new();
+        body.Show([PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []))]);
+        List<int> requested = [];
+        body.ScrollRequested += requested.Add;
+
+        body.NewMouseEvent(Wheel(MouseFlags.WheeledDown));
+        body.NewMouseEvent(Wheel(MouseFlags.WheeledUp));
+
+        Assert.Equal([3, -3], requested);
     }
 
     [Fact(DisplayName = "方向键跳过只读条目，选中只落在带动作的条目上")]
@@ -206,5 +221,12 @@ public sealed class PageBodyViewTests
         {
             Flags = MouseFlags.LeftButtonClicked,
             Position = new System.Drawing.Point(0, y),
+        };
+
+    private static Mouse Wheel(MouseFlags flags) =>
+        new()
+        {
+            Flags = flags,
+            Position = new System.Drawing.Point(0, 0),
         };
 }

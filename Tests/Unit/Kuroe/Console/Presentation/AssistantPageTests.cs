@@ -333,7 +333,7 @@ public sealed class AssistantPageTests
 
         Assert.Equal(SessionListLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
         Assert.Empty(PageViews.Entries(view));
-        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Main).Kind);
+        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Blocks).Kind);
     }
 
     [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]

@@ -14,7 +14,7 @@ namespace Kuroe.Console.Views;
 
 /// <summary>多字段表单的承载区：项按声明顺序纵向排列，每项占一行标题与一行以上的内容。标题形态一致，提示在标题右侧。
 /// 可编辑字段的内容交 TextField 或 FormTextArea，只读项的内容按正文色调单行画出；多行输入高度跟随文本行数，
-/// 内容高于可见区时由自身滚动承载。提交键由单行字段与多行字段交给整张表单，取值只按可编辑字段归一后交回调用方。</summary>
+/// 内容高于可见区时由表单内部滚动，字段焦点与光标行带入可见范围。提交键由单行字段与多行字段交给整张表单，取值只按可编辑字段归一后交回调用方。</summary>
 internal sealed class FormFieldsView : View
 {
     private readonly IReadOnlyList<FormItem> _items;
@@ -49,7 +49,14 @@ internal sealed class FormFieldsView : View
             View content = Content(item);
             content.X = 0;
             content.Width = Dim.Fill();
-            content.HasFocusChanged += (_, _) => EnsureVisible(content);
+            content.HasFocusChanged += (_, e) =>
+            {
+                if (e.NewValue)
+                {
+                    EnsureVisible(content);
+                    FocusRowChanged?.Invoke(LabelRowOf(content));
+                }
+            };
             Add(title, content);
             _titles.Add(title);
             _contents.Add(content);
@@ -71,6 +78,15 @@ internal sealed class FormFieldsView : View
 
     /// <summary>多行字段请求提交整张表单。</summary>
     public event Action? SubmitRequested;
+
+    /// <summary>焦点移入某一项，行号是表单内容区的内容行号。</summary>
+    public event Action<int>? FocusRowChanged;
+
+    /// <summary>内容行数变化，页面据此重新排布。</summary>
+    public event Action? RowsChanged;
+
+    /// <summary>表单内容占用的行数，按各项标题与内容行数计算。</summary>
+    public int ContentRows => _contentRows.Sum(rows => FormLayout.LabelRows + Math.Max(FormLayout.MinimumContentRows, rows));
 
     /// <summary>各可编辑字段当前取值，按字段声明顺序；单行值去首尾空白，多行值保留换行并去掉末尾换行。</summary>
     public IReadOnlyList<string> Values =>
@@ -169,6 +185,20 @@ internal sealed class FormFieldsView : View
 
         FormFieldSlot slot = plan.Slots[itemIndex];
         ScrollFormTo(slot.ContentRow + Math.Max(0, cursorRow), 1, plan);
+        FocusRowChanged?.Invoke(slot.ContentRow + Math.Max(0, cursorRow));
+    }
+
+    /// <summary>内容视图所在项在表单内容区里的标题行，找不到时取首行。</summary>
+    /// <param name="content">项的内容视图。</param>
+    private int LabelRowOf(View content)
+    {
+        int itemIndex = _contents.IndexOf(content);
+        if (itemIndex < 0 || _plan is not { } plan || itemIndex >= plan.Slots.Count)
+        {
+            return 0;
+        }
+
+        return plan.Slots[itemIndex].LabelRow;
     }
 
     /// <summary>把目标行带入可见范围，偏移只由排布与光标位置决定。</summary>
@@ -207,6 +237,7 @@ internal sealed class FormFieldsView : View
         }
 
         _contentRows[index] = rows;
+        RowsChanged?.Invoke();
         SetNeedsLayout();
         SetNeedsDraw();
     }

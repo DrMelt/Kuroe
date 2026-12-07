@@ -11,9 +11,9 @@ using Kuroe.Kernel.Presentation.Shared;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面内一块区域的托管视图：块按块序纵向排列，块之间留一行间隔，每块按信息形态交给色调文本、标准表格、
-/// 标准树、表单或可聚焦的条目视图。表格、可操作的树与表单保留自己的视口，最后一个这样的块取满剩余高度；
-/// 其余区域的块按内容行数取高，由区域整体上下滚动。动作只经清单条目、表格行与树节点交出，
-/// 表单只交出提交请求，区域本身不解释动作含义。</summary>
+/// 标准树、表单或可聚焦的条目视图。未声明随正文滚动的表格、可操作的树与表单保留自身视口，最后一个这样的块取满剩余高度；
+/// 其余区域由自身承载整体滚动，块按内容行数取高，选择与焦点把目标行带入可见范围。
+/// 动作只经清单条目、表格行与树节点交出，表单只交出提交请求，区域本身不解释动作含义。</summary>
 internal sealed class PageRegionHost : View
 {
     /// <summary>滚轮一次移动的行数。</summary>
@@ -48,11 +48,8 @@ internal sealed class PageRegionHost : View
     /// <summary>表单请求提交，界面据此读取表单值并交给页面控制器。</summary>
     public event Action? FormSubmitted;
 
-    /// <summary>该区域当前是否有可操作的条目、表格行或树节点。</summary>
-    public bool HasActionable => PageRegionLayout.HasActionable(_blocks);
-
-    /// <summary>该区域当前是否有可聚焦的条目视图或表单。</summary>
-    public bool HasEntries => PageRegionLayout.HasEntries(_blocks);
+    /// <summary>该区域当前是否有可获得焦点的内容。</summary>
+    public bool HasFocusable => PageRegionLayout.HasFocusable(_blocks);
 
     /// <summary>该区域的表单块，没有时为空。</summary>
     public PageFormBlock? Form => _blocks.OfType<PageFormBlock>().FirstOrDefault();
@@ -103,6 +100,7 @@ internal sealed class PageRegionHost : View
             host.FormSubmitted += () => FormSubmitted?.Invoke();
             host.SelectionMoved += row => EnsureVisible(host.Frame.Y + row);
             host.ScrollRequested += ScrollBy;
+            host.RowsChanged += OnHostRowsChanged;
             host.FocusEntered += () => EnsureVisible(host.Frame.Y + (host.SelectedRow ?? 0));
             Add(host);
             _hosts.Add(host);
@@ -110,21 +108,13 @@ internal sealed class PageRegionHost : View
 
         IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(blocks);
         _scrollable = plan.Count > 0 && !plan.Any(slot => slot.Fills);
-        for (int index = 0; index < plan.Count; index++)
+        for (int index = 0; index < blocks.Count; index++)
         {
-            PageRegionSlot slot = plan[index];
-            PageBodyHost host = _hosts[index];
-            int rows = Math.Max(1, slot.Block.RowCount);
-            host.Show(slot.Block);
-            host.ScrollsParent = _scrollable;
-            host.Y = slot.FromBottom ? Pos.AnchorEnd(rows + slot.Bottom) : slot.Top;
-            host.Height = _scrollable || !slot.Fills ? Dim.Absolute(rows) : Dim.Fill(slot.Bottom);
+            _hosts[index].Show(blocks[index]);
+            _hosts[index].ScrollsParent = _scrollable;
         }
 
-        _contentRows = _scrollable
-            ? plan[^1].Top + Math.Max(1, plan[^1].Block.RowCount)
-            : Math.Max(0, Viewport.Height);
-        SetContentHeight(_contentRows);
+        ApplyLayout();
         if (_scrollable && !resetScroll)
         {
             ScrollTo(followsTail ? _contentRows : _offset);
@@ -135,6 +125,50 @@ internal sealed class PageRegionHost : View
             Viewport = Viewport with { Y = 0 };
         }
 
+        SetNeedsLayout();
+        SetNeedsDraw();
+    }
+
+    /// <summary>按各块的实际行数重新排列，表单行数变化时也走这一处。</summary>
+    private void ApplyLayout()
+    {
+        if (_hosts.Count != _blocks.Count)
+        {
+            return;
+        }
+
+        int[] rows = [.. _hosts.Select(host => Math.Max(1, host.ContentRows))];
+        IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(_blocks, rows);
+        for (int index = 0; index < plan.Count; index++)
+        {
+            PageRegionSlot slot = plan[index];
+            _hosts[index].Y = slot.FromBottom ? Pos.AnchorEnd(slot.Rows + slot.Bottom) : slot.Top;
+            _hosts[index].Height = slot.Fills ? Dim.Fill(slot.Bottom) : Dim.Absolute(slot.Rows);
+        }
+
+        if (_scrollable)
+        {
+            _contentRows = plan.Count == 0 ? 0 : plan[^1].Top + plan[^1].Rows;
+            SetContentHeight(_contentRows);
+            ScrollTo(_offset);
+
+            return;
+        }
+
+        _offset = 0;
+        if (Viewport.Y != 0)
+        {
+            Viewport = Viewport with { Y = 0 };
+        }
+
+        _contentRows = _blocks.Count == 0 ? 0 : Math.Max(0, Viewport.Height);
+        SetContentHeight(_contentRows);
+    }
+
+    /// <summary>某块的实际行数变化后重排；表单多行字段增减时触发。</summary>
+    private void OnHostRowsChanged()
+    {
+        ApplyLayout();
         SetNeedsLayout();
         SetNeedsDraw();
     }
@@ -273,7 +307,7 @@ internal sealed class PageRegionHost : View
         return base.OnMouseEvent(mouse);
     }
 
-    /// <summary>视口高度变化后重新钳制偏移；取满高度模式保持内容与视口同高。</summary>
+    /// <summary>视口高度变化后重新钳制偏移；空区域保持无内容。</summary>
     /// <param name="e">视口变化参数。</param>
     protected override void OnViewportChanged(DrawEventArgs e)
     {
@@ -291,7 +325,7 @@ internal sealed class PageRegionHost : View
             Viewport = Viewport with { Y = 0 };
         }
 
-        _contentRows = Math.Max(0, Viewport.Height);
+        _contentRows = _blocks.Count == 0 ? 0 : Math.Max(0, Viewport.Height);
         SetContentHeight(_contentRows);
     }
 
@@ -300,13 +334,14 @@ internal sealed class PageRegionHost : View
 
 /// <summary>页面正文的一块：表格块交给标准 TableView，表格分区标题交给文本视图并与表格同时可见，
 /// 带动作的树块交给标准树视图，只读树按内容行数随区域滚动；只读文本块交给按行着色的 ToneLinesView，
-/// 表单块交给 FormPane，字段块与清单条目块交给逐行渲染的 PageBodyView。滚动与页码键由所在区域整体承担。</summary>
+/// 表单块交给 FormPane，字段块与清单条目块交给逐行渲染的 PageBodyView。
+/// 随正文滚动时页码键与滚轮交给所在区域，保留自身视口时由控件自身滚动。</summary>
 internal sealed class PageBodyHost : View
 {
     private readonly PageBodyView _entries;
     private readonly ToneLinesView _text;
     private readonly ToneLinesView _tableTitle;
-    private readonly TableView _table;
+    private readonly PageTableView _table;
     private readonly PageTreeView _tree;
     private readonly Dictionary<(Tone Tone, bool Selectable), Scheme> _rowSchemes = [];
     private IReadOnlyList<PageTableRow> _tableRows = [];
@@ -315,7 +350,10 @@ internal sealed class PageBodyHost : View
     private string? _formKey;
     private View _current;
     private bool _restoringTable;
+    private bool _restoringTree;
+    private bool _scrollsParent = true;
     private bool _tableTitleShown;
+    private int _treeRows;
 
     public PageBodyHost()
     {
@@ -325,7 +363,6 @@ internal sealed class PageBodyHost : View
         {
             Width = Dim.Fill(),
             Height = Dim.Fill(),
-            ScrollsParent = true,
         };
         _entries.ActionInvoked += action => ActionInvoked?.Invoke(action);
         _entries.SelectionMoved += row => SelectionMoved?.Invoke(row);
@@ -362,7 +399,7 @@ internal sealed class PageBodyHost : View
             Visible = false,
         };
         _tableTitle.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
-        _table = new TableView
+        _table = new PageTableView
         {
             X = 0,
             Y = 0,
@@ -370,7 +407,9 @@ internal sealed class PageBodyHost : View
             Height = Dim.Fill(),
             FullRowSelect = true,
             Visible = false,
+            ScrollsParent = true,
         };
+        _table.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
         // Enter 与双击在界面库里同属接受动作，行与节点因而只在这一条路径上交出动作，不重复触发。
         _table.Accepted += (_, _) =>
             Activate(PageSelectedAction.OfTableRow(_tableRows, _table.Value?.SelectedCell.Y));
@@ -389,8 +428,11 @@ internal sealed class PageBodyHost : View
             Width = Dim.Fill(),
             Height = Dim.Fill(),
             Visible = false,
+            ScrollsParent = true,
         };
         _tree.ColorGetter = TreeScheme;
+        _tree.ScrollRequested += lines => ScrollRequested?.Invoke(lines);
+        _tree.SelectionChanged += (_, _) => OnTreeSelectionChanged();
         _tree.Accepted += (_, _) => Activate(PageSelectedAction.OfTreeNode(SelectedPageNode()));
         _tree.HasFocusChanged += (_, e) =>
         {
@@ -418,13 +460,27 @@ internal sealed class PageBodyHost : View
     /// <summary>焦点进入块内视图，区域据此把该块带入可见范围。</summary>
     public event Action? FocusEntered;
 
+    /// <summary>块的实际行数变化，区域据此重新排列；表单多行字段增减时触发。</summary>
+    public event Action? RowsChanged;
+
     /// <summary>当前承载内容的视图。</summary>
     public View CurrentView => _current;
 
     /// <summary>当前承载内容的视图是否可以获得焦点。</summary>
     public bool CanFocusBody => _current.CanFocus;
 
-    /// <summary>当前选中行在块内的内容行号，当前块不是条目视图或表格时为空。</summary>
+    /// <summary>当前块占用的内容行数，按实际承载视图给出。</summary>
+    public int ContentRows => _current switch
+    {
+        PageBodyView entries => entries.ContentRows,
+        ToneLinesView text => text.ContentRows,
+        PageTableView => _tableRows.Count + PageTableBlock.HeaderRows + (_tableTitleShown ? 1 : 0),
+        PageTreeView => _treeRows,
+        FormPane form => form.ContentRows,
+        _ => Math.Max(1, _current.Frame.Height),
+    };
+
+    /// <summary>当前选中行在块内的内容行号，当前块不是条目视图、表格或树时为空。</summary>
     public int? SelectedRow
     {
         get
@@ -434,7 +490,12 @@ internal sealed class PageBodyHost : View
                 return _entries.SelectedContentRow;
             }
 
-            return ReferenceEquals(_current, _table) ? TableSelectedRow() : null;
+            if (ReferenceEquals(_current, _table))
+            {
+                return TableSelectedRow();
+            }
+
+            return ReferenceEquals(_current, _tree) ? TreeSelectedRow() : null;
         }
     }
 
@@ -468,11 +529,16 @@ internal sealed class PageBodyHost : View
         return scheme;
     }
 
-    /// <summary>条目视图是否把翻页键交给所在区域；区域整体滚动时开启，否则由条目视图自行滚动。</summary>
+    /// <summary>表格与树是否把滚轮交给所在区域；区域整体滚动时开启，否则由控件自身滚动。</summary>
     public bool ScrollsParent
     {
-        get => _entries.ScrollsParent;
-        set => _entries.ScrollsParent = value;
+        get => _scrollsParent;
+        set
+        {
+            _scrollsParent = value;
+            _table.ScrollsParent = value;
+            _tree.ScrollsParent = value;
+        }
     }
 
     /// <summary>当前表单的可编辑字段取值，当前块不是表单时为空。</summary>
@@ -546,13 +612,37 @@ internal sealed class PageBodyHost : View
             return null;
         }
 
-        return Math.Max(0, selection.SelectedCell.Y) + 1 + (_tableTitleShown ? 1 : 0);
+        return Math.Max(0, selection.SelectedCell.Y) + PageTableBlock.HeaderRows + (_tableTitleShown ? 1 : 0);
     }
 
     /// <summary>表格选择移动后把内容行交给所在区域，重建时压住事件。</summary>
     private void OnTableSelectionChanged()
     {
         if (_restoringTable || !ReferenceEquals(_current, _table) || TableSelectedRow() is not { } row)
+        {
+            return;
+        }
+
+        SelectionMoved?.Invoke(row);
+    }
+
+    /// <summary>树当前选择在块内的内容行号，没有选择时为空。</summary>
+    private int? TreeSelectedRow()
+    {
+        if (_tree.SelectedObject is not { } selected)
+        {
+            return null;
+        }
+
+        int row = _tree.GetScrollOffsetOf(selected);
+
+        return row >= 0 ? row : null;
+    }
+
+    /// <summary>树选择移动后把内容行交给所在区域，重建时压住事件。</summary>
+    private void OnTreeSelectionChanged()
+    {
+        if (_restoringTree || !ReferenceEquals(_current, _tree) || TreeSelectedRow() is not { } row)
         {
             return;
         }
@@ -583,12 +673,22 @@ internal sealed class PageBodyHost : View
         }
 
         IReadOnlyList<int>? selected = PathOf(_tree.Objects, _tree.SelectedObject);
-        _tree.ClearObjects();
-        _tree.AddObjects([.. block.Tree.Roots.Select(BuildNode)]);
-        _tree.ExpandAll();
-        if (actionable)
+        _treeRows = block.RowCount;
+        _restoringTree = true;
+
+        try
         {
-            RestoreTreeSelection(selected);
+            _tree.ClearObjects();
+            _tree.AddObjects([.. block.Tree.Roots.Select(BuildNode)]);
+            _tree.ExpandAll();
+            if (actionable)
+            {
+                RestoreTreeSelection(selected);
+            }
+        }
+        finally
+        {
+            _restoringTree = false;
         }
 
         return _tree;
@@ -690,7 +790,7 @@ internal sealed class PageBodyHost : View
 
     /// <summary>把表格行装进标准表格视图，分区标题画在表头上方，表头沿用页面背景，
     /// 行色调按数据行取用，保留每行的动作供接受动作时取值，重建后按目标标识复原选择。
-    /// 只读表格不可聚焦，点击与随正文滚动时的滚轮交给区域，行选中不改变外观。</summary>
+    /// 只读表格不可聚焦，点击不改变选中外观；滚轮随区域滚动方式交给区域或留给表格。</summary>
     /// <param name="block">表格块。</param>
     private TableView ShowTable(PageTableBlock block)
     {
@@ -701,23 +801,11 @@ internal sealed class PageBodyHost : View
         {
             _table.MouseBindings.ReplaceCommands(MouseFlags.LeftButtonClicked, Command.Activate);
             _table.MouseBindings.ReplaceCommands(MouseFlags.LeftButtonDoubleClicked, Command.Accept);
-            _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledUp, Command.Up);
-            _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledDown, Command.Down);
         }
         else
         {
             _table.MouseBindings.Remove(MouseFlags.LeftButtonClicked);
             _table.MouseBindings.Remove(MouseFlags.LeftButtonDoubleClicked);
-            if (block.ScrollsWithRegion)
-            {
-                _table.MouseBindings.Remove(MouseFlags.WheeledUp);
-                _table.MouseBindings.Remove(MouseFlags.WheeledDown);
-            }
-            else
-            {
-                _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledUp, Command.Up);
-                _table.MouseBindings.ReplaceCommands(MouseFlags.WheeledDown, Command.Down);
-            }
         }
 
         _tableTitleShown = block.Title is { Length: > 0 };
@@ -788,7 +876,9 @@ internal sealed class PageBodyHost : View
     private ToneLinesView ShowText(PageTextBlock block)
     {
         _text.CanFocus = block.Focusable;
-        _text.Show(block.Lines);
+        _text.Show(block.Title is { Length: > 0 } title
+            ? [new ContentLine(title, Tone.Section), .. block.Lines]
+            : block.Lines);
 
         return _text;
     }
@@ -827,6 +917,8 @@ internal sealed class PageBodyHost : View
             Height = Dim.Fill(),
         };
         _form.SubmitRequested += () => FormSubmitted?.Invoke();
+        _form.FocusRowChanged += row => SelectionMoved?.Invoke(row);
+        _form.RowsChanged += () => RowsChanged?.Invoke();
         Add(_form);
 
         return _form;
@@ -844,13 +936,99 @@ internal sealed class PageBodyHost : View
     }
 }
 
-/// <summary>页面树：带动作的树保留标准树的鼠标与滚轮行为，只读树把鼠标事件交给所在区域。
-/// 只读树的选中色由颜色方案压平，节点文本与层级仍由标准树视图绘制。</summary>
+/// <summary>页面树：带动作的树保留标准树的鼠标与选择行为，只读树把鼠标事件交给所在区域。
+/// 只读树的选中色由颜色方案压平，节点文本与层级仍由标准树视图绘制。
+/// 随正文滚动时滚轮交给正文，保留自身视口时由树自身滚动。</summary>
 internal sealed class PageTreeView : TreeView
 {
+    /// <summary>滚轮一次移动的行数。</summary>
+    private const int WheelRows = 3;
+
+    private bool _scrollsParent;
+
     /// <summary>是否为只读树。</summary>
     public bool ReadOnly { get; set; }
 
+    /// <summary>滚轮是否交给所在区域，区域整体滚动时为真。随正文滚动时不显示树自身的滚动条。</summary>
+    public bool ScrollsParent
+    {
+        get => _scrollsParent;
+        set
+        {
+            if (_scrollsParent == value)
+            {
+                return;
+            }
+
+            _scrollsParent = value;
+            if (value)
+            {
+                ViewportSettings &= ~ViewportSettingsFlags.HasScrollBars;
+            }
+            else
+            {
+                ViewportSettings |= ViewportSettingsFlags.HasScrollBars;
+            }
+        }
+    }
+
+    /// <summary>视图请求滚动所在区域，行数向下为正。</summary>
+    public event Action<int>? ScrollRequested;
+
     /// <inheritdoc/>
-    protected override bool OnMouseEvent(Mouse me) => !ReadOnly && base.OnMouseEvent(me);
+    protected override bool OnMouseEvent(Mouse me)
+    {
+        if (ScrollsParent && (me.Flags & MouseFlags.WheeledUp) != 0)
+        {
+            ScrollRequested?.Invoke(-WheelRows);
+            me.Handled = true;
+
+            return true;
+        }
+
+        if (ScrollsParent && (me.Flags & MouseFlags.WheeledDown) != 0)
+        {
+            ScrollRequested?.Invoke(WheelRows);
+            me.Handled = true;
+
+            return true;
+        }
+
+        return !ReadOnly && base.OnMouseEvent(me);
+    }
+}
+
+/// <summary>页面表格：随正文滚动时滚轮交给正文，保留自身视口时沿用标准表格的滚轮行为。</summary>
+internal sealed class PageTableView : TableView
+{
+    /// <summary>滚轮一次移动的行数。</summary>
+    private const int WheelRows = 3;
+
+    /// <summary>滚轮是否交给所在区域，区域整体滚动时为真。</summary>
+    public bool ScrollsParent { get; set; }
+
+    /// <summary>视图请求滚动所在区域，行数向下为正。</summary>
+    public event Action<int>? ScrollRequested;
+
+    /// <inheritdoc/>
+    protected override bool OnMouseEvent(Mouse mouse)
+    {
+        if (ScrollsParent && (mouse.Flags & MouseFlags.WheeledUp) != 0)
+        {
+            ScrollRequested?.Invoke(-WheelRows);
+            mouse.Handled = true;
+
+            return true;
+        }
+
+        if (ScrollsParent && (mouse.Flags & MouseFlags.WheeledDown) != 0)
+        {
+            ScrollRequested?.Invoke(WheelRows);
+            mouse.Handled = true;
+
+            return true;
+        }
+
+        return base.OnMouseEvent(mouse);
+    }
 }

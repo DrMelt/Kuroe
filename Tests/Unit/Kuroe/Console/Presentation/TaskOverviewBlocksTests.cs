@@ -50,7 +50,6 @@ public sealed class TaskOverviewBlocksTests
             block => block.Title?.StartsWith("执行", StringComparison.Ordinal) == true);
         PageTableRow row = Assert.Single(executions.Table.Rows);
 
-        Assert.True(executions.ScrollsWithRegion);
         Assert.Equal("执行 1 次", executions.Title);
         Assert.Equal(["执行", "节点", "轮次", "状态", "活动", "耗时", "失败"], executions.Table.Columns);
         Assert.Equal("#7", row.Cells[0]);
@@ -62,6 +61,7 @@ public sealed class TaskOverviewBlocksTests
         Assert.Equal("—", row.Cells[6]);
         Assert.Equal(ToneTable.Of(ExecutionState.Running), row.Tone);
         Assert.Equal(PageKeys.Execution(task.Executions[0].Id), row.Action!.Target!.Key);
+        Assert.True(executions.ScrollsWithRegion);
     }
 
     [Fact(DisplayName = "待处理与阻塞各成一张表，行色调为警告色")]
@@ -92,5 +92,7 @@ public sealed class TaskOverviewBlocksTests
         Assert.Equal(Tone.Warning, Assert.Single(pending.Table.Rows).Tone);
         Assert.Equal(["节点", "可恢复", "原因"], blocked.Table.Columns);
         Assert.Equal(Tone.Warning, Assert.Single(blocked.Table.Rows).Tone);
+        Assert.True(pending.ScrollsWithRegion);
+        Assert.True(blocked.ScrollsWithRegion);
     }
 }

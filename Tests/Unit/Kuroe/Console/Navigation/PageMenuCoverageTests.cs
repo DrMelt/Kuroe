@@ -28,7 +28,7 @@ public sealed class PageMenuCoverageTests
         Assert.Equal([PageNames.Exit], navigator.Menu.Select(item => item.Label));
         Assert.Equal(
             PageCatalog.Root().Children.Select(child => child.Key),
-            PageViews.OpenTargets(PageViews.Entries(navigator.Main)));
+            PageViews.OpenTargets(PageViews.Entries(navigator.Blocks)));
     }
 
     [Fact(DisplayName = "会话列表菜单为刷新、新建会话、选择会话与返回")]
@@ -241,14 +241,14 @@ public sealed class PageMenuCoverageTests
             navigator.Menu.Select(item => item.Label));
     }
 
-    [Fact(DisplayName = "详情区的条目承担的下级页同样不再进入菜单")]
+    [Fact(DisplayName = "追加块的条目承担的下级页同样不再进入菜单")]
     public void Detail_block_targets_are_not_repeated_in_the_menu()
     {
         PageDescriptor fromDetail = new("动态:详情条目", "详情里的页", []);
         StubBlocks content = new([new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)])])
         {
             Children = [fromDetail],
-            Detail = [new PageEntryBlock([PageEntry.Open("详情条目", Tone.Normal, fromDetail)])],
+            Extra = [new PageEntryBlock([PageEntry.Open("详情条目", Tone.Normal, fromDetail)])],
         };
         PageNavigator navigator = new(content, PageCatalog.Root());
         navigator.Start();
@@ -318,16 +318,16 @@ public sealed class PageMenuCoverageTests
         return settings;
     }
 
-    /// <summary>给出固定块序列的内容来源，各页都给出同一组块、同一组详情块与同一组动态下级页。</summary>
+    /// <summary>给出固定块序列的内容来源，各页都给出同一组块、同一组追加块与同一组动态下级页。</summary>
     private sealed class StubBlocks(IReadOnlyList<IPageBlock> blocks) : IPageContent
     {
         /// <summary>各页都给出的动态下级页。</summary>
         public IReadOnlyList<PageDescriptor> Children { get; init; } = [];
 
-        /// <summary>各页都给出的详情区块序列。</summary>
-        public IReadOnlyList<IPageBlock> Detail { get; init; } = [];
+        /// <summary>各页都追加在固定块之后的块序列。</summary>
+        public IReadOnlyList<IPageBlock> Extra { get; init; } = [];
 
         /// <inheritdoc/>
-        public PageView Read(PagePath path) => new(blocks, Detail) { Children = Children };
+        public PageView Read(PagePath path) => new([.. blocks, .. Extra]) { Children = Children };
     }
 }

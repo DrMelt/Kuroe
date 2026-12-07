@@ -46,7 +46,7 @@ public sealed class PageNavigatorTests
 
         navigator.Start();
 
-        Assert.Contains(PageViews.Texts(navigator.Main), line => line.Tone == Tone.Error);
+        Assert.Contains(PageViews.Texts(navigator.Blocks), line => line.Tone == Tone.Error);
         Assert.Equal(PageNames.Root, navigator.Path.Title);
     }
 

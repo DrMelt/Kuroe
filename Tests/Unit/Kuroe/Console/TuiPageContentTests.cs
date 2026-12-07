@@ -49,10 +49,9 @@ public sealed class TuiPageContentTests
 
         PageView view = content.Read(TasksPath());
 
-        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Main));
+        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Blocks));
         Assert.Equal(["#", "标题", "流程", "进度", "状态", "待处理", "最近"], table.Table.Columns);
         Assert.Equal(2, table.Table.Rows.Count);
-        Assert.Empty(view.Detail);
         Assert.Equal(
             view.Children.Select(child => child.Key),
             table.Table.Rows.Select(row => row.Action!.Target!.Key));
@@ -69,7 +68,7 @@ public sealed class TuiPageContentTests
         PageView view = Content(new StubTaskReader()).Read(TasksPath());
 
         Assert.Equal(TaskListLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
-        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Main).Kind);
+        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Blocks).Kind);
         Assert.Equal([PageCommand.SubmitTask, PageCommand.ClearSettled], view.Commands);
         Assert.Empty(view.Children);
     }
@@ -94,8 +93,8 @@ public sealed class TuiPageContentTests
         Assert.Contains(fields, field => field.Text == "进度：步骤 2/2 · 0 个执行在跑");
         Assert.Contains(fields, field => field.Text == "当前：—");
         Assert.Contains(fields, field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
-        Assert.Contains(view.Main, block => block is PageTableBlock { Title: "阻塞 1 项" });
-        Assert.Contains(view.Main, block => block is PageTableBlock { Title: "执行 1 次" });
+        Assert.Contains(view.Blocks, block => block is PageTableBlock { Title: "阻塞 1 项" });
+        Assert.Contains(view.Blocks, block => block is PageTableBlock { Title: "执行 1 次" });
         Assert.Equal(task, view.Task);
         Assert.True(view.WatchesTaskChanges);
         Assert.Equal(
@@ -144,14 +143,13 @@ public sealed class TuiPageContentTests
                 PageBlockKind.Table,
             ],
             PageViews.Kinds(view));
-        Assert.Single(view.Main.OfType<PageFieldBlock>());
+        Assert.Single(view.Blocks.OfType<PageFieldBlock>());
         Assert.Equal(
             ["待处理 1 项", "阻塞 1 项", "执行 1 次"],
-            view.Main.OfType<PageTableBlock>().Select(block => block.Title ?? string.Empty));
-        Assert.Empty(view.Detail);
+            view.Blocks.OfType<PageTableBlock>().Select(block => block.Title ?? string.Empty));
         Assert.Equal(
             PageKeys.Execution(TaskSnapshots.Snapshot(7).Id),
-            Assert.Single(view.Main.OfType<PageTableBlock>()
+            Assert.Single(view.Blocks.OfType<PageTableBlock>()
                 .SelectMany(block => block.Table.Rows)
                 .Select(row => row.Action?.Target?.Key)
                 .OfType<string>()));
@@ -256,7 +254,7 @@ public sealed class TuiPageContentTests
             [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)],
             navigator.Path.Keys);
         Assert.Equal(taskName, navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Main), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
 
         navigator.Enter(navigator.Children.First(child => child.Key == PageKeys.Execution(current.Id)));
 
@@ -281,7 +279,7 @@ public sealed class TuiPageContentTests
         Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), navigator.Path.Leaf);
         Assert.Contains(taskName, navigator.Path.Title, StringComparison.Ordinal);
         Assert.Contains(
-            PageViews.Fields(navigator.Detail),
+            PageViews.Fields(navigator.Blocks),
             field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
 
         navigator.Back();
@@ -289,12 +287,12 @@ public sealed class TuiPageContentTests
             [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id), PageKeys.Execution(current.Id)],
             navigator.Path.Keys);
         Assert.Equal(Labels.ExecutionPage(current.Id, "节点甲"), navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Detail), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
 
         navigator.Back();
         Assert.Equal([PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)], navigator.Path.Keys);
         Assert.Equal(taskName, navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Main), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text.StartsWith("任务键：", StringComparison.Ordinal));
 
         navigator.Back();
         Assert.Equal([PageNames.Root, PageNames.Tasks], navigator.Path.Keys);
@@ -314,8 +312,8 @@ public sealed class TuiPageContentTests
         PageView journal = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Journal(task.Id)));
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
-        Assert.Contains(tree.Main, block => block.Kind == PageBlockKind.Tree);
-        PageTreeBlock treeBlock = Assert.Single(tree.Main.OfType<PageTreeBlock>());
+        Assert.Contains(tree.Blocks, block => block.Kind == PageBlockKind.Tree);
+        PageTreeBlock treeBlock = Assert.Single(tree.Blocks.OfType<PageTreeBlock>());
         Assert.Contains(treeBlock.Tree.Roots, root => root.Text.StartsWith("开始端口：", StringComparison.Ordinal));
         Assert.Equal(task, tree.Task);
         Assert.True(tree.WatchesTaskChanges);
@@ -411,7 +409,7 @@ public sealed class TuiPageContentTests
 
         PageView view = content.Read(TasksPath().Append(PageKeys.SubmitTask));
 
-        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Main));
+        PageTableBlock table = Assert.IsType<PageTableBlock>(Assert.Single(view.Blocks));
         Assert.Equal(SubmitLines.Columns, table.Table.Columns);
         Assert.Equal(2, table.Table.Rows.Count);
         Assert.Equal(PageNames.SubmitTask, view.Name);
@@ -446,7 +444,7 @@ public sealed class TuiPageContentTests
 
         PageView view = content.Read(TasksPath().Append(PageKeys.SubmitTask).Append(key));
 
-        PageFormBlock block = Assert.IsType<PageFormBlock>(Assert.Single(view.Main));
+        PageFormBlock block = Assert.IsType<PageFormBlock>(Assert.Single(view.Blocks));
         PageForm form = block.Form;
         Assert.StartsWith(key, form.Key);
         Assert.Equal(flow.Label, form.Title);

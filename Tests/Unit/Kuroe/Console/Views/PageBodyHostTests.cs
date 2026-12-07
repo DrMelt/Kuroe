@@ -5,6 +5,7 @@ using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
+using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Xunit;
 
@@ -31,7 +32,7 @@ public sealed class PageBodyHostTests
 
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
 
-        Assert.IsType<TableView>(host.CurrentView);
+        Assert.IsAssignableFrom<TableView>(host.CurrentView);
     }
 
     [Fact(DisplayName = "表格表头聚焦时沿用页面背景")]
@@ -41,7 +42,7 @@ public sealed class PageBodyHostTests
 
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
 
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         Scheme header = Assert.IsType<Scheme>(table.Style.HeaderScheme);
         Assert.Equal(
             table.GetScheme().Normal.Background,
@@ -56,6 +57,18 @@ public sealed class PageBodyHostTests
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [])])));
 
         Assert.IsType<PageTreeView>(host.CurrentView);
+    }
+
+    [Fact(DisplayName = "树随正文滚动时不显示自身滚动条")]
+    public void A_tree_scrolled_by_the_region_hides_its_own_scrollbars()
+    {
+        PageTreeView tree = new();
+
+        tree.ScrollsParent = true;
+        Assert.False(tree.ViewportSettings.HasFlag(ViewportSettingsFlags.HasScrollBars));
+
+        tree.ScrollsParent = false;
+        Assert.True(tree.ViewportSettings.HasFlag(ViewportSettingsFlags.HasScrollBars));
     }
 
     [Fact(DisplayName = "字段块与清单条目块交条目视图，只有带动作的条目块可聚焦")]
@@ -151,6 +164,60 @@ public sealed class PageBodyHostTests
         Assert.NotNull(pane.Focused);
         Assert.NotNull(pane.Focused.Focused);
     }
+    [Fact(DisplayName = "块的内容行数按实际承载视图给出")]
+    public void Content_rows_follow_the_current_view()
+    {
+        PageBodyHost host = new();
+
+        host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
+        Assert.Equal(4, host.ContentRows);
+
+        host.Show(new PageTextBlock([new ContentLine("正文", Tone.Normal)], "标题"));
+        Assert.Equal(2, host.ContentRows);
+
+        host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [new PageTreeNode("子", [])])])));
+        Assert.Equal(2, host.ContentRows);
+
+        host.Show(new PageFormBlock(new PageForm(
+            "key",
+            "标题",
+            [new FormField("字段")],
+            PageCommand.SubmitDraft,
+            "提示")));
+        Assert.Equal(4, host.ContentRows);
+    }
+
+    [Fact(DisplayName = "表格内容行数计入三行表头")]
+    public void Table_content_rows_include_the_header()
+    {
+        PageBodyHost host = new();
+        PageTableRow[] rows = [.. Enumerable.Range(0, 4)
+            .Select(index => new PageTableRow([$"值 {index}"]))];
+
+        host.Show(new PageTableBlock(new PageTable(["列"], rows)));
+
+        Assert.Equal(4 + PageTableBlock.HeaderRows, host.ContentRows);
+    }
+
+    [Fact(DisplayName = "表格滚轮随区域滚动方式交给区域或留给表格")]
+    public void Table_wheel_follows_the_region_scroll_mode()
+    {
+        PageBodyHost host = new();
+        host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
+        List<int> requested = [];
+        host.ScrollRequested += requested.Add;
+
+        host.ScrollsParent = true;
+        table.NewMouseEvent(MouseAt(MouseFlags.WheeledDown));
+        Assert.Equal([3], requested);
+
+        requested.Clear();
+        host.ScrollsParent = false;
+        table.NewMouseEvent(MouseAt(MouseFlags.WheeledDown));
+        Assert.Empty(requested);
+    }
+
     [Fact(DisplayName = "块按块序逐块换承载视图，视图选择只由块组成决定")]
     public void The_view_follows_the_block_order()
     {
@@ -167,7 +234,7 @@ public sealed class PageBodyHostTests
         [
             typeof(PageBodyView),
             typeof(PageBodyView),
-            typeof(TableView),
+            typeof(PageTableView),
             typeof(PageTreeView),
             typeof(ToneLinesView),
         ];
@@ -188,7 +255,7 @@ public sealed class PageBodyHostTests
         host.ActionInvoked += activated.Add;
 
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], action)])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         table.NewKeyDownEvent(Key.Enter);
         Assert.Equal([action], activated);
 
@@ -216,7 +283,7 @@ public sealed class PageBodyHostTests
         host.ActionInvoked += activated.Add;
 
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         table.NewKeyDownEvent(Key.Enter);
         table.NewMouseEvent(DoubleClick());
 
@@ -238,7 +305,7 @@ public sealed class PageBodyHostTests
         host.ActionInvoked += activated.Add;
 
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], action)])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         table.NewKeyDownEvent(Key.Space);
 
         host.Show(new PageTreeBlock(new PageTree([new PageTreeNode("根", [], action)])));
@@ -258,7 +325,7 @@ public sealed class PageBodyHostTests
         host.ActionInvoked += activated.Add;
 
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], action)])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         table.NewMouseEvent(Click());
         Assert.Equal(new System.Drawing.Point(0, 0), table.Value?.SelectedCell);
 
@@ -277,7 +344,7 @@ public sealed class PageBodyHostTests
         host.ActionInvoked += activated.Add;
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], action)])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         table.Value = null;
 
         table.NewKeyDownEvent(Key.Enter);
@@ -292,7 +359,7 @@ public sealed class PageBodyHostTests
         PageTableRow second = Row("乙", "b");
         PageBodyHost host = new();
         host.Show(new PageTableBlock(new PageTable(["列"], [first, second])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         table.Value = new TableSelection(new System.Drawing.Point(0, 1));
 
         host.Show(new PageTableBlock(new PageTable(["列"], [second, first])));
@@ -329,7 +396,7 @@ public sealed class PageBodyHostTests
 
         host.Layout(new System.Drawing.Size(40, 10));
 
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         Assert.Equal(1, table.Frame.Y);
         Assert.Equal(host.Frame.Height - 1, table.Frame.Height);
     }
@@ -344,14 +411,14 @@ public sealed class PageBodyHostTests
         {
             Title = "分区",
         });
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
         List<int> moved = [];
         host.SelectionMoved += moved.Add;
 
         table.Value = new TableSelection(new System.Drawing.Point(0, 1));
 
-        Assert.Equal(3, host.SelectedRow);
-        Assert.Equal([3], moved);
+        Assert.Equal(5, host.SelectedRow);
+        Assert.Equal([5], moved);
     }
 
     [Fact(DisplayName = "表格行按携带的色调取行方案，只读行的选中外观与正常相同")]
@@ -389,7 +456,7 @@ public sealed class PageBodyHostTests
     {
         PageBodyHost host = new();
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"])])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
 
         Assert.False(table.CanFocus);
         Assert.DoesNotContain(Command.Activate, table.MouseBindings.GetCommands(MouseFlags.LeftButtonClicked));
@@ -404,7 +471,7 @@ public sealed class PageBodyHostTests
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
         host.Show(new PageTableBlock(new PageTable(["列"], [new PageTableRow(["值"], action)])));
-        TableView table = Assert.IsType<TableView>(host.CurrentView);
+        TableView table = Assert.IsAssignableFrom<TableView>(host.CurrentView);
 
         Assert.True(table.CanFocus);
         Assert.Contains(Command.Activate, table.MouseBindings.GetCommands(MouseFlags.LeftButtonClicked));

@@ -14,8 +14,7 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 {
     private readonly List<PageDescriptor> _stack = [root];
     private readonly Dictionary<PageDescriptor, string> _names = [];
-    private IReadOnlyList<IPageBlock> _main = [];
-    private IReadOnlyList<IPageBlock> _detail = [];
+    private IReadOnlyList<IPageBlock> _blocks = [];
     private IReadOnlyList<PageCommand> _commands = [];
     private IReadOnlyList<PageDescriptor> _children = [];
     private PageChat? _chat;
@@ -33,11 +32,8 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面的层级路径，末级标题取本帧标题。</summary>
     public PagePath Path => BuildPath();
 
-    /// <summary>当前页面主内容的块序列。</summary>
-    public IReadOnlyList<IPageBlock> Main => _main;
-
-    /// <summary>当前页面详情区的块序列，没有详情区时为空。</summary>
-    public IReadOnlyList<IPageBlock> Detail => _detail;
+    /// <summary>当前页面的块序列，按阅读顺序排列。</summary>
+    public IReadOnlyList<IPageBlock> Blocks => _blocks;
 
     /// <summary>当前页面的对话工作区，没有时为空。</summary>
     public PageChat? Chat => _chat;
@@ -56,9 +52,6 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
 
     /// <summary>当前页面正在展示的执行快照，没有时为空。</summary>
     public ExecutionSnapshot? Execution { get; private set; }
-
-    /// <summary>内容给出的初始焦点，没有时为空。</summary>
-    public PageFocus? Focus { get; private set; }
 
     /// <summary>当前页面的菜单项，块已经承担的打开目标不再重复列出。</summary>
     public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, BlockTargets());
@@ -171,12 +164,10 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             PageView failure = PageFallbacks.ReadFailure(ex.Message);
-            _main = failure.Main;
-            _detail = [];
+            _blocks = failure.Blocks;
             _commands = [];
             _children = [];
             _chat = null;
-            Focus = null;
             Task = null;
             Execution = null;
             _watchesTaskChanges = false;
@@ -185,12 +176,10 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
             return;
         }
 
-        _main = view.Main;
-        _detail = view.Detail;
+        _blocks = view.Blocks;
         _commands = view.Commands;
         _children = [.. Current.Children, .. view.Children];
         _chat = view.Chat;
-        Focus = view.Focus;
         Task = view.Task;
         Execution = view.Execution;
         _watchesTaskChanges = view.WatchesTaskChanges;
@@ -204,11 +193,11 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         }
     }
 
-    /// <summary>两区块承担的打开目标标识集合：清单条目、表格行与树节点都算。</summary>
+    /// <summary>页面块承担的打开目标标识集合：清单条目、表格行与树节点都算。</summary>
     private HashSet<string> BlockTargets()
     {
         HashSet<string> targets = new(StringComparer.Ordinal);
-        foreach (IPageBlock block in _main.Concat(_detail))
+        foreach (IPageBlock block in _blocks)
         {
             foreach (PageRowAction action in block.Actions)
             {

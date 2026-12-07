@@ -61,6 +61,7 @@ public sealed class ExecutionDetailBlocksTests
         Assert.DoesNotContain(
             ports.Table.Rows,
             row => row.Cells[0] == "短说明" && row.Cells[3] == $"{ShortText}{Truncation.Mark}");
+        Assert.True(ports.ScrollsWithRegion);
     }
 
     [Fact(DisplayName = "模型节点的执行列出契约端口，非模型节点的执行不列这一块")]
@@ -123,6 +124,7 @@ public sealed class ExecutionDetailBlocksTests
                 && row.Cells[1] == "目标"
                 && row.Cells[2] == $"{new string('值', Truncation.ValueLimit)}{Truncation.Mark}");
         Assert.Contains(inputs.Table.Rows, row => row.Cells[0] == "绑定" && row.Cells[2] == "路径");
+        Assert.True(inputs.ScrollsWithRegion);
     }
 
     [Fact(DisplayName = "失败说明进入独立文本块并保留原始换行")]

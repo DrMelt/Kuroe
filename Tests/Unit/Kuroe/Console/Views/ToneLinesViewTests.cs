@@ -6,47 +6,31 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>可滚动的色调文本视图：偏移按内容与视口高度钳制，方向键、翻页键与首尾键移动视口。</summary>
+/// <summary>固定的色调文本视图：按内容行数取高，不接受焦点，鼠标滚轮交给所在区域。</summary>
 public sealed class ToneLinesViewTests
 {
-    [Fact(DisplayName = "滚动偏移不越过内容首尾，内容收缩后回到可滚动范围")]
-    public void Offset_stays_within_the_content()
+    [Fact(DisplayName = "内容行数按给出的行给出")]
+    public void Content_rows_follow_the_lines()
     {
-        ToneLinesView view = Scrollable();
+        ToneLinesView view = new();
+
         view.Show(Lines(20));
+
         Assert.Equal(20, view.ContentRows);
-
-        view.ScrollTo(5);
-        Assert.Equal(5, view.Offset);
-
-        view.ScrollTo(100);
-        Assert.Equal(15, view.Offset);
-
-        view.ScrollBy(-100);
-        Assert.Equal(0, view.Offset);
-
-        view.ScrollTo(100);
-        view.Show(Lines(5));
-        Assert.Equal(0, view.Offset);
     }
 
-    [Fact(DisplayName = "方向键、翻页键与首尾键移动视口")]
-    public void Keys_move_the_viewport()
+    [Fact(DisplayName = "鼠标滚轮交给区域")]
+    public void Mouse_wheel_is_left_to_the_region()
     {
-        ToneLinesView view = Scrollable();
+        ToneLinesView view = new();
         view.Show(Lines(20));
+        List<int> requested = [];
+        view.ScrollRequested += requested.Add;
 
-        view.NewKeyDownEvent(Key.CursorDown);
-        Assert.Equal(1, view.Offset);
+        view.NewMouseEvent(Wheel(MouseFlags.WheeledDown));
+        view.NewMouseEvent(Wheel(MouseFlags.WheeledUp));
 
-        view.NewKeyDownEvent(Key.PageDown);
-        Assert.Equal(5, view.Offset);
-
-        view.NewKeyDownEvent(Key.End);
-        Assert.Equal(15, view.Offset);
-
-        view.NewKeyDownEvent(Key.Home);
-        Assert.Equal(0, view.Offset);
+        Assert.Equal([3, -3], requested);
     }
 
     [Fact(DisplayName = "固定文本区不接受焦点")]
@@ -57,17 +41,12 @@ public sealed class ToneLinesViewTests
         Assert.False(view.CanFocus);
     }
 
-    private static ToneLinesView Scrollable()
-    {
-        ToneLinesView view = new(scrollable: true)
+    private static Mouse Wheel(MouseFlags flags) =>
+        new()
         {
-            Width = 20,
-            Height = 5,
+            Flags = flags,
+            Position = new System.Drawing.Point(0, 0),
         };
-        view.Layout(new System.Drawing.Size(20, 5));
-
-        return view;
-    }
 
     private static IReadOnlyList<ContentLine> Lines(int count) =>
         [.. Enumerable.Range(0, count).Select(index => new ContentLine($"行 {index}", Tone.Normal))];

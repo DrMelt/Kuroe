@@ -144,17 +144,19 @@ public sealed class PageViewTests
         Assert.Equal(CommandLabels.StopExecution, PageCommand.StopExecution.Label);
     }
 
-    [Fact(DisplayName = "一页由主内容与详情两块块序列组成，详情可为空")]
-    public void A_page_carries_the_two_regions()
+    [Fact(DisplayName = "一页由一条块序列组成，块按阅读顺序排列")]
+    public void A_page_carries_one_block_sequence()
     {
         PageView view = new(
-            [new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)])],
-            [new PageFieldBlock([new PageField("标签", "取值", Tone.Normal)])]);
+        [
+            new PageFieldBlock([new PageField("标签", "取值", Tone.Normal)]),
+            new PageEntryBlock([PageEntry.Plain("甲", Tone.Normal)]),
+        ]);
 
-        Assert.Equal(PageBlockKind.Entries, Assert.Single(view.Main).Kind);
-        Assert.Equal(PageBlockKind.Entries, Assert.Single(view.Detail).Kind);
-        Assert.Empty(PageView.Text([new ContentLine("只读", Tone.Normal)]).Detail);
-        Assert.Empty(new PageView([new PageEntryBlock([])]).Detail);
+        Assert.Equal(
+            [PageBlockKind.Entries, PageBlockKind.Entries],
+            [.. view.Blocks.Select(block => block.Kind)]);
+        Assert.Single(PageView.Text([new ContentLine("只读", Tone.Normal)]).Blocks);
     }
 
     [Fact(DisplayName = "字段块按最宽标签对齐，块标题计入行数")]
@@ -174,15 +176,4 @@ public sealed class PageViewTests
             entries[1].Text[..entries[1].Text.IndexOf('：')].GetColumns());
     }
 
-    [Fact(DisplayName = "初始焦点取主内容、详情区与上下文操作三值，可为空")]
-    public void The_initial_focus_is_one_of_three()
-    {
-        PageView view = PageView.Text([]) with { Focus = PageFocus.Detail };
-
-        Assert.Equal(PageFocus.Detail, view.Focus);
-        Assert.Null(PageView.Text([]).Focus);
-        Assert.Equal(
-            [PageFocus.Main, PageFocus.Detail, PageFocus.Operations],
-            Enum.GetValues<PageFocus>());
     }
-}

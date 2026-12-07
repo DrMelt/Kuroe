@@ -263,8 +263,10 @@ internal sealed class TuiPageContent(
         }
 
         return new PageView(
-            [new PageTreeBlock(FlowLines.Tree(template))],
-            [new PageFieldBlock(FlowLines.DetailFields(template), "流程")])
+        [
+            new PageFieldBlock(FlowLines.DetailFields(template), "流程"),
+            new PageTreeBlock(FlowLines.Tree(template)),
+        ])
         {
             Name = template.Label,
         };
@@ -434,7 +436,7 @@ internal sealed class TuiPageContent(
         };
     }
 
-    /// <summary>设置项编辑页：路径、项名、当前值与来源进详情区，主内容不另给清单；
+    /// <summary>设置项编辑页：路径、项名、当前值与来源作为正文的字段块；
     /// 命令为写入新值，用户层已设置时另有删除。</summary>
     private PageView SettingDetail(string path)
     {
@@ -446,7 +448,7 @@ internal sealed class TuiPageContent(
             return PageFallbacks.Missing();
         }
 
-        return new PageView([], [new PageFieldBlock(SettingLines.DetailFields(entry), "设置项")])
+        return new PageView([new PageFieldBlock(SettingLines.DetailFields(entry), "设置项")])
         {
             Commands = entry.FromUserLayer
                 ? [PageCommand.SetSetting, PageCommand.ClearSetting]
@@ -684,8 +686,7 @@ internal sealed class TuiPageContent(
         DateTimeOffset now = time.GetUtcNow();
 
         return new PageView(
-            ExecutionDetailBlocks.Of(owner, snapshot),
-            [ExecutionDetailBlocks.Detail(owner, snapshot, now)])
+            [ExecutionDetailBlocks.Detail(owner, snapshot, now), .. ExecutionDetailBlocks.Of(owner, snapshot)])
         {
             Commands = TaskCommands.OfExecution(snapshot),
             Task = owner,

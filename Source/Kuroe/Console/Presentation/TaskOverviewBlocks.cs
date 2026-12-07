@@ -11,7 +11,7 @@ namespace Kuroe.Console.Presentation;
 /// 待处理与阻塞两个表格块和执行表格块。长文本保留原始换行，集合按列承载，分区为空时不出现该块。</summary>
 internal static class TaskOverviewBlocks
 {
-    /// <summary>任务概览主内容的块，按块序。</summary>
+    /// <summary>任务概览的块，按块序。</summary>
     /// <param name="task">任务快照。</param>
     /// <param name="now">取当前时刻以算未收口执行的耗时。</param>
     public static IReadOnlyList<IPageBlock> Blocks(TaskSnapshot task, DateTimeOffset now)

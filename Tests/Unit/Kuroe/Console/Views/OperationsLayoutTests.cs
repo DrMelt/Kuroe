@@ -4,7 +4,7 @@ using Xunit;
 namespace Kuroe.Console.Tests.Views;
 
 /// <summary>操作列宽度按可用宽度收敛：宽度足够时并排显示且不超过偏好宽度，
-/// 宽度不足时收起为覆盖层，主内容保底可读宽度不被裁剪。</summary>
+/// 宽度不足时收起为覆盖层，正文保底可读宽度不被裁剪。</summary>
 public sealed class OperationsLayoutTests
 {
     [Fact(DisplayName = "宽度足够时并排显示，列宽不超过偏好宽度")]
@@ -23,7 +23,7 @@ public sealed class OperationsLayoutTests
         Assert.Equal(new OperationsColumn(true, 0), OperationsColumn.Hidden);
     }
 
-    [Fact(DisplayName = "并排显示时主内容保底可读宽度不被裁剪")]
+    [Fact(DisplayName = "并排显示时正文保底可读宽度不被裁剪")]
     public void The_main_region_keeps_its_minimum_width()
     {
         foreach (int available in new[] { 56, 60, 70, 80, 120 })

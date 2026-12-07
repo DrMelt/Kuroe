@@ -45,13 +45,13 @@ public sealed class FlowAndToolPageTests
         Assert.Empty(view.Children);
     }
 
-    [Fact(DisplayName = "流程详情的字段与开始端口进详情区，节点树进主内容，只读呈现")]
+    [Fact(DisplayName = "流程详情的字段与开始端口在正文前部，节点树随后，只读呈现")]
     public void Flow_detail_gives_the_fields_and_the_tree()
     {
         PageView view = Content(flows: new StubFlowTemplates(Template("默认", "graph")))
             .Read(FlowsPath().Append(PageKeys.Flow("默认", "graph")));
 
-        Assert.Equal(PageBlockKind.Tree, Assert.Single(view.Main).Kind);
+        Assert.Equal([PageBlockKind.Entries, PageBlockKind.Tree], PageViews.Kinds(view));
         IReadOnlyList<PageField> fields = PageViews.Fields(view);
         Assert.Contains(fields, field => field.Text == "流程：默认");
         Assert.Contains(fields, field => field.Text == "引擎：图流程");
@@ -85,7 +85,7 @@ public sealed class FlowAndToolPageTests
         Assert.Equal("工具 3 个", PageViews.Texts(view)[0].Text);
         Assert.Empty(view.Commands);
         Assert.Equal(PageNames.Tools, view.Name);
-        PageTree tree = Assert.IsType<PageTreeBlock>(view.Main[^1]).Tree;
+        PageTree tree = Assert.IsType<PageTreeBlock>(view.Blocks[^1]).Tree;
         Assert.Equal(["file", "git"], tree.Roots.Select(root => root.Text));
         Assert.Equal(
             ["read", "write"],
@@ -113,7 +113,7 @@ public sealed class FlowAndToolPageTests
         PageView view = Content().Read(ToolsPath());
 
         Assert.Equal(ToolLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
-        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Main).Kind);
+        Assert.Equal(PageBlockKind.Text, Assert.Single(view.Blocks).Kind);
     }
 
     [Fact(DisplayName = "经导航从主菜单进流程列表、流程详情并返回，逐级标题与菜单按页给出")]
@@ -138,7 +138,7 @@ public sealed class FlowAndToolPageTests
         navigator.Back();
 
         Assert.Equal([PageNames.Root, PageNames.Flows], navigator.Path.Keys);
-        Assert.Equal("流程：1 条，实现 1 个", PageViews.Texts(navigator.Main)[0].Text);
+        Assert.Equal("流程：1 条，实现 1 个", PageViews.Texts(navigator.Blocks)[0].Text);
     }
 
     [Fact(DisplayName = "工具页是只读页，菜单只有刷新与返回")]

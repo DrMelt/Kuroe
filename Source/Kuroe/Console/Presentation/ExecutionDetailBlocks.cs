@@ -7,14 +7,14 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>执行详情的内容构建：概要字段块含任务、节点、轮次、状态、请求次数、模型、用量、上下文、失败条数、恢复数据、
-/// 继续来源与起止耗时，未收口时状态后附当前活动；主内容依次是输入取值表、契约端口表、失败说明文本块与过程记录文本块。
+/// 继续来源与起止耗时，未收口时状态后附当前活动；概要之后依次是输入取值表、契约端口表、失败说明文本块与过程记录文本块。
 /// 契约端口只在模型节点出现，且只为需要交回的端口列出。</summary>
 internal static class ExecutionDetailBlocks
 {
     /// <summary>只对模型节点显示契约端口的节点种类名，与流程文件里的 Kind 取值一致。</summary>
     private const string LlmKind = "Llm";
 
-    /// <summary>执行详情主内容的块，按块序。</summary>
+    /// <summary>执行详情概要之后的块，按块序。</summary>
     /// <param name="task">执行所属的任务快照。</param>
     /// <param name="execution">执行快照。</param>
     public static IReadOnlyList<IPageBlock> Of(TaskSnapshot task, ExecutionSnapshot execution)

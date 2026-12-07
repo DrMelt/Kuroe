@@ -33,7 +33,7 @@ public sealed class CatalogAndSettingPageTests
         Assert.Equal(["示例模型"], models.Select(entry => entry.Action!.Command!.Subject));
     }
 
-    [Fact(DisplayName = "提供商详情的提供商字段进详情区，模型条目进主内容，命令限定到该提供商")]
+    [Fact(DisplayName = "提供商详情的提供商字段在正文前部，模型条目随后，命令限定到该提供商")]
     public void Provider_detail_limits_commands_to_the_provider()
     {
         PageView view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.Provider("示例提供商")));
@@ -98,7 +98,7 @@ public sealed class CatalogAndSettingPageTests
         navigator.Enter(navigator.Current.Children.First(child => child.Name == PageNames.Catalog));
         navigator.Enter(navigator.Children.First(child => child.Name == PageNames.CatalogList));
 
-        Assert.Contains(PageViews.Texts(navigator.Main), line => line.Text == "当前模型：示例模型");
+        Assert.Contains(PageViews.Texts(navigator.Blocks), line => line.Text == "当前模型：示例模型");
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
     }
 
@@ -133,18 +133,17 @@ public sealed class CatalogAndSettingPageTests
         Assert.Empty(view.Commands);
     }
 
-    [Fact(DisplayName = "设置项编辑页把路径、项名、当前值与来源放进详情区，主内容不另给清单")]
+    [Fact(DisplayName = "设置项编辑页把路径、项名、当前值与来源作为正文的字段块")]
     public void Setting_detail_states_the_entry()
     {
         PageView view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
 
-        IReadOnlyList<PageField> fields = PageViews.Fields(view.Detail);
+        IReadOnlyList<PageField> fields = PageViews.Fields(view.Blocks);
         Assert.Contains(fields, field => field.Text == "设置项：Assistant:Language");
         Assert.Contains(fields, field => field.Text == "名称：回复语言");
         Assert.Contains(fields, field => field.Text == "当前值：zh-CN");
         Assert.Contains(fields, field => field.Text == $"来源：{SettingLines.Set}");
-        Assert.Empty(view.Main);
     }
 
     [Fact(DisplayName = "写作新值一律给出，用户层已设置时另有删除用户层设置")]
@@ -170,8 +169,7 @@ public sealed class CatalogAndSettingPageTests
         Assert.Equal(
             [PageNames.Root, PageNames.Settings, PageKeys.Setting("Assistant:Language")],
             navigator.Path.Keys);
-        Assert.Contains(PageViews.Fields(navigator.Detail), field => field.Text == "设置项：Assistant:Language");
-        Assert.Empty(navigator.Main);
+        Assert.Contains(PageViews.Fields(navigator.Blocks), field => field.Text == "设置项：Assistant:Language");
         Assert.Equal(
             [PageNames.Refresh, CommandLabels.SetSetting, CommandLabels.ClearSetting, PageNames.Back],
             navigator.Menu.Select(item => item.Label));

@@ -4,14 +4,14 @@ using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Tests;
 
-/// <summary>测试用的一页读法：按块序把主内容与详情两区的条目、字段、文案与树节点取出，供用例按块断言，
+/// <summary>测试用的一页读法：按块序把页面块序列的条目、字段、文案与树节点取出，供用例按块断言，
 /// 不改断言语义。条目只取自清单条目块，字段只取自字段块，文案取自文本块、条目与字段自身的文本，
 /// 树节点按层展开成一串文本。</summary>
 internal static class PageViews
 {
     /// <summary>一页的条目：清单条目块的条目本身，按块序。</summary>
     /// <param name="view">一页内容。</param>
-    public static IReadOnlyList<PageEntry> Entries(PageView view) => Entries(view.Main.Concat(view.Detail));
+    public static IReadOnlyList<PageEntry> Entries(PageView view) => Entries(view.Blocks);
 
     /// <summary>一组块按块序取出的清单条目。</summary>
     /// <param name="blocks">块序列。</param>
@@ -20,7 +20,7 @@ internal static class PageViews
 
     /// <summary>一页的字段：字段块的字段，按块序。</summary>
     /// <param name="view">一页内容。</param>
-    public static IReadOnlyList<PageField> Fields(PageView view) => Fields(view.Main.Concat(view.Detail));
+    public static IReadOnlyList<PageField> Fields(PageView view) => Fields(view.Blocks);
 
     /// <summary>一组块按块序取出的字段。</summary>
     /// <param name="blocks">块序列。</param>
@@ -29,7 +29,7 @@ internal static class PageViews
 
     /// <summary>一页的文案：文本块的内容行、清单条目、字段与树节点的文本，按块序。</summary>
     /// <param name="view">一页内容。</param>
-    public static IReadOnlyList<ContentLine> Texts(PageView view) => Texts(view.Main.Concat(view.Detail));
+    public static IReadOnlyList<ContentLine> Texts(PageView view) => Texts(view.Blocks);
 
     /// <summary>一组块按块序取出的文案。</summary>
     /// <param name="blocks">块序列。</param>
@@ -46,7 +46,7 @@ internal static class PageViews
 
     /// <summary>一页的树节点文本，按树的次序逐层展开。</summary>
     /// <param name="view">一页内容。</param>
-    public static IReadOnlyList<string> TreeTexts(PageView view) => TreeTexts(view.Main.Concat(view.Detail));
+    public static IReadOnlyList<string> TreeTexts(PageView view) => TreeTexts(view.Blocks);
 
     /// <summary>一组块按块序取出的树节点文本。</summary>
     /// <param name="blocks">块序列。</param>
@@ -59,7 +59,7 @@ internal static class PageViews
 
     /// <summary>一页的块序：各块的承载形态。</summary>
     /// <param name="view">一页内容。</param>
-    public static IReadOnlyList<PageBlockKind> Kinds(PageView view) => [.. view.Main.Select(block => block.Kind)];
+    public static IReadOnlyList<PageBlockKind> Kinds(PageView view) => [.. view.Blocks.Select(block => block.Kind)];
 
     /// <summary>携带打开目标的下级页标识，按条目顺序。</summary>
     /// <param name="entries">条目。</param>

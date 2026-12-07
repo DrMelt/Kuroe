@@ -32,7 +32,7 @@ internal interface IPageBlock
     /// <summary>该块交给哪一类视图。</summary>
     PageBlockKind Kind { get; }
 
-    /// <summary>该块占用的内容行数，用于非末块按内容行数取高。</summary>
+    /// <summary>该块占用的内容行数，用于按内容行数取高。</summary>
     int RowCount { get; }
 
     /// <summary>该块在清单条目、表格行与树节点上携带的动作。</summary>
@@ -136,10 +136,13 @@ internal sealed record PageForm(
     string Hint);
 
 /// <summary>标准表格块：表格页的持久内容由页面内容给出，渲染由界面库的标准表格视图承担。
-/// 表格可以带分区标题，也可以声明随正文滚动，与长文本和其它表格同页时由所在区域整体滚动。</summary>
+/// 表格可以带分区标题，也可以声明随正文滚动；未声明时表格保留自身视口，最后一个这样的块取满剩余高度。</summary>
 /// <param name="Table">表格。</param>
 internal sealed record PageTableBlock(PageTable Table) : IPageBlock
 {
+    /// <summary>标准表格视图的表头占用行数：表头上横线、表头文字与表头下横线。</summary>
+    public const int HeaderRows = 3;
+
     /// <summary>分区标题，没有时为空。</summary>
     public string? Title { get; init; }
 
@@ -150,7 +153,7 @@ internal sealed record PageTableBlock(PageTable Table) : IPageBlock
     public PageBlockKind Kind => PageBlockKind.Table;
 
     /// <inheritdoc/>
-    public int RowCount => Table.Rows.Count + 1 + (Title is { Length: > 0 } ? 1 : 0);
+    public int RowCount => Table.Rows.Count + HeaderRows + (Title is { Length: > 0 } ? 1 : 0);
 
     /// <inheritdoc/>
     public IEnumerable<PageRowAction> Actions =>
