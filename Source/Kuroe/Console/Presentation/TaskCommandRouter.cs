@@ -74,6 +74,12 @@ internal sealed class TaskCommandRouter(
             case PageCommandKind.SubmitDraft:
                 return Submit(page, values);
 
+            case PageCommandKind.AddProvider:
+                return OpenAddProvider();
+
+            case PageCommandKind.SubmitProvider:
+                return SubmitProvider(values);
+
             case PageCommandKind.ClearSettled:
                 Clear();
 
@@ -103,7 +109,7 @@ internal sealed class TaskCommandRouter(
             return PageCommandOutcome.Stay;
         }
 
-        if (FlowOrCatalogOrSetting(command, page, subject))
+        if (FlowOrCatalogOrSetting(command, page, subject, values))
         {
             return PageCommandOutcome.Stay;
         }
@@ -162,17 +168,16 @@ internal sealed class TaskCommandRouter(
     }
 
     /// <summary>流程、目录与设置类命令：导入流程分派给流程库，目录维护分派给目录端口，设置分派给设置端口。</summary>
-    private bool FlowOrCatalogOrSetting(PageCommandKind command, PagePath page, string? subject)
+    private bool FlowOrCatalogOrSetting(
+        PageCommandKind command,
+        PagePath page,
+        string? subject,
+        IReadOnlyList<string>? values)
     {
         switch (command)
         {
             case PageCommandKind.ImportFlow:
                 ImportFlow();
-
-                return true;
-
-            case PageCommandKind.AddProvider:
-                AddProvider();
 
                 return true;
 
@@ -197,7 +202,7 @@ internal sealed class TaskCommandRouter(
                 return true;
 
             case PageCommandKind.RemoveModel:
-                RemoveModel();
+                RemoveModel(subject);
 
                 return true;
 
@@ -212,7 +217,7 @@ internal sealed class TaskCommandRouter(
                 return true;
 
             case PageCommandKind.SetSetting:
-                SetSetting(page);
+                SetSetting(page, values);
 
                 return true;
 
@@ -615,30 +620,38 @@ internal sealed class TaskCommandRouter(
         }
     }
 
-    /// <summary>添加提供商：名称、端点与凭据在一张表单里一次读入，凭据按掩码回显。</summary>
-    private void AddProvider()
+    /// <summary>进入添加提供商表单页，不读入任何内容。</summary>
+    private static PageCommandOutcome OpenAddProvider() =>
+        PageCommandOutcome.Enter(new PageDescriptor(PageKeys.AddProvider, PageNames.AddProvider, []));
+
+    /// <summary>提交添加提供商表单：三项都必须填写，成功后回到目录页，失败停留并保留已填内容。</summary>
+    /// <param name="values">名称、端点与凭据，按表单字段顺序。</param>
+    private PageCommandOutcome SubmitProvider(IReadOnlyList<string>? values)
     {
-        IReadOnlyList<string>? values = interaction.AskFields(
-            CommandLabels.AddProvider,
-            [
-                new FormField(CommandLabels.ProviderNameTitle),
-                new FormField(CommandLabels.ProviderEndpointTitle),
-                new FormField(CommandLabels.ProviderKeyTitle, Secret: true),
-            ]);
         if (values is not { Count: 3 } || values.Any(string.IsNullOrWhiteSpace))
         {
-            return;
+            diagnostics.Warn(CatalogLines.MissingProviderFields);
+
+            return PageCommandOutcome.Stay;
         }
 
-        Result(
-            catalog.AddProvider(values[0], values[1], values[2]),
-            CatalogResults.ProviderAdded(values[0]));
+        ErrorOr<Success> added = catalog.AddProvider(values[0], values[1], values[2]);
+        if (added.IsError)
+        {
+            diagnostics.Failed(added.ErrorsOrEmptyList);
+
+            return PageCommandOutcome.Stay;
+        }
+
+        diagnostics.Result(CatalogResults.ProviderAdded(values[0]));
+
+        return PageCommandOutcome.Back(1);
     }
 
-    /// <summary>更换提供商凭据：优先使用命令携带的提供商，否则先选提供商，再读入新凭据。</summary>
+    /// <summary>更换提供商凭据：命令携带提供商名称，读入新凭据后交给目录端口。</summary>
     private void SetProviderKey(string? subject)
     {
-        if (PickProvider(subject) is not { } provider)
+        if (subject is not { Length: > 0 } provider)
         {
             return;
         }
@@ -649,14 +662,14 @@ internal sealed class TaskCommandRouter(
         }
 
         Result(
-            catalog.SetProviderKey(provider.Name, credential),
-            CatalogResults.KeyChanged(provider.Name));
+            catalog.SetProviderKey(provider, credential),
+            CatalogResults.KeyChanged(provider));
     }
 
-    /// <summary>删除提供商：优先使用命令携带的提供商，否则先选提供商；再确认且默认停在保留现状项，仍被模型引用时由目录拒绝。</summary>
+    /// <summary>删除提供商：命令携带提供商名称，再确认且默认停在保留现状项，仍被模型引用时由目录拒绝。</summary>
     private void RemoveProvider(string? subject)
     {
-        if (PickProvider(subject) is not { } provider)
+        if (subject is not { Length: > 0 } provider)
         {
             return;
         }
@@ -670,14 +683,14 @@ internal sealed class TaskCommandRouter(
         }
 
         Result(
-            catalog.RemoveProvider(provider.Name),
-            CatalogResults.ProviderRemoved(provider.Name));
+            catalog.RemoveProvider(provider),
+            CatalogResults.ProviderRemoved(provider));
     }
 
-    /// <summary>注册模型：优先使用命令携带的提供商，否则先选提供商，再在一张表单里读入本地模型名与提供商模型名，后者可留空。</summary>
+    /// <summary>注册模型：命令携带提供商名称，在一张表单里读入本地模型名与提供商模型名，后者可留空。</summary>
     private void AddModel(string? subject)
     {
-        if (PickProvider(subject) is not { } provider)
+        if (subject is not { Length: > 0 } provider)
         {
             return;
         }
@@ -694,7 +707,7 @@ internal sealed class TaskCommandRouter(
         }
 
         Result(
-            catalog.AddModel(values[0], provider.Name, values[1]),
+            catalog.AddModel(values[0], provider, values[1]),
             CatalogResults.ModelAdded(values[0]));
     }
 
@@ -745,10 +758,15 @@ internal sealed class TaskCommandRouter(
         return true;
     }
 
-    /// <summary>注销模型：选择模型后再次确认，注销的是当前模型时选择一并取消。</summary>
-    private void RemoveModel()
+    /// <summary>注销模型：命令携带提供商名称时只列出该提供商的模型，选择模型后再次确认，注销的是当前模型时选择一并取消。</summary>
+    private void RemoveModel(string? subject)
     {
         IReadOnlyList<ModelEntry> models = catalog.Read().Models;
+        if (subject is { Length: > 0 } provider)
+        {
+            models = [.. models.Where(model => string.Equals(model.Provider, provider, StringComparison.Ordinal))];
+        }
+
         if (models.Count == 0)
         {
             return;
@@ -846,15 +864,30 @@ internal sealed class TaskCommandRouter(
         }
     }
 
-    /// <summary>写入设置项新值：读入新值后交给设置端口，按库给出的影响给措辞。</summary>
-    private void SetSetting(PagePath page)
+    /// <summary>写入设置项新值：优先取页面表单的取值，没有表单取值时读入，空值不调用设置端口；按库给出的影响给措辞。</summary>
+    private void SetSetting(PagePath page, IReadOnlyList<string>? values)
     {
         if (Path(page) is not { } path)
         {
             return;
         }
 
-        if (interaction.Ask(CommandLabels.SetSettingTitle) is not { } value)
+        string value;
+        if (values is { Count: > 0 })
+        {
+            value = values[0];
+            if (value.Length == 0)
+            {
+                diagnostics.Warn(SettingLines.EmptyValue);
+
+                return;
+            }
+        }
+        else if (interaction.Ask(CommandLabels.SetSettingTitle) is { } asked)
+        {
+            value = asked;
+        }
+        else
         {
             return;
         }
@@ -907,36 +940,6 @@ internal sealed class TaskCommandRouter(
     /// <summary>设置页末级携带的设置项路径，不在设置项页时为空。</summary>
     private static string? Path(PagePath page) =>
         page.Keys.Count > 0 ? PageKeys.RestOf(page.Keys[^1], PageKeys.SettingPrefix) : null;
-
-    /// <summary>点名一个提供商：命令给出名称时直接取同名提供商，否则没有提供商时给注册指引并点名一个。</summary>
-    private ProviderEntry? PickProvider(string? subject = null)
-    {
-        IReadOnlyList<ProviderEntry> providers = catalog.Read().Providers;
-        if (subject is { Length: > 0 })
-        {
-            ProviderEntry? match = providers.FirstOrDefault(provider =>
-                string.Equals(provider.Name, subject, StringComparison.Ordinal));
-            if (match is not null)
-            {
-                return match;
-            }
-        }
-
-        if (providers.Count == 0)
-        {
-            diagnostics.Note(StartupGuidance.AddProvider);
-
-            return null;
-        }
-
-        MenuChoice<ProviderEntry> picked = interaction.Choose(
-            CommandLabels.PickProvider,
-            providers,
-            CatalogLines.PickProvider,
-            providers[0]);
-
-        return picked.Canceled ? null : picked.Value;
-    }
 
     /// <summary>选择一个模型并写出结果，模型未注册时再给注册指引。</summary>
     private void ApplySelection(string model)

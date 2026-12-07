@@ -159,7 +159,7 @@ public sealed class PageMenuCoverageTests
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
     }
 
-    [Fact(DisplayName = "目录页给全部维护命令，目录只读页只有刷新与返回")]
+    [Fact(DisplayName = "目录页给全局维护命令，提供商详情给该提供商的维护命令")]
     public void Catalog_pages_offer_their_commands()
     {
         PageNavigator navigator = Navigator(catalog: Catalog());
@@ -167,12 +167,8 @@ public sealed class PageMenuCoverageTests
 
         Assert.Equal(
             [
-                PageNames.CatalogList,
                 PageNames.Refresh,
                 CommandLabels.AddProvider,
-                CommandLabels.SetProviderKey,
-                CommandLabels.RemoveProvider,
-                CommandLabels.AddModel,
                 CommandLabels.SelectModel,
                 CommandLabels.RemoveModel,
                 CommandLabels.ExportCatalog,
@@ -181,13 +177,22 @@ public sealed class PageMenuCoverageTests
             ],
             navigator.Menu.Select(item => item.Label));
 
-        Enter(navigator, PageNames.CatalogList);
-        Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+        navigator.Enter(new PageDescriptor(PageKeys.AddProvider, PageNames.AddProvider, []));
+        Assert.Equal(
+            [PageNames.Refresh, CommandLabels.SubmitProvider, PageNames.Back],
+            navigator.Menu.Select(item => item.Label));
 
         navigator.Back();
         Enter(navigator, "示例提供商");
         Assert.Equal(
-            [PageNames.Refresh, CommandLabels.SetProviderKey, CommandLabels.AddModel, PageNames.Back],
+            [
+                PageNames.Refresh,
+                CommandLabels.SetProviderKey,
+                CommandLabels.AddModel,
+                CommandLabels.RemoveModel,
+                CommandLabels.RemoveProvider,
+                PageNames.Back,
+            ],
             navigator.Menu.Select(item => item.Label));
     }
 
@@ -203,13 +208,13 @@ public sealed class PageMenuCoverageTests
 
         Enter(navigator, "Assistant:Language");
         Assert.Equal(
-            [PageNames.Refresh, CommandLabels.SetSetting, CommandLabels.ClearSetting, PageNames.Back],
+            [PageNames.Refresh, CommandLabels.ClearSetting, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
 
         navigator.Back();
         Enter(navigator, "Logging:Level");
         Assert.Equal(
-            [PageNames.Refresh, CommandLabels.SetSetting, PageNames.Back],
+            [PageNames.Refresh, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
     }
 

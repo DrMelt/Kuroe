@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -177,14 +178,13 @@ internal sealed class TuiPageContent(
     private static IReadOnlyList<PageDescriptor> AssistantChildren() =>
         [new PageDescriptor(PageNames.SessionList, [])];
 
-    /// <summary>目录页给出的下级页：每个提供商详情页与目录只读页。</summary>
+    /// <summary>目录页给出的下级页：每个提供商详情页。</summary>
     private static IReadOnlyList<PageDescriptor> CatalogChildren(CatalogView view) =>
     [
         .. view.Providers.Select(provider => new PageDescriptor(
             PageKeys.Provider(provider.Name),
             provider.Name,
             [])),
-        new PageDescriptor(PageNames.CatalogList, []) { ReadOnly = true },
     ];
 
     /// <summary>流程层级：流程列表与流程详情。</summary>
@@ -292,7 +292,7 @@ internal sealed class TuiPageContent(
         };
     }
 
-    /// <summary>模型与提供商层级：目录页与目录只读页。</summary>
+    /// <summary>模型与提供商层级：目录页与提供商详情。</summary>
     private PageView CatalogPage(IReadOnlyList<string> keys)
     {
         if (keys.Count == 2)
@@ -300,9 +300,9 @@ internal sealed class TuiPageContent(
             return CatalogOverview();
         }
 
-        if (keys[2] == PageNames.CatalogList)
+        if (keys[2] == PageKeys.AddProvider)
         {
-            return PageView.Text(CatalogLines.Of(catalog.Read())) with { Name = PageNames.CatalogList };
+            return AddProviderPage();
         }
 
         return PageKeys.RestOf(keys[2], PageKeys.ProviderPrefix) is { Length: > 0 } provider
@@ -310,39 +310,50 @@ internal sealed class TuiPageContent(
             : PageFallbacks.Missing();
     }
 
-    /// <summary>目录页：当前模型进字段块，提供商与模型各一个条目块；提供商条目打开该提供商的详情，
-    /// 模型条目直接选择该模型，清单为空时各给一行提示条目。</summary>
+    /// <summary>目录页：当前模型进字段块，提供商与模型各一张表；提供商行打开该提供商的详情，
+    /// 模型行直接选择该模型，清单为空时表内给一行提示。</summary>
     private PageView CatalogOverview()
     {
         CatalogView view = catalog.Read();
         IReadOnlyList<PageDescriptor> children = CatalogChildren(view);
-        List<PageEntry> providerEntries = view.Providers.Count == 0
-            ? [PageEntry.Plain(CatalogLines.NoProvider, Tone.Hint)]
-            : [.. view.Providers.Select((provider, index) => CatalogLines.ProviderEntry(provider) with
-            {
-                Key = children[index].Key,
-                Action = PageRowAction.Open(children[index]),
-            })];
-        List<PageEntry> modelEntries = view.Models.Count == 0
-            ? [PageEntry.Plain(CatalogLines.NoModelRegistered, Tone.Hint)]
-            : [.. view.Models.Select(model => CatalogLines.ModelEntry(model) with
-            {
-                Action = PageRowAction.Run(new PageCommand(PageCommandKind.SelectModel, model.Name)),
-            })];
+        PageTable providers = CatalogLines.ProviderTable(view);
+        PageTable providerTable = providers with
+        {
+            Rows = [.. providers.Rows.Select((row, index) => index < children.Count
+                ? row with { Action = PageRowAction.Open(children[index]) }
+                : row)],
+        };
+        PageTable models = CatalogLines.ModelTable(view.Models);
+        PageTable modelTable = models with
+        {
+            Rows = [.. models.Rows.Select((row, index) => index < view.Models.Count
+                ? row with
+                {
+                    Action = PageRowAction.Run(new PageCommand(
+                        PageCommandKind.SelectModel,
+                        view.Models[index].Name)),
+                }
+                : row)],
+        };
 
         return new PageView(
         [
-            new PageFieldBlock([CatalogLines.CurrentModelField(view)], "当前模型"),
-            new PageEntryBlock(providerEntries, CatalogLines.ProviderTitle(view.Providers.Count)),
-            new PageEntryBlock(modelEntries, CatalogLines.ModelTitle(view.Models.Count)),
+            new PageFieldBlock([CatalogLines.CurrentModelField(view)], "当前状态"),
+            new PageTableBlock(providerTable)
+            {
+                Title = CatalogLines.ProviderTitle(view.Providers.Count),
+                ScrollsWithRegion = true,
+            },
+            new PageTableBlock(modelTable)
+            {
+                Title = CatalogLines.ModelTitle(view.Models.Count),
+                ScrollsWithRegion = true,
+            },
         ])
         {
             Commands =
             [
                 PageCommand.AddProvider,
-                PageCommand.SetProviderKey,
-                PageCommand.RemoveProvider,
-                PageCommand.AddModel,
                 PageCommand.SelectModel,
                 PageCommand.RemoveModel,
                 PageCommand.ExportCatalog,
@@ -352,7 +363,26 @@ internal sealed class TuiPageContent(
         };
     }
 
-    /// <summary>提供商详情：提供商字段块与属于它的模型条目块，命令限定到该提供商。</summary>
+    /// <summary>添加提供商页：名称、端点与凭据进正文表单，提交后回到目录页。</summary>
+    private static PageView AddProviderPage() =>
+        new([
+            new PageFormBlock(new PageForm(
+                PageKeys.AddProvider,
+                CatalogLines.AddProviderFormTitle,
+                [
+                    new FormField(CommandLabels.ProviderNameTitle),
+                    new FormField(CommandLabels.ProviderEndpointTitle),
+                    new FormField(CommandLabels.ProviderKeyTitle, Secret: true),
+                ],
+                PageCommand.SubmitProvider,
+                CatalogLines.AddProviderHint)),
+        ])
+        {
+            Commands = [PageCommand.SubmitProvider],
+            Name = PageNames.AddProvider,
+        };
+
+    /// <summary>提供商详情：提供商字段块与属于它的模型表，命令限定到该提供商。</summary>
     private PageView ProviderDetail(string name)
     {
         CatalogView view = catalog.Read();
@@ -365,23 +395,35 @@ internal sealed class TuiPageContent(
 
         IReadOnlyList<ModelEntry> models =
             [.. view.Models.Where(model => string.Equals(model.Provider, name, StringComparison.Ordinal))];
-        List<PageEntry> modelEntries = models.Count == 0
-            ? [PageEntry.Plain(CatalogLines.NoModelRegistered, Tone.Hint)]
-            : [.. models.Select(model => CatalogLines.ModelEntry(model) with
-            {
-                Action = PageRowAction.Run(new PageCommand(PageCommandKind.SelectModel, model.Name)),
-            })];
+        PageTable modelTableSource = CatalogLines.ModelTable(models);
+        PageTable modelTable = modelTableSource with
+        {
+            Rows = [.. modelTableSource.Rows.Select((row, index) => index < models.Count
+                ? row with
+                {
+                    Action = PageRowAction.Run(new PageCommand(
+                        PageCommandKind.SelectModel,
+                        models[index].Name)),
+                }
+                : row)],
+        };
 
         return new PageView(
         [
             new PageFieldBlock(CatalogLines.ProviderFields(provider), "提供商"),
-            new PageEntryBlock(modelEntries, CatalogLines.ModelTitle(models.Count)),
+            new PageTableBlock(modelTable)
+            {
+                Title = CatalogLines.ModelTitle(models.Count),
+                ScrollsWithRegion = true,
+            },
         ])
         {
             Commands =
             [
                 new PageCommand(PageCommandKind.SetProviderKey, provider.Name),
                 new PageCommand(PageCommandKind.AddModel, provider.Name),
+                new PageCommand(PageCommandKind.RemoveModel, provider.Name),
+                new PageCommand(PageCommandKind.RemoveProvider, provider.Name),
             ],
             Name = provider.Name,
         };
@@ -400,34 +442,43 @@ internal sealed class TuiPageContent(
             : PageFallbacks.Missing();
     }
 
-    /// <summary>设置页：用户层文件路径进字段块，每节一个带节名的条目块，下级页为各可写设置项。</summary>
+    /// <summary>设置页：用户层文件路径进字段块，可写设置项进一张表，下级页为各可写设置项。</summary>
     private PageView SettingOverview()
     {
         IReadOnlyList<SettingSectionView> sections = settings.Sections();
-        List<IPageBlock> main = [new PageFieldBlock([SettingLines.FileField(settings.UserLayerFile)], "用户层文件")];
         List<PageDescriptor> children = [];
+        List<PageTableRow> rows = [];
 
         foreach (SettingSectionView section in sections)
         {
-            List<PageEntry> entries = [];
             foreach (SettingEntryView entry in section.Entries)
             {
-                PageEntry pageEntry = SettingLines.Entry(entry);
-                if (settings.Editable(entry.Path))
+                if (!settings.Editable(entry.Path))
                 {
-                    PageDescriptor child = new(PageKeys.Setting(entry.Path), Label(entry), []);
-                    children.Add(child);
-                    pageEntry = pageEntry with
-                    {
-                        Key = child.Key,
-                        Action = PageRowAction.Open(child),
-                    };
+                    continue;
                 }
 
-                entries.Add(pageEntry);
+                PageDescriptor child = new(PageKeys.Setting(entry.Path), Label(entry), []);
+                children.Add(child);
+                rows.Add(SettingLines.Row(section.Name, entry) with
+                {
+                    Action = PageRowAction.Open(child),
+                });
             }
+        }
 
-            main.Add(new PageEntryBlock(entries, section.Name));
+        List<IPageBlock> main = [new PageFieldBlock([SettingLines.FileField(settings.UserLayerFile)], "配置来源")];
+        if (rows.Count == 0)
+        {
+            main.Add(new PageTextBlock([new ContentLine(SettingLines.NoEntries, Tone.Hint)]));
+        }
+        else
+        {
+            main.Add(new PageTableBlock(new PageTable(SettingLines.Columns, rows))
+            {
+                Title = SettingLines.TableTitle,
+                ScrollsWithRegion = true,
+            });
         }
 
         return new PageView(main)
@@ -436,8 +487,8 @@ internal sealed class TuiPageContent(
         };
     }
 
-    /// <summary>设置项编辑页：路径、项名、当前值与来源作为正文的字段块；
-    /// 命令为写入新值，用户层已设置时另有删除。</summary>
+    /// <summary>设置项编辑页：路径、项名、当前值与来源作为只读项，新值作为可编辑项进正文表单；
+    /// 用户层已设置时另有删除命令。</summary>
     private PageView SettingDetail(string path)
     {
         SettingEntryView? entry = settings.Sections()
@@ -448,11 +499,23 @@ internal sealed class TuiPageContent(
             return PageFallbacks.Missing();
         }
 
-        return new PageView([new PageFieldBlock(SettingLines.DetailFields(entry), "设置项")])
+        List<IPageBlock> main = [];
+        IReadOnlyList<ContentLine> notes = SettingLines.DetailNotes(entry);
+        if (notes.Count > 0)
         {
-            Commands = entry.FromUserLayer
-                ? [PageCommand.SetSetting, PageCommand.ClearSetting]
-                : [PageCommand.SetSetting],
+            main.Add(new PageTextBlock(notes));
+        }
+
+        main.Add(new PageFormBlock(new PageForm(
+            PageKeys.Setting(entry.Path),
+            SettingLines.FormTitle,
+            SettingLines.DetailItems(entry),
+            PageCommand.SetSetting,
+            SettingLines.EditHint)));
+
+        return new PageView(main)
+        {
+            Commands = entry.FromUserLayer ? [PageCommand.ClearSetting] : [],
             Children = [],
         };
     }

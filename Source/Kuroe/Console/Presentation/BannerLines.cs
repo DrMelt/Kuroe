@@ -46,7 +46,7 @@ internal static class StartupGuidance
     public const string AddProvider = "先在「模型与提供商」菜单添加提供商，再注册模型。";
 
     /// <summary>目录里有提供商但没有模型时的指引。</summary>
-    public const string AddModel = "在「模型与提供商」菜单把模型注册到提供商，再选中当前模型。";
+    public const string AddModel = "在「模型与提供商」进入提供商详情注册模型，再选中当前模型。";
 
     /// <summary>没有可用工具时的指引。</summary>
     public const string AddTool = "当前没有可用工具，检查是否注册了工具载体、载体是否声明了函数。";

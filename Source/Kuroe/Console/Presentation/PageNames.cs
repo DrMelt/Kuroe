@@ -24,14 +24,14 @@ internal static class PageNames
     /// <summary>模型与提供商页。</summary>
     public const string Catalog = "模型与提供商";
 
+    /// <summary>添加提供商页。</summary>
+    public const string AddProvider = "添加提供商";
+
     /// <summary>设置页。</summary>
     public const string Settings = "设置";
 
     /// <summary>会话列表页。</summary>
     public const string SessionList = "会话列表";
-
-    /// <summary>目录页。</summary>
-    public const string CatalogList = "目录";
 
     /// <summary>节点树只读页。</summary>
     public const string NodeTree = "节点树";

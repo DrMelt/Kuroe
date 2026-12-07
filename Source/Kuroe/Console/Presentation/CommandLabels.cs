@@ -65,6 +65,9 @@ internal enum PageCommandKind
     /// <summary>添加提供商。</summary>
     AddProvider,
 
+    /// <summary>提交添加提供商表单。</summary>
+    SubmitProvider,
+
     /// <summary>更换提供商凭据。</summary>
     SetProviderKey,
 
@@ -156,6 +159,9 @@ internal static class CommandLabels
     /// <summary>添加提供商的菜单文案。</summary>
     public const string AddProvider = "添加提供商";
 
+    /// <summary>提交添加提供商表单的菜单文案。</summary>
+    public const string SubmitProvider = SubmitDraft;
+
     /// <summary>更换提供商凭据的菜单文案。</summary>
     public const string SetProviderKey = "更换提供商凭据";
 
@@ -234,9 +240,6 @@ internal static class CommandLabels
     /// <summary>导入流程的输入标题。</summary>
     public const string ImportFlowTitle = "导入流程：输入文件路径";
 
-    /// <summary>添加提供商的输入表标题。</summary>
-    public const string AddProviderTitle = "添加提供商";
-
     /// <summary>提供商名称的输入标题。</summary>
     public const string ProviderNameTitle = "提供商名称";
 
@@ -248,9 +251,6 @@ internal static class CommandLabels
 
     /// <summary>更换凭据的新凭据输入标题。</summary>
     public const string NewProviderKeyTitle = "新凭据";
-
-    /// <summary>选择提供商的标题。</summary>
-    public const string PickProvider = "选择提供商";
 
     /// <summary>删除提供商前再确认的标题。</summary>
     public const string ConfirmRemoveProvider = "删除这个提供商？";
@@ -320,6 +320,7 @@ internal static class CommandLabels
         PageCommandKind.SelectSession => SelectSession,
         PageCommandKind.ImportFlow => ImportFlow,
         PageCommandKind.AddProvider => AddProvider,
+        PageCommandKind.SubmitProvider => SubmitProvider,
         PageCommandKind.SetProviderKey => SetProviderKey,
         PageCommandKind.RemoveProvider => RemoveProvider,
         PageCommandKind.AddModel => AddModel,

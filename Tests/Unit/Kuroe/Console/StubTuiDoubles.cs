@@ -413,6 +413,12 @@ internal sealed class StubCatalogPort : ICatalogPort
     /// <summary>导入时收到的来源路径。</summary>
     public string? ImportedSource { get; private set; }
 
+    /// <summary>选择时收到的模型名。</summary>
+    public string? SelectedModel { get; private set; }
+
+    /// <summary>注销时收到的模型名。</summary>
+    public string? RemovedModel { get; private set; }
+
     /// <summary>动作返回的错误集合，没有给出即动作成立。</summary>
     public Queue<IReadOnlyList<Error>> Results { get; } = new();
 
@@ -457,6 +463,7 @@ internal sealed class StubCatalogPort : ICatalogPort
     public ErrorOr<ModelSelectionView> SelectModel(string model)
     {
         Calls.Add("selectModel");
+        SelectedModel = model;
         if (Next() is { } errors)
         {
             return [.. errors];
@@ -481,6 +488,7 @@ internal sealed class StubCatalogPort : ICatalogPort
     public ErrorOr<ModelRemovalView> RemoveModel(string model)
     {
         Calls.Add("removeModel");
+        RemovedModel = model;
         if (Next() is { } errors)
         {
             return [.. errors];

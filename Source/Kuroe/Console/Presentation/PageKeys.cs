@@ -28,6 +28,9 @@ internal static class PageKeys
     /// <summary>提供商详情页的标识前缀。</summary>
     public const string ProviderPrefix = "provider:";
 
+    /// <summary>添加提供商表单页的标识。</summary>
+    public const string AddProvider = "provider-add";
+
     /// <summary>任务概览页的标识：完整任务键。</summary>
     /// <param name="task">任务号。</param>
     public static string Task(TaskId task) => task.Value;

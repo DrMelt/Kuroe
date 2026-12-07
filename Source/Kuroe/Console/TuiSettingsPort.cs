@@ -22,7 +22,8 @@ internal sealed class TuiSettingsPort(SettingsProvider settings) : ISettingsPort
                 entry.Path,
                 entry.Name,
                 entry.Value,
-                entry.FromUserLayer))])),
+                entry.FromUserLayer,
+                entry.ValueHint))])),
     ];
 
     /// <inheritdoc/>

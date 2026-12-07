@@ -70,6 +70,9 @@ internal sealed record PageCommand(PageCommandKind Kind, string? Subject = null)
     /// <summary>添加提供商的命令。</summary>
     public static PageCommand AddProvider { get; } = new(PageCommandKind.AddProvider);
 
+    /// <summary>提交添加提供商表单的命令。</summary>
+    public static PageCommand SubmitProvider { get; } = new(PageCommandKind.SubmitProvider);
+
     /// <summary>更换提供商凭据的命令。</summary>
     public static PageCommand SetProviderKey { get; } = new(PageCommandKind.SetProviderKey);
 

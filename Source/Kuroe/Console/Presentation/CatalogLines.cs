@@ -2,18 +2,18 @@ using Kuroe.Console.Ports;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>目录页的文案与字段：当前模型字段、提供商与模型两条清单的条目、只读目录页的行与选择项。
-/// 凭据只给是否已设置与是否为占位符，原文不进入行。渲染由界面决定。</summary>
+/// <summary>目录页的文案与表格：当前模型字段、提供商与模型两张表、提供商详情字段与选择模型时的一项。
+/// 凭据只给是否已设置与是否为占位符，原文不进入行。单元格按列截断，渲染由界面决定。</summary>
 internal static class CatalogLines
 {
     /// <summary>当前未选择模型时的展示名。</summary>
     public const string NoModel = "未选择";
 
     /// <summary>目录里没有提供商时的一行提示。</summary>
-    public const string NoProvider = "目录为空，选择「添加提供商」添加提供商。";
+    public const string NoProvider = "还没有提供商，选择「添加提供商」添加。";
 
     /// <summary>目录里有提供商但没有模型时的一行提示。</summary>
-    public const string NoModelRegistered = "还没有注册模型，选择「注册模型」把模型注册到提供商。";
+    public const string NoModelRegistered = "还没有注册模型，进入提供商详情选择「注册模型」注册。";
 
     /// <summary>凭据已设置。</summary>
     public const string CredentialSet = "凭据已设置";
@@ -21,17 +21,22 @@ internal static class CatalogLines
     /// <summary>凭据仍是导出时的占位符。</summary>
     public const string CredentialPlaceholder = "凭据是占位符";
 
-    /// <summary>只读目录页的正文行：当前模型、提供商与模型两张清单。</summary>
-    /// <param name="catalog">目录快照。</param>
-    public static IReadOnlyList<ContentLine> Of(CatalogView catalog)
-    {
-        List<ContentLine> lines = [CurrentModelLine(catalog), ProviderSection(catalog.Providers.Count)];
-        AddProviders(lines, catalog.Providers);
-        lines.Add(ModelSection(catalog.Models.Count));
-        AddModels(lines, catalog.Models);
+    /// <summary>添加提供商表单的标题。</summary>
+    public const string AddProviderFormTitle = "提供商信息";
 
-        return lines;
-    }
+    /// <summary>添加提供商表单缺少必填项时的警告。</summary>
+    public const string MissingProviderFields = "提供商名称、端点与凭据都需要填写。";
+
+    /// <summary>添加提供商表单的提交提示。</summary>
+    public const string AddProviderHint = "F2 或 Ctrl+Enter 提交；凭据按掩码回显。";
+
+    private const int EndpointLimit = 30;
+
+    private const int ProviderColumnLimit = 16;
+
+    private const int ModelNameLimit = 20;
+
+    private const int ProviderModelLimit = 20;
 
     /// <summary>当前模型的字段。</summary>
     /// <param name="catalog">目录快照。</param>
@@ -43,45 +48,41 @@ internal static class CatalogLines
     public static ContentLine CurrentModelLine(CatalogView catalog) =>
         new($"当前模型：{catalog.CurrentModel ?? NoModel}", Tone.Normal);
 
-    /// <summary>提供商清单的区块标题。</summary>
+    /// <summary>提供商表的区块标题。</summary>
     /// <param name="count">提供商数量。</param>
     public static string ProviderTitle(int count) => $"提供商 {count} 个";
 
-    /// <summary>模型清单的区块标题。</summary>
+    /// <summary>模型表的区块标题。</summary>
     /// <param name="count">模型数量。</param>
     public static string ModelTitle(int count) => $"模型 {count} 个";
 
-    /// <summary>提供商清单的区块标题行，只读目录页使用。</summary>
-    /// <param name="count">提供商数量。</param>
-    public static ContentLine ProviderSection(int count) => new(ProviderTitle(count), Tone.Section);
-
-    /// <summary>模型清单的区块标题行，只读目录页使用。</summary>
-    /// <param name="count">模型数量。</param>
-    public static ContentLine ModelSection(int count) => new(ModelTitle(count), Tone.Section);
-
-    /// <summary>一个提供商的一条：名称、端点与凭据状态。</summary>
-    /// <param name="provider">提供商。</param>
-    public static PageEntry ProviderEntry(ProviderEntry provider)
+    /// <summary>提供商表：名称、端点与凭据状态，没有提供商时给一行提示。</summary>
+    /// <param name="catalog">目录快照。</param>
+    public static PageTable ProviderTable(CatalogView catalog)
     {
-        ContentLine line = ProviderLine(provider);
+        IReadOnlyList<PageTableRow> rows = catalog.Providers.Count == 0
+            ? [new PageTableRow([NoProvider, string.Empty, string.Empty], Tone: Tone.Hint)]
+            : [.. catalog.Providers.Select(ProviderRow)];
 
-        return PageEntry.Plain(line.Text, line.Tone);
+        return new PageTable(["名称", "端点", "凭据"], rows);
     }
 
-    /// <summary>一个模型的一条，当前模型另行标注。</summary>
-    /// <param name="model">模型。</param>
-    public static PageEntry ModelEntry(ModelEntry model)
+    /// <summary>模型表：模型名、提供商、提供商模型与是否为当前，没有模型时给一行提示。</summary>
+    /// <param name="models">模型清单。</param>
+    public static PageTable ModelTable(IReadOnlyList<ModelEntry> models)
     {
-        ContentLine line = ModelLine(model);
+        IReadOnlyList<PageTableRow> rows = models.Count == 0
+            ? [new PageTableRow([NoModelRegistered, string.Empty, string.Empty, string.Empty], Tone: Tone.Hint)]
+            : [.. models.Select(ModelRow)];
 
-        return PageEntry.Plain(line.Text, line.Tone);
+        return new PageTable(["模型", "提供商", "提供商模型", "当前"], rows);
     }
 
     /// <summary>提供商详情的字段：名称、端点与凭据状态。</summary>
     /// <param name="provider">提供商。</param>
     public static IReadOnlyList<PageField> ProviderFields(ProviderEntry provider) =>
     [
-        new("提供商", provider.Name, Tone.Normal),
+        new("名称", provider.Name, Tone.Normal),
         new("端点", provider.Endpoint, Tone.Hint),
         new(
             "凭据",
@@ -89,57 +90,33 @@ internal static class CatalogLines
             provider.CredentialSet ? Tone.Normal : Tone.Warning),
     ];
 
-    /// <summary>一个提供商的一行。</summary>
-    /// <param name="provider">提供商。</param>
-    public static ContentLine ProviderLine(ProviderEntry provider) =>
-        new(
-            $"{provider.Name} · {provider.Endpoint} · "
-            + (provider.CredentialSet ? CredentialSet : CredentialPlaceholder),
-            provider.CredentialSet ? Tone.Normal : Tone.Warning);
-
-    /// <summary>一个模型的一行，当前模型另行标注。</summary>
-    /// <param name="model">模型。</param>
-    public static ContentLine ModelLine(ModelEntry model) =>
-        new(
-            $"{model.Name} · {model.Provider} · {model.ProviderModel}"
-            + (model.Selected ? " · 当前" : string.Empty),
-            model.Selected ? Tone.Success : Tone.Normal);
-
-    /// <summary>选择提供商或模型时的一项。</summary>
-    /// <param name="provider">提供商。</param>
-    public static string PickProvider(ProviderEntry provider) =>
-        $"{provider.Name} · {provider.Endpoint} · {(provider.CredentialSet ? CredentialSet : CredentialPlaceholder)}";
-
     /// <summary>选择模型时的一项。</summary>
     /// <param name="model">模型。</param>
     public static string PickModel(ModelEntry model) =>
         $"{model.Name} · {model.Provider} · {model.ProviderModel}{(model.Selected ? " · 当前" : string.Empty)}";
 
-    /// <summary>提供商清单：一行一个提供商。</summary>
-    private static void AddProviders(List<ContentLine> lines, IReadOnlyList<ProviderEntry> providers)
-    {
-        if (providers.Count == 0)
-        {
-            lines.Add(new ContentLine(NoProvider, Tone.Hint));
+    /// <summary>一个提供商的一行。</summary>
+    /// <param name="provider">提供商。</param>
+    private static PageTableRow ProviderRow(ProviderEntry provider) =>
+        new(
+            [
+                Truncation.Marked(provider.Name, ProviderColumnLimit),
+                Truncation.Marked(provider.Endpoint, EndpointLimit),
+                provider.CredentialSet ? CredentialSet : CredentialPlaceholder,
+            ],
+            Tone: provider.CredentialSet ? Tone.Normal : Tone.Warning);
 
-            return;
-        }
-
-        lines.AddRange(providers.Select(ProviderLine));
-    }
-
-    /// <summary>模型清单：一行一个模型，当前模型另行标注。</summary>
-    private static void AddModels(List<ContentLine> lines, IReadOnlyList<ModelEntry> models)
-    {
-        if (models.Count == 0)
-        {
-            lines.Add(new ContentLine(NoModelRegistered, Tone.Hint));
-
-            return;
-        }
-
-        lines.AddRange(models.Select(ModelLine));
-    }
+    /// <summary>一个模型的一行，当前模型另行标注。</summary>
+    /// <param name="model">模型。</param>
+    private static PageTableRow ModelRow(ModelEntry model) =>
+        new(
+            [
+                Truncation.Marked(model.Name, ModelNameLimit),
+                Truncation.Marked(model.Provider, ProviderColumnLimit),
+                Truncation.Marked(model.ProviderModel, ProviderModelLimit),
+                model.Selected ? "当前" : string.Empty,
+            ],
+            Tone: model.Selected ? Tone.Success : Tone.Normal);
 }
 
 /// <summary>目录维护动作的结果文案：每个动作成功只写一行，文案只在这里出现。</summary>
@@ -195,12 +172,12 @@ internal static class CatalogResults
     /// <summary>导入后仍是占位符的提供商需要更换凭据的指引。</summary>
     /// <param name="providers">仍是占位符的提供商。</param>
     public static string ReplacePlaceholders(IReadOnlyList<string> providers) =>
-        $"用「{CommandLabels.SetProviderKey}」替换占位符凭据：{string.Join('、', providers)}";
+        $"进入提供商详情用「{CommandLabels.SetProviderKey}」替换占位符凭据：{string.Join('、', providers)}";
 
     /// <summary>模型选择只影响新建会话时的一句说明。</summary>
     public const string NewSessionsOnly = "模型只影响新建会话，已有会话保持原配置。";
 
     /// <summary>注册模型的指引：没有已注册模型或模型未注册时给出。</summary>
     public static string RegisterModel() =>
-        $"在「{PageNames.Catalog}」菜单的「{CommandLabels.AddModel}」里注册模型。";
+        $"在「{PageNames.Catalog}」进入提供商详情，选择「{CommandLabels.AddModel}」注册模型。";
 }

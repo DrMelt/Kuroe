@@ -96,10 +96,10 @@ public sealed class PresentationCoverageTests
             new string('值', Truncation.ValueLimit + 5),
             false);
 
-        PageEntry row = SettingLines.Entry(entry);
+        PageTableRow row = SettingLines.Row("助手", entry);
 
-        Assert.Contains(Truncation.Mark, row.Text, StringComparison.Ordinal);
-        Assert.Contains(SettingLines.Unset, row.Text, StringComparison.Ordinal);
+        Assert.Contains(Truncation.Mark, row.Cells[2], StringComparison.Ordinal);
+        Assert.Equal(SettingLines.Unset, row.Cells[3]);
     }
 
     [Fact(DisplayName = "会话尾部的执行过多时只显示最近一段并给省略提示")]

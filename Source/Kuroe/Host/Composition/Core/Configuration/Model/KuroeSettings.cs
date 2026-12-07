@@ -25,8 +25,12 @@ internal sealed record KuroeSettings
             .GroupBy(definition => definition.Section)
             .Select(section => new SettingSection(section.Key,
             [
-                .. section.Select(definition => new SettingEntry(definition.Path, definition.Name,
-                    Text(definition.Value(this)), store.TryGetValue(definition.Path) is not null)),
+                .. section.Select(definition => new SettingEntry(
+                    definition.Path,
+                    definition.Name,
+                    Text(definition.Value(this)),
+                    store.TryGetValue(definition.Path) is not null,
+                    definition.ValueHint)),
             ])),
     ];
 

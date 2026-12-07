@@ -61,6 +61,24 @@ internal static class PageViews
     /// <param name="view">一页内容。</param>
     public static IReadOnlyList<PageBlockKind> Kinds(PageView view) => [.. view.Blocks.Select(block => block.Kind)];
 
+    /// <summary>一页的表格：表格块的表格，按块序。</summary>
+    /// <param name="view">一页内容。</param>
+    public static IReadOnlyList<PageTable> Tables(PageView view) => Tables(view.Blocks);
+
+    /// <summary>一组块按块序取出的表格。</summary>
+    /// <param name="blocks">块序列。</param>
+    public static IReadOnlyList<PageTable> Tables(IEnumerable<IPageBlock> blocks) =>
+        [.. blocks.OfType<PageTableBlock>().Select(block => block.Table)];
+
+    /// <summary>一页的表格行：表格块的行，按块序。</summary>
+    /// <param name="view">一页内容。</param>
+    public static IReadOnlyList<PageTableRow> TableRows(PageView view) => TableRows(view.Blocks);
+
+    /// <summary>一组块按块序取出的表格行。</summary>
+    /// <param name="blocks">块序列。</param>
+    public static IReadOnlyList<PageTableRow> TableRows(IEnumerable<IPageBlock> blocks) =>
+        [.. blocks.OfType<PageTableBlock>().SelectMany(block => block.Table.Rows)];
+
     /// <summary>携带打开目标的下级页标识，按条目顺序。</summary>
     /// <param name="entries">条目。</param>
     public static IReadOnlyList<string> OpenTargets(IEnumerable<PageEntry> entries) =>

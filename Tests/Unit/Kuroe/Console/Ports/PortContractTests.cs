@@ -58,7 +58,7 @@ public sealed class PortContractTests
     {
         SettingSectionView section = new(
             "助手",
-            [new SettingEntryView("Assistant:Language", "回复语言", "zh-CN", true)]);
+            [new SettingEntryView("Assistant:Language", "回复语言", "zh-CN", true, "语言名称")]);
 
         SettingEntryView entry = Assert.Single(section.Entries);
         Assert.Equal("助手", section.Name);
@@ -66,6 +66,7 @@ public sealed class PortContractTests
         Assert.Equal("回复语言", entry.Name);
         Assert.Equal("zh-CN", entry.Value);
         Assert.True(entry.FromUserLayer);
+        Assert.Equal("语言名称", entry.ValueHint);
     }
 
     [Fact(DisplayName = "流程导入结果只带条数与说明，不带流程库类型")]
