@@ -4,7 +4,7 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Spectre.Console.Testing;
 using Xunit;
-using Kuroe.Kernel.Execution.Shared.Contract;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -124,8 +124,7 @@ public sealed class ExecutionDetailViewTests
             [],
             ExecutionUsage.None,
             null,
-            ExecutionContract.Empty,
-            null,
+            ExecutionOutputState.Empty,
             null);
     }
 

@@ -6,8 +6,8 @@ using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Maf.Records.Shared;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
@@ -251,13 +251,8 @@ public sealed class MafFlowSubmission(
                     ContextTokens = record.Usage.ContextTokens,
                 },
                 record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
-                record.Contract is { } contract
-                    ? new ExecutionContract(contract.Outputs, contract.CannotComplete)
-                    : ExecutionContract.Empty,
-                record.ContinuedFrom,
-                record.Output is { } output
-                    ? ExecutionOutput.FromPorts(output.Values ?? [])
-                    : null));
+                record.Outputs?.Neutral() ?? ExecutionOutputState.Empty,
+                record.ContinuedFrom));
 
         execution = restored;
 

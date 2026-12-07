@@ -57,15 +57,11 @@ public sealed record ExecutionData(
     List<ExecutionInputData>? Inputs,
     RestorePayloadData? RestoreData = null,
     int? ContinuedFrom = null,
-    ExecutionContractData? Contract = null,
-    ExecutionOutputData? Output = null)
+    ExecutionOutputStateData? Outputs = null)
 {
     /// <summary>旧存档读取兼容字段，当前不写出也不参与恢复。</summary>
     public int? Attempt { get; init; }
 }
-
-/// <summary>一次执行的最终产出。</summary>
-public sealed record ExecutionOutputData(List<PortValueData>? Values);
 
 /// <summary>一次执行进入某个输入端口的取值与来源标识。</summary>
 public sealed record ExecutionInputData(string? Port, string? Source, string? Text);
@@ -73,9 +69,10 @@ public sealed record ExecutionInputData(string? Port, string? Source, string? Te
 /// <summary>一次执行保留的恢复负载。</summary>
 public sealed record RestorePayloadData(string? Format, string? Payload);
 
-/// <summary>一次执行的本轮契约状态。</summary>
-public sealed record ExecutionContractData(
-    List<PortValueData>? Outputs,
+/// <summary>一次执行的输出状态：契约段与执行器段各自一张端口表，以及本轮的无法完成上报。</summary>
+public sealed record ExecutionOutputStateData(
+    List<PortValueData>? ContractOutputs,
+    List<PortValueData>? ExecutorOutputs,
     CannotCompleteData? CannotComplete);
 
 /// <summary>一次执行的无法完成上报。</summary>

@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.State;
 
 
@@ -8,7 +8,7 @@ namespace Kuroe.Kernel.Execution.Records.Shared;
 /// <summary>把中性执行快照捕获为存档记录。</summary>
 public static class ExecutionRecordCapture
 {
-    /// <summary>捕获一次执行的状态、输入、用量、恢复数据、契约与最终产出。</summary>
+    /// <summary>捕获一次执行的状态、输入、用量、恢复数据与输出状态。最终产出由输出状态派生，不单独落存档。</summary>
     public static ExecutionRecord CaptureRecord(this ExecutionSnapshot snapshot) =>
         new(
             snapshot.Id,
@@ -37,12 +37,13 @@ public static class ExecutionRecordCapture
                 ? new ExecutionRestoreRecord(restore.Format, restore.Payload)
                 : null,
             snapshot.ContinuedFrom,
-            snapshot.Contract is { Outputs: null, CannotComplete: null }
-                ? null
-                : new ExecutionContractRecord(
-                    snapshot.Contract.Outputs,
-                    snapshot.Contract.CannotComplete),
-            snapshot.Output is { Kind: ExecutionOutputKind.Ports } output
-                ? new ExecutionOutputRecord(output.Values)
-                : null);
+            CaptureOutputs(snapshot.Outputs));
+
+    /// <summary>输出状态全空时不落存档字段。</summary>
+    private static ExecutionOutputStateRecord? CaptureOutputs(ExecutionOutputState outputs) =>
+        outputs.Outputs.ContractOutputs.Count == 0
+            && outputs.Outputs.ExecutorOutputs.Count == 0
+            && outputs.CannotComplete is null
+            ? null
+            : ExecutionOutputStateRecord.Capture(outputs);
 }

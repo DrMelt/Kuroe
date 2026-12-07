@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Errors;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 
@@ -10,6 +11,12 @@ public static class ExecutionContractRules
 {
     /// <summary>以无法完成收口时的失败原因文本。</summary>
     public static string CannotCompleteFailure(CannotCompleteReport report) => $"模型报告无法完成：{report.Reason}";
+
+    /// <summary>由输出状态派生本轮契约：契约段为空时不给端口，上报位原样带出。</summary>
+    public static ExecutionContract Of(ExecutionOutputState state) =>
+        new(
+            state.Outputs.ContractOutputs.Count > 0 ? state.Outputs.ContractOutputs : null,
+            state.CannotComplete);
 
     /// <summary>把本次交回的契约端口合并进已有产出，同名端口由本次值覆盖。只接受 <see cref="ExecutionOutputOrigin.Contract"/> 端口。</summary>
     public static ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> MergeOutputs(

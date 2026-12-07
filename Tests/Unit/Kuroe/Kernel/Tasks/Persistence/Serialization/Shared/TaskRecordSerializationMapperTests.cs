@@ -31,32 +31,44 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal(record.Executions[0].Usage, loaded.Executions[0].Usage);
     }
 
-    [Fact(DisplayName = "序列化映射往返保留最终产出与内容段")]
-    public void Round_trip_preserves_final_output_and_parts()
+    [Fact(DisplayName = "序列化映射往返保留输出状态与内容段")]
+    public void Round_trip_preserves_output_sections_and_parts()
     {
         TaskRecord record = Record();
-        TaskRecord withOutput = record with
+        ExecutionPortName contractPort = new("上下文");
+        ExecutionPortName executorPort = new("固定");
+        TaskRecord withOutputs = record with
         {
             Executions =
             [
                 record.Executions[0] with
                 {
-                    Output = new ExecutionOutputRecord(
-                    [
-                        new ExecutionOutputValue(new ExecutionPortName("上下文"), "内容")
+                    Outputs = new ExecutionOutputStateRecord(
+                        new Dictionary<ExecutionPortName, ExecutionOutputValue>
                         {
-                            Parts = [new ExecutionValuePart("内容", "来源", "source")],
+                            [contractPort] = new(contractPort, "内容")
+                            {
+                                Parts = [new ExecutionValuePart("内容", "来源", "source")],
+                            },
                         },
-                    ]),
+                        new Dictionary<ExecutionPortName, ExecutionOutputValue>
+                        {
+                            [executorPort] = new(executorPort, "执行器内容"),
+                        }),
                 },
                 .. record.Executions.Skip(1),
             ],
         };
 
-        ExecutionOutputRecord output = Assert.IsType<ExecutionOutputRecord>(RoundTrip(withOutput).Executions[0].Output);
-        ExecutionOutputValue value = Assert.Single(output.Values ?? []);
+        ExecutionOutputStateRecord outputs = Assert.IsType<ExecutionOutputStateRecord>(
+            RoundTrip(withOutputs).Executions[0].Outputs);
+        ExecutionOutputValue value = Assert.Single(
+            outputs.ContractOutputs ?? throw new InvalidOperationException("契约段没有产出。")).Value;
+        ExecutionOutputValue executor = Assert.Single(
+            outputs.ExecutorOutputs ?? throw new InvalidOperationException("执行器段没有产出。")).Value;
         Assert.Equal("内容", value.Text);
         Assert.Equal("来源", Assert.Single(value.Parts).Source);
+        Assert.Equal("执行器内容", executor.Text);
     }
     [Fact(DisplayName = "转换文档使用当前版本")]
     public void To_document_uses_current_version()

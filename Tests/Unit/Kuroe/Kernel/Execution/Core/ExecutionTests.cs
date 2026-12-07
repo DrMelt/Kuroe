@@ -46,7 +46,7 @@ public sealed class ExecutionTests
             .SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
         Assert.False(submitted.IsError, submitted.FirstError.Description);
 
-        unit.MarkSucceeded(ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "结果")]));
+        unit.MarkSucceeded();
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Succeeded, snapshot.State);
@@ -79,7 +79,7 @@ public sealed class ExecutionTests
         Assert.False(submitted.IsError, submitted.FirstError.Description);
         Assert.Empty(submitted.Value.OutstandingOutputs);
 
-        unit.MarkSucceeded(ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "结果")]));
+        unit.MarkSucceeded();
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Succeeded, snapshot.State);
@@ -220,6 +220,26 @@ public sealed class ExecutionTests
         Assert.Contains("任务终止。", snapshot.Failures);
     }
 
+    /// <summary>按存档状态重建一次执行，默认按成功收口。</summary>
+    private static NeutralExecution Restored(
+        ExecutionRequest request,
+        ExecutionOutputState outputs,
+        ExecutionState state = ExecutionState.Succeeded) =>
+        NeutralExecution.Restore(
+            new ExecutionId(1),
+            request,
+            DateTimeOffset.UnixEpoch,
+            state,
+            "完成",
+            DateTimeOffset.UnixEpoch,
+            DateTimeOffset.UnixEpoch,
+            [],
+            ExecutionUsage.None,
+            null,
+            outputs,
+            null,
+            TimeProvider.System);
+
     [Fact(DisplayName = "恢复运行中状态标记为已中断")]
     public void Restoring_a_live_state_marks_interrupted()
     {
@@ -234,13 +254,111 @@ public sealed class ExecutionTests
             [],
             ExecutionUsage.None,
             null,
-            ExecutionContract.Empty,
-            null,
+            ExecutionOutputState.Empty,
             null,
             TimeProvider.System);
 
         Assert.Equal(ExecutionState.Interrupted, unit.State);
         Assert.Contains("进程退出前未收口。", unit.Snapshot().Failures);
+    }
+
+    [Fact(DisplayName = "恢复保留输出状态的两段并保留无法完成上报")]
+    public void Restoring_keeps_both_output_sections_and_the_report()
+    {
+        ExecutionPortName contract = new("结论");
+        ExecutionPortName executor = new("固定");
+        ExecutionOutputState outputs = new(
+            ExecutionOutputCache.Empty
+                .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(contract, "契约产出")])
+                .WriteTo(ExecutionOutputOrigin.Executor, [new ExecutionOutputValue(executor, "执行器产出")]),
+            new CannotCompleteReport("缺少资料"));
+
+        NeutralExecution unit = Restored(
+            Request(
+                new ExecutionOutputPort(executor, ExecutionPortKind.Text, false, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                },
+                new ExecutionOutputPort(contract, ExecutionPortKind.Text, true, false)),
+            outputs);
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        ExecutionOutputState restored = snapshot.Outputs;
+        Assert.Equal("契约产出", restored.Outputs.ContractOutputs[contract].Text);
+        Assert.Equal("执行器产出", restored.Outputs.ExecutorOutputs[executor].Text);
+        Assert.Equal("缺少资料", restored.CannotComplete?.Reason);
+        Assert.Equal("缺少资料", snapshot.Contract.CannotComplete?.Reason);
+    }
+
+    [Fact(DisplayName = "恢复后的最终产出由输出状态与执行请求端口计算")]
+    public void A_restored_execution_assembles_its_output_from_the_output_state()
+    {
+        ExecutionPortName executor = new("固定");
+        ExecutionPortName contract = new("结论");
+        ExecutionOutputState outputs = new(
+            ExecutionOutputCache.Empty
+                .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(contract, "契约产出")])
+                .WriteTo(ExecutionOutputOrigin.Executor, [new ExecutionOutputValue(executor, "执行器产出")]));
+
+        NeutralExecution unit = Restored(
+            Request(
+                new ExecutionOutputPort(executor, ExecutionPortKind.Text, false, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                },
+                new ExecutionOutputPort(contract, ExecutionPortKind.Text, true, false)),
+            outputs);
+
+        ExecutionOutput? output = unit.Output;
+        Assert.NotNull(output);
+        Assert.Equal([executor, contract], output.Values.Select(value => value.Port));
+        Assert.Equal("执行器产出", output.Values[0].Text);
+        Assert.Equal("契约产出", output.Values[1].Text);
+    }
+
+    [Fact(DisplayName = "未成功的恢复执行没有最终产出")]
+    public void A_restored_failed_execution_has_no_output()
+    {
+        ExecutionPortName contract = new("结论");
+        ExecutionOutputState outputs = new(
+            ExecutionOutputCache.Empty.WriteTo(
+                ExecutionOutputOrigin.Contract,
+                [new ExecutionOutputValue(contract, "契约产出")]));
+
+        NeutralExecution unit = Restored(
+            Request(new ExecutionOutputPort(contract, ExecutionPortKind.Text, true, false)),
+            outputs,
+            ExecutionState.Failed);
+
+        Assert.Null(unit.Output);
+        Assert.Equal("契约产出", unit.Contract.Outputs![contract].Text);
+    }
+
+    [Fact(DisplayName = "从存档恢复后继续不继承执行器段")]
+    public void Continuing_from_a_restored_execution_copies_the_contract_section_only()
+    {
+        ExecutionPortName contract = new("结论");
+        ExecutionPortName executor = new("固定");
+        ExecutionRequest request = Request(
+            new ExecutionOutputPort(contract, ExecutionPortKind.Text, true, false),
+            new ExecutionOutputPort(executor, ExecutionPortKind.Text, false, false)
+            {
+                Origin = ExecutionOutputOrigin.Executor,
+            });
+        ExecutionOutputState outputs = new(
+            ExecutionOutputCache.Empty
+                .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(contract, "契约产出")])
+                .WriteTo(ExecutionOutputOrigin.Executor, [new ExecutionOutputValue(executor, "执行器产出")]));
+        NeutralExecution source = Restored(request, outputs);
+
+        NeutralExecution target = new(new ExecutionId(2), request, TimeProvider.System);
+        target.ContinueFrom(source);
+
+        ExecutionSnapshot inherited = target.Snapshot();
+        Assert.Equal(new ExecutionId(1), inherited.ContinuedFrom);
+        Assert.Equal("契约产出", inherited.Contract.Outputs![contract].Text);
+        Assert.DoesNotContain(executor, inherited.Contract.Outputs.Keys);
+        Assert.Empty(inherited.Outputs.Outputs.ExecutorOutputs);
     }
 
     [Fact(DisplayName = "运行拒绝与请求不匹配的目标")]
@@ -324,7 +442,7 @@ public sealed class ExecutionTests
 
         unit.AttachRestoreDataReader(reader);
         unit.MarkRunning();
-        unit.MarkSucceeded(ExecutionOutput.FromPorts([]));
+        unit.MarkSucceeded();
         unit.SettleRestoreData(reader);
 
         Assert.Equal(new ExecutionRestoreState("test", "data"), unit.Snapshot().RestoreData);

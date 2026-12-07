@@ -9,6 +9,7 @@ using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
@@ -66,11 +67,8 @@ public sealed class GraphExecution : IGraphExecution
                 record.Failures,
                 FromRecord(record.Usage),
                 record.RestoreData is { } data ? new ExecutionRestoreState(data.Format, data.Payload) : null,
-                NeutralContract(record.Contract),
-                record.ContinuedFrom,
-                record.Output is { } output
-                    ? ExecutionOutput.FromPorts(output.Values ?? [])
-                    : null));
+                NeutralOutputs(record.Outputs),
+                record.ContinuedFrom));
 
         return new GraphExecution(input, unit, 0, capabilities);
     }
@@ -272,17 +270,9 @@ public sealed class GraphExecution : IGraphExecution
             ContextTokens = usage.ContextTokens,
         };
 
-    private static ExecutionContract NeutralContract(ExecutionContractRecord? contract) =>
-        contract is null
-            ? ExecutionContract.Empty
-            : new ExecutionContract(
-                contract.Outputs?.ToDictionary(
-                    pair => new ExecutionPortName(pair.Key.Value),
-                    pair => new ExecutionOutputValue(
-                        new ExecutionPortName(pair.Key.Value),
-                        pair.Value.Text,
-                        pair.Value.Fires)),
-                contract.CannotComplete);
+    /// <summary>把存档的输出状态还原为中性输出状态：两段端口表各自还原，无法完成上报原样带出。</summary>
+    private static ExecutionOutputState NeutralOutputs(ExecutionOutputStateRecord? outputs) =>
+        outputs?.Neutral() ?? ExecutionOutputState.Empty;
 
     private static GraphExecutionContract ToContract(ExecutionContract contract) =>
         new(

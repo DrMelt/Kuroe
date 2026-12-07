@@ -1,6 +1,7 @@
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -28,7 +29,7 @@ public sealed class ExecutionRecordTests
             [new ExecutionInputRecord(port, "start:目标", "目标内容")],
             new ExecutionRestoreRecord("test", "state"),
             new ExecutionId(2),
-            new ExecutionContractRecord(
+            new ExecutionOutputStateRecord(
                 new Dictionary<ExecutionPortName, ExecutionOutputValue>
                 {
                     [port] = new(port, "完成"),
@@ -36,16 +37,16 @@ public sealed class ExecutionRecordTests
 
         Assert.Equal(new ExecutionStepId("整体/计划"), record.Step);
         Assert.Equal("start:目标", Assert.Single(record.Inputs).Source);
-        ExecutionContractRecord contract = record.Contract
-            ?? throw new InvalidOperationException("记录没有执行契约。");
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> outputs = contract.Outputs
-            ?? throw new InvalidOperationException("契约没有产出。");
-        Assert.Equal("完成", outputs[port].Text);
+        ExecutionOutputStateRecord outputs = record.Outputs
+            ?? throw new InvalidOperationException("记录没有输出状态。");
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> contract = outputs.ContractOutputs
+            ?? throw new InvalidOperationException("契约段没有产出。");
+        Assert.Equal("完成", contract[port].Text);
         Assert.Equal(10, record.Usage.Tokens.Input);
     }
 
-    [Fact(DisplayName = "记录省略缺失的恢复与契约")]
-    public void Record_omits_absent_restore_and_contract()
+    [Fact(DisplayName = "记录省略缺失的恢复与输出状态")]
+    public void Record_omits_absent_restore_and_outputs()
     {
         ExecutionRecord record = new(
             new ExecutionId(1),
@@ -60,7 +61,7 @@ public sealed class ExecutionRecordTests
             []);
 
         Assert.Null(record.RestoreData);
-        Assert.Null(record.Contract);
+        Assert.Null(record.Outputs);
         Assert.Null(record.StartedAt);
     }
 
@@ -91,19 +92,50 @@ public sealed class ExecutionRecordTests
         Assert.Equal("显示来源", Assert.Single(record.Inputs).Source);
     }
 
-    [Fact(DisplayName = "捕获保留最终端口结果")]
-    public void Capture_keeps_the_final_output()
+    [Fact(DisplayName = "捕获按段保留输出状态")]
+    public void Capture_keeps_each_output_section()
     {
-        ExecutionPortName port = new("结论");
-        ExecutionSnapshot snapshot = Snapshot(
+        ExecutionPortName contractPort = new("结论");
+        ExecutionPortName executorPort = new("固定");
+        ExecutionOutputState outputs = new(
+            ExecutionOutputCache.Empty
+                .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(contractPort, "契约产出")])
+                .WriteTo(ExecutionOutputOrigin.Executor, [new ExecutionOutputValue(executorPort, "执行器产出")]));
+
+        ExecutionOutputStateRecord record = Snapshot(
             new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源"),
-            ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "完成")]));
+            outputs).CaptureRecord().Outputs
+            ?? throw new InvalidOperationException("记录没有输出状态。");
 
-        ExecutionRecord record = snapshot.CaptureRecord();
-
-        Assert.Equal("完成", Assert.Single(record.Output?.Values ?? []).Text);
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> contract =
+            record.ContractOutputs ?? throw new InvalidOperationException("契约段没有产出。");
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> executor =
+            record.ExecutorOutputs ?? throw new InvalidOperationException("执行器段没有产出。");
+        Assert.Equal("契约产出", contract[contractPort].Text);
+        Assert.Equal("执行器产出", executor[executorPort].Text);
+        Assert.Null(record.CannotComplete);
     }
-    private static ExecutionSnapshot Snapshot(ExecutionInputValue input, ExecutionOutput? output = null) => new(
+
+    [Fact(DisplayName = "捕获保留无法完成上报")]
+    public void Capture_keeps_the_cannot_complete_report()
+    {
+        ExecutionOutputState outputs = new(ExecutionOutputCache.Empty, new CannotCompleteReport("缺少资料"));
+
+        ExecutionOutputStateRecord record = Snapshot(
+            new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源"),
+            outputs).CaptureRecord().Outputs
+            ?? throw new InvalidOperationException("记录没有输出状态。");
+
+        Assert.Equal("缺少资料", record.CannotComplete?.Reason);
+        Assert.Null(record.ContractOutputs);
+        Assert.Null(record.ExecutorOutputs);
+    }
+
+    [Fact(DisplayName = "没有产出也没有上报时不写输出状态")]
+    public void Capture_omits_an_empty_output_state() =>
+        Assert.Null(Snapshot(new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")).CaptureRecord().Outputs);
+
+    private static ExecutionSnapshot Snapshot(ExecutionInputValue input, ExecutionOutputState? outputs = null) => new(
         new ExecutionId(4),
         new ExecutionRequest(
             new ExecutionOwnerId("task"),
@@ -120,7 +152,6 @@ public sealed class ExecutionRecordTests
         [],
         ExecutionUsage.None,
         null,
-        ExecutionContract.Empty,
-        output,
+        outputs ?? ExecutionOutputState.Empty,
         null);
 }

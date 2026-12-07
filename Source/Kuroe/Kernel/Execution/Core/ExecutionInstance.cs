@@ -26,7 +26,6 @@ internal sealed class ExecutionInstance : IExecution
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _finishedAt;
     private readonly List<string> _failures = [];
-    private ExecutionOutput? _output;
     private ExecutionUsage _usage = ExecutionUsage.None;
     private ExecutionRestoreState? _restoreData;
     private IExecutionUsageSource? _usageReader;
@@ -252,19 +251,21 @@ internal sealed class ExecutionInstance : IExecution
         {
             lock (_gate)
             {
-                return ToContract(_outputs);
+                return ExecutionContractRules.Of(_outputs);
             }
         }
     }
 
-    /// <summary>本次执行的产出。</summary>
+    /// <summary>本次执行的最终产出，只在成功收口后由输出状态与执行请求的输出端口按声明序装配。</summary>
     public ExecutionOutput? Output
     {
         get
         {
             lock (_gate)
             {
-                return _output;
+                return _state == ExecutionState.Succeeded
+                    ? ExecutionOutputRules.Assemble(Request, _outputs.Outputs)
+                    : null;
             }
         }
     }
@@ -330,7 +331,7 @@ internal sealed class ExecutionInstance : IExecution
                 return rules.ErrorsOrEmptyList;
             }
 
-            return ExecutionStatus.Of(Request, ToContract(_outputs), _state);
+            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
         }
     }
 
@@ -357,7 +358,7 @@ internal sealed class ExecutionInstance : IExecution
 
             _outputs = _outputs with { CannotComplete = report.Value };
 
-            return ExecutionStatus.Of(Request, ToContract(_outputs), _state);
+            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
         }
     }
 
@@ -378,7 +379,7 @@ internal sealed class ExecutionInstance : IExecution
 
             _outputs = _outputs with { CannotComplete = null };
 
-            return ExecutionStatus.Of(Request, ToContract(_outputs), _state);
+            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
         }
     }
 
@@ -387,7 +388,7 @@ internal sealed class ExecutionInstance : IExecution
     {
         lock (_gate)
         {
-            return ExecutionStatus.Of(Request, ToContract(_outputs), _state);
+            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
         }
     }
 
@@ -412,7 +413,7 @@ internal sealed class ExecutionInstance : IExecution
     }
 
     /// <summary>按本轮输出状态收口：无法完成记为失败并跳过齐备与规则判定；否则先要求输出端口齐备，再按最终校验判定规则。
-    /// 成功时记下装配结果。</summary>
+    /// 成功时进入成功终态，最终产出由输出状态与执行请求的端口按声明序装配。</summary>
     internal void SettleOutput()
     {
         CannotCompleteReport? report;
@@ -454,11 +455,11 @@ internal sealed class ExecutionInstance : IExecution
             return;
         }
 
-        MarkSucceeded(Assembled(outputs));
+        MarkSucceeded();
     }
 
-    /// <summary>进入成功终态并记下产出；本轮已上报无法完成时进入失败终态，不记产出。</summary>
-    internal void MarkSucceeded(ExecutionOutput output)
+    /// <summary>进入成功终态；本轮已上报无法完成时进入失败终态，不收口为成功。</summary>
+    internal void MarkSucceeded()
     {
         CannotCompleteReport? cannotComplete;
         lock (_gate)
@@ -469,10 +470,6 @@ internal sealed class ExecutionInstance : IExecution
             }
 
             cannotComplete = _outputs.CannotComplete;
-            if (cannotComplete is null)
-            {
-                _output = output;
-            }
         }
 
         if (cannotComplete is { } report)
@@ -551,8 +548,7 @@ internal sealed class ExecutionInstance : IExecution
         ExecutionUsage usage;
         IExecutionUsageSource? usageReader;
         ExecutionRestoreState? restoreData;
-        ExecutionContract contract;
-        ExecutionOutput? output;
+        ExecutionOutputState outputs;
         ExecutionId? continuedFrom;
         lock (_gate)
         {
@@ -565,8 +561,7 @@ internal sealed class ExecutionInstance : IExecution
             usage = _usage;
             usageReader = _usageReader;
             restoreData = _restoreData;
-            contract = ToContract(_outputs);
-            output = _output;
+            outputs = _outputs;
             continuedFrom = _continuedFrom;
         }
 
@@ -574,7 +569,7 @@ internal sealed class ExecutionInstance : IExecution
 
         return new ExecutionSnapshot(
             Id, Request, state, progress, CreatedAt, startedAt, finishedAt, failures,
-            journal?.Entries ?? [], usage, restoreData, contract, output, continuedFrom);
+            journal?.Entries ?? [], usage, restoreData, outputs, continuedFrom);
     }
 
     /// <summary>按存档状态建立已收口的执行，未收口的执行记为已中断。</summary>
@@ -589,9 +584,8 @@ internal sealed class ExecutionInstance : IExecution
         IReadOnlyList<string> failures,
         ExecutionUsage usage,
         ExecutionRestoreState? restoreData,
-        ExecutionContract contract,
+        ExecutionOutputState outputs,
         ExecutionId? continuedFrom,
-        ExecutionOutput? output,
         TimeProvider time)
     {
         ExecutionInstance unit = new(id, request, createdAt, time);
@@ -608,42 +602,11 @@ internal sealed class ExecutionInstance : IExecution
 
         unit._usage = usage;
         unit._restoreData = restoreData;
-        unit._outputs = ToOutputState(contract);
-        unit._output = output;
+        unit._outputs = outputs;
         unit._continuedFrom = continuedFrom;
         unit._cancellation.Dispose();
 
         return unit;
-    }
-
-    /// <summary>由输出状态派生本轮契约：契约段为空时不给端口，上报位原样带出。</summary>
-    private static ExecutionContract ToContract(ExecutionOutputState state) =>
-        new(
-            state.Outputs.ContractOutputs.Count > 0 ? state.Outputs.ContractOutputs : null,
-            state.CannotComplete);
-
-    /// <summary>由本轮契约还原输出状态：契约段写入契约端口，上报位原样带出。</summary>
-    private static ExecutionOutputState ToOutputState(ExecutionContract contract) =>
-        new(
-            ExecutionOutputCache.Empty.WriteTo(
-                ExecutionOutputOrigin.Contract,
-                contract.Outputs is { Count: > 0 } outputs ? [.. outputs.Values] : []),
-            contract.CannotComplete);
-
-    /// <summary>本轮全部已产出端口按执行请求的声明序装配为最终产出。</summary>
-    private ExecutionOutput Assembled(ExecutionOutputCache outputs)
-    {
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> produced = outputs.Produced;
-        List<ExecutionOutputValue> values = [];
-        foreach (ExecutionOutputPort port in Request.OutputPorts)
-        {
-            if (produced.TryGetValue(port.Name, out ExecutionOutputValue? value))
-            {
-                values.Add(value);
-            }
-        }
-
-        return ExecutionOutput.FromPorts(values);
     }
 
     /// <summary>转给订阅者一段流式内容。</summary>
