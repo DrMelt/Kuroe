@@ -331,6 +331,23 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             string reply = Reply?.Invoke(started) ?? $"{node}产出";
             journal.AppendContent(ProcessContentKind.Reply, reply);
 
+            // 完整性语义要求执行请求声明的输出端口全部产出：执行器端口总产出，未交回的契约端口补交
+            if (SubmitsPorts && !reports)
+            {
+                IReadOnlyList<NeutralExecutionOutputPort> missing =
+                    [.. request.OutputPorts.Where(port =>
+                        port.Origin == NeutralExecutionOrigin.Contract
+                        && requests.ReadStatus().OutstandingOutputs.Contains(port.Name))];
+                if (missing.Count > 0)
+                {
+                    string json = PortValuesJsonFor?.Invoke(started)
+                        ?? (PortValuesJson.Length > 0 ? PortValuesJson : PortValuesFor(missing));
+                    _submissions.Enqueue(Call(
+                        Tool(contractTools, ContractTools.Port),
+                        new Dictionary<string, object?> { ["valuesJson"] = json }));
+                }
+            }
+
             return NeutralExecutionOutput.FromPorts(ExecutorOutputs(request));
         }
         finally

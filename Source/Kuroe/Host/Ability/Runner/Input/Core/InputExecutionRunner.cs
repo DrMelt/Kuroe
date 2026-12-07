@@ -8,7 +8,7 @@ using Kuroe.Kernel.Execution.Shared.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.Input;
 
-/// <summary>输入运行器：登记等待回答，收到回答后把回答作为执行内容交回。</summary>
+/// <summary>输入运行器：登记等待回答，收到回答后按执行请求的执行器输出端口产出，空回答同样是已产出的空文本。</summary>
 internal sealed class InputExecutionRunner(
     IInputChannel channel,
     InputExecutionParameters parameters,
@@ -37,9 +37,7 @@ internal sealed class InputExecutionRunner(
             string answer = await received.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             _journal.ReportProgress("已收到回答。");
 
-            return answer.Length == 0
-                ? ExecutionOutput.FromPorts([])
-                : ExecutionOutput.FromContent(answer);
+            return ExecutionOutput.FromPorts(Outputs(request, answer));
         }
         catch (Exception)
         {
@@ -47,4 +45,14 @@ internal sealed class InputExecutionRunner(
             throw;
         }
     }
+
+    /// <summary>把回答写入每个执行器输出端口：承载内容的端口写入回答，信号端口只给触发。</summary>
+    private static List<ExecutionOutputValue> Outputs(ExecutionRequest request, string answer) =>
+    [
+        .. request.OutputPorts
+            .Where(port => port.Origin == ExecutionOutputOrigin.Executor)
+            .Select(port => new ExecutionOutputValue(
+                port.Name,
+                port.Kind == ExecutionPortKind.Signal ? null : answer)),
+    ];
 }

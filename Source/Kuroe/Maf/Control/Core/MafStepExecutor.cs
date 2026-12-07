@@ -48,7 +48,7 @@ internal sealed class MafStepExecutor(
             1,
             request.InputPorts,
             request.Inputs,
-            [.. step.OutputPorts().Select(MafExecutionPorts.Output)],
+            OutputPorts(),
             model);
         ErrorOr<ExecutionInvocation> invocation = step.InvocationFactory.Create(step.Id, model, context);
         if (invocation.IsError)
@@ -113,6 +113,10 @@ internal sealed class MafStepExecutor(
         return flowModel;
     }
 
+    /// <summary>本次执行声明的输出端口：只取可执行端口，固定常量端口由装配期给值，不进入执行请求与执行参数。</summary>
+    private IReadOnlyList<ExecutionOutputPort> OutputPorts() =>
+        [.. step.OutputPorts().ExecutablePorts().Select(MafExecutionPorts.Output)];
+
     /// <summary>本次执行的请求：步骤输入端口保留说明，实际输入作为内容，步骤输出端口要求交回。</summary>
     private ExecutionRequest Request(IReadOnlyList<MafStepInput> inputs)
     {
@@ -142,7 +146,7 @@ internal sealed class MafStepExecutor(
             step.ExecutionStepId,
             ports,
             values,
-            [.. step.OutputPorts().Select(MafExecutionPorts.Output)]);
+            OutputPorts());
     }
 
     /// <summary>执行内容的输入顺序：Context 置于最前，其余按装配顺序。</summary>

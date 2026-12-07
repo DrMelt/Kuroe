@@ -45,6 +45,7 @@ static class FlowFileWriter
         MaxExecutions = node.MaxExecutions,
         Bindings = WriteBindings(node.Bindings),
         Emission = node.Emission?.ToString(),
+        OutputValidation = OutputValidationWriter.Write(node.OutputValidation),
         Nodes = node.Nodes is { Count: > 0 } children ? [.. children.Select(WriteNode)] : null,
         Parameters = WriteParameters(node.Parameters.Values),
     };

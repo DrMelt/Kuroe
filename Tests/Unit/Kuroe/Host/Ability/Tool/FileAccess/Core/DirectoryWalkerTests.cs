@@ -75,7 +75,7 @@ public sealed class DirectoryWalkerTests
         Assert.DoesNotContain(entries.Value, entry => entry.RelativePath.StartsWith(".kuroe", StringComparison.Ordinal));
     }
 
-[Fact(DisplayName = "包含模式只筛选输出且继续遍历")]
+    [Fact(DisplayName = "包含模式只筛选输出且继续遍历")]
     public void Include_filters_output_and_keeps_walking()
     {
         _files.AddFile(Path.Combine(_root, "Source", "a.cs"), "x");

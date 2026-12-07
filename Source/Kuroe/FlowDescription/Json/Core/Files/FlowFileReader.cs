@@ -148,6 +148,7 @@ static class FlowFileReader
         }
 
         NodeEmissionDescription? emission = ReadEmission(dto, scope, label, nodeErrors);
+        OutputValidationDescription? validation = OutputValidationReader.Read(dto.OutputValidation, scope, label, nodeErrors);
         IReadOnlyDictionary<string, FlowValue>? parameters = ReadParameters(dto.Parameters, scope, label, nodeErrors);
 
         List<NodeDescription>? children = null;
@@ -184,6 +185,7 @@ static class FlowFileReader
             Forwarding = forwarding.Value,
             Emission = emission,
             MaxExecutions = dto.MaxExecutions,
+            OutputValidation = validation,
             Publish = ReadPublish(dto.Publish, scope, label, nodeErrors),
         };
     }
@@ -245,6 +247,11 @@ static class FlowFileReader
             referenceErrors.Add(scope.Node(label, "引用节点不能声明发布配置，发布配置属于容器定义。"));
         }
 
+        if (OutputValidationReader.Declares(dto.OutputValidation))
+        {
+            referenceErrors.Add(scope.Node(label, "引用节点不能声明输出校验规则，规则属于被引用的定义。"));
+        }
+
         ErrorOr<Dictionary<string, string>?> bindings = ReadBindings(dto.Bindings, scope, label);
         if (bindings.IsError)
         {
@@ -298,7 +305,7 @@ static class FlowFileReader
             return null;
         }
 
-        if (TryParseName(text, out NodeEmissionDescription emission))
+        if (JsonEnumName.TryParseName(text, out NodeEmissionDescription emission))
         {
             return emission;
         }
@@ -393,7 +400,7 @@ static class FlowFileReader
                         break;
 
                     case "mode":
-                        if (!TryParseName(property.Value, out PortModeDescription parsedMode))
+                        if (!JsonEnumName.TryParseName(property.Value, out PortModeDescription parsedMode))
                         {
                             errors.Add(scope.Node(label, $"{kind}的 Mode 应为 Plain、Trigger 或 Constant。"));
                             invalid = true;
@@ -626,21 +633,6 @@ static class FlowFileReader
         return true;
     }
 
-    /// <summary>按名称解析枚举取值：只接受已定义的名称，数字与未定义名称都不接受。</summary>
-    private static bool TryParseName<TEnum>(JsonElement element, out TEnum value) where TEnum : struct, Enum
-    {
-        value = default;
-
-        return element.ValueKind == JsonValueKind.String && TryParseName(element.GetString(), out value);
-    }
-
-    /// <summary>按名称解析枚举取值：只接受已定义的名称，数字与未定义名称都不接受。</summary>
-    private static bool TryParseName<TEnum>(string? text, out TEnum value) where TEnum : struct, Enum =>
-        Enum.TryParse(text, ignoreCase: true, out value)
-        && Enum.IsDefined(value)
-        && text is not null
-        && text.Equals(value.ToString(), StringComparison.OrdinalIgnoreCase);
-
     private static ErrorOr<Dictionary<string, string>?> ReadBindings(
         Dictionary<string, JsonElement>? entries,
         NodeScope scope,
@@ -701,7 +693,7 @@ static class FlowFileReader
                 continue;
             }
 
-            if (!TryParseName(text, out ForwardModeDescription mode))
+            if (!JsonEnumName.TryParseName(text, out ForwardModeDescription mode))
             {
                 errors.Add(scope.Node(label,
                     $"输入端口 {name} 的转发方式应为 Constant 或 Signal。"));
@@ -753,7 +745,7 @@ static class FlowFileReader
 
                 case "condition":
                     {
-                        if (!TryParseName(property.Value, out TriggerConditionDescription parsed))
+                        if (!JsonEnumName.TryParseName(property.Value, out TriggerConditionDescription parsed))
                         {
                             return scope.Node(label, "From 连接的 Condition 应为 Positive 或 Negative。");
                         }

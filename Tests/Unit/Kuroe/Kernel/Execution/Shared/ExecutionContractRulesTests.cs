@@ -1,6 +1,7 @@
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 
@@ -37,21 +38,13 @@ public sealed class ExecutionContractRulesTests
         Assert.True(ExecutionContractRules.Validate(request, contract).IsError);
     }
 
-    [Fact(DisplayName = "校验拒绝缺少必填输出")]
-    public void Validate_rejects_missing_required_output()
+    [Fact(DisplayName = "校验只管端口归属，齐备由执行输出完整性判定")]
+    public void Validate_checks_port_ownership_not_completeness()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
-        Assert.True(ExecutionContractRules.Validate(request, ExecutionContract.Empty).IsError);
-    }
-
-    [Fact(DisplayName = "校验接受缺少必填输出时的无法完成")]
-    public void Validate_accepts_cannot_complete_without_required_output()
-    {
-        ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
-        ExecutionContract contract = new(CannotComplete: new CannotCompleteReport("无法完成"));
-
-        Assert.False(ExecutionContractRules.Validate(request, contract).IsError);
+        Assert.False(ExecutionContractRules.Validate(request, ExecutionContract.Empty).IsError);
+        Assert.True(ExecutionOutputRules.EnsureComplete(request, ExecutionOutputCache.Empty).IsError);
     }
 
     [Fact(DisplayName = "无法完成的失败原因文本统一")]

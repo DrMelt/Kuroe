@@ -19,14 +19,15 @@ public sealed class InputExecutionRunnerTests
     private static readonly NodePath Path = NodePath.Of("整体", "收话");
     private static readonly FlowStepPath Step = NodeStepPaths.From(Path);
 
-    [Fact(DisplayName = "执行声明接收并返回回答")]
+    [Fact(DisplayName = "执行声明接收并按执行器端口返回回答")]
     public async Task Execution_declares_reception_and_returns_the_answer()
     {
         StubInputChannel channel = new();
+        ExecutionPortName answer = new("回答");
         InputExecutionRunner runner = new(
             channel,
             new InputExecutionParameters("要做什么", Step),
-            new Entry(Request()), TimeProvider.System);
+            new Entry(Request(Port(answer))), TimeProvider.System);
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
 
@@ -39,8 +40,32 @@ public sealed class InputExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> outcome = await running;
         Assert.False(outcome.IsError);
-        Assert.Equal("需要支持多语言", outcome.Value.Content);
+        ExecutionOutputValue value = Assert.Single(outcome.Value.Values);
+        Assert.Equal(answer, value.Port);
+        Assert.Equal("需要支持多语言", value.Text);
         Assert.Empty(channel.Declined);
+    }
+
+    [Fact(DisplayName = "空回答仍产出完整的执行器端口")]
+    public async Task An_empty_answer_still_produces_every_executor_port()
+    {
+        StubInputChannel channel = new();
+        ExecutionPortName answer = new("回答");
+        ExecutionPortName done = new("完成");
+        InputExecutionRunner runner = new(
+            channel,
+            new InputExecutionParameters("要做什么", Step),
+            new Entry(Request(Port(answer), Port(done, ExecutionPortKind.Signal))), TimeProvider.System);
+
+        Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
+        (_, _, _, InputReceiver receive) = Assert.Single(channel.Declared);
+        receive(string.Empty);
+
+        ErrorOr<ExecutionOutput> outcome = await running;
+        Assert.False(outcome.IsError);
+        Assert.Equal(2, outcome.Value.Values.Count);
+        Assert.Equal(string.Empty, outcome.Value.Values.Single(value => value.Port == answer).Text);
+        Assert.Null(outcome.Value.Values.Single(value => value.Port == done).Text);
     }
 
     [Fact(DisplayName = "输入执行取消拒绝等待")]
@@ -60,13 +85,20 @@ public sealed class InputExecutionRunnerTests
         Assert.Equal([Step], channel.Declined);
     }
 
-    private static ExecutionRequest Request() =>
+    private static ExecutionRequest Request(params ExecutionOutputPort[] ports) =>
         new(
             new ExecutionOwnerId("task-1"),
             ExecutionStepPaths.From(Path),
             [],
             [],
-            []);
+            ports);
+
+    /// <summary>执行器输出端口，默认承载文本。</summary>
+    private static ExecutionOutputPort Port(ExecutionPortName name, ExecutionPortKind kind = ExecutionPortKind.Text) =>
+        new(name, kind, true, false)
+        {
+            Origin = ExecutionOutputOrigin.Executor,
+        };
 
     private sealed class Entry(ExecutionRequest request) : IExecutionRequestEntry
     {

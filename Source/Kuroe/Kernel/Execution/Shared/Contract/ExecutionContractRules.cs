@@ -82,11 +82,14 @@ public static class ExecutionContractRules
         return merged;
     }
 
-    /// <summary>按执行请求校验契约。未声明端口、非契约端口、键不一致、缺少必填端口或原因为空白时返回错误。</summary>
+    /// <summary>按执行请求校验契约的端口归属与键一致性。端口齐备由执行输出完整性判定。</summary>
     public static ErrorOr<Success> Validate(ExecutionRequest request, ExecutionContract contract)
     {
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> outputs =
-            contract.Outputs ?? new Dictionary<ExecutionPortName, ExecutionOutputValue>();
+        if (contract.Outputs is not { } outputs)
+        {
+            return Result.Success;
+        }
+
         Dictionary<ExecutionPortName, ExecutionOutputPort> contractPorts = request.OutputPorts
             .Where(port => port.Origin == ExecutionOutputOrigin.Contract)
             .ToDictionary(port => port.Name);
@@ -101,19 +104,6 @@ public static class ExecutionContractRules
             if (value.Port != port)
             {
                 return [Error.Validation(ExecutionErrorCodes.Contract, $"执行产出端口 {value.Port} 与契约键 {port} 不一致。")];
-            }
-        }
-
-        if (contract.CannotComplete is not null)
-        {
-            return Result.Success;
-        }
-
-        foreach (ExecutionOutputPort port in contractPorts.Values)
-        {
-            if (port.Required && !outputs.ContainsKey(port.Name))
-            {
-                return [Error.Validation(ExecutionErrorCodes.Contract, $"执行缺少必填契约端口 {port.Name}。")];
             }
         }
 

@@ -1,9 +1,11 @@
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Rules;
 
 namespace Kuroe.Kernel.Execution.Shared.Request;
 
-/// <summary>一次执行的输入：归属、步骤、执行端口与全部输入取值。</summary>
+/// <summary>一次执行的输入：归属、步骤、执行端口与全部输入取值。
+/// 输出校验规则随请求携带，未给出时本次执行没有规则。</summary>
 public sealed record ExecutionRequest(
     ExecutionOwnerId Owner,
     ExecutionStepId Step,
@@ -11,6 +13,9 @@ public sealed record ExecutionRequest(
     IReadOnlyList<ExecutionInputValue> Inputs,
     IReadOnlyList<ExecutionOutputPort> OutputPorts)
 {
+    /// <summary>本次执行的输出校验规则表，未给出时没有规则。规则只来自执行请求。</summary>
+    public ExecutionRuleTable? Rules { get; init; }
+
     /// <summary>某个输入端口的文本，多个取值按到达顺序以空行连接。</summary>
     public string? Text(ExecutionPortName port)
     {

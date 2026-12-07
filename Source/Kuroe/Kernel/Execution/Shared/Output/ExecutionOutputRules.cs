@@ -1,0 +1,46 @@
+using ErrorOr;
+using Kuroe.Kernel.Execution.Shared.Errors;
+using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Request;
+
+namespace Kuroe.Kernel.Execution.Shared.Output;
+
+/// <summary>执行输出的完整性：执行请求声明的每个输出端口都必须产出，不分契约段与执行器段，也不分必填与否。</summary>
+public static class ExecutionOutputRules
+{
+    /// <summary>执行请求声明而尚未产出的输出端口，按声明序。</summary>
+    public static IReadOnlyList<ExecutionOutputPort> Missing(
+        ExecutionRequest request,
+        ExecutionOutputCache outputs) =>
+        Missing(request, outputs.Produced.Keys);
+
+    /// <summary>已产出的端口名里还缺的执行输出端口，按声明序。</summary>
+    public static IReadOnlyList<ExecutionOutputPort> Missing(
+        ExecutionRequest request,
+        IEnumerable<ExecutionPortName> produced)
+    {
+        HashSet<ExecutionPortName> seen = [.. produced];
+
+        return [.. request.OutputPorts.Where(port => !seen.Contains(port.Name))];
+    }
+
+    /// <summary>全部输出端口已产出时通过，否则给出输出不完整错误。</summary>
+    public static ErrorOr<Success> EnsureComplete(
+        ExecutionRequest request,
+        ExecutionOutputCache outputs) =>
+        EnsureComplete(request, outputs.Produced.Keys);
+
+    /// <summary>已产出的端口名覆盖全部输出端口时通过，否则给出输出不完整错误。</summary>
+    public static ErrorOr<Success> EnsureComplete(
+        ExecutionRequest request,
+        IEnumerable<ExecutionPortName> produced) =>
+        Missing(request, produced) is { Count: > 0 } missing
+            ? [Incomplete(missing)]
+            : Result.Success;
+
+    /// <summary>输出不完整：执行请求声明而尚未产出的端口。</summary>
+    public static Error Incomplete(IReadOnlyList<ExecutionOutputPort> missing) =>
+        Error.Validation(
+            ExecutionErrorCodes.OutputIncomplete,
+            $"执行输出不完整，端口 {string.Join('、', missing.Select(port => port.Name))} 尚未产出。");
+}

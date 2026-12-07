@@ -2,7 +2,7 @@ using Kuroe.FlowDescription.Definition.Shared.Nodes;
 
 namespace Kuroe.FlowDescription.Definition.Shared.Validation;
 
-/// <summary>节点不变量的统一入口：标识、结构、接线、输入绑定与 <see cref="NodeSpec.From"/> 覆盖按固定顺序判定。
+/// <summary>节点不变量的统一入口：标识、结构、接线、输入绑定、<see cref="NodeSpec.From"/> 覆盖、端口声明与输出校验规则按固定顺序判定。
 /// 静态来源解析与图级规则由调用方补充。</summary>
 public static partial class NodeSpecRules
 {
@@ -20,5 +20,6 @@ public static partial class NodeSpecRules
         }
 
         node.CheckInterface(node.Type?.Shape, fail);
+        node.CheckOutputValidation(fail);
     }
 }

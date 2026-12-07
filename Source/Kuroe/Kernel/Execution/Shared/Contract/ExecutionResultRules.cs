@@ -1,17 +1,50 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Errors;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 
 namespace Kuroe.Kernel.Execution.Shared.Contract;
 
-/// <summary>执行结果装配：合并执行器产出与契约交回，校验端口、产出方、形状与触发位。</summary>
+/// <summary>执行结果规则：执行器产出的展开与校验、契约交回的合并，以及最终装配时的输出齐备。
+/// 声明的输出端口未全部产出时给出输出不完整错误，有无法完成上报时不做齐备校验。</summary>
 public static class ExecutionResultRules
 {
-    /// <summary>把一次执行的运行器产出与契约交回装配为最终结果。空结果是合法结果。</summary>
+    /// <summary>把一次执行的运行器产出与契约交回装配为最终结果，并保证声明的输出端口齐备。</summary>
     public static ErrorOr<ExecutionOutput> Assemble(
         ExecutionRequest request,
         ExecutionContract contract,
+        ExecutionOutput output)
+    {
+        ErrorOr<IReadOnlyList<ExecutionOutputValue>> expanded = ExpandExecutor(request, output);
+        if (expanded.IsError)
+        {
+            return expanded.ErrorsOrEmptyList;
+        }
+
+        List<ExecutionOutputValue> values = [.. expanded.Value];
+        HashSet<ExecutionPortName> seen = [.. values.Select(value => value.Port)];
+        ErrorOr<Success> submitted = MergeContract(request, contract, seen, values);
+        if (submitted.IsError)
+        {
+            return submitted.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<Success> valid = ValidateValues(request, values);
+        if (valid.IsError)
+        {
+            return valid.ErrorsOrEmptyList;
+        }
+
+        return contract.CannotComplete is null
+            && ExecutionOutputRules.Missing(request, seen) is { Count: > 0 } missing
+                ? [ExecutionOutputRules.Incomplete(missing)]
+                : ExecutionOutput.FromPorts(values);
+    }
+
+    /// <summary>展开并校验执行器产出：内容产出覆盖全部承载内容的执行器端口，端口交回须为执行器端口且值形状合法。</summary>
+    public static ErrorOr<IReadOnlyList<ExecutionOutputValue>> ExpandExecutor(
+        ExecutionRequest request,
         ExecutionOutput output)
     {
         Dictionary<ExecutionPortName, ExecutionOutputPort> declared =
@@ -21,6 +54,7 @@ public static class ExecutionResultRules
 
         if (output.Kind == ExecutionOutputKind.Content)
         {
+            // 内容只覆盖承载内容的执行器端口；无法由内容覆盖的端口（如 Context）留待齐备校验报缺失
             foreach (ExecutionOutputPort port in request.OutputPorts
                 .Where(port => port.Origin == ExecutionOutputOrigin.Executor))
             {
@@ -60,34 +94,26 @@ public static class ExecutionResultRules
             }
         }
 
-        if (contract.Outputs is { } submitted)
-        {
-            foreach ((ExecutionPortName name, ExecutionOutputValue value) in submitted)
-            {
-                if (!declared.TryGetValue(name, out ExecutionOutputPort? port))
-                {
-                    return Undeclared(name);
-                }
+        ErrorOr<Success> valid = ValidateValues(request, values);
 
-                if (port.Origin != ExecutionOutputOrigin.Contract)
-                {
-                    return [Error.Validation(
-                        ExecutionErrorCodes.Contract,
-                        $"端口 {name} 由执行器产出，不能通过契约交回。")];
-                }
+        return valid.IsError ? valid.ErrorsOrEmptyList : values;
+    }
 
-                if (!seen.Add(name))
-                {
-                    return Duplicate(name);
-                }
-
-                values.Add(value);
-            }
-        }
+    /// <summary>校验端口值的形状与触发位：端口须已声明，值形态按端口种类判定，不承载触发的端口必须驱动下游。</summary>
+    public static ErrorOr<Success> ValidateValues(
+        ExecutionRequest request,
+        IReadOnlyList<ExecutionOutputValue> values)
+    {
+        Dictionary<ExecutionPortName, ExecutionOutputPort> declared =
+            request.OutputPorts.ToDictionary(port => port.Name);
 
         foreach (ExecutionOutputValue value in values)
         {
-            ExecutionOutputPort port = declared[value.Port];
+            if (!declared.TryGetValue(value.Port, out ExecutionOutputPort? port))
+            {
+                return Undeclared(value.Port);
+            }
+
             ErrorOr<Success> valid = ValidateValue(port, value);
             if (valid.IsError)
             {
@@ -95,21 +121,46 @@ public static class ExecutionResultRules
             }
         }
 
-        if (contract.CannotComplete is null)
+        return Result.Success;
+    }
+
+    /// <summary>把契约交回的端口值合并进装配值：须为契约端口、不重复，重复时由契约值覆盖执行器值。</summary>
+    private static ErrorOr<Success> MergeContract(
+        ExecutionRequest request,
+        ExecutionContract contract,
+        HashSet<ExecutionPortName> seen,
+        List<ExecutionOutputValue> values)
+    {
+        if (contract.Outputs is not { } submitted)
         {
-            ExecutionOutputPort? missing = request.OutputPorts.FirstOrDefault(port =>
-                port.Origin == ExecutionOutputOrigin.Contract
-                && port.Required
-                && !seen.Contains(port.Name));
-            if (missing is not null)
+            return Result.Success;
+        }
+
+        Dictionary<ExecutionPortName, ExecutionOutputPort> declared =
+            request.OutputPorts.ToDictionary(port => port.Name);
+        foreach ((ExecutionPortName name, ExecutionOutputValue value) in submitted)
+        {
+            if (!declared.TryGetValue(name, out ExecutionOutputPort? port))
+            {
+                return Undeclared(name);
+            }
+
+            if (port.Origin != ExecutionOutputOrigin.Contract)
             {
                 return [Error.Validation(
                     ExecutionErrorCodes.Contract,
-                    $"执行缺少必填契约端口 {missing.Name}。")];
+                    $"端口 {name} 由执行器产出，不能通过契约交回。")];
             }
+
+            if (!seen.Add(name))
+            {
+                return Duplicate(name);
+            }
+
+            values.Add(value);
         }
 
-        return ExecutionOutput.FromPorts(values);
+        return Result.Success;
     }
 
     private static ErrorOr<Success> ValidateValue(ExecutionOutputPort port, ExecutionOutputValue value)

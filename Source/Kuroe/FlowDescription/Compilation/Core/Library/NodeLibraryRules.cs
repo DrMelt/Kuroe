@@ -110,6 +110,8 @@ internal static class NodeLibraryRules
 
             member.CheckInterface(ShapeOf(member), message =>
                 errors.Add(NodeScope.Library.Node(member.Label.Value, message)));
+            member.CheckOutputValidation(message =>
+                errors.Add(NodeScope.Library.Node(member.Label.Value, message)));
             if (member.Nodes is { Count: > 0 })
             {
                 CheckContainer(member, member.Nodes, byName, errors);

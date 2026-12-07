@@ -2,18 +2,21 @@ using ErrorOr;
 using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
 using Kuroe.Kernel.Execution.Shared.Contract;
+using Kuroe.Kernel.Execution.Shared.Errors;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
 
 namespace Kuroe.Kernel.Execution.Tests;
 
-/// <summary>执行核心的状态机：启动、契约产出、中断与存档恢复。</summary>
+/// <summary>执行核心的状态机：启动、契约产出、收口时序、中断与存档恢复。</summary>
 public sealed class ExecutionTests
 {
     [Fact(DisplayName = "标记运行只通知一次并记录开始")]
@@ -121,13 +124,35 @@ public sealed class ExecutionTests
         unit.MarkRunning();
         Assert.False(new ExecutionRequestEntry(unit).ReportCannotComplete("缺少资料").IsError);
 
-        unit.MarkSucceeded(ExecutionOutput.FromPorts([]));
+        unit.SettleOutput();
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
         Assert.Null(snapshot.Output);
         Assert.Equal("缺少资料", snapshot.Contract.CannotComplete?.Reason);
         Assert.Contains("模型报告无法完成：缺少资料", snapshot.Failures);
+    }
+
+    [Fact(DisplayName = "无法完成收口跳过完整性与规则判定")]
+    public void A_cannot_complete_settlement_skips_completeness_and_rules()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                }),
+                new ExecutionRuleName("成稿"),
+                new ExecutionExpression.Port(port, ExecutionTriggerState.Fired)));
+        Assert.False(new ExecutionRequestEntry(unit).ReportCannotComplete("缺少资料").IsError);
+
+        unit.SettleOutput();
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Failed, snapshot.State);
+        Assert.Null(snapshot.Output);
+        Assert.Equal([ExecutionContractRules.CannotCompleteFailure(new CannotCompleteReport("缺少资料"))], snapshot.Failures);
     }
 
     [Fact(DisplayName = "分次提交的端口合并进本轮契约")]
@@ -317,6 +342,269 @@ public sealed class ExecutionTests
 
         Assert.Equal(1, started);
     }
+
+    [Fact(DisplayName = "交回写入契约段后按临时校验判定规则")]
+    public void Submitting_evaluates_rules_provisionally()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, true)),
+                new ExecutionRuleName("成稿"),
+                new ExecutionExpression.Port(port, ExecutionTriggerState.Fired)));
+        ExecutionRequestEntry requests = new(unit);
+
+        ErrorOr<ExecutionStatus> fired = requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]);
+        Assert.False(fired.IsError, fired.FirstError.Description);
+
+        ErrorOr<ExecutionStatus> silent = requests.SubmitOutputs([new ExecutionOutputValue(port, "结论", Fires: false)]);
+        Assert.True(silent.IsError);
+        Assert.Equal(ExecutionErrorCodes.RuleFailed, silent.FirstError.Code);
+    }
+
+    [Fact(DisplayName = "临时校验不成立时已合并的端口值保留，后续交回可覆盖修正")]
+    public void A_rejected_submission_keeps_the_merged_port_value()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, true)),
+                new ExecutionRuleName("成稿"),
+                new ExecutionExpression.Port(port, ExecutionTriggerState.Fired)));
+        ExecutionRequestEntry requests = new(unit);
+
+        Assert.True(requests.SubmitOutputs([new ExecutionOutputValue(port, "旧结论", Fires: false)]).IsError);
+        Assert.Equal("旧结论", unit.Snapshot().Contract.Outputs![port].Text);
+
+        Assert.False(requests.SubmitOutputs([new ExecutionOutputValue(port, "新结论")]).IsError);
+        Assert.True(unit.Snapshot().Contract.Outputs![port].Fires);
+    }
+
+    [Fact(DisplayName = "临时校验在端口未齐备时跳过规则")]
+    public void Provisional_validation_skips_rules_with_missing_ports()
+    {
+        ExecutionPortName complete = new("结论");
+        ExecutionPortName pending = new("补充");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(
+                    new ExecutionOutputPort(complete, ExecutionPortKind.Text, true, false),
+                    new ExecutionOutputPort(pending, ExecutionPortKind.Text, true, false)),
+                new ExecutionRuleName("齐全"),
+                new ExecutionExpression.All(
+                [
+                    new ExecutionExpression.Port(complete, ExecutionTriggerState.Fired),
+                    new ExecutionExpression.Port(pending, ExecutionTriggerState.Fired),
+                ])));
+        ExecutionRequestEntry requests = new(unit);
+
+        ErrorOr<ExecutionStatus> submitted = requests.SubmitOutputs([new ExecutionOutputValue(complete, "结论")]);
+
+        Assert.False(submitted.IsError, submitted.FirstError.Description);
+        Assert.Contains(pending, submitted.Value.OutstandingOutputs);
+    }
+
+    [Fact(DisplayName = "未产出端口不被当作不触发，收口按输出不完整报错")]
+    public void A_missing_port_is_not_treated_as_an_unfired_port()
+    {
+        ExecutionPortName produced = new("结论");
+        ExecutionPortName missing = new("理由");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(
+                    new ExecutionOutputPort(produced, ExecutionPortKind.Text, true, false)
+                    {
+                        Origin = ExecutionOutputOrigin.Executor,
+                    },
+                    new ExecutionOutputPort(missing, ExecutionPortKind.Text, true, true)),
+                new ExecutionRuleName("未成稿"),
+                new ExecutionExpression.Port(missing, ExecutionTriggerState.Unfired)));
+        Assert.False(unit.RecordExecutorOutput(
+            ExecutionOutput.FromPorts([new ExecutionOutputValue(produced, "结论")])).IsError);
+
+        unit.SettleOutput();
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Failed, snapshot.State);
+        Assert.Contains(snapshot.Failures, failure => failure.Contains(missing.Value, StringComparison.Ordinal));
+        Assert.DoesNotContain(snapshot.Failures, failure => failure.Contains("未成稿", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "上报无法完成时拒绝规则求值")]
+    public void A_report_blocks_rule_evaluation()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)));
+        ExecutionRequestEntry requests = new(unit);
+        Assert.False(requests.ReportCannotComplete("缺少资料").IsError);
+
+        Assert.True(requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]).IsError);
+    }
+
+    [Fact(DisplayName = "收口时输出不完整返回输出不完整错误且不进入规则求值")]
+    public void Settling_with_incomplete_outputs_reports_incomplete_without_evaluating_rules()
+    {
+        ExecutionPortName first = new("结论");
+        ExecutionPortName second = new("理由");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(
+                    new ExecutionOutputPort(first, ExecutionPortKind.Text, true, false),
+                    new ExecutionOutputPort(second, ExecutionPortKind.Text, true, false)),
+                new ExecutionRuleName("都成稿"),
+                new ExecutionExpression.Any(
+                [
+                    new ExecutionExpression.Port(first, ExecutionTriggerState.Fired),
+                    new ExecutionExpression.Port(second, ExecutionTriggerState.Fired),
+                ])));
+        Assert.False(new ExecutionRequestEntry(unit)
+            .SubmitOutputs([new ExecutionOutputValue(first, "结论")]).IsError);
+
+        unit.SettleOutput();
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Failed, snapshot.State);
+        Assert.Contains(snapshot.Failures, failure => failure.Contains(second.Value, StringComparison.Ordinal));
+        Assert.DoesNotContain(snapshot.Failures, failure => failure.Contains("都成稿", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "收口时规则不成立返回规则失败错误")]
+    public void Settling_with_a_broken_rule_reports_a_rule_failure()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                }),
+                new ExecutionRuleName("未成稿"),
+                new ExecutionExpression.Port(port, ExecutionTriggerState.Unfired)));
+        Assert.False(unit.RecordExecutorOutput(
+            ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "结论")])).IsError);
+
+        unit.SettleOutput();
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Failed, snapshot.State);
+        Assert.Contains(snapshot.Failures, failure => failure.Contains("未成稿", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "规则失败与输出不完整使用不同错误码")]
+    public void Rule_failure_and_incomplete_output_use_different_codes()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution broken = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                }),
+                new ExecutionRuleName("未成稿"),
+                new ExecutionExpression.Port(port, ExecutionTriggerState.Unfired)));
+        Assert.False(broken.RecordExecutorOutput(
+            ExecutionOutput.FromPorts([new ExecutionOutputValue(port, "结论")])).IsError);
+        broken.SettleOutput();
+
+        ErrorOr<Success> incomplete = ExecutionOutputRules.EnsureComplete(
+            broken.Request,
+            ExecutionOutputCache.Empty);
+
+        Assert.True(incomplete.IsError);
+        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, incomplete.FirstError.Code);
+        Assert.NotEqual(ExecutionErrorCodes.RuleFailed, incomplete.FirstError.Code);
+    }
+
+    [Fact(DisplayName = "全部执行输出端口齐备时收口成功并取装配结果")]
+    public void Settling_with_complete_outputs_succeeds_with_the_assembled_result()
+    {
+        ExecutionPortName text = new("结论");
+        ExecutionPortName signal = new("完成");
+        NeutralExecution unit = Live(
+            Request(
+                new ExecutionOutputPort(text, ExecutionPortKind.Text, true, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                },
+                new ExecutionOutputPort(signal, ExecutionPortKind.Signal, true, true)));
+        Assert.False(unit.RecordExecutorOutput(ExecutionOutput.FromContent("结论产出")).IsError);
+        Assert.False(new ExecutionRequestEntry(unit)
+            .SubmitOutputs([new ExecutionOutputValue(signal, null)]).IsError);
+
+        unit.SettleOutput();
+
+        ExecutionSnapshot snapshot = unit.Snapshot();
+        Assert.Equal(ExecutionState.Succeeded, snapshot.State);
+        Assert.Equal(2, snapshot.Output?.Values.Count);
+        Assert.Equal("结论产出", snapshot.Output?.Values.Single(value => value.Port == text).Text);
+    }
+
+    [Fact(DisplayName = "临时校验在端口齐备时判定失败")]
+    public void Provisional_validation_judges_a_complete_rule()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)),
+                new ExecutionRuleName("成稿"),
+                new ExecutionExpression.Port(port, ExecutionTriggerState.Unfired)));
+        ExecutionRequestEntry requests = new(unit);
+
+        ErrorOr<ExecutionStatus> submitted = requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]);
+
+        Assert.True(submitted.IsError);
+        Assert.Equal(ExecutionErrorCodes.RuleFailed, submitted.FirstError.Code);
+    }
+
+    [Fact(DisplayName = "ContinueFrom 只复制契约段，不复制执行器段")]
+    public void Continue_from_copies_the_contract_section_only()
+    {
+        ExecutionPortName contract = new("结论");
+        ExecutionPortName executor = new("固定");
+        NeutralExecution source = new(
+            new ExecutionId(1),
+            Request(
+                new ExecutionOutputPort(contract, ExecutionPortKind.Text, true, false),
+                new ExecutionOutputPort(executor, ExecutionPortKind.Text, false, false)
+                {
+                    Origin = ExecutionOutputOrigin.Executor,
+                }),
+            TimeProvider.System);
+        source.MarkRunning();
+        Assert.False(source.RecordExecutorOutput(
+            ExecutionOutput.FromPorts([new ExecutionOutputValue(executor, "执行器产出")])).IsError);
+        Assert.False(new ExecutionRequestEntry(source)
+            .SubmitOutputs([new ExecutionOutputValue(contract, "契约产出")]).IsError);
+
+        NeutralExecution target = new(new ExecutionId(2), source.Request, TimeProvider.System);
+        target.ContinueFrom(source);
+
+        ExecutionSnapshot inherited = target.Snapshot();
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? outputs = inherited.Contract.Outputs;
+        Assert.NotNull(outputs);
+        Assert.Equal(new ExecutionId(1), inherited.ContinuedFrom);
+        Assert.Equal("契约产出", outputs[contract].Text);
+        Assert.DoesNotContain(executor, outputs.Keys);
+        Assert.False(target.Outputs.Outputs.ExecutorOutputs.ContainsKey(executor));
+    }
+
+    private static NeutralExecution Live(ExecutionRequest request)
+    {
+        NeutralExecution unit = new(new ExecutionId(1), request, TimeProvider.System);
+        unit.MarkRunning();
+
+        return unit;
+    }
+
+    private static ExecutionRequest Rules(
+        ExecutionRequest request,
+        ExecutionRuleName name,
+        ExecutionExpression expression) =>
+        request with
+        {
+            Rules = new ExecutionRuleTable([new ExecutionRule(name, expression)]),
+        };
 
     private sealed class UnusedFactory : IExecutionRunnerFactory
     {

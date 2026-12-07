@@ -409,6 +409,39 @@ public sealed class MafFlowControlTests
             Assert.Single(Assert.Single(harness.Work.Executions).Request.OutputPorts).Description);
     }
 
+    [Fact(DisplayName = "执行请求与执行参数排除固定常量端口")]
+    public async Task Execution_request_and_parameters_exclude_fixed_constant_ports()
+    {
+        PortName dynamic = new("输出");
+        PortName constant = new("固定");
+        ExecutionParameterContext? captured = null;
+        List<string> requestPorts = [];
+        MafStep step = new(
+            new MafNodeId("唯一"),
+            "唯一",
+            [dynamic, constant],
+            new CapturingInvocationFactory(context => captured = context),
+            new EmptyPlans())
+        {
+            OutputPlan =
+            [
+                new MafOutputPort(dynamic, ExecutionPortKind.Text),
+                new MafOutputPort(constant, ExecutionPortKind.Text) { Constant = true, Value = "固定值" },
+            ],
+        };
+        MafFlowDefinition definition = TestFlow.Definition([step], []);
+        Harness harness = new(definition: definition);
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        requestPorts.AddRange(
+            Assert.Single(harness.Work.Executions).Request.OutputPorts.Select(port => port.Name.Value));
+
+        Assert.Equal([dynamic.Value], requestPorts);
+        Assert.NotNull(captured);
+        Assert.Equal([dynamic.Value], captured.OutputPorts.Select(port => port.Name.Value));
+    }
+
     [Fact(DisplayName = "端口映射保留说明")]
     public void Port_mapping_keeps_descriptions()
     {

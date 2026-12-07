@@ -226,7 +226,7 @@ public sealed class MafFlowSubmission(
                     input.Text,
                     MafRecordSources.Display(input.Source),
                     input.Source))],
-            [.. step.OutputPorts().Select(MafExecutionPorts.Output)]);
+            [.. step.OutputPorts().ExecutablePorts().Select(MafExecutionPorts.Output)]);
 
         IExecution restored = executions.Restore(
             new ExecutionRestorePlan(

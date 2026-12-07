@@ -11,4 +11,10 @@ public static class ExecutionErrorCodes
 
     /// <summary>执行契约不合法。</summary>
     public const string Contract = "ExecutionContract";
+
+    /// <summary>执行规则不成立。</summary>
+    public const string RuleFailed = "ExecutionRuleFailed";
+
+    /// <summary>执行输出不完整：规则引用的端口尚未产出。</summary>
+    public const string OutputIncomplete = "ExecutionOutputIncomplete";
 }
