@@ -257,6 +257,20 @@ public sealed class PageBodyHostTests
         }
     }
 
+    [Fact(DisplayName = "表格列宽随可见宽度分配并写入列样式")]
+    public void Table_column_widths_follow_the_view_width()
+    {
+        PageBodyHost host = new() { Width = 40, Height = 10 };
+        host.Show(new PageSegment.Table(new PageTable(
+            ["列一", "列二"],
+            [new PageTableRow([new string('长', 80), "短"])])));
+        host.Layout(new System.Drawing.Size(40, 10));
+
+        TableView table = Assert.IsType<TableView>(host.CurrentView, exactMatch: false);
+        Assert.Equal(2, table.Style.ColumnStyles.Count);
+        Assert.True(table.Style.ColumnStyles.Values.Sum(style => style.MaxWidth) + 3 <= 40);
+    }
+
     [Fact(DisplayName = "表格行与树节点用 Enter 或双击交出动作，一次请求只交出一个动作")]
     public void Enter_and_double_click_share_one_path_on_rows_and_nodes()
     {

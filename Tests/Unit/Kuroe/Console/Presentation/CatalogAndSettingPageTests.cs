@@ -114,6 +114,33 @@ public sealed class CatalogAndSettingPageTests
         Assert.Equal([PageCommand.SubmitProvider], view.Commands);
     }
 
+    [Fact(DisplayName = "目录表的长名称、端点与模型名完整进入单元格")]
+    public void Catalog_tables_keep_long_values()
+    {
+        string provider = new('商', 40);
+        string endpoint = new('e', 80);
+        string model = new('模', 40);
+        string providerModel = new('p', 80);
+        StubCatalogPort catalog = new()
+        {
+            Snapshot = new CatalogView(
+                [new ProviderEntry(provider, endpoint, false)],
+                [new ModelEntry(model, provider, providerModel, true)],
+                model),
+        };
+
+        PageDocument view = Content(catalog: catalog).Read(CatalogPath());
+        IReadOnlyList<PageTable> tables = PageViews.Tables(view);
+
+        Assert.Contains(tables[0].Rows, row => row.Cells[0] == provider && row.Cells[1] == endpoint);
+        Assert.Contains(
+            tables[1].Rows,
+            row => row.Cells[0] == model && row.Cells[1] == provider && row.Cells[2] == providerModel);
+        Assert.DoesNotContain(
+            tables.SelectMany(table => table.Rows).SelectMany(row => row.Cells),
+            cell => cell.Contains(Truncation.Mark, StringComparison.Ordinal));
+    }
+
     [Fact(DisplayName = "设置页给出用户层文件字段与一张可编辑设置表，逐项标记来源")]
     public void Setting_page_lists_writable_entries_and_sources()
     {

@@ -46,12 +46,6 @@ internal static class SettingLines
     /// <summary>可编辑设置表的列名。</summary>
     public static readonly IReadOnlyList<string> Columns = ["节", "项", "当前值", "来源"];
 
-    private const int SectionLimit = 8;
-
-    private const int NameLimit = 20;
-
-    private const int ValueLimit = 30;
-
     /// <summary>该路径未在用户层设置，无需删除。</summary>
     /// <param name="path">设置项路径。</param>
     public static string NotSet(string path) => $"{path} 未在用户层设置。";
@@ -60,15 +54,15 @@ internal static class SettingLines
     /// <param name="userLayerFile">用户层文件路径。</param>
     public static PageField FileField(string userLayerFile) => new(UserLayer, userLayerFile, Tone.Hint);
 
-    /// <summary>可编辑设置表的一行：节、项、当前值与来源，取值过长时截断并标注。</summary>
+    /// <summary>可编辑设置表的一行：节、项、当前值与来源，单元格直接给原值。</summary>
     /// <param name="section">所属节。</param>
     /// <param name="entry">设置项。</param>
     public static PageTableRow Row(string section, SettingEntryView entry) =>
         new(
             [
-                Truncation.Marked(section, SectionLimit),
-                Truncation.Marked(entry.Name, NameLimit),
-                Truncation.Marked(entry.Value, ValueLimit),
+                section,
+                entry.Name,
+                entry.Value,
                 Source(entry),
             ],
             Tone: entry.FromUserLayer ? Tone.Normal : Tone.Hint);

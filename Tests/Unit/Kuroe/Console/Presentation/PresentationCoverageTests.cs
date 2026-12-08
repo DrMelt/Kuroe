@@ -77,18 +77,20 @@ public sealed class PresentationCoverageTests
             && text.EndsWith(Truncation.Mark, StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "设置项的取值超长时截断并标注")]
-    public void Setting_entries_truncate_long_values()
+    [Fact(DisplayName = "设置项的取值完整进入单元格，不在呈现层截断")]
+    public void Setting_entries_keep_long_values()
     {
+        string value = new('值', 80);
         SettingEntryView entry = new(
             "Assistant:Language",
             "回复语言",
-            new string('值', Truncation.ValueLimit + 5),
+            value,
             false);
 
         PageTableRow row = SettingLines.Row("助手", entry);
 
-        Assert.Contains(Truncation.Mark, row.Cells[2], StringComparison.Ordinal);
+        Assert.Equal(value, row.Cells[2]);
+        Assert.DoesNotContain(Truncation.Mark, row.Cells[2], StringComparison.Ordinal);
         Assert.Equal(SettingLines.Unset, row.Cells[3]);
     }
 

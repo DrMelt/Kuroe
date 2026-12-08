@@ -3,7 +3,7 @@ using Kuroe.Console.Ports;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>目录页的文案与表格：当前模型字段、提供商与模型两张表、提供商详情字段与选择模型时的一项。
-/// 凭据只给是否已设置与是否为占位符，原文不进入行。单元格按列截断，渲染由界面决定。</summary>
+/// 凭据只给是否已设置与是否为占位符，原文不进入行。单元格直接给原值，列宽与截断由表格视图决定。</summary>
 internal static class CatalogLines
 {
     /// <summary>当前未选择模型时的展示名。</summary>
@@ -29,14 +29,6 @@ internal static class CatalogLines
 
     /// <summary>添加提供商表单的提交提示。</summary>
     public const string AddProviderHint = "F2 或 Ctrl+Enter 提交；凭据按掩码回显。";
-
-    private const int EndpointLimit = 30;
-
-    private const int ProviderColumnLimit = 16;
-
-    private const int ModelNameLimit = 20;
-
-    private const int ProviderModelLimit = 20;
 
     /// <summary>当前模型的字段。</summary>
     /// <param name="catalog">目录快照。</param>
@@ -100,8 +92,8 @@ internal static class CatalogLines
     private static PageTableRow ProviderRow(ProviderEntry provider) =>
         new(
             [
-                Truncation.Marked(provider.Name, ProviderColumnLimit),
-                Truncation.Marked(provider.Endpoint, EndpointLimit),
+                provider.Name,
+                provider.Endpoint,
                 provider.CredentialSet ? CredentialSet : CredentialPlaceholder,
             ],
             Tone: provider.CredentialSet ? Tone.Normal : Tone.Warning);
@@ -111,9 +103,9 @@ internal static class CatalogLines
     private static PageTableRow ModelRow(ModelEntry model) =>
         new(
             [
-                Truncation.Marked(model.Name, ModelNameLimit),
-                Truncation.Marked(model.Provider, ProviderColumnLimit),
-                Truncation.Marked(model.ProviderModel, ProviderModelLimit),
+                model.Name,
+                model.Provider,
+                model.ProviderModel,
                 model.Selected ? "当前" : string.Empty,
             ],
             Tone: model.Selected ? Tone.Success : Tone.Normal);

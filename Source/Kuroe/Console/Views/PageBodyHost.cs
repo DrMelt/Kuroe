@@ -2,6 +2,7 @@ using System.Data;
 using System.Drawing;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
+using Terminal.Gui.Text;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Ports;
@@ -352,6 +353,8 @@ internal sealed class PageBodyHost : View
     private readonly PageTreeView _tree;
     private readonly Dictionary<(Tone Tone, bool Selectable), Scheme> _rowSchemes = [];
     private IReadOnlyList<PageTableRow> _tableRows = [];
+    private IReadOnlyList<int> _tableDesiredWidths = [];
+    private IReadOnlyList<int> _appliedTableWidths = [];
     private DataTable? _data;
     private FormPane? _form;
     private string? _formKey;
@@ -487,6 +490,41 @@ internal sealed class PageBodyHost : View
         FormPane form => form.ContentRows,
         _ => Math.Max(1, _current.Frame.Height),
     };
+
+    /// <summary>表格列宽随可见宽度分配：按表头与单元格的期望宽度收缩，避免总宽超出视口。</summary>
+    private void ApplyTableWidths()
+    {
+        if (_tableDesiredWidths is not { Count: > 0 } desired)
+        {
+            return;
+        }
+
+        int available = _table.Viewport.Width;
+        if (available <= 0)
+        {
+            available = Viewport.Width;
+        }
+
+        if (available <= 0)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> widths = PageTableWidths.Fit(desired, available);
+        if (widths.SequenceEqual(_appliedTableWidths))
+        {
+            return;
+        }
+
+        _appliedTableWidths = [.. widths];
+        for (int index = 0; index < widths.Count; index++)
+        {
+            _table.Style.GetOrCreateColumnStyle(index).MaxWidth = widths[index];
+        }
+
+        _table.SetNeedsLayout();
+        _table.SetNeedsDraw();
+    }
 
     /// <summary>当前选中行在块内的内容行号，当前块不是条目视图、表格或树时为空。</summary>
     public int? SelectedRow
@@ -865,6 +903,8 @@ internal sealed class PageBodyHost : View
             ? _tableRows[index].Action?.Target?.Key
             : null;
         _tableRows = table.Rows;
+        _tableDesiredWidths = PageTableWidths.Desired(table.Columns, table.Rows);
+        _appliedTableWidths = [];
         _table.Style.RowColorGetter = args => RowSchemeOf(args.RowIndex);
         _data?.Dispose();
         _data = new DataTable();
@@ -881,6 +921,7 @@ internal sealed class PageBodyHost : View
         }
 
         _table.Table = new DataTableSource(_data);
+        ApplyTableWidths();
         int restore = selectedKey is null ? -1 : IndexOfTarget(table.Rows, selectedKey);
         if (restore < 0 && table.Rows.Count > 0)
         {
@@ -965,6 +1006,16 @@ internal sealed class PageBodyHost : View
         Add(_form);
 
         return _form;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnSubViewLayout(LayoutEventArgs args)
+    {
+        base.OnSubViewLayout(args);
+        if (ReferenceEquals(_current, _table))
+        {
+            ApplyTableWidths();
+        }
     }
 
     /// <inheritdoc/>
