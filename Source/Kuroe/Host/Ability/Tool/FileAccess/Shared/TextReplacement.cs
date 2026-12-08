@@ -13,7 +13,7 @@ public sealed record TextReplacement
         Replacement = replacement;
     }
 
-    /// <summary>查找条件，提供后缀过滤与模式种类。</summary>
+    /// <summary>查找条件，提供模式文本与模式种类。</summary>
     public TextQuery Query { get; }
 
     /// <summary>归一换行后的查找模式。</summary>

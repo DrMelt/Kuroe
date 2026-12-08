@@ -1,0 +1,73 @@
+using ErrorOr;
+using Xunit;
+
+namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
+
+/// <summary>名称模式：条目校验、字面匹配、通配匹配与大小写规则。</summary>
+public sealed class NamePatternTests
+{
+    [Fact(DisplayName = "名称模式拒绝非法条目")]
+    public void Create_rejects_invalid_entries()
+    {
+        foreach (string? pattern in new[] { null, string.Empty, " ", "a/b", "a\\b", ".", ".." })
+        {
+            Assert.True(NamePattern.Create(pattern).IsError);
+        }
+    }
+
+    [Fact(DisplayName = "名称模式按字面匹配")]
+    public void Matches_literally()
+    {
+        NamePattern pattern = Pattern("Makefile");
+
+        Assert.True(pattern.Matches("Makefile"));
+        Assert.False(pattern.Matches("makefile"));
+        Assert.False(pattern.Matches("Makefile.txt"));
+    }
+
+    [Fact(DisplayName = "星号匹配零个或多个字符")]
+    public void Star_matches_zero_or_more_characters()
+    {
+        NamePattern pattern = Pattern("*.cs");
+
+        Assert.True(pattern.Matches(".cs"));
+        Assert.True(pattern.Matches("Program.cs"));
+        Assert.False(pattern.Matches("Program.CS"));
+    }
+
+    [Fact(DisplayName = "问号匹配一个字符")]
+    public void Question_matches_one_character()
+    {
+        NamePattern pattern = Pattern("a?.txt");
+
+        Assert.True(pattern.Matches("ab.txt"));
+        Assert.False(pattern.Matches("a.txt"));
+        Assert.False(pattern.Matches("abc.txt"));
+    }
+
+    [Fact(DisplayName = "多个星号按序数匹配")]
+    public void Multiple_stars_match_in_order()
+    {
+        NamePattern pattern = Pattern("*Tests*.cs");
+
+        Assert.True(pattern.Matches("MyTestsFile.cs"));
+        Assert.False(pattern.Matches("MyTestFile.cs"));
+    }
+
+    [Fact(DisplayName = "名称匹配区分大小写")]
+    public void Matches_is_case_sensitive()
+    {
+        NamePattern pattern = Pattern("bin");
+
+        Assert.True(pattern.Matches("bin"));
+        Assert.False(pattern.Matches("Bin"));
+    }
+
+    private static NamePattern Pattern(string value)
+    {
+        ErrorOr<NamePattern> pattern = NamePattern.Create(value);
+        Assert.False(pattern.IsError);
+
+        return pattern.Value;
+    }
+}

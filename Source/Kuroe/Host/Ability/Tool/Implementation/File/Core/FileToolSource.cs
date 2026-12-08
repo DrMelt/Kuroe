@@ -16,7 +16,7 @@ public sealed class FileToolSource(IWorkspaceFiles files) : ToolSource(Entries(f
         new(SearchTextTool.Definition,
             binding => SearchText(binding, SearchTextTool.Definition, files)),
         new(ListDirectoryTool.Definition,
-            binding => new ListDirectoryTool(FileTools.Scope(binding, ListDirectoryTool.Definition, files))),
+            binding => new ListDirectoryTool(FileTools.Scope(binding, ListDirectoryTool.Definition, files), files)),
         new(GetFileInfoTool.Definition,
             binding => new GetFileInfoTool(FileTools.Scope(binding, GetFileInfoTool.Definition, files), files)),
         new(WriteFileTool.Definition,

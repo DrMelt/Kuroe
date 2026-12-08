@@ -9,6 +9,8 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 /// <summary>取路径基准目录内文件的文件系统信息的工具。路径解析后必须落回工作路径内，只受理文件。</summary>
 public sealed class GetFileInfoTool : ITool
 {
+    private const string PathName = "path";
+
     private readonly IFileScope _scope;
     private readonly IWorkspaceFiles _files;
 
@@ -16,7 +18,7 @@ public sealed class GetFileInfoTool : ITool
     public static ToolDefinition Definition { get; } = new(
         new ToolPath("file/read/GetFileInfo"),
         "取路径基准目录内一个文件的文件系统信息：字节大小、创建/修改/访问时间、只读隐藏系统归档属性。只报文件系统事实，不判断内容；目录用 ListDirectory 列出条目。",
-        [new ToolParameter(new ToolName("path"), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess)],
+        [new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess)],
         [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
@@ -45,7 +47,7 @@ public sealed class GetFileInfoTool : ITool
     /// <summary>取一个文件的文件系统事实并渲染成文本，错误与拒绝以 ErrorOr 表达。目录不受理，提示改用 ListDirectory。</summary>
     private ErrorOr<string> Info(ToolArguments arguments)
     {
-        string path = arguments.RequiredText(new ToolName("path"));
+        string path = arguments.RequiredText(new ToolName(PathName));
 
         ErrorOr<string> file = _scope.ResolveFile(path, "ListDirectory");
         if (file.IsError)

@@ -5,12 +5,9 @@ using Kuroe.Host.Ability.Tool.FileAccess;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>文件访问工具面共用的写入上限、路径绑定与写回编码解析。</summary>
+/// <summary>文件访问工具面共用的路径绑定与写回编码解析。</summary>
 internal static class FileTools
 {
-    /// <summary>一次写入的字符上限，超出整段拒绝。</summary>
-    internal const int ContentLimit = 40000;
-
     /// <summary>文件工具共用的路径准入：拒绝工作路径下的配置与仓库内部目录。</summary>
     internal static ToolPathAccess PathAccess { get; } = new([], [".kuroe", ".git"]);
 
@@ -40,7 +37,9 @@ internal static class FileTools
         };
 
     /// <summary>解析写回编码。缺省或空白为 UTF-8 无 BOM，只支持 UTF 族编码，未知值给出带实参的详细错误。</summary>
-    internal static ErrorOr<Encoding> ParseEncoding(string? name) =>
+    /// <param name="name">编码名实参。</param>
+    /// <param name="parameterName">编码参数名，用于错误文本。</param>
+    internal static ErrorOr<Encoding> ParseEncoding(string? name, string parameterName) =>
         string.IsNullOrWhiteSpace(name)
             ? new UTF8Encoding(false)
             : name.Trim().ToLowerInvariant() switch
@@ -49,6 +48,6 @@ internal static class FileTools
                 "utf-8-bom" => new UTF8Encoding(true),
                 "utf-16" => Encoding.Unicode,
                 "utf-16be" => Encoding.BigEndianUnicode,
-                _ => ToolErrors.Argument($"encoding 只支持 utf-8、utf-8-bom、utf-16、utf-16be，收到 {name}。"),
+                _ => ToolErrors.Argument($"{parameterName} 只支持 utf-8、utf-8-bom、utf-16、utf-16be，收到 {name}。"),
             };
 }

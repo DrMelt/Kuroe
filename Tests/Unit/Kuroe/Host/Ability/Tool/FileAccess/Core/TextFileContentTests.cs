@@ -308,7 +308,7 @@ public sealed class TextFileContentTests
         string replacement,
         bool regex = false)
     {
-        ErrorOr<TextQuery> query = TextQuery.Create(pattern, null, regex);
+        ErrorOr<TextQuery> query = TextQuery.Create(pattern, regex);
         Assert.False(query.IsError);
         ErrorOr<TextReplacement> result = TextReplacement.Create(query.Value, replacement);
         Assert.False(result.IsError);

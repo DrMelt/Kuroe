@@ -32,6 +32,9 @@ public interface IWorkspaceFiles
     /// <summary>按编码写入文本，编码的前导字节一并写入。父目录必须存在。</summary>
     void WriteText(string path, string text, Encoding encoding);
 
+    /// <summary>按编码追加文本。目标为空文件时写入编码前导，非空文件不重复写前导。父目录必须存在。</summary>
+    void AppendText(string path, string text, Encoding encoding);
+
     /// <summary>按 UTF-8 无 BOM 原子写入文本，中断不会留下半份文件。父目录缺失时一并建立。</summary>
     void WriteTextAtomic(string path, string text);
 

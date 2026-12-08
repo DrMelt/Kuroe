@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
-/// <summary>批量文本替换：范围展开、后缀过滤、二进制跳过、预览、编码与换行保持。</summary>
+/// <summary>批量文本替换：范围展开、名称过滤、二进制跳过、预览、编码与换行保持。</summary>
 public sealed class FileReplacerTests
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -20,7 +20,7 @@ public sealed class FileReplacerTests
         _files.AddFile(first, "needle\nneedle");
         _files.AddFile(second, "needle");
 
-        TextReplaceResult result = Run(["."], Replacement("needle", "x", [".txt"]));
+        TextReplaceResult result = Run(["."], Replacement("needle", "x"), include: ["*.txt"]);
 
         Assert.Equal(2, result.ChangedFiles);
         Assert.Equal(3, result.Replacements);
@@ -29,15 +29,15 @@ public sealed class FileReplacerTests
         Assert.Equal([1, 2], result.Files.Single(file => Path.GetFileName(file.File) == "a.txt").Lines);
     }
 
-    [Fact(DisplayName = "替换按扩展名过滤")]
-    public void Replace_filters_by_extension()
+    [Fact(DisplayName = "替换按名称过滤")]
+    public void Replace_filters_by_name()
     {
         string code = Path.Combine(_root, "a.cs");
         string text = Path.Combine(_root, "a.md");
         _files.AddFile(code, "needle");
         _files.AddFile(text, "needle");
 
-        TextReplaceResult result = Run(["."], Replacement("needle", "x", ["cs"]));
+        TextReplaceResult result = Run(["."], Replacement("needle", "x"), include: ["*.cs"]);
 
         Assert.Equal(1, result.ChangedFiles);
         Assert.Equal("x", _files.ReadText(code));
@@ -87,7 +87,7 @@ public sealed class FileReplacerTests
     public void Replace_rejects_path_escaping_working_directory()
     {
         ErrorOr<TextReplaceResult> result = new FileReplacer(Scope())
-            .Replace([".."], Replacement("needle", "x"), dryRun: false, encodingOverride: null);
+            .Replace(Selection([".."]), Replacement("needle", "x"), dryRun: false, encodingOverride: null);
 
         Assert.True(result.IsError);
         Assert.Contains("不在工作目录内", result.FirstError.Description);
@@ -99,7 +99,7 @@ public sealed class FileReplacerTests
         string file = Path.Combine(_root, ".kuroe", "catalog.json");
         _files.AddFile(file, "needle");
 
-        TextReplaceResult result = Run(["."], Replacement("needle", "x", [".json"]), access: DenyAccess());
+        TextReplaceResult result = Run(["."], Replacement("needle", "x"), access: DenyAccess());
 
         Assert.Empty(result.Files);
         Assert.Equal("needle", _files.ReadText(file));
@@ -126,7 +126,7 @@ public sealed class FileReplacerTests
         _files.AddFile(file, "a");
 
         ErrorOr<TextReplaceResult> result = new FileReplacer(Scope())
-            .Replace(["."], Replacement("a", "x"), dryRun: false, encodingOverride: Encoding.Unicode);
+            .Replace(Selection(["."]), Replacement("a", "x"), dryRun: false, encodingOverride: Encoding.Unicode);
 
         Assert.False(result.IsError);
         byte[] bytes = _files.ReadBytes(file);
@@ -154,21 +154,31 @@ public sealed class FileReplacerTests
         IReadOnlyList<string> paths,
         TextReplacement replacement,
         bool dryRun = false,
-        ToolPathAccess? access = null)
+        ToolPathAccess? access = null,
+        IReadOnlyList<string>? include = null,
+        IReadOnlyList<string>? exclude = null)
     {
         ErrorOr<TextReplaceResult> result = new FileReplacer(Scope(), access)
-            .Replace(paths, replacement, dryRun, encodingOverride: null);
+            .Replace(Selection(paths, include, exclude), replacement, dryRun, encodingOverride: null);
         Assert.False(result.IsError);
 
         return result.Value;
     }
 
-    private static TextReplacement Replacement(
-        string pattern,
-        string replacement,
-        IReadOnlyList<string>? extensions = null)
+    private static FileSelection Selection(
+        IReadOnlyList<string> paths,
+        IReadOnlyList<string>? include = null,
+        IReadOnlyList<string>? exclude = null)
     {
-        ErrorOr<TextQuery> query = TextQuery.Create(pattern, extensions);
+        ErrorOr<FileSelection> selection = FileSelection.Create(paths, include, exclude);
+        Assert.False(selection.IsError);
+
+        return selection.Value;
+    }
+
+    private static TextReplacement Replacement(string pattern, string replacement)
+    {
+        ErrorOr<TextQuery> query = TextQuery.Create(pattern);
         Assert.False(query.IsError);
         ErrorOr<TextReplacement> text = TextReplacement.Create(query.Value, replacement);
         Assert.False(text.IsError);

@@ -276,6 +276,53 @@ public sealed class SourceLineReaderTests
         Assert.Equal("next", result.Lines[1].Text);
     }
 
+    [Fact(DisplayName = "尾部读取返回最后几行与真实行号")]
+    public void ReadTail_returns_the_last_lines_with_actual_numbers()
+    {
+        SourceLineReadResult result = ReadTail("一\n二\n三\n四", 2);
+
+        Assert.True(result.ToBeyondEnd);
+        SourceLine[] expected = [new(3, "三", NewLineStyle.Lf), new(4, "四", null)];
+        Assert.Equal(expected, result.Lines);
+    }
+
+    [Fact(DisplayName = "尾部行数超过文件时读取全部")]
+    public void ReadTail_returns_every_line_when_tail_exceeds_the_file()
+    {
+        SourceLineReadResult result = ReadTail("一\n二", 10);
+
+        SourceLine[] expected = [new(1, "一", NewLineStyle.Lf), new(2, "二", null)];
+        Assert.Equal(expected, result.Lines);
+    }
+
+    [Fact(DisplayName = "尾部读取保留终止符与末尾空行")]
+    public void ReadTail_preserves_terminators_and_the_trailing_empty_line()
+    {
+        SourceLineReadResult result = ReadTail("一\r\n二\r\n", 2);
+
+        SourceLine[] expected = [new(2, "二", NewLineStyle.CrLf), new(3, string.Empty, null)];
+        Assert.Equal(expected, result.Lines);
+    }
+
+    [Fact(DisplayName = "尾部读取按行上限截断")]
+    public void ReadTail_limits_each_line()
+    {
+        SourceLineReadResult result = ReadTail("长行\n短", 2, lineCharacterBudget: 2);
+
+        Assert.True(result.Lines[0].Truncated);
+        Assert.Equal("长行", result.Lines[0].Text);
+        Assert.Equal("短", result.Lines[1].Text);
+    }
+
+    [Fact(DisplayName = "尾部读取空文件")]
+    public void ReadTail_reads_an_empty_file()
+    {
+        SourceLineReadResult result = ReadTail(string.Empty, 3);
+
+        Assert.True(result.ToBeyondEnd);
+        Assert.Empty(result.Lines);
+    }
+
     private static SourceLineReadResult Read(
         string text,
         int from,
@@ -283,4 +330,10 @@ public sealed class SourceLineReaderTests
         int characterBudget = TextOutputLimit.Characters,
         int lineCharacterBudget = int.MaxValue) =>
         SourceLineReader.Read(new StringReader(text), from, to, characterBudget, lineCharacterBudget);
+
+    private static SourceLineReadResult ReadTail(
+        string text,
+        int tail,
+        int lineCharacterBudget = int.MaxValue) =>
+        SourceLineReader.ReadTail(new StringReader(text), tail, lineCharacterBudget);
 }

@@ -16,7 +16,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests;
 /// <summary>工作目录文件访问工具：参数解析、路径准入、结果渲染与读写效果。</summary>
 public sealed class FileToolsTests
 {
-    private static readonly string[] CsExtension = [".cs"];
+    private static readonly string[] CsNames = ["*.cs"];
     private static readonly string[] ParentPath = [".."];
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -285,6 +285,60 @@ public sealed class FileToolsTests
         Assert.Contains("from 从 1 起", output);
     }
 
+    [Fact(DisplayName = "读取尾部返回最后几行与真实行号")]
+    public void ReadFile_tail_returns_the_last_lines_with_actual_line_numbers()
+    {
+        _files.AddFile(PathOf("a.txt"), "一\n二\n三\n四");
+
+        string output = Call("ReadFile", ("path", "a.txt"), ("tail", "2"));
+
+        Assert.Equal(
+            "（已到文件结尾，实际返回第 3 到 4 行）\n<<<KUROE_TEXT_BEGIN>>>3 |三\n4 |四<<<KUROE_TEXT_END>>>",
+            output);
+    }
+
+    [Fact(DisplayName = "读取尾部超过字符上限时省略更早的行")]
+    public void ReadFile_tail_omits_earlier_lines_before_the_character_limit()
+    {
+        _files.AddFile(PathOf("a.txt"), "一\n二\n三");
+
+        string output = Call("ReadFile", ("path", "a.txt"), ("tail", "3"), ("maxChars", "5"));
+
+        Assert.Equal(
+            "（内容超过 5 字符，已省略更早的 2 行）\n<<<KUROE_TEXT_BEGIN>>>3 |三<<<KUROE_TEXT_END>>>",
+            output);
+    }
+
+    [Fact(DisplayName = "读取原文不做逐行处理")]
+    public void ReadFile_raw_reads_the_original_text()
+    {
+        _files.AddFile(PathOf("a.txt"), "一\n二");
+
+        string output = Call("ReadFile", ("path", "a.txt"), ("raw", true));
+
+        Assert.Equal("<<<KUROE_TEXT_BEGIN>>>一\n二<<<KUROE_TEXT_END>>>", output);
+    }
+
+    [Fact(DisplayName = "读取原文超过字符上限时截断")]
+    public void ReadFile_raw_truncates_at_the_character_limit()
+    {
+        _files.AddFile(PathOf("a.txt"), "abcdef");
+
+        string output = Call("ReadFile", ("path", "a.txt"), ("raw", true), ("maxChars", "5"));
+
+        Assert.Equal("（内容超过 5 字符，已截断）\n<<<KUROE_TEXT_BEGIN>>>abcde<<<KUROE_TEXT_END>>>", output);
+    }
+
+    [Fact(DisplayName = "读取尾部与起始行互斥")]
+    public void ReadFile_rejects_tail_with_from()
+    {
+        _files.AddFile(PathOf("a.txt"), "一\n二");
+
+        string output = Call("ReadFile", ("path", "a.txt"), ("from", "1"), ("tail", "1"));
+
+        Assert.Contains("只能给出一个", output);
+    }
+
     [Fact(DisplayName = "搜索按文件分组匹配并给出行号")]
     public void SearchText_groups_matches_by_file_with_numbered_lines()
     {
@@ -316,22 +370,55 @@ public sealed class FileToolsTests
         Assert.Contains("1 |needle needle", output);
     }
 
-    [Fact(DisplayName = "文件工具搜索按范围与扩展名过滤")]
-    public void SearchText_filters_by_scope_and_extension()
+    [Fact(DisplayName = "文件工具搜索按范围与名称过滤")]
+    public void SearchText_filters_by_scope_and_name()
     {
         _files.AddFile(PathOf("Source/a.cs"), "needle");
         _files.AddFile(PathOf("Source/b.md"), "needle");
         _files.AddFile(PathOf("Tests/c.cs"), "needle");
         string[] paths = ["Source"];
 
-        string output = Call("SearchText", ("pattern", "needle"), ("paths", paths), ("extensions", CsExtension));
+        string output = Call("SearchText", ("pattern", "needle"), ("paths", paths), ("include", CsNames));
 
         Assert.Contains(Path.Combine("Source", "a.cs"), output);
         Assert.DoesNotContain("b.md", output);
         Assert.DoesNotContain(Path.Combine("Tests", "c.cs"), output);
     }
 
-    [Fact(DisplayName = "搜索区分大小写并接受内联大小写选项")]
+    [Fact(DisplayName = "搜索排除名称命中的目录子树")]
+    public void SearchText_excludes_a_directory_subtree()
+    {
+        _files.AddFile(PathOf("Tests/a.cs"), "needle");
+        _files.AddFile(PathOf("Source/b.cs"), "needle");
+
+        string output = Call("SearchText", ("pattern", "needle"), ("exclude", new[] { "Tests" }));
+
+        Assert.Contains(Path.Combine("Source", "b.cs"), output);
+        Assert.DoesNotContain("Tests", output);
+    }
+
+[Fact(DisplayName = "搜索每个文件只返回首个匹配行")]
+    public void SearchText_first_per_file_returns_one_line_per_file()
+    {
+        _files.AddFile(PathOf("a.txt"), "needle\nneedle");
+        _files.AddFile(PathOf("b.txt"), "needle\nneedle");
+
+        string output = Call("SearchText", ("pattern", "needle"), ("firstPerFile", true));
+
+        Assert.Contains("在 路径基准根 中匹配 2 处：", output);
+        Assert.Contains("1 |needle", output);
+        Assert.DoesNotContain("2 |needle", output);
+    }
+
+[Fact(DisplayName = "搜索拒绝唯一匹配与每文件首个匹配同时使用")]
+    public void SearchText_rejects_unique_with_first_per_file()
+    {
+        string output = Call("SearchText", ("pattern", "needle"), ("unique", true), ("firstPerFile", true));
+
+        Assert.Contains("只能给出一个", output);
+    }
+
+[Fact(DisplayName = "搜索区分大小写并接受内联大小写选项")]
     public void SearchText_is_case_sensitive_and_accepts_inline_regex_case()
     {
         _files.AddFile(PathOf("a.txt"), "Needle");
@@ -607,6 +694,110 @@ public sealed class FileToolsTests
         Assert.Contains("不在工作路径内", Call("ListDirectory", ("path", "..")));
     }
 
+    [Fact(DisplayName = "列目录递归输出相对路径")]
+    public void ListDirectory_recursive_lists_relative_paths()
+    {
+        _files.AddFile(PathOf("a.txt"), "x");
+        _files.AddFile(PathOf("sub/b.txt"), "x");
+        _files.AddDirectory(PathOf("sub/nested"));
+
+        string output = Call("ListDirectory", ("recursive", true));
+
+        Assert.Contains("  a.txt", output);
+        Assert.Contains($"  {Path.Combine("sub", "b.txt")}", output);
+        Assert.Contains($"  {Path.Combine("sub", "nested")}/", output);
+    }
+
+    [Fact(DisplayName = "列目录深度一只列直接子项")]
+    public void ListDirectory_depth_one_lists_direct_children()
+    {
+        _files.AddFile(PathOf("a.txt"), "x");
+        _files.AddFile(PathOf("sub/b.txt"), "x");
+
+        string output = Call("ListDirectory", ("depth", "1"));
+
+        Assert.Contains("  a.txt", output);
+        Assert.Contains("  sub/", output);
+        Assert.DoesNotContain(Path.Combine("sub", "b.txt"), output);
+    }
+
+    [Fact(DisplayName = "列目录深度二包含下一层内容")]
+    public void ListDirectory_depth_two_includes_the_next_level()
+    {
+        _files.AddFile(PathOf("sub/b.txt"), "x");
+        _files.AddFile(PathOf("sub/nested/c.txt"), "x");
+
+        string output = Call("ListDirectory", ("depth", "2"));
+
+        Assert.Contains($"  {Path.Combine("sub", "b.txt")}", output);
+        Assert.Contains($"  {Path.Combine("sub", "nested")}/", output);
+        Assert.DoesNotContain(Path.Combine("sub", "nested", "c.txt"), output);
+    }
+
+    [Fact(DisplayName = "列目录按类型过滤")]
+    public void ListDirectory_filters_by_kind()
+    {
+        _files.AddFile(PathOf("a.txt"), "x");
+        _files.AddDirectory(PathOf("sub"));
+
+        string files = Call("ListDirectory", ("kind", "file"));
+        string directories = Call("ListDirectory", ("kind", "directory"));
+
+        Assert.Contains("  a.txt", files);
+        Assert.DoesNotContain("  sub/", files);
+        Assert.Contains("  sub/", directories);
+        Assert.DoesNotContain("  a.txt", directories);
+    }
+
+    [Fact(DisplayName = "列目录排除目录子树")]
+    public void ListDirectory_excludes_a_directory_subtree()
+    {
+        _files.AddFile(PathOf("Tests/a.txt"), "x");
+        _files.AddFile(PathOf("Source/b.txt"), "x");
+
+        string output = Call("ListDirectory", ("recursive", true), ("exclude", new[] { "Tests" }));
+
+        Assert.Contains(Path.Combine("Source", "b.txt"), output);
+        Assert.DoesNotContain("Tests", output);
+    }
+
+    [Fact(DisplayName = "列目录跳过禁止目录")]
+    public void ListDirectory_skips_denied_directories()
+    {
+        _files.AddFile(PathOf(".kuroe/catalog.json"), "x");
+        _files.AddFile(PathOf("visible.txt"), "x");
+
+        string output = Call("ListDirectory", ("recursive", true));
+
+        Assert.Contains("visible.txt", output);
+        Assert.DoesNotContain(".kuroe", output);
+    }
+
+[Fact(DisplayName = "列目录名称包含区分大小写")]
+    public void ListDirectory_name_include_is_case_sensitive()
+    {
+        _files.AddFile(PathOf("A.TXT"), "x");
+        _files.AddFile(PathOf("b.txt"), "x");
+
+        string output = Call("ListDirectory", ("include", new[] { "*.txt" }));
+
+        Assert.Contains("  b.txt", output);
+        Assert.DoesNotContain("A.TXT", output);
+    }
+
+    [Fact(DisplayName = "列目录拒绝未知类型")]
+    public void ListDirectory_rejects_an_unknown_kind()
+    {
+        Assert.Contains("kind", Call("ListDirectory", ("kind", "other")));
+    }
+
+    [Fact(DisplayName = "列目录拒绝小于一的深度")]
+    public void ListDirectory_rejects_a_depth_below_one()
+    {
+        Assert.Contains("depth", Call("ListDirectory", ("depth", "0")));
+        Assert.Contains("depth", Call("ListDirectory", ("depth", "-1")));
+    }
+
     [Fact(DisplayName = "写文件创建含内容的文件")]
     public void WriteFile_creates_file_with_content()
     {
@@ -646,6 +837,26 @@ public sealed class FileToolsTests
         Assert.Empty(ReadText("empty.txt"));
     }
 
+    [Fact(DisplayName = "追加写入保留已有内容")]
+    public void WriteFile_append_keeps_existing_content()
+    {
+        _files.AddFile(PathOf("notes.txt"), "旧");
+
+        string output = Call("WriteFile", ("path", "notes.txt"), ("content", "新"), ("append", true));
+
+        Assert.Equal("已追加 1 字符到 notes.txt。", output);
+        Assert.Equal("旧新", ReadText("notes.txt"));
+    }
+
+    [Fact(DisplayName = "追加写入创建文件与父目录")]
+    public void WriteFile_append_creates_file_and_parents()
+    {
+        string output = Call("WriteFile", ("path", "a/b.txt"), ("content", "x"), ("append", true));
+
+        Assert.Equal("已追加 1 字符到 a/b.txt。", output);
+        Assert.Equal("x", ReadText("a/b.txt"));
+    }
+
     [Fact(DisplayName = "写文件拒绝缺少参数")]
     public void WriteFile_rejects_missing_arguments()
     {
@@ -671,13 +882,15 @@ public sealed class FileToolsTests
         Assert.Contains("是目录", output);
     }
 
-    [Fact(DisplayName = "写文件拒绝超出上限的内容")]
-    public void WriteFile_rejects_content_beyond_limit()
+    [Fact(DisplayName = "写文件接受超过原上限的内容")]
+    public void WriteFile_writes_content_beyond_the_former_limit()
     {
-        string output = Call("WriteFile", ("path", "big.txt"), ("content", new string('a', 40001)));
+        string content = new('a', 40001);
 
-        Assert.Contains("超过上限", output);
-        Assert.False(_files.FileExists(PathOf("big.txt")));
+        string output = Call("WriteFile", ("path", "big.txt"), ("content", content));
+
+        Assert.Equal($"已写入 {content.Length} 字符到 big.txt。", output);
+        Assert.Equal(content, ReadText("big.txt"));
     }
 
     [Fact(DisplayName = "设置编码时写文件写入带 BOM 的 UTF-16")]
@@ -979,14 +1192,14 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
         _files.AddFile(PathOf("sub/b.txt"), "needle");
         string[] paths = ["."];
-        string[] extensions = ["txt"];
+        string[] include = ["*.txt"];
 
         string output = Call(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "needle"),
             ("replacement", "x"),
-            ("extensions", extensions));
+            ("include", include));
 
         Assert.Contains("已替换 2 个文件的 3 处文本", output);
         Assert.Contains("a.txt：2 处，第 1、2 行", output);
@@ -1089,6 +1302,32 @@ public sealed class FileToolsTests
         Assert.Equal("a_b", ReadText("a.txt"));
     }
 
+    [Fact(DisplayName = "替换接受超过原上限的模式")]
+    public void ReplaceText_accepts_pattern_beyond_the_former_limit()
+    {
+        string pattern = new('a', 40001);
+        _files.AddFile(PathOf("a.txt"), $"x{pattern}y");
+        string[] paths = ["a.txt"];
+
+        string output = Call("ReplaceText", ("paths", paths), ("pattern", pattern), ("replacement", "z"));
+
+        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal("xzy", ReadText("a.txt"));
+    }
+
+    [Fact(DisplayName = "替换接受超过原上限的替换文本")]
+    public void ReplaceText_accepts_replacement_beyond_the_former_limit()
+    {
+        _files.AddFile(PathOf("a.txt"), "needle");
+        string replacement = new('b', 40001);
+        string[] paths = ["a.txt"];
+
+        string output = Call("ReplaceText", ("paths", paths), ("pattern", "needle"), ("replacement", replacement));
+
+        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(replacement, ReadText("a.txt"));
+    }
+
     [Fact(DisplayName = "替换报告没有匹配")]
     public void ReplaceText_reports_no_match()
     {
@@ -1112,7 +1351,26 @@ public sealed class FileToolsTests
         Assert.Contains("黑名单", output);
     }
 
-    [Fact(DisplayName = "文件工具替换展开正则分组引用")]
+    [Fact(DisplayName = "替换排除名称命中的目录子树")]
+    public void ReplaceText_excludes_a_directory_subtree()
+    {
+        _files.AddFile(PathOf("Tests/a.txt"), "needle");
+        _files.AddFile(PathOf("Source/b.txt"), "needle");
+        string[] paths = ["."];
+
+        string output = Call(
+            "ReplaceText",
+            ("paths", paths),
+            ("pattern", "needle"),
+            ("replacement", "x"),
+            ("exclude", new[] { "Tests" }));
+
+        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal("needle", ReadText("Tests/a.txt"));
+        Assert.Equal("x", ReadText("Source/b.txt"));
+    }
+
+[Fact(DisplayName = "文件工具替换展开正则分组引用")]
     public void ReplaceText_expands_regex_group_references()
     {
         _files.AddFile(PathOf("a.txt"), "abc123");
@@ -1260,7 +1518,86 @@ public sealed class FileToolsTests
         Assert.False(unique.Required);
     }
 
-    [Fact(DisplayName = "搜索与替换把正则声明为可选开关")]
+    [Fact(DisplayName = "搜索声明名称筛选与每文件首个匹配")]
+    public void SearchText_declares_name_filters_and_first_per_file()
+    {
+        IReadOnlyList<ToolDefinition> definitions =
+            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+
+        foreach (string name in new[] { "include", "exclude" })
+        {
+            ToolParameter filter = Parameter(definitions, "SearchText", name);
+
+            Assert.True(filter.List);
+            Assert.False(filter.Required);
+            Assert.False(filter.Path);
+        }
+
+        ToolParameter firstPerFile = Parameter(definitions, "SearchText", "firstPerFile");
+        Assert.True(firstPerFile.Flag);
+        Assert.False(firstPerFile.Required);
+    }
+
+[Fact(DisplayName = "替换声明名称筛选")]
+    public void ReplaceText_declares_name_filters()
+    {
+        IReadOnlyList<ToolDefinition> definitions =
+            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+
+        foreach (string name in new[] { "include", "exclude" })
+        {
+            ToolParameter filter = Parameter(definitions, "ReplaceText", name);
+
+            Assert.True(filter.List);
+            Assert.False(filter.Required);
+            Assert.False(filter.Path);
+        }
+    }
+
+[Fact(DisplayName = "列目录声明递归深度类型与名称筛选")]
+    public void ListDirectory_declares_recursive_depth_kind_and_filters()
+    {
+        IReadOnlyList<ToolDefinition> definitions =
+            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+
+        Assert.True(Parameter(definitions, "ListDirectory", "recursive").Flag);
+        Assert.False(Parameter(definitions, "ListDirectory", "depth").Flag);
+        Assert.False(Parameter(definitions, "ListDirectory", "kind").Flag);
+        Assert.True(Parameter(definitions, "ListDirectory", "include").List);
+        Assert.True(Parameter(definitions, "ListDirectory", "exclude").List);
+    }
+
+[Fact(DisplayName = "读取声明尾部与原文开关")]
+    public void ReadFile_declares_tail_and_raw()
+    {
+        IReadOnlyList<ToolDefinition> definitions =
+            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+
+        Assert.False(Parameter(definitions, "ReadFile", "tail").Flag);
+        Assert.True(Parameter(definitions, "ReadFile", "raw").Flag);
+    }
+
+[Fact(DisplayName = "写文件声明追加开关")]
+    public void WriteFile_declares_append_as_an_optional_switch()
+    {
+        IReadOnlyList<ToolDefinition> definitions =
+            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+
+        ToolParameter append = Parameter(definitions, "WriteFile", "append");
+
+        Assert.True(append.Flag);
+        Assert.False(append.Required);
+    }
+
+[Fact(DisplayName = "文件工具不再声明后缀参数")]
+    public void Face_does_not_declare_an_extensions_parameter()
+    {
+        Assert.DoesNotContain(
+            Face().SelectMany(tool => tool.Functions).SelectMany(function => function.Definition.Parameters),
+            parameter => parameter.Name.Value == "extensions");
+    }
+
+[Fact(DisplayName = "搜索与替换把正则声明为可选开关")]
     public void SearchText_and_ReplaceText_declare_regex_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =

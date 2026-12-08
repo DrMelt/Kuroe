@@ -1,3 +1,4 @@
+using System.Text;
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
@@ -113,6 +114,84 @@ public sealed class FileScope(
         return file.IsError
             ? file.ErrorsOrEmptyList
             : ReadLines(file.Value, path, from, to, characterBudget, lineCharacterBudget);
+    }
+
+    /// <summary>读取根目录内文件末尾指定行数，保留行尾终止符与真实行号。结果总是到达文件尾。</summary>
+    public ErrorOr<SourceLineReadResult> ReadTail(
+        string path,
+        int tail,
+        int lineCharacterBudget,
+        string listFunction)
+    {
+        if (tail < 1)
+        {
+            return ToolErrors.Argument($"参数 tail 要大于 0，收到 {tail}。");
+        }
+
+        if (lineCharacterBudget < 1)
+        {
+            return ToolErrors.Argument("单行字符预算必须大于 0。");
+        }
+
+        ErrorOr<string> file = ResolveFile(path, listFunction);
+        if (file.IsError)
+        {
+            return file.ErrorsOrEmptyList;
+        }
+
+        try
+        {
+            using StreamReader reader = new(_files.OpenRead(file.Value));
+            return SourceLineReader.ReadTail(reader, tail, lineCharacterBudget);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ToolErrors.ReadFailed($"读取 {path} 失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>按原文读取根目录内文件，最多读取字符上限加一个字符，用于判断是否截断。</summary>
+    public ErrorOr<string> ReadRaw(string path, int characterBudget, string listFunction)
+    {
+        if (characterBudget < 1)
+        {
+            return ToolErrors.Argument("字符预算必须大于 0。");
+        }
+
+        ErrorOr<string> file = ResolveFile(path, listFunction);
+        if (file.IsError)
+        {
+            return file.ErrorsOrEmptyList;
+        }
+
+        try
+        {
+            using StreamReader reader = new(
+                _files.OpenRead(file.Value),
+                Encoding.UTF8,
+                detectEncodingFromByteOrderMarks: true);
+            StringBuilder text = new();
+            char[] buffer = new char[4096];
+            int remaining = characterBudget + 1;
+
+            while (remaining > 0)
+            {
+                int read = reader.Read(buffer, 0, Math.Min(buffer.Length, remaining));
+                if (read == 0)
+                {
+                    break;
+                }
+
+                text.Append(buffer, 0, read);
+                remaining -= read;
+            }
+
+            return text.ToString();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ToolErrors.ReadFailed($"读取 {path} 失败：{ex.Message}");
+        }
     }
 
     /// <summary>解析到根目录内已存在的文件。目标是目录或不存在时给出拒绝错误。listFunction 是提示里指出的列目录函数名。</summary>

@@ -41,4 +41,21 @@ public interface IFileScope
         int characterBudget,
         int lineCharacterBudget,
         string listFunction);
+
+    /// <summary>读取根目录内文件末尾指定行数，保留行尾终止符与真实行号。</summary>
+    /// <param name="path">相对路径基准目录的文件路径。</param>
+    /// <param name="tail">读取的行数，从 1 起。</param>
+    /// <param name="lineCharacterBudget">单行行长上限，含终止符。</param>
+    /// <param name="listFunction">提示里指出的列目录函数名。</param>
+    ErrorOr<SourceLineReadResult> ReadTail(
+        string path,
+        int tail,
+        int lineCharacterBudget,
+        string listFunction);
+
+    /// <summary>按原文读取根目录内文件，最多读取字符上限加一个字符，用于判断是否截断。</summary>
+    /// <param name="path">相对路径基准目录的文件路径。</param>
+    /// <param name="characterBudget">正文字符上限。</param>
+    /// <param name="listFunction">提示里指出的列目录函数名。</param>
+    ErrorOr<string> ReadRaw(string path, int characterBudget, string listFunction);
 }

@@ -114,7 +114,46 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
         Assert.Equal([path], _files.Files(_root));
     }
 
-    public void Dispose()
+    [Fact(DisplayName = "追加写入新文件时写入编码前导")]
+    public void Append_creates_a_file_with_the_encoding_preamble()
+    {
+        string path = Path.Combine(_root, "utf16.txt");
+
+        _files.AppendText(path, "内容", Encoding.Unicode);
+
+        byte[] bytes = _files.ReadBytes(path);
+        Assert.Equal(new byte[] { 0xFF, 0xFE }, bytes[..2]);
+        Assert.Equal("内容", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
+    }
+
+[Fact(DisplayName = "追加写入非空文件不重复写编码前导")]
+    public void Append_does_not_repeat_the_preamble_for_a_non_empty_file()
+    {
+        string path = Path.Combine(_root, "utf16.txt");
+        _files.WriteText(path, "一", Encoding.Unicode);
+
+        _files.AppendText(path, "二", Encoding.Unicode);
+
+        byte[] bytes = _files.ReadBytes(path);
+        Assert.Equal(new byte[] { 0xFF, 0xFE }, bytes[..2]);
+        Assert.Equal("一二", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
+        Assert.Equal(1, bytes.AsSpan().Count((byte)0xFF));
+    }
+
+[Fact(DisplayName = "追加写入空文件时写入编码前导")]
+    public void Append_to_an_empty_file_writes_the_preamble()
+    {
+        string path = Path.Combine(_root, "utf16.txt");
+        _files.WriteText(path, string.Empty, Encoding.Unicode);
+
+        _files.AppendText(path, "内容", Encoding.Unicode);
+
+        byte[] bytes = _files.ReadBytes(path);
+        Assert.Equal(new byte[] { 0xFF, 0xFE }, bytes[..2]);
+        Assert.Equal("内容", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
+    }
+
+public void Dispose()
     {
         try
         {

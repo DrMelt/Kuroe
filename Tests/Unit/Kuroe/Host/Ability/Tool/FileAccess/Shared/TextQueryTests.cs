@@ -3,27 +3,20 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 
-/// <summary>文本查找条件：后缀归一与非法条目拒绝，字面与正则模式的建立。</summary>
+/// <summary>文本查找条件：空模式拒绝，字面与正则模式的建立。</summary>
 public sealed class TextQueryTests
 {
-    [Fact(DisplayName = "创建归一化扩展名并拒绝非法条目")]
-    public void Create_normalizes_extensions_and_rejects_invalid_entries()
+    [Fact(DisplayName = "创建拒绝空模式")]
+    public void Create_rejects_an_empty_pattern()
     {
-        ErrorOr<TextQuery> query = TextQuery.Create("x", ["CS", ".md", "cs"]);
-
-        Assert.False(query.IsError);
-        Assert.Equal([".cs", ".md"], query.Value.Extensions);
-        Assert.True(TextQuery.Create(string.Empty, null).IsError);
-        Assert.True(TextQuery.Create("x", [""]).IsError);
-        Assert.True(TextQuery.Create("x", ["*.cs"]).IsError);
-        Assert.True(TextQuery.Create("x", ["c?.cs"]).IsError);
-        Assert.True(TextQuery.Create("x", ["Source/cs"]).IsError);
+        Assert.True(TextQuery.Create(string.Empty).IsError);
+        Assert.True(TextQuery.Create(null).IsError);
     }
 
     [Fact(DisplayName = "创建模式默认使用字面模式")]
     public void CreatePattern_uses_a_literal_pattern_by_default()
     {
-        ErrorOr<TextQuery> query = TextQuery.Create("a.c", null);
+        ErrorOr<TextQuery> query = TextQuery.Create("a.c");
         Assert.False(query.IsError);
 
         ErrorOr<ITextPattern> pattern = query.Value.CreatePattern();
@@ -37,7 +30,7 @@ public sealed class TextQueryTests
     [Fact(DisplayName = "要求时创建模式使用正则")]
     public void CreatePattern_uses_a_regex_pattern_when_requested()
     {
-        ErrorOr<TextQuery> query = TextQuery.Create("^a+$", null, regex: true);
+        ErrorOr<TextQuery> query = TextQuery.Create("^a+$", regex: true);
         Assert.False(query.IsError);
 
         ErrorOr<ITextPattern> pattern = query.Value.CreatePattern();
@@ -53,7 +46,7 @@ public sealed class TextQueryTests
     {
         foreach (bool regex in new[] { false, true })
         {
-            ErrorOr<TextQuery> query = TextQuery.Create(" ", null, regex);
+            ErrorOr<TextQuery> query = TextQuery.Create(" ", regex);
             Assert.False(query.IsError);
 
             ErrorOr<ITextPattern> pattern = query.Value.CreatePattern();
@@ -65,7 +58,7 @@ public sealed class TextQueryTests
     [Fact(DisplayName = "创建模式拒绝非法正则")]
     public void CreatePattern_rejects_an_invalid_regex()
     {
-        ErrorOr<TextQuery> query = TextQuery.Create("(", null, regex: true);
+        ErrorOr<TextQuery> query = TextQuery.Create("(", regex: true);
         Assert.False(query.IsError);
 
         ErrorOr<ITextPattern> pattern = query.Value.CreatePattern();

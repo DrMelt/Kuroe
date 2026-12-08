@@ -8,6 +8,9 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 /// <summary>删除路径基准目录内文件或目录的工具。路径解析后必须落回工作路径内，非空目录需要 recursive，路径基准目录本身拒绝删除。</summary>
 public sealed class DeleteFileTool : ITool
 {
+    private const string PathName = "path";
+    private const string RecursiveName = "recursive";
+
     private readonly IFileScope _scope;
     private readonly IWorkspaceFiles _files;
 
@@ -16,8 +19,8 @@ public sealed class DeleteFileTool : ITool
         new ToolPath("file/write/DeleteFile"),
         "删除路径基准目录内的文件或目录。文件直接删除；目录缺省只删除空目录。路径基准目录本身不能删除，目标不存在时拒绝。",
         [
-            new ToolParameter(new ToolName("path"), "相对路径基准目录的现有文件或目录路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName("recursive"), "删除目录时是否连同其内容一起删除，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(PathName), "相对路径基准目录的现有文件或目录路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
+            new ToolParameter(new ToolName(RecursiveName), "删除目录时是否连同其内容一起删除，布尔，缺省为假", Flag: true),
         ], [PathVariables.RootName], WorkingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
@@ -46,8 +49,8 @@ public sealed class DeleteFileTool : ITool
     /// <summary>删除工作目录内的文件或目录；错误与拒绝以 ErrorOr 表达。</summary>
     private ErrorOr<string> Delete(ToolArguments arguments)
     {
-        string path = arguments.RequiredText(new ToolName("path"));
-        bool recursive = arguments.Flag(new ToolName("recursive")) == true;
+        string path = arguments.RequiredText(new ToolName(PathName));
+        bool recursive = arguments.Flag(new ToolName(RecursiveName)) == true;
 
         ErrorOr<string> resolved = _scope.Resolve(path);
         if (resolved.IsError)
@@ -74,7 +77,7 @@ public sealed class DeleteFileTool : ITool
             }
             else if (!recursive && _files.Entries(resolved.Value).Count > 0)
             {
-                return ToolErrors.Path($"目录 {path} 不为空，recursive 为真时连同内容一起删除。");
+                return ToolErrors.Path($"目录 {path} 不为空，{RecursiveName} 为真时连同内容一起删除。");
             }
             else
             {

@@ -4,7 +4,7 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
-/// <summary>根目录内的批量文本替换：展开路径范围，按后缀筛选文本文件，在每个文件内替换全部不重叠匹配。
+/// <summary>根目录内的批量文本替换：展开路径范围，按名称筛选文本文件，在每个文件内替换全部不重叠匹配。
 /// 单个文件读取或写入失败时记录失败并继续处理其余文件。</summary>
 /// <param name="scope">文件访问作用域。</param>
 /// <param name="access">路径准入规则，null 表示不限制。</param>
@@ -14,17 +14,17 @@ public sealed class FileReplacer(FileScope scope, ToolPathAccess? access = null)
     private readonly FileCandidates _candidates = new(scope, access);
 
     /// <summary>在路径范围内批量替换文本。dryRun 为真时不写入文件。</summary>
-    /// <param name="paths">目录或文件范围，空集合表示路径基准目录。</param>
+    /// <param name="selection">路径范围与名称筛选。</param>
     /// <param name="replacement">替换条件与替换文本。</param>
     /// <param name="dryRun">是否只报告而不写入。</param>
     /// <param name="encodingOverride">写回编码，null 表示保留每个文件读取时的编码与 BOM。</param>
     public ErrorOr<TextReplaceResult> Replace(
-        IReadOnlyList<string> paths,
+        FileSelection selection,
         TextReplacement replacement,
         bool dryRun,
         Encoding? encodingOverride)
     {
-        ErrorOr<IReadOnlyList<string>> candidates = _candidates.Expand(paths);
+        ErrorOr<IReadOnlyList<string>> candidates = _candidates.Expand(selection);
         if (candidates.IsError)
         {
             return candidates.ErrorsOrEmptyList;
@@ -35,11 +35,6 @@ public sealed class FileReplacer(FileScope scope, ToolPathAccess? access = null)
 
         foreach (string file in candidates.Value)
         {
-            if (!replacement.Query.MatchesExtension(file))
-            {
-                continue;
-            }
-
             scannedFiles++;
             try
             {

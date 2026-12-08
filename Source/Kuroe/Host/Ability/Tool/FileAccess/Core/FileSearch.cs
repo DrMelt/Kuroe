@@ -5,8 +5,8 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
-/// <summary>根目录内的文本搜索：展开目录或文件范围，递归收集候选文件，按后缀与查找模式筛选，匹配行文本累计到预算或出现次数达到上限后停止收集。
-/// 路径解析与边界沿用文件作用域，递归时跳过路径准入规则命中的目录与重解析点目录。匹配覆盖整行，展示保留包含命中位置的窗口。</summary>
+/// <summary>根目录内的文本搜索：展开目录或文件范围，递归收集候选文件，按名称筛选与查找模式筛选，匹配行文本累计到预算或出现次数达到上限后停止收集。
+/// 路径解析与边界沿用文件作用域，递归时跳过路径准入规则命中的目录、名称排除命中的目录与重解析点目录。匹配覆盖整行，展示保留包含命中位置的窗口。</summary>
 /// <param name="scope">搜索的文件访问作用域。</param>
 /// <param name="access">路径准入规则，null 表示不限制。</param>
 public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) : IFileSearch
@@ -14,16 +14,18 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
     private readonly FileScope _scope = scope;
     private readonly FileCandidates _candidates = new(scope, access);
 
-    /// <summary>建立查找模式后按范围、后缀与文本搜索，匹配行文本累计到预算或出现次数达到上限后停止收集。单个文件读取失败跳过。</summary>
-    /// <param name="paths">搜索的目录或文件范围，空集合表示路径基准目录。</param>
+    /// <summary>建立查找模式后按路径范围、名称筛选与文本搜索，匹配行文本累计到预算或出现次数达到上限后停止收集。单个文件读取失败跳过。</summary>
+    /// <param name="selection">路径范围与名称筛选。</param>
     /// <param name="query">查找条件。</param>
     /// <param name="characterBudget">匹配行文本的字符预算，是渲染长度的下界，只限制扫描量，不决定输出是否截断。</param>
     /// <param name="occurrenceLimit">出现次数上限，累计的非重叠出现次数达到该值后停止扫描。</param>
+    /// <param name="firstPerFile">每个文件只收集首个匹配行。</param>
     public ErrorOr<TextSearchResult> Search(
-        IReadOnlyList<string> paths,
+        FileSelection selection,
         TextQuery query,
         int characterBudget,
-        int occurrenceLimit = int.MaxValue)
+        int occurrenceLimit = int.MaxValue,
+        bool firstPerFile = false)
     {
         if (characterBudget < 1)
         {
@@ -41,7 +43,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
             return pattern.ErrorsOrEmptyList;
         }
 
-        ErrorOr<IReadOnlyList<string>> candidates = _candidates.Expand(paths);
+        ErrorOr<IReadOnlyList<string>> candidates = _candidates.Expand(selection);
         if (candidates.IsError)
         {
             return candidates.ErrorsOrEmptyList;
@@ -54,18 +56,13 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
 
         foreach (string file in candidates.Value)
         {
-            if (!query.MatchesExtension(file))
-            {
-                continue;
-            }
-
             if (characters >= characterBudget || occurrences >= occurrenceLimit)
             {
                 break;
             }
 
             scannedFiles++;
-            SearchFile(file, pattern.Value, matches, ref characters, characterBudget, ref occurrences, occurrenceLimit);
+            SearchFile(file, pattern.Value, matches, ref characters, characterBudget, ref occurrences, occurrenceLimit, firstPerFile);
         }
 
         return new TextSearchResult(matches, scannedFiles, occurrences);
@@ -79,7 +76,8 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
         ref int characters,
         int characterBudget,
         ref int occurrences,
-        int occurrenceLimit)
+        int occurrenceLimit,
+        bool firstPerFile)
     {
         try
         {
@@ -109,7 +107,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
                     found.Index);
                 matches.Add(match);
                 characters += match.Text.Length + lineNumber.ToString(CultureInfo.InvariantCulture).Length + 2;
-                if (characters >= characterBudget || occurrences >= occurrenceLimit)
+                if (firstPerFile || characters >= characterBudget || occurrences >= occurrenceLimit)
                 {
                     break;
                 }
