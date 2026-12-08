@@ -678,6 +678,7 @@ public sealed class PortToolTests
         ExecutionRequest IExecutionRequestEntry.Request => new(
             new ExecutionOwnerId("归属"),
             new ExecutionStepId("节点"),
+            new ExecutorIdentity("test.executor"),
             [],
             [],
             [])

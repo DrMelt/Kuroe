@@ -27,10 +27,12 @@ public sealed class FlowKuroeInfoToolTests
             },
         ],
         [],
+        [],
+        new FlowImplementation("graph"),
+        FlowPageShapes.Block,
         [])
     {
         Engine = "图流程",
-        Implementation = new FlowImplementation("graph"),
     };
 
     [Fact(DisplayName = "流程清单渲染流程名与说明")]

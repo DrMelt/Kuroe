@@ -56,6 +56,15 @@ public static class FlowIntegrationServiceCollectionExtensions
             provider => provider.GetRequiredService<ModelService>().Current?.Value,
             graph.Value.HostStartInputs);
 
+        // 装配结束时按全部流程模板的步骤执行器身份校验表现目录，缺提供者即失败，不补默认提供者
+        ErrorOr<Success> presentations = FlowExecutionPresentations.Verify(
+            composition.Presentations,
+            composition.TemplateCatalog.All());
+        if (presentations.IsError)
+        {
+            return presentations.ErrorsOrEmptyList;
+        }
+
         return Availability(graph.Value, maf.Value);
     }
 

@@ -596,7 +596,9 @@ internal sealed class GraphFlowControl(
             }
 
             GraphExecutionInput input = GraphExecutionInputBuilder.Build(task.Id, node, inputs, declaration.Value, state.Flow.Graph);
-            GraphExecution execution = Attach(gateway.Open(task, GraphExecution.BuildRequest(input)), input);
+            GraphExecution execution = Attach(
+                gateway.Open(task, GraphExecution.BuildRequest(input, state.Capabilities)),
+                input);
             prepared = (execution, task.Lifecycle == TaskLifecycle.Paused);
         }
 
@@ -629,7 +631,7 @@ internal sealed class GraphFlowControl(
 
             state.Runtime.RemoveRestorePlan(target);
             GraphExecution execution = Attach(
-                gateway.Open(task, GraphExecution.BuildRequest(target.Input)),
+                gateway.Open(task, GraphExecution.BuildRequest(target.Input, state.Capabilities)),
                 target.Input);
             node.ClearRerun();
             node.ClearBlock();

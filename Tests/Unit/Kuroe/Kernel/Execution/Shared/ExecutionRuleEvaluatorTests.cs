@@ -27,6 +27,7 @@ public sealed class ExecutionRuleEvaluatorTests
         ExecutionRequest request = new(
             new ExecutionOwnerId("task"),
             new ExecutionStepId("step"),
+            new ExecutorIdentity("test.executor"),
             [],
             [],
             []);
@@ -278,6 +279,7 @@ public sealed class ExecutionRuleEvaluatorTests
         new(
             new ExecutionOwnerId("task"),
             new ExecutionStepId("step"),
+            new ExecutorIdentity("test.executor"),
             [],
             [],
             [])

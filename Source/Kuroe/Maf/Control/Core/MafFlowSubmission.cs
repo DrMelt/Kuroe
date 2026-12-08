@@ -215,9 +215,22 @@ public sealed class MafFlowSubmission(
                 $"存档里的步骤 {record.Step.Value} 不在流程定义中。");
         }
 
+        if (record.Executor != step.InvocationFactory.Executor)
+        {
+            return Error.Failure(FlowErrorCodes.RecordFormat,
+                $"存档执行的执行器 {record.Executor} 与步骤 {record.Step.Value} 的执行器 {step.InvocationFactory.Executor} 不一致。");
+        }
+
+        if (record.Report.Executor != record.Executor)
+        {
+            return Error.Failure(FlowErrorCodes.RecordFormat,
+                $"存档报告的执行器 {record.Report.Executor} 与执行记录的 {record.Executor} 不一致。");
+        }
+
         ExecutionRequest request = new(
             new ExecutionOwnerId(taskId.Value),
             record.Step,
+            step.InvocationFactory.Executor,
             [.. step.InputPorts.Select(MafExecutionPorts.Input)],
             [.. record.Inputs
                 .Where(input => step.ModelPort is not { } model || input.Port.Value != model.Value)
@@ -255,6 +268,7 @@ public sealed class MafFlowSubmission(
                 },
                 record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
                 record.Outputs?.Neutral() ?? ExecutionOutputState.Empty,
+                record.Report,
                 record.ContinuedFrom));
 
         execution = restored;

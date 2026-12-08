@@ -3,13 +3,14 @@ using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Usage;
 
 namespace Kuroe.Kernel.Execution.Shared.State;
 
-/// <summary>一次执行的只读形状：请求、状态、过程记录、用量、恢复数据与输出状态。
+/// <summary>一次执行的只读形状：请求、状态、过程记录、用量、恢复数据、输出状态与执行器报告。
 /// 契约与最终产出都不单独携带，按输出状态与执行请求的输出端口派生。</summary>
 public sealed record ExecutionSnapshot(
     ExecutionId Id,
@@ -24,6 +25,7 @@ public sealed record ExecutionSnapshot(
     ExecutionUsage Usage,
     ExecutionRestoreState? RestoreData,
     ExecutionOutputState Outputs,
+    ExecutionReport Report,
     ExecutionId? ContinuedFrom)
 {
     /// <summary>本轮契约状态，由输出状态派生。</summary>

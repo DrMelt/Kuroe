@@ -1,6 +1,8 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Sessions;
+using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -26,6 +28,7 @@ internal sealed class LlmExecutionRunner(
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly LlmExecutionParameters _parameters = parameters;
     private readonly LlmAgentSessionPayload? _restored = restored;
+    private readonly ExecutionReportSource _report = new(LlmExecutionReports.Executor);
     private volatile IConversation? _session;
     private volatile ExecutionRestoreState? _restoreData;
 
@@ -41,6 +44,16 @@ internal sealed class LlmExecutionRunner(
     /// <summary>运行中恢复数据变化后触发。</summary>
     public event Action? RestoreDataChanged;
 
+    /// <summary>本次执行的报告。</summary>
+    public ExecutionReport Report => _report.Report;
+
+    /// <summary>报告变化后触发。</summary>
+    public event Action? ReportChanged
+    {
+        add => _report.ReportChanged += value;
+        remove => _report.ReportChanged -= value;
+    }
+
     /// <summary>执行一次 Llm 请求，按产出契约补发要求。恢复数据存在时从上次中断处继续，会话种子存在时接续上一轮历史。</summary>
     public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
         CancellationToken cancellationToken)
@@ -53,14 +66,14 @@ internal sealed class LlmExecutionRunner(
                 seeded = AgentSessionCodec.Decode(seed);
                 if (seeded.Model != _parameters.Model)
                 {
-                    return Error.Failure(
+                    return Failure(
                         "Llm.Session",
                         $"会话种子属于模型 {seeded.Model}，当前执行使用 {_parameters.Model ?? "未声明模型"}。");
                 }
             }
             catch (Exception ex)
             {
-                return Error.Failure("Llm.Session", $"会话种子不可读：{ex.Message}");
+                return Failure("Llm.Session", $"会话种子不可读：{ex.Message}");
             }
         }
 
@@ -74,7 +87,7 @@ internal sealed class LlmExecutionRunner(
 
         if (created.IsError)
         {
-            return created.ErrorsOrEmptyList;
+            return Failure(created.ErrorsOrEmptyList);
         }
 
         IConversation session = created.Value;
@@ -83,6 +96,8 @@ internal sealed class LlmExecutionRunner(
         {
             _journal.AppendRestored();
         }
+
+        Publish(ExecutionReportPhase.Started, resumable: false, detail: null);
 
         try
         {
@@ -95,16 +110,26 @@ internal sealed class LlmExecutionRunner(
             {
                 await CaptureInterruptedRound(session).ConfigureAwait(false);
 
-                return reply.ErrorsOrEmptyList;
+                return Failure(reply.ErrorsOrEmptyList);
             }
 
             await CaptureRestoreData(session, CancellationToken.None).ConfigureAwait(false);
+            Publish(ExecutionReportPhase.Succeeded, _restoreData is not null, detail: null);
 
             return ExecutionOutput.FromPorts(Outputs());
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            await CaptureInterruptedRound(session).ConfigureAwait(false);
+            Publish(ExecutionReportPhase.Interrupted, _restoreData is not null, detail: "执行被中断。");
+
+            throw;
         }
         catch (Exception)
         {
             await CaptureInterruptedRound(session).ConfigureAwait(false);
+            Publish(ExecutionReportPhase.Failed, _restoreData is not null, detail: "执行失败。");
+
             throw;
         }
     }
@@ -175,6 +200,50 @@ internal sealed class LlmExecutionRunner(
             return false;
         }
     }
+
+    /// <summary>记下失败原因与报告，给出失败的执行结果。</summary>
+    private ErrorOr<ExecutionOutput> Failure(string code, string message)
+    {
+        Publish(ExecutionReportPhase.Failed, _restoreData is not null, message);
+
+        return Error.Failure(code, message);
+    }
+
+    /// <summary>把多条错误记为失败报告并给出失败的执行结果。</summary>
+    private ErrorOr<ExecutionOutput> Failure(List<Error> errors)
+    {
+        string message = errors.Count > 0 ? errors[0].Description : "执行失败。";
+        Publish(ExecutionReportPhase.Failed, _restoreData is not null, message);
+
+        return errors;
+    }
+
+    /// <summary>写出当前报告，报告变化经执行变更通知转给订阅者。</summary>
+    private void Publish(ExecutionReportPhase phase, bool resumable, string? detail)
+    {
+        ExecutionUsage usage = Usage;
+        ExecutionStatus status = _requests.ReadStatus();
+
+        _report.Publish(LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
+            phase,
+            _parameters.Model,
+            _parameters.Tools.Count,
+            _parameters.SystemPromptText() is not null,
+            usage.RequestCount,
+            usage.Tokens.Input,
+            usage.Tokens.Output,
+            usage.ContextTokens,
+            ContractPorts(),
+            [.. status.OutstandingOutputs.Select(port => port.Value)],
+            resumable,
+            detail)));
+    }
+
+    /// <summary>本轮契约要求的输出端口名，按声明顺序。</summary>
+    private IReadOnlyList<string> ContractPorts() =>
+        [.. _requests.Request.OutputPorts
+            .Where(port => port.Origin == ExecutionOutputOrigin.Contract)
+            .Select(port => port.Name.Value)];
 
     /// <summary>先发本轮指令，随后按产出契约在同一会话里补发要求，最多补发 ReminderLimit 次。</summary>
     internal static async Task<ErrorOr<Success>> AskWithReminders(

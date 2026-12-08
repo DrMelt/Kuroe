@@ -36,5 +36,6 @@
 <ItemGroup>
         <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Graph\Shared\Kuroe.Flow.Graph.Shared.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
     </ItemGroup>
 </Project>

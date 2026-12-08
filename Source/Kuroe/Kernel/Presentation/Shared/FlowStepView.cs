@@ -1,6 +1,9 @@
+using Kuroe.Kernel.Execution.Shared.Identity;
+
 namespace Kuroe.Kernel.Presentation.Shared;
 
-/// <summary>展示用步骤：路径、标签、种类、状态、输入、输出与执行列表。</summary>
+/// <summary>展示用步骤：路径、标签、种类、状态、输入、输出与执行列表。
+/// 执行器身份取自节点类型绑定或步骤的执行装配，用于定位该步骤的执行表现提供者。</summary>
 public sealed record FlowStepView(
     string Path,
     string Label,
@@ -9,7 +12,8 @@ public sealed record FlowStepView(
     IReadOnlyList<FlowPortView> Inputs,
     IReadOnlyList<FlowPortView> Outputs,
     IReadOnlyList<FlowExecutionView> Executions,
-    int MaxExecutions)
+    int MaxExecutions,
+    ExecutorIdentity Executor)
 {
     /// <summary>未配置上限时的默认执行上限。</summary>
     public const int DefaultMaxExecutions = 100;

@@ -2,6 +2,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.State;
 
 
@@ -13,6 +14,7 @@ namespace Kuroe.Kernel.Execution.Records.Shared;
 public sealed record ExecutionRecord(
     ExecutionId Id,
     ExecutionStepId Step,
+    ExecutorIdentity Executor,
     ExecutionState State,
     string Progress,
     DateTimeOffset CreatedAt,
@@ -21,9 +23,10 @@ public sealed record ExecutionRecord(
     IReadOnlyList<string> Failures,
     ExecutionUsageRecord Usage,
     IReadOnlyList<ExecutionInputRecord> Inputs,
-    ExecutionRestoreRecord? RestoreData = null,
-    ExecutionId? ContinuedFrom = null,
-    ExecutionOutputStateRecord? Outputs = null);
+    ExecutionRestoreRecord? RestoreData,
+    ExecutionOutputStateRecord? Outputs,
+    ExecutionReport Report,
+    ExecutionId? ContinuedFrom);
 
 /// <summary>一次执行进入某个输入端口的取值与不透明来源标识。</summary>
 public sealed record ExecutionInputRecord(

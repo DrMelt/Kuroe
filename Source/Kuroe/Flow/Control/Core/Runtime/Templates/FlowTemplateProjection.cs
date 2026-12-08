@@ -1,5 +1,7 @@
+using Kuroe.Flow.Control.Runtime.Tasks;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Tasks;
 using Kuroe.FlowDescription.Definition.Shared.Flow;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
@@ -11,10 +13,12 @@ namespace Kuroe.Flow.Control.Runtime.Templates;
 /// <summary>把流程定义投影为宿主可读的中性模板视图。</summary>
 public static class FlowTemplateProjection
 {
-    /// <summary>按流程定义与宿主开始输入绑定生成模板视图。</summary>
+    /// <summary>按流程定义与宿主开始输入绑定生成模板视图。实现标识、页面形态与表现段由给出模板的流程实现填入。</summary>
     public static FlowTemplateView Project(
         FlowDefinition flow,
-        IReadOnlyDictionary<PortName, string> hostInputs)
+        IReadOnlyDictionary<PortName, string> hostInputs,
+        FlowImplementation implementation,
+        FlowPageShape page)
     {
         List<FlowStepView> steps = [];
         List<FlowGroupView> groups = [];
@@ -25,7 +29,10 @@ public static class FlowTemplateProjection
             flow.Description,
             [.. flow.StartPorts.Select(port => StartPort(port, hostInputs))],
             steps,
-            groups);
+            groups,
+            implementation,
+            page,
+            FlowProjectionSections.Of(steps, groups));
     }
 
     private static void Walk(
@@ -73,22 +80,28 @@ public static class FlowTemplateProjection
 
     private static FlowStepView Step(
         NodeSpec node,
-        NodePath path) =>
-        new(
+        NodePath path)
+    {
+        INodeType type = node.Type
+            ?? throw new InvalidOperationException($"节点 {path} 没有类型，只有展开后的节点树可取执行器身份。");
+
+        return new(
             path.Value,
             node.Label.Value,
-            node.EffectiveKind.Value,
+            type.Kind.Value,
             FlowItemState.Pending,
             [.. node.DeclaredInputs.Select(port => Input(port, node))],
             [.. node.Outputs.Select(Output)],
             [],
-            node.MaxExecutions ?? FlowStepView.DefaultMaxExecutions)
+            node.MaxExecutions ?? FlowStepView.DefaultMaxExecutions,
+            NodeExecutors.Declared(type))
         {
             GroupPath = path.Parent?.Value,
             Model = Model(node),
             Attributes = [.. (node.Type?.Attributes ?? []).Select(attribute => new FlowAttributeView(attribute.Name, attribute.Value))],
             SourceBindings = SourceBindings(node),
         };
+    }
 
     private static FlowGroupView Group(
         NodeSpec node,

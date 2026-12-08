@@ -1,5 +1,6 @@
 using ExecutionUsage = Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage;
 using TokenUsage = Kuroe.Kernel.Execution.Shared.Usage.TokenUsage;
+using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Kernel.Presentation.Shared;
@@ -9,6 +10,20 @@ public static class InfoLabels
 {
     /// <summary>任务状态的展示名。</summary>
     public static string Of(TaskState state) => state.Label();
+
+    /// <summary>流程步骤或分组状态的展示名。</summary>
+    public static string Of(FlowItemState state) => state switch
+    {
+        FlowItemState.Pending => "待执行",
+        FlowItemState.Running => "执行中",
+        FlowItemState.Blocked => "已阻塞",
+        FlowItemState.Done => "已完成",
+        FlowItemState.Canceled => "已取消",
+        _ => state.ToString(),
+    };
+
+    /// <summary>执行状态的展示名。</summary>
+    public static string Of(ExecutionState state) => state.Label();
 
     /// <summary>耗时的展示名。</summary>
     public static string Elapsed(TimeSpan span) => span.TotalMinutes < 1

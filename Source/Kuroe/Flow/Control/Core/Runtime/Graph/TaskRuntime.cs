@@ -913,7 +913,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
                     OutputPorts = node.Executable.SubmittablePorts,
                 };
 
-                ExecutionRequest request = GraphExecution.BuildRequest(input);
+                ExecutionRequest request = GraphExecution.BuildRequest(input, _state.Capabilities);
                 ExecutionRestoreContext context = new(
                     candidate.Id,
                     request,

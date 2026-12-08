@@ -4,18 +4,22 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Host.Ability.Runner.Command;
+using Kuroe.Kernel.Execution.Shared.Identity;
 
 namespace Kuroe.Host.Ability.Node.Command;
 
 /// <summary>命令节点类型：按命令变量展开执行目录与参数并执行一次命令，把合并输出作为执行器文本端口产出。</summary>
 public sealed class CommandNodeType(CommandExecutionParameters? parameters)
-    : INodeType, INodeTypeValidation
+    : INodeType, INodeTypeValidation, IExecutorIdentitySource
 {
     /// <summary>本节点的类型专属声明，未声明时为空。</summary>
     public CommandExecutionParameters? Parameters { get; } = parameters;
 
     /// <summary>类型名。</summary>
     public NodeKind Kind => CommandNodeTypes.Name;
+
+    /// <summary>本类型的执行器身份，与本类型执行器绑定给出的身份一致。</summary>
+    public ExecutorIdentity Executor => CommandExecutionReports.Executor;
 
     /// <summary>命令节点类型的静态形状。</summary>
     public NodeTypeShape Shape => CommandNodeTypes.Shape;

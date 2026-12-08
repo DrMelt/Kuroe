@@ -1,4 +1,6 @@
 using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Kernel.Execution.Shared.Identity;
 
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
@@ -14,6 +16,9 @@ public sealed record ExecutableNode : GraphNode
 
     /// <summary>节点类型名。</summary>
     public NodeKind Kind => Type.Kind;
+
+    /// <summary>本节点执行的执行器身份，由节点类型声明，执行器绑定使用同一身份。</summary>
+    public ExecutorIdentity Executor => NodeExecutors.Declared(Type);
 
     /// <summary>执行配置：输出校验与执行上限，编译期只把执行上限落定为生效值。</summary>
     public required ExecutableSpec Spec { get; init; }

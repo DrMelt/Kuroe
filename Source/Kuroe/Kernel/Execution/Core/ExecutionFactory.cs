@@ -28,6 +28,7 @@ internal static class ExecutionFactory
             plan.Usage,
             plan.RestoreData,
             plan.Outputs,
+            plan.Report,
             plan.ContinuedFrom,
             time);
 }

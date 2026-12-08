@@ -108,6 +108,12 @@ public static class GraphFlowServiceCollectionExtensions
             new FileWriteExecutionRunnerFactory(composition.Files, time),
             new InputExecutionRunnerFactory(composition.InputChannel, time),
             new ApprovalExecutionRunnerFactory(composition.InputChannel, time));
+        ErrorOr<Success> presentations = FlowExecutionPresentations.Register(composition.Presentations);
+        if (presentations.IsError)
+        {
+            return presentations.ErrorsOrEmptyList;
+        }
+
         NodeTypeDescriptionRegistry typeFiles = new();
         JsonNodeFormat nodeFormat = new();
         JsonFlowFormat flowFormat = new();
@@ -199,7 +205,13 @@ public static class GraphFlowServiceCollectionExtensions
         GraphFlowOptions? options = null)
     {
         ErrorOr<GraphFlowComposition> graph = services.AddKuroeGraphFlowsComposition(composition, options);
+        if (graph.IsError)
+        {
+            return graph.ErrorsOrEmptyList;
+        }
 
-        return graph.IsError ? graph.ErrorsOrEmptyList : Result.Success;
+        return FlowExecutionPresentations.Verify(
+            composition.Presentations,
+            composition.TemplateCatalog.All());
     }
 }

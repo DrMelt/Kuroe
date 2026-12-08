@@ -168,7 +168,8 @@ public sealed class FlowProviderSourceTests
 
     private sealed class TestPresentation(string name) : IFlowPresentation
     {
-        public IFlowView CaptureView(ITaskFlowView task) => new FlowView(name, "code", null, [], [], []);
+        public IFlowView CaptureView(ITaskFlowView task) =>
+            new FlowView(name, "code", null, [], [], [], new FlowImplementation("code"), FlowPageShapes.Block, []);
 
     }
 

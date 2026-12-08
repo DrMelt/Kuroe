@@ -26,9 +26,12 @@ public sealed class GraphFlowTemplateSource(
     }
 
     private FlowTemplateView Project(FlowDefinition flow) =>
-        FlowTemplateProjection.Project(flow, hostInputs.Bindings(flow.Name)) with
+        FlowTemplateProjection.Project(
+            flow,
+            hostInputs.Bindings(flow.Name),
+            new FlowImplementation(GraphFlowIdentity.Implementation),
+            FlowPageShapes.Block) with
         {
             Engine = "图流程",
-            Implementation = new FlowImplementation(GraphFlowIdentity.Implementation),
         };
 }

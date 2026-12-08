@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -9,6 +10,8 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Tasks;
 public sealed class TaskSnapshotTests
 {
     private static readonly DateTimeOffset At = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
+    private static readonly ExecutorIdentity Executor = new("flow.test.executable");
 
     [Fact(DisplayName = "任务前沿来自最远的已完成叶子")]
     public void Task_frontier_comes_from_the_furthest_done_leaf()
@@ -54,9 +57,12 @@ public sealed class TaskSnapshotTests
             null,
             [],
             [
-                new FlowStepView("制定计划", "制定计划", "Executable", StateOf("制定计划", states), [], [], [], 100),
-                new FlowStepView("实施", "实施", "Executable", StateOf("实施", states), [], [], [], 100),
+                new FlowStepView("制定计划", "制定计划", "Executable", StateOf("制定计划", states), [], [], [], 100, Executor),
+                new FlowStepView("实施", "实施", "Executable", StateOf("实施", states), [], [], [], 100, Executor),
             ],
+            [],
+            new FlowImplementation("graph"),
+            FlowPageShapes.Block,
             []),
         TaskState.Running,
         0,

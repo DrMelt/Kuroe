@@ -74,7 +74,25 @@ internal sealed class DialogueFlowSubmission(
         string model = saved.Values.GetValueOrDefault(DialogueFlow.ModelKey) ?? models.Current?.Value ?? string.Empty;
         string workspace = saved.Values.GetValueOrDefault(DialogueFlow.WorkspaceKey) ?? paths.WorkingDirectory;
         DialogueFlowState state = DialogueFlowState.From(saved, language, model, workspace);
-        List<IExecution> restored = [.. record.Executions.Select(execution => RestoreExecution(record.Identity.Id, execution))];
+        List<IExecution> restored = [];
+        foreach (ExecutionRecord execution in record.Executions)
+        {
+            if (execution.Executor != DialogueFlow.Executor)
+            {
+                return [Error.Failure(
+                    FlowErrorCodes.RecordFormat,
+                    $"存档执行的执行器 {execution.Executor} 与回话步骤的执行器 {DialogueFlow.Executor} 不一致。")];
+            }
+
+            if (execution.Report.Executor != execution.Executor)
+            {
+                return [Error.Failure(
+                    FlowErrorCodes.RecordFormat,
+                    $"存档报告的执行器 {execution.Report.Executor} 与执行记录的 {execution.Executor} 不一致。")];
+            }
+
+            restored.Add(RestoreExecution(record.Identity.Id, execution));
+        }
 
         return new FlowRestore(
             state,
@@ -88,6 +106,7 @@ internal sealed class DialogueFlowSubmission(
         ExecutionRequest request = new(
             new ExecutionOwnerId(task.Value),
             record.Step,
+            DialogueFlow.Executor,
             [],
             [.. record.Inputs.Select(input => new ExecutionInputValue(
                 input.Port,
@@ -120,6 +139,7 @@ internal sealed class DialogueFlowSubmission(
                 },
                 record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
                 record.Outputs?.Neutral() ?? ExecutionOutputState.Empty,
+                record.Report,
                 record.ContinuedFrom));
     }
 }

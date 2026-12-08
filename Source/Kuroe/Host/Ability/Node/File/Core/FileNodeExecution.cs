@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
@@ -15,7 +16,7 @@ public static class FileNodeExecution
         INodeType type,
         IExecutionRunnerFactory runnerFactory) =>
         type is FileReadNodeType node
-            ? Bind(node.Parameters, runnerFactory, "文件读取节点缺少 Path 声明，无法建立执行器。")
+            ? Bind(FileExecutionReports.ReadExecutor, node.Parameters, runnerFactory, "文件读取节点缺少 Path 声明，无法建立执行器。")
             : null;
 
     /// <summary>按类型实例建立写入执行器绑定。</summary>
@@ -23,14 +24,15 @@ public static class FileNodeExecution
         INodeType type,
         IExecutionRunnerFactory runnerFactory) =>
         type is FileWriteNodeType node
-            ? Bind(node.Parameters, runnerFactory, "文件写入节点缺少 Path 声明，无法建立执行器。")
+            ? Bind(FileExecutionReports.WriteExecutor, node.Parameters, runnerFactory, "文件写入节点缺少 Path 声明，无法建立执行器。")
             : null;
 
     private static ExecutionBinder Bind(
+        ExecutorIdentity executor,
         FileExecutionParameters? parameters,
         IExecutionRunnerFactory runnerFactory,
         string reason) =>
-        new(runnerFactory, _ => parameters is { } value
+        new(executor, runnerFactory, _ => parameters is { } value
             ? (ErrorOr<IExecutionParameters>)value
             : Error.Validation(FlowErrorCodes.FlowComposition, reason));
 }

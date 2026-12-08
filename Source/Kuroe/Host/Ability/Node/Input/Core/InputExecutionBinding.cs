@@ -15,6 +15,7 @@ public static class InputExecutionBinding
         IExecutionRunnerFactory runnerFactory) =>
         type is InputNodeType node
             ? new ExecutionBinder(
+                InputExecutionReports.Executor,
                 runnerFactory,
                 context => new InputExecutionParameters(
                     node.Parameters?.Question,

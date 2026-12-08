@@ -1,3 +1,4 @@
+using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 
@@ -12,6 +13,7 @@ public static class LlmNodeExecution
         IExecutionRunnerFactory runnerFactory) =>
         type is LlmNodeType node
             ? new ExecutionBinder(
+                LlmExecutionReports.Executor,
                 runnerFactory,
                 context => (node.Parameters ?? new LlmParameters()).ToExecutionParameters(
                     context.Model,

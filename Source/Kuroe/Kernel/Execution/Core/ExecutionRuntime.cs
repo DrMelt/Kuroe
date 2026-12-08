@@ -31,6 +31,12 @@ public sealed class ExecutionRuntime(
                     $"执行步骤 {invocation.Step} 与请求步骤 {execution.Request.Step} 不一致。");
             }
 
+            if (invocation.Executor != execution.Request.Executor)
+            {
+                throw new InvalidOperationException(
+                    $"装配的执行器 {invocation.Executor} 与请求的执行器 {execution.Request.Executor} 不一致。");
+            }
+
             ExecutionRun run = ExecutionRun.Create(Unit(execution), invocation);
 
             return DispatchAsync(execution, run);
@@ -54,6 +60,12 @@ public sealed class ExecutionRuntime(
             {
                 throw new InvalidOperationException(
                     $"恢复步骤 {prepared.Invocation.Step} 与请求步骤 {prepared.Context.Request.Step} 不一致。");
+            }
+
+            if (prepared.Invocation.Executor != prepared.Context.Request.Executor)
+            {
+                throw new InvalidOperationException(
+                    $"恢复的执行器 {prepared.Invocation.Executor} 与请求的执行器 {prepared.Context.Request.Executor} 不一致。");
             }
 
             Unit(execution).ContinueFrom(Unit(source));

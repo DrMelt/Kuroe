@@ -11,6 +11,7 @@ using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
@@ -39,6 +40,55 @@ public sealed class FileExecutionRunnerTests
         Assert.False(result.IsError);
         Assert.Equal(ExecutionOutputKind.Content, result.Value.Kind);
         Assert.Equal("文件内容", result.Value.Content);
+
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);
+        Assert.Equal(FileExecutionReports.ReadExecutor, runner.Report.Executor);
+        Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
+        Assert.Equal("读取", report.Action);
+        Assert.Equal("文件内容".Length, report.Chars);
+        Assert.False(report.Truncated);
+        Assert.Null(report.Rejection);
+        Assert.Equal(
+            _files.ReadBytes(Path.Combine(_root, "in.txt")).Length,
+            report.Bytes);
+        Assert.Equal("{root}/in.txt", report.Path);
+    }
+
+    [Fact(DisplayName = "写入交回可解码的写入报告")]
+    public async Task Write_publishes_a_decodable_write_report()
+    {
+        ExecutableNode node = WriteNode("out.txt");
+        FileWriteExecutionRunner runner = Writer(Parameters("out.txt", FileWriteNodeTypes.DefaultMaxChars));
+        Input(node, ("任务路径", _root), ("正文", "写内容"));
+
+        Assert.False((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+
+        Assert.Equal(FileExecutionReports.WriteExecutor, runner.Report.Executor);
+
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
+        Assert.Equal("写入", report.Action);
+        Assert.Equal("写内容".Length, report.Chars);
+        Assert.False(report.Truncated);
+        Assert.Null(report.Rejection);
+        Assert.Equal(
+            _files.ReadBytes(Path.Combine(_root, "out.txt")).Length,
+            report.Bytes);
+    }
+
+    [Fact(DisplayName = "读取失败交回可解码的失败报告")]
+    public async Task A_read_failure_publishes_a_decodable_failure_report()
+    {
+        ExecutableNode node = ReadNode("missing.txt");
+        FileReadExecutionRunner runner = Reader(Parameters("missing.txt", FileReadNodeTypes.DefaultMaxChars));
+        Input(node, ("任务路径", _root));
+
+        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Failed, report.Phase);
+        Assert.Equal("读取", report.Action);
+        Assert.NotNull(report.Detail);
     }
 
     [Fact(DisplayName = "读取使用根变量")]
@@ -132,9 +182,13 @@ public sealed class FileExecutionRunnerTests
         Input(node, ("任务路径", _root));
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
+        FileReadExecutionRunner runner = Reader(Parameters("missing.txt", FileReadNodeTypes.DefaultMaxChars));
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() => Reader(Parameters("missing.txt", FileReadNodeTypes.DefaultMaxChars))
-            .ExecuteAsync(cancellation.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => runner.ExecuteAsync(cancellation.Token));
+
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Interrupted, report.Phase);
+        Assert.NotNull(report.Detail);
     }
 
     [Fact(DisplayName = "写入创建父目录并返回写入内容")]
@@ -172,13 +226,17 @@ public sealed class FileExecutionRunnerTests
         ExecutableNode node = WriteNode("out.txt", maxChars: 100);
 
         Input(node, ("任务路径", _root), ("正文", new string('a', 101)));
+        FileWriteExecutionRunner runner = Writer(Parameters("out.txt", 100));
 
-        ErrorOr<ExecutionOutput> result = await Writer(Parameters("out.txt", 100))
-            .ExecuteAsync(CancellationToken.None);
+        ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
         Assert.Contains("写入内容超过上限 100 字符", result.FirstError.Description);
         Assert.False(_files.FileExists(Path.Combine(_root, "out.txt")));
+
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Failed, report.Phase);
+        Assert.NotNull(report.Rejection);
     }
 
     [Fact(DisplayName = "没有上限时写入长内容")]
@@ -203,6 +261,7 @@ public sealed class FileExecutionRunnerTests
         ExecutionRequest request = new(
             new ExecutionOwnerId("1"),
             new ExecutionStepId(node.Path.Value),
+            node.Type is FileWriteNodeType ? FileExecutionReports.WriteExecutor : FileExecutionReports.ReadExecutor,
             [
                 .. node.Inputs.Select(port => new ExecutionInputPort(
                     new ExecutionPortName(port.Name.Value),

@@ -2,12 +2,13 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 
 namespace Kuroe.Kernel.Execution.Shared.State;
 
-/// <summary>一次执行的只读面：标识、请求、状态、契约、产出与过程订阅。状态迁移只由执行核心完成。</summary>
+/// <summary>一次执行的只读面：标识、请求、状态、契约、产出、执行器报告与过程订阅。状态迁移只由执行核心完成。</summary>
 public interface IExecution
 {
     /// <summary>执行标识。</summary>
@@ -33,6 +34,9 @@ public interface IExecution
 
     /// <summary>本次执行的产出。</summary>
     ExecutionOutput? Output { get; }
+
+    /// <summary>本次执行的执行器报告，任何时刻都可读。</summary>
+    ExecutionReport Report { get; }
 
     /// <summary>本次执行保留的恢复数据。</summary>
     ExecutionRestoreState? RestoreData { get; }

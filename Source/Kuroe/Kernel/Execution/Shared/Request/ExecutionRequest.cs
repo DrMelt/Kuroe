@@ -4,11 +4,12 @@ using Kuroe.Kernel.Execution.Shared.Rules;
 
 namespace Kuroe.Kernel.Execution.Shared.Request;
 
-/// <summary>一次执行的输入：归属、步骤、执行端口与全部输入取值。
+/// <summary>一次执行的输入：归属、步骤、执行器身份、执行端口与全部输入取值。
 /// 输出校验规则随请求携带，未给出时本次执行没有规则。</summary>
 public sealed record ExecutionRequest(
     ExecutionOwnerId Owner,
     ExecutionStepId Step,
+    ExecutorIdentity Executor,
     IReadOnlyList<ExecutionInputPort> InputPorts,
     IReadOnlyList<ExecutionInputValue> Inputs,
     IReadOnlyList<ExecutionOutputPort> OutputPorts)

@@ -1,8 +1,10 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Kernel.Control.Runtime;
+using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Input.Shared;
+using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Host.Platform;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool;
@@ -29,6 +31,7 @@ public sealed class KuroeComposition
         bool persistTasks,
         IInputChannel inputChannel,
         FlowTemplateCatalog flowTemplates,
+        ExecutionPresentationCatalog presentations,
         TimeProvider time)
     {
         _services = services;
@@ -39,6 +42,7 @@ public sealed class KuroeComposition
         PersistTasks = persistTasks;
         InputChannel = inputChannel;
         FlowTemplates = flowTemplates;
+        Presentations = presentations;
         Time = time;
     }
 
@@ -59,6 +63,12 @@ public sealed class KuroeComposition
 
     /// <summary>流程模板目录，流程实现装配时登记来源。</summary>
     public FlowTemplateCatalog FlowTemplates { get; }
+
+    /// <summary>已装配的流程模板只读入口：流程实现装配之后，宿主按全部模板校验自身约定，只经共享契约读取。</summary>
+    public IFlowTemplateCatalog TemplateCatalog => FlowTemplates;
+
+    /// <summary>执行表现目录，执行器项目装配时按执行器身份登记表现提供者。</summary>
+    public ExecutionPresentationCatalog Presentations { get; }
 
     /// <summary>本次装配使用的时钟，容器注册与后续流程装配共用同一实例。</summary>
     public TimeProvider Time { get; }

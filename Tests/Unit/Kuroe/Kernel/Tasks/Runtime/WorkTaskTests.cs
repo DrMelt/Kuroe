@@ -111,7 +111,7 @@ public sealed class WorkTaskTests
         FlowPendingStep pending = new(FlowStepPath.Of("等待"), FlowPendingKind.Approve, "确认");
         FakeInputDelivery inputs = new([pending]);
         WorkTask task = CreateTask(new TaskRegistry(new ExecutionIndex(), inputs));
-        IFlowView view = new FlowView("测试", "test", null, [], [], []);
+        IFlowView view = new FlowView("测试", "test", null, [], [], [], new FlowImplementation("test"), FlowPageShapes.Block, []);
         FlowTexts startTexts = new(new Dictionary<PortName, string> { [new PortName("目标")] = "目标" });
 
         TaskSnapshot snapshot = TaskSnapshotFactory.Create(task, view, startTexts);
@@ -251,7 +251,8 @@ public sealed class WorkTaskTests
 
     private sealed class TestPresentation : IFlowPresentation
     {
-        public IFlowView CaptureView(ITaskFlowView task) => new FlowView("测试", "test", null, [], [], []);
+        public IFlowView CaptureView(ITaskFlowView task) =>
+            new FlowView("测试", "test", null, [], [], [], new FlowImplementation("test"), FlowPageShapes.Block, []);
     }
 
     private sealed class TestRecords : IFlowRecordSource

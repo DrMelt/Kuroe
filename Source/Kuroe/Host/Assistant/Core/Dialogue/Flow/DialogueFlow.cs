@@ -1,5 +1,7 @@
 using Kuroe.Host.Ability.Node.Llm;
+using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Platform;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
@@ -27,6 +29,9 @@ internal static class DialogueFlow
 
     /// <summary>回话步骤的路径与标签。</summary>
     internal const string ReplyLabel = "回话";
+
+    /// <summary>回话执行的执行器身份：每一轮回话都由 Llm 执行器完成。</summary>
+    internal static ExecutorIdentity Executor { get; } = LlmExecutionReports.Executor;
 
     /// <summary>回话执行接收用户输入的端口名。</summary>
     internal static PortName InputPort { get; } = new("回答");

@@ -58,6 +58,7 @@ public sealed class AgentSessionTests
         ExecutionRequest request = new(
             new ExecutionOwnerId("1"),
             new ExecutionStepId("回话"),
+            LlmExecutionReports.Executor,
             [],
             [new ExecutionInputValue(new ExecutionPortName("回答"), "追问", null)],
             []);

@@ -4,6 +4,7 @@ using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Rules;
@@ -31,6 +32,8 @@ internal sealed class ExecutionInstance : IExecution
     private IExecutionUsageSource? _usageReader;
     private IExecutionRestoreDataSource? _restoreReader;
     private ExecutionOutputState _outputs = ExecutionOutputState.Empty;
+    private ExecutionReport _report;
+    private IExecutionReportSource? _reportSource;
     private ExecutionId? _continuedFrom;
     private string _interruptReason = "已中断。";
     private bool _startedNotified;
@@ -47,6 +50,7 @@ internal sealed class ExecutionInstance : IExecution
         Id = id;
         Request = request;
         CreatedAt = createdAt;
+        _report = ExecutionReport.NotRecorded(request.Executor);
         _time = time;
     }
 
@@ -167,6 +171,101 @@ internal sealed class ExecutionInstance : IExecution
             _usage = usage;
             _usageReader = null;
         }
+    }
+
+    /// <summary>本次执行的执行器报告，任何时刻都可读。</summary>
+    public ExecutionReport Report
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _report;
+            }
+        }
+    }
+
+    /// <summary>附加运行器的报告读取面，报告变化经执行变更通知转给订阅者。报告的执行器身份必须与请求一致。</summary>
+    internal void AttachReportSource(IExecutionReportSource source)
+    {
+        ExecutionReport report = source.Report;
+        if (report.Executor != Request.Executor)
+        {
+            throw new InvalidOperationException(
+                $"报告的执行器 {report.Executor} 与请求的执行器 {Request.Executor} 不一致。");
+        }
+
+        source.ReportChanged += OnReportChanged;
+        lock (_gate)
+        {
+            _reportSource = source;
+            _report = source.Report;
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>记下运行器的最终报告并解除读取面，执行器未给出报告时保留未记录。</summary>
+    internal void SettleReport()
+    {
+        IExecutionReportSource? source;
+        lock (_gate)
+        {
+            source = _reportSource;
+            _reportSource = null;
+        }
+
+        if (source is null)
+        {
+            return;
+        }
+
+        source.ReportChanged -= OnReportChanged;
+
+        ExecutionReport report = source.Report;
+        bool changed;
+        lock (_gate)
+        {
+            changed = !Equals(report, _report);
+            _report = report;
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke();
+        }
+    }
+
+    private void OnReportChanged()
+    {
+        IExecutionReportSource? source;
+        lock (_gate)
+        {
+            source = _reportSource;
+        }
+
+        if (source is null)
+        {
+            return;
+        }
+
+        ExecutionReport report = source.Report;
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_reportSource, source))
+            {
+                return;
+            }
+
+            if (Equals(report, _report))
+            {
+                return;
+            }
+
+            _report = report;
+        }
+
+        Changed?.Invoke();
     }
 
     /// <summary>本次执行保留的恢复数据。</summary>
@@ -549,6 +648,7 @@ internal sealed class ExecutionInstance : IExecution
         IExecutionUsageSource? usageReader;
         ExecutionRestoreState? restoreData;
         ExecutionOutputState outputs;
+        ExecutionReport report;
         ExecutionId? continuedFrom;
         lock (_gate)
         {
@@ -562,6 +662,7 @@ internal sealed class ExecutionInstance : IExecution
             usageReader = _usageReader;
             restoreData = _restoreData;
             outputs = _outputs;
+            report = _report;
             continuedFrom = _continuedFrom;
         }
 
@@ -569,7 +670,7 @@ internal sealed class ExecutionInstance : IExecution
 
         return new ExecutionSnapshot(
             Id, Request, state, progress, CreatedAt, startedAt, finishedAt, failures,
-            journal?.Entries ?? [], usage, restoreData, outputs, continuedFrom);
+            journal?.Entries ?? [], usage, restoreData, outputs, report, continuedFrom);
     }
 
     /// <summary>按存档状态建立已收口的执行，未收口的执行记为已中断。</summary>
@@ -585,6 +686,7 @@ internal sealed class ExecutionInstance : IExecution
         ExecutionUsage usage,
         ExecutionRestoreState? restoreData,
         ExecutionOutputState outputs,
+        ExecutionReport report,
         ExecutionId? continuedFrom,
         TimeProvider time)
     {
@@ -603,6 +705,7 @@ internal sealed class ExecutionInstance : IExecution
         unit._usage = usage;
         unit._restoreData = restoreData;
         unit._outputs = outputs;
+        unit._report = report;
         unit._continuedFrom = continuedFrom;
         unit._cancellation.Dispose();
 

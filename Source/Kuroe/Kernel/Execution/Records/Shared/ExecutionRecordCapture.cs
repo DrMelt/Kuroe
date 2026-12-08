@@ -8,11 +8,20 @@ namespace Kuroe.Kernel.Execution.Records.Shared;
 /// <summary>把中性执行快照捕获为存档记录。</summary>
 public static class ExecutionRecordCapture
 {
-    /// <summary>捕获一次执行的状态、输入、用量、恢复数据与输出状态。最终产出由输出状态派生，不单独落存档。</summary>
-    public static ExecutionRecord CaptureRecord(this ExecutionSnapshot snapshot) =>
-        new(
+    /// <summary>捕获一次执行的执行器身份、状态、输入、用量、恢复数据、输出状态与执行器报告。
+    /// 报告的执行器身份必须与请求的执行器身份一致。</summary>
+    public static ExecutionRecord CaptureRecord(this ExecutionSnapshot snapshot)
+    {
+        if (snapshot.Report.Executor != snapshot.Request.Executor)
+        {
+            throw new InvalidOperationException(
+                $"报告的执行器 {snapshot.Report.Executor} 与请求的执行器 {snapshot.Request.Executor} 不一致。");
+        }
+
+        return new(
             snapshot.Id,
             snapshot.Request.Step,
+            snapshot.Request.Executor,
             snapshot.State,
             snapshot.Progress,
             snapshot.CreatedAt,
@@ -36,8 +45,10 @@ public static class ExecutionRecordCapture
             snapshot.RestoreData is { } restore
                 ? new ExecutionRestoreRecord(restore.Format, restore.Payload)
                 : null,
-            snapshot.ContinuedFrom,
-            CaptureOutputs(snapshot.Outputs));
+            CaptureOutputs(snapshot.Outputs),
+            snapshot.Report,
+            snapshot.ContinuedFrom);
+    }
 
     /// <summary>输出状态全空时不落存档字段。</summary>
     private static ExecutionOutputStateRecord? CaptureOutputs(ExecutionOutputState outputs) =>

@@ -10,6 +10,7 @@ using Files;
 using Files.Shared;
 using Kuroe.Kernel.Input.Runtime;
 using Kuroe.Kernel.Input.Shared;
+using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Host.Ability.Runner.Shared;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Runner.Llm.Executions;
@@ -82,6 +83,7 @@ public static class ServiceCollectionExtensions
 
         InputChannelRegistry inputs = new();
         FlowTemplateCatalog flowTemplates = new([]);
+        ExecutionPresentationCatalog presentations = new();
         KuroeComposition composition = new(
             services,
             configuredTools.Value,
@@ -91,6 +93,7 @@ public static class ServiceCollectionExtensions
             coreOptions.PersistTasks,
             inputs,
             flowTemplates,
+            presentations,
             time);
 
         List<IToolSource> definitionSources =
@@ -117,6 +120,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(configuredTools.Value);
         services.AddSingleton(flowTemplates);
         services.AddSingleton<IFlowTemplateCatalog>(flowTemplates);
+        services.AddSingleton(presentations);
 
         ModelService modelService = new(settings.Value, catalog.Value);
         services.AddSingleton(modelService);

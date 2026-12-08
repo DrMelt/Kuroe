@@ -1,3 +1,5 @@
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
 namespace Kuroe.Kernel.Presentation.Shared.Tests;
@@ -17,6 +19,9 @@ public sealed class FlowViewTests
                 Step("start"),
                 Step("finish"),
             ],
+            [],
+            new FlowImplementation("graph"),
+            FlowPageShapes.Block,
             []);
 
         Assert.Equal(0, view.IndexOf("start"));
@@ -25,5 +30,5 @@ public sealed class FlowViewTests
     }
 
     private static FlowStepView Step(string path) =>
-        new(path, path, "test", FlowItemState.Pending, [], [], [], 1);
+        new(path, path, "test", FlowItemState.Pending, [], [], [], 1, new ExecutorIdentity("test.executor"));
 }

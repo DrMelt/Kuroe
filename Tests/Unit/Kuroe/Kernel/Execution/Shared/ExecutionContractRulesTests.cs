@@ -165,6 +165,7 @@ public sealed class ExecutionContractRulesTests
         new(
             new ExecutionOwnerId("task"),
             new ExecutionStepId("step"),
+            new ExecutorIdentity("test.executor"),
             [],
             [],
             outputs);

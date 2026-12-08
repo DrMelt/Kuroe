@@ -1,10 +1,12 @@
 using ErrorOr;
 using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Execution;
 using Kuroe.Maf.Definition;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -70,8 +72,11 @@ internal static class TestFlow
     internal static MafEdge Edge(string from, string to) =>
         new(new MafNodeId(from), new MafNodeId(to));
 
+    /// <summary>测试 MAF 步骤使用的执行器身份。</summary>
+    internal static ExecutorIdentity Executor { get; } = new("maf.test.runner");
+
     internal static MafStepInvocationFactory Invocation(FakeRunnerFactory factory) =>
-        new(factory, _ => EmptyExecutionParameters.Instance);
+        new(Executor, factory, _ => EmptyExecutionParameters.Instance);
 
     internal static StartInputs Inputs() => new(
     [
@@ -119,9 +124,28 @@ internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRun
 /// <summary>可控的测试运行器：可阻塞、可失败，成功时交回空端口。</summary>
 internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
 {
+    private readonly ExecutionReportSource _report = new(TestFlow.Executor);
+
+    /// <summary>本次执行的报告，测试可写入以验证报告随执行转出。</summary>
+    public ExecutionReport Report
+    {
+        get => _report.Report;
+        set => _report.Publish(value);
+    }
+
+    /// <summary>报告变化后触发。</summary>
+    public event Action? ReportChanged
+    {
+        add => _report.ReportChanged += value;
+        remove => _report.ReportChanged -= value;
+    }
+
     internal bool Block { get; set; }
 
     internal string? Content { get; set; }
+
+    /// <summary>非空时经请求入口交回这些端口产出，用于验证执行产出进入视图。</summary>
+    internal IReadOnlyList<ExecutionOutputValue>? PortOutputs { get; set; }
 
     internal Error? Failure { get; set; }
 
@@ -192,11 +216,18 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
         if (Requests is { } entry)
         {
             IReadOnlyList<ExecutionOutputPort> ports = entry.Request.OutputPorts;
-            IReadOnlyList<ExecutionOutputValue> contract =
-                [.. ContractPorts(ports).Select(port => new ExecutionOutputValue(port.Name, Text(port)))];
-            if (contract.Count > 0 && entry.ReadStatus().CannotComplete is null)
+            if (PortOutputs is { } outputs)
             {
-                _ = entry.SubmitOutputs(contract);
+                _ = entry.SubmitOutputs(outputs);
+            }
+            else
+            {
+                IReadOnlyList<ExecutionOutputValue> contract =
+                    [.. ContractPorts(ports).Select(port => new ExecutionOutputValue(port.Name, Text(port)))];
+                if (contract.Count > 0 && entry.ReadStatus().CannotComplete is null)
+                {
+                    _ = entry.SubmitOutputs(contract);
+                }
             }
 
             return ExecutionOutput.FromPorts(
@@ -217,6 +248,44 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
     /// <summary>端口取值：信号端口不给文本，其余给端口名。</summary>
     private static string? Text(ExecutionOutputPort port) =>
         port.Kind == ExecutionPortKind.Signal ? null : $"{port.Name.Value}产出";
+}
+
+/// <summary>只记录最后一次恢复计划的执行网关，其他调用表示测试越界。</summary>
+internal sealed class RecordingGateway : ITaskExecutionGateway
+{
+    private readonly ExecutionRuntime _runtime = new(new ExecutionDispatcher(), TimeProvider.System);
+
+    /// <summary>最后一次收到的恢复计划，没有恢复时为空。</summary>
+    internal ExecutionRestorePlan? Plan { get; private set; }
+
+    public IExecution Open(ITaskFlowContext owner, ExecutionRequest request) =>
+        throw new NotSupportedException();
+
+    public ErrorOr<(IExecution Execution, ITaskFlowContext Owner)> FindOwned(ExecutionId id) =>
+        throw new NotSupportedException();
+
+    public IExecution Restore(ExecutionRestorePlan plan)
+    {
+        Plan = plan;
+
+        return _runtime.Restore(plan);
+    }
+
+    public ErrorOr<PreparedExecutionRestore> PrepareRestore(ExecutionRestoreContext context) =>
+        throw new NotSupportedException();
+
+    public Task<ErrorOr<Success>> RunAsync(
+        IExecution execution,
+        ExecutionInvocation invocation) => throw new NotSupportedException();
+
+    public Task<ErrorOr<Success>> RunRestoreAsync(
+        IExecution execution,
+        IExecution source,
+        PreparedExecutionRestore prepared) => throw new NotSupportedException();
+
+    public void Interrupt(IExecution execution, string reason) => throw new NotSupportedException();
+
+    public void Reject(IExecution execution, string reason) => throw new NotSupportedException();
 }
 
 /// <summary>只用于提交与装配测试的执行网关，任何调用都表示测试越界。</summary>

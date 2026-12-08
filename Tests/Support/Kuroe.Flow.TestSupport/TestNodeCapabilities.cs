@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
@@ -14,11 +15,15 @@ public static class TestNodeCapabilities
         capabilities.Register(
             TestNodeTypes.ExecutableKind,
             _ => new ExecutionBinder(
+                Executor,
                 new UnusedRunnerFactory(),
                 _ => EmptyExecutionParameters.Instance));
 
         return capabilities;
     }
+
+    /// <summary>测试执行节点的执行器身份。</summary>
+    public static ExecutorIdentity Executor { get; } = new("flow.test.executable");
 
     private sealed class UnusedRunnerFactory : IExecutionRunnerFactory
     {

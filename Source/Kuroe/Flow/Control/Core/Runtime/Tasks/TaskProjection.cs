@@ -1,5 +1,7 @@
 using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Control.Runtime.Engine;
 using Kuroe.Flow.Control.Runtime.Graph;
+using Kuroe.Flow.Records.Shared;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Flow.Control.Runtime.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Model;
@@ -20,7 +22,8 @@ internal sealed class TaskProjection(
     NodeMaterializer materializer,
     StaticPortValues staticPorts)
 {
-    /// <summary>任务流程视图：步骤与分组来自执行节点与容器的当前状态，名称与说明来自流程模板。</summary>
+    /// <summary>任务流程视图：步骤与分组来自执行节点与容器的当前状态，名称与说明来自流程模板。
+    /// 表现段与模板视图同源，运行期另补容器发布、实例与恢复标记。</summary>
     public IFlowView View(FlowDefinition flow, IReadOnlyList<GraphExecutionSnapshot> executions)
     {
         Dictionary<NodePath, List<GraphExecutionSnapshot>> byNode = [];
@@ -35,13 +38,19 @@ internal sealed class TaskProjection(
             values.Add(execution);
         }
 
+        List<FlowStepView> steps = [.. graph.ExecutableNodes.Select(node => Step(node, byNode.GetValueOrDefault(node.Path) ?? []))];
+        List<FlowGroupView> groups = [.. graph.Containers.Select(Group)];
+
         return new FlowView(
             flow.Name.Value,
-            "graph",
+            GraphFlowKind.Value,
             flow.Description,
             [.. graph.StartPorts.Select(Output)],
-            [.. graph.ExecutableNodes.Select(node => Step(node, byNode.GetValueOrDefault(node.Path) ?? []))],
-            [.. graph.Containers.Select(Group)]);
+            steps,
+            groups,
+            new FlowImplementation(GraphFlowIdentity.Implementation),
+            FlowPageShapes.Block,
+            FlowProjectionSections.Of(steps, groups));
     }
 
     /// <summary>执行节点在快照里的一刻状态：节点自己给出，未实例化的节点按默认待办报告。阻塞节点的可恢复标记来自恢复计划缓存。</summary>
@@ -64,7 +73,8 @@ internal sealed class TaskProjection(
             [.. node.Inputs.Select(port => Input(port, staticTexts))],
             [.. node.Outputs.Select(port => Output(port, constantTexts))],
             [.. executions.Select(Execution)],
-            LimitOf(node.Path) ?? node.MaxExecutions)
+            LimitOf(node.Path) ?? node.MaxExecutions,
+            node.Executor)
         {
             GroupPath = node.Path.Parent?.Value,
             ExecutionCount = materializer.Find(node.Path)?.Progress.Executions ?? 0,
@@ -72,8 +82,24 @@ internal sealed class TaskProjection(
             CanRestore = state.CanRestore,
             Block = state.Block?.Summary,
             Model = node.Type?.ModelPort is { } modelPort ? staticTexts.Text(modelPort) : null,
+            Attributes =
+            [
+                .. (node.Type?.Attributes ?? []).Select(attribute => new FlowAttributeView(attribute.Name, attribute.Value)),
+            ],
+            SourceBindings = SourceBindings(node),
         };
     }
+
+    /// <summary>步骤的来源绑定：按编译期的启动组分组，组内逐项给出目标输入与来源显示。</summary>
+    private static IReadOnlyList<string> SourceBindings(ExecutableNode node) =>
+    [
+        .. node.Incoming
+            .Where(binding => binding.TargetInput is not null)
+            .GroupBy(binding => binding.Group)
+            .Select(group => string.Join(
+                '、',
+                group.Select(binding => $"{binding.TargetInput!.Value}←{binding.Source.Display}"))),
+    ];
 
     /// <summary>容器在快照里的一刻状态：成员活动、输出与发布。成员状态只在已实例化成员上读，未实例化成员视为没有活动。</summary>
     private FlowGroupView Group(ContainerNode container)
@@ -153,7 +179,7 @@ internal sealed class TaskProjection(
         execution.Id.Value,
         execution.State,
         execution.Progress,
-        [])
+        FlowExecutionOutputs.Of(execution.Output))
     {
         Round = execution.Input.ExecutionCount,
         Instance = execution.Input.Instance.Text,

@@ -100,6 +100,48 @@ public sealed class MafFlowControlTests
         Assert.Equal(["输出"], snapshot.View.Steps[0].Outputs.Select(port => port.Name));
     }
 
+    [Fact(DisplayName = "运行视图带实现标识、块页面形态与表现段")]
+    public void View_carries_implementation_page_and_sections()
+    {
+        Harness harness = new();
+
+        TaskSnapshot snapshot = harness.Work.Snapshot();
+
+        Assert.Equal("maf", snapshot.View.Implementation.Value);
+        Assert.Equal(FlowPageShapes.Block, snapshot.View.Page);
+        Assert.Contains(snapshot.View.Sections, section => section.Title == "步骤");
+        Assert.Contains(snapshot.View.Sections, section => section.Title == "检查点");
+    }
+
+    [Fact(DisplayName = "运行视图的步骤执行器身份取自执行装配")]
+    public void View_step_executor_comes_from_the_invocation_factory()
+    {
+        Harness harness = new();
+
+        TaskSnapshot snapshot = harness.Work.Snapshot();
+
+        Assert.All(snapshot.View.Steps, step => Assert.Equal(TestFlow.Executor, step.Executor));
+    }
+
+    [Fact(DisplayName = "执行视图的输出端口来自执行产出")]
+    public async Task Execution_outputs_come_from_the_execution_output()
+    {
+        FakeRunnerFactory runners = new(() => new FakeRunner
+        {
+            PortOutputs = [new ExecutionOutputValue(new ExecutionPortName("输出"), "步骤产出")],
+        });
+        Harness harness = new(runners, TestFlow.SingleStep(runners));
+        harness.Start();
+
+        await harness.WaitUntilAsync(() => harness.Work.Executions.Count > 0
+            && harness.Work.Executions.All(execution => !execution.IsLive));
+
+        FlowExecutionView execution = Assert.Single(
+            Assert.Single(harness.Work.Snapshot().View.Steps).Executions);
+        FlowPortView output = Assert.Single(execution.Outputs);
+        Assert.Equal(("输出", "步骤产出"), (output.Name, output.Text));
+    }
+
     [Fact(DisplayName = "步骤中断暂停任务恢复后继续")]
     public async Task Interrupted_step_pauses_the_task_and_resume_continues()
     {
@@ -544,6 +586,8 @@ public sealed class MafFlowControlTests
 
     private sealed class CapturingInvocationFactory(Action<ExecutionParameterContext> capture) : IMafStepInvocationFactory
     {
+        public ExecutorIdentity Executor => TestFlow.Executor;
+
         public ErrorOr<ExecutionInvocation> Create(
             MafNodeId step,
             string model,
@@ -551,12 +595,18 @@ public sealed class MafFlowControlTests
         {
             capture(context);
 
-            return new ExecutionInvocation(step.ToExecutionStepId(), TestFlow.Factory, EmptyExecutionParameters.Instance);
+            return new ExecutionInvocation(
+                step.ToExecutionStepId(),
+                Executor,
+                TestFlow.Factory,
+                EmptyExecutionParameters.Instance);
         }
     }
 
     private sealed class RecordingInvocationFactory(List<string> models) : IMafStepInvocationFactory
     {
+        public ExecutorIdentity Executor => TestFlow.Executor;
+
         public ErrorOr<ExecutionInvocation> Create(
             MafNodeId step,
             string model,
@@ -564,7 +614,11 @@ public sealed class MafFlowControlTests
         {
             models.Add(model);
 
-            return new ExecutionInvocation(step.ToExecutionStepId(), TestFlow.Factory, EmptyExecutionParameters.Instance);
+            return new ExecutionInvocation(
+                step.ToExecutionStepId(),
+                Executor,
+                TestFlow.Factory,
+                EmptyExecutionParameters.Instance);
         }
     }
 

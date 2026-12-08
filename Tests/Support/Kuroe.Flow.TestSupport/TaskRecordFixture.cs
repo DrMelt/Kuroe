@@ -8,6 +8,7 @@ using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Report;
 
 namespace Kuroe.Flow.TestSupport;
 
@@ -108,6 +109,7 @@ public static class TaskRecordFixture
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 1),
                     GraphRecordSteps.Format(plan),
+                    TestNodeCapabilities.Executor,
                     Kernel.Execution.Shared.State.ExecutionState.Succeeded,
                     "完成",
                     At(3, 4, 10),
@@ -120,10 +122,15 @@ public static class TaskRecordFixture
                             new Kernel.Execution.Shared.Ports.ExecutionPortName(target.Value),
                             GraphRecordSources.Write(new StartSource(target)),
                             "目标内容"),
-                    ]),
+                    ],
+                    null,
+                    null,
+                    Report,
+                    null),
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 2),
                     GraphRecordSteps.Format(read),
+                    TestNodeCapabilities.Executor,
                     Kernel.Execution.Shared.State.ExecutionState.Failed,
                     "失败",
                     At(3, 4, 20),
@@ -131,10 +138,15 @@ public static class TaskRecordFixture
                     At(3, 4, 22),
                     ["读取失败。"],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
-                    []),
+                    [],
+                    null,
+                    null,
+                    Report,
+                    null),
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 3),
                     GraphRecordSteps.Format(answer),
+                    TestNodeCapabilities.Executor,
                     Kernel.Execution.Shared.State.ExecutionState.Interrupted,
                     "已中断",
                     At(3, 4, 30),
@@ -142,9 +154,17 @@ public static class TaskRecordFixture
                     At(3, 4, 32),
                     ["任务已暂停。"],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
-                    []),
+                    [],
+                    null,
+                    null,
+                    ExecutionReport.NotRecorded(TestNodeCapabilities.Executor),
+                    null),
             ]);
     }
+
+    /// <summary>固化执行记录使用的执行器报告：格式与负载都由测试给出，映射层不解释负载。</summary>
+    private static ExecutionReport Report { get; } =
+        new(TestNodeCapabilities.Executor, "flow.test.report.v1", """{"phase":"succeeded"}""");
 
     private static DateTimeOffset At(int hour, int minute, int second = 0) =>
         new(2026, 1, 2, hour, minute, second, TimeSpan.Zero);

@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Rules;
@@ -113,6 +114,8 @@ public sealed class MafOutputPortRulesTests
     private sealed class UnusedInvocationFactory : IMafStepInvocationFactory
     {
         internal static UnusedInvocationFactory Instance { get; } = new();
+
+        public ExecutorIdentity Executor => throw new NotSupportedException();
 
         public ErrorOr<ExecutionInvocation> Create(
             MafNodeId step,

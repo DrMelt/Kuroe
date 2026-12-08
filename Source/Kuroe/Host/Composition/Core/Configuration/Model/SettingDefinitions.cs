@@ -6,10 +6,22 @@ internal static class SettingDefinitions
     /// <summary>全部设置项，顺序即列出顺序。</summary>
     internal static readonly IReadOnlyList<SettingDefinition> All =
     [
-        Runtime(nameof(RuntimeSettings.Model), settings => settings.Runtime.Model),
-        Runtime(nameof(RuntimeSettings.LogLevel), settings => settings.Runtime.LogLevel),
-        Assistant(nameof(AssistantSettings.Language), settings => settings.Assistant.Language),
-        Network(nameof(NetworkSettings.Proxy), settings => settings.Network.Proxy),
+        Runtime(
+            nameof(RuntimeSettings.Model),
+            settings => settings.Runtime.Model,
+            "模型名"),
+        Runtime(
+            nameof(RuntimeSettings.LogLevel),
+            settings => settings.Runtime.LogLevel,
+            "Trace、Debug、Information、Warning、Error、Critical、None"),
+        Assistant(
+            nameof(AssistantSettings.Language),
+            settings => settings.Assistant.Language,
+            "语言名称，如 中文、English"),
+        Network(
+            nameof(NetworkSettings.Proxy),
+            settings => settings.Network.Proxy,
+            "system、direct 或绝对地址"),
     ];
 
     /// <summary>按输入取规范节名，大小写不敏感，未定义的节返回 null。</summary>
@@ -22,12 +34,21 @@ internal static class SettingDefinitions
         string.Equals(definition.Section, section, StringComparison.OrdinalIgnoreCase)
         && string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    private static SettingDefinition Runtime(string name, Func<KuroeSettings, object?> value) =>
-        new(RuntimeSettings.SectionName, name, value);
+    private static SettingDefinition Runtime(
+        string name,
+        Func<KuroeSettings, object?> value,
+        string valueHint) =>
+        new(RuntimeSettings.SectionName, name, value, valueHint);
 
-    private static SettingDefinition Assistant(string name, Func<KuroeSettings, object?> value) =>
-        new(AssistantSettings.SectionName, name, value);
+    private static SettingDefinition Assistant(
+        string name,
+        Func<KuroeSettings, object?> value,
+        string valueHint) =>
+        new(AssistantSettings.SectionName, name, value, valueHint);
 
-    private static SettingDefinition Network(string name, Func<KuroeSettings, object?> value) =>
-        new(NetworkSettings.SectionName, name, value);
+    private static SettingDefinition Network(
+        string name,
+        Func<KuroeSettings, object?> value,
+        string valueHint) =>
+        new(NetworkSettings.SectionName, name, value, valueHint);
 }

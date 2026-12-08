@@ -8,6 +8,7 @@ using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Tasks.Shared;
@@ -79,7 +80,7 @@ public sealed class RuntimeExecutablePublicationTests
         Kernel.Execution.ExecutionRuntime runtime = new(new Kernel.Execution.ExecutionDispatcher(), TimeProvider.System);
         Kernel.Execution.Shared.State.IExecution unit = runtime.Create(
             new Kernel.Execution.Shared.Identity.ExecutionId(1),
-            RuntimeExecution.BuildRequest(input));
+            RuntimeExecution.BuildRequest(input, TestNodeCapabilities.Build()));
         RuntimeExecution execution = new(input, unit, 0, TestNodeCapabilities.Build());
 
         return (new RuntimeExecutable(executable, TimeProvider.System), execution);
@@ -91,6 +92,7 @@ public sealed class RuntimeExecutablePublicationTests
                 execution.Unit,
                 new ExecutionInvocation(
                     execution.Request.Step,
+                    execution.Request.Executor,
                     new SubmittingFactory(
                         [new ExecutionOutputValue(new ExecutionPortName(Conclusion.Value), "内容", fires)]),
                     EmptyExecutionParameters.Instance));
@@ -107,6 +109,14 @@ public sealed class RuntimeExecutablePublicationTests
             IReadOnlyList<ExecutionOutputValue> values) : IExecutionRunner
         {
             public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
+            public ExecutionReport Report => ExecutionReport.NotRecorded(requests.Request.Executor);
+
+            public event Action? ReportChanged
+            {
+                add => _ = value;
+                remove => _ = value;
+            }
 
             public Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)
             {

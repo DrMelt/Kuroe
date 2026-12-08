@@ -3,6 +3,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
@@ -19,6 +20,7 @@ public sealed class ExecutionRecordTests
         ExecutionRecord record = new(
             new ExecutionId(3),
             new ExecutionStepId("整体/计划"),
+            Executor,
             ExecutionState.Succeeded,
             "完成",
             DateTimeOffset.UnixEpoch,
@@ -28,12 +30,13 @@ public sealed class ExecutionRecordTests
             new ExecutionUsageRecord(1, 0, new TokenUsageRecord(10, 5, 15, null, null), 10),
             [new ExecutionInputRecord(port, "start:目标", "目标内容")],
             new ExecutionRestoreRecord("test", "state"),
-            new ExecutionId(2),
             new ExecutionOutputStateRecord(
                 new Dictionary<ExecutionPortName, ExecutionOutputValue>
                 {
                     [port] = new(port, "完成"),
-                }));
+                }),
+            Recorded,
+            new ExecutionId(2));
 
         Assert.Equal(new ExecutionStepId("整体/计划"), record.Step);
         Assert.Equal("start:目标", Assert.Single(record.Inputs).Source);
@@ -43,6 +46,8 @@ public sealed class ExecutionRecordTests
             ?? throw new InvalidOperationException("契约段没有产出。");
         Assert.Equal("完成", contract[port].Text);
         Assert.Equal(10, record.Usage.Tokens.Input);
+        Assert.Equal(Executor, record.Executor);
+        Assert.Equal(Recorded, record.Report);
     }
 
     [Fact(DisplayName = "记录省略缺失的恢复与输出状态")]
@@ -51,6 +56,7 @@ public sealed class ExecutionRecordTests
         ExecutionRecord record = new(
             new ExecutionId(1),
             new ExecutionStepId("步骤"),
+            Executor,
             ExecutionState.Queued,
             "",
             DateTimeOffset.UnixEpoch,
@@ -58,11 +64,58 @@ public sealed class ExecutionRecordTests
             null,
             [],
             new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
-            []);
+            [],
+            null,
+            null,
+            Recorded,
+            null);
 
         Assert.Null(record.RestoreData);
         Assert.Null(record.Outputs);
         Assert.Null(record.StartedAt);
+    }
+
+    [Fact(DisplayName = "捕获写出执行器身份与报告")]
+    public void Capture_writes_the_executor_and_the_report()
+    {
+        ExecutionSnapshot snapshot = Snapshot(new ExecutionInputValue(
+            new ExecutionPortName("输入"),
+            "内容",
+            "来源"));
+
+        ExecutionRecord record = snapshot.CaptureRecord();
+
+        Assert.Equal(Executor, record.Executor);
+        Assert.Equal(Recorded, record.Report);
+        Assert.True(record.Report.IsRecorded);
+    }
+
+    [Fact(DisplayName = "捕获保留未记录报告")]
+    public void Capture_keeps_the_not_recorded_report()
+    {
+        ExecutionSnapshot snapshot = Snapshot(
+            new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")) with
+        {
+            Report = ExecutionReport.NotRecorded(Executor),
+        };
+
+        ExecutionRecord record = snapshot.CaptureRecord();
+
+        Assert.Equal(Executor, record.Executor);
+        Assert.False(record.Report.IsRecorded);
+        Assert.Equal(ExecutionReport.NotRecordedFormat, record.Report.Format);
+    }
+
+    [Fact(DisplayName = "捕获拒绝执行器身份与报告身份不一致")]
+    public void Capture_rejects_a_report_from_another_executor()
+    {
+        ExecutionSnapshot snapshot = Snapshot(
+            new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")) with
+        {
+            Report = new ExecutionReport(new ExecutorIdentity("test.executor.other"), "test.report.v1", "{}"),
+        };
+
+        Assert.Throws<InvalidOperationException>(() => snapshot.CaptureRecord());
     }
 
     [Fact(DisplayName = "捕获优先使用来源标识")]
@@ -115,7 +168,6 @@ public sealed class ExecutionRecordTests
         Assert.Equal("执行器产出", executor[executorPort].Text);
         Assert.Null(record.CannotComplete);
     }
-
     [Fact(DisplayName = "捕获保留无法完成上报")]
     public void Capture_keeps_the_cannot_complete_report()
     {
@@ -135,11 +187,17 @@ public sealed class ExecutionRecordTests
     public void Capture_omits_an_empty_output_state() =>
         Assert.Null(Snapshot(new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")).CaptureRecord().Outputs);
 
+    private static ExecutorIdentity Executor { get; } = new("test.executor");
+
+    private static ExecutionReport Recorded { get; } =
+        new(Executor, "test.report.v1", """{"phase":"succeeded"}""");
+
     private static ExecutionSnapshot Snapshot(ExecutionInputValue input, ExecutionOutputState? outputs = null) => new(
         new ExecutionId(4),
         new ExecutionRequest(
             new ExecutionOwnerId("task"),
             new ExecutionStepId("step"),
+            Executor,
             [],
             [input],
             []),
@@ -153,5 +211,6 @@ public sealed class ExecutionRecordTests
         ExecutionUsage.None,
         null,
         outputs ?? ExecutionOutputState.Empty,
+        Recorded,
         null);
 }

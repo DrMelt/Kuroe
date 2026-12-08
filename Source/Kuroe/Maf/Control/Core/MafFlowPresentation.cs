@@ -19,6 +19,7 @@ public sealed class MafFlowPresentation : IFlowPresentation
         List<FlowStepView> steps = [.. state.Definition.Steps.Select(step => Step(step, task))];
         Dictionary<string, FlowItemState> stepStates = steps.ToDictionary(step => step.Path, step => step.State);
         IReadOnlyList<MafGrouping.Group> groups = MafGrouping.Build(state.Definition);
+        IReadOnlyList<FlowGroupView> views = MafGrouping.Views(groups, stepStates, state.ContainerPublications);
 
         return new FlowView(
             state.Definition.Name.Value,
@@ -27,7 +28,10 @@ public sealed class MafFlowPresentation : IFlowPresentation
             [.. state.Definition.StartPorts.Select(port =>
                 MafPortView.Start(port, state.StartTexts.Text(port.Name)))],
             steps,
-            MafGrouping.Views(groups, stepStates, state.ContainerPublications));
+            views,
+            new FlowImplementation(MafFlowIdentity.Implementation),
+            FlowPageShapes.Block,
+            MafSections.Of(steps, views, state.Checkpoint));
     }
 
     private static FlowStepView Step(MafStep step, ITaskFlowView task)
@@ -49,12 +53,20 @@ public sealed class MafFlowPresentation : IFlowPresentation
             [.. step.InputPorts.Select(MafPortView.Input)],
             [.. step.OutputPorts().Select(MafPortView.Output)],
             executions,
-            step.MaxExecutions)
+            step.MaxExecutions,
+            step.InvocationFactory.Executor)
         {
             GroupPath = step.GroupPath,
             ExecutionCount = executions.Count,
             Block = last is { Failures.Count: > 0 } ? last.Failures[0] : null,
             Model = step.ModelSource,
+            Attributes = [.. step.Attributes.Select(attribute => new FlowAttributeView(attribute.Name, attribute.Value))],
+            SourceBindings =
+            [
+                .. step.InputPorts
+                    .Where(input => input.Source is { Length: > 0 })
+                    .Select(input => $"{input.Name.Value}←{input.Source}"),
+            ],
         };
     }
 
@@ -66,7 +78,7 @@ public sealed class MafFlowPresentation : IFlowPresentation
             snapshot.Id.Value,
             snapshot.State,
             snapshot.Progress,
-            [])
+            FlowExecutionOutputs.Of(snapshot.Output))
         {
             Round = round,
             CreatedAt = snapshot.CreatedAt,

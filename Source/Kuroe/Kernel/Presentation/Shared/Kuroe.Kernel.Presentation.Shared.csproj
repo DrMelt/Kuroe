@@ -5,6 +5,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
         <ProjectReference Include="..\..\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
     </ItemGroup>

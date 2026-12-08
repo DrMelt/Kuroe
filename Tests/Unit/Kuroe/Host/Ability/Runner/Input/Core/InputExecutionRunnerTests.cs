@@ -8,6 +8,7 @@ using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
@@ -44,6 +45,38 @@ public sealed class InputExecutionRunnerTests
         Assert.Equal(answer, value.Port);
         Assert.Equal("需要支持多语言", value.Text);
         Assert.Empty(channel.Declined);
+
+        InputExecutionReportPayload report = InputReportCodec.Decode(runner.Report);
+        Assert.Equal(InputExecutionReports.Executor, runner.Report.Executor);
+        Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
+        Assert.True(report.Answered);
+        Assert.Equal("需要支持多语言".Length, report.AnswerChars);
+        Assert.Equal("要做什么", report.Question);
+        Assert.Equal(Step.Value, report.Step);
+        Assert.NotNull(report.Waited);
+        Assert.Null(report.Detail);
+    }
+
+    [Fact(DisplayName = "取消交回可解码的中断报告")]
+    public async Task A_cancellation_publishes_a_decodable_interrupted_report()
+    {
+        StubInputChannel channel = new();
+        InputExecutionRunner runner = new(
+            channel,
+            new InputExecutionParameters("要做什么", Step),
+            new Entry(Request()), TimeProvider.System);
+        using CancellationTokenSource cancellation = new();
+
+        Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(cancellation.Token);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+
+        InputExecutionReportPayload report = InputReportCodec.Decode(runner.Report);
+        Assert.Equal(ExecutionReportPhase.Interrupted, report.Phase);
+        Assert.False(report.Answered);
+        Assert.Equal(0, report.AnswerChars);
+        Assert.NotNull(report.Waited);
+        Assert.NotNull(report.Detail);
     }
 
     [Fact(DisplayName = "空回答仍产出完整的执行器端口")]
@@ -89,6 +122,7 @@ public sealed class InputExecutionRunnerTests
         new(
             new ExecutionOwnerId("task-1"),
             ExecutionStepPaths.From(Path),
+            InputExecutionReports.Executor,
             [],
             [],
             ports);
