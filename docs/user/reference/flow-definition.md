@@ -101,6 +101,7 @@
 | `MaxExecutions` | 执行或发布次数上限；图流程与 MAF 步骤、容器按容器实例计数，根级按任务生命周期。执行节点未写时 100，容器未写时没有上限 |
 | `Nodes`         | 子节点，非空即容器                                                  |
 | `Parameters`    | 类型参数段，类型专属字段只在这里出现                                |
+| `OutputValidation` | 输出校验规则表，只写在执行节点上，见[输出校验](#输出校验)          |
 
 没有 `Use` 的条目是定义，写 `Name`；有 `Use` 的条目是引用，写 `Label`。定义条目的标签取节点名。
 
@@ -123,6 +124,55 @@
 节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。动态 `Context` 输出由节点实现产出，不需要模型交回；Llm 的 `Context` 输出由 `ContextOutput` 指定并从 `ContextInputs` 产出。另附 `GetStatus`、`ReportCannotComplete` 与 `WithdrawCannotComplete`，见[契约工具](tools/contract.md)。
 
 恢复语义见[契约工具](tools/contract.md)与[任务与执行](../usage/tasks-and-execution.md#暂停与恢复)。
+
+## 输出校验
+
+`OutputValidation` 给执行节点加一组输出校验规则，在产出后判定本轮交回的端口组合是否成立。规则只写在执行节点上，引用条目、容器与不派发执行的节点都不能携带，写在引用条目上导入时报错。
+
+规则表是数组，条目写成 `{Name, Expression, Message?}`：`Name` 是规则名，同一节点的规则表内唯一且不能为空；`Expression` 是规则必须成立的条件；`Message` 可选，是规则不满足时的提示文本。
+
+`Expression` 承担 `Assert`。需要前置条件 `When` 时写成 `Any[Not(When), Assert]`，`When` 不成立时该条规则自动成立。
+
+表达式对象只写一个键，取以下五类形状：
+
+```json
+{ "All": [表达式, 表达式] }
+{ "Any": [表达式, 表达式] }
+{ "Not": 表达式 }
+{ "Port": "结论" }
+{ "Port": { "Name": "完成", "State": "Unfired" } }
+{ "Count": { "Operands": [表达式, 表达式], "Comparison": "AtMost", "Value": 1 } }
+```
+
+- `All` 与 `Any` 的子表达式数组至少一项。
+- `Port` 判定一个输出端口的触发状态，只写端口名时按 `Fired`。状态取 `Fired` 与 `Unfired`。
+- `Count` 统计成立子表达式的个数，`Comparison` 取 `AtLeast`、`AtMost` 与 `Exactly`，`Value` 是非负整数且不超过子表达式个数。
+
+规则上限：一个节点最多 16 条规则，一条规则的表达式最多嵌套 8 层，单个 `All`、`Any` 或 `Count` 最多 16 个子表达式。超出上限导入时报错。
+
+规则引用的端口必须落在本节点的可交回输出端口内。动态端口与运行期常量端口都在其中，装配期已定值的固定常量输出不在其中。
+
+规则只判触发位，不改变端口是否必须产出，也不改变交回要求。节点声明的输出端口仍必须全部产出，规则引用的端口未产出按输出不完整处理，执行失败。端口齐备但组合不合规则是另一种失败，两者的区分见[契约工具](tools/contract.md#其他工具)。
+
+```json
+"Outputs": [
+  { "Name": "通过", "Type": "Signal" },
+  { "Name": "否决", "Type": "Signal" }
+],
+"OutputValidation": [
+  {
+    "Name": "互斥",
+    "Expression": {
+      "Count": {
+        "Operands": [ { "Port": "通过" }, { "Port": "否决" } ],
+        "Comparison": "AtMost",
+        "Value": 1
+      }
+    },
+    "Message": "通过与否决不能同时触发。"
+  }
+]
+```
 
 ## 容器
 

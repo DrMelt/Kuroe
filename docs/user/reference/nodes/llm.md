@@ -45,7 +45,7 @@
 
 模型请求以流式进行，思考与回复边到达边写入过程记录。服务调用完成且收到完整响应后才把助手消息写入会话历史。
 
-节点结束时经契约工具 `SubmitPortValues` 交回契约端口。Context 输出由执行器从 `ContextInputs` 产出，不出现在提交 schema。同一执行内可以多次提交，单次可以只提交部分端口，未提交的端口保留先前的值。未交回全部端口时的处理与 `GetStatus`、`ReportCannotComplete`、`WithdrawCannotComplete` 见[契约工具](../tools/contract.md)。
+节点结束时经契约工具 `SubmitPortValues` 交回契约端口。Context 输出由执行器从 `ContextInputs` 产出，不出现在提交 schema。同一执行内可以多次提交，单次可以只提交部分端口，未提交的端口保留先前的值。节点声明了输出规则时规则不改变交回要求，全部输出端口仍需产出；规则对触发位的最终要求写在 `SubmitPortValues` 的 `valuesJson` schema 里，见[契约工具](../tools/contract.md#submitportvalues)。规则的写法见[流程定义](../flow-definition.md#输出校验)。未交回全部端口时的处理与 `GetStatus`、`ReportCannotComplete`、`WithdrawCannotComplete` 见[契约工具](../tools/contract.md)。
 
 ## 中断与恢复
 
