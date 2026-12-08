@@ -25,7 +25,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Kuroe.Console;
 
-/// <summary>一次全屏终端的服务装配与释放。装配顺序与旧入口一致：核心、流程实现、助手，任一步失败即停下。
+/// <summary>一次全屏终端的服务装配与释放。装配顺序是核心、流程实现、助手，任一步失败即停下。
 /// 五类端口只在这里接线，页面、路由与内容来源都只经接口使用。</summary>
 internal sealed class TuiSession : ITuiSession
 {

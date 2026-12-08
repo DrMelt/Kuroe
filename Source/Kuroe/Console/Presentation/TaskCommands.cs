@@ -7,7 +7,7 @@ using Kuroe.Kernel.Tasks.Shared;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>页面上命令的可用性判定：按任务状态、待处理项与阻塞节点决定推进类命令的出现与消失，
-/// 改标题不改变任务进展，凡任务概览一律给出，判定条件与旧入口一致，文案与色调不在这一层。</summary>
+/// 改标题不改变任务进展，凡任务概览一律给出，文案与色调不在这一层。</summary>
 internal static class TaskCommands
 {
     /// <summary>任务页面的命令。</summary>
@@ -17,7 +17,7 @@ internal static class TaskCommands
         List<PageCommand> commands = [];
         AddProgressActions(commands, task);
 
-        // 改标题不属于推进类动作，已完成与已终止的任务同样可以改，与旧入口一致
+        // 改标题不属于推进类动作，已完成与已终止的任务同样可以改
         commands.Add(PageCommand.RenameTask);
 
         return commands;
@@ -30,7 +30,7 @@ internal static class TaskCommands
             ? [PageCommand.StopExecution]
             : [];
 
-    /// <summary>按任务状态与待处理项给出推进类命令，顺序与旧入口一致。已完成与已终止的任务没有推进类动作。</summary>
+    /// <summary>按任务状态与待处理项给出推进类命令。已完成与已终止的任务没有推进类动作。</summary>
     private static void AddProgressActions(List<PageCommand> commands, TaskSnapshot task)
     {
         if (task.State is TaskState.Done or TaskState.Terminated)

@@ -60,6 +60,6 @@ internal static class PageNames
     /// <summary>菜单的选择标题。</summary>
     public const string Select = "选择操作";
 
-    /// <summary>页面内容尚未接入时的提示。</summary>
-    public const string Missing = "页面内容在后续拆分项接入。";
+    /// <summary>页面标识无法定位时的提示。</summary>
+    public const string Missing = "页面不存在。";
 }

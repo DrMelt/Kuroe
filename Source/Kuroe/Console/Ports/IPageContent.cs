@@ -2,7 +2,7 @@ using Kuroe.Console.Navigation;
 
 namespace Kuroe.Console.Ports;
 
-/// <summary>页面内容的只读来源：按页面路径给出一页文档，页面尚未接入时给出提示行，
+/// <summary>页面内容的只读来源：按页面路径给出一页文档，页面标识无法定位时给出提示行，
 /// 容器不关心内容从哪来，也不关心内容属于哪个业务域。</summary>
 internal interface IPageContent
 {
