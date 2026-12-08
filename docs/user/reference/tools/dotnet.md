@@ -13,7 +13,7 @@
 | `dotnet/read/VerifyFormat` | `project`、`severity` 可选                     | 600  | 8000     |
 | `dotnet/write/Build`       | `project`、`configuration` 可选                | 600  | 8000     |
 | `dotnet/write/Test`        | `project`、`filter` 可选                       | 600  | 8000     |
-| `dotnet/write/TestMtp`     | `project` 与 `solution` 二选一                 | 600  | 8000     |
+| `dotnet/write/TestMtp`     | `project` 与 `solution` 二选一，`coverage` 开关 | 600  | 8000     |
 | `dotnet/write/Run`         | `project` 可选，`arguments` 可选列表           | 600  | 8000     |
 | `dotnet/write/Restore`     | `project` 可选                                 | 600  | 8000     |
 | `dotnet/write/Format`      | `project`、`severity` 可选                     | 600  | 8000     |
@@ -37,5 +37,7 @@
 `project` 是测试项目路径，`solution` 是解决方案路径，两者二选一，同时给出时调用被拒绝。两者分别对应 `--project` 与 `--solution`，都不给时由 `dotnet test` 在工作路径里查找。
 
 命令以 `--ignore-exit-code 8` 忽略未发现测试的退出码，并在 `--verbosity quiet` 之后以 `-- --report-trx` 让每个测试应用生成 TRX 报告。指定解决方案时 `dotnet test` 把 `--` 之后的选项转给各个测试应用。目标测试项目必须引用 `Microsoft.Testing.Extensions.TrxReport`，缺少扩展时测试应用把 `--report-trx` 当作未知选项并以退出码 5 结束。报告写到工作路径下的 `TestResults`。
+
+`coverage` 为真时命令增加 `--results-directory-layout per-module`，并在 `--` 之后追加 `--coverage`、`--coverage-output-format cobertura` 与 `--coverage-output coverage.cobertura.xml`。每个测试模块的报告写到自己的测试结果目录，路径为 `TestResults/<项目>/<框架>_<运行时>/coverage.cobertura.xml`，报告是 cobertura XML。目标测试项目必须引用 `Microsoft.Testing.Extensions.CodeCoverage`，缺少扩展时测试应用把 `--coverage` 当作未知选项并以退出码 5 结束。测试程序集默认不参与覆盖率。
 
 命令合并 stdout 与 stderr 交回，`data` 给出 `command`、`exitCode`、`output` 与 `truncated`。超时与输出上限见上表。

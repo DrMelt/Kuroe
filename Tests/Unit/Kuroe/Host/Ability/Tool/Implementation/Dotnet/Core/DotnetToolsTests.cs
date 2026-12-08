@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Dotnet.Tests;
 
-/// <summary>内置 dotnet 工具面：十三条定义的路径、模板与参数，以及各自展开出的命令行。全程不起进程。</summary>
+/// <summary>内置 dotnet 工具面：命令定义的路径、模板与参数，以及各自展开出的命令行。全程不起进程。</summary>
 public sealed class DotnetToolsTests
 {
     [Fact(DisplayName = "定义覆盖读取与写入两组")]
@@ -82,12 +82,19 @@ public sealed class DotnetToolsTests
                 new("{project}", null),
                 new("--solution", "solution"),
                 new("{solution}", null),
+                new("--results-directory-layout", "coverage"),
+                new("per-module", "coverage"),
                 new("--ignore-exit-code", null),
                 new("8", null),
                 new("--verbosity", null),
                 new("quiet", null),
                 new("--", null),
                 new("--report-trx", null),
+                new("--coverage", "coverage"),
+                new("--coverage-output-format", "coverage"),
+                new("cobertura", "coverage"),
+                new("--coverage-output", "coverage"),
+                new("coverage.cobertura.xml", "coverage"),
             ],
             Template("dotnet/write/TestMtp"));
 
@@ -217,6 +224,54 @@ public sealed class DotnetToolsTests
         Assert.Equal(
             ["dotnet", "test", "--solution", "Kuroe.slnx", "--ignore-exit-code", "8", "--verbosity", "quiet", "--", "--report-trx"],
             Argv("dotnet/write/TestMtp", Given(("solution", "Kuroe.slnx"))));
+    }
+
+    [Fact(DisplayName = "MTP 测试按覆盖率开关采集固定格式的报告")]
+    public void TestMtp_collects_fixed_format_coverage_when_asked()
+    {
+        Assert.Equal(
+            [
+                "dotnet",
+                "test",
+                "--results-directory-layout",
+                "per-module",
+                "--ignore-exit-code",
+                "8",
+                "--verbosity",
+                "quiet",
+                "--",
+                "--report-trx",
+                "--coverage",
+                "--coverage-output-format",
+                "cobertura",
+                "--coverage-output",
+                "coverage.cobertura.xml",
+            ],
+            Argv("dotnet/write/TestMtp", Given(("coverage", true))));
+        Assert.Equal(
+            [
+                "dotnet",
+                "test",
+                "--project",
+                "Tests/Kuroe.Tests",
+                "--results-directory-layout",
+                "per-module",
+                "--ignore-exit-code",
+                "8",
+                "--verbosity",
+                "quiet",
+                "--",
+                "--report-trx",
+                "--coverage",
+                "--coverage-output-format",
+                "cobertura",
+                "--coverage-output",
+                "coverage.cobertura.xml",
+            ],
+            Argv("dotnet/write/TestMtp", Given(("project", "Tests/Kuroe.Tests"), ("coverage", true))));
+        Assert.Equal(
+            ["dotnet", "test", "--ignore-exit-code", "8", "--verbosity", "quiet", "--", "--report-trx"],
+            Argv("dotnet/write/TestMtp", Given(("coverage", false))));
     }
 
     [Fact(DisplayName = "MTP 测试拒绝项目与解决方案同时使用")]
@@ -349,6 +404,11 @@ public sealed class DotnetToolsTests
 
         Assert.True(Parameter(addPackage, "package").Required);
         Assert.False(Parameter(addPackage, "version").Required);
+
+        CommandToolDefinition testMtp = Definition("dotnet/write/TestMtp");
+
+        Assert.True(Parameter(testMtp, "coverage").Flag);
+        Assert.False(Parameter(testMtp, "coverage").Required);
     }
 
     [Fact(DisplayName = "项目声明为路径参数")]
