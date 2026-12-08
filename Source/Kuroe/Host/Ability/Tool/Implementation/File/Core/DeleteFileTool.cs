@@ -1,3 +1,4 @@
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -21,7 +22,10 @@ public sealed class DeleteFileTool : ITool
         [
             new ToolParameter(new ToolName(PathName), "相对路径基准目录的现有文件或目录路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName(RecursiveName), "删除目录时是否连同其内容一起删除，布尔，缺省为假", Flag: true),
-        ], [PathVariables.RootName], WorkingPath: "{root}");
+        ], [PathVariables.RootName], WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Delete,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -43,11 +47,11 @@ public sealed class DeleteFileTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.Bind(Delete, scope.Paths)];
+        Functions = [Definition.BindData(Delete, scope.Paths)];
     }
 
     /// <summary>删除工作目录内的文件或目录；错误与拒绝以 ErrorOr 表达。</summary>
-    private ErrorOr<string> Delete(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Delete(ToolArguments arguments)
     {
         string path = arguments.RequiredText(new ToolName(PathName));
         bool recursive = arguments.Flag(new ToolName(RecursiveName)) == true;
@@ -89,6 +93,11 @@ public sealed class DeleteFileTool : ITool
             return ToolErrors.WriteFailed($"删除 {path} 失败：{ex.Message}");
         }
 
-        return isDirectory ? $"已删除目录 {path}。" : $"已删除文件 {path}。";
+        return ToolDataJson.Payload(
+            new FileDeleteData(path, isDirectory ? FileEntryKind.Directory : FileEntryKind.File)
+            {
+                Summary = isDirectory ? $"已删除目录 {path}。" : $"已删除文件 {path}。",
+            },
+            FileToolJson.Default.FileDeleteData);
     }
 }

@@ -1,3 +1,4 @@
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -39,7 +40,10 @@ public sealed class SearchTextTool : ITool
             new ToolParameter(new ToolName(FirstPerFile), $"每个文件只返回首个匹配行，与 {Unique} 互斥，布尔，缺省为假", Flag: true),
         ], [PathVariables.RootName],
         [new ToolParameterGroup([new ToolName(Unique), new ToolName(FirstPerFile)])],
-        WorkingPath: "{root}");
+        WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Search,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -67,11 +71,11 @@ public sealed class SearchTextTool : ITool
     {
         _scope = scope;
         _search = search;
-        Functions = [Definition.Bind(Search, scope.Paths)];
+        Functions = [Definition.BindData(Search, scope.Paths)];
     }
 
     /// <summary>按路径范围、名称筛选与文本搜索，错误与拒绝以 ErrorOr 表达。unique 为真时要求恰好出现 1 次。</summary>
-    private ErrorOr<string> Search(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Search(ToolArguments arguments)
     {
         ErrorOr<TextQuery> query = TextQuery.Create(
             arguments.Text(new ToolName(Pattern)),
@@ -121,7 +125,25 @@ public sealed class SearchTextTool : ITool
             }
         }
 
-        return new SearchReportText(result.Value, query.Value, scope, _scope.Root).ToString();
+        FileSearchData data = new(
+            [
+                .. result.Value.Matches.Select(match => new FileSearchMatchData(
+                    match.File,
+                    match.Line,
+                    match.Text,
+                    match.ContentLength,
+                    match.TerminatorLength,
+                    match.Offset,
+                    match.Truncated)),
+            ],
+            result.Value.ScannedFiles,
+            result.Value.Occurrences,
+            result.Value.Matches.Any(match => match.Truncated))
+        {
+            Summary = new SearchReportText(result.Value, query.Value, scope, _scope.Root).ToString(),
+        };
+
+        return ToolDataJson.Payload(data, FileToolJson.Default.FileSearchData);
     }
 
     /// <summary>搜索范围的展示文本，省略路径时取路径基准。</summary>

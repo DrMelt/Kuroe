@@ -1,4 +1,5 @@
 using System.Text;
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -36,7 +37,10 @@ public sealed class ReplaceTextTool : ITool
             new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true),
             new ToolParameter(new ToolName(DryRun), "只报告将发生的替换，不写入文件，布尔，缺省为假", Flag: true),
             new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省保留各文件编码；给出时所有写回文件使用该编码"),
-        ], [PathVariables.RootName], WorkingPath: "{root}");
+        ], [PathVariables.RootName], WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Replace,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -64,11 +68,11 @@ public sealed class ReplaceTextTool : ITool
     {
         _scope = scope;
         _replacer = replacer;
-        Functions = [Definition.Bind(Replace, scope.Paths)];
+        Functions = [Definition.BindData(Replace, scope.Paths)];
     }
 
     /// <summary>按路径范围批量替换文本，错误与拒绝以 ErrorOr 表达。单个文件读写失败写入结果文本，不中断整批。</summary>
-    private ErrorOr<string> Replace(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Replace(ToolArguments arguments)
     {
         string? pattern = arguments.Text(new ToolName(Pattern));
         if (pattern is null)
@@ -132,6 +136,22 @@ public sealed class ReplaceTextTool : ITool
             return result.ErrorsOrEmptyList;
         }
 
-        return new ReplaceReportText(result.Value, paths, dryRun, _scope.Root).ToString();
+        FileReplaceData data = new(
+            [
+                .. result.Value.Files.Select(file => new FileReplaceFileData(
+                    file.File,
+                    file.Replacements,
+                    file.Lines,
+                    file.Error)),
+            ],
+            result.Value.ScannedFiles,
+            result.Value.ChangedFiles,
+            result.Value.Replacements,
+            dryRun)
+        {
+            Summary = new ReplaceReportText(result.Value, paths, dryRun, _scope.Root).ToString(),
+        };
+
+        return ToolDataJson.Payload(data, FileToolJson.Default.FileReplaceData);
     }
 }

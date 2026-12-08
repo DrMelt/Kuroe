@@ -41,7 +41,9 @@
 
 无法完成上报优先于完整性与规则：带上报收口的执行直接记为失败，两种校验都不进行。规则本身不改变端口必填性，也不改变交回要求，只判定产出后的触发状态；规则端口未产出按输出不完整处理，与「规则失败」是两种结局。
 
-规则不参与执行请求之外的推断。规则的建模见[流程定义](../../../user/reference/flow-definition.md#输出校验)，交回 schema 上的触发位要求见[执行契约工具](contract-tools.md#触发条件摘要)。
+`ExecutionRuleEvaluator.Inspect` 按完整输出状态给出每条规则的 `Satisfied`、`Violated` 或 `Pending`，并带出规则表达式与引用端口的 `Fired`、`Unfired` 或 `Missing`。执行状态由这份结果派生，状态查询与交回回执读取同一份数据。规则失败与输出不完整错误在文本末尾附引用端口的当前状态；规则状态 JSON 与表达式展示由宿主契约工具给出。
+
+规则不参与执行请求之外的推断。规则的建模见[流程定义](../../../user/reference/flow-definition.md#输出校验)，交回 schema 上的触发位要求与约束列表见[执行契约工具](contract-tools.md#触发条件摘要)，规则状态见[执行契约工具](contract-tools.md#规则状态)。
 
 ## 控制面
 

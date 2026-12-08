@@ -103,7 +103,7 @@ public sealed class ExecutionRuleEvaluatorTests
         ErrorOr<Success> evaluated = Evaluate([Port(Text)], Produced(Unfired(Text)));
 
         Assert.Equal(ExecutionErrorCodes.RuleFailed, evaluated.FirstError.Code);
-        Assert.DoesNotContain(Text.Value, evaluated.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("正文=已产出且不触发", evaluated.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "最终校验在端口仍缺时返回输出不完整")]
@@ -210,6 +210,44 @@ public sealed class ExecutionRuleEvaluatorTests
 
         Assert.Contains("成稿", evaluated.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains("正文未成稿", evaluated.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "规则状态区分已满足、未满足与待判定")]
+    public void Inspect_reports_rule_outcomes_and_port_states()
+    {
+        ExecutionPortName first = new("第一");
+        ExecutionPortName second = new("第二");
+        ExecutionRule satisfied = new(new ExecutionRuleName("已满足"), Port(first));
+        ExecutionRule violated = new(
+            new ExecutionRuleName("未满足"),
+            Port(first, ExecutionTriggerState.Unfired));
+        ExecutionRule pending = new(
+            new ExecutionRuleName("待判定"),
+            new ExecutionExpression.All([Port(first), Port(second)]));
+        ExecutionOutputState outputs = Produced(Fired(first));
+
+        IReadOnlyList<ExecutionRuleEvaluation> evaluated = ExecutionRuleEvaluator.Inspect(
+            Request([satisfied, violated, pending]),
+            outputs.Outputs);
+
+        Assert.Collection(
+            evaluated,
+            item =>
+            {
+                Assert.Equal(ExecutionRuleOutcome.Satisfied, item.Outcome);
+                Assert.Equal(ExecutionRulePortState.Fired, Assert.Single(item.Ports).State);
+            },
+            item =>
+            {
+                Assert.Equal(ExecutionRuleOutcome.Violated, item.Outcome);
+                Assert.Equal(ExecutionRulePortState.Fired, Assert.Single(item.Ports).State);
+            },
+            item =>
+            {
+                Assert.Equal(ExecutionRuleOutcome.Pending, item.Outcome);
+                Assert.Equal([first, second], item.Ports.Select(port => port.Name));
+                Assert.Equal([second], item.MissingPorts);
+            });
     }
 
     private static ErrorOr<Success> Evaluate(

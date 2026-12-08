@@ -331,7 +331,7 @@ internal sealed class ExecutionInstance : IExecution
                 return rules.ErrorsOrEmptyList;
             }
 
-            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 
@@ -358,7 +358,7 @@ internal sealed class ExecutionInstance : IExecution
 
             _outputs = _outputs with { CannotComplete = report.Value };
 
-            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 
@@ -379,7 +379,7 @@ internal sealed class ExecutionInstance : IExecution
 
             _outputs = _outputs with { CannotComplete = null };
 
-            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 
@@ -388,7 +388,7 @@ internal sealed class ExecutionInstance : IExecution
     {
         lock (_gate)
         {
-            return ExecutionStatus.Of(Request, ExecutionContractRules.Of(_outputs), _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 

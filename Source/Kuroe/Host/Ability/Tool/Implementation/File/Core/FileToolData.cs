@@ -1,0 +1,145 @@
+using System.ComponentModel;
+using System.Text.Json.Serialization;
+
+namespace Kuroe.Host.Ability.Tool.Implementation.File;
+
+/// <summary>目录条目类型。</summary>
+public enum FileEntryKind
+{
+    /// <summary>文件。</summary>
+    [JsonStringEnumMemberName("file")]
+    File,
+
+    /// <summary>目录。</summary>
+    [JsonStringEnumMemberName("directory")]
+    Directory,
+}
+
+/// <summary>按原文读取文件的结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileReadRawData(
+    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("按原文读取时的文本。")] string Text,
+    [property: Description("读取内容是否被截断。")] bool Truncated) : ToolData;
+
+/// <summary>按行读取文件的结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileReadLinesData(
+    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("实际起始行号。")] int From,
+    [property: Description("实际结束行号。")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? To,
+    [property: Description("按行读取到的内容。")] IReadOnlyList<FileReadLineData> Lines,
+    [property: Description("请求的结束行是否超出文件尾。")] bool ToBeyondEnd,
+    [property: Description("读取内容是否被截断。")] bool Truncated) : ToolData;
+
+/// <summary>按行读取中的一行。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileReadLineData(
+    [property: Description("行号，从 1 起。")] int Number,
+    [property: Description("行内容。")] string Text,
+    [property: Description("行尾终止符，没有时为空。")] string? Terminator,
+    [property: Description("该行是否被截断。")] bool Truncated);
+
+/// <summary>写入文件的结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileWriteData(
+    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("写入的字符数。")] int Characters,
+    [property: Description("是否追加写入。")] bool Append) : ToolData;
+
+/// <summary>目录列表结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileListData(
+    [property: Description("相对路径基准目录的目录路径。")] string Path,
+    IReadOnlyList<FileEntryData> Entries) : ToolData;
+
+/// <summary>目录中的一个条目。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileEntryData(
+    [property: Description("相对路径。")] string Path,
+    [property: Description("条目的类型。")] FileEntryKind Type);
+
+/// <summary>文件信息结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileInfoData(
+    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("文件字节数。")] long Size,
+    [property: Description("创建时间。")] string Created,
+    [property: Description("最后修改时间。")] string Modified,
+    [property: Description("最后访问时间。")] string Accessed,
+    [property: Description("文件属性。")] FileAttributesData Attributes) : ToolData;
+
+/// <summary>文件属性。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileAttributesData(
+    [property: Description("是否只读。")] bool ReadOnly,
+    [property: Description("是否隐藏。")] bool Hidden,
+    [property: Description("是否系统文件。")] bool System,
+    [property: Description("是否归档。")] bool Archive);
+
+/// <summary>移动文件或目录的结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileMoveData(
+    [property: Description("源路径。")] string Source,
+    [property: Description("目标路径。")] string Target) : ToolData;
+
+/// <summary>删除文件或目录的结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileDeleteData(
+    [property: Description("被删除的路径。")] string Path,
+    [property: Description("被删除条目的类型。")] FileEntryKind Kind) : ToolData;
+
+/// <summary>文本搜索结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileSearchData(
+    IReadOnlyList<FileSearchMatchData> Matches,
+    [property: Description("扫描的文件数。")] int ScannedFiles,
+    [property: Description("匹配总数。")] int Occurrences,
+    [property: Description("结果是否被截断。")] bool Truncated) : ToolData;
+
+/// <summary>文本搜索中的一处匹配。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileSearchMatchData(
+    [property: Description("匹配文件的完整路径。")] string Path,
+    [property: Description("行号，从 1 起。")] int Line,
+    [property: Description("展示的行内容窗口。")] string Text,
+    [property: Description("行内容的完整字符数。")] int ContentLength,
+    [property: Description("行终止符的字符数。")] int TerminatorLength,
+    [property: Description("展示内容在行内的起始位置。")] int Offset,
+    [property: Description("展示内容是否被截断。")] bool Truncated);
+
+/// <summary>批量替换结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileReplaceData(
+    IReadOnlyList<FileReplaceFileData> Files,
+    [property: Description("扫描的文件数。")] int ScannedFiles,
+    [property: Description("成功修改的文件数。")] int ChangedFiles,
+    [property: Description("成功替换的总处数。")] int TotalReplacements,
+    [property: Description("是否为预演。")] bool DryRun) : ToolData;
+
+/// <summary>批量替换中一个文件的结果。</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FileReplaceFileData(
+    [property: Description("文件的完整路径。")] string Path,
+    [property: Description("替换处数。")] int Replacements,
+    [property: Description("匹配起始行号。")] IReadOnlyList<int> Lines,
+    [property: Description("失败原因，成功时为空。")]
+    [property: JsonRequired]
+    string? Error);
+
+/// <summary>文件工具 data 的 JSON 类型元数据。</summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    UseStringEnumConverter = true)]
+[JsonSerializable(typeof(FileReadRawData))]
+[JsonSerializable(typeof(FileReadLinesData))]
+[JsonSerializable(typeof(FileWriteData))]
+[JsonSerializable(typeof(FileListData))]
+[JsonSerializable(typeof(FileInfoData))]
+[JsonSerializable(typeof(FileMoveData))]
+[JsonSerializable(typeof(FileDeleteData))]
+[JsonSerializable(typeof(FileSearchData))]
+[JsonSerializable(typeof(FileReplaceData))]
+internal partial class FileToolJson : JsonSerializerContext;

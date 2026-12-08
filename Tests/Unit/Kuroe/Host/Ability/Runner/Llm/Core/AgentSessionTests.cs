@@ -461,10 +461,13 @@ public sealed class AgentSessionTests
         public IReadOnlyList<ToolFunction> Functions { get; } =
         [
             new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", [])
-                .Bind(_ => Fail()),
+                {
+                    ReturnSchema = ToolReturnSchema.Empty,
+                }
+                .BindData(_ => Fail()),
         ];
 
-        private static ErrorOr<string> Fail() =>
+        private static ErrorOr<ToolPayload> Fail() =>
             throw new InvalidOperationException("坏了");
     }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -15,7 +16,10 @@ public sealed class TaskKuroeInfoToolTests
     {
         TaskKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
 
-        Assert.Contains("还没有任务", Call(tool, "ListTasks"), StringComparison.Ordinal);
+        JsonElement data = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListTasks")
+            .Invoke(new ToolArguments(new Dictionary<string, object?>()))
+            .Value.Data;
+        Assert.Empty(data.GetProperty("tasks").EnumerateArray());
     }
 
     [Fact(DisplayName = "任务查询报告缺失任务")]

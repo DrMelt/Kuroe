@@ -37,8 +37,8 @@ internal sealed class CommandToolRunner
     /// <summary>路径参数的解析范围：实参按工作路径解析，根目录也是工作路径。</summary>
     public ToolPathScope Paths { get; }
 
-    /// <summary>展开模板并执行命令，结果交回文本，错误以 ErrorOr 表达。路径参数以解析后的绝对路径进入命令行。</summary>
-    public ErrorOr<string> Execute(ToolArguments arguments)
+    /// <summary>展开模板并执行命令，结果交回结构化输出，错误以 ErrorOr 表达。路径参数以解析后的绝对路径进入命令行。</summary>
+    public ErrorOr<ToolPayload> Execute(ToolArguments arguments)
     {
         if (_bindingError is { } error)
         {
@@ -61,8 +61,8 @@ internal sealed class CommandToolRunner
         return Invoke(argv.Value);
     }
 
-    /// <summary>在工作目录执行展开后的命令行，交回文本首行是执行的命令，随后是输出与退出码；超时或启动失败以 ErrorOr 表达。</summary>
-    private ErrorOr<string> Invoke(IReadOnlyList<string> argv)
+    /// <summary>在工作目录执行展开后的命令行，交回命令行、退出码、输出与截断标记；超时或启动失败以 ErrorOr 表达。</summary>
+    private ErrorOr<ToolPayload> Invoke(IReadOnlyList<string> argv)
     {
         string command = $"命令：{CommandText(argv)}";
 
@@ -86,13 +86,12 @@ internal sealed class CommandToolRunner
         }
 
         string text = result.Output.TrimEnd();
-        string body = text.Length > _definition.OutputLimit
-            ? string.Concat(text.AsSpan(0, _definition.OutputLimit), "…输出已截断")
-            : text;
+        bool truncated = text.Length > _definition.OutputLimit;
+        string output = truncated ? text[.._definition.OutputLimit] : text;
 
-        return body.Length == 0
-            ? $"{command}\n退出码：{result.ExitCode}"
-            : $"{command}\n{body}\n退出码：{result.ExitCode}";
+        return ToolDataJson.Payload(
+            new CommandToolData(command, result.ExitCode, output, truncated),
+            CommandToolJson.Default.CommandToolData);
     }
 
     /// <summary>执行失败的文本以命令行开头，后接失败原因。</summary>

@@ -11,82 +11,87 @@ namespace Kuroe.Kernel.Execution.Shared.Rules;
 /// 最终校验在这些端口仍缺时按输出不完整报错而不是规则失败。</summary>
 public static class ExecutionRuleEvaluator
 {
+    /// <summary>按执行请求的规则表给出每条规则的判定结果，端口状态只取自统一已产出视图。</summary>
+    /// <param name="request">本次执行的请求。</param>
+    /// <param name="outputs">本次执行已产出的端口。</param>
+    public static IReadOnlyList<ExecutionRuleEvaluation> Inspect(
+        ExecutionRequest request,
+        ExecutionOutputCache outputs)
+    {
+        if (request.Rules is not { Rules.Count: > 0 } rules)
+        {
+            return [];
+        }
+
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> produced = outputs.Produced;
+        List<ExecutionRuleEvaluation> evaluations = [];
+        foreach (ExecutionRule rule in rules.Rules)
+        {
+            List<ExecutionRulePortEvaluation> ports = [];
+            foreach (ExecutionPortName name in ExecutionRulePorts.Referenced(rule.Expression))
+            {
+                ExecutionRulePortState state;
+                if (!produced.TryGetValue(name, out ExecutionOutputValue? value))
+                {
+                    state = ExecutionRulePortState.Missing;
+                }
+                else
+                {
+                    state = value.Fires ? ExecutionRulePortState.Fired : ExecutionRulePortState.Unfired;
+                }
+
+                ports.Add(new ExecutionRulePortEvaluation(name, state));
+            }
+
+            ExecutionRuleOutcome outcome;
+            if (ports.Any(port => port.State == ExecutionRulePortState.Missing))
+            {
+                outcome = ExecutionRuleOutcome.Pending;
+            }
+            else
+            {
+                outcome = Holds(rule.Expression, produced)
+                    ? ExecutionRuleOutcome.Satisfied
+                    : ExecutionRuleOutcome.Violated;
+            }
+
+            evaluations.Add(new ExecutionRuleEvaluation(
+                rule.Name,
+                outcome,
+                rule.Message,
+                rule.Expression,
+                ports));
+        }
+
+        return evaluations;
+    }
+
     /// <summary>按执行请求的规则表判定规则，校验阶段决定端口未产出时的处理。</summary>
     public static ErrorOr<Success> Evaluate(
         ExecutionRequest request,
         ExecutionOutputCache outputs,
         ExecutionValidationStage stage)
     {
-        if (request.Rules is not { Rules.Count: > 0 } rules)
-        {
-            return Result.Success;
-        }
-
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> produced = outputs.Produced;
         List<Error> errors = [];
-        foreach (ExecutionRule rule in rules.Rules)
+        foreach (ExecutionRuleEvaluation evaluation in Inspect(request, outputs))
         {
-            if (MissingPorts(rule.Expression, produced) is { Count: > 0 } missing)
+            if (evaluation.Outcome == ExecutionRuleOutcome.Pending)
             {
                 if (stage == ExecutionValidationStage.Final)
                 {
-                    errors.Add(Incomplete(rule, missing));
+                    errors.Add(Incomplete(evaluation));
                 }
 
                 continue;
             }
 
-            if (!Holds(rule.Expression, produced))
+            if (evaluation.Outcome == ExecutionRuleOutcome.Violated)
             {
-                errors.Add(Failed(rule));
+                errors.Add(Failed(evaluation));
             }
         }
 
         return errors.Count == 0 ? Result.Success : errors;
-    }
-
-    /// <summary>规则引用而本次尚未产出的端口，按表达式出现顺序去重。</summary>
-    private static List<ExecutionPortName> MissingPorts(
-        ExecutionExpression expression,
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> produced)
-    {
-        List<ExecutionPortName> missing = [];
-        Collect(expression);
-        return missing;
-
-        void Collect(ExecutionExpression current)
-        {
-            switch (current)
-            {
-                case ExecutionExpression.All all:
-                    CollectAll(all.Operands);
-                    break;
-
-                case ExecutionExpression.Any any:
-                    CollectAll(any.Operands);
-                    break;
-
-                case ExecutionExpression.Not not:
-                    Collect(not.Operand);
-                    break;
-
-                case ExecutionExpression.Port port when !produced.ContainsKey(port.Name) && !missing.Contains(port.Name):
-                    missing.Add(port.Name);
-                    break;
-
-                case ExecutionExpression.Count count:
-                    CollectAll(count.Operands);
-                    break;
-            }
-        }
-
-        void CollectAll(IReadOnlyList<ExecutionExpression> operands)
-        {
-            foreach (ExecutionExpression operand in operands)
-            {
-                Collect(operand);
-            }
-        }
     }
 
     /// <summary>判定表达式是否成立。要求触发即已产出且触发，要求不触发即已产出且不触发。</summary>
@@ -116,17 +121,22 @@ public static class ExecutionRuleEvaluator
             _ => throw new InvalidOperationException($"不认识的执行规则比较词 {count.Comparison}。"),
         };
 
-    /// <summary>规则不成立：优先使用规则自带的提示文本。</summary>
-    private static Error Failed(ExecutionRule rule) =>
-        Error.Validation(
-            ExecutionErrorCodes.RuleFailed,
-            string.IsNullOrWhiteSpace(rule.Message)
-                ? $"执行规则 {rule.Name} 不成立。"
-                : $"执行规则 {rule.Name} 不成立：{rule.Message}");
+    /// <summary>规则不成立：优先使用规则自带的提示文本，并附上引用端口的当前状态。</summary>
+    private static Error Failed(ExecutionRuleEvaluation evaluation)
+    {
+        string message = string.IsNullOrWhiteSpace(evaluation.Message)
+            ? string.Empty
+            : $"：{evaluation.Message.Trim().TrimEnd('。', '；', ';')}";
+        string states = ExecutionRuleText.PortStates(evaluation.Ports);
 
-    /// <summary>规则引用的端口尚未产出，输出不完整。</summary>
-    private static Error Incomplete(ExecutionRule rule, IReadOnlyList<ExecutionPortName> missing) =>
+        return Error.Validation(
+            ExecutionErrorCodes.RuleFailed,
+            $"执行规则 {evaluation.Name} 不成立{message}。当前端口触发位：{states}。");
+    }
+
+    /// <summary>规则引用的端口尚未产出，输出不完整，并附上引用端口的当前状态。</summary>
+    private static Error Incomplete(ExecutionRuleEvaluation evaluation) =>
         Error.Validation(
             ExecutionErrorCodes.OutputIncomplete,
-            $"执行输出不完整，规则 {rule.Name} 引用的端口 {string.Join('、', missing)} 尚未产出。");
+            $"执行输出不完整，规则 {evaluation.Name} 引用的端口 {string.Join('、', evaluation.MissingPorts)} 尚未产出。当前端口触发位：{ExecutionRuleText.PortStates(evaluation.Ports)}。");
 }

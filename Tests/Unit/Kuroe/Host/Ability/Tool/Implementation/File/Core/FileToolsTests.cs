@@ -1702,11 +1702,12 @@ public sealed class FileToolsTests
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
+        ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" })));
+            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 行）\n<<<KUROE_TEXT_BEGIN>>>1 |映射内容<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal("（已到文件结尾，实际返回第 1 行）\n<<<KUROE_TEXT_BEGIN>>>1 |映射内容<<<KUROE_TEXT_END>>>",
+            result.Value.Data.GetProperty("summary").GetString());
     }
 
     [Fact(DisplayName = "没有映射的上下文拒绝工具调用")]
@@ -1747,10 +1748,24 @@ public sealed class FileToolsTests
         new GetFileInfoTool(_root, _files),
     ];
 
-    private string Call(string name, params (string Key, object? Value)[] args) =>
-        ToolResult.Render(Face().SelectMany(tool => tool.Functions)
+    private string Call(string name, params (string Key, object? Value)[] args)
+    {
+        string json = ToolResult.Render(Face().SelectMany(tool => tool.Functions)
             .Single(function => function.Definition.Path.Name.Value == name)
             .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+
+        if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
+            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary))
+        {
+            return summary.GetString() ?? string.Empty;
+        }
+
+        return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)
+            && errors.GetArrayLength() > 0
+                ? errors[0].GetProperty("message").GetString() ?? string.Empty
+                : json;
+    }
 
     /// <summary>按函数名与参数名取参数声明。</summary>
     private static ToolParameter Parameter(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>

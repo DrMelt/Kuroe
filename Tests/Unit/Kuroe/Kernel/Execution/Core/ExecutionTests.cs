@@ -480,6 +480,32 @@ public sealed class ExecutionTests
         Assert.Equal(ExecutionErrorCodes.RuleFailed, silent.FirstError.Code);
     }
 
+    [Fact(DisplayName = "状态读取带出规则已满足、未满足与待判定")]
+    public void Read_status_carries_rule_evaluations()
+    {
+        ExecutionPortName port = new("结论");
+        NeutralExecution unit = Live(
+            Rules(
+                Request(new ExecutionOutputPort(port, ExecutionPortKind.Signal, true, true)),
+                new ExecutionRuleName("成稿"),
+                new ExecutionExpression.Port(port)));
+        ExecutionRequestEntry requests = new(unit);
+
+        ExecutionRuleEvaluation pending = Assert.Single(requests.ReadStatus().RuleEvaluations);
+        Assert.Equal(ExecutionRuleOutcome.Pending, pending.Outcome);
+        Assert.Equal([port], pending.MissingPorts);
+
+        Assert.True(requests.SubmitOutputs([new ExecutionOutputValue(port, null, Fires: false)]).IsError);
+        ExecutionRuleEvaluation violated = Assert.Single(requests.ReadStatus().RuleEvaluations);
+        Assert.Equal(ExecutionRuleOutcome.Violated, violated.Outcome);
+        Assert.Equal(ExecutionRulePortState.Unfired, Assert.Single(violated.Ports).State);
+
+        Assert.False(requests.SubmitOutputs([new ExecutionOutputValue(port, null)]).IsError);
+        ExecutionRuleEvaluation satisfied = Assert.Single(requests.ReadStatus().RuleEvaluations);
+        Assert.Equal(ExecutionRuleOutcome.Satisfied, satisfied.Outcome);
+        Assert.Equal(ExecutionRulePortState.Fired, Assert.Single(satisfied.Ports).State);
+    }
+
     [Fact(DisplayName = "临时校验不成立时已合并的端口值保留，后续交回可覆盖修正")]
     public void A_rejected_submission_keeps_the_merged_port_value()
     {

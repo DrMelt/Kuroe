@@ -1,4 +1,3 @@
-using System.Text;
 using ErrorOr;
 using Kuroe.Host.Platform.Configuration;
 
@@ -13,7 +12,10 @@ public sealed class SettingsKuroeInfoTool : ITool
     private static readonly ToolDefinition GetConfig = new(
         new ToolPath("KuroeInfo/GetConfig"),
         "查看生效配置：各节设置项的生效值与来源标记。",
-        []);
+        [])
+    {
+        ReturnSchema = KuroeInfoToolSchemas.Config,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -22,25 +24,26 @@ public sealed class SettingsKuroeInfoTool : ITool
     public SettingsKuroeInfoTool(ISettingsView settings)
     {
         _settings = settings;
-        Functions = [GetConfig.Bind(_ => Describe())];
+        Functions = [GetConfig.BindData(_ => Describe())];
     }
 
-    /// <summary>配置各节的文本概况。</summary>
-    private ErrorOr<string> Describe()
+    /// <summary>配置各节的结构化概况。</summary>
+    private ErrorOr<ToolPayload> Describe()
     {
-        var text = new StringBuilder();
-        text.AppendLine($"用户层文件：{_settings.UserSettingsFile}");
+        SettingsData data = new(
+            _settings.UserSettingsFile,
+            [
+                .. _settings.Sections.Select(section => new SettingsSectionData(
+                    section.Name,
+                    [
+                        .. section.Entries.Select(entry => new SettingsEntryData(
+                            entry.Name,
+                            entry.Path,
+                            entry.Value,
+                            entry.FromUserLayer)),
+                    ])),
+            ]);
 
-        foreach (SettingSection section in _settings.Sections)
-        {
-            text.AppendLine($"{section.Name}:");
-            foreach (SettingEntry entry in section.Entries)
-            {
-                string source = entry.FromUserLayer ? "用户层已设置" : "用户层未设置";
-                text.AppendLine($"  {entry.Name} · {entry.Value} · {source}");
-            }
-        }
-
-        return text.ToString().TrimEnd();
+        return ToolDataJson.Payload(data, KuroeInfoToolJson.Default.SettingsData);
     }
 }

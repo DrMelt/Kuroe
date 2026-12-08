@@ -4,6 +4,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 
@@ -22,13 +23,103 @@ public sealed class StatusToolTests
             2,
             5);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>()));
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>()));
 
         Assert.False(result.IsError);
-        Assert.Contains("步骤 节点 · 第 2 轮 · 执行上限 5", result.Value, StringComparison.Ordinal);
-        Assert.Contains("已上报无法完成：缺少输入资料", result.Value, StringComparison.Ordinal);
-        Assert.Contains("撤回后才能交回：端口「结论」", result.Value, StringComparison.Ordinal);
+        System.Text.Json.JsonElement data = result.Value.Data;
+        Assert.Equal("节点", data.GetProperty("step").GetString());
+        Assert.Equal(2, data.GetProperty("attempt").GetInt32());
+        Assert.Equal(5, data.GetProperty("maxAttempts").GetInt32());
+        Assert.Equal("缺少输入资料", data.GetProperty("cannotComplete").GetProperty("reason").GetString());
+        Assert.Equal(["结论"], data.GetProperty("outstanding")
+            .EnumerateArray().Select(item => item.GetString()));
     }
+
+    [Fact(DisplayName = "状态工具给出已满足的规则状态")]
+    public void Describe_renders_a_satisfied_rule()
+    {
+        StatusTool tool = new(
+            new FakeEntry(new ExecutionStatus(
+                new ExecutionStepId("节点"), ExecutionState.Running, [], null)
+            {
+                RuleEvaluations =
+                [
+                    Rule(
+                        ExecutionRuleOutcome.Satisfied,
+                        new ExecutionRulePortEvaluation(new ExecutionPortName("继续实施信号"), ExecutionRulePortState.Fired),
+                        new ExecutionRulePortEvaluation(new ExecutionPortName("目标达成信号"), ExecutionRulePortState.Unfired)),
+                ],
+            }),
+            1,
+            5);
+
+        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+
+        Assert.Contains("\"outcome\":\"Satisfied\"", result, StringComparison.Ordinal);
+        Assert.Contains("\"继续实施信号\":\"Fired\"", result, StringComparison.Ordinal);
+        Assert.Contains("\"目标达成信号\":\"Unfired\"", result, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "状态工具给出未满足的规则状态")]
+    public void Describe_renders_a_violated_rule()
+    {
+        StatusTool tool = new(
+            new FakeEntry(new ExecutionStatus(
+                new ExecutionStepId("节点"), ExecutionState.Running, [], null)
+            {
+                RuleEvaluations =
+                [
+                    Rule(
+                        ExecutionRuleOutcome.Violated,
+                        new ExecutionRulePortEvaluation(new ExecutionPortName("继续实施信号"), ExecutionRulePortState.Fired),
+                        new ExecutionRulePortEvaluation(new ExecutionPortName("目标达成信号"), ExecutionRulePortState.Fired)),
+                ],
+            }),
+            1,
+            5);
+
+        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+
+        Assert.Contains("\"outcome\":\"Violated\"", result, StringComparison.Ordinal);
+        Assert.Contains("\"expression\":{\"Count\"", result, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "状态工具给出待判定的规则状态")]
+    public void Describe_renders_a_pending_rule()
+    {
+        StatusTool tool = new(
+            new FakeEntry(new ExecutionStatus(
+                new ExecutionStepId("节点"), ExecutionState.Running, [], null)
+            {
+                RuleEvaluations =
+                [
+                    Rule(
+                        ExecutionRuleOutcome.Pending,
+                        new ExecutionRulePortEvaluation(new ExecutionPortName("继续实施信号"), ExecutionRulePortState.Fired),
+                        new ExecutionRulePortEvaluation(new ExecutionPortName("目标达成信号"), ExecutionRulePortState.Missing)),
+                ],
+            }),
+            1,
+            5);
+
+        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+
+        Assert.Contains("\"outcome\":\"Pending\"", result, StringComparison.Ordinal);
+        Assert.Contains("\"目标达成信号\":\"Missing\"", result, StringComparison.Ordinal);
+    }
+
+    private static ExecutionRuleEvaluation Rule(
+        ExecutionRuleOutcome outcome,
+        params ExecutionRulePortEvaluation[] ports) =>
+        new(
+            new ExecutionRuleName("路由互斥"),
+            outcome,
+            "必须恰好触发一个",
+            new ExecutionExpression.Count(
+                [.. ports.Select(port => new ExecutionExpression.Port(port.Name))],
+                ExecutionComparison.Exactly,
+                1),
+            ports);
 
     private sealed class FakeEntry(ExecutionStatus status) : IExecutionRequestEntry
     {

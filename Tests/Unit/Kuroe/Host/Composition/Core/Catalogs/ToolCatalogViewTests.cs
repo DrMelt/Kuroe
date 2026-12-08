@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.Platform.Catalogs;
 using Kuroe.Host.Composition.Tests.Support;
@@ -28,12 +29,13 @@ public sealed class ToolCatalogViewTests
         Assert.Equal("fake", summary.CurrentModel);
 
         CatalogKuroeInfoTool tool = new(view);
-        string output = ToolResult.Render(Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>())));
+        JsonElement data = Assert.Single(tool.Functions)
+            .Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
 
-        Assert.Contains("test", output, StringComparison.Ordinal);
-        Assert.Contains("fake", output, StringComparison.Ordinal);
-        Assert.Contains("凭据已设置", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("key", output, StringComparison.Ordinal);
+        JsonElement dataProvider = Assert.Single(data.GetProperty("providers").EnumerateArray());
+        Assert.Equal("test", dataProvider.GetProperty("name").GetString());
+        Assert.True(dataProvider.GetProperty("credentialSet").GetBoolean());
+        Assert.Equal("fake", Assert.Single(data.GetProperty("models").EnumerateArray())
+            .GetProperty("name").GetString());
     }
 }

@@ -19,7 +19,10 @@ public sealed class GetFileInfoTool : ITool
         new ToolPath("file/read/GetFileInfo"),
         "取路径基准目录内一个文件的文件系统信息：字节大小、创建/修改/访问时间、只读隐藏系统归档属性。只报文件系统事实，不判断内容；目录用 ListDirectory 列出条目。",
         [new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess)],
-        [PathVariables.RootName], WorkingPath: "{root}");
+        [PathVariables.RootName], WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Info,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -41,11 +44,11 @@ public sealed class GetFileInfoTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.Bind(Info, scope.Paths)];
+        Functions = [Definition.BindData(Info, scope.Paths)];
     }
 
     /// <summary>取一个文件的文件系统事实并渲染成文本，错误与拒绝以 ErrorOr 表达。目录不受理，提示改用 ListDirectory。</summary>
-    private ErrorOr<string> Info(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Info(ToolArguments arguments)
     {
         string path = arguments.RequiredText(new ToolName(PathName));
 
@@ -57,7 +60,24 @@ public sealed class GetFileInfoTool : ITool
 
         try
         {
-            return new FileInfoText(path, _files.Inspect(file.Value)).ToString();
+            FileFacts facts = _files.Inspect(file.Value);
+
+            return ToolDataJson.Payload(
+                new FileInfoData(
+                    path,
+                    facts.Size,
+                    facts.Created.ToString("yyyy-MM-dd HH:mm:ss"),
+                    facts.LastWrite.ToString("yyyy-MM-dd HH:mm:ss"),
+                    facts.LastAccess.ToString("yyyy-MM-dd HH:mm:ss"),
+                    new FileAttributesData(
+                        facts.Attributes.HasFlag(FileAttributes.ReadOnly),
+                        facts.Attributes.HasFlag(FileAttributes.Hidden),
+                        facts.Attributes.HasFlag(FileAttributes.System),
+                        facts.Attributes.HasFlag(FileAttributes.Archive)))
+                {
+                    Summary = new FileInfoText(path, facts).ToString(),
+                },
+                FileToolJson.Default.FileInfoData);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

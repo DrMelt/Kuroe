@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Kuroe.Host.Ability.Tool;
 
-/// <summary>工具执行耗时的文本：工具调用记录与交回模型的结果共用同一格式。</summary>
+/// <summary>过程记录里的工具执行耗时文本；模型结果使用 elapsedSeconds。</summary>
 public static class ToolElapsedText
 {
     /// <summary>耗时写成一行，不足 0.01 秒时给出下限。</summary>

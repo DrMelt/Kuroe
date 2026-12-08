@@ -5,7 +5,7 @@ using Kuroe.Kernel.Execution.Shared.Rules;
 namespace Kuroe.Host.Ability.Tool.Implementation.Contract;
 
 /// <summary>交回端口值的 JSON Schema：按当前执行的端口声明给出每个端口的字符串或对象形态，允许只提交其中一部分。
-/// 承载触发的端口带上本次执行规则对触发位的最终要求，未声明规则或要求无法表述时不写该键。</summary>
+/// 承载触发的端口带上本次执行规则对触发位的最终要求，schema 根上按规则表写出约束列表。</summary>
 internal static class ContractPortSchemas
 {
     /// <summary>按需交回端口与本执行规则表生成 valuesJson 的对象 schema。</summary>
@@ -27,6 +27,7 @@ internal static class ContractPortSchemas
             }
 
             writer.WriteEndObject();
+            WriteConstraints(writer, rules);
             writer.WriteNumber("minProperties", 1);
             writer.WriteBoolean("additionalProperties", false);
             writer.WriteEndObject();
@@ -35,6 +36,42 @@ internal static class ContractPortSchemas
         using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
 
         return document.RootElement.Clone();
+    }
+
+    /// <summary>按执行规则表写出约束列表：规则名、可选提示文本、表达式与引用端口。没有规则时不写该键。</summary>
+    private static void WriteConstraints(Utf8JsonWriter writer, ExecutionRuleTable? rules)
+    {
+        if (rules is not { Rules.Count: > 0 } table)
+        {
+            return;
+        }
+
+        writer.WriteStartArray("constraints");
+        foreach (ExecutionRule rule in table.Rules)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("name", rule.Name.Value);
+            if (!string.IsNullOrWhiteSpace(rule.Message))
+            {
+                writer.WriteString("message", rule.Message);
+            }
+
+            writer.WritePropertyName("expression");
+            JsonSerializer.Serialize(
+                writer,
+                ContractExpressionData.From(rule.Expression),
+                ContractToolJson.Default.ContractExpressionData);
+            writer.WriteStartArray("ports");
+            foreach (ExecutionPortName port in ExecutionRulePorts.Referenced(rule.Expression))
+            {
+                writer.WriteStringValue(port.Value);
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
     }
 
     private static void WritePort(Utf8JsonWriter writer, ExecutionOutputPort port, ExecutionRuleTable? rules)

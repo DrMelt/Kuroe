@@ -19,7 +19,10 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
     private static readonly ToolDefinition ListSourceDirectory = new(
         new ToolPath("source/ListSourceDirectory"),
         "列出导出目录内一个目录的直接子项。",
-        [new ToolParameter(new ToolName(PathName), "相对导出目录的目录路径，缺省为导出目录根", Path: true)]);
+        [new ToolParameter(new ToolName(PathName), "相对导出目录的目录路径，缺省为导出目录根", Path: true)])
+    {
+        ReturnSchema = SourceToolSchemas.List,
+    };
 
     /// <summary>读取导出目录内文件指定行号范围。</summary>
     private static readonly ToolDefinition ReadSourceFile = new(
@@ -32,7 +35,10 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             new ToolParameter(new ToolName(LineNumbersName), "是否在每行前输出行号，布尔，缺省为真；为假时只输出行内容与原始换行符", Flag: true),
             new ToolParameter(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
             new ToolParameter(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
-        ]);
+        ])
+    {
+        ReturnSchema = SourceToolSchemas.Read,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; } = Declare(new FileScope(sourceDirectory, "导出目录", files));
@@ -40,12 +46,12 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
     /// <summary>把各定义绑上导出目录的调用体。</summary>
     private static IReadOnlyList<ToolFunction> Declare(FileScope scope) =>
     [
-        ListSourceDirectory.Bind(arguments => List(scope, arguments), scope.Paths),
-        ReadSourceFile.Bind(arguments => Read(scope, arguments), scope.Paths),
+        ListSourceDirectory.BindData(arguments => List(scope, arguments), scope.Paths),
+        ReadSourceFile.BindData(arguments => Read(scope, arguments), scope.Paths),
     ];
 
     /// <summary>导出目录内一个目录的直接子项，按名字序数排序并标注目录，超上限截断。</summary>
-    private static ErrorOr<string> List(FileScope scope, ToolArguments arguments)
+    private static ErrorOr<ToolPayload> List(FileScope scope, ToolArguments arguments)
     {
         string path = arguments.Text(new ToolName(PathName)) ?? string.Empty;
 
@@ -55,11 +61,22 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             return entries.ErrorsOrEmptyList;
         }
 
-        return new DirectoryListingText(scope.Display(path), entries.Value).ToString();
+        SourceListData data = new(
+            scope.Display(path),
+            [
+                .. entries.Value.Select(entry => new SourceEntryData(
+                    entry.Name,
+                    entry.IsDirectory ? SourceEntryKind.Directory : SourceEntryKind.File)),
+            ])
+        {
+            Summary = new DirectoryListingText(scope.Display(path), entries.Value).ToString(),
+        };
+
+        return ToolDataJson.Payload(data, SourceToolJson.Default.SourceListData);
     }
 
     /// <summary>读取导出目录内文件指定行号范围的内容，缺省每行带行号并保留行尾终止符，按字符上限截断；错误与拒绝以 ErrorOr 表达。行号从 1 起，结束行省略或超出文件长度时读到文件尾。</summary>
-    private static ErrorOr<string> Read(FileScope scope, ToolArguments arguments)
+    private static ErrorOr<ToolPayload> Read(FileScope scope, ToolArguments arguments)
     {
         string path = arguments.RequiredText(new ToolName(PathName));
 
@@ -88,6 +105,23 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             return read.ErrorsOrEmptyList;
         }
 
-        return new ReadRangeText(read.Value, lineNumbers, limits.Value.Characters).ToString();
+        SourceReadData data = new(
+            path,
+            range.Value.From,
+            range.Value.To,
+            [
+                .. read.Value.Lines.Select(line => new SourceLineData(
+                    line.Number,
+                    line.Text,
+                    line.Terminator?.Value,
+                    line.Truncated)),
+            ],
+            read.Value.ToBeyondEnd,
+            read.Value.Lines.Any(line => line.Truncated))
+        {
+            Summary = new ReadRangeText(read.Value, lineNumbers, limits.Value.Characters).ToString(),
+        };
+
+        return ToolDataJson.Payload(data, SourceToolJson.Default.SourceReadData);
     }
 }

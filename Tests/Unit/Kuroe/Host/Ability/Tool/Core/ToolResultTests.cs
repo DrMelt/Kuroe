@@ -1,36 +1,42 @@
+using System.Text.Json;
 using ErrorOr;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Tests;
 
-/// <summary>工具调用结果的文本渲染：成功原样返回，失败合并错误说明。</summary>
+/// <summary>工具调用结果的 JSON 渲染：成功写 data，失败写 errors。</summary>
 public sealed class ToolResultTests
 {
-    [Fact(DisplayName = "渲染在成功时返回值")]
-    public void Render_returns_value_when_succeeded() =>
-        Assert.Equal("已写入 5 字符。", ToolResult.Render("已写入 5 字符。"));
-
-    [Fact(DisplayName = "渲染返回校验说明")]
-    public void Render_returns_validation_description() =>
-        Assert.Equal("缺少参数 path。", ToolResult.Render(Error.Validation("Tool.Argument", "缺少参数 path。")));
-
-    [Fact(DisplayName = "渲染返回未找到说明")]
-    public void Render_returns_not_found_description() =>
-        Assert.Equal("没有名为 missing 的流程。", ToolResult.Render(Error.NotFound("Flow.NotFound", "没有名为 missing 的流程。")));
-
-    [Fact(DisplayName = "渲染返回失败说明")]
-    public void Render_returns_failure_description() =>
-        Assert.Equal("读取 a.txt 失败：拒绝访问。", ToolResult.Render(Error.Failure("Tool.ReadFailed", "读取 a.txt 失败：拒绝访问。")));
-
-    [Fact(DisplayName = "渲染返回意外错误说明")]
-    public void Render_returns_unexpected_description() =>
-        Assert.Equal("该执行没有归属任务。", ToolResult.Render(Error.Unexpected("Tool.Internal", "该执行没有归属任务。")));
-
-    [Fact(DisplayName = "渲染连接多个错误说明")]
-    public void Render_joins_error_descriptions()
+    [Fact(DisplayName = "渲染成功 envelope")]
+    public void Render_writes_success_envelope()
     {
-        List<Error> errors = [Error.Validation("Tool.Argument", "条目缺少字段。"), Error.Validation("Tool.Argument", "分支越界。")];
+        ToolPayload payload = TestPayloads.Text("已写入 5 字符。");
 
-        Assert.Equal("条目缺少字段。；分支越界。", ToolResult.Render(errors));
+        using JsonDocument document = JsonDocument.Parse(
+            ToolResult.Render(payload, TimeSpan.FromSeconds(0.82)));
+
+        JsonElement root = document.RootElement;
+        Assert.True(root.GetProperty("ok").GetBoolean());
+        Assert.Equal(0.82, root.GetProperty("elapsedSeconds").GetDouble());
+        Assert.Equal("已写入 5 字符。", root.GetProperty("data").GetProperty("text").GetString());
+    }
+
+    [Fact(DisplayName = "渲染失败 envelope")]
+    public void Render_writes_failure_envelope()
+    {
+        List<Error> errors =
+        [
+            Error.Validation("Tool.Argument", "条目缺少字段。"),
+            Error.Validation("Tool.Argument", "分支越界。"),
+        ];
+
+        using JsonDocument document = JsonDocument.Parse(ToolResult.Render(errors));
+
+        JsonElement root = document.RootElement;
+        Assert.False(root.GetProperty("ok").GetBoolean());
+        JsonElement items = root.GetProperty("errors");
+        Assert.Equal(2, items.GetArrayLength());
+        Assert.Equal("Tool.Argument", items[0].GetProperty("code").GetString());
+        Assert.Equal("条目缺少字段。", items[0].GetProperty("message").GetString());
     }
 }

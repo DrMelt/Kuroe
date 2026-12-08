@@ -14,11 +14,11 @@ public sealed class CannotCompleteTool(IExecutionRequestEntry requests) : ITool
     /// <summary>把契约定义绑上上报该执行无法完成的调用体。</summary>
     private static IReadOnlyList<ToolFunction> Declare(IExecutionRequestEntry requests) =>
     [
-        ContractToolDefinitions.CannotComplete().Bind(arguments => Report(requests, arguments)),
+        ContractToolDefinitions.CannotComplete().BindData(arguments => Report(requests, arguments)),
     ];
 
     /// <summary>上报本轮无法完成并把上报后的本轮契约状态写成回执，错误原样交回模型。</summary>
-    private static ErrorOr<string> Report(
+    private static ErrorOr<ToolPayload> Report(
         IExecutionRequestEntry requests,
         ToolArguments arguments)
     {
@@ -34,6 +34,6 @@ public sealed class CannotCompleteTool(IExecutionRequestEntry requests) : ITool
             return outcome.ErrorsOrEmptyList;
         }
 
-        return $"已记录本轮无法完成：{outcome.Value.CannotComplete?.Reason}。{ContractReceipts.Needs(outcome.Value)}";
+        return ContractToolData.Report(outcome.Value);
     }
 }

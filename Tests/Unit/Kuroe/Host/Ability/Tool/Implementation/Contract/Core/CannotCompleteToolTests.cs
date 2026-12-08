@@ -23,12 +23,14 @@ public sealed class CannotCompleteToolTests
         };
         CannotCompleteTool tool = new(submitter);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(new ToolArguments(new Dictionary<string, object?> { ["reason"] = "缺少输入资料" }));
 
         Assert.False(result.IsError);
-        Assert.Contains("已记录本轮无法完成：缺少输入资料。", result.Value, StringComparison.Ordinal);
-        Assert.Contains("端口「结论」", result.Value, StringComparison.Ordinal);
+        Assert.Equal("缺少输入资料",
+            result.Value.Data.GetProperty("cannotComplete").GetProperty("reason").GetString());
+        Assert.Equal(["结论"], result.Value.Data.GetProperty("outstanding")
+            .EnumerateArray().Select(item => item.GetString()));
     }
 
     [Fact(DisplayName = "报告错误返回给模型")]
@@ -40,7 +42,7 @@ public sealed class CannotCompleteToolTests
         };
         CannotCompleteTool tool = new(submitter);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(new ToolArguments(new Dictionary<string, object?>()));
 
         Assert.True(result.IsError);

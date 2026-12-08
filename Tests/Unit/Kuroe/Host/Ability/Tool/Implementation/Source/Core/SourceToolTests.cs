@@ -245,7 +245,15 @@ public sealed class SourceToolTests
 
     private SourceTool Tool() => new(_root, _files);
 
-    private string Call(string name, params (string Key, object? Value)[] args) =>
-        ToolResult.Render(Tool().Functions.Single(function => function.Definition.Path.Name.Value == name)
+    private string Call(string name, params (string Key, object? Value)[] args)
+    {
+        string json = ToolResult.Render(Tool().Functions.Single(function => function.Definition.Path.Name.Value == name)
             .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+
+        return document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
+            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary)
+                ? summary.GetString() ?? string.Empty
+                : json;
+    }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
@@ -15,11 +16,13 @@ public sealed class ToolboxKuroeInfoToolTests
             ],
             []);
 
-        string output = ToolResult.Render(Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>())));
+        JsonElement data = Assert.Single(tool.Functions)
+            .Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
 
-        Assert.Contains("只读：file/read、git/read", output, StringComparison.Ordinal);
-        Assert.Contains("更改：file/read、file/write", output, StringComparison.Ordinal);
-        Assert.Contains("没有配置命令工具", output, StringComparison.Ordinal);
+        JsonElement readOnly = data.GetProperty("dialogueGroups").EnumerateArray().First();
+        Assert.Equal("只读", readOnly.GetProperty("name").GetString());
+        Assert.Equal(["file/read", "git/read"],
+            readOnly.GetProperty("tools").EnumerateArray().Select(item => item.GetString()));
+        Assert.Empty(data.GetProperty("configuredTools").EnumerateArray());
     }
 }

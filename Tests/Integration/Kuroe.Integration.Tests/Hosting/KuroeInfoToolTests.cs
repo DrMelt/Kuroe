@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -17,14 +18,16 @@ public sealed class KuroeInfoToolTests
         TaskId id = environment.Submit("写一段百字以内的欢迎致辞");
 
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
-        string list = Call(tool, "ListTasks");
-        string detail = Call(tool, "GetTask", ("taskId", id.Value.ToString()));
+        JsonElement list = Data(tool, "ListTasks");
+        JsonElement detail = Data(tool, "GetTask", ("taskId", id.Value.ToString()));
 
-        Assert.Contains($"#{id.Short}", list);
-        Assert.Contains("写一段百字以内的欢迎致辞", list);
-        Assert.Contains($"#{id.Short}", detail);
-        Assert.Contains("写一段百字以内的欢迎致辞", detail);
-        Assert.Contains("输入 目标：", detail);
+        JsonElement task = Assert.Single(list.GetProperty("tasks").EnumerateArray());
+        Assert.Equal(id.Short, task.GetProperty("id").GetString());
+        Assert.Equal("写一段百字以内的欢迎致辞", task.GetProperty("title").GetString());
+        Assert.Equal(id.Short, detail.GetProperty("id").GetString());
+        Assert.Equal("写一段百字以内的欢迎致辞", detail.GetProperty("title").GetString());
+        Assert.Contains(detail.GetProperty("inputs").EnumerateArray(),
+            input => input.GetProperty("port").GetString() == "目标");
     }
 
     [Fact(DisplayName = "对话任务对任务查询不可见")]
@@ -37,7 +40,7 @@ public sealed class KuroeInfoToolTests
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
 
         Assert.False(reply.IsError, reply.ErrorsText());
-        Assert.Contains("还没有任务", Call(tool, "ListTasks"));
+        Assert.Empty(Data(tool, "ListTasks").GetProperty("tasks").EnumerateArray());
         Assert.Contains("没有任务", Call(tool, "GetTask", ("taskId", "1")));
     }
 
@@ -59,18 +62,19 @@ public sealed class KuroeInfoToolTests
 
         ExecutionId executionId = new(environment.Snapshot(id).Executions[0].Id.Value);
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
-        string output = Call(tool, "GetExecution", ("executionId", executionId.Value.ToString()))
-            .Replace("\r", string.Empty);
+        JsonElement data = Data(tool, "GetExecution", ("executionId", executionId.Value.ToString()));
 
-        Assert.Contains(executionId.ToString(), output);
-        Assert.Contains("请求 1 次", output);
-        Assert.Contains("上下文 12", output);
-        Assert.Contains("输入 12（80%）", output);
-        Assert.Contains("输出 3（20%）", output);
-        Assert.Contains("合计 15", output);
-        Assert.Contains("过程：", output);
-        Assert.Contains("工具 > file/ReadFile {}", output);
-        Assert.Contains("\n         完成", output);
+        Assert.Equal(executionId.Value, data.GetProperty("executionId").GetInt32());
+        JsonElement usage = data.GetProperty("usage");
+        Assert.Equal(1, usage.GetProperty("requestCount").GetInt32());
+        Assert.Equal(12, usage.GetProperty("contextTokens").GetInt32());
+        Assert.Equal(12, usage.GetProperty("inputTokens").GetInt32());
+        Assert.Equal(3, usage.GetProperty("outputTokens").GetInt32());
+        Assert.Equal(15, usage.GetProperty("totalTokens").GetInt32());
+        JsonElement entry = Assert.Single(data.GetProperty("process").GetProperty("entries").EnumerateArray(),
+            item => item.GetProperty("label").GetString() == "工具");
+        Assert.Equal("工具", entry.GetProperty("label").GetString());
+        Assert.Contains("file/ReadFile", entry.GetProperty("text").GetString(), StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "执行状态附加进行中的工具调用进度")]
@@ -95,10 +99,13 @@ public sealed class KuroeInfoToolTests
 
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
 
-        Assert.Contains("执行中（调用工具 file/ReadFile）",
-            Call(tool, "GetExecution", ("executionId", executionId.Value.ToString())));
-        Assert.Contains("执行中（调用工具 file/ReadFile）",
-            Call(tool, "GetTask", ("taskId", id.Value.ToString())));
+        Assert.Equal("Running", Data(tool, "GetExecution", ("executionId", executionId.Value.ToString()))
+            .GetProperty("state").GetString());
+        Assert.Equal("调用工具 file/ReadFile", Data(tool, "GetExecution", ("executionId", executionId.Value.ToString()))
+            .GetProperty("progress").GetString());
+        JsonElement task = Data(tool, "GetTask", ("taskId", id.Value.ToString()));
+        Assert.Contains(task.GetProperty("executions").EnumerateArray(),
+            execution => execution.GetProperty("progress").GetString() == "调用工具 file/ReadFile");
 
         environment.Runner.Gate.ClearHolds();
     }
@@ -125,10 +132,10 @@ public sealed class KuroeInfoToolTests
             .Id.Value);
 
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
-        string output = Call(tool, "GetExecution", ("executionId", executionId.Value.ToString()));
+        JsonElement data = Data(tool, "GetExecution", ("executionId", executionId.Value.ToString()));
 
-        Assert.Contains("执行中（输出）", output);
-        Assert.DoesNotContain("执行中（调用工具", output);
+        Assert.Equal("Running", data.GetProperty("state").GetString());
+        Assert.Equal("输出", data.GetProperty("progress").GetString());
 
         environment.Runner.Gate.ClearHolds();
     }
@@ -150,10 +157,13 @@ public sealed class KuroeInfoToolTests
         using TestEnvironment environment = TestEnvironment.Create();
 
         FlowKuroeInfoTool tool = new(environment.Templates);
-        string output = Call(tool, "GetFlow", ("flowName", "默认"));
+        JsonElement data = Data(tool, "GetFlow", ("flowName", "默认"));
+        JsonElement flow = Assert.Single(data.GetProperty("flows").EnumerateArray());
 
-        Assert.Contains("制定计划（Llm节点）", output);
-        Assert.Contains("模型 @MODEL_NAME", output);
+        Assert.Contains(flow.GetProperty("steps").EnumerateArray(),
+            step => step.GetProperty("label").GetString() == "制定计划");
+        Assert.Contains(flow.GetProperty("steps").EnumerateArray(),
+            step => step.GetProperty("model").GetString() == "@MODEL_NAME");
     }
 
     [Fact(DisplayName = "流程查询显示宿主开始输入表的名称")]
@@ -201,4 +211,9 @@ public sealed class KuroeInfoToolTests
     private static string Call(ITool tool, string name, params (string Key, object? Value)[] args) =>
         ToolResult.Render(tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
             .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+
+    private static JsonElement Data(ITool tool, string name, params (string Key, object? Value)[] args) =>
+        tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
+            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value)))
+            .Value.Data;
 }

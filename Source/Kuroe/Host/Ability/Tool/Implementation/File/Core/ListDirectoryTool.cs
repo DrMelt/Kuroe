@@ -1,4 +1,5 @@
 using System.Globalization;
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -34,7 +35,10 @@ public sealed class ListDirectoryTool : ITool
             new ToolParameter(new ToolName(Kind), "条目类型，all、file 或 directory，缺省 all"),
         ], [PathVariables.RootName],
         [new ToolParameterGroup([new ToolName(Recursive), new ToolName(Depth)])],
-        WorkingPath: "{root}");
+        WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.List,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -56,11 +60,11 @@ public sealed class ListDirectoryTool : ITool
     {
         _scope = scope;
         _walker = new DirectoryWalker(scope, files, FileTools.PathAccess);
-        Functions = [Definition.Bind(List, scope.Paths)];
+        Functions = [Definition.BindData(List, scope.Paths)];
     }
 
     /// <summary>列出目录条目，按相对路径序数排序并标注目录；错误与拒绝以 ErrorOr 表达。</summary>
-    private ErrorOr<string> List(ToolArguments arguments)
+    private ErrorOr<ToolPayload> List(ToolArguments arguments)
     {
         string path = arguments.Text(new ToolName(PathName)) ?? string.Empty;
 
@@ -94,7 +98,18 @@ public sealed class ListDirectoryTool : ITool
             return entries.ErrorsOrEmptyList;
         }
 
-        return new DirectoryTreeText(_scope.Display(path), entries.Value).ToString();
+        FileListData data = new(
+            _scope.Display(path),
+            [
+                .. entries.Value.Select(entry => new FileEntryData(
+                    entry.RelativePath,
+                    entry.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File)),
+            ])
+        {
+            Summary = new DirectoryTreeText(_scope.Display(path), entries.Value).ToString(),
+        };
+
+        return ToolDataJson.Payload(data, FileToolJson.Default.FileListData);
     }
 
     /// <summary>解析最大层级。省略时为空，小于 1 与非数字拒绝。</summary>

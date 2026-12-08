@@ -21,7 +21,7 @@ public sealed class PortTool(
         IReadOnlyList<ExecutionOutputPort>? ports) =>
     [
         ContractToolDefinitions.Port(ports, Rules(requests, ports))
-            .Bind(arguments => Submit(requests, ports, arguments)),
+            .BindData(arguments => Submit(requests, ports, arguments)),
     ];
 
     /// <summary>本次执行的规则表，没有需交回端口时不读请求。</summary>
@@ -29,7 +29,7 @@ public sealed class PortTool(
         ports is { Count: > 0 } ? requests.Request.Rules : null;
 
     /// <summary>提交端口产出并把提交后的本轮契约状态写成回执，错误原样交回模型。</summary>
-    private static ErrorOr<string> Submit(
+    private static ErrorOr<ToolPayload> Submit(
         IExecutionRequestEntry requests,
         IReadOnlyList<ExecutionOutputPort>? ports,
         ToolArguments arguments)
@@ -47,6 +47,6 @@ public sealed class PortTool(
             return outcome.ErrorsOrEmptyList;
         }
 
-        return $"已记录 {parsed.Value.Count} 个端口的产出。{ContractReceipts.Needs(outcome.Value)}";
+        return ContractToolData.Submit(parsed.Value, outcome.Value);
     }
 }

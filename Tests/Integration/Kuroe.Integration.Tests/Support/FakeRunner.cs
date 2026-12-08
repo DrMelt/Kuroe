@@ -466,8 +466,22 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             new Dictionary<string, object?> { ["reason"] = CannotCompleteReason }));
 
     /// <summary>按模型调用工具的方式取回执文本，实参按参数名给出。</summary>
-    private static string Call(ITool tool, Dictionary<string, object?> arguments) =>
-        ToolResult.Render(tool.Functions.Single().Invoke(new ToolArguments(arguments)));
+    private static string Call(ITool tool, Dictionary<string, object?> arguments)
+    {
+        string json = ToolResult.Render(tool.Functions.Single().Invoke(new ToolArguments(arguments)));
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+
+        if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
+            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary))
+        {
+            return summary.GetString() ?? string.Empty;
+        }
+
+        return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)
+            && errors.GetArrayLength() > 0
+                ? errors[0].GetProperty("message").GetString() ?? string.Empty
+                : json;
+    }
 
     /// <summary>按契约路径取工具。</summary>
     private static ITool Tool(IReadOnlyList<ITool> tools, string path) =>

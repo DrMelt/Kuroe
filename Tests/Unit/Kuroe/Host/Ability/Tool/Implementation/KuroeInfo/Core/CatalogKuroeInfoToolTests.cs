@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kuroe.Host.Platform.Catalogs;
 using Xunit;
 
@@ -11,11 +12,11 @@ public sealed class CatalogKuroeInfoToolTests
     {
         CatalogKuroeInfoTool tool = new(new FakeCatalog(new CatalogSummary([], [], null)));
 
-        string output = Call(tool);
+        JsonElement data = Data(tool);
 
-        Assert.Contains("还没有提供商", output, StringComparison.Ordinal);
-        Assert.Contains("还没有注册模型", output, StringComparison.Ordinal);
-        Assert.Contains("当前模型：未选择", output, StringComparison.Ordinal);
+        Assert.Empty(data.GetProperty("providers").EnumerateArray());
+        Assert.Empty(data.GetProperty("models").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, data.GetProperty("currentModel").ValueKind);
     }
 
     [Fact(DisplayName = "目录列出提供方模型与当前选择")]
@@ -26,15 +27,21 @@ public sealed class CatalogKuroeInfoToolTests
             [new ModelInfo("fake", "test", "fake-upstream")],
             "fake")));
 
-        string output = Call(tool);
+        JsonElement data = Data(tool);
 
-        Assert.Contains("test · https://example.invalid/v1 · 凭据已设置", output, StringComparison.Ordinal);
-        Assert.Contains("fake → test · fake-upstream", output, StringComparison.Ordinal);
-        Assert.Contains("当前模型：fake", output, StringComparison.Ordinal);
+        JsonElement provider = Assert.Single(data.GetProperty("providers").EnumerateArray());
+        Assert.Equal("test", provider.GetProperty("name").GetString());
+        Assert.Equal("https://example.invalid/v1", provider.GetProperty("endpoint").GetString());
+        Assert.True(provider.GetProperty("credentialSet").GetBoolean());
+        JsonElement model = Assert.Single(data.GetProperty("models").EnumerateArray());
+        Assert.Equal("fake", model.GetProperty("name").GetString());
+        Assert.Equal("test", model.GetProperty("provider").GetString());
+        Assert.Equal("fake-upstream", model.GetProperty("providerModelName").GetString());
+        Assert.Equal("fake", data.GetProperty("currentModel").GetString());
     }
 
-    private static string Call(CatalogKuroeInfoTool tool) =>
-        ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+    private static JsonElement Data(CatalogKuroeInfoTool tool) =>
+        Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
 
     private sealed class FakeCatalog(CatalogSummary summary) : ICatalogView
     {

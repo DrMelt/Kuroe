@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kuroe.Host.Platform.Configuration;
 using Xunit;
 
@@ -11,12 +12,16 @@ public sealed class SettingsKuroeInfoToolTests
     {
         SettingsKuroeInfoTool tool = new(new FakeSettings());
 
-        string output = ToolResult.Render(Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>())));
+        JsonElement data = Assert.Single(tool.Functions)
+            .Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
 
-        Assert.Contains("用户层文件：settings.json", output, StringComparison.Ordinal);
-        Assert.Contains("运行:", output, StringComparison.Ordinal);
-        Assert.Contains("模型 · fake · 用户层已设置", output, StringComparison.Ordinal);
+        Assert.Equal("settings.json", data.GetProperty("userSettingsFile").GetString());
+        JsonElement section = Assert.Single(data.GetProperty("sections").EnumerateArray());
+        Assert.Equal("运行", section.GetProperty("name").GetString());
+        JsonElement entry = Assert.Single(section.GetProperty("entries").EnumerateArray());
+        Assert.Equal("模型", entry.GetProperty("name").GetString());
+        Assert.Equal("fake", entry.GetProperty("value").GetString());
+        Assert.True(entry.GetProperty("fromUserLayer").GetBoolean());
     }
 
     private sealed class FakeSettings : ISettingsView

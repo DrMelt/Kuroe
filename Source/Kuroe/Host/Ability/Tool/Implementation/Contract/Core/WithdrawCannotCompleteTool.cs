@@ -14,11 +14,11 @@ public sealed class WithdrawCannotCompleteTool(IExecutionRequestEntry requests) 
     /// <summary>把契约定义绑上撤回该执行无法完成上报的调用体。</summary>
     private static IReadOnlyList<ToolFunction> Declare(IExecutionRequestEntry requests) =>
     [
-        ContractToolDefinitions.WithdrawCannotComplete().Bind(_ => Withdraw(requests)),
+        ContractToolDefinitions.WithdrawCannotComplete().BindData(_ => Withdraw(requests)),
     ];
 
     /// <summary>撤回无法完成上报并把撤回后的本轮契约状态写成回执，错误原样交回模型。</summary>
-    private static ErrorOr<string> Withdraw(IExecutionRequestEntry requests)
+    private static ErrorOr<ToolPayload> Withdraw(IExecutionRequestEntry requests)
     {
         ErrorOr<ExecutionStatus> outcome = requests.WithdrawCannotComplete();
         if (outcome.IsError)
@@ -26,6 +26,6 @@ public sealed class WithdrawCannotCompleteTool(IExecutionRequestEntry requests) 
             return outcome.ErrorsOrEmptyList;
         }
 
-        return $"已撤回本轮无法完成。{ContractReceipts.Needs(outcome.Value)}";
+        return ContractToolData.Withdraw(outcome.Value);
     }
 }
