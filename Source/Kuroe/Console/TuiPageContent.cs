@@ -1,5 +1,4 @@
 using ErrorOr;
-using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;

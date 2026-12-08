@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NeutralExecutionOutput = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutput;
 using NeutralExecutionReport = Kuroe.Kernel.Execution.Shared.Report.ExecutionReport;
 using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Shared.Report.ExecutionReportSource;
-using NeutralExecutorIdentity = Kuroe.Kernel.Execution.Shared.Identity.ExecutorIdentity;
 using NeutralExecutionRunner = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunner;
 using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunnerFactory;
 using NeutralExecutionParameters = Kuroe.Kernel.Execution.Shared.Request.IExecutionParameters;
