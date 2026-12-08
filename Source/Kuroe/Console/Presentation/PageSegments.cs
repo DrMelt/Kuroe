@@ -69,7 +69,7 @@ internal static class PageSegments
                     FlushFields();
                     FlushLines();
                     segments.Add(new PageSegment.Tree(new PageTree(
-                        [.. tree.Nodes.Select(node => NodeOf(node))])));
+                        [.. tree.Nodes.Select(NodeOf)])));
 
                     break;
 
@@ -112,5 +112,5 @@ internal static class PageSegments
     /// <summary>表现段的树节点换成页面树的节点，子节点按给出顺序。</summary>
     /// <param name="node">表现段节点。</param>
     private static PageTreeNode NodeOf(FlowSectionNode node) =>
-        new(node.Label, [.. node.Children.Select(child => NodeOf(child))], Tone: ToneOf(node.Tone));
+        new(node.Label, [.. node.Children.Select(NodeOf)], Tone: ToneOf(node.Tone));
 }

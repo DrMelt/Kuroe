@@ -115,7 +115,7 @@ public sealed class ExecutionRecordTests
             Report = new ExecutionReport(new ExecutorIdentity("test.executor.other"), "test.report.v1", "{}"),
         };
 
-        Assert.Throws<InvalidOperationException>(() => snapshot.CaptureRecord());
+        Assert.Throws<InvalidOperationException>(snapshot.CaptureRecord);
     }
 
     [Fact(DisplayName = "捕获优先使用来源标识")]
