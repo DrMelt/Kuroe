@@ -5,6 +5,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 
@@ -39,12 +40,40 @@ public sealed class PortToolTests
         };
         PortTool tool = new(submitter, [Port(Conclusion), Port(Reason)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
         Assert.False(result.IsError);
-        Assert.Contains("已记录 1 个端口的产出", result.Value, StringComparison.Ordinal);
-        Assert.Contains("本轮仍需交回：端口「理由」", result.Value, StringComparison.Ordinal);
+        JsonElement data = result.Value.Data;
+        Assert.Equal(["结论"], data.GetProperty("recorded").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal(["理由"], data.GetProperty("outstanding").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact(DisplayName = "提交成功回执带出规则状态")]
+    public void Submit_renders_rule_states()
+    {
+        ExecutionPortName port = new("继续实施信号");
+        ExecutionRule rule = new(
+            new ExecutionRuleName("路由互斥"),
+            new ExecutionExpression.Port(port),
+            "必须触发");
+        FakeEntry submitter = new()
+        {
+            DeclaredRules = Rules(rule),
+            Outcome = StatusWithRule(
+                rule,
+                ExecutionRuleOutcome.Satisfied,
+                new ExecutionRulePortEvaluation(port, ExecutionRulePortState.Fired)),
+        };
+        PortTool tool = new(submitter, [TriggerSignal(port)]);
+
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+            .Invoke(Given(("valuesJson", """{ "继续实施信号": { "trigger": true } }""")));
+
+        Assert.False(result.IsError);
+        JsonElement ruleStatus = Assert.Single(result.Value.Data.GetProperty("rules").EnumerateArray());
+        Assert.Equal("Satisfied", ruleStatus.GetProperty("outcome").GetString());
+        Assert.Equal("Fired", ruleStatus.GetProperty("actual").GetProperty("继续实施信号").GetString());
     }
 
     [Fact(DisplayName = "顶层键只认声明端口名，trigger 写在顶层按未知端口拒绝")]
@@ -52,7 +81,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": "完成", "trigger": false }""")));
 
         Assert.True(result.IsError);
@@ -66,7 +95,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [Port(new ExecutionPortName("Trigger"))]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "trigger": "完成" }""")));
 
         Assert.True(result.IsError);
@@ -80,7 +109,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [Port(new ExecutionPortName("trigger"))]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "trigger": "完成" }""")));
 
         Assert.False(result.IsError);
@@ -92,7 +121,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": { "Text": "完成", "trigger": true } }""")));
 
         Assert.True(result.IsError);
@@ -105,7 +134,7 @@ public sealed class PortToolTests
         FakeEntry submitter = new();
         PortTool tool = new(submitter, [Port(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ " 结论 ": "完成" }""")));
 
         Assert.False(result.IsError);
@@ -119,7 +148,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": "完成", " 结论 ": "重复" }""")));
 
         Assert.True(result.IsError);
@@ -131,7 +160,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": null }""")));
 
         Assert.True(result.IsError);
@@ -148,12 +177,13 @@ public sealed class PortToolTests
             TriggerSignal(signal),
         ]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson",
                 """{ "结论": { "text": "完成", "trigger": true }, "信号": { "trigger": false } }""")));
 
         Assert.False(result.IsError);
-        Assert.Equal("已记录 2 个端口的产出。本轮产出已齐备。", result.Value);
+        Assert.Equal(2, result.Value.Data.GetProperty("recorded").GetArrayLength());
+        Assert.Equal(0, result.Value.Data.GetProperty("outstanding").GetArrayLength());
     }
 
     [Fact(DisplayName = "端口说明进入参数 schema")]
@@ -189,7 +219,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
         Assert.True(result.IsError);
@@ -202,7 +232,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成" } }""")));
 
         Assert.True(result.IsError);
@@ -216,7 +246,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TriggerSignal(signal)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "信号": false }""")));
 
         Assert.True(result.IsError);
@@ -230,7 +260,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TriggerSignal(signal)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "信号": {} }""")));
 
         Assert.True(result.IsError);
@@ -295,7 +325,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": { "trigger": true } }""")));
 
         Assert.True(result.IsError);
@@ -308,7 +338,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": { "text": 1, "trigger": true } }""")));
 
         Assert.True(result.IsError);
@@ -321,7 +351,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成", "trigger": true, "其他": 1 } }""")));
 
         Assert.True(result.IsError);
@@ -335,7 +365,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TriggerSignal(signal)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "信号": { "trigger": "是" } }""")));
 
         Assert.True(result.IsError);
@@ -347,7 +377,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成" } }""")));
 
         Assert.True(result.IsError);
@@ -366,10 +396,10 @@ public sealed class PortToolTests
             ["valuesJson"] = document.RootElement.Clone(),
         });
 
-        ErrorOr<string> result = Assert.Single(tool.Functions).Invoke(arguments);
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(arguments);
 
         Assert.False(result.IsError);
-        Assert.Contains("已记录 1 个端口的产出", result.Value, StringComparison.Ordinal);
+        Assert.Single(result.Value.Data.GetProperty("recorded").EnumerateArray());
     }
 
     [Fact(DisplayName = "提交在恢复后读取字典实参")]
@@ -390,10 +420,10 @@ public sealed class PortToolTests
             },
         });
 
-        ErrorOr<string> result = Assert.Single(tool.Functions).Invoke(arguments);
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(arguments);
 
         Assert.False(result.IsError);
-        Assert.Contains("已记录 1 个端口的产出", result.Value, StringComparison.Ordinal);
+        Assert.Single(result.Value.Data.GetProperty("recorded").EnumerateArray());
     }
 
     [Fact(DisplayName = "提交错误返回给模型")]
@@ -405,12 +435,220 @@ public sealed class PortToolTests
         };
         PortTool tool = new(submitter, [Port(Conclusion)]);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
         Assert.True(result.IsError);
         Assert.Equal("端口值不合法。", result.FirstError.Description);
     }
+
+    [Fact(DisplayName = "规则要求触发时该端口写出触发条件摘要")]
+    public void Trigger_requirement_states_the_fired_demand()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
+
+        Assert.Equal("要求触发", Requirement(tool, "结论"));
+    }
+
+    [Fact(DisplayName = "要求不触发时摘要随之改写")]
+    public void Trigger_requirement_states_the_unfired_demand()
+    {
+        ExecutionRule unfired = new(
+            new ExecutionRuleName("不结论"),
+            new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)));
+        ExecutionRule withState = new(
+            new ExecutionRuleName("结论不触发"),
+            new ExecutionExpression.Port(Conclusion, ExecutionTriggerState.Unfired));
+
+        Assert.Equal("要求不触发", Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(unfired) }, [TextTrigger(Conclusion)]), "结论"));
+        Assert.Equal("要求不触发", Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(withState) }, [TextTrigger(Conclusion)]), "结论"));
+    }
+
+    [Fact(DisplayName = "未声明规则时没有触发条件摘要")]
+    public void Trigger_requirement_is_absent_without_rules()
+    {
+        PortTool withoutRules = new(new FakeEntry(), [TextTrigger(Conclusion)]);
+        PortTool withEmptyRules = new(new FakeEntry { DeclaredRules = ExecutionRuleTable.Empty }, [TextTrigger(Conclusion)]);
+
+        Assert.Null(Requirement(withoutRules, "结论"));
+        Assert.Null(Requirement(withEmptyRules, "结论"));
+    }
+
+    [Fact(DisplayName = "摘要只陈述触发位要求，不写产出方式与交回要求")]
+    public void Trigger_requirement_states_the_trigger_bit_only()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
+
+        string requirement = Requirement(tool, "结论")
+            ?? throw new InvalidOperationException("没有写出触发条件摘要。");
+        Assert.Equal("要求触发", requirement);
+        Assert.DoesNotContain("提交", requirement, StringComparison.Ordinal);
+        Assert.DoesNotContain("交回", requirement, StringComparison.Ordinal);
+        Assert.DoesNotContain("覆盖", requirement, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "摘要不改动必填与其他 schema 字段")]
+    public void Trigger_requirement_leaves_the_rest_of_the_schema_alone()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
+
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+        JsonElement port = schema.GetProperty("properties").GetProperty("结论");
+        Assert.Multiple(
+            () => Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString()),
+            () => Assert.Equal("object", port.GetProperty("type").GetString()),
+            () => Assert.Equal(["text", "trigger"], Required(port)),
+            () => Assert.Equal("boolean", port.GetProperty("properties").GetProperty("trigger").GetProperty("type").GetString()),
+            () => Assert.Equal("本次产出的触发值",
+                port.GetProperty("properties").GetProperty("trigger").GetProperty("description").GetString()),
+            () => Assert.False(port.GetProperty("additionalProperties").GetBoolean()),
+            () => Assert.False(schema.TryGetProperty("required", out _)),
+            () => Assert.Equal(1, schema.GetProperty("minProperties").GetInt32()),
+            () => Assert.Equal(
+                "提交或覆盖本执行节点命名输出端口的值。",
+                Assert.Single(tool.Functions).Definition.Description));
+    }
+
+    [Fact(DisplayName = "规则自动进入交回 schema 约束")]
+    public void Schema_lists_rule_constraints()
+    {
+        ExecutionRule rule = new(
+            new ExecutionRuleName("路由互斥"),
+            new ExecutionExpression.Count(
+                [new ExecutionExpression.Port(Conclusion), new ExecutionExpression.Port(Reason)],
+                ExecutionComparison.Exactly,
+                1),
+            "必须恰好触发一个");
+        PortTool tool = new(
+            new FakeEntry { DeclaredRules = Rules(rule) },
+            [TriggerSignal(Conclusion), TriggerSignal(Reason)]);
+
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+        JsonElement constraint = Assert.Single(schema.GetProperty("constraints").EnumerateArray());
+
+        Assert.Equal("路由互斥", constraint.GetProperty("name").GetString());
+        Assert.Equal("必须恰好触发一个", constraint.GetProperty("message").GetString());
+        JsonElement expression = constraint.GetProperty("expression").GetProperty("Count");
+        Assert.Equal("Exactly", expression.GetProperty("Comparison").GetString());
+        Assert.Equal(1, expression.GetProperty("Value").GetInt32());
+        JsonElement port = expression.GetProperty("Operands")[0].GetProperty("Port");
+        Assert.Equal("结论", port.GetProperty("Name").GetString());
+        Assert.Equal("Fired", port.GetProperty("Required").GetString());
+        Assert.Equal(
+            ["结论", "理由"],
+            constraint.GetProperty("ports").EnumerateArray().Select(item => item.GetString()));
+    }
+
+    [Fact(DisplayName = "约束表达式递归写出组合与否定")]
+    public void Schema_constraint_expression_writes_combinations()
+    {
+        ExecutionRule rule = new(
+            new ExecutionRuleName("嵌套"),
+            new ExecutionExpression.All(
+            [
+                new ExecutionExpression.Port(Conclusion),
+                new ExecutionExpression.Any(
+                [
+                    new ExecutionExpression.Port(Reason, ExecutionTriggerState.Unfired),
+                    new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)),
+                ]),
+                new ExecutionExpression.Count(
+                    [new ExecutionExpression.Port(Conclusion)],
+                    ExecutionComparison.AtLeast,
+                    1),
+            ]));
+        PortTool tool = new(
+            new FakeEntry { DeclaredRules = Rules(rule) },
+            [TriggerSignal(Conclusion), TriggerSignal(Reason)]);
+
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+        JsonElement all = Assert.Single(schema.GetProperty("constraints").EnumerateArray())
+            .GetProperty("expression")
+            .GetProperty("All");
+        Assert.Equal(3, all.GetArrayLength());
+        Assert.Equal("Fired", all[0].GetProperty("Port").GetProperty("Required").GetString());
+        JsonElement any = all[1].GetProperty("Any");
+        Assert.Equal("Unfired", any[0].GetProperty("Port").GetProperty("Required").GetString());
+        Assert.Equal("结论", any[1].GetProperty("Not").GetProperty("Port").GetProperty("Name").GetString());
+        JsonElement count = all[2].GetProperty("Count");
+        Assert.Equal("AtLeast", count.GetProperty("Comparison").GetString());
+        Assert.Equal(1, count.GetProperty("Value").GetInt32());
+    }
+
+    [Fact(DisplayName = "计数约束写成触发位参与同组计数")]
+    public void Trigger_requirement_states_a_counting_constraint()
+    {
+        ExecutionRule counted = new(
+            new ExecutionRuleName("二选一"),
+            new ExecutionExpression.Count(
+                [new ExecutionExpression.Port(Conclusion), new ExecutionExpression.Port(Reason)],
+                ExecutionComparison.AtLeast,
+                1));
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(counted) }, [TextTrigger(Conclusion), TextTrigger(Reason)]);
+
+        Assert.Equal("触发位参与同组计数，要求至少 1 项成立", Requirement(tool, "结论"));
+        Assert.Equal("触发位参与同组计数，要求至少 1 项成立", Requirement(tool, "理由"));
+    }
+
+    [Fact(DisplayName = "规则不涉及该端口时没有摘要")]
+    public void Trigger_requirement_is_absent_for_an_unconstrained_port()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion), TextTrigger(Reason)]);
+
+        Assert.Null(Requirement(tool, "理由"));
+    }
+
+    [Fact(DisplayName = "不承载触发的端口没有摘要")]
+    public void Trigger_requirement_is_absent_on_a_port_without_the_trigger_bit()
+    {
+        ExecutionRule rule = new(new ExecutionRuleName("结论"), new ExecutionExpression.Port(Conclusion));
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(rule) }, [Port(Conclusion)]);
+
+        Assert.Null(Requirement(tool, "结论"));
+    }
+
+    [Fact(DisplayName = "规则要求互相矛盾时没有摘要")]
+    public void Trigger_requirement_is_absent_for_contradictory_rules()
+    {
+        ExecutionRule fires = PortRule(Conclusion);
+        ExecutionRule stays = new(
+            new ExecutionRuleName("不结论"),
+            new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)));
+
+        Assert.Null(Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(fires, stays) }, [TextTrigger(Conclusion)]), "结论"));
+    }
+
+    /// <summary>该端口的触发条件摘要，没有写出时为空。</summary>
+    private static string? Requirement(PortTool tool, string port)
+    {
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+        JsonElement declared = schema.GetProperty("properties").GetProperty(port);
+
+        return declared.TryGetProperty("triggerRequirement", out JsonElement requirement)
+            ? requirement.GetString()
+            : null;
+    }
+
+    private static ExecutionRule PortRule(ExecutionPortName name) =>
+        new(new ExecutionRuleName(name.Value), new ExecutionExpression.Port(name));
+
+    private static ExecutionRuleTable Rules(params ExecutionRule[] rules) => new(rules);
+
+    private static ExecutionStatus StatusWithRule(
+        ExecutionRule rule,
+        ExecutionRuleOutcome outcome,
+        params ExecutionRulePortEvaluation[] ports) =>
+        new(new ExecutionStepId("节点"), ExecutionState.Running, [], null)
+        {
+            RuleEvaluations =
+            [
+                new ExecutionRuleEvaluation(rule.Name, outcome, rule.Message, rule.Expression, ports),
+            ],
+        };
 
     private static ExecutionOutputPort Port(ExecutionPortName name) =>
         new(name, ExecutionPortKind.Text, true, false);
@@ -437,7 +675,19 @@ public sealed class PortToolTests
     {
         public ExecutionId Id => new(1);
 
-        ExecutionRequest IExecutionRequestEntry.Request => throw new NotSupportedException();
+        ExecutionRequest IExecutionRequestEntry.Request => new(
+            new ExecutionOwnerId("归属"),
+            new ExecutionStepId("节点"),
+            new ExecutorIdentity("test.executor"),
+            [],
+            [],
+            [])
+        {
+            Rules = DeclaredRules,
+        };
+
+        /// <summary>本次执行的规则表，未给出时为空。</summary>
+        public ExecutionRuleTable? DeclaredRules { get; init; }
 
         public ExecutionStatus ReadStatus() => Outcome;
 

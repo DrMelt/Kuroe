@@ -7,6 +7,7 @@ using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.FlowDescription.Semantics.Shared;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Maf.Compilation.Shared;
@@ -71,6 +72,15 @@ internal static class MafFlowProjection
 
             IReadOnlyList<Port> outputs = executable.Spec.Outputs;
             NodeEmission emission = executable.Spec.Spec?.Emission ?? NodeEmission.Repeated;
+            ErrorOr<ExecutionRuleTable?> rules = MafOutputRuleMapping.ToExecutionRules(
+                executable.Spec.Spec?.OutputValidation,
+                flow.Name.Value);
+            if (rules.IsError)
+            {
+                errors.AddRange(rules.ErrorsOrEmptyList);
+                continue;
+            }
+
             MafInstanceBoundary? instance = MemberScope(executable.Path, containerNodes);
             steps.Add(new MafStep(
                 id,
@@ -94,6 +104,7 @@ internal static class MafFlowProjection
                 ExternalStart = plan.ExternalStart,
                 MaxExecutions = plan.MaxExecutions,
                 Emission = plan.Emission,
+                Rules = rules.Value,
                 OutputPlan =
                 [
                     .. outputs.Select(port =>
@@ -166,6 +177,46 @@ internal static class MafFlowProjection
         StringBuilder text = new();
         void Line(params object?[] values) =>
             text.AppendJoin('\u001f', values).Append('\n');
+        void Expression(ExecutionExpression expression)
+        {
+            switch (expression)
+            {
+                case ExecutionExpression.All all:
+                    Operands("all", all.Operands);
+                    break;
+
+                case ExecutionExpression.Any any:
+                    Operands("any", any.Operands);
+                    break;
+
+                case ExecutionExpression.Not not:
+                    Line("not");
+                    Expression(not.Operand);
+                    break;
+
+                case ExecutionExpression.Port port:
+                    Line("port", port.Name.Value, port.State);
+                    break;
+
+                case ExecutionExpression.Count count:
+                    Line("count", count.Comparison, count.Value);
+                    Operands("count-operands", count.Operands);
+                    break;
+
+                default:
+                    Line("expression", expression.GetType().Name);
+                    break;
+            }
+        }
+
+        void Operands(string kind, IReadOnlyList<ExecutionExpression> operands)
+        {
+            Line(kind, operands.Count);
+            foreach (ExecutionExpression operand in operands)
+            {
+                Expression(operand);
+            }
+        }
 
         Line("flow", flow.Name.Value, flow.Description);
         foreach (MafStartPort port in flow.StartPorts)
@@ -224,6 +275,15 @@ internal static class MafFlowProjection
                     output.Value,
                     output.Description,
                     output.TypeName);
+            }
+
+            if (step.Rules is { } rules)
+            {
+                foreach (ExecutionRule rule in rules.Rules)
+                {
+                    Line("rule", rule.Name.Value, rule.Message);
+                    Expression(rule.Expression);
+                }
             }
 
             foreach (MafNodeAttribute attribute in step.Attributes)

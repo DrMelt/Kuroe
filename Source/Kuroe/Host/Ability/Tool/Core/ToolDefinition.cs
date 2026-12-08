@@ -1,8 +1,9 @@
+using System.Text.Json;
 using ErrorOr;
 
 namespace Kuroe.Host.Ability.Tool;
 
-/// <summary>工具函数的定义：路径、说明、参数、互斥参数组、路径变量与工作路径。不含调用体与运行期状态。</summary>
+/// <summary>工具函数的定义：路径、说明、参数、返回 schema、互斥参数组、路径变量与工作路径。不含调用体与运行期状态。</summary>
 /// <param name="Path">函数在工具层级里的完整路径，模型按它调用，白名单按它匹配。</param>
 /// <param name="Description">给模型的说明。</param>
 /// <param name="Parameters">参数声明，宿主按它拼装 JSON Schema。</param>
@@ -23,9 +24,18 @@ public sealed record ToolDefinition(
     /// <summary>互斥参数组，未声明时为空。</summary>
     public IReadOnlyList<ToolParameterGroup> ParameterGroups => Groups ?? [];
 
-    /// <summary>把定义绑上调用体，得到模型可调用的函数。声明了路径参数时必须给出路径范围。</summary>
-    public ToolFunction Bind(Func<ToolArguments, ErrorOr<string>> invoke, ToolPathScope? paths = null)
+    /// <summary>工具返回 schema，描述成功与失败 envelope 以及 data 的形状。每个工具定义都必须显式给出。</summary>
+    public required JsonElement ReturnSchema { get; init; }
+
+    /// <summary>把定义绑上结构化调用体，得到模型可调用的函数。声明了路径参数时必须给出路径范围。</summary>
+    public ToolFunction BindData(Func<ToolArguments, ErrorOr<ToolPayload>> invoke, ToolPathScope? paths = null)
     {
+        if (ReturnSchema.ValueKind != JsonValueKind.Object
+            || !ReturnSchema.TryGetProperty("anyOf", out _))
+        {
+            throw new InvalidOperationException($"工具 {Path.Value} 没有返回 schema。");
+        }
+
         if (Parameters.Any(parameter => parameter.Path && parameter.Flag))
         {
             throw new InvalidOperationException($"工具 {Path.Value} 的参数不能同时是布尔与路径。");

@@ -24,6 +24,9 @@ public sealed record NodeDefinitionDescription : NodeDescription
     /// <summary>子节点，非空即容器。</summary>
     public IReadOnlyList<NodeDescription>? Nodes { get; init; }
 
+    /// <summary>输出校验规则表：未写时没有规则。只承载声明，规则成立与端口存在由流程编译判定。</summary>
+    public OutputValidationDescription? OutputValidation { get; init; }
+
     /// <summary>类型参数段：类型专属字段只在这里出现，容器与引擎结构字段都不进入。</summary>
     public NodeParameters Parameters { get; init; } = NodeParameters.Empty;
 }

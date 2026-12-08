@@ -9,6 +9,7 @@ using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
@@ -78,12 +79,9 @@ public sealed class GraphExecution : IGraphExecution
                 record.Failures,
                 FromRecord(record.Usage),
                 record.RestoreData is { } data ? new ExecutionRestoreState(data.Format, data.Payload) : null,
-                NeutralContract(record.Contract),
+                NeutralOutputs(record.Outputs),
                 record.Report,
-                record.ContinuedFrom,
-                record.Output is { } output
-                    ? ExecutionOutput.FromPorts(output.Values ?? [])
-                    : null));
+                record.ContinuedFrom));
 
         return new GraphExecution(input, unit, 0, capabilities);
     }
@@ -175,6 +173,7 @@ public sealed class GraphExecution : IGraphExecution
         };
     }
 
+    /// <summary>把图执行输入装配为中性执行请求：端口、取值、输出校验规则与执行器身份都取自输入，新建与恢复共用同一装配。</summary>
     internal static ExecutionRequest BuildRequest(
         GraphExecutionInput input,
         IGraphNodeCapabilities capabilities) =>
@@ -225,7 +224,10 @@ public sealed class GraphExecution : IGraphExecution
                             : ExecutionOutputOrigin.Executor,
                     };
                 }),
-            ]);
+            ])
+        {
+            Rules = input.Rules,
+        };
 
     internal static ExecutionInvocation BuildInvocation(
         GraphExecutionInput input,
@@ -304,17 +306,9 @@ public sealed class GraphExecution : IGraphExecution
             ContextTokens = usage.ContextTokens,
         };
 
-    private static ExecutionContract NeutralContract(ExecutionContractRecord? contract) =>
-        contract is null
-            ? ExecutionContract.Empty
-            : new ExecutionContract(
-                contract.Outputs?.ToDictionary(
-                    pair => new ExecutionPortName(pair.Key.Value),
-                    pair => new ExecutionOutputValue(
-                        new ExecutionPortName(pair.Key.Value),
-                        pair.Value.Text,
-                        pair.Value.Fires)),
-                contract.CannotComplete);
+    /// <summary>把存档的输出状态还原为中性输出状态：两段端口表各自还原，无法完成上报原样带出。</summary>
+    private static ExecutionOutputState NeutralOutputs(ExecutionOutputStateRecord? outputs) =>
+        outputs?.Neutral() ?? ExecutionOutputState.Empty;
 
     private static GraphExecutionContract ToContract(ExecutionContract contract) =>
         new(

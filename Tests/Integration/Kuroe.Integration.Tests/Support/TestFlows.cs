@@ -205,6 +205,51 @@ public static class TestFlows
         }
         """;
 
+    /// <summary>执行节点声明输出校验规则：触发端口必须交回触发值，规则失败时本轮收口失败。</summary>
+    public const string OutputRuleFlow = """
+        {
+          "Flows": [
+            {
+              "Name": "默认",
+              "Ports": [
+                { "Name": "目标", "Type": "Text" },
+                { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }
+              ],
+              "Root": {
+                "Name": "整体",
+                "Kind": "Container",
+                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+                  { "Name": "分析", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "结论", "Type": "Text", "Mode": "Trigger" }], "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": { "Name": "结论", "State": "Fired" } }, "Message": "结论必须触发" } ], "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] }
+                ]
+              }
+            }
+          ]
+        }
+        """;
+
+    /// <summary>规则引用由执行器产出的 Context 端口：交回阶段该端口尚未产出故跳过规则，收口阶段端口齐备后按规则判定。</summary>
+    public const string OutputRuleSettlementFlow = """
+        {
+          "Flows": [
+            {
+              "Name": "默认",
+              "Ports": [
+                { "Name": "目标", "Type": "Text" },
+                { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }
+              ],
+              "Root": {
+                "Name": "整体",
+                "Kind": "Container",
+                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [
+                  { "Name": "准备", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "计划", "Type": "Text" }], "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] },
+                  { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Outputs": [{ "Name": "上下文", "Type": "Context" }], "OutputValidation": [ { "Name": "未收口", "Expression": { "Port": { "Name": "上下文", "State": "Unfired" } }, "Message": "上下文不该触发" } ], "Inputs": [{ "Name": "计划" }, { "Name": "上轮", "Type": "Context" }], "From": [ { "计划": "准备@计划", "上轮": "准备@计划" } ] }
+                ]
+              }
+            }
+          ]
+        }
+        """;
+
     /// <summary>Signal 输出端口只交回端口名：下游的 Text 输入取它，取值不承载内容。</summary>
     public const string SignalPortFlow = """
         {

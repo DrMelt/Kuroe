@@ -1,8 +1,6 @@
-using System.Text;
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Contract;
 
@@ -22,29 +20,17 @@ public sealed class StatusTool(
         int attempt,
         int maxAttempts) =>
     [
-        ContractToolDefinitions.Status().Bind(_ => Describe(requests, attempt, maxAttempts)),
+        ContractToolDefinitions.Status().BindData(_ => Describe(requests, attempt, maxAttempts)),
     ];
 
-    /// <summary>本轮契约状态的模型可见文本。</summary>
-    private static ErrorOr<string> Describe(
+    /// <summary>本轮契约状态的结构化数据。</summary>
+    private static ErrorOr<ToolPayload> Describe(
         IExecutionRequestEntry requests,
         int attempt,
         int maxAttempts)
     {
         ExecutionStatus status = requests.ReadStatus();
-        string limit = maxAttempts == int.MaxValue ? "不限" : maxAttempts.ToString();
 
-        var text = new StringBuilder();
-        text.AppendLine($"步骤 {status.Step} · 第 {attempt} 轮 · 执行上限 {limit}");
-        text.AppendLine($"执行状态：{status.State.Label()}");
-
-        if (status.CannotComplete is { } report)
-        {
-            text.AppendLine($"已上报无法完成：{report.Reason}");
-        }
-
-        text.AppendLine(ContractReceipts.Needs(status));
-
-        return text.ToString().TrimEnd();
+        return ContractToolData.Status(status, attempt, maxAttempts);
     }
 }

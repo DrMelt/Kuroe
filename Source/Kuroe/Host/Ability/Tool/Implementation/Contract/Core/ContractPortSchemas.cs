@@ -1,13 +1,17 @@
 using System.Text.Json;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Rules;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Contract;
 
-/// <summary>交回端口值的 JSON Schema：按当前执行的端口声明给出每个端口的字符串或对象形态，允许只提交其中一部分。</summary>
+/// <summary>交回端口值的 JSON Schema：按当前执行的端口声明给出每个端口的字符串或对象形态，允许只提交其中一部分。
+/// 承载触发的端口带上本次执行规则对触发位的最终要求，schema 根上按规则表写出约束列表。</summary>
 internal static class ContractPortSchemas
 {
-    /// <summary>按需交回端口生成 valuesJson 的对象 schema。</summary>
-    public static JsonElement Of(IReadOnlyList<ExecutionOutputPort> ports)
+    /// <summary>按需交回端口与本执行规则表生成 valuesJson 的对象 schema。</summary>
+    /// <param name="ports">本次执行声明的需交回端口。</param>
+    /// <param name="rules">本次执行请求携带的规则表，未给出时为空。</param>
+    public static JsonElement Of(IReadOnlyList<ExecutionOutputPort> ports, ExecutionRuleTable? rules)
     {
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
@@ -19,10 +23,11 @@ internal static class ContractPortSchemas
             foreach (ExecutionOutputPort port in ports)
             {
                 writer.WritePropertyName(port.Name.Value);
-                WritePort(writer, port);
+                WritePort(writer, port, rules);
             }
 
             writer.WriteEndObject();
+            WriteConstraints(writer, rules);
             writer.WriteNumber("minProperties", 1);
             writer.WriteBoolean("additionalProperties", false);
             writer.WriteEndObject();
@@ -33,7 +38,43 @@ internal static class ContractPortSchemas
         return document.RootElement.Clone();
     }
 
-    private static void WritePort(Utf8JsonWriter writer, ExecutionOutputPort port)
+    /// <summary>按执行规则表写出约束列表：规则名、可选提示文本、表达式与引用端口。没有规则时不写该键。</summary>
+    private static void WriteConstraints(Utf8JsonWriter writer, ExecutionRuleTable? rules)
+    {
+        if (rules is not { Rules.Count: > 0 } table)
+        {
+            return;
+        }
+
+        writer.WriteStartArray("constraints");
+        foreach (ExecutionRule rule in table.Rules)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("name", rule.Name.Value);
+            if (!string.IsNullOrWhiteSpace(rule.Message))
+            {
+                writer.WriteString("message", rule.Message);
+            }
+
+            writer.WritePropertyName("expression");
+            JsonSerializer.Serialize(
+                writer,
+                ContractExpressionData.From(rule.Expression),
+                ContractToolJson.Default.ContractExpressionData);
+            writer.WriteStartArray("ports");
+            foreach (ExecutionPortName port in ExecutionRulePorts.Referenced(rule.Expression))
+            {
+                writer.WriteStringValue(port.Value);
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WritePort(Utf8JsonWriter writer, ExecutionOutputPort port, ExecutionRuleTable? rules)
     {
         bool carriesText = CarriesText(port);
         if (!port.CarriesTrigger)
@@ -66,6 +107,11 @@ internal static class ContractPortSchemas
         }
 
         writer.WriteBoolean("additionalProperties", false);
+        if (ContractPortTriggers.Summary(port, rules) is { } requirement)
+        {
+            writer.WriteString(ContractPortTriggers.Field, requirement);
+        }
+
         writer.WriteEndObject();
     }
 

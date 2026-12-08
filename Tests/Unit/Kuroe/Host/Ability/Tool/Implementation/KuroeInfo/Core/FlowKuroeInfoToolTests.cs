@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Presentation.Shared;
@@ -51,10 +52,14 @@ public sealed class FlowKuroeInfoToolTests
     {
         FlowKuroeInfoTool tool = new(new FakeFlowCatalog());
 
-        string output = Call(tool, "GetFlow", ("flowName", "默认"));
+        JsonElement data = Data(tool, "GetFlow", ("flowName", "默认"));
 
-        Assert.Contains("流程「默认」· 图流程 · 示例", output, StringComparison.Ordinal);
-        Assert.Contains("开始", output, StringComparison.Ordinal);
+        JsonElement flow = Assert.Single(data.GetProperty("flows").EnumerateArray());
+        Assert.Equal("默认", flow.GetProperty("name").GetString());
+        Assert.Equal("图流程", flow.GetProperty("engine").GetString());
+        Assert.Equal("示例", flow.GetProperty("description").GetString());
+        Assert.Contains(flow.GetProperty("startPorts").EnumerateArray(),
+            port => port.GetString()!.Contains("WORKSPACE_PATH", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "流程查询从宿主开始输入表取名")]
@@ -78,6 +83,11 @@ public sealed class FlowKuroeInfoToolTests
     private static string Call(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
         ToolResult.Render(tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
             .Invoke(new ToolArguments(values.ToDictionary(value => value.Name, value => value.Value))));
+
+    private static JsonElement Data(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
+        tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
+            .Invoke(new ToolArguments(values.ToDictionary(value => value.Name, value => value.Value)))
+            .Value.Data;
 
     private sealed class FakeFlowCatalog : IFlowTemplateCatalog
     {

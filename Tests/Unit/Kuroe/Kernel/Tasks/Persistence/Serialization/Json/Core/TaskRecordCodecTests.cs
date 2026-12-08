@@ -13,6 +13,17 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 {
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
+    [Fact(DisplayName = "当前版本是执行器报告与输出状态并存的 25，前一版按版本不符拒绝")]
+    public void The_current_version_is_the_executor_report_and_output_state_25()
+    {
+        TaskRecordCodec codec = TaskRecordCodecs.Codec();
+        string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
+
+        Assert.Equal(25, TaskRecordSerializationVersion.Current);
+        Assert.Contains($"\"Version\": {TaskRecordSerializationVersion.Current}", json);
+        Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":23,"Task":{}}""").FirstError.Code);
+    }
+
     [Fact(DisplayName = "写入输出当前版本")]
     public void Write_emits_current_version()
     {
@@ -199,33 +210,64 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.Equal(first.ContinuedFrom, loaded.Executions[0].ContinuedFrom);
     }
 
-    [Fact(DisplayName = "写入与读取保留执行契约")]
-    public void Write_and_read_preserve_execution_contract()
+    [Fact(DisplayName = "写入与读取保留输出状态的两段端口表")]
+    public void Write_and_read_preserve_both_output_sections()
     {
         TaskRecord record = TaskRecordFixture.Create();
-        Execution.Shared.Ports.ExecutionPortName port = new("结论");
-        Execution.Shared.Ports.ExecutionOutputValue value = new(port, "内容", false);
-        ExecutionContractRecord contract = new(
-            new Dictionary<Execution.Shared.Ports.ExecutionPortName, Execution.Shared.Ports.ExecutionOutputValue> { [port] = value },
-            new CannotCompleteReport("缺少资料"));
-        ExecutionRecord first = record.Executions[0] with { Contract = contract };
+        Execution.Shared.Ports.ExecutionPortName contractPort = new("结论");
+        Execution.Shared.Ports.ExecutionPortName executorPort = new("固定");
+        Execution.Shared.Ports.ExecutionOutputValue contractValue = new(contractPort, "内容", false);
+        Execution.Shared.Ports.ExecutionOutputValue executorValue = new(executorPort, "执行器内容");
+        ExecutionOutputStateRecord outputs = new(
+            new Dictionary<Execution.Shared.Ports.ExecutionPortName, Execution.Shared.Ports.ExecutionOutputValue>
+            {
+                [contractPort] = contractValue,
+            },
+            new Dictionary<Execution.Shared.Ports.ExecutionPortName, Execution.Shared.Ports.ExecutionOutputValue>
+            {
+                [executorPort] = executorValue,
+            });
+        ExecutionRecord first = record.Executions[0] with { Outputs = outputs };
         TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
 
         string json = codec.Write(changed).ThrowIfError();
         TaskRecord loaded = codec.Read(json).ThrowIfError();
-        ExecutionContractRecord? restored = loaded.Executions[0].Contract;
+        ExecutionOutputStateRecord? restored = loaded.Executions[0].Outputs;
 
-        Assert.Contains("\"Contract\":", json);
+        Assert.Contains("\"Outputs\":", json);
+        Assert.Contains("\"ContractOutputs\":", json);
+        Assert.Contains("\"ExecutorOutputs\":", json);
+        Assert.NotNull(restored);
+        Assert.Equal(
+            contractValue,
+            Assert.Single(restored.ContractOutputs ?? throw new InvalidOperationException("契约段没有产出。")).Value);
+        Assert.Equal(
+            executorValue,
+            Assert.Single(restored.ExecutorOutputs ?? throw new InvalidOperationException("执行器段没有产出。")).Value);
+    }
+
+    [Fact(DisplayName = "写入与读取保留无法完成上报")]
+    public void Write_and_read_preserve_the_cannot_complete_report()
+    {
+        TaskRecord record = TaskRecordFixture.Create();
+        ExecutionRecord first = record.Executions[0] with
+        {
+            Outputs = new ExecutionOutputStateRecord(CannotComplete: new CannotCompleteReport("缺少资料")),
+        };
+        TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
+        TaskRecordCodec codec = TaskRecordCodecs.Codec();
+
+        string json = codec.Write(changed).ThrowIfError();
+        TaskRecord loaded = codec.Read(json).ThrowIfError();
+        ExecutionOutputStateRecord outputs = loaded.Executions[0].Outputs
+            ?? throw new InvalidOperationException("记录没有输出状态。");
+
         Assert.Contains("\"CannotComplete\":", json);
         Assert.Contains("\"Reason\": \"缺少资料\"", json);
-        Assert.NotNull(restored);
-        Assert.Equal("缺少资料", restored.CannotComplete?.Reason);
-        IReadOnlyDictionary<
-            Execution.Shared.Ports.ExecutionPortName,
-            Execution.Shared.Ports.ExecutionOutputValue> outputs =
-            restored.Outputs ?? throw new InvalidOperationException("契约没有产出。");
-        Assert.Equal(value, Assert.Single(outputs).Value);
+        Assert.Equal("缺少资料", outputs.CannotComplete?.Reason);
+        Assert.Null(outputs.ContractOutputs);
+        Assert.Null(outputs.ExecutorOutputs);
     }
 
     [Fact(DisplayName = "写入保留非 ASCII 字符")]

@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -121,8 +121,7 @@ internal static class TaskSnapshots
             [],
             ExecutionUsage.None,
             null,
-            ExecutionContract.Empty,
-            null,
+            ExecutionOutputState.Empty,
             ExecutionReport.NotRecorded(Executor),
             null);
 

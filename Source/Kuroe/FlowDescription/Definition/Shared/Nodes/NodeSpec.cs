@@ -84,7 +84,7 @@ public sealed record NodeSpec
     /// <summary>按名字取声明输入端口，未声明时为空。</summary>
     public InputPort? FindInput(PortName name) => DeclaredInputs.Find(name);
 
-    /// <summary>执行配置，非空即执行节点或输入节点，只有派发执行的类型会用到其中的执行方式。</summary>
+    /// <summary>执行配置，非空即执行节点或输入节点，只有派发执行的类型会用到其中的执行方式与输出校验规则。</summary>
     public ExecutableSpec? Spec { get; init; }
 
     /// <summary>节点是否组织子节点。结构以子节点表为准，类型形状只作声明依据。</summary>

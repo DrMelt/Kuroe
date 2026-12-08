@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
 
@@ -91,6 +92,12 @@ public sealed record MafFlowDefinition(
             if (step.Outputs.GroupBy(port => port).Any(group => group.Count() > 1))
             {
                 errors.Add(FlowErrors.Body(Name.Value, $"步骤「{step.Id.Value}」的输出端口重复。"));
+            }
+
+            foreach (PortName port in step.OutputPorts().UnproducedPorts(step.Rules))
+            {
+                errors.Add(FlowErrors.Body(Name.Value,
+                    $"步骤「{step.Id.Value}」的输出校验规则引用了不由执行产出的端口「{port}」。"));
             }
         }
 
@@ -309,6 +316,9 @@ public sealed record MafStep(
 
     /// <summary>步骤的产出模式。</summary>
     public MafEmission Emission { get; init; } = MafEmission.Repeated;
+
+    /// <summary>步骤的输出校验规则表，未声明规则时为空。运行与恢复都把同一份规则交给执行请求。</summary>
+    public ExecutionRuleTable? Rules { get; init; }
 
     /// <summary>生效的输出端口计划：未显式给出时把 <see cref="Outputs"/> 按文本端口补齐。</summary>
     public IReadOnlyList<MafOutputPort> OutputPorts() =>

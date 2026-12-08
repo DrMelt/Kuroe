@@ -1,21 +1,25 @@
+using System.Text.Json;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Tests;
 
-/// <summary>工具声明：定义承载路径、说明、参数与调用体，路径的末段是函数名。</summary>
+/// <summary>工具声明：定义承载路径、说明、参数、返回 schema 与调用体，路径的末段是函数名。</summary>
 public sealed class ToolDefinitionTests
 {
     [Fact(DisplayName = "工具定义暴露其声明")]
     public void ToolDefinition_exposes_its_declaration()
     {
-        ToolDefinition definition = new(new ToolPath("GetTime"), "取时间", []);
-        ToolFunction function = definition.Bind(_ => "现在");
+        ToolDefinition definition = new(new ToolPath("GetTime"), "取时间", [])
+        {
+            ReturnSchema = TextSchema,
+        };
+        ToolFunction function = definition.BindData(_ => Text("现在"));
 
         Assert.Equal(new ToolPath("GetTime"), function.Definition.Path);
         Assert.Equal(new ToolName("GetTime"), function.Definition.Path.Name);
         Assert.Equal("取时间", function.Definition.Description);
         Assert.Empty(function.Definition.Parameters);
-        Assert.Equal("现在", function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value);
+        Assert.Equal("现在", function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "参数组声明互斥选项")]
@@ -27,7 +31,10 @@ public sealed class ToolDefinitionTests
             new ToolPath("Test"),
             "测试",
             [project, solution],
-            Groups: [new ToolParameterGroup([project.Name, solution.Name])]);
+            Groups: [new ToolParameterGroup([project.Name, solution.Name])])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
 
         ToolParameterGroup group = Assert.Single(definition.ParameterGroups);
 
@@ -47,7 +54,10 @@ public sealed class ToolDefinitionTests
                     "测试",
                     [project],
                     Groups: [new ToolParameterGroup([project.Name, project.Name])])
-                .Bind(_ => "结果")).Message,
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            }
+                .BindData(_ => ToolPayload.Empty)).Message,
             StringComparison.Ordinal);
         Assert.Contains(
             "含未声明的参数 solution。",
@@ -56,18 +66,49 @@ public sealed class ToolDefinitionTests
                     "测试",
                     [project],
                     Groups: [new ToolParameterGroup([new ToolName("solution")])])
-                .Bind(_ => "结果")).Message,
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            }
+                .BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "绑定要求返回 schema")]
+    public void BindData_requires_return_schema()
+    {
+        ToolDefinition definition = new(new ToolPath("Test"), "测试", [])
+        {
+            ReturnSchema = default,
+        };
+
+        Assert.Contains(
+            "没有返回 schema。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
             StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "工具定义路径就是声明的身份")]
     public void ToolDefinition_path_is_the_declared_identity()
     {
-        ToolDefinition grouped = new(new ToolPath("file/ReadFile"), "读文件", []);
+        ToolDefinition grouped = new(new ToolPath("file/ReadFile"), "读文件", [])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
 
         ToolDefinition regrouped = grouped with { Path = new ToolPath("source/ReadFile") };
 
         Assert.Equal(new ToolName("ReadFile"), grouped.Path.Name);
         Assert.Equal(new ToolPath("source/ReadFile"), regrouped.Path);
     }
+
+    private static readonly JsonElement TextSchema = ToolReturnSchema.Of(
+        JsonSerializer.SerializeToElement(new
+        {
+            type = "object",
+            properties = new { text = new { type = "string" } },
+            required = new[] { "text" },
+            additionalProperties = false,
+        }));
+
+    private static ToolPayload Text(string value) => TestPayloads.Text(value);
 }

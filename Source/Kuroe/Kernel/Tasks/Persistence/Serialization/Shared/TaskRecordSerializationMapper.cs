@@ -120,8 +120,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ToData(execution.Usage),
             [.. execution.Inputs.Select(ToData)],
             ToData(execution.RestoreData),
-            ToData(execution.Contract),
-            ToData(execution.Output),
+            ToData(execution.Outputs),
             ToData(execution.Report),
             execution.ContinuedFrom?.Value);
 
@@ -136,45 +135,35 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ? null
             : new RestorePayloadData(data.Format, data.Payload);
 
-    private static ExecutionContractData? ToData(ExecutionContractRecord? contract)
+    private static ExecutionOutputStateData? ToData(ExecutionOutputStateRecord? outputs)
     {
-        if (contract is null)
+        if (outputs is null)
         {
             return null;
         }
 
-        List<PortValueData>? outputs = null;
-        if (contract.Outputs is { } values)
-        {
-            outputs =
-            [
-                .. values.Select(pair => new PortValueData(
-                    pair.Key.Value,
-                    pair.Value.Text,
-                    pair.Value.Fires)
-                {
-                    Parts = ToData(pair.Value.Parts),
-                }),
-            ];
-        }
+        CannotCompleteData? report = outputs.CannotComplete is { } reason
+            ? new CannotCompleteData(reason.Reason)
+            : null;
 
-        return new ExecutionContractData(
-            outputs,
-            contract.CannotComplete is { } report
-                ? new CannotCompleteData(report.Reason)
-                : null);
+        return new ExecutionOutputStateData(
+            ToData(outputs.ContractOutputs),
+            ToData(outputs.ExecutorOutputs),
+            report);
     }
+
+    /// <summary>端口表原样写出，读取后按端口表还原，端口顺序不承载语义。</summary>
+    private static List<PortValueData>? ToData(
+        IReadOnlyDictionary<RecordExecutionPortName, RecordExecutionOutputValue>? section) =>
+        section is not { Count: > 0 }
+            ? null
+            : [.. section.Values.Select(ToData)];
 
     private static PortValueData ToData(RecordExecutionOutputValue value) =>
         new(value.Port.Value, value.Text, value.Fires)
         {
             Parts = ToData(value.Parts),
         };
-
-    private static ExecutionOutputData? ToData(ExecutionOutputRecord? output) =>
-        output is null
-            ? null
-            : new ExecutionOutputData([.. (output.Values ?? []).Select(ToData)]);
 
     private static List<PortPartData>? ToData(IReadOnlyList<ExecutionValuePart> parts) =>
         parts.Count == 0
@@ -268,8 +257,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ReadUsage(dto.Usage),
             [.. (dto.Inputs ?? []).Select(ReadExecutionInput)],
             ReadRestoreData(dto.RestoreData),
-            ReadContract(dto.Contract),
-            ReadOutput(dto.Output),
+            ReadOutputs(dto.Outputs),
             ReadReport(dto.Report, executor),
             dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null);
     }
@@ -280,38 +268,45 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             dto.Source ?? string.Empty,
             dto.Text ?? string.Empty);
 
-    private static ExecutionContractRecord? ReadContract(ExecutionContractData? dto)
+    private static ExecutionOutputStateRecord? ReadOutputs(ExecutionOutputStateData? dto)
     {
         if (dto is null)
         {
             return null;
         }
 
-        Dictionary<RecordExecutionPortName, RecordExecutionOutputValue>? outputs = dto.Outputs?.ToDictionary(
-            value => new RecordExecutionPortName(RequiredText(value.Port, "契约端口")),
-            value => new RecordExecutionOutputValue(
-                new RecordExecutionPortName(RequiredText(value.Port, "契约端口")),
-                value.Text,
-                value.Trigger ?? true)
-            {
-                Parts = ReadParts(value.Parts),
-            });
+        CannotCompleteReport? report = dto.CannotComplete?.Reason is { } reason
+            ? new CannotCompleteReport(reason)
+            : null;
 
-        return new ExecutionContractRecord(
-            outputs,
-            dto.CannotComplete?.Reason is { } reason
-                ? new CannotCompleteReport(reason)
-                : null);
+        return new ExecutionOutputStateRecord(
+            ReadSection(dto.ContractOutputs, "契约端口"),
+            ReadSection(dto.ExecutorOutputs, "执行器端口"),
+            report);
     }
 
-    private static ExecutionOutputRecord? ReadOutput(ExecutionOutputData? dto) =>
-        dto is null
-            ? null
-            : new ExecutionOutputRecord([.. (dto.Values ?? []).Select(ReadPortValue)]);
+    private static Dictionary<RecordExecutionPortName, RecordExecutionOutputValue>? ReadSection(
+        List<PortValueData>? values,
+        string portField)
+    {
+        if (values is not { Count: > 0 })
+        {
+            return null;
+        }
 
-    private static RecordExecutionOutputValue ReadPortValue(PortValueData dto) =>
+        Dictionary<RecordExecutionPortName, RecordExecutionOutputValue> section = [];
+        foreach (PortValueData value in values)
+        {
+            RecordExecutionOutputValue output = ReadPortValue(value, portField);
+            section.Add(output.Port, output);
+        }
+
+        return section;
+    }
+
+    private static RecordExecutionOutputValue ReadPortValue(PortValueData dto, string portField) =>
         new(
-            new RecordExecutionPortName(RequiredText(dto.Port, "产出端口")),
+            new RecordExecutionPortName(RequiredText(dto.Port, portField)),
             dto.Text,
             dto.Trigger ?? true)
         {

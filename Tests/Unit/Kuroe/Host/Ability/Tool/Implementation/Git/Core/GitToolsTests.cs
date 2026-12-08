@@ -304,7 +304,7 @@ public sealed class GitToolsTests
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
-        ErrorOr<string> result = tool.Functions[0].Invoke(
+        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(
             new ToolArguments(Given(("nameOnly", true), ("nameStatus", true))));
 
         Assert.True(result.IsError);
@@ -530,31 +530,31 @@ public sealed class GitToolsTests
         CommandTool merge = new(Definition("git/branch/Merge"), Path.GetTempPath());
         CommandTool rebase = new(Definition("git/branch/Rebase"), Path.GetTempPath());
 
-        ErrorOr<string> bothFastForward = merge.Functions[0].Invoke(
+        ErrorOr<ToolPayload> bothFastForward = merge.Functions[0].Invoke(
             new ToolArguments(Given(("revision", "topic"), ("fastForwardOnly", true), ("noFastForward", true))));
 
         Assert.True(bothFastForward.IsError);
         Assert.Contains("只能给出一个", bothFastForward.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<string> revisionWithAbort = merge.Functions[0].Invoke(
+        ErrorOr<ToolPayload> revisionWithAbort = merge.Functions[0].Invoke(
             new ToolArguments(Given(("revision", "topic"), ("abort", true))));
 
         Assert.True(revisionWithAbort.IsError);
         Assert.Contains("只能给出一个", revisionWithAbort.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<string> fastForwardWithContinue = merge.Functions[0].Invoke(
+        ErrorOr<ToolPayload> fastForwardWithContinue = merge.Functions[0].Invoke(
             new ToolArguments(Given(("fastForwardOnly", true), ("continue", true))));
 
         Assert.True(fastForwardWithContinue.IsError);
         Assert.Contains("只能给出一个", fastForwardWithContinue.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<string> upstreamWithAbort = rebase.Functions[0].Invoke(
+        ErrorOr<ToolPayload> upstreamWithAbort = rebase.Functions[0].Invoke(
             new ToolArguments(Given(("upstream", "main"), ("abort", true))));
 
         Assert.True(upstreamWithAbort.IsError);
         Assert.Contains("只能给出一个", upstreamWithAbort.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<string> autostashWithSkip = rebase.Functions[0].Invoke(
+        ErrorOr<ToolPayload> autostashWithSkip = rebase.Functions[0].Invoke(
             new ToolArguments(Given(("autostash", true), ("skip", true))));
 
         Assert.True(autostashWithSkip.IsError);
@@ -605,7 +605,7 @@ public sealed class GitToolsTests
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
-        ErrorOr<string> result = tool.Functions[0].Invoke(
+        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(
             new ToolArguments(Given(("paths", MagicPaths))));
 
         Assert.True(result.IsError);

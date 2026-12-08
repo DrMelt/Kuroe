@@ -38,4 +38,4 @@
 
 命令以 `--ignore-exit-code 8` 忽略未发现测试的退出码，并在 `--verbosity quiet` 之后以 `-- --report-trx` 让每个测试应用生成 TRX 报告。指定解决方案时 `dotnet test` 把 `--` 之后的选项转给各个测试应用。目标测试项目必须引用 `Microsoft.Testing.Extensions.TrxReport`，缺少扩展时测试应用把 `--report-trx` 当作未知选项并以退出码 5 结束。报告写到工作路径下的 `TestResults`。
 
-命令合并 stdout 与 stderr 交回，交回文本以实际执行的命令行开头，随后是输出与退出码。超时与输出上限见上表。
+命令合并 stdout 与 stderr 交回，`data` 给出 `command`、`exitCode`、`output` 与 `truncated`。超时与输出上限见上表。

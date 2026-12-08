@@ -9,7 +9,7 @@ namespace Kuroe.Flow.Control.Runtime.Graph;
 
 /// <summary>为执行节点装配执行输入：除可选 Signal 外，输入进入统一输入取值。
 /// <see cref="PortTypes.Context"/> 内容端口置于输入最前，其余按组内连接序。
-/// 取值按上游发布原样进入，装配层不改变内容长度。</summary>
+/// 取值按上游发布原样进入，装配层不改变内容长度。输出校验规则取执行节点声明的规则表。</summary>
 internal static class GraphExecutionInputBuilder
 {
     /// <summary>为执行节点装配这一轮的输入。</summary>
@@ -85,6 +85,7 @@ internal static class GraphExecutionInputBuilder
             Inputs = values,
             OutputPorts = node.Executable.SubmittablePorts,
             InputPorts = node.Executable.Inputs,
+            Rules = OutputRuleMapping.ToExecutionRules(node.Executable.Spec.OutputValidation),
         };
     }
 }

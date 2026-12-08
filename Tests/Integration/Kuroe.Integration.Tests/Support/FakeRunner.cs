@@ -337,6 +337,23 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             string reply = Reply?.Invoke(started) ?? $"{node}产出";
             journal.AppendContent(ProcessContentKind.Reply, reply);
 
+            // 完整性语义要求执行请求声明的输出端口全部产出：执行器端口总产出，未交回的契约端口补交
+            if (SubmitsPorts && !reports)
+            {
+                IReadOnlyList<NeutralExecutionOutputPort> missing =
+                    [.. request.OutputPorts.Where(port =>
+                        port.Origin == NeutralExecutionOrigin.Contract
+                        && requests.ReadStatus().OutstandingOutputs.Contains(port.Name))];
+                if (missing.Count > 0)
+                {
+                    string json = PortValuesJsonFor?.Invoke(started)
+                        ?? (PortValuesJson.Length > 0 ? PortValuesJson : PortValuesFor(missing));
+                    _submissions.Enqueue(Call(
+                        Tool(contractTools, ContractTools.Port),
+                        new Dictionary<string, object?> { ["valuesJson"] = json }));
+                }
+            }
+
             return NeutralExecutionOutput.FromPorts(ExecutorOutputs(request));
         }
         finally
@@ -455,8 +472,22 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             new Dictionary<string, object?> { ["reason"] = CannotCompleteReason }));
 
     /// <summary>按模型调用工具的方式取回执文本，实参按参数名给出。</summary>
-    private static string Call(ITool tool, Dictionary<string, object?> arguments) =>
-        ToolResult.Render(tool.Functions.Single().Invoke(new ToolArguments(arguments)));
+    private static string Call(ITool tool, Dictionary<string, object?> arguments)
+    {
+        string json = ToolResult.Render(tool.Functions.Single().Invoke(new ToolArguments(arguments)));
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+
+        if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
+            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary))
+        {
+            return summary.GetString() ?? string.Empty;
+        }
+
+        return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)
+            && errors.GetArrayLength() > 0
+                ? errors[0].GetProperty("message").GetString() ?? string.Empty
+                : json;
+    }
 
     /// <summary>按契约路径取工具。</summary>
     private static ITool Tool(IReadOnlyList<ITool> tools, string path) =>

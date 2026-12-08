@@ -24,7 +24,7 @@ public sealed class WorkTaskTests
         Assert.Equal(TaskState.Done, task.State);
         Assert.False(task.Completed);
 
-        ErrorOr<Success> paused = task.UnderLock(() => task.Pause());
+        ErrorOr<Success> paused = task.UnderLock(task.Pause);
 
         Assert.False(paused.IsError);
         Assert.Equal(TaskState.Paused, task.State);
@@ -39,7 +39,7 @@ public sealed class WorkTaskTests
         Assert.Equal(TaskState.Done, task.State);
         Assert.False(task.Completed);
 
-        ErrorOr<Success> terminated = task.UnderLock(() => task.Terminate());
+        ErrorOr<Success> terminated = task.UnderLock(task.Terminate);
 
         Assert.False(terminated.IsError);
         Assert.Equal(TaskState.Terminated, task.State);
@@ -52,7 +52,7 @@ public sealed class WorkTaskTests
         WorkTask task = CreateTask();
         MarkCompleted(task);
 
-        ErrorOr<Success> paused = task.UnderLock(() => task.Pause());
+        ErrorOr<Success> paused = task.UnderLock(task.Pause);
 
         Assert.True(paused.IsError);
         Assert.Equal(FlowErrorCodes.TaskDoneCannotPause, paused.FirstError.Code);
@@ -64,7 +64,7 @@ public sealed class WorkTaskTests
         WorkTask task = CreateTask();
         MarkCompleted(task);
 
-        ErrorOr<Success> terminated = task.UnderLock(() => task.Terminate());
+        ErrorOr<Success> terminated = task.UnderLock(task.Terminate);
 
         Assert.True(terminated.IsError);
         Assert.Equal(FlowErrorCodes.TaskDoneCannotTerminate, terminated.FirstError.Code);
@@ -156,7 +156,7 @@ public sealed class WorkTaskTests
 
         DateTimeOffset later = TestTime.At.AddMinutes(5);
         time.Set(later);
-        ErrorOr<Success> paused = task.UnderLock(() => task.Pause());
+        ErrorOr<Success> paused = task.UnderLock(task.Pause);
 
         Assert.False(paused.IsError);
         Assert.Equal(later, task.LastActivityAt);

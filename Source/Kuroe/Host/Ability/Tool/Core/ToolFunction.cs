@@ -5,10 +5,10 @@ namespace Kuroe.Host.Ability.Tool;
 /// <summary>模型可调用的函数：定义与调用体。调用前先校验互斥参数组与声明的路径参数，调用体把结果交回模型，失败时以 ErrorOr 表达。</summary>
 public sealed class ToolFunction
 {
-    private readonly Func<ToolArguments, ErrorOr<string>> _invoke;
+    private readonly Func<ToolArguments, ErrorOr<ToolPayload>> _invoke;
     private readonly ToolPathScope? _paths;
 
-    internal ToolFunction(ToolDefinition definition, Func<ToolArguments, ErrorOr<string>> invoke, ToolPathScope? paths)
+    internal ToolFunction(ToolDefinition definition, Func<ToolArguments, ErrorOr<ToolPayload>> invoke, ToolPathScope? paths)
     {
         Definition = definition;
         _invoke = invoke;
@@ -20,10 +20,10 @@ public sealed class ToolFunction
     public ToolDefinition Definition { get; }
 
     /// <summary>参数校验与调用体执行后的结果，失败时携带错误。</summary>
-    public Func<ToolArguments, ErrorOr<string>> Invoke { get; }
+    public Func<ToolArguments, ErrorOr<ToolPayload>> Invoke { get; }
 
     /// <summary>先校验互斥参数组与路径参数，再执行调用体。</summary>
-    private ErrorOr<string> InvokeChecked(ToolArguments arguments)
+    private ErrorOr<ToolPayload> InvokeChecked(ToolArguments arguments)
     {
         if ((CheckGroups(arguments) ?? Check(arguments)) is { } rejected)
         {

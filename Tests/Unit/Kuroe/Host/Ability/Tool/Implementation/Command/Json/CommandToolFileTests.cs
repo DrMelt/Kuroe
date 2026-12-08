@@ -234,7 +234,7 @@ public sealed class CommandToolFileTests
         Assert.True(loaded.Value[0].Definition.Parameters[0].List);
 
         ITool tool = loaded.Value[0].Create(ToolBinding.Root(Path.GetTempPath()));
-        ErrorOr<string> denied = tool.Functions[0].Invoke(
+        ErrorOr<ToolPayload> denied = tool.Functions[0].Invoke(
             new ToolArguments(new Dictionary<string, object?> { ["paths"] = values }));
 
         Assert.True(denied.IsError);

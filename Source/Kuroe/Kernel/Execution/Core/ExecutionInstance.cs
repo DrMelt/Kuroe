@@ -2,16 +2,19 @@ using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
 namespace Kuroe.Kernel.Execution;
 
-/// <summary>一次执行的状态机：排队、运行、收口、中断与过程记录。执行只使用执行请求与中性产出，不读取节点与图。</summary>
+/// <summary>一次执行的状态机：排队、运行、收口、中断与过程记录。执行只使用执行请求与中性产出，不读取节点与图。
+/// 本轮以输出状态为准：已产出端口按产出方分段，无法完成上报与之同为一身。</summary>
 internal sealed class ExecutionInstance : IExecution
 {
     private readonly Lock _gate = new();
@@ -24,12 +27,11 @@ internal sealed class ExecutionInstance : IExecution
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _finishedAt;
     private readonly List<string> _failures = [];
-    private ExecutionOutput? _output;
     private ExecutionUsage _usage = ExecutionUsage.None;
     private ExecutionRestoreState? _restoreData;
     private IExecutionUsageSource? _usageReader;
     private IExecutionRestoreDataSource? _restoreReader;
-    private ExecutionContract _contract = ExecutionContract.Empty;
+    private ExecutionOutputState _outputs = ExecutionOutputState.Empty;
     private ExecutionReport _report;
     private IExecutionReportSource? _reportSource;
     private ExecutionId? _continuedFrom;
@@ -101,6 +103,18 @@ internal sealed class ExecutionInstance : IExecution
 
     /// <inheritdoc/>
     public event Action? RestoreDataChanged;
+
+    /// <summary>本次执行的输出状态：已产出端口与无法完成上报。</summary>
+    internal ExecutionOutputState Outputs
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _outputs;
+            }
+        }
+    }
 
     /// <summary>进入运行态。</summary>
     internal void MarkRunning()
@@ -329,42 +343,54 @@ internal sealed class ExecutionInstance : IExecution
         }
     }
 
-    /// <summary>本次执行的本轮契约状态。</summary>
+    /// <summary>本次执行的本轮契约状态，由输出状态派生：契约段与上报位。</summary>
     public ExecutionContract Contract
     {
         get
         {
             lock (_gate)
             {
-                return _contract;
+                return ExecutionContractRules.Of(_outputs);
             }
         }
     }
 
-    /// <summary>本次执行的产出。</summary>
+    /// <summary>本次执行的最终产出，只在成功收口后由输出状态与执行请求的输出端口按声明序装配。</summary>
     public ExecutionOutput? Output
     {
         get
         {
             lock (_gate)
             {
-                return _output;
+                return _state == ExecutionState.Succeeded
+                    ? ExecutionOutputRules.Assemble(Request, _outputs.Outputs)
+                    : null;
             }
         }
     }
 
-    /// <summary>记下从哪次执行恢复，并继承来源执行的契约状态。</summary>
-    internal void ContinueFrom(IExecution source)
+    /// <summary>记下从哪次执行恢复，并继承来源执行的契约段。执行器段不继承：本轮执行器产出由本次执行自己给出。</summary>
+    internal void ContinueFrom(ExecutionInstance source)
     {
-        ExecutionContract contract = source.Contract;
+        ExecutionOutputState inherited;
+        lock (source._gate)
+        {
+            inherited = source._outputs;
+        }
+
         lock (_gate)
         {
             _continuedFrom = source.Id;
-            _contract = contract;
+            _outputs = new ExecutionOutputState(
+                ExecutionOutputCache.Empty.WriteTo(
+                    ExecutionOutputOrigin.Contract,
+                    [.. inherited.Outputs.ContractOutputs.Values]),
+                inherited.CannotComplete);
         }
     }
 
-    /// <summary>交回端口产出，已交回的端口由本次值覆盖，成功时给出提交后的本轮契约状态。</summary>
+    /// <summary>交回端口产出，已交回的端口由本次值覆盖；写入后按临时校验判定规则，成功时给出提交后的本轮契约状态。
+    /// 规则不成立时原样交回错误且保留已合并的端口值，后续交回可覆盖修正。</summary>
     internal ErrorOr<ExecutionStatus> SubmitOutputs(IReadOnlyList<ExecutionOutputValue> values)
     {
         lock (_gate)
@@ -374,7 +400,7 @@ internal sealed class ExecutionInstance : IExecution
                 return Error.Validation("Tool.Argument", "只有进行中的执行能提交端口产出。");
             }
 
-            if (_contract.CannotComplete is { } report)
+            if (_outputs.CannotComplete is { } report)
             {
                 return Error.Validation(
                     "Tool.Argument",
@@ -382,15 +408,29 @@ internal sealed class ExecutionInstance : IExecution
             }
 
             ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> merged =
-                ExecutionContractRules.MergeOutputs(Request, _contract.Outputs, values);
+                ExecutionContractRules.MergeOutputs(Request, _outputs.Outputs.ContractOutputs, values);
             if (merged.IsError)
             {
                 return merged.ErrorsOrEmptyList;
             }
 
-            _contract = _contract with { Outputs = merged.Value };
+            _outputs = _outputs with
+            {
+                Outputs = _outputs.Outputs.WriteTo(
+                    ExecutionOutputOrigin.Contract,
+                    [.. merged.Value.Values]),
+            };
 
-            return ExecutionStatus.Of(Request, _contract, _state);
+            ErrorOr<Success> rules = ExecutionRuleEvaluator.Evaluate(
+                Request,
+                _outputs.Outputs,
+                ExecutionValidationStage.Provisional);
+            if (rules.IsError)
+            {
+                return rules.ErrorsOrEmptyList;
+            }
+
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 
@@ -410,21 +450,14 @@ internal sealed class ExecutionInstance : IExecution
                 return report.ErrorsOrEmptyList;
             }
 
-            ExecutionContract contract = _contract with { CannotComplete = report.Value };
-            ErrorOr<Success> valid = ExecutionContractRules.Validate(Request, contract);
-            if (valid.IsError)
-            {
-                return valid.ErrorsOrEmptyList;
-            }
-
-            if (_contract.Outputs is { Count: > 0 })
+            if (_outputs.Outputs.ContractOutputs.Count > 0)
             {
                 return Error.Validation("Tool.Argument", "本轮已交回端口产出，不能上报无法完成。");
             }
 
-            _contract = contract;
+            _outputs = _outputs with { CannotComplete = report.Value };
 
-            return ExecutionStatus.Of(Request, _contract, _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 
@@ -438,14 +471,14 @@ internal sealed class ExecutionInstance : IExecution
                 return Error.Validation("Tool.Argument", "只有进行中的执行能撤回无法完成。");
             }
 
-            if (_contract.CannotComplete is null)
+            if (_outputs.CannotComplete is null)
             {
                 return Error.Validation("Tool.Argument", "本轮没有上报无法完成。");
             }
 
-            _contract = _contract with { CannotComplete = null };
+            _outputs = _outputs with { CannotComplete = null };
 
-            return ExecutionStatus.Of(Request, _contract, _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
 
@@ -454,11 +487,78 @@ internal sealed class ExecutionInstance : IExecution
     {
         lock (_gate)
         {
-            return ExecutionStatus.Of(Request, _contract, _state);
+            return ExecutionStatus.Of(Request, _outputs, _state);
         }
     }
-    /// <summary>进入成功终态并记下产出；本轮已上报无法完成时进入失败终态，不记产出。</summary>
-    internal void MarkSucceeded(ExecutionOutput output)
+
+    /// <summary>把装配结果写入执行器段：展开内容产出、校验产出方与值形状。写入后端口齐备与规则由收口判定。</summary>
+    internal ErrorOr<Success> RecordExecutorOutput(ExecutionOutput output)
+    {
+        ErrorOr<IReadOnlyList<ExecutionOutputValue>> expanded = ExecutionResultRules.ExpandExecutor(Request, output);
+        if (expanded.IsError)
+        {
+            return expanded.ErrorsOrEmptyList;
+        }
+
+        lock (_gate)
+        {
+            _outputs = _outputs with
+            {
+                Outputs = _outputs.Outputs.WriteTo(ExecutionOutputOrigin.Executor, expanded.Value),
+            };
+        }
+
+        return Result.Success;
+    }
+
+    /// <summary>按本轮输出状态收口：无法完成记为失败并跳过齐备与规则判定；否则先要求输出端口齐备，再按最终校验判定规则。
+    /// 成功时进入成功终态，最终产出由输出状态与执行请求的端口按声明序装配。</summary>
+    internal void SettleOutput()
+    {
+        CannotCompleteReport? report;
+        ExecutionOutputCache outputs;
+        lock (_gate)
+        {
+            if (_state.IsSettled())
+            {
+                return;
+            }
+
+            report = _outputs.CannotComplete;
+            outputs = _outputs.Outputs;
+        }
+
+        if (report is { } reported)
+        {
+            Settle(ExecutionState.Failed, [ExecutionContractRules.CannotCompleteFailure(reported)]);
+
+            return;
+        }
+
+        ErrorOr<Success> complete = ExecutionOutputRules.EnsureComplete(Request, outputs);
+        if (complete.IsError)
+        {
+            MarkFailed(complete.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        ErrorOr<Success> rules = ExecutionRuleEvaluator.Evaluate(
+            Request,
+            outputs,
+            ExecutionValidationStage.Final);
+        if (rules.IsError)
+        {
+            MarkFailed(rules.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        MarkSucceeded();
+    }
+
+    /// <summary>进入成功终态；本轮已上报无法完成时进入失败终态，不收口为成功。</summary>
+    internal void MarkSucceeded()
     {
         CannotCompleteReport? cannotComplete;
         lock (_gate)
@@ -468,11 +568,7 @@ internal sealed class ExecutionInstance : IExecution
                 return;
             }
 
-            cannotComplete = _contract.CannotComplete;
-            if (cannotComplete is null)
-            {
-                _output = output;
-            }
+            cannotComplete = _outputs.CannotComplete;
         }
 
         if (cannotComplete is { } report)
@@ -551,8 +647,7 @@ internal sealed class ExecutionInstance : IExecution
         ExecutionUsage usage;
         IExecutionUsageSource? usageReader;
         ExecutionRestoreState? restoreData;
-        ExecutionContract contract;
-        ExecutionOutput? output;
+        ExecutionOutputState outputs;
         ExecutionReport report;
         ExecutionId? continuedFrom;
         lock (_gate)
@@ -566,8 +661,7 @@ internal sealed class ExecutionInstance : IExecution
             usage = _usage;
             usageReader = _usageReader;
             restoreData = _restoreData;
-            contract = _contract;
-            output = _output;
+            outputs = _outputs;
             report = _report;
             continuedFrom = _continuedFrom;
         }
@@ -576,8 +670,9 @@ internal sealed class ExecutionInstance : IExecution
 
         return new ExecutionSnapshot(
             Id, Request, state, progress, CreatedAt, startedAt, finishedAt, failures,
-            journal?.Entries ?? [], usage, restoreData, contract, output, report, continuedFrom);
+            journal?.Entries ?? [], usage, restoreData, outputs, report, continuedFrom);
     }
+
     /// <summary>按存档状态建立已收口的执行，未收口的执行记为已中断。</summary>
     internal static ExecutionInstance Restore(
         ExecutionId id,
@@ -590,10 +685,9 @@ internal sealed class ExecutionInstance : IExecution
         IReadOnlyList<string> failures,
         ExecutionUsage usage,
         ExecutionRestoreState? restoreData,
-        ExecutionContract contract,
+        ExecutionOutputState outputs,
         ExecutionReport report,
         ExecutionId? continuedFrom,
-        ExecutionOutput? output,
         TimeProvider time)
     {
         ExecutionInstance unit = new(id, request, createdAt, time);
@@ -610,9 +704,8 @@ internal sealed class ExecutionInstance : IExecution
 
         unit._usage = usage;
         unit._restoreData = restoreData;
-        unit._contract = contract;
+        unit._outputs = outputs;
         unit._report = report;
-        unit._output = output;
         unit._continuedFrom = continuedFrom;
         unit._cancellation.Dispose();
 
@@ -693,6 +786,7 @@ internal sealed class ExecutionInstance : IExecution
         _cancellation.Dispose();
         Changed?.Invoke();
     }
+
     /// <summary>过程事件的广播：收口后不再接受订阅，也不再转发。</summary>
     private sealed class ProcessBroadcast
     {

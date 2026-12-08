@@ -17,6 +17,8 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests;
 public sealed class FileToolsTests
 {
     private static readonly string[] CsNames = ["*.cs"];
+    private static readonly string[] TxtNames = ["*.txt"];
+    private static readonly string[] TestsDirectory = ["Tests"];
     private static readonly string[] ParentPath = [".."];
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -391,13 +393,13 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/a.cs"), "needle");
         _files.AddFile(PathOf("Source/b.cs"), "needle");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("exclude", new[] { "Tests" }));
+        string output = Call("SearchText", ("pattern", "needle"), ("exclude", TestsDirectory));
 
         Assert.Contains(Path.Combine("Source", "b.cs"), output);
         Assert.DoesNotContain("Tests", output);
     }
 
-[Fact(DisplayName = "搜索每个文件只返回首个匹配行")]
+    [Fact(DisplayName = "搜索每个文件只返回首个匹配行")]
     public void SearchText_first_per_file_returns_one_line_per_file()
     {
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
@@ -410,7 +412,7 @@ public sealed class FileToolsTests
         Assert.DoesNotContain("2 |needle", output);
     }
 
-[Fact(DisplayName = "搜索拒绝唯一匹配与每文件首个匹配同时使用")]
+    [Fact(DisplayName = "搜索拒绝唯一匹配与每文件首个匹配同时使用")]
     public void SearchText_rejects_unique_with_first_per_file()
     {
         string output = Call("SearchText", ("pattern", "needle"), ("unique", true), ("firstPerFile", true));
@@ -418,7 +420,7 @@ public sealed class FileToolsTests
         Assert.Contains("只能给出一个", output);
     }
 
-[Fact(DisplayName = "搜索区分大小写并接受内联大小写选项")]
+    [Fact(DisplayName = "搜索区分大小写并接受内联大小写选项")]
     public void SearchText_is_case_sensitive_and_accepts_inline_regex_case()
     {
         _files.AddFile(PathOf("a.txt"), "Needle");
@@ -755,7 +757,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/a.txt"), "x");
         _files.AddFile(PathOf("Source/b.txt"), "x");
 
-        string output = Call("ListDirectory", ("recursive", true), ("exclude", new[] { "Tests" }));
+        string output = Call("ListDirectory", ("recursive", true), ("exclude", TestsDirectory));
 
         Assert.Contains(Path.Combine("Source", "b.txt"), output);
         Assert.DoesNotContain("Tests", output);
@@ -773,13 +775,13 @@ public sealed class FileToolsTests
         Assert.DoesNotContain(".kuroe", output);
     }
 
-[Fact(DisplayName = "列目录名称包含区分大小写")]
+    [Fact(DisplayName = "列目录名称包含区分大小写")]
     public void ListDirectory_name_include_is_case_sensitive()
     {
         _files.AddFile(PathOf("A.TXT"), "x");
         _files.AddFile(PathOf("b.txt"), "x");
 
-        string output = Call("ListDirectory", ("include", new[] { "*.txt" }));
+        string output = Call("ListDirectory", ("include", TxtNames));
 
         Assert.Contains("  b.txt", output);
         Assert.DoesNotContain("A.TXT", output);
@@ -1363,14 +1365,14 @@ public sealed class FileToolsTests
             ("paths", paths),
             ("pattern", "needle"),
             ("replacement", "x"),
-            ("exclude", new[] { "Tests" }));
+            ("exclude", TestsDirectory));
 
         Assert.Contains("已替换 1 个文件的 1 处文本", output);
         Assert.Equal("needle", ReadText("Tests/a.txt"));
         Assert.Equal("x", ReadText("Source/b.txt"));
     }
 
-[Fact(DisplayName = "文件工具替换展开正则分组引用")]
+    [Fact(DisplayName = "文件工具替换展开正则分组引用")]
     public void ReplaceText_expands_regex_group_references()
     {
         _files.AddFile(PathOf("a.txt"), "abc123");
@@ -1538,7 +1540,7 @@ public sealed class FileToolsTests
         Assert.False(firstPerFile.Required);
     }
 
-[Fact(DisplayName = "替换声明名称筛选")]
+    [Fact(DisplayName = "替换声明名称筛选")]
     public void ReplaceText_declares_name_filters()
     {
         IReadOnlyList<ToolDefinition> definitions =
@@ -1554,7 +1556,7 @@ public sealed class FileToolsTests
         }
     }
 
-[Fact(DisplayName = "列目录声明递归深度类型与名称筛选")]
+    [Fact(DisplayName = "列目录声明递归深度类型与名称筛选")]
     public void ListDirectory_declares_recursive_depth_kind_and_filters()
     {
         IReadOnlyList<ToolDefinition> definitions =
@@ -1567,7 +1569,7 @@ public sealed class FileToolsTests
         Assert.True(Parameter(definitions, "ListDirectory", "exclude").List);
     }
 
-[Fact(DisplayName = "读取声明尾部与原文开关")]
+    [Fact(DisplayName = "读取声明尾部与原文开关")]
     public void ReadFile_declares_tail_and_raw()
     {
         IReadOnlyList<ToolDefinition> definitions =
@@ -1577,7 +1579,7 @@ public sealed class FileToolsTests
         Assert.True(Parameter(definitions, "ReadFile", "raw").Flag);
     }
 
-[Fact(DisplayName = "写文件声明追加开关")]
+    [Fact(DisplayName = "写文件声明追加开关")]
     public void WriteFile_declares_append_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =
@@ -1589,7 +1591,7 @@ public sealed class FileToolsTests
         Assert.False(append.Required);
     }
 
-[Fact(DisplayName = "文件工具不再声明后缀参数")]
+    [Fact(DisplayName = "文件工具不再声明后缀参数")]
     public void Face_does_not_declare_an_extensions_parameter()
     {
         Assert.DoesNotContain(
@@ -1597,7 +1599,7 @@ public sealed class FileToolsTests
             parameter => parameter.Name.Value == "extensions");
     }
 
-[Fact(DisplayName = "搜索与替换把正则声明为可选开关")]
+    [Fact(DisplayName = "搜索与替换把正则声明为可选开关")]
     public void SearchText_and_ReplaceText_declare_regex_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =
@@ -1700,11 +1702,12 @@ public sealed class FileToolsTests
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
+        ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" })));
+            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 行）\n<<<KUROE_TEXT_BEGIN>>>1 |映射内容<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal("（已到文件结尾，实际返回第 1 行）\n<<<KUROE_TEXT_BEGIN>>>1 |映射内容<<<KUROE_TEXT_END>>>",
+            result.Value.Data.GetProperty("summary").GetString());
     }
 
     [Fact(DisplayName = "没有映射的上下文拒绝工具调用")]
@@ -1745,10 +1748,24 @@ public sealed class FileToolsTests
         new GetFileInfoTool(_root, _files),
     ];
 
-    private string Call(string name, params (string Key, object? Value)[] args) =>
-        ToolResult.Render(Face().SelectMany(tool => tool.Functions)
+    private string Call(string name, params (string Key, object? Value)[] args)
+    {
+        string json = ToolResult.Render(Face().SelectMany(tool => tool.Functions)
             .Single(function => function.Definition.Path.Name.Value == name)
             .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+
+        if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
+            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary))
+        {
+            return summary.GetString() ?? string.Empty;
+        }
+
+        return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)
+            && errors.GetArrayLength() > 0
+                ? errors[0].GetProperty("message").GetString() ?? string.Empty
+                : json;
+    }
 
     /// <summary>按函数名与参数名取参数声明。</summary>
     private static ToolParameter Parameter(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>

@@ -2,6 +2,7 @@ using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
@@ -54,4 +55,8 @@ public sealed record GraphExecutionInput : IPortTexts
 
     /// <summary>本轮需交回的命名端口：动态 <see cref="PortTypes.Text"/> 与 <see cref="PortTypes.Signal"/> 端口，以及全部运行期常量端口，未声明时为空。</summary>
     public IReadOnlyList<Port> RequiredPorts => PortRules.RequiredFromSubmittable(OutputPorts);
+
+    /// <summary>本次执行遵守的输出校验规则表，未声明规则时为空。
+    /// 规则只引用可交回输出端口，由定义层校验给定，执行请求原样携带。</summary>
+    public ExecutionRuleTable? Rules { get; init; }
 }

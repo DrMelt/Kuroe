@@ -57,13 +57,9 @@ public sealed record ExecutionData(
     ExecutionUsageData? Usage,
     List<ExecutionInputData>? Inputs,
     RestorePayloadData? RestoreData,
-    ExecutionContractData? Contract,
-    ExecutionOutputData? Output,
+    ExecutionOutputStateData? Outputs,
     ExecutionReportData? Report,
-    int? ContinuedFrom = null);
-
-/// <summary>一次执行的最终产出。</summary>
-public sealed record ExecutionOutputData(List<PortValueData>? Values);
+    int? ContinuedFrom);
 
 /// <summary>一次执行进入某个输入端口的取值与来源标识。</summary>
 public sealed record ExecutionInputData(string? Port, string? Source, string? Text);
@@ -74,9 +70,10 @@ public sealed record RestorePayloadData(string? Format, string? Payload);
 /// <summary>一次执行的执行器报告：报告格式与负载，执行器身份取自所在执行记录。</summary>
 public sealed record ExecutionReportData(string? Format, string? Payload);
 
-/// <summary>一次执行的本轮契约状态。</summary>
-public sealed record ExecutionContractData(
-    List<PortValueData>? Outputs,
+/// <summary>一次执行的输出状态：契约段与执行器段各自一张端口表，以及本轮的无法完成上报。</summary>
+public sealed record ExecutionOutputStateData(
+    List<PortValueData>? ContractOutputs,
+    List<PortValueData>? ExecutorOutputs,
     CannotCompleteData? CannotComplete);
 
 /// <summary>一次执行的无法完成上报。</summary>

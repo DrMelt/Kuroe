@@ -125,7 +125,6 @@ public static class TaskRecordFixture
                     ],
                     null,
                     null,
-                    null,
                     Report,
                     null),
                 new ExecutionRecord(
@@ -142,7 +141,6 @@ public static class TaskRecordFixture
                     [],
                     null,
                     null,
-                    null,
                     Report,
                     null),
                 new ExecutionRecord(
@@ -157,7 +155,6 @@ public static class TaskRecordFixture
                     ["任务已暂停。"],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
                     [],
-                    null,
                     null,
                     null,
                     ExecutionReport.NotRecorded(TestNodeCapabilities.Executor),

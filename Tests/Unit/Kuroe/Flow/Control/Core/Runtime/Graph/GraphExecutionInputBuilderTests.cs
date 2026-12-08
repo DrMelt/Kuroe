@@ -44,6 +44,57 @@ public sealed class GraphExecutionInputBuilderTests
         Assert.Contains(input.Inputs, value => value.Port == Static && value.Text == "静态值");
     }
 
+    [Fact(DisplayName = "执行输入携带节点声明的规则")]
+    public void Input_carries_the_rules_declared_by_the_node()
+    {
+        PortName conclusion = new("结论");
+        ExecutableNode executable = new()
+        {
+            Path = NodePath.Of("节点"),
+            Type = TestNodeTypes.Executable,
+            Spec = new ExecutableSpec
+            {
+                OutputValidation = new OutputValidation(
+                    [new OutputRule("成稿", new OutputExpression.Port(conclusion), "必须交回结论")]),
+            },
+            Outputs = [new Port(conclusion, PortTypes.Text)],
+            MaxExecutions = ExecutableSpec.DefaultMaxExecutions,
+        };
+        RuntimeExecutable node = new(executable, TimeProvider.System);
+        NodeInputValues inputs = new([], new HashSet<PortName>());
+
+        GraphExecutionInput input = GraphExecutionInputBuilder.Build(
+            new TaskId(1),
+            node,
+            inputs,
+            null,
+            new NodeGraph([], [executable], []));
+
+        Kernel.Execution.Shared.Rules.ExecutionRule rule =
+            Assert.Single(input.Rules?.Rules ?? throw new InvalidOperationException("规则表不应为空。"));
+        Assert.Equal("成稿", rule.Name.Value);
+        Assert.Equal("必须交回结论", rule.Message);
+        Assert.Equal(
+            conclusion.Value,
+            Assert.IsType<Kernel.Execution.Shared.Rules.ExecutionExpression.Port>(rule.Expression).Name.Value);
+    }
+
+    [Fact(DisplayName = "节点未声明规则时执行输入没有规则")]
+    public void Input_has_no_rules_when_the_node_declares_none()
+    {
+        RuntimeExecutable node = Executable("兜底");
+        NodeInputValues inputs = new([], new HashSet<PortName>());
+
+        GraphExecutionInput input = GraphExecutionInputBuilder.Build(
+            new TaskId(1),
+            node,
+            inputs,
+            null,
+            new NodeGraph([], [node.Executable], []));
+
+        Assert.Null(input.Rules);
+    }
+
     [Fact(DisplayName = "静态内容输入报告其开始端口")]
     public void Static_content_input_reports_its_start_port()
     {

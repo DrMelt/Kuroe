@@ -6,8 +6,8 @@ using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Maf.Records.Shared;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Restore;
@@ -189,7 +189,7 @@ public sealed class MafFlowSubmission(
         IReadOnlyList<MafNodeId> pending = interrupted
             ? [.. flow.Steps.Select(step => step.Id)]
             : [.. saved.PendingSteps
-                .Select(value => MafNodeId.Create(value))
+                .Select(MafNodeId.Create)
                 .Where(result => result.IsSuccess)
                 .Select(result => result.Value)];
 
@@ -239,7 +239,10 @@ public sealed class MafFlowSubmission(
                     input.Text,
                     MafRecordSources.Display(input.Source),
                     input.Source))],
-            [.. step.OutputPorts().Select(MafExecutionPorts.Output)]);
+            [.. step.OutputPorts().ExecutablePorts().Select(MafExecutionPorts.Output)])
+        {
+            Rules = step.Rules,
+        };
 
         IExecution restored = executions.Restore(
             new ExecutionRestorePlan(
@@ -264,14 +267,9 @@ public sealed class MafFlowSubmission(
                     ContextTokens = record.Usage.ContextTokens,
                 },
                 record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
-                record.Contract is { } contract
-                    ? new ExecutionContract(contract.Outputs, contract.CannotComplete)
-                    : ExecutionContract.Empty,
+                record.Outputs?.Neutral() ?? ExecutionOutputState.Empty,
                 record.Report,
-                record.ContinuedFrom,
-                record.Output is { } output
-                    ? ExecutionOutput.FromPorts(output.Values ?? [])
-                    : null));
+                record.ContinuedFrom));
 
         execution = restored;
 

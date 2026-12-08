@@ -22,6 +22,10 @@ public sealed class NodeDto
     /// <summary>节点输出端口表：所有节点共用。条目写 Name 与可选 Type、Description、Value、Mode。</summary>
     public List<JsonElement>? Outputs { get; set; }
 
+    /// <summary>输出校验规则表：条目写 Name、Expression 与可选 Message，表达式键写 All、Any、Not、Port 或 Count。
+    /// 只用于定义条目，规则成立与端口存在由流程编译判定。</summary>
+    public JsonElement? OutputValidation { get; set; }
+
     /// <summary>容器发布配置：输出来源与可选发布触发。只用于容器定义。</summary>
     public PublishDto? Publish { get; set; }
 

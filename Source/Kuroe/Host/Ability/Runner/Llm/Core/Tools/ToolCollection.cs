@@ -60,7 +60,7 @@ public sealed class ToolCollection
     }
 
     /// <summary>按声明执行的函数，调用参数、耗时与结果写进过程记录，过程条目随后播发。
-    /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的文本首行是执行耗时。</summary>
+    /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的是统一 JSON envelope。</summary>
     private sealed class DeclaredFunction(
         ToolFunction declaration,
         ProcessJournal journal,
@@ -75,6 +75,8 @@ public sealed class ToolCollection
 
         public override JsonElement JsonSchema => _schema;
 
+        public override JsonElement? ReturnJsonSchema => declaration.Definition.ReturnSchema;
+
         protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
         {
             string parameters = json.Describe(arguments);
@@ -82,7 +84,7 @@ public sealed class ToolCollection
             long started = time.GetTimestamp();
             try
             {
-                ErrorOr<string> outcome;
+                ErrorOr<ToolPayload> outcome;
                 try
                 {
                     outcome = declaration.Invoke(new ToolArguments(arguments));
@@ -104,7 +106,7 @@ public sealed class ToolCollection
                 }
 
                 TimeSpan elapsed = time.GetElapsedTime(started);
-                string result = ToolResult.Render(outcome);
+                string result = ToolResult.Render(outcome, elapsed);
                 Record(new ToolCallRecord(
                     declaration.Definition.Path.Value,
                     parameters,
@@ -112,12 +114,7 @@ public sealed class ToolCollection
                     result,
                     outcome.IsError));
 
-                string elapsedLine = ToolElapsedText.Of(elapsed);
-                string reply = result.Length == 0
-                    ? elapsedLine
-                    : $"{elapsedLine}\n{result}";
-
-                return new ValueTask<object?>(reply);
+                return new ValueTask<object?>(result);
             }
             finally
             {

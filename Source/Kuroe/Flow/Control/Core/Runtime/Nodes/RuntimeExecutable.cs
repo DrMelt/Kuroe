@@ -7,7 +7,6 @@ using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Readiness;
 
-using Kuroe.FlowDescription.Definition.Shared.Ports;
 using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
 
 using Kuroe.Flow.Graph.Shared.Runtime.Nodes;
@@ -122,7 +121,7 @@ internal sealed class RuntimeExecutable(
             ?? throw new InvalidOperationException($"节点 {Path} 的成功执行没有结果。"));
 
     /// <summary>产出发布：只映射执行结果中存在的端口，缺失端口不补值、不补触发。
-    /// 版本单调递增，下游据此重新评估。</summary>
+    /// 触发位与内容只来自已产出端口。版本单调递增，下游据此重新评估。</summary>
     public void Publish(GraphExecution execution, ExecutionOutput output)
     {
         if (output.Kind != ExecutionOutputKind.Ports)
@@ -133,11 +132,6 @@ internal sealed class RuntimeExecutable(
         long revision = Progress.NextRevision();
         Dictionary<PortName, bool> triggers = [];
         Dictionary<PortName, IReadOnlyList<ContextValue>> content = [];
-        foreach (Port port in Executable.Outputs)
-        {
-            triggers[port.Name] = false;
-        }
-
         foreach (ExecutionOutputValue value in output.Values)
         {
             PortName port = new(value.Port.Value);

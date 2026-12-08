@@ -1,4 +1,5 @@
 using System.Text;
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -26,7 +27,10 @@ public sealed class WriteFileTool : ITool
             new ToolParameter(new ToolName(ContentName), "要写入文件的文本", Required: true),
             new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
             new ToolParameter(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", Flag: true),
-        ], [PathVariables.RootName], WorkingPath: "{root}");
+        ], [PathVariables.RootName], WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Write,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -48,11 +52,11 @@ public sealed class WriteFileTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.Bind(Write, scope.Paths)];
+        Functions = [Definition.BindData(Write, scope.Paths)];
     }
 
     /// <summary>把文本覆盖或追加写入工作目录内的文件，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。编码按 encoding 参数，缺省 UTF-8 无 BOM。</summary>
-    private ErrorOr<string> Write(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Write(ToolArguments arguments)
     {
         string path = arguments.RequiredText(new ToolName(PathName));
 
@@ -102,8 +106,13 @@ public sealed class WriteFileTool : ITool
             return ToolErrors.WriteFailed($"写入 {path} 失败：{ex.Message}");
         }
 
-        return append
-            ? $"已追加 {content.Length} 字符到 {path}。"
-            : $"已写入 {content.Length} 字符到 {path}。";
+        return ToolDataJson.Payload(
+            new FileWriteData(path, content.Length, append)
+            {
+                Summary = append
+                    ? $"已追加 {content.Length} 字符到 {path}。"
+                    : $"已写入 {content.Length} 字符到 {path}。",
+            },
+            FileToolJson.Default.FileWriteData);
     }
 }

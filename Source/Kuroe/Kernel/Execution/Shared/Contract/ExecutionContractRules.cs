@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Errors;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 
@@ -10,6 +11,12 @@ public static class ExecutionContractRules
 {
     /// <summary>以无法完成收口时的失败原因文本。</summary>
     public static string CannotCompleteFailure(CannotCompleteReport report) => $"模型报告无法完成：{report.Reason}";
+
+    /// <summary>由输出状态派生本轮契约：契约段为空时不给端口，上报位原样带出。</summary>
+    public static ExecutionContract Of(ExecutionOutputState state) =>
+        new(
+            state.Outputs.ContractOutputs.Count > 0 ? state.Outputs.ContractOutputs : null,
+            state.CannotComplete);
 
     /// <summary>把本次交回的契约端口合并进已有产出，同名端口由本次值覆盖。只接受 <see cref="ExecutionOutputOrigin.Contract"/> 端口。</summary>
     public static ErrorOr<IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>> MergeOutputs(
@@ -82,11 +89,14 @@ public static class ExecutionContractRules
         return merged;
     }
 
-    /// <summary>按执行请求校验契约。未声明端口、非契约端口、键不一致、缺少必填端口或原因为空白时返回错误。</summary>
+    /// <summary>按执行请求校验契约的端口归属与键一致性。端口齐备由执行输出完整性判定。</summary>
     public static ErrorOr<Success> Validate(ExecutionRequest request, ExecutionContract contract)
     {
-        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> outputs =
-            contract.Outputs ?? new Dictionary<ExecutionPortName, ExecutionOutputValue>();
+        if (contract.Outputs is not { } outputs)
+        {
+            return Result.Success;
+        }
+
         Dictionary<ExecutionPortName, ExecutionOutputPort> contractPorts = request.OutputPorts
             .Where(port => port.Origin == ExecutionOutputOrigin.Contract)
             .ToDictionary(port => port.Name);
@@ -101,19 +111,6 @@ public static class ExecutionContractRules
             if (value.Port != port)
             {
                 return [Error.Validation(ExecutionErrorCodes.Contract, $"执行产出端口 {value.Port} 与契约键 {port} 不一致。")];
-            }
-        }
-
-        if (contract.CannotComplete is not null)
-        {
-            return Result.Success;
-        }
-
-        foreach (ExecutionOutputPort port in contractPorts.Values)
-        {
-            if (port.Required && !outputs.ContainsKey(port.Name))
-            {
-                return [Error.Validation(ExecutionErrorCodes.Contract, $"执行缺少必填契约端口 {port.Name}。")];
             }
         }
 

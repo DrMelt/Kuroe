@@ -165,10 +165,10 @@ public sealed class ExecutionContractTests
         ITool tool = environment.StatusToolFor(Ported(environment).Id);
         ToolFunction function = Assert.Single(tool.Functions);
 
-        string text = function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value;
+        JsonElement data = function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
 
-        Assert.Contains("本轮仍需交回：端口「结论」、「理由」。", text, StringComparison.Ordinal);
-        Assert.Contains("执行状态：失败", text, StringComparison.Ordinal);
+        Assert.Equal(2, data.GetProperty("outstanding").GetArrayLength());
+        Assert.Equal("Failed", data.GetProperty("state").GetString());
     }
 
     /// <summary>声明了输出端口的那个执行，端口相关的系统指令与工具描述都在它身上。</summary>

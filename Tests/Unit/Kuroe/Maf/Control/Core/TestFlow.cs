@@ -207,17 +207,47 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
             }
         }
 
-        if (Requests is { } entry && PortOutputs is { } outputs)
+        if (Content is { } content)
         {
-            _ = entry.SubmitOutputs(outputs);
-
-            return ExecutionOutput.FromPorts([]);
+            return ExecutionOutput.FromContent(content);
         }
 
-        return Content is { } content
-            ? ExecutionOutput.FromContent(content)
-            : ExecutionOutput.FromPorts([]);
+        // 完整性语义要求声明端口全部产出：契约端口交回，执行器端口随执行结果产出
+        if (Requests is { } entry)
+        {
+            IReadOnlyList<ExecutionOutputPort> ports = entry.Request.OutputPorts;
+            if (PortOutputs is { } outputs)
+            {
+                _ = entry.SubmitOutputs(outputs);
+            }
+            else
+            {
+                IReadOnlyList<ExecutionOutputValue> contract =
+                    [.. ContractPorts(ports).Select(port => new ExecutionOutputValue(port.Name, Text(port)))];
+                if (contract.Count > 0 && entry.ReadStatus().CannotComplete is null)
+                {
+                    _ = entry.SubmitOutputs(contract);
+                }
+            }
+
+            return ExecutionOutput.FromPorts(
+                [.. ExecutorPorts(ports).Select(port => new ExecutionOutputValue(port.Name, Text(port)))]);
+        }
+
+        return ExecutionOutput.FromPorts([]);
     }
+
+    /// <summary>执行器输出端口。</summary>
+    private static IReadOnlyList<ExecutionOutputPort> ExecutorPorts(IReadOnlyList<ExecutionOutputPort> ports) =>
+        [.. ports.Where(port => port.Origin == ExecutionOutputOrigin.Executor)];
+
+    /// <summary>契约输出端口。</summary>
+    private static IReadOnlyList<ExecutionOutputPort> ContractPorts(IReadOnlyList<ExecutionOutputPort> ports) =>
+        [.. ports.Where(port => port.Origin == ExecutionOutputOrigin.Contract)];
+
+    /// <summary>端口取值：信号端口不给文本，其余给端口名。</summary>
+    private static string? Text(ExecutionOutputPort port) =>
+        port.Kind == ExecutionPortKind.Signal ? null : $"{port.Name.Value}产出";
 }
 
 /// <summary>只记录最后一次恢复计划的执行网关，其他调用表示测试越界。</summary>

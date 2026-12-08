@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Xunit;
 
@@ -12,14 +13,14 @@ public sealed class ToolFunctionTests
         string root = Root();
         bool called = false;
         ToolFunction function = Definition(RequiredPath())
-            .Bind(_ =>
+            .BindData(_ =>
             {
                 called = true;
 
-                return "已写入";
+                return Text("已写入");
             }, new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> result = function.Invoke(Given(("path", Path.Combine("..", "escape.txt"))));
+        ErrorOr<ToolPayload> result = function.Invoke(Given(("path", Path.Combine("..", "escape.txt"))));
 
         Assert.True(result.IsError);
         Assert.Contains("不在工作目录内", result.FirstError.Description, StringComparison.Ordinal);
@@ -31,9 +32,9 @@ public sealed class ToolFunctionTests
     {
         string root = Root();
         ToolFunction function = Definition(RequiredPath())
-            .Bind(_ => "已写入", new ToolPathScope(root, root, "工作目录"));
+            .BindData(_ => Text("已写入"), new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> result = function.Invoke(Given());
+        ErrorOr<ToolPayload> result = function.Invoke(Given());
 
         Assert.True(result.IsError);
         Assert.Equal("缺少参数 path。", result.FirstError.Description);
@@ -44,9 +45,9 @@ public sealed class ToolFunctionTests
     {
         string root = Root();
         ToolFunction function = Definition(RequiredPath())
-            .Bind(_ => "已写入", new ToolPathScope(root, root, "工作目录"));
+            .BindData(_ => Text("已写入"), new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> result = function.Invoke(Given(("path", "  ")));
+        ErrorOr<ToolPayload> result = function.Invoke(Given(("path", "  ")));
 
         Assert.True(result.IsError);
         Assert.Equal("路径参数 path 不能为空。", result.FirstError.Description);
@@ -58,14 +59,14 @@ public sealed class ToolFunctionTests
         string root = Root();
         bool called = false;
         ToolFunction function = Definition(RequiredPath())
-            .Bind(_ =>
+            .BindData(_ =>
             {
                 called = true;
 
-                return "已写入";
+                return Text("已写入");
             }, new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> result = function.Invoke(Given(("path", ":(top)Source")));
+        ErrorOr<ToolPayload> result = function.Invoke(Given(("path", ":(top)Source")));
 
         Assert.True(result.IsError);
         Assert.Equal("路径参数 path 不能以 : 开头。", result.FirstError.Description);
@@ -81,17 +82,20 @@ public sealed class ToolFunctionTests
                 new ToolPath("List"),
                 "列出",
                 [new ToolParameter(new ToolName("path"), "路径", Path: true)])
-            .Bind(_ =>
+        {
+            ReturnSchema = TextSchema,
+        }
+            .BindData(_ =>
             {
                 called = true;
 
-                return "已列出";
+                return Text("已列出");
             }, new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> result = function.Invoke(Given());
+        ErrorOr<ToolPayload> result = function.Invoke(Given());
 
         Assert.False(result.IsError);
-        Assert.Equal("已列出", result.Value);
+        Assert.Equal("已列出", result.Value.Data.GetProperty("text").GetString());
         Assert.True(called);
     }
 
@@ -106,14 +110,17 @@ public sealed class ToolFunctionTests
                 new ToolPath("Read"),
                 "读取",
                 [new ToolParameter(new ToolName("paths"), "路径列表", Required: true, List: true, Path: true)])
-            .Bind(_ =>
+        {
+            ReturnSchema = TextSchema,
+        }
+            .BindData(_ =>
             {
                 called = true;
 
-                return "已读取";
+                return Text("已读取");
             }, new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> result = function.Invoke(Given(("paths", stringArray)));
+        ErrorOr<ToolPayload> result = function.Invoke(Given(("paths", stringArray)));
 
         Assert.True(result.IsError);
         Assert.Contains("不在工作目录内", result.FirstError.Description, StringComparison.Ordinal);
@@ -126,20 +133,20 @@ public sealed class ToolFunctionTests
         string root = Root();
         bool called = false;
         ToolFunction function = Grouped()
-            .Bind(_ =>
+            .BindData(_ =>
             {
                 called = true;
 
-                return "已运行";
+                return Text("已运行");
             }, new ToolPathScope(root, root, "工作目录"));
 
-        ErrorOr<string> both = function.Invoke(Given(("project", "a.csproj"), ("solution", "a.slnx")));
+        ErrorOr<ToolPayload> both = function.Invoke(Given(("project", "a.csproj"), ("solution", "a.slnx")));
 
         Assert.True(both.IsError);
         Assert.Equal("参数 project、solution 只能给出一个。", both.FirstError.Description);
         Assert.False(called);
 
-        ErrorOr<string> solution = function.Invoke(Given(("solution", "a.slnx")));
+        ErrorOr<ToolPayload> solution = function.Invoke(Given(("solution", "a.slnx")));
 
         Assert.False(solution.IsError);
         Assert.True(called);
@@ -155,7 +162,10 @@ public sealed class ToolFunctionTests
             new ToolPath("Test"),
             "测试",
             [project, solution],
-            Groups: [new ToolParameterGroup([project.Name, solution.Name])]);
+            Groups: [new ToolParameterGroup([project.Name, solution.Name])])
+        {
+            ReturnSchema = TextSchema,
+        };
     }
 
     [Fact(DisplayName = "绑定拒绝没有范围的路径参数")]
@@ -163,7 +173,7 @@ public sealed class ToolFunctionTests
     {
         ToolDefinition definition = Definition(RequiredPath());
 
-        Assert.Throws<InvalidOperationException>(() => definition.Bind(_ => "已写入"));
+        Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => Text("已写入")));
     }
 
     [Fact(DisplayName = "绑定拒绝同一参数同时是布尔与路径")]
@@ -173,10 +183,13 @@ public sealed class ToolFunctionTests
         ToolDefinition definition = new(
             new ToolPath("Invalid"),
             "非法",
-            [new ToolParameter(new ToolName("path"), "路径", Flag: true, Path: true)]);
+            [new ToolParameter(new ToolName("path"), "路径", Flag: true, Path: true)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
 
         Assert.Throws<InvalidOperationException>(
-            () => definition.Bind(_ => "结果", new ToolPathScope(root, root, "工作目录")));
+            () => definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(root, root, "工作目录")));
     }
 
     [Fact(DisplayName = "绑定拒绝非路径参数上的路径访问")]
@@ -186,10 +199,13 @@ public sealed class ToolFunctionTests
         ToolDefinition definition = new(
             new ToolPath("Invalid"),
             "非法",
-            [new ToolParameter(new ToolName("text"), "文本", PathAccess: new ToolPathAccess([], []))]);
+            [new ToolParameter(new ToolName("text"), "文本", PathAccess: new ToolPathAccess([], []))])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
 
         Assert.Throws<InvalidOperationException>(
-            () => definition.Bind(_ => "结果", new ToolPathScope(root, root, "工作目录")));
+            () => definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(root, root, "工作目录")));
     }
 
     [Fact(DisplayName = "绑定拒绝路径参数的前导短横线")]
@@ -199,15 +215,33 @@ public sealed class ToolFunctionTests
         ToolDefinition definition = new(
             new ToolPath("Invalid"),
             "非法",
-            [new ToolParameter(new ToolName("path"), "路径", Path: true, AllowLeadingDash: true)]);
+            [new ToolParameter(new ToolName("path"), "路径", Path: true, AllowLeadingDash: true)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
 
         Assert.Throws<InvalidOperationException>(
-            () => definition.Bind(_ => "结果", new ToolPathScope(root, root, "工作目录")));
+            () => definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(root, root, "工作目录")));
     }
+
+    private static readonly JsonElement TextSchema = ToolReturnSchema.Of(
+        JsonSerializer.SerializeToElement(new
+        {
+            type = "object",
+            properties = new { text = new { type = "string" } },
+            required = new[] { "text" },
+            additionalProperties = false,
+        }));
+
+    /// <summary>文本数据对象。</summary>
+    private static ToolPayload Text(string value) => TestPayloads.Text(value);
 
     /// <summary>声明一个必填路径参数的定义。</summary>
     private static ToolDefinition Definition(ToolParameter parameter) =>
-        new(new ToolPath("Write"), "写入", [parameter]);
+        new(new ToolPath("Write"), "写入", [parameter])
+        {
+            ReturnSchema = TextSchema,
+        };
 
     /// <summary>必填路径参数。</summary>
     private static ToolParameter RequiredPath() =>

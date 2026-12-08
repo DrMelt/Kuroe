@@ -1,5 +1,4 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -38,7 +37,7 @@ internal sealed class ExecutionRun(
         return new(execution, restorer.CreateRestored(context, data, requests));
     }
 
-    /// <summary>运行一次执行并把结果收口。</summary>
+    /// <summary>运行一次执行并收口：先写入执行器段，再按输出齐备与规则判定收口。</summary>
     public async Task ExecuteAsync()
     {
         try
@@ -65,17 +64,14 @@ internal sealed class ExecutionRun(
             }
             else
             {
-                ErrorOr<ExecutionOutput> result = ExecutionResultRules.Assemble(
-                    Execution.Request,
-                    Execution.Contract,
-                    outcome.Value);
-                if (result.IsError)
+                ErrorOr<Success> recorded = Execution.RecordExecutorOutput(outcome.Value);
+                if (recorded.IsError)
                 {
-                    Execution.MarkFailed(result.ErrorsOrEmptyList);
+                    Execution.MarkFailed(recorded.ErrorsOrEmptyList);
                 }
                 else
                 {
-                    Execution.MarkSucceeded(result.Value);
+                    Execution.SettleOutput();
                 }
             }
         }

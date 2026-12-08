@@ -19,8 +19,14 @@ public sealed class KuroeToolFactoryTests
     public void Longest_prefix_binds_each_tool_to_its_own_mapping()
     {
         CapturingToolSource source = new(
-            new ToolDefinition(new ToolPath("group/tool"), "父", [], ["root"]),
-            new ToolDefinition(new ToolPath("group/sub/tool"), "子", [], ["project"]));
+            new ToolDefinition(new ToolPath("group/tool"), "父", [], ["root"])
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            },
+            new ToolDefinition(new ToolPath("group/sub/tool"), "子", [], ["project"])
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            });
 
         LlmExecutionParameters parameters = new(
             null,
@@ -52,7 +58,10 @@ public sealed class KuroeToolFactoryTests
     [Fact(DisplayName = "静态端口只读取静态值")]
     public void A_static_port_reads_only_the_static_value()
     {
-        CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", [], [PathVariables.RootName]));
+        CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", [], [PathVariables.RootName])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        });
         ExecutionRequest request = ToolInput(staticPort: true, "任务值", "动态值");
         LlmExecutionParameters parameters = ToolParameters();
 
@@ -65,7 +74,10 @@ public sealed class KuroeToolFactoryTests
     [Fact(DisplayName = "动态端口只读取输入值")]
     public void A_dynamic_port_reads_only_the_input_value()
     {
-        CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", [], [PathVariables.RootName]));
+        CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", [], [PathVariables.RootName])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        });
         ExecutionRequest request = ToolInput(staticPort: false, "静态值", "动态值");
         LlmExecutionParameters parameters = ToolParameters();
 
@@ -107,8 +119,14 @@ public sealed class KuroeToolFactoryTests
     [Fact(DisplayName = "来源只在可用工具面创建工具")]
     public void A_source_creates_only_tools_in_the_available_face()
     {
-        ToolDefinition one = new(new ToolPath("group/one"), "一", []);
-        ToolDefinition two = new(new ToolPath("group/two"), "二", []);
+        ToolDefinition one = new(new ToolPath("group/one"), "一", [])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+        ToolDefinition two = new(new ToolPath("group/two"), "二", [])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
         FilteringToolSource source = new(
             ToolEntry.Of(one, () => new TestTool(one)),
             ToolEntry.Of(two, () => new TestTool(two)));
@@ -150,7 +168,7 @@ public sealed class KuroeToolFactoryTests
 
     private sealed class TestTool(ToolDefinition definition) : ITool
     {
-        public IReadOnlyList<ToolFunction> Functions { get; } = [definition.Bind(_ => "ok")];
+        public IReadOnlyList<ToolFunction> Functions { get; } = [definition.BindData(_ => ToolPayload.Empty)];
     }
 
     private sealed class CapturingToolSource(params ToolDefinition[] definitions) : IToolSource
@@ -165,6 +183,6 @@ public sealed class KuroeToolFactoryTests
     {
         public ToolBinding Binding { get; } = binding;
 
-        public IReadOnlyList<ToolFunction> Functions { get; } = [definition.Bind(_ => "ok")];
+        public IReadOnlyList<ToolFunction> Functions { get; } = [definition.BindData(_ => ToolPayload.Empty)];
     }
 }

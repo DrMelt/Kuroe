@@ -1,5 +1,6 @@
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -8,7 +9,8 @@ using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Kernel.Execution.Records.Shared;
 
-/// <summary>一次执行的持久状态。执行记录只使用中性执行端口与不透明来源标识。</summary>
+/// <summary>一次执行的持久状态。执行记录只使用中性执行端口与不透明来源标识。
+/// 输出状态没有产出也没有上报时为空。</summary>
 public sealed record ExecutionRecord(
     ExecutionId Id,
     ExecutionStepId Step,
@@ -22,13 +24,9 @@ public sealed record ExecutionRecord(
     ExecutionUsageRecord Usage,
     IReadOnlyList<ExecutionInputRecord> Inputs,
     ExecutionRestoreRecord? RestoreData,
-    ExecutionContractRecord? Contract,
-    ExecutionOutputRecord? Output,
+    ExecutionOutputStateRecord? Outputs,
     ExecutionReport Report,
     ExecutionId? ContinuedFrom);
-
-/// <summary>一次执行的最终产出。</summary>
-public sealed record ExecutionOutputRecord(IReadOnlyList<ExecutionOutputValue>? Values);
 
 /// <summary>一次执行进入某个输入端口的取值与不透明来源标识。</summary>
 public sealed record ExecutionInputRecord(
@@ -56,7 +54,29 @@ public sealed record TokenUsageRecord(
     long? CachedInput,
     long? Reasoning);
 
-/// <summary>一次执行的本轮契约状态。</summary>
-public sealed record ExecutionContractRecord(
-    IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? Outputs = null,
-    CannotCompleteReport? CannotComplete = null);
+/// <summary>一次执行的输出状态：契约段与执行器段各自一张端口表，以及本轮的无法完成上报。
+/// 最终产出不落存档，恢复后按输出状态与执行请求的输出端口重新装配。</summary>
+public sealed record ExecutionOutputStateRecord(
+    IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? ContractOutputs = null,
+    IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? ExecutorOutputs = null,
+    CannotCompleteReport? CannotComplete = null)
+{
+    /// <summary>还原为中性输出状态：两段端口表各自还原，无法完成上报原样带出。</summary>
+    public ExecutionOutputState Neutral() =>
+        new(
+            ExecutionOutputCache.Empty
+                .WriteTo(ExecutionOutputOrigin.Contract, [.. ContractOutputs?.Values ?? []])
+                .WriteTo(ExecutionOutputOrigin.Executor, [.. ExecutorOutputs?.Values ?? []]),
+            CannotComplete);
+
+    /// <summary>由中性输出状态捕获记录，两段端口表为空时留空。</summary>
+    public static ExecutionOutputStateRecord Capture(ExecutionOutputState outputs) =>
+        new(
+            Section(outputs.Outputs.ContractOutputs),
+            Section(outputs.Outputs.ExecutorOutputs),
+            outputs.CannotComplete);
+
+    private static IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue>? Section(
+        IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> values) =>
+        values.Count == 0 ? null : values;
+}

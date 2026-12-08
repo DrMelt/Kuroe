@@ -19,10 +19,13 @@ public sealed class CommandToolRunnerTests
             Result = new ProcessResult($"一{Environment.NewLine}二{Environment.NewLine}", 0, false),
         };
 
-        ErrorOr<string> result = Invoke(Definition(), Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(Definition(), Root(), Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal($"命令：cmd\n一{Environment.NewLine}二\n退出码：0", result.Value);
+        Assert.Equal("命令：cmd", result.Value.Data.GetProperty("command").GetString());
+        Assert.Equal($"一{Environment.NewLine}二", result.Value.Data.GetProperty("output").GetString());
+        Assert.Equal(0, result.Value.Data.GetProperty("exitCode").GetInt32());
+        Assert.False(result.Value.Data.GetProperty("truncated").GetBoolean());
     }
 
     [Theory]
@@ -44,10 +47,12 @@ public sealed class CommandToolRunnerTests
             Result = new ProcessResult(string.Empty, 0, false),
         };
 
-        ErrorOr<string> result = Invoke(definition, Root(), Given(("text", value)), process);
+        ErrorOr<ToolPayload> result = Invoke(definition, Root(), Given(("text", value)), process);
 
         Assert.False(result.IsError);
-        Assert.Equal($"命令：cmd echo {expected}\n退出码：0", result.Value);
+        Assert.Equal($"命令：cmd echo {expected}", result.Value.Data.GetProperty("command").GetString());
+        Assert.Equal(string.Empty, result.Value.Data.GetProperty("output").GetString());
+        Assert.Equal(0, result.Value.Data.GetProperty("exitCode").GetInt32());
     }
 
     [Fact(DisplayName = "执行按定义上限截断输出")]
@@ -58,10 +63,13 @@ public sealed class CommandToolRunnerTests
             Result = new ProcessResult("abcdefgh", 1, false),
         };
 
-        ErrorOr<string> result = Invoke(Definition(outputLimit: 5), Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(Definition(outputLimit: 5), Root(), Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal("命令：cmd\nabcde…输出已截断\n退出码：1", result.Value);
+        Assert.Equal("命令：cmd", result.Value.Data.GetProperty("command").GetString());
+        Assert.Equal("abcde", result.Value.Data.GetProperty("output").GetString());
+        Assert.Equal(1, result.Value.Data.GetProperty("exitCode").GetInt32());
+        Assert.True(result.Value.Data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "执行报告空输出与退出码")]
@@ -72,10 +80,12 @@ public sealed class CommandToolRunnerTests
             Result = new ProcessResult(string.Empty, 3, false),
         };
 
-        ErrorOr<string> result = Invoke(Definition(), Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(Definition(), Root(), Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal("命令：cmd\n退出码：3", result.Value);
+        Assert.Equal("命令：cmd", result.Value.Data.GetProperty("command").GetString());
+        Assert.Equal(string.Empty, result.Value.Data.GetProperty("output").GetString());
+        Assert.Equal(3, result.Value.Data.GetProperty("exitCode").GetInt32());
     }
 
     [Fact(DisplayName = "执行把超时报告为失败")]
@@ -86,7 +96,7 @@ public sealed class CommandToolRunnerTests
             Result = new ProcessResult("部分输出", 0, true),
         };
 
-        ErrorOr<string> result = Invoke(Definition(timeoutSeconds: 5), Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(Definition(timeoutSeconds: 5), Root(), Given(), process);
 
         Assert.True(result.IsError);
         Assert.Equal(ToolErrorCodes.Execute, result.FirstError.Code);
@@ -101,7 +111,7 @@ public sealed class CommandToolRunnerTests
             Failure = new ProcessStartException("无法启动 cmd。"),
         };
 
-        ErrorOr<string> result = Invoke(Definition(), Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(Definition(), Root(), Given(), process);
 
         Assert.True(result.IsError);
         Assert.Equal(ToolErrorCodes.Execute, result.FirstError.Code);
@@ -122,7 +132,7 @@ public sealed class CommandToolRunnerTests
             200);
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(definition, root, Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(definition, root, Given(), process);
 
         Assert.False(result.IsError);
         Assert.Equal("cmd", process.Program);
@@ -136,7 +146,7 @@ public sealed class CommandToolRunnerTests
     {
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(Definition(timeoutSeconds: int.MaxValue), Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(Definition(timeoutSeconds: int.MaxValue), Root(), Given(), process);
 
         Assert.False(result.IsError);
         Assert.Equal(TimeSpan.FromSeconds(CommandToolTemplate.MaxTimeoutSeconds), process.Timeout);
@@ -156,7 +166,7 @@ public sealed class CommandToolRunnerTests
             200);
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(definition, root, Given(("paths", PathList)), process);
+        ErrorOr<ToolPayload> result = Invoke(definition, root, Given(("paths", PathList)), process);
 
         Assert.False(result.IsError);
         Assert.Equal(
@@ -183,7 +193,7 @@ public sealed class CommandToolRunnerTests
             200);
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(definition, root, Given(("path", "-a.txt")), process);
+        ErrorOr<ToolPayload> result = Invoke(definition, root, Given(("path", "-a.txt")), process);
 
         Assert.False(result.IsError);
         Assert.Equal([Path.GetFullPath("-a.txt", root)], process.Arguments);
@@ -195,7 +205,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = PathDefinition(new ToolParameter(new ToolName("path"), "路径", Path: true));
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(
+        ErrorOr<ToolPayload> result = Invoke(
             definition,
             Root(),
             Given(("path", Path.Combine("..", "escape.txt"))),
@@ -219,7 +229,7 @@ public sealed class CommandToolRunnerTests
             200);
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(definition, Root(), Given(), process);
+        ErrorOr<ToolPayload> result = Invoke(definition, Root(), Given(), process);
 
         Assert.True(result.IsError);
         Assert.Contains(
@@ -243,13 +253,13 @@ public sealed class CommandToolRunnerTests
             200);
         FakeProcessRunner allowed = new();
 
-        ErrorOr<string> result = Invoke(definition, root, Given(("path", "src/a.txt")), allowed);
+        ErrorOr<ToolPayload> result = Invoke(definition, root, Given(("path", "src/a.txt")), allowed);
 
         Assert.False(result.IsError);
         Assert.Equal([Path.GetFullPath(Path.Combine("sub", "src", "a.txt"), root)], allowed.Arguments);
 
         FakeProcessRunner denied = new();
-        ErrorOr<string> blocked = Invoke(definition, root, Given(("path", "docs/b.txt")), denied);
+        ErrorOr<ToolPayload> blocked = Invoke(definition, root, Given(("path", "docs/b.txt")), denied);
 
         Assert.True(blocked.IsError);
         Assert.Contains("白名单", blocked.FirstError.Description, StringComparison.Ordinal);
@@ -263,7 +273,7 @@ public sealed class CommandToolRunnerTests
             new ToolParameter(new ToolName("path"), "路径", List: true, Path: true, PathAccess: new ToolPathAccess(["src"], [])));
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = Invoke(
+        ErrorOr<ToolPayload> result = Invoke(
             definition,
             Root(),
             Given(("path", PathList)),
@@ -297,7 +307,7 @@ public sealed class CommandToolRunnerTests
             root);
         FakeProcessRunner process = new();
 
-        ErrorOr<string> result = new CommandTool(definition, binding, process)
+        ErrorOr<ToolPayload> result = new CommandTool(definition, binding, process)
             .Functions[0]
             .Invoke(new ToolArguments(Given()));
 
@@ -331,7 +341,7 @@ public sealed class CommandToolRunnerTests
             200);
 
     /// <summary>通过工具载体调用，进程由替身执行。</summary>
-    private static ErrorOr<string> Invoke(
+    private static ErrorOr<ToolPayload> Invoke(
         CommandToolDefinition definition,
         string root,
         Dictionary<string, object?> values,

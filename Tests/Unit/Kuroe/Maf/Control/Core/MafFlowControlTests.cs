@@ -14,6 +14,7 @@ using Xunit;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Flow.TestSupport;
@@ -375,13 +376,13 @@ public sealed class MafFlowControlTests
         Assert.Contains(outputs, value => value.Port == completed && value.Text.Length == 0);
     }
 
-    [Fact(DisplayName = "执行器端口可以为空")]
-    public async Task Executor_output_can_be_empty()
+    [Fact(DisplayName = "执行器端口按运行器产出交回")]
+    public async Task Executor_ports_are_produced_by_the_runner()
     {
         PortName output = new("输出");
         MafStep step = new(
-            new MafNodeId("空产出"),
-            "空产出",
+            new MafNodeId("执行器产出"),
+            "执行器产出",
             [output],
             TestFlow.Invocation(TestFlow.Factory),
             new EmptyPlans())
@@ -451,6 +452,73 @@ public sealed class MafFlowControlTests
             Assert.Single(Assert.Single(harness.Work.Executions).Request.OutputPorts).Description);
     }
 
+    [Fact(DisplayName = "执行请求与执行参数排除固定常量端口")]
+    public async Task Execution_request_and_parameters_exclude_fixed_constant_ports()
+    {
+        PortName dynamic = new("输出");
+        PortName constant = new("固定");
+        ExecutionParameterContext? captured = null;
+        List<string> requestPorts = [];
+        MafStep step = new(
+            new MafNodeId("唯一"),
+            "唯一",
+            [dynamic, constant],
+            new CapturingInvocationFactory(context => captured = context),
+            new EmptyPlans())
+        {
+            OutputPlan =
+            [
+                new MafOutputPort(dynamic, ExecutionPortKind.Text),
+                new MafOutputPort(constant, ExecutionPortKind.Text) { Constant = true, Value = "固定值" },
+            ],
+        };
+        MafFlowDefinition definition = TestFlow.Definition([step], []);
+        Harness harness = new(definition: definition);
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        requestPorts.AddRange(
+            Assert.Single(harness.Work.Executions).Request.OutputPorts.Select(port => port.Name.Value));
+
+        Assert.Equal([dynamic.Value], requestPorts);
+        Assert.NotNull(captured);
+        Assert.Equal([dynamic.Value], captured.OutputPorts.Select(port => port.Name.Value));
+    }
+
+    [Fact(DisplayName = "步骤携带的规则进入运行请求")]
+    public async Task Step_rules_reach_the_running_request()
+    {
+        ExecutionRuleTable rules = Rules();
+        MafStep step = TestFlow.Step("唯一", TestFlow.Factory) with { Rules = rules };
+        Harness harness = new(definition: TestFlow.Definition([step], []));
+
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        Assert.Same(rules, Assert.Single(harness.Work.Executions).Request.Rules);
+    }
+
+    [Fact(DisplayName = "恢复请求携带同一份规则")]
+    public async Task Restore_requests_carry_the_same_rules()
+    {
+        ExecutionRuleTable rules = Rules();
+        MafStep step = TestFlow.Step("唯一", TestFlow.Factory) with { Rules = rules };
+        MafFlowDefinition definition = TestFlow.Definition([step], []);
+        Harness harness = new(definition: definition);
+        harness.Start();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        ErrorOr<TaskRecord> captured = new TaskRecordCapture(harness.Work).CaptureRecord();
+        Assert.False(captured.IsError);
+
+        MafFlowSubmission submission = new(new MafFlowCatalog([definition]), harness.Gateway);
+        ErrorOr<FlowRestore> restored = submission.Restore(captured.Value);
+
+        Assert.False(restored.IsError);
+        IExecution execution = Assert.Single(restored.Value.Executions);
+        Assert.Same(rules, execution.Request.Rules);
+    }
+
     [Fact(DisplayName = "端口映射保留说明")]
     public void Port_mapping_keeps_descriptions()
     {
@@ -471,6 +539,15 @@ public sealed class MafFlowControlTests
         Assert.Equal("输出说明", MafExecutionPorts.Output(output).Description);
         Assert.Equal("输入说明", MafExecutionPorts.Input(input).Description);
     }
+
+    private static ExecutionRuleTable Rules() =>
+        ExecutionRuleTable.Create(
+        [
+            new ExecutionRule(
+                new ExecutionRuleName("成稿"),
+                new ExecutionExpression.Port(new ExecutionPortName("输出")),
+                "输出必须交回"),
+        ]).Value;
 
     private static async Task<FakeRunner> WaitForRunner(FakeRunnerFactory runners, int index)
     {

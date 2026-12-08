@@ -220,6 +220,7 @@ public sealed class GraphFlowSubmission(
                         value.Text))),
             ],
             OutputPorts = node.SubmittablePorts,
+            Rules = OutputRuleMapping.ToExecutionRules(node.Spec.OutputValidation),
         };
 
         if (declarations.For(node, input) is { IsError: false } declaration)

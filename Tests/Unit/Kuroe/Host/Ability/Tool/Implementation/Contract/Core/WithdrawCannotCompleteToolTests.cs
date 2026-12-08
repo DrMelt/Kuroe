@@ -22,12 +22,14 @@ public sealed class WithdrawCannotCompleteToolTests
         };
         WithdrawCannotCompleteTool tool = new(entry);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(new ToolArguments(new Dictionary<string, object?>()));
 
         Assert.False(result.IsError);
-        Assert.Contains("已撤回本轮无法完成。", result.Value, StringComparison.Ordinal);
-        Assert.Contains("端口「结论」", result.Value, StringComparison.Ordinal);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null,
+            result.Value.Data.GetProperty("cannotComplete").ValueKind);
+        Assert.Equal(["结论"], result.Value.Data.GetProperty("outstanding")
+            .EnumerateArray().Select(item => item.GetString()));
     }
 
     [Fact(DisplayName = "撤回错误返回给模型")]
@@ -39,7 +41,7 @@ public sealed class WithdrawCannotCompleteToolTests
         };
         WithdrawCannotCompleteTool tool = new(entry);
 
-        ErrorOr<string> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
             .Invoke(new ToolArguments(new Dictionary<string, object?>()));
 
         Assert.True(result.IsError);

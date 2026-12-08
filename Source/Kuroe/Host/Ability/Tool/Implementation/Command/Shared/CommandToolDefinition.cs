@@ -30,7 +30,10 @@ public sealed record CommandToolDefinition(
     public IReadOnlyList<string> PathVariables => Variables ?? [];
 
     /// <summary>交给工具契约的函数定义：路径、说明、参数、变量、互斥参数组与工作路径。</summary>
-    public ToolDefinition Definition => new(Path, Description, Parameters, PathVariables, Groups, WorkingPath);
+    public ToolDefinition Definition => new(Path, Description, Parameters, PathVariables, Groups, WorkingPath)
+    {
+        ReturnSchema = CommandToolSchemas.Result,
+    };
 
     /// <summary>按模板与实参展开命令行，第一项是程序本身。返回非空表示实参缺项或模板不合法。</summary>
     public ErrorOr<IReadOnlyList<string>> CommandLine(ToolArguments arguments) =>

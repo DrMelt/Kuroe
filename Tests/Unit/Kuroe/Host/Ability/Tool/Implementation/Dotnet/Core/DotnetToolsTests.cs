@@ -223,9 +223,9 @@ public sealed class DotnetToolsTests
     public void TestMtp_rejects_project_and_solution_together()
     {
         ToolDefinition definition = Definition("dotnet/write/TestMtp").Definition;
-        ToolFunction function = definition.Bind(_ => "已运行", new ToolPathScope(Path.GetTempPath(), Path.GetTempPath(), "工作区"));
+        ToolFunction function = definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(Path.GetTempPath(), Path.GetTempPath(), "工作区"));
 
-        ErrorOr<string> both = function.Invoke(
+        ErrorOr<ToolPayload> both = function.Invoke(
             new ToolArguments(Given(("project", "Tests/Kuroe.Tests"), ("solution", "Kuroe.slnx"))));
 
         Assert.True(both.IsError);

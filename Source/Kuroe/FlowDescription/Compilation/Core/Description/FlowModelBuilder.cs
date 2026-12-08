@@ -198,6 +198,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
         }
 
         NodePublish? publish = ToPublish(document.Publish, scope, label, errors);
+        OutputValidation? validation = ToOutputValidation(document.OutputValidation, scope, label, errors);
 
         INodeType? type = NodeParameterReader.Read(description, document.Parameters, scope, new NodeLabel(label), errors.Add);
 
@@ -243,6 +244,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                 {
                     Emission = ToEmission(document.Emission) ?? NodeEmission.Repeated,
                     MaxExecutions = document.MaxExecutions,
+                    OutputValidation = validation,
                 },
         };
     }
@@ -271,6 +273,11 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             if (document.Emission is not null)
             {
                 Fail("容器节点不是执行节点，不支持 Emission。");
+            }
+
+            if (document.OutputValidation is not null)
+            {
+                Fail("容器节点不是执行节点，不能声明输出校验规则。");
             }
 
             return;
@@ -480,6 +487,115 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
 
         return new NodePublish(trigger, sources);
     }
+
+    /// <summary>把描述里的输出校验规则表转成模型：规则名原样保留，表达式按五类形状递归映射，端口名按端口名规则解析。</summary>
+    private static OutputValidation? ToOutputValidation(
+        OutputValidationDescription? description,
+        NodeScope scope,
+        string nodeLabel,
+        List<Error> errors)
+    {
+        if (description is not { Rules.Count: > 0 } declared)
+        {
+            return null;
+        }
+
+        List<OutputRule> rules = [];
+        foreach (OutputRuleDescription rule in declared.Rules)
+        {
+            OutputExpression? expression = ToOutputExpression(rule.Expression, rule.Name, scope, nodeLabel, errors);
+            if (expression is null)
+            {
+                continue;
+            }
+
+            rules.Add(new OutputRule(rule.Name, expression, rule.Message));
+        }
+
+        return rules.Count == 0 ? null : new OutputValidation(rules);
+    }
+
+    /// <summary>把一条规则的表达式递归转成模型，端口名不合法时按节点作用域报错。</summary>
+    private static OutputExpression? ToOutputExpression(
+        OutputExpressionDescription expression,
+        string rule,
+        NodeScope scope,
+        string nodeLabel,
+        List<Error> errors)
+    {
+        switch (expression)
+        {
+            case OutputExpressionDescription.All all:
+                return ToOperands(all.Operands, rule, scope, nodeLabel, errors) is { } allOperands
+                    ? new OutputExpression.All(allOperands)
+                    : null;
+
+            case OutputExpressionDescription.Any any:
+                return ToOperands(any.Operands, rule, scope, nodeLabel, errors) is { } anyOperands
+                    ? new OutputExpression.Any(anyOperands)
+                    : null;
+
+            case OutputExpressionDescription.Not not:
+                return ToOutputExpression(not.Operand, rule, scope, nodeLabel, errors) is { } operand
+                    ? new OutputExpression.Not(operand)
+                    : null;
+
+            case OutputExpressionDescription.Port port:
+                ErrorOr<PortName> name = PortName.Create(port.Name);
+                if (name.IsError)
+                {
+                    errors.Add(scope.Node(nodeLabel,
+                        $"输出校验规则 {rule} 的端口名 {port.Name} 不能为空或含 @。"));
+                    return null;
+                }
+
+                return new OutputExpression.Port(name.Value, ToTriggerState(port.State));
+
+            case OutputExpressionDescription.Count count:
+                return ToOperands(count.Operands, rule, scope, nodeLabel, errors) is { } countOperands
+                    ? new OutputExpression.Count(countOperands, ToComparison(count.Comparison), count.Value)
+                    : null;
+
+            default:
+                throw new InvalidOperationException($"不认识的输出校验表达式描述 {expression.GetType().Name}。");
+        }
+    }
+
+    /// <summary>把子表达式表逐项转成模型，任一项失败时整条表达式作废。</summary>
+    private static List<OutputExpression>? ToOperands(
+        IReadOnlyList<OutputExpressionDescription> operands,
+        string rule,
+        NodeScope scope,
+        string nodeLabel,
+        List<Error> errors)
+    {
+        int before = errors.Count;
+        List<OutputExpression> result = [];
+        foreach (OutputExpressionDescription operand in operands)
+        {
+            if (ToOutputExpression(operand, rule, scope, nodeLabel, errors) is { } mapped)
+            {
+                result.Add(mapped);
+            }
+        }
+
+        return errors.Count > before ? null : result;
+    }
+
+    private static TriggerState ToTriggerState(TriggerStateDescription state) => state switch
+    {
+        TriggerStateDescription.Fired => TriggerState.Fired,
+        TriggerStateDescription.Unfired => TriggerState.Unfired,
+        _ => throw new InvalidOperationException($"不认识的触发状态描述取值 {state}。"),
+    };
+
+    private static OutputComparison ToComparison(OutputComparisonDescription comparison) => comparison switch
+    {
+        OutputComparisonDescription.AtLeast => OutputComparison.AtLeast,
+        OutputComparisonDescription.AtMost => OutputComparison.AtMost,
+        OutputComparisonDescription.Exactly => OutputComparison.Exactly,
+        _ => throw new InvalidOperationException($"不认识的比较词描述取值 {comparison}。"),
+    };
 
     private static ErrorOr<IReadOnlyList<FromGroup>> ToFrom(
         IReadOnlyList<FromGroupDescription> entries,

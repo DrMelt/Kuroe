@@ -1,5 +1,6 @@
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
@@ -132,11 +133,15 @@ public sealed class ExecutionDetailTests
     public void Outputs_form_a_table_with_port_kind_content_and_trigger()
     {
         ExecutionPortName port = new("结论");
-        ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Running) with
+        ExecutionSnapshot execution = TaskSnapshots.Snapshot(
+            7,
+            ExecutionState.Succeeded,
+            outputs: [new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)]) with
         {
-            Output = ExecutionOutput.FromPorts([
-                new ExecutionOutputValue(port, "完成") { Fires = true },
-            ]),
+            Outputs = new ExecutionOutputState(
+                ExecutionOutputCache.Empty.WriteTo(
+                    ExecutionOutputOrigin.Executor,
+                    [new ExecutionOutputValue(port, "完成") { Fires = true }])),
         };
 
         IReadOnlyList<PageSegment> segments = Detail().Segments(Task(Step("节点甲")), execution, Now);

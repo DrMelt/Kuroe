@@ -38,7 +38,7 @@ public sealed class CodeFlowExecutionTests
 
         Assert.Equal(ExecutionState.Succeeded, execution.State);
 
-        ExecutionStatus status = ExecutionStatus.Of(execution.Request, execution.Contract, execution.State);
+        ExecutionStatus status = ExecutionStatus.Of(execution.Request, execution.Snapshot().Outputs, execution.State);
         Assert.Empty(status.OutstandingOutputs);
         Assert.Equal("得出结论：目标", execution.Contract.Outputs![Conclusion].Text);
 
@@ -67,7 +67,7 @@ public sealed class CodeFlowExecutionTests
 
         await Harness.RunAsync(execution, new CannotCompleteRunnerFactory());
 
-        ExecutionStatus status = ExecutionStatus.Of(execution.Request, execution.Contract, execution.State);
+        ExecutionStatus status = ExecutionStatus.Of(execution.Request, execution.Snapshot().Outputs, execution.State);
         Assert.Equal("缺少资料", status.CannotComplete?.Reason);
         Assert.Equal([Conclusion], status.OutstandingOutputs);
         Assert.Equal(ExecutionState.Failed, execution.State);

@@ -1,4 +1,5 @@
 using System.Globalization;
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -38,7 +39,10 @@ public sealed class ReadFileTool : ITool
             new ToolParameterGroup([new ToolName(Raw), new ToolName(LineRange.ToName)]),
             new ToolParameterGroup([new ToolName(Raw), new ToolName(Tail)]),
         ],
-        WorkingPath: "{root}");
+        WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Read,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -59,11 +63,11 @@ public sealed class ReadFileTool : ITool
     public ReadFileTool(IFileScope scope)
     {
         _scope = scope;
-        Functions = [Definition.Bind(Read, scope.Paths)];
+        Functions = [Definition.BindData(Read, scope.Paths)];
     }
 
     /// <summary>读取指定文本文件指定行号范围的内容，缺省每行带行号并保留行尾终止符，按字符上限截断；错误与拒绝以 ErrorOr 表达。行号从 1 起，结束行省略或超出文件长度时读到文件尾。</summary>
-    private ErrorOr<string> Read(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Read(ToolArguments arguments)
     {
         string path = arguments.RequiredText(new ToolName(PathName));
 
@@ -77,9 +81,20 @@ public sealed class ReadFileTool : ITool
         if (arguments.Flag(new ToolName(Raw)) == true)
         {
             ErrorOr<string> raw = _scope.ReadRaw(path, limits.Value.Characters, "ListDirectory");
-            return raw.IsError
-                ? raw.ErrorsOrEmptyList
-                : new RawText(raw.Value, limits.Value.Characters).ToString();
+            if (raw.IsError)
+            {
+                return raw.ErrorsOrEmptyList;
+            }
+
+            bool truncated = raw.Value.Length > limits.Value.Characters;
+            string text = truncated ? raw.Value[..limits.Value.Characters] : raw.Value;
+
+            return ToolDataJson.Payload(
+                new FileReadRawData(path, text, truncated)
+                {
+                    Summary = new RawText(raw.Value, limits.Value.Characters).ToString(),
+                },
+                FileToolJson.Default.FileReadRawData);
         }
 
         ErrorOr<int?> tail = ParseTail(arguments.Text(new ToolName(Tail)));
@@ -100,7 +115,12 @@ public sealed class ReadFileTool : ITool
                 return readTail.ErrorsOrEmptyList;
             }
 
-            return new TailText(readTail.Value, lineNumbers, limits.Value.Characters).ToString();
+            return Lines(
+                path,
+                readTail.Value,
+                readTail.Value.Lines.Count > 0 ? readTail.Value.Lines[0].Number : 1,
+                readTail.Value.Lines.Count > 0 ? readTail.Value.Lines[^1].Number : null,
+                new TailText(readTail.Value, lineNumbers, limits.Value.Characters).ToString());
         }
 
         ErrorOr<LineRange> range = LineRange.Parse(arguments, 1, null);
@@ -121,7 +141,40 @@ public sealed class ReadFileTool : ITool
             return read.ErrorsOrEmptyList;
         }
 
-        return new ReadRangeText(read.Value, lineNumbers, limits.Value.Characters).ToString();
+        return Lines(
+            path,
+            read.Value,
+            range.Value.From,
+            range.Value.To,
+            new ReadRangeText(read.Value, lineNumbers, limits.Value.Characters).ToString());
+    }
+
+    /// <summary>把按行读取的结果写成结构化 data。</summary>
+    private static ToolPayload Lines(
+        string path,
+        SourceLineReadResult read,
+        int from,
+        int? to,
+        string summary)
+    {
+        FileReadLinesData data = new(
+            path,
+            from,
+            to,
+            [
+                .. read.Lines.Select(line => new FileReadLineData(
+                    line.Number,
+                    line.Text,
+                    line.Terminator?.Value,
+                    line.Truncated)),
+            ],
+            read.ToBeyondEnd,
+            read.Lines.Any(line => line.Truncated))
+        {
+            Summary = summary,
+        };
+
+        return ToolDataJson.Payload(data, FileToolJson.Default.FileReadLinesData);
     }
 
     /// <summary>解析尾部行数。省略时为空，非数字与非正数拒绝。</summary>

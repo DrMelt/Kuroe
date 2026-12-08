@@ -104,7 +104,7 @@ internal sealed class LlmExecutionRunner(
             ErrorOr<Success> reply = await AskWithReminders(
                 text => session.AskAsync(text, cancellationToken),
                 session.IsRestored ? null : _parameters.Instruction(),
-                () => _reminder.Text());
+                _reminder.Text);
 
             if (reply.IsError)
             {
@@ -134,15 +134,10 @@ internal sealed class LlmExecutionRunner(
         }
     }
 
-    /// <summary>按上下文输入生成执行器 Context 输出，内容段保留来源。</summary>
+    /// <summary>按上下文输入生成执行器 Context 输出，内容段保留来源。执行器端口逐个产出，没有上下文输入时给出空文本而不是省略端口。</summary>
     private List<ExecutionOutputValue> Outputs()
     {
         ExecutionRequest request = _requests.Request;
-        if (_parameters.ContextInputs.Count == 0)
-        {
-            return [];
-        }
-
         List<ExecutionOutputValue> outputs = [];
         foreach (ExecutionOutputPort port in request.OutputPorts.Where(port =>
             port.Origin == ExecutionOutputOrigin.Executor

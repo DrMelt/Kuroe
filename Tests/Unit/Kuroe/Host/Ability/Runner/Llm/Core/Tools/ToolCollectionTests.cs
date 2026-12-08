@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Kuroe.Host.Ability.Tool;
 using Microsoft.Extensions.AI;
 using Xunit;
@@ -107,6 +109,20 @@ public sealed class ToolCollectionTests
         Assert.Empty(built);
     }
 
+    [Fact(DisplayName = "工具函数暴露返回 schema")]
+    public void Built_functions_expose_the_return_schema()
+    {
+        ToolCollection tools = new([new FakeTool("GetLocalTime")], new ToolJson());
+        AIFunction function = tools.Build(Journal(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
+
+        Assert.NotNull(function.ReturnJsonSchema);
+        JsonElement schema = function.ReturnJsonSchema.Value;
+        Assert.True(schema.TryGetProperty("anyOf", out JsonElement branches));
+        Assert.Equal(2, branches.GetArrayLength());
+        Assert.True(branches[0].GetProperty("properties").GetProperty("data").GetProperty("properties")
+            .TryGetProperty("summary", out _));
+    }
+
     [Fact(DisplayName = "工具调用只在运行时报告进度")]
     public async Task Tool_invocation_reports_progress_only_while_running()
     {
@@ -121,8 +137,8 @@ public sealed class ToolCollectionTests
         Assert.Equal(["调用工具 GetLocalTime", string.Empty], progress);
     }
 
-    [Fact(DisplayName = "工具结果首行给出执行耗时并记录同一耗时")]
-    public async Task Tool_result_starts_with_elapsed_and_records_the_same_elapsed()
+    [Fact(DisplayName = "工具结果以 JSON 给出执行耗时并记录同一耗时")]
+    public async Task Tool_result_reports_elapsed_and_records_the_same_elapsed()
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
@@ -131,12 +147,15 @@ public sealed class ToolCollectionTests
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
-        Assert.Equal("执行耗时：0.82 秒\n结果", result?.ToString());
-        Assert.Equal("GetLocalTime {}\n执行耗时：0.82 秒\n结果", Assert.Single(journal.Entries).Text);
+        using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
+        Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal(0.82, document.RootElement.GetProperty("elapsedSeconds").GetDouble());
+        Assert.Equal("结果", document.RootElement.GetProperty("data").GetProperty("text").GetString());
+        Assert.Contains("GetLocalTime {}\n执行耗时：0.82 秒", Assert.Single(journal.Entries).Text);
     }
 
-    [Fact(DisplayName = "空工具结果只有耗时行")]
-    public async Task An_empty_tool_result_is_only_the_elapsed_line()
+    [Fact(DisplayName = "空工具结果只有空数据与耗时")]
+    public async Task An_empty_tool_result_has_empty_data_and_elapsed()
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
@@ -145,12 +164,14 @@ public sealed class ToolCollectionTests
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
-        Assert.Equal("执行耗时：<0.01 秒", result?.ToString());
-        Assert.Equal("GetLocalTime {}\n执行耗时：<0.01 秒", Assert.Single(journal.Entries).Text);
+        using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
+        Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Empty(document.RootElement.GetProperty("data").EnumerateObject());
+        Assert.Contains("GetLocalTime {}\n执行耗时：<0.01 秒", Assert.Single(journal.Entries).Text);
     }
 
-    [Fact(DisplayName = "失败工具调用在文本前渲染耗时并记录同一耗时")]
-    public async Task Failed_tool_call_renders_elapsed_before_its_text_and_records_the_same_elapsed()
+    [Fact(DisplayName = "失败工具调用以 JSON 给出错误与耗时并记录同一耗时")]
+    public async Task Failed_tool_call_reports_errors_and_elapsed_and_records_the_same_elapsed()
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
@@ -159,8 +180,13 @@ public sealed class ToolCollectionTests
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
-        Assert.Equal("执行耗时：0.82 秒\n命令：cmd\n坏了", result?.ToString());
-        Assert.Equal("cmd/Run {}\n执行耗时：0.82 秒\n命令：cmd\n坏了", Assert.Single(journal.Entries).Text);
+        using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal(0.82, document.RootElement.GetProperty("elapsedSeconds").GetDouble());
+        Assert.Equal("命令：cmd\n坏了",
+            Assert.Single(document.RootElement.GetProperty("errors").EnumerateArray())
+                .GetProperty("message").GetString());
+        Assert.Contains("cmd/Run {}\n执行耗时：0.82 秒", Assert.Single(journal.Entries).Text);
     }
 
     [Fact(DisplayName = "异常工具记录耗时后重新抛出")]
@@ -181,10 +207,16 @@ public sealed class ToolCollectionTests
 
     private static ProcessJournal Journal() => new(TimeProvider.System);
 
+    private static ToolDefinition EmptyDefinition(string path) =>
+        new(new ToolPath(path), "测试工具", [])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
     private sealed class FailingTool(Action? onInvoke = null) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [new ToolDefinition(new ToolPath("cmd/Run"), "测试工具", []).Bind(_ =>
+            [EmptyDefinition("cmd/Run").BindData(_ =>
             {
                 onInvoke?.Invoke();
 
@@ -195,18 +227,30 @@ public sealed class ToolCollectionTests
     private sealed class TimedTool(Action onInvoke, string result) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", []).Bind(_ =>
+            [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", [])
+            {
+                ReturnSchema = ToolReturnSchema.Of(
+                    JsonSerializer.SerializeToElement(new
+                    {
+                        type = "object",
+                        properties = new { text = new { type = "string" } },
+                        required = new[] { "text" },
+                        additionalProperties = false,
+                    })),
+            }.BindData(_ =>
             {
                 onInvoke();
 
-                return result;
+                return ToolDataJson.Payload(
+                    new TestTextData(result),
+                    TestTextJson.Default.TestTextData);
             })];
     }
 
     private sealed class ThrowingTool(Action onInvoke) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [new ToolDefinition(new ToolPath("cmd/Run"), "测试工具", []).Bind(_ =>
+            [EmptyDefinition("cmd/Run").BindData(_ =>
             {
                 onInvoke();
                 throw new InvalidOperationException("坏了");
@@ -217,8 +261,7 @@ public sealed class ToolCollectionTests
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
             [
-                .. paths.Select(path =>
-                    new ToolDefinition(new ToolPath(path), "测试工具", []).Bind(_ => string.Empty)),
+                .. paths.Select(path => EmptyDefinition(path).BindData(_ => ToolPayload.Empty)),
             ];
     }
 
@@ -232,5 +275,12 @@ public sealed class ToolCollectionTests
 
         public void Advance(long milliseconds) => _timestamp += milliseconds;
     }
-
 }
+
+/// <summary>测试用文本 data。</summary>
+internal sealed record TestTextData(string Text) : ToolData;
+
+/// <summary>测试文本 data 的 JSON 类型元数据。</summary>
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(TestTextData))]
+internal partial class TestTextJson : JsonSerializerContext;

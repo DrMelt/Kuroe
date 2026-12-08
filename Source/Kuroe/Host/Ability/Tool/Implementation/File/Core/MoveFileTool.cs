@@ -1,3 +1,4 @@
+
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -21,7 +22,10 @@ public sealed class MoveFileTool : ITool
         [
             new ToolParameter(new ToolName(SourceName), "相对路径基准目录的现有文件或目录路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName(TargetName), "相对路径基准目录的移动后完整路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
-        ], [PathVariables.RootName], WorkingPath: "{root}");
+        ], [PathVariables.RootName], WorkingPath: "{root}")
+    {
+        ReturnSchema = FileToolSchemas.Move,
+    };
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -43,11 +47,11 @@ public sealed class MoveFileTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.Bind(Move, scope.Paths)];
+        Functions = [Definition.BindData(Move, scope.Paths)];
     }
 
     /// <summary>把文件或目录移动到工作目录内的另一个路径，目标已存在时拒绝，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。</summary>
-    private ErrorOr<string> Move(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Move(ToolArguments arguments)
     {
         string source = arguments.RequiredText(new ToolName(SourceName));
         string target = arguments.RequiredText(new ToolName(TargetName));
@@ -102,6 +106,11 @@ public sealed class MoveFileTool : ITool
             return ToolErrors.WriteFailed($"移动 {source} 到 {target} 失败：{ex.Message}");
         }
 
-        return $"已把 {source} 移动到 {target}。";
+        return ToolDataJson.Payload(
+            new FileMoveData(source, target)
+            {
+                Summary = $"已把 {source} 移动到 {target}。",
+            },
+            FileToolJson.Default.FileMoveData);
     }
 }
