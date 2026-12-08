@@ -13,6 +13,17 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 {
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
+    [Fact(DisplayName = "当前版本是只保存输出状态的 24，前一版按版本不符拒绝")]
+    public void The_current_version_is_the_output_state_only_24()
+    {
+        TaskRecordCodec codec = TaskRecordCodecs.Codec();
+        string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
+
+        Assert.Equal(24, TaskRecordSerializationVersion.Current);
+        Assert.Contains($"\"Version\": {TaskRecordSerializationVersion.Current}", json);
+        Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":23,"Task":{}}""").FirstError.Code);
+    }
+
     [Fact(DisplayName = "写入输出当前版本")]
     public void Write_emits_current_version()
     {
