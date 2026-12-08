@@ -33,29 +33,46 @@ public sealed class DocFlowExamplesTests
         return compiler.Compile(document);
     }
 
-    private const string Page = "docs/user/reference/flow-examples.md";
+    private const string FlowExamplesPage = "docs/user/reference/flow-examples.md";
+    private const string QuickStartPage = "docs/user/quick-start.md";
 
-    /// <summary>文档页面的流程示例，每个 Flows 代码块一条。</summary>
-    public static TheoryData<string, string, string> Examples() => ExamplesOf(Page);
+    private static readonly string[] Pages = [FlowExamplesPage, QuickStartPage];
+
+    /// <summary>文档页面的流程示例，每个 Flows 代码块一条，页面路径随示例一起给出。</summary>
+    public static TheoryData<string, string, string, string> Examples()
+    {
+        TheoryData<string, string, string, string> examples = [];
+        foreach (string page in Pages)
+        {
+            foreach (Example example in ExamplesOf(page))
+            {
+                examples.Add(page, example.Heading, example.Nodes, example.Flows);
+            }
+        }
+
+        return examples;
+    }
 
     [Theory]
     [MemberData(nameof(Examples))]
-    public void Documented_flow_example_reads_and_compiles(string heading, string nodes, string flows)
+    public void Documented_flow_example_reads_and_compiles(string page, string heading, string nodes, string flows)
     {
         string json = $"{{\"Nodes\":{nodes},\"Flows\":{flows}}}";
 
         ErrorOr<FlowDescriptionSet> read = FlowDescriptionSetSource.Read(json);
-        Assert.False(read.IsError, $"{Page} 的「{heading}」读取失败：{Describe(read.ErrorsOrEmptyList)}");
+        Assert.False(read.IsError, $"{page} 的「{heading}」读取失败：{Describe(read.ErrorsOrEmptyList)}");
 
         ErrorOr<IReadOnlyList<FlowDefinition>> compiled = Compile(read.Value);
-        Assert.False(compiled.IsError, $"{Page} 的「{heading}」编译失败：{Describe(compiled.ErrorsOrEmptyList)}");
+        Assert.False(compiled.IsError, $"{page} 的「{heading}」编译失败：{Describe(compiled.ErrorsOrEmptyList)}");
     }
 
+    /// <summary>文档页面的一个流程示例，节点库与流程分别来自同一节的 json 代码块。</summary>
+    private sealed record Example(string Heading, string Nodes, string Flows);
+
     /// <summary>从文档页面取出每个 Flows 代码块，与所在小节的 Nodes 代码块配对。格式不合法时直接失败。</summary>
-    private static TheoryData<string, string, string> ExamplesOf(string relative)
+    private static List<Example> ExamplesOf(string relative)
     {
-        TheoryData<string, string, string> examples = [];
-        int count = 0;
+        List<Example> examples = [];
         foreach (Section section in Sections(relative, File.ReadAllLines(Path.Combine(RepositoryRoot(), relative))))
         {
             string? nodes = section.Blocks
@@ -66,12 +83,11 @@ public sealed class DocFlowExamplesTests
                 .Select(block => Property(relative, section.Heading, block, "Flows"))
                 .OfType<string>())
             {
-                examples.Add(section.Heading, nodes ?? "[]", flows);
-                count++;
+                examples.Add(new Example(section.Heading, nodes ?? "[]", flows));
             }
         }
 
-        if (count == 0)
+        if (examples.Count == 0)
         {
             throw new InvalidOperationException($"{relative} 没有可编译的流程示例。");
         }
