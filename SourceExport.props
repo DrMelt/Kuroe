@@ -2,6 +2,7 @@
     <PropertyGroup>
         <!-- 导出资料的仓库根，Link 据此保留仓库相对路径 -->
         <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory).'))</RepoRoot>
+        <SourceExportCleanBeforePublish Condition="'$(SourceExportCleanBeforePublish)' == ''">true</SourceExportCleanBeforePublish>
     </PropertyGroup>
 
     <!-- 产物随附仓库源码与文档，运行时按 source 路径查阅；Link 决定产物内的相对路径 -->
@@ -16,4 +17,11 @@
             Link="source/$([MSBuild]::MakeRelative($(RepoRoot), %(FullPath)))"
             CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
+
+    <!-- 发布前删除输出目录下的导出副本，由当前条目重新生成；只删 source，保留同目录的其它入口产物 -->
+    <Target Name="CleanSourceExportBeforePublish"
+            AfterTargets="_IncrementalCleanPublishDirectory"
+            Condition="'$(SourceExportCleanBeforePublish)' == 'true' and '$(PublishDir)' != ''">
+        <RemoveDir Directories="$([MSBuild]::NormalizeDirectory('$(PublishDir)'))source" />
+    </Target>
 </Project>
