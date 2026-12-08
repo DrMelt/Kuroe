@@ -5,6 +5,7 @@ using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
 
@@ -412,6 +413,134 @@ public sealed class PortToolTests
         Assert.Equal("端口值不合法。", result.FirstError.Description);
     }
 
+    [Fact(DisplayName = "规则要求触发时该端口写出触发条件摘要")]
+    public void Trigger_requirement_states_the_fired_demand()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
+
+        Assert.Equal("要求触发", Requirement(tool, "结论"));
+    }
+
+    [Fact(DisplayName = "要求不触发时摘要随之改写")]
+    public void Trigger_requirement_states_the_unfired_demand()
+    {
+        ExecutionRule unfired = new(
+            new ExecutionRuleName("不结论"),
+            new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)));
+        ExecutionRule withState = new(
+            new ExecutionRuleName("结论不触发"),
+            new ExecutionExpression.Port(Conclusion, ExecutionTriggerState.Unfired));
+
+        Assert.Equal("要求不触发", Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(unfired) }, [TextTrigger(Conclusion)]), "结论"));
+        Assert.Equal("要求不触发", Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(withState) }, [TextTrigger(Conclusion)]), "结论"));
+    }
+
+    [Fact(DisplayName = "未声明规则时没有触发条件摘要")]
+    public void Trigger_requirement_is_absent_without_rules()
+    {
+        PortTool withoutRules = new(new FakeEntry(), [TextTrigger(Conclusion)]);
+        PortTool withEmptyRules = new(new FakeEntry { DeclaredRules = ExecutionRuleTable.Empty }, [TextTrigger(Conclusion)]);
+
+        Assert.Null(Requirement(withoutRules, "结论"));
+        Assert.Null(Requirement(withEmptyRules, "结论"));
+    }
+
+    [Fact(DisplayName = "摘要只陈述触发位要求，不写产出方式与交回要求")]
+    public void Trigger_requirement_states_the_trigger_bit_only()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
+
+        string requirement = Requirement(tool, "结论")
+            ?? throw new InvalidOperationException("没有写出触发条件摘要。");
+        Assert.Equal("要求触发", requirement);
+        Assert.DoesNotContain("提交", requirement, StringComparison.Ordinal);
+        Assert.DoesNotContain("交回", requirement, StringComparison.Ordinal);
+        Assert.DoesNotContain("覆盖", requirement, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "摘要不改动必填与其他 schema 字段")]
+    public void Trigger_requirement_leaves_the_rest_of_the_schema_alone()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
+
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+        JsonElement port = schema.GetProperty("properties").GetProperty("结论");
+        Assert.Multiple(
+            () => Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString()),
+            () => Assert.Equal("object", port.GetProperty("type").GetString()),
+            () => Assert.Equal(["text", "trigger"], Required(port)),
+            () => Assert.Equal("boolean", port.GetProperty("properties").GetProperty("trigger").GetProperty("type").GetString()),
+            () => Assert.Equal("本次产出的触发值",
+                port.GetProperty("properties").GetProperty("trigger").GetProperty("description").GetString()),
+            () => Assert.False(port.GetProperty("additionalProperties").GetBoolean()),
+            () => Assert.False(schema.TryGetProperty("required", out _)),
+            () => Assert.Equal(1, schema.GetProperty("minProperties").GetInt32()),
+            () => Assert.Equal(
+                "提交或覆盖本执行节点命名输出端口的值。",
+                Assert.Single(tool.Functions).Definition.Description));
+    }
+
+    [Fact(DisplayName = "计数约束写成触发位参与同组计数")]
+    public void Trigger_requirement_states_a_counting_constraint()
+    {
+        ExecutionRule counted = new(
+            new ExecutionRuleName("二选一"),
+            new ExecutionExpression.Count(
+                [new ExecutionExpression.Port(Conclusion), new ExecutionExpression.Port(Reason)],
+                ExecutionComparison.AtLeast,
+                1));
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(counted) }, [TextTrigger(Conclusion), TextTrigger(Reason)]);
+
+        Assert.Equal("触发位参与同组计数，要求至少 1 项成立", Requirement(tool, "结论"));
+        Assert.Equal("触发位参与同组计数，要求至少 1 项成立", Requirement(tool, "理由"));
+    }
+
+    [Fact(DisplayName = "规则不涉及该端口时没有摘要")]
+    public void Trigger_requirement_is_absent_for_an_unconstrained_port()
+    {
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion), TextTrigger(Reason)]);
+
+        Assert.Null(Requirement(tool, "理由"));
+    }
+
+    [Fact(DisplayName = "不承载触发的端口没有摘要")]
+    public void Trigger_requirement_is_absent_on_a_port_without_the_trigger_bit()
+    {
+        ExecutionRule rule = new(new ExecutionRuleName("结论"), new ExecutionExpression.Port(Conclusion));
+        PortTool tool = new(new FakeEntry { DeclaredRules = Rules(rule) }, [Port(Conclusion)]);
+
+        Assert.Null(Requirement(tool, "结论"));
+    }
+
+    [Fact(DisplayName = "规则要求互相矛盾时没有摘要")]
+    public void Trigger_requirement_is_absent_for_contradictory_rules()
+    {
+        ExecutionRule fires = PortRule(Conclusion);
+        ExecutionRule stays = new(
+            new ExecutionRuleName("不结论"),
+            new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)));
+
+        Assert.Null(Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(fires, stays) }, [TextTrigger(Conclusion)]), "结论"));
+    }
+
+    /// <summary>该端口的触发条件摘要，没有写出时为空。</summary>
+    private static string? Requirement(PortTool tool, string port)
+    {
+        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
+            .Schema.GetValueOrDefault();
+        JsonElement declared = schema.GetProperty("properties").GetProperty(port);
+
+        return declared.TryGetProperty("triggerRequirement", out JsonElement requirement)
+            ? requirement.GetString()
+            : null;
+    }
+
+    private static ExecutionRule PortRule(ExecutionPortName name) =>
+        new(new ExecutionRuleName(name.Value), new ExecutionExpression.Port(name));
+
+    private static ExecutionRuleTable Rules(params ExecutionRule[] rules) => new(rules);
+
     private static ExecutionOutputPort Port(ExecutionPortName name) =>
         new(name, ExecutionPortKind.Text, true, false);
 
@@ -437,7 +566,18 @@ public sealed class PortToolTests
     {
         public ExecutionId Id => new(1);
 
-        ExecutionRequest IExecutionRequestEntry.Request => throw new NotSupportedException();
+        ExecutionRequest IExecutionRequestEntry.Request => new(
+            new ExecutionOwnerId("归属"),
+            new ExecutionStepId("节点"),
+            [],
+            [],
+            [])
+        {
+            Rules = DeclaredRules,
+        };
+
+        /// <summary>本次执行的规则表，未给出时为空。</summary>
+        public ExecutionRuleTable? DeclaredRules { get; init; }
 
         public ExecutionStatus ReadStatus() => Outcome;
 

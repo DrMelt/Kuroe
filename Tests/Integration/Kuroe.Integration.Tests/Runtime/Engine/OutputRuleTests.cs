@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Kuroe.Host.Ability.Tool;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Tasks.Shared;
@@ -124,6 +126,24 @@ public sealed class OutputRuleTests
         Assert.Contains(failures, failure => failure.Contains("尚未产出", StringComparison.Ordinal));
         Assert.Contains(failures, failure => failure.Contains("结论", StringComparison.Ordinal));
         Assert.DoesNotContain(failures, failure => failure.Contains("成稿", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "交回工具的端口 schema 写出规则对触发位的要求")]
+    public void The_port_tool_schema_states_the_trigger_requirement()
+    {
+        using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleFlow);
+
+        TaskId id = environment.Submit("目标");
+        environment.Settle(id);
+
+        ExecutionId ruled = environment.Runner.Started.First(execution => execution.Input.Rules is not null).Id;
+        ToolFunction declared = Assert.Single(environment.PortToolFor(ruled).Functions);
+
+        JsonElement port = Assert.Single(declared.Definition.Parameters)
+            .Schema.GetValueOrDefault()
+            .GetProperty("properties")
+            .GetProperty("结论");
+        Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString());
     }
 
     /// <summary>带规则的这次执行的请求。规则随执行输入进入请求，图侧执行对象给出同一份请求。</summary>
