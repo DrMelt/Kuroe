@@ -1,15 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <IsPackable>false</IsPackable>
-        <OutputType>Exe</OutputType>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="xunit.v3" />
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
-    </ItemGroup>
-
     <ItemGroup>
         <PackageReference Include="ErrorOr" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
@@ -83,7 +73,5 @@
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Control\Runtime\Kuroe.Kernel.Control.Runtime.csproj" />
     <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
     <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Presentation\Shared\Kuroe.Kernel.Tasks.Presentation.Shared.csproj" />
-    </ItemGroup>
-    <ItemGroup>
     </ItemGroup>
 </Project>

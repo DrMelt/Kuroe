@@ -33,6 +33,12 @@ internal static class RepositoryLayout
                 DirectoryOf(project),
                 include.Replace('\\', Path.DirectorySeparatorChar))))];
 
+    internal static IReadOnlyList<string> PackageReferences(string project) =>
+        [.. XDocument.Load(project)
+            .Descendants("PackageReference")
+            .Select(element => element.Attribute("Include")?.Value)
+            .OfType<string>()];
+
     /// <summary>项目文件的所在目录，项目路径总是带目录。</summary>
     internal static string DirectoryOf(string project) =>
         Path.GetDirectoryName(project) ?? throw new InvalidOperationException($"{project} 没有所在目录。");

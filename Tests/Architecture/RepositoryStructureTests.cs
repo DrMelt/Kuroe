@@ -58,6 +58,47 @@ public sealed class RepositoryStructureTests
         }
     }
 
+    [Fact(DisplayName = "测试应用共享包集中声明")]
+    public void Test_app_packages_are_declared_once_for_all_test_projects()
+    {
+        string shared = Path.Combine(TestsRoot, "Directory.Build.props");
+        string supportRoot = Path.Combine(TestsRoot, "Support");
+        string[] packages =
+        [
+            "xunit.v3",
+            "Microsoft.Testing.Extensions.TrxReport",
+            "Microsoft.Testing.Extensions.CodeCoverage",
+        ];
+
+        Assert.True(File.Exists(shared), "测试应用共享包应在 Tests/Directory.Build.props 声明。");
+        IReadOnlyList<string> declared = PackageReferences(shared);
+        Assert.All(packages, package => Assert.Contains(package, declared));
+
+        IReadOnlyList<string> applications = [.. ProjectFiles(TestsRoot)
+            .Where(project => !IsUnder(project, supportRoot))];
+        Assert.NotEmpty(applications);
+        Assert.All(applications, project =>
+        {
+            IReadOnlyList<string> references = PackageReferences(project);
+
+            Assert.All(packages, package => Assert.False(
+                references.Contains(package, StringComparer.Ordinal),
+                $"{Path.GetFileName(project)} 重复声明了共享包 {package}。"));
+        });
+
+        IReadOnlyList<string> support = [.. ProjectFiles(TestsRoot)
+            .Where(project => IsUnder(project, supportRoot))];
+        Assert.NotEmpty(support);
+        Assert.All(support, project =>
+        {
+            IReadOnlyList<string> references = PackageReferences(project);
+
+            Assert.All(packages, package => Assert.False(
+                references.Contains(package, StringComparer.Ordinal),
+                $"{Path.GetFileName(project)} 是测试支持库，不应声明测试运行器包 {package}。"));
+        });
+    }
+
     private static bool IsSharedTestProject(string project) =>
         Path.GetRelativePath(TestsRoot, DirectoryOf(project))
             .Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries)

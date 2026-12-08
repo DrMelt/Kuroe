@@ -1,13 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <IsPackable>false</IsPackable>
-        <OutputType>Exe</OutputType>
-    </PropertyGroup>
-
     <ItemGroup>
-        <PackageReference Include="xunit.v3" />
-        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
         <PackageReference Include="ErrorOr" />
     </ItemGroup>
 
@@ -28,8 +21,6 @@
 
 <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Flow\Graph\Shared\Kuroe.Flow.Graph.Shared.csproj" />
-    </ItemGroup>
-    <ItemGroup>
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Flow\Compilation\Core\Kuroe.Flow.Compilation.csproj" />

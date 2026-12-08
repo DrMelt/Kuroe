@@ -1,0 +1,19 @@
+<Project>
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..'))" />
+
+    <PropertyGroup>
+        <TestsSupportDirectory>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', 'Support'))</TestsSupportDirectory>
+        <IsTestsSupportProject>$([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(TestsSupportDirectory)'))</IsTestsSupportProject>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(IsTestsSupportProject)' != 'True'">
+        <IsPackable>false</IsPackable>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(IsTestsSupportProject)' != 'True'">
+        <PackageReference Include="xunit.v3" />
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    </ItemGroup>
+</Project>
