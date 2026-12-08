@@ -146,7 +146,10 @@ internal sealed class MafStepExecutor(
             step.ExecutionStepId,
             ports,
             values,
-            OutputPorts());
+            OutputPorts())
+        {
+            Rules = step.Rules,
+        };
     }
 
     /// <summary>执行内容的输入顺序：Context 置于最前，其余按装配顺序。</summary>

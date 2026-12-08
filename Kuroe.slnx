@@ -122,6 +122,7 @@
     <Project Path="Tests/Unit/Kuroe/Flow/Compilation/Core/Kuroe.Flow.Compilation.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Maf/Control/Core/Kuroe.Maf.Control.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Maf/Compilation/Core/Kuroe.Maf.Compilation.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Maf/Definition/Core/Kuroe.Maf.Definition.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/FlowIntegration/Maf/Core/Kuroe.Host.FlowIntegration.Maf.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/FlowDescription/Compilation/Core/Kuroe.FlowDescription.Compilation.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/FlowDescription/Semantics/Shared/Kuroe.FlowDescription.Semantics.Shared.Tests.csproj" />
