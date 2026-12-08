@@ -99,8 +99,8 @@ internal sealed class FlowBrowser(
         terminal.Write(NodeTree.Build(
             flow,
             new ViewLine().Add("节点", Styles.Hint).Build(),
-            group => GroupLine(group),
-            step => StepLine(step)));
+            GroupLine,
+            StepLine));
     }
 
     /// <summary>把节点库或流程文件安装到配置目录，同名文件覆盖。</summary>

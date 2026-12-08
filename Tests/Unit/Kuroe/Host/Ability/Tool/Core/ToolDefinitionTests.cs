@@ -54,9 +54,9 @@ public sealed class ToolDefinitionTests
                     "测试",
                     [project],
                     Groups: [new ToolParameterGroup([project.Name, project.Name])])
-                {
-                    ReturnSchema = ToolReturnSchema.Empty,
-                }
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            }
                 .BindData(_ => ToolPayload.Empty)).Message,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -66,9 +66,9 @@ public sealed class ToolDefinitionTests
                     "测试",
                     [project],
                     Groups: [new ToolParameterGroup([new ToolName("solution")])])
-                {
-                    ReturnSchema = ToolReturnSchema.Empty,
-                }
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            }
                 .BindData(_ => ToolPayload.Empty)).Message,
             StringComparison.Ordinal);
     }

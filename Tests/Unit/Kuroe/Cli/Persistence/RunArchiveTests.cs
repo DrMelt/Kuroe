@@ -33,7 +33,7 @@ public sealed class RunArchiveTests
         await environment.Session.Tasks.ShutdownAsync();
 
         Assert.False(probe.TryAcquire(id).IsError);
-        TaskRecord record = Kuroe.Flow.TestSupport.TaskRecordCodecs.Codec().Read(environment.Files.ReadText(recordFile)).ThrowIfError();
+        TaskRecord record = Flow.TestSupport.TaskRecordCodecs.Codec().Read(environment.Files.ReadText(recordFile)).ThrowIfError();
         Assert.Equal(id, record.Identity.Id);
         Assert.True(record.Completed);
     }
@@ -50,7 +50,7 @@ public sealed class RunArchiveTests
         TaskId id = Assert.Single(environment.Session.Registry.Snapshots()).Id;
         await environment.Session.Tasks.ShutdownAsync();
         string recordFile = Path.Combine(KuroePaths.At(environment.Root).RecordsDirectory, $"{id.Value}.json");
-        TaskRecord record = Kuroe.Flow.TestSupport.TaskRecordCodecs.Codec().Read(environment.Files.ReadText(recordFile)).ThrowIfError();
+        TaskRecord record = Flow.TestSupport.TaskRecordCodecs.Codec().Read(environment.Files.ReadText(recordFile)).ThrowIfError();
 
         Assert.False(record.Completed);
         Assert.Contains(State(record).Nodes, node => node is ExecutableNodeRecord { Common.Block: not null });

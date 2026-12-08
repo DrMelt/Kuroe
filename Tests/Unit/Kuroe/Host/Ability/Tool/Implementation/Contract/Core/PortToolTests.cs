@@ -537,7 +537,7 @@ public sealed class PortToolTests
         Assert.Equal("结论", port.GetProperty("Name").GetString());
         Assert.Equal("Fired", port.GetProperty("Required").GetString());
         Assert.Equal(
-            new[] { "结论", "理由" },
+            ["结论", "理由"],
             constraint.GetProperty("ports").EnumerateArray().Select(item => item.GetString()));
     }
 

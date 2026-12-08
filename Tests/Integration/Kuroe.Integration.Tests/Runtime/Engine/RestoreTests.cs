@@ -123,19 +123,19 @@ public sealed class RestoreTests
 
         TaskId id = environment.Submit("目标");
         environment.Wait(id, snapshot => snapshot.Executions
-            .Any(entry => entry.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running));
+            .Any(entry => entry.State == ExecutionState.Running));
         ExecutionId execution = environment.Registry.LiveExecutions()
-            .Single(entry => entry.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running).Id;
+            .Single(entry => entry.State == ExecutionState.Running).Id;
 
         environment.Tasks.StopExecution(execution).ThrowIfError();
         TaskSnapshot paused = environment.Wait(id, snapshot =>
             snapshot.State == TaskState.Paused
             && snapshot.Executions
-                .All(entry => entry.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Interrupted));
+                .All(entry => entry.State == ExecutionState.Interrupted));
 
         var task = environment.Registry.Find(id).ThrowIfError();
         Kernel.Execution.Shared.State.ExecutionSnapshot stopped = task.Executions.Single(candidate => candidate.Id == execution).Snapshot();
-        Assert.Equal(Kuroe.Kernel.Execution.Shared.State.ExecutionState.Interrupted, stopped.State);
+        Assert.Equal(ExecutionState.Interrupted, stopped.State);
         Assert.NotNull(stopped.RestoreData);
         Assert.True(Assert.Single(paused.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
 
@@ -174,7 +174,7 @@ public sealed class RestoreTests
             Assert.Equal(2, step.Executions.Count);
             Assert.Single(
                 step.Executions,
-                execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded);
+                execution => execution.State == ExecutionState.Succeeded);
         });
     }
 
@@ -192,7 +192,7 @@ public sealed class RestoreTests
         environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
             1,
             0,
-            Kuroe.Kernel.Execution.Shared.Usage.TokenUsage.None);
+            Kernel.Execution.Shared.Usage.TokenUsage.None);
         environment.Tasks.Resume(id).ThrowIfError();
         TaskSnapshot blocked = environment.Wait(id, snapshot =>
             snapshot.State == TaskState.Blocked
@@ -258,18 +258,18 @@ public sealed class RestoreTests
         environment.Runner.Gate.HoldAll();
         environment.Tasks.Resume(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.Executions.Any(
-            entry => entry.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running));
+            entry => entry.State == ExecutionState.Running));
         ExecutionId running = environment
             .Snapshot(id)
             .Executions
-            .Last(entry => entry.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running)
+            .Last(entry => entry.State == ExecutionState.Running)
             .Id;
 
         environment.Tasks.StopTask(id).ThrowIfError();
         TaskSnapshot terminated = environment.Wait(id, snapshot =>
             snapshot.State == TaskState.Terminated
             && snapshot.Executions
-                .All(entry => entry.State != Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running));
+                .All(entry => entry.State != ExecutionState.Running));
 
         var task = environment.Registry.Find(id).ThrowIfError();
         Assert.Contains(task.Executions, execution => execution.Snapshot().RestoreData is not null);
@@ -277,7 +277,7 @@ public sealed class RestoreTests
             .Executions
             .Single(execution => execution.Id == running)
             .Snapshot();
-        Assert.Equal(Kuroe.Kernel.Execution.Shared.State.ExecutionState.Interrupted, terminatedExecution.State);
+        Assert.Equal(ExecutionState.Interrupted, terminatedExecution.State);
         Assert.NotNull(terminatedExecution.RestoreData);
         Assert.DoesNotContain(terminated.View.Steps, step => step.State == FlowItemState.Blocked);
         Assert.True(environment.Tasks.Resume(id).IsError);

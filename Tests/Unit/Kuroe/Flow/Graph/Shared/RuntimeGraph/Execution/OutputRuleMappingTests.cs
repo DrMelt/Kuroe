@@ -109,7 +109,7 @@ public sealed class OutputRuleMappingTests
             [1, 1, 0],
             all.Operands.Select(operand => Assert.IsType<ExecutionExpression.Count>(operand).Value));
         Assert.All(
-            all.Operands.Select(operand => Assert.IsType<ExecutionExpression.Count>(operand)),
+            all.Operands.Select(Assert.IsType<ExecutionExpression.Count>),
             count => Assert.Equal([Text.Value, Signal.Value], count.Operands.Select(PortOf)));
     }
 

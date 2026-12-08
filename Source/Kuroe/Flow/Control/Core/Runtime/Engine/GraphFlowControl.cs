@@ -788,7 +788,7 @@ internal sealed class GraphFlowControl(
     private bool EnqueueLocked(IEnumerable<NodePath> nodes)
     {
         bool added = false;
-        foreach (NodePath node in nodes.Where(node => _queued.Add(node)))
+        foreach (NodePath node in nodes.Where(_queued.Add))
         {
             _pending.Enqueue(node);
             added = true;

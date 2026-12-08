@@ -476,7 +476,7 @@ public sealed class DialogueHostTests
         }
 
         await WaitUntilSettledAsync(execution);
-        Assert.Equal(Kuroe.Kernel.Execution.Shared.State.ExecutionState.Interrupted, execution.State);
+        Assert.Equal(ExecutionState.Interrupted, execution.State);
         Assert.True((await running.WaitAsync(TestContext.Current.CancellationToken)).IsError);
 
         lock (owner.Gate)

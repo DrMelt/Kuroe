@@ -75,7 +75,7 @@ public sealed class SettingsProvider : ISettingsView
 
     /// <summary>删除用户层中该路径的项。路径无效或校验失败时返回错误，文件不变。</summary>
     public ErrorOr<SettingsEffect> Clear(string path) =>
-        WithResolved(path, (root, resolved) => UserSettingsStore.RemoveValue(root, resolved));
+        WithResolved(path, UserSettingsStore.RemoveValue);
 
     /// <summary>各配置节各设置项的生效值与来源。</summary>
     public IReadOnlyList<SettingSection> Sections => Current.Sections(_store);

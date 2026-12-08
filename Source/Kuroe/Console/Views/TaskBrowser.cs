@@ -407,9 +407,9 @@ internal sealed class TaskBrowser(
                 items.Add(new Item($"↑ 执行 #{upstream.Value}", "execution", Execution: upstream.Value));
             }
 
-            if (snapshot.State is not (Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded
-                or Kuroe.Kernel.Execution.Shared.State.ExecutionState.Failed
-                or Kuroe.Kernel.Execution.Shared.State.ExecutionState.Interrupted)
+            if (snapshot.State is not (Kernel.Execution.Shared.State.ExecutionState.Succeeded
+                or Kernel.Execution.Shared.State.ExecutionState.Failed
+                or Kernel.Execution.Shared.State.ExecutionState.Interrupted)
                 && snapshot.StartedAt is not null)
             {
                 items.Add(new Item("× 停止该执行", "stopExecution", Execution: executionId));

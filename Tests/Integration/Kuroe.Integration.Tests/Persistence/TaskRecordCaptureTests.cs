@@ -62,7 +62,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
 
         Assert.Contains(
             record.Executions,
-            execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded && execution.RestoreData is not null);
+            execution => execution.State == ExecutionState.Succeeded && execution.RestoreData is not null);
     }
 
     private static GraphFlowStateRecord State(TaskRecord record) =>

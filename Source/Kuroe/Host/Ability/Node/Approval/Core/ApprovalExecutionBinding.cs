@@ -26,6 +26,6 @@ public static class ApprovalExecutionBinding
         [
             .. step.Value
                 .Split('/', StringSplitOptions.RemoveEmptyEntries)
-                .Select(level => Uri.UnescapeDataString(level)),
+                .Select(Uri.UnescapeDataString),
         ]);
 }

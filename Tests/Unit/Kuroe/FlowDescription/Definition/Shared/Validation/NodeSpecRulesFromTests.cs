@@ -24,7 +24,7 @@ public sealed class NodeSpecRulesFromTests
 
         Assert.Equal(
             ["容器声明输入端口时必须给出一组 From。"],
-            Errors(fail => node.CheckFrom(fail)));
+            Errors(node.CheckFrom));
     }
 
     [Fact(DisplayName = "容器动态输入接受一个来源组")]
@@ -37,7 +37,7 @@ public sealed class NodeSpecRulesFromTests
             From = [new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("来源"), Output))])],
         };
 
-        Assert.Empty(Errors(fail => node.CheckFrom(fail)));
+        Assert.Empty(Errors(node.CheckFrom));
     }
 
     [Fact(DisplayName = "容器拒绝多个来源组")]
@@ -56,7 +56,7 @@ public sealed class NodeSpecRulesFromTests
 
         Assert.Contains(
             "容器只能写一组 From",
-            Errors(fail => node.CheckFrom(fail)).Single());
+            Errors(node.CheckFrom).Single());
     }
 
     [Fact(DisplayName = "执行组可以省略控制输入")]
@@ -69,7 +69,7 @@ public sealed class NodeSpecRulesFromTests
             From = [new FromGroup([new FromLink(Input, PortRef.Named(new NodeLabel("来源"), Output))])],
         };
 
-        Assert.Empty(Errors(fail => node.CheckFrom(fail)));
+        Assert.Empty(Errors(node.CheckFrom));
     }
 
     [Fact(DisplayName = "执行动态控制输入仍要求来源")]
@@ -83,7 +83,7 @@ public sealed class NodeSpecRulesFromTests
 
         Assert.Equal(
             ["输入端口没有绑定与默认值时必须给出一组 From 启动条件。"],
-            Errors(fail => node.CheckFrom(fail)));
+            Errors(node.CheckFrom));
     }
 
     private static List<string> Errors(Action<ValidationMessageHandler> check)

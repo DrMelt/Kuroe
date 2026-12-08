@@ -89,7 +89,7 @@ internal sealed class LlmExecutionRunner(
             ErrorOr<Success> reply = await AskWithReminders(
                 text => session.AskAsync(text, cancellationToken),
                 session.IsRestored ? null : _parameters.Instruction(),
-                () => _reminder.Text());
+                _reminder.Text);
 
             if (reply.IsError)
             {

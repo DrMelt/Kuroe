@@ -147,7 +147,7 @@ public sealed class TerminalTests
 
         using IDisposable first = terminal.Exclusive();
 
-        Assert.Throws<InvalidOperationException>(() => terminal.Exclusive());
+        Assert.Throws<InvalidOperationException>(terminal.Exclusive);
     }
 
     [Fact(DisplayName = "错误与提示进入错误流")]

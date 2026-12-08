@@ -35,7 +35,7 @@ public sealed class ExecutionUsageTests
         TaskSnapshot running = environment.Wait(
             id,
             snapshot => snapshot.Executions
-                .Any(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running));
+                .Any(execution => execution.State == ExecutionState.Running));
 
         Assert.Equal(usage, Assert.Single(environment.GraphExecutions(running, 0)).Usage);
 

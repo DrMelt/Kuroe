@@ -39,7 +39,7 @@ public sealed class FlowKuroeInfoTool : ITool
         Functions =
         [
             ListFlows.BindData(_ => List()),
-            GetFlow.BindData(arguments => Show(arguments)),
+            GetFlow.BindData(Show),
         ];
     }
 

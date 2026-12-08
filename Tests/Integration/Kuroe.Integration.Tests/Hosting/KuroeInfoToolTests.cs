@@ -90,11 +90,11 @@ public sealed class KuroeInfoToolTests
 
         TaskId id = environment.Submit("做一个测试任务");
         TaskSnapshot running = environment.Wait(id, snapshot => snapshot.Executions
-            .Any(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running
+            .Any(execution => execution.State == ExecutionState.Running
                 && execution.Progress.Contains("调用工具 file/ReadFile", StringComparison.Ordinal)));
 
         ExecutionId executionId = new(running.Executions
-            .First(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running)
+            .First(execution => execution.State == ExecutionState.Running)
             .Id.Value);
 
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
@@ -124,11 +124,11 @@ public sealed class KuroeInfoToolTests
 
         TaskId id = environment.Submit("做一个测试任务");
         TaskSnapshot running = environment.Wait(id, snapshot => snapshot.Executions
-            .Any(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running
+            .Any(execution => execution.State == ExecutionState.Running
                 && execution.Progress == "输出"));
 
         ExecutionId executionId = new(running.Executions
-            .First(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Running)
+            .First(execution => execution.State == ExecutionState.Running)
             .Id.Value);
 
         TaskKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);

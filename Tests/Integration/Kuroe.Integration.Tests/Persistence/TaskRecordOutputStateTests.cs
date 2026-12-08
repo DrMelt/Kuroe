@@ -40,7 +40,7 @@ public sealed class TaskRecordOutputStateTests
 
         Assert.Contains(
             record.Executions,
-            execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded
+            execution => execution.State == ExecutionState.Succeeded
                 && execution.Outputs?.ContractOutputs is not null);
     }
 
@@ -66,7 +66,7 @@ public sealed class TaskRecordOutputStateTests
             [
                 .. restored.Executions
                     .Select(execution => execution.Snapshot())
-                    .Where(snapshot => snapshot.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded),
+                    .Where(snapshot => snapshot.State == ExecutionState.Succeeded),
             ];
 
             Assert.NotEmpty(succeeded);

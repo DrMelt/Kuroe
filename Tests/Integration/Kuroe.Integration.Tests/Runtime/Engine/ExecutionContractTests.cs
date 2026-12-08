@@ -165,7 +165,7 @@ public sealed class ExecutionContractTests
         ITool tool = environment.StatusToolFor(Ported(environment).Id);
         ToolFunction function = Assert.Single(tool.Functions);
 
-        System.Text.Json.JsonElement data = function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
+        JsonElement data = function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
 
         Assert.Equal(2, data.GetProperty("outstanding").GetArrayLength());
         Assert.Equal("Failed", data.GetProperty("state").GetString());

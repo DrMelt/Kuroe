@@ -52,7 +52,7 @@ public sealed class EngineAdvanceTests
         environment.Runner.Gate.Open(second);
         await environment.WaitAsync(id, snapshot => snapshot.View.Steps.Any(step =>
             step.Label == "目标"
-            && step.Executions.Any(execution => execution.State == Kuroe.Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
+            && step.Executions.Any(execution => execution.State == ExecutionState.Succeeded)));
 
         environment.Runner.Gate.Open(merge);
 

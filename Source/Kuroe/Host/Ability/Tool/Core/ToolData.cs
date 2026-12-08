@@ -74,7 +74,7 @@ public static class ToolDataJson
                 .FirstOrDefault() is { } overlay
                 && JsonNode.Parse(overlay.Json) is JsonObject fragment)
             {
-                schema ??= new JsonObject();
+                schema ??= [];
                 foreach ((string name, JsonNode? value) in fragment)
                 {
                     schema[name] = value?.DeepClone();
@@ -83,7 +83,7 @@ public static class ToolDataJson
 
             if (Description(attributes) is { } description)
             {
-                schema ??= new JsonObject();
+                schema ??= [];
                 schema["description"] = description;
             }
         }

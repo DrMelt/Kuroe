@@ -112,7 +112,7 @@ public static class FlowTestDefaults
     {
         HashSet<string> existing = [.. inputs.Select(input => input.Name)];
         List<InputPortDescription> result = [.. inputs];
-        foreach (string name in names.Distinct().Where(name => existing.Add(name)))
+        foreach (string name in names.Distinct().Where(existing.Add))
         {
             result.Add(new InputPortDescription(name, "Text", Optional: true));
         }

@@ -37,7 +37,7 @@ internal sealed class DialogueFlowSubmission(
         {
             if (models.Current is not { } current)
             {
-                return Kuroe.Host.Ability.Runner.Shared.ModelErrors.ModelNotSelected();
+                return Ability.Runner.Shared.ModelErrors.ModelNotSelected();
             }
 
             model = current.Value;

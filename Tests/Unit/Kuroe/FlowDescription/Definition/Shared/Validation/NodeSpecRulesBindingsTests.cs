@@ -26,7 +26,7 @@ public sealed class NodeSpecRulesBindingsTests
             },
         };
 
-        Assert.Empty(Errors(fail => node.CheckBindings(fail)));
+        Assert.Empty(Errors(node.CheckBindings));
     }
 
     [Fact(DisplayName = "静态输入要求绑定或默认值")]

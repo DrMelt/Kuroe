@@ -490,7 +490,7 @@ public sealed class StaticPortTests
         ExecutableNode node,
         PortName port,
         IPortTexts? startTexts = null) =>
-        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
+        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
 
     private sealed class StaticContainerType : INodeType, INodeTypeValidation
     {

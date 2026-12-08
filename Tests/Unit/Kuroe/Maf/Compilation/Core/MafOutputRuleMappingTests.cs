@@ -104,7 +104,7 @@ public sealed class MafOutputRuleMappingTests
 
         ExecutionExpression.All all = Assert.IsType<ExecutionExpression.All>(Assert.Single(table.Rules).Expression);
         ExecutionExpression.Count[] counts =
-            [.. all.Operands.Select(operand => Assert.IsType<ExecutionExpression.Count>(operand))];
+            [.. all.Operands.Select(Assert.IsType<ExecutionExpression.Count>)];
         Assert.Equal(
             [ExecutionComparison.AtLeast, ExecutionComparison.AtMost, ExecutionComparison.Exactly],
             counts.Select(count => count.Comparison));

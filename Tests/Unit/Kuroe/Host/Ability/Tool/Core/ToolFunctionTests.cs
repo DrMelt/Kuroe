@@ -82,9 +82,9 @@ public sealed class ToolFunctionTests
                 new ToolPath("List"),
                 "列出",
                 [new ToolParameter(new ToolName("path"), "路径", Path: true)])
-            {
-                ReturnSchema = TextSchema,
-            }
+        {
+            ReturnSchema = TextSchema,
+        }
             .BindData(_ =>
             {
                 called = true;
@@ -110,9 +110,9 @@ public sealed class ToolFunctionTests
                 new ToolPath("Read"),
                 "读取",
                 [new ToolParameter(new ToolName("paths"), "路径列表", Required: true, List: true, Path: true)])
-            {
-                ReturnSchema = TextSchema,
-            }
+        {
+            ReturnSchema = TextSchema,
+        }
             .BindData(_ =>
             {
                 called = true;

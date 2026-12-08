@@ -1,11 +1,8 @@
 using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
 using ErrorOr;
 using Kuroe.Kernel.Presentation.Shared;
 using ExecutionSnapshot = Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
@@ -60,8 +57,8 @@ public sealed class TaskKuroeInfoTool : ITool
         Functions =
         [
             ListTasks.BindData(_ => List()),
-            GetTask.BindData(arguments => ShowTask(arguments)),
-            GetExecution.BindData(arguments => ShowExecution(arguments)),
+            GetTask.BindData(ShowTask),
+            GetExecution.BindData(ShowExecution),
         ];
     }
 
@@ -165,7 +162,7 @@ public sealed class TaskKuroeInfoTool : ITool
                     OneLine(value.Text))),
             ],
             Process(execution.Journal, 0),
-            execution.Failures.FirstOrDefault());
+            execution.Failures.Count > 0 ? execution.Failures[0] : null);
 
     /// <summary>列表中的执行概况。</summary>
     private TaskExecutionData ExecutionSummary(TaskSnapshot task, ExecutionSnapshot execution) =>

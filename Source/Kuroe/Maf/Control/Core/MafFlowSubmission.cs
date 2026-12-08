@@ -189,7 +189,7 @@ public sealed class MafFlowSubmission(
         IReadOnlyList<MafNodeId> pending = interrupted
             ? [.. flow.Steps.Select(step => step.Id)]
             : [.. saved.PendingSteps
-                .Select(value => MafNodeId.Create(value))
+                .Select(MafNodeId.Create)
                 .Where(result => result.IsSuccess)
                 .Select(result => result.Value)];
 
