@@ -4,12 +4,6 @@ using Kuroe.Kernel.Execution.Shared.Identity;
 
 namespace Kuroe.Flow.Graph.Shared.Graph.Records;
 
-/// <summary>一次执行进入某个输入端口的取值与出处。</summary>
-public sealed record InputValueRecord(
-    PortName Port,
-    ContextSourceRecord Origin,
-    string Text);
-
 /// <summary>取值出处的持久形态。</summary>
 public sealed record ContextSourceRecord(
     ContextSourceKind Kind,

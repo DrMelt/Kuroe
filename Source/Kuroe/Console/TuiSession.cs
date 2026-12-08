@@ -167,7 +167,7 @@ internal sealed class TuiSession : ITuiSession
             return new TuiStartup.Rejected([], flows.ErrorsOrEmptyList);
         }
 
-        // 告警逐条写出但不阻断；没有可用实现的流程在装配助手之前停下，判定规则原样沿用流程实现装配
+        // 告警逐条写出但不阻断；没有可用实现的流程在装配助手之前停下
         FlowIntegrationResult flowResult = flows.Value;
         if (flowResult.Unavailable.Count > 0)
         {
