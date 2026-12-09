@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Kuroe.Host.Ability.Tool.Tests;
 
 /// <summary>测试用文本 data。</summary>
-internal sealed record TestTextData(string Text) : ToolData;
+internal sealed record TestTextData(string Text) : IToolData;
 
 /// <summary>测试文本 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

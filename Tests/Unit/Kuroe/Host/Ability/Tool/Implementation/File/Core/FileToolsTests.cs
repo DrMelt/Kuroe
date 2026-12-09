@@ -30,9 +30,11 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("hello.txt"), "你好，工作目录！\n第二行");
 
-        string output = Call("ReadFile", ("path", "hello.txt"));
+        JsonElement data = CallData("ReadFile", ("path", "hello.txt"));
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 到 2 行）\n<<<KUROE_TEXT_BEGIN>>>1 |你好，工作目录！\n2 |第二行<<<KUROE_TEXT_END>>>", output);
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.Equal([1, 2], LineNumbers(data));
+        Assert.Equal(["你好，工作目录！", "第二行"], LineTexts(data));
     }
 
     [Fact(DisplayName = "读取保留 CRLF 行终止符")]
@@ -40,19 +42,24 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("crlf.txt"), "一\r\n二\r\n");
 
-        string output = Call("ReadFile", ("path", "crlf.txt"), ("from", "1"), ("to", "2"));
+        JsonElement data = CallData("ReadFile", ("path", "crlf.txt"), ("from", "1"), ("to", "2"));
+        JsonElement[] lines = Lines(data);
 
-        Assert.Equal("<<<KUROE_TEXT_BEGIN>>>1 |一\r\n2 |二\r\n<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal(["一", "二"], LineTexts(data));
+        Assert.All(lines, line => Assert.Equal("\r\n", line.GetProperty("terminator").GetString()));
     }
 
-    [Fact(DisplayName = "读取可以省略行号")]
-    public void ReadFile_can_omit_line_numbers()
+    [Fact(DisplayName = "读取按行保留混合行终止符")]
+    public void ReadFile_keeps_mixed_line_terminators()
     {
         _files.AddFile(PathOf("raw.txt"), "一\r\n二\r三\n四");
 
-        string output = Call("ReadFile", ("path", "raw.txt"), ("lineNumbers", false));
+        JsonElement data = CallData("ReadFile", ("path", "raw.txt"));
+        JsonElement[] lines = Lines(data);
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 到 4 行）\n<<<KUROE_TEXT_BEGIN>>>一\r\n二\r三\n四<<<KUROE_TEXT_END>>>", output);
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.Equal(["一", "二", "三", "四"], LineTexts(data));
+        Assert.Equal(["\r\n", "\r", "\n", null], lines.Select(line => line.GetProperty("terminator").GetString()));
     }
 
     [Fact(DisplayName = "读取拒绝缺少路径参数")]
@@ -141,14 +148,17 @@ public sealed class FileToolsTests
             PathOf("long.txt"),
             string.Concat(Enumerable.Repeat($"{new string('a', 200)}\n", 60)));
 
-        string output = Call("ReadFile", ("path", "long.txt"), ("to", "60"));
+        JsonElement data = CallData("ReadFile", ("path", "long.txt"), ("to", "60"));
+        JsonElement[] lines = Lines(data);
 
-        string notice = $"（内容超过 {ReadLimits.DefaultCharacters} 字符，已截断）\n";
-        const string Begin = "<<<KUROE_TEXT_BEGIN>>>";
-        const string End = "<<<KUROE_TEXT_END>>>";
-        Assert.StartsWith(notice + Begin, output, StringComparison.Ordinal);
-        Assert.EndsWith(End, output, StringComparison.Ordinal);
-        Assert.Equal(notice.Length + Begin.Length + ReadLimits.DefaultCharacters + End.Length, output.Length);
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(50, lines.Length);
+        Assert.All(lines[..^1], line => Assert.Equal(200, line.GetProperty("text").GetString()?.Length));
+        Assert.Equal(
+            ReadLimits.DefaultCharacters - 49 * 201,
+            lines[^1].GetProperty("text").GetString()?.Length);
+        Assert.True(lines[^1].GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取按默认行上限截断单行")]
@@ -156,11 +166,13 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("line.txt"), new string('a', 400));
 
-        string output = Call("ReadFile", ("path", "line.txt"), ("to", "1"));
+        JsonElement data = CallData("ReadFile", ("path", "line.txt"), ("to", "1"));
+        JsonElement line = Assert.Single(Lines(data));
 
-        Assert.Equal(
-            $"<<<KUROE_TEXT_BEGIN>>>1 |{new string('a', ReadLimits.DefaultLineCharacters)}（本行共 400 字符，已截断）<<<KUROE_TEXT_END>>>",
-            output);
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(ReadLimits.DefaultLineCharacters, line.GetProperty("text").GetString()?.Length);
+        Assert.Null(line.GetProperty("terminator").GetString());
+        Assert.True(line.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取把终止符计入行上限")]
@@ -168,11 +180,14 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("line.txt"), $"{new string('a', 300)}\nnext");
 
-        string output = Call("ReadFile", ("path", "line.txt"), ("to", "2"));
+        JsonElement data = CallData("ReadFile", ("path", "line.txt"), ("to", "2"));
+        JsonElement[] lines = Lines(data);
 
-        Assert.Equal(
-            $"<<<KUROE_TEXT_BEGIN>>>1 |{new string('a', 300)}（本行共 301 字符，已截断）2 |next<<<KUROE_TEXT_END>>>",
-            output);
+        Assert.Equal(2, lines.Length);
+        Assert.Equal(300, lines[0].GetProperty("text").GetString()?.Length);
+        Assert.Null(lines[0].GetProperty("terminator").GetString());
+        Assert.True(lines[0].GetProperty("truncated").GetBoolean());
+        Assert.Equal("next", lines[1].GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取使用总字符与单行字符上限")]
@@ -180,15 +195,27 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("line.txt"), "abcdef");
 
-        string total = Call("ReadFile", ("path", "line.txt"), ("to", "1"), ("maxChars", "5"), ("maxLineChars", "100"));
-        string line = Call("ReadFile", ("path", "line.txt"), ("to", "1"), ("maxLineChars", "3"));
+        JsonElement total = CallData(
+            "ReadFile",
+            ("path", "line.txt"),
+            ("to", "1"),
+            ("maxChars", "5"),
+            ("maxLineChars", "100"));
+        JsonElement line = CallData(
+            "ReadFile",
+            ("path", "line.txt"),
+            ("to", "1"),
+            ("maxLineChars", "3"));
 
-        Assert.Equal(
-            "（内容超过 5 字符，已截断）\n<<<KUROE_TEXT_BEGIN>>>1 |ab<<<KUROE_TEXT_END>>>",
-            total);
-        Assert.Equal(
-            "<<<KUROE_TEXT_BEGIN>>>1 |abc（本行共 6 字符，已截断）<<<KUROE_TEXT_END>>>",
-            line);
+        JsonElement totalLine = Assert.Single(Lines(total));
+        Assert.Equal("abcde", totalLine.GetProperty("text").GetString());
+        Assert.Null(totalLine.GetProperty("terminator").GetString());
+        Assert.True(totalLine.GetProperty("truncated").GetBoolean());
+
+        JsonElement shortLine = Assert.Single(Lines(line));
+        Assert.Equal("abc", shortLine.GetProperty("text").GetString());
+        Assert.Null(shortLine.GetProperty("terminator").GetString());
+        Assert.True(shortLine.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取接受最大总上限与更大的行上限")]
@@ -196,13 +223,17 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("short.txt"), "内容");
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReadFile",
             ("path", "short.txt"),
             ("maxChars", "50000"),
             ("maxLineChars", "50001"));
+        JsonElement line = Assert.Single(Lines(data));
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 行）\n<<<KUROE_TEXT_BEGIN>>>1 |内容<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal("内容", line.GetProperty("text").GetString());
+        Assert.Null(line.GetProperty("terminator").GetString());
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
     [Theory]
@@ -223,9 +254,16 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("lines.txt"), "一\n二\n三\n四\n五\n");
 
-        string output = Call("ReadFile", ("path", "lines.txt"), ("from", "2"), ("to", "4"));
+        JsonElement data = CallData("ReadFile", ("path", "lines.txt"), ("from", "2"), ("to", "4"));
+        JsonElement[] lines = Lines(data);
 
-        Assert.Equal("<<<KUROE_TEXT_BEGIN>>>2 |二\n3 |三\n4 |四\n<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal(2, data.GetProperty("from").GetInt32());
+        Assert.Equal(4, data.GetProperty("to").GetInt32());
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal([2, 3, 4], LineNumbers(data));
+        Assert.Equal(["二", "三", "四"], LineTexts(data));
+        Assert.All(lines, line => Assert.Equal("\n", line.GetProperty("terminator").GetString()));
     }
 
     [Fact(DisplayName = "读取默认读取整个文件")]
@@ -235,14 +273,15 @@ public sealed class FileToolsTests
             PathOf("many.txt"),
             string.Concat(Enumerable.Range(1, 60).Select(line => $"L{line}\n")));
 
-        string output = Call("ReadFile", ("path", "many.txt"));
+        JsonElement data = CallData("ReadFile", ("path", "many.txt"));
+        JsonElement[] lines = Lines(data);
 
-        Assert.StartsWith(
-            "（已到文件结尾，实际返回第 1 到 61 行）\n<<<KUROE_TEXT_BEGIN>>> 1 |L1\n 2 |L2\n",
-            output,
-            StringComparison.Ordinal);
-        Assert.Contains("60 |L60\n", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("已截断", output, StringComparison.Ordinal);
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(61, lines.Length);
+        Assert.Equal("L1", lines[0].GetProperty("text").GetString());
+        Assert.Equal(61, lines[^1].GetProperty("number").GetInt32());
+        Assert.Equal(string.Empty, lines[^1].GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取容忍超出文件末尾的结束行")]
@@ -250,9 +289,12 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("few.txt"), "一\n二\n");
 
-        string output = Call("ReadFile", ("path", "few.txt"), ("to", "100"));
+        JsonElement data = CallData("ReadFile", ("path", "few.txt"), ("to", "100"));
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 到 3 行）\n<<<KUROE_TEXT_BEGIN>>>1 |一\n2 |二\n3 |<<<KUROE_TEXT_END>>>", output);
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.Equal(100, data.GetProperty("to").GetInt32());
+        Assert.Equal([1, 2, 3], LineNumbers(data));
+        Assert.Equal(["一", "二", ""], LineTexts(data));
     }
 
     [Fact(DisplayName = "读取拒绝超出文件末尾的起始行")]
@@ -293,11 +335,17 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "一\n二\n三\n四");
 
-        string output = Call("ReadFile", ("path", "a.txt"), ("tail", "2"));
+        JsonElement data = CallData("ReadFile", ("path", "a.txt"), ("tail", "2"));
+        JsonElement[] lines = Lines(data);
 
-        Assert.Equal(
-            "（已到文件结尾，实际返回第 3 到 4 行）\n<<<KUROE_TEXT_BEGIN>>>3 |三\n4 |四<<<KUROE_TEXT_END>>>",
-            output);
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(3, data.GetProperty("from").GetInt32());
+        Assert.Equal(4, data.GetProperty("to").GetInt32());
+        Assert.Equal([3, 4], LineNumbers(data));
+        Assert.Equal(["三", "四"], LineTexts(data));
+        Assert.Equal("\n", lines[0].GetProperty("terminator").GetString());
+        Assert.Null(lines[1].GetProperty("terminator").GetString());
     }
 
     [Fact(DisplayName = "读取尾部超过字符上限时省略更早的行")]
@@ -305,11 +353,14 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "一\n二\n三");
 
-        string output = Call("ReadFile", ("path", "a.txt"), ("tail", "3"), ("maxChars", "5"));
+        JsonElement fits = CallData("ReadFile", ("path", "a.txt"), ("tail", "3"), ("maxChars", "5"));
+        JsonElement omitted = CallData("ReadFile", ("path", "a.txt"), ("tail", "3"), ("maxChars", "2"));
 
-        Assert.Equal(
-            "（内容超过 5 字符，已省略更早的 2 行）\n<<<KUROE_TEXT_BEGIN>>>3 |三<<<KUROE_TEXT_END>>>",
-            output);
+        Assert.False(fits.GetProperty("truncated").GetBoolean());
+        Assert.Equal([1, 2, 3], LineNumbers(fits));
+        Assert.True(omitted.GetProperty("truncated").GetBoolean());
+        Assert.Equal([3], LineNumbers(omitted));
+        Assert.Equal(["三"], LineTexts(omitted));
     }
 
     [Fact(DisplayName = "读取原文不做逐行处理")]
@@ -317,9 +368,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "一\n二");
 
-        string output = Call("ReadFile", ("path", "a.txt"), ("raw", true));
+        JsonElement data = CallData("ReadFile", ("path", "a.txt"), ("raw", true));
 
-        Assert.Equal("<<<KUROE_TEXT_BEGIN>>>一\n二<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal("一\n二", data.GetProperty("text").GetString());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取原文超过字符上限时截断")]
@@ -327,9 +379,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "abcdef");
 
-        string output = Call("ReadFile", ("path", "a.txt"), ("raw", true), ("maxChars", "5"));
+        JsonElement data = CallData("ReadFile", ("path", "a.txt"), ("raw", true), ("maxChars", "5"));
 
-        Assert.Equal("（内容超过 5 字符，已截断）\n<<<KUROE_TEXT_BEGIN>>>abcde<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal("abcde", data.GetProperty("text").GetString());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取尾部与起始行互斥")]
@@ -350,16 +403,16 @@ public sealed class FileToolsTests
             string.Join('\n', Enumerable.Range(1, 12).Select(line => line is 3 or 12 ? "needle" : $"L{line}")));
         _files.AddFile(PathOf("sub/b.txt"), "one\ntwo\nneedle");
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement[] matches = Matches(data);
 
-        string expected = string.Join('\n',
-            "在 路径基准根 中匹配 3 处：",
-            "a.txt",
-            " 3 |needle",
-            "12 |needle",
-            Path.Combine("sub", "b.txt"),
-            "3 |needle");
-        Assert.Equal(expected, output);
+        Assert.Equal(3, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal(3, matches.Length);
+        Assert.Equal(
+            [PathOf("a.txt"), PathOf("a.txt"), PathOf("sub/b.txt")],
+            MatchPaths(data));
+        Assert.Equal([3, 12, 3], MatchLines(data));
+        Assert.All(matches, match => Assert.Equal("needle", match.GetProperty("text").GetString()));
     }
 
     [Fact(DisplayName = "搜索统计每行的每个匹配")]
@@ -367,10 +420,11 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "needle needle");
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("在 路径基准根 中匹配 2 处：", output);
-        Assert.Contains("1 |needle needle", output);
+        Assert.Equal(2, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal("needle needle", match.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "文件工具搜索按范围与名称过滤")]
@@ -381,11 +435,13 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/c.cs"), "needle");
         string[] paths = ["Source"];
 
-        string output = Call("SearchText", ("pattern", "needle"), ("paths", paths), ("include", CsNames));
+        JsonElement data = CallData(
+            "SearchText",
+            ("pattern", "needle"),
+            ("paths", paths),
+            ("include", CsNames));
 
-        Assert.Contains(Path.Combine("Source", "a.cs"), output);
-        Assert.DoesNotContain("b.md", output);
-        Assert.DoesNotContain(Path.Combine("Tests", "c.cs"), output);
+        Assert.Equal([PathOf(Path.Combine("Source", "a.cs"))], MatchPaths(data));
     }
 
     [Fact(DisplayName = "搜索排除名称命中的目录子树")]
@@ -394,10 +450,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/a.cs"), "needle");
         _files.AddFile(PathOf("Source/b.cs"), "needle");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("exclude", TestsDirectory));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("exclude", TestsDirectory));
 
-        Assert.Contains(Path.Combine("Source", "b.cs"), output);
-        Assert.DoesNotContain("Tests", output);
+        Assert.Equal([PathOf(Path.Combine("Source", "b.cs"))], MatchPaths(data));
     }
 
     [Fact(DisplayName = "搜索每个文件只返回首个匹配行")]
@@ -406,11 +461,12 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
         _files.AddFile(PathOf("b.txt"), "needle\nneedle");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("firstPerFile", true));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("firstPerFile", true));
+        JsonElement[] matches = Matches(data);
 
-        Assert.Contains("在 路径基准根 中匹配 2 处：", output);
-        Assert.Contains("1 |needle", output);
-        Assert.DoesNotContain("2 |needle", output);
+        Assert.Equal(2, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal(2, matches.Length);
+        Assert.Equal([1, 1], MatchLines(data));
     }
 
     [Fact(DisplayName = "搜索拒绝唯一匹配与每文件首个匹配同时使用")]
@@ -426,8 +482,13 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "Needle");
 
-        Assert.Contains("没有匹配", Call("SearchText", ("pattern", "needle")));
-        Assert.Contains("Needle", Call("SearchText", ("pattern", "(?i)needle"), ("regex", true)));
+        JsonElement missing = CallData("SearchText", ("pattern", "needle"));
+        JsonElement matched = CallData("SearchText", ("pattern", "(?i)needle"), ("regex", true));
+
+        Assert.Equal(0, missing.GetProperty("matches").GetArrayLength());
+        Assert.Equal(0, missing.GetProperty("occurrences").GetInt32());
+        JsonElement match = Assert.Single(Matches(matched));
+        Assert.Equal("Needle", match.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "搜索拒绝空模式")]
@@ -441,9 +502,11 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "a b");
 
-        string output = Call("SearchText", ("pattern", " "));
+        JsonElement data = CallData("SearchText", ("pattern", " "));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("在 路径基准根 中匹配 1 处：", output);
+        Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal("a b", match.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "搜索接受正则模式")]
@@ -451,10 +514,11 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "L1\nL22");
 
-        string output = Call("SearchText", ("pattern", "^L\\d+$"), ("regex", true));
+        JsonElement data = CallData("SearchText", ("pattern", "^L\\d+$"), ("regex", true));
 
-        Assert.Contains("在 路径基准根 中匹配 2 处：", output);
-        Assert.Contains("2 |L22", output);
+        Assert.Equal(2, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal([1, 2], MatchLines(data));
+        Assert.Equal(["L1", "L22"], MatchTexts(data));
     }
 
     [Fact(DisplayName = "搜索拒绝非法正则")]
@@ -481,10 +545,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf(".kuroe/catalog.json"), "needle");
         _files.AddFile(PathOf("visible.txt"), "needle");
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
 
-        Assert.Contains("visible.txt", output);
-        Assert.DoesNotContain(".kuroe", output);
+        Assert.Equal([PathOf("visible.txt")], MatchPaths(data));
     }
 
     [Fact(DisplayName = "范围为空时搜索报告没有文件")]
@@ -492,7 +555,11 @@ public sealed class FileToolsTests
     {
         _files.AddDirectory(_root);
 
-        Assert.Contains("没有可搜索的文件", Call("SearchText", ("pattern", "needle")));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+
+        Assert.Equal(0, data.GetProperty("scannedFiles").GetInt32());
+        Assert.Equal(0, data.GetProperty("matches").GetArrayLength());
+        Assert.Equal(0, data.GetProperty("occurrences").GetInt32());
     }
 
     [Fact(DisplayName = "搜索接受单个路径字符串")]
@@ -501,11 +568,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.md"), "needle");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("paths", "Source"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("paths", "Source"));
 
-        Assert.Contains(Path.Combine("Source", "a.txt"), output);
-        Assert.DoesNotContain("b.md", output);
-        Assert.Contains("在 Source 中匹配", output);
+        Assert.Equal([PathOf(Path.Combine("Source", "a.txt"))], MatchPaths(data));
     }
 
     [Fact(DisplayName = "搜索拒绝空白标量路径")]
@@ -524,12 +589,14 @@ public sealed class FileToolsTests
             PathOf("long.txt"),
             string.Join('\n', Enumerable.Range(1, 12).Select(_ => $"needle{new string('a', 995)}")));
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement match = Matches(data)[0];
 
-        const string Notice = "（内容超过 8000 字符，已截断）\n";
-        Assert.StartsWith(Notice, output, StringComparison.Ordinal);
-        Assert.Equal(Notice.Length + 8000, output.Length);
-        Assert.Contains("（本行共 1002 字符，展示行内容第 1 至 1000 字符）", output, StringComparison.Ordinal);
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(1000, match.GetProperty("text").GetString()?.Length);
+        Assert.Equal(1001, match.GetProperty("contentLength").GetInt32());
+        Assert.Equal(0, match.GetProperty("offset").GetInt32());
+        Assert.True(match.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "展示达到上限行时搜索不标记")]
@@ -538,10 +605,13 @@ public sealed class FileToolsTests
         string line = $"needle{new string('a', 994)}";
         _files.AddFile(PathOf("a.txt"), line);
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.EndsWith($"1 |{line}", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("（本行共", output, StringComparison.Ordinal);
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(line, match.GetProperty("text").GetString());
+        Assert.Equal(1000, match.GetProperty("contentLength").GetInt32());
+        Assert.False(match.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "展示上限之后的匹配仍被搜索报告")]
@@ -549,10 +619,13 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), $"{new string('a', 1000)}needle");
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("needle", output, StringComparison.Ordinal);
-        Assert.Contains("（本行共 1006 字符，展示行内容第 7 至 1006 字符）", output, StringComparison.Ordinal);
+        Assert.Contains("needle", match.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.Equal(1006, match.GetProperty("contentLength").GetInt32());
+        Assert.Equal(6, match.GetProperty("offset").GetInt32());
+        Assert.True(match.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "搜索保留匹配行的末尾空白")]
@@ -560,9 +633,11 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "needle \n");
 
-        string output = Call("SearchText", ("pattern", "needle"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.EndsWith("1 |needle ", output, StringComparison.Ordinal);
+        Assert.Equal("needle ", match.GetProperty("text").GetString());
+        Assert.Equal(1, match.GetProperty("terminatorLength").GetInt32());
     }
 
     [Fact(DisplayName = "唯一搜索返回唯一匹配")]
@@ -570,10 +645,12 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "before\nneedle\nafter");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("unique", true));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("unique", true));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("匹配 1 处", output);
-        Assert.Contains("2 |needle", output);
+        Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal(2, match.GetProperty("line").GetInt32());
+        Assert.Equal("needle", match.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "唯一搜索接受单个正则匹配")]
@@ -581,10 +658,16 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "before\nL22\nafter");
 
-        string output = Call("SearchText", ("pattern", @"L\d+"), ("regex", true), ("unique", true));
+        JsonElement data = CallData(
+            "SearchText",
+            ("pattern", @"L\d+"),
+            ("regex", true),
+            ("unique", true));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("匹配 1 处", output);
-        Assert.Contains("2 |L22", output);
+        Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
+        Assert.Equal(2, match.GetProperty("line").GetInt32());
+        Assert.Equal("L22", match.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "唯一搜索拒绝没有匹配")]
@@ -636,10 +719,13 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), $"needle{new string('a', 9000)}");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("unique", true));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("unique", true));
+        JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("匹配 1 处", output);
-        Assert.Contains("1 |needle", output);
+        Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
+        Assert.Contains("needle", match.GetProperty("text").GetString(), StringComparison.Ordinal);
+        Assert.Equal(9006, match.GetProperty("contentLength").GetInt32());
+        Assert.True(match.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "唯一搜索拒绝同一行的多个匹配")]
@@ -659,11 +745,11 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddDirectory(PathOf("b"));
 
-        string output = Call("ListDirectory");
+        JsonElement data = CallData("ListDirectory");
 
-        Assert.Contains("路径基准根 的条目（2）", output);
-        Assert.Contains("  a.txt", output);
-        Assert.Contains("  b/", output);
+        Assert.Equal("路径基准根", data.GetProperty("path").GetString());
+        Assert.Equal(["a.txt", "b"], EntryPaths(data));
+        Assert.Equal(["file", "directory"], EntryKinds(data));
     }
 
     [Fact(DisplayName = "列目录列出子目录")]
@@ -671,7 +757,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("sub/a.txt"), "x");
 
-        Assert.Contains("  a.txt", Call("ListDirectory", ("path", "sub")));
+        JsonElement data = CallData("ListDirectory", ("path", "sub"));
+
+        Assert.Equal("sub", data.GetProperty("path").GetString());
+        Assert.Equal(["a.txt"], EntryPaths(data));
     }
 
     [Fact(DisplayName = "列目录拒绝缺失目录")]
@@ -704,11 +793,12 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("sub/b.txt"), "x");
         _files.AddDirectory(PathOf("sub/nested"));
 
-        string output = Call("ListDirectory", ("recursive", true));
+        JsonElement data = CallData("ListDirectory", ("recursive", true));
+        string?[] paths = EntryPaths(data);
 
-        Assert.Contains("  a.txt", output);
-        Assert.Contains($"  {Path.Combine("sub", "b.txt")}", output);
-        Assert.Contains($"  {Path.Combine("sub", "nested")}/", output);
+        Assert.Contains("a.txt", paths);
+        Assert.Contains(Path.Combine("sub", "b.txt"), paths);
+        Assert.Contains(Path.Combine("sub", "nested"), paths);
     }
 
     [Fact(DisplayName = "列目录深度一只列直接子项")]
@@ -717,11 +807,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddFile(PathOf("sub/b.txt"), "x");
 
-        string output = Call("ListDirectory", ("depth", "1"));
+        JsonElement data = CallData("ListDirectory", ("depth", "1"));
 
-        Assert.Contains("  a.txt", output);
-        Assert.Contains("  sub/", output);
-        Assert.DoesNotContain(Path.Combine("sub", "b.txt"), output);
+        Assert.Equal(["a.txt", "sub"], EntryPaths(data));
     }
 
     [Fact(DisplayName = "列目录深度二包含下一层内容")]
@@ -730,11 +818,12 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("sub/b.txt"), "x");
         _files.AddFile(PathOf("sub/nested/c.txt"), "x");
 
-        string output = Call("ListDirectory", ("depth", "2"));
+        JsonElement data = CallData("ListDirectory", ("depth", "2"));
+        string?[] paths = EntryPaths(data);
 
-        Assert.Contains($"  {Path.Combine("sub", "b.txt")}", output);
-        Assert.Contains($"  {Path.Combine("sub", "nested")}/", output);
-        Assert.DoesNotContain(Path.Combine("sub", "nested", "c.txt"), output);
+        Assert.Contains(Path.Combine("sub", "b.txt"), paths);
+        Assert.Contains(Path.Combine("sub", "nested"), paths);
+        Assert.DoesNotContain(Path.Combine("sub", "nested", "c.txt"), paths);
     }
 
     [Fact(DisplayName = "列目录按类型过滤")]
@@ -743,13 +832,11 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddDirectory(PathOf("sub"));
 
-        string files = Call("ListDirectory", ("kind", "file"));
-        string directories = Call("ListDirectory", ("kind", "directory"));
+        JsonElement files = CallData("ListDirectory", ("kind", "file"));
+        JsonElement directories = CallData("ListDirectory", ("kind", "directory"));
 
-        Assert.Contains("  a.txt", files);
-        Assert.DoesNotContain("  sub/", files);
-        Assert.Contains("  sub/", directories);
-        Assert.DoesNotContain("  a.txt", directories);
+        Assert.Equal(["a.txt"], EntryPaths(files));
+        Assert.Equal(["sub"], EntryPaths(directories));
     }
 
     [Fact(DisplayName = "列目录排除目录子树")]
@@ -758,10 +845,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/a.txt"), "x");
         _files.AddFile(PathOf("Source/b.txt"), "x");
 
-        string output = Call("ListDirectory", ("recursive", true), ("exclude", TestsDirectory));
+        JsonElement data = CallData("ListDirectory", ("recursive", true), ("exclude", TestsDirectory));
 
-        Assert.Contains(Path.Combine("Source", "b.txt"), output);
-        Assert.DoesNotContain("Tests", output);
+        Assert.Equal(["Source", Path.Combine("Source", "b.txt")], EntryPaths(data));
     }
 
     [Fact(DisplayName = "列目录跳过禁止目录")]
@@ -770,10 +856,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf(".kuroe/catalog.json"), "x");
         _files.AddFile(PathOf("visible.txt"), "x");
 
-        string output = Call("ListDirectory", ("recursive", true));
+        JsonElement data = CallData("ListDirectory", ("recursive", true));
 
-        Assert.Contains("visible.txt", output);
-        Assert.DoesNotContain(".kuroe", output);
+        Assert.Equal(["visible.txt"], EntryPaths(data));
     }
 
     [Fact(DisplayName = "列目录名称包含区分大小写")]
@@ -782,10 +867,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("A.TXT"), "x");
         _files.AddFile(PathOf("b.txt"), "x");
 
-        string output = Call("ListDirectory", ("include", TxtNames));
+        JsonElement data = CallData("ListDirectory", ("include", TxtNames));
 
-        Assert.Contains("  b.txt", output);
-        Assert.DoesNotContain("A.TXT", output);
+        Assert.Equal(["b.txt"], EntryPaths(data));
     }
 
     [Fact(DisplayName = "列目录拒绝未知类型")]
@@ -809,11 +893,8 @@ public sealed class FileToolsTests
             _files.AddFile(PathOf($"File{index:000}.cs"), "x");
         }
 
-        string summary = Call("ListDirectory");
         JsonElement data = CallData("ListDirectory");
 
-        Assert.Contains($"路径基准根 的条目（{DirectoryListingLimit.MaxEntries + 1}）：", summary, StringComparison.Ordinal);
-        Assert.Contains($"…仅列出前 {DirectoryListingLimit.MaxEntries} 条", summary, StringComparison.Ordinal);
         Assert.Equal(DirectoryListingLimit.MaxEntries, data.GetProperty("entries").GetArrayLength());
         Assert.Equal(DirectoryListingLimit.MaxEntries + 1, data.GetProperty("totalEntries").GetInt32());
         Assert.True(data.GetProperty("truncated").GetBoolean());
@@ -841,9 +922,11 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "写文件创建含内容的文件")]
     public void WriteFile_creates_file_with_content()
     {
-        string output = Call("WriteFile", ("path", "notes.txt"), ("content", "记下要点\n第二行"));
+        JsonElement data = CallData("WriteFile", ("path", "notes.txt"), ("content", "记下要点\n第二行"));
 
-        Assert.Equal("已写入 8 字符到 notes.txt。", output);
+        Assert.Equal("notes.txt", data.GetProperty("path").GetString());
+        Assert.Equal(8, data.GetProperty("characters").GetInt32());
+        Assert.False(data.GetProperty("append").GetBoolean());
         Assert.Equal("记下要点\n第二行", ReadText("notes.txt"));
     }
 
@@ -852,27 +935,29 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("notes.txt"), "旧内容");
 
-        string output = Call("WriteFile", ("path", "notes.txt"), ("content", "新内容"));
+        JsonElement data = CallData("WriteFile", ("path", "notes.txt"), ("content", "新内容"));
 
-        Assert.Equal("已写入 3 字符到 notes.txt。", output);
+        Assert.Equal("notes.txt", data.GetProperty("path").GetString());
+        Assert.Equal(3, data.GetProperty("characters").GetInt32());
         Assert.Equal("新内容", ReadText("notes.txt"));
     }
 
     [Fact(DisplayName = "写文件创建缺失的父目录")]
     public void WriteFile_creates_missing_parent_directories()
     {
-        string output = Call("WriteFile", ("path", "a/b/c.txt"), ("content", "x"));
+        JsonElement data = CallData("WriteFile", ("path", "a/b/c.txt"), ("content", "x"));
 
-        Assert.Equal("已写入 1 字符到 a/b/c.txt。", output);
+        Assert.Equal("a/b/c.txt", data.GetProperty("path").GetString());
+        Assert.Equal(1, data.GetProperty("characters").GetInt32());
         Assert.True(_files.FileExists(PathOf("a/b/c.txt")));
     }
 
     [Fact(DisplayName = "写文件以空内容创建空文件")]
     public void WriteFile_creates_empty_file_with_empty_content()
     {
-        string output = Call("WriteFile", ("path", "empty.txt"), ("content", ""));
+        JsonElement data = CallData("WriteFile", ("path", "empty.txt"), ("content", ""));
 
-        Assert.Equal("已写入 0 字符到 empty.txt。", output);
+        Assert.Equal(0, data.GetProperty("characters").GetInt32());
         Assert.True(_files.FileExists(PathOf("empty.txt")));
         Assert.Empty(ReadText("empty.txt"));
     }
@@ -882,18 +967,20 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("notes.txt"), "旧");
 
-        string output = Call("WriteFile", ("path", "notes.txt"), ("content", "新"), ("append", true));
+        JsonElement data = CallData("WriteFile", ("path", "notes.txt"), ("content", "新"), ("append", true));
 
-        Assert.Equal("已追加 1 字符到 notes.txt。", output);
+        Assert.Equal(1, data.GetProperty("characters").GetInt32());
+        Assert.True(data.GetProperty("append").GetBoolean());
         Assert.Equal("旧新", ReadText("notes.txt"));
     }
 
     [Fact(DisplayName = "追加写入创建文件与父目录")]
     public void WriteFile_append_creates_file_and_parents()
     {
-        string output = Call("WriteFile", ("path", "a/b.txt"), ("content", "x"), ("append", true));
+        JsonElement data = CallData("WriteFile", ("path", "a/b.txt"), ("content", "x"), ("append", true));
 
-        Assert.Equal("已追加 1 字符到 a/b.txt。", output);
+        Assert.Equal(1, data.GetProperty("characters").GetInt32());
+        Assert.True(data.GetProperty("append").GetBoolean());
         Assert.Equal("x", ReadText("a/b.txt"));
     }
 
@@ -927,18 +1014,22 @@ public sealed class FileToolsTests
     {
         string content = new('a', 40001);
 
-        string output = Call("WriteFile", ("path", "big.txt"), ("content", content));
+        JsonElement data = CallData("WriteFile", ("path", "big.txt"), ("content", content));
 
-        Assert.Equal($"已写入 {content.Length} 字符到 big.txt。", output);
+        Assert.Equal(content.Length, data.GetProperty("characters").GetInt32());
         Assert.Equal(content, ReadText("big.txt"));
     }
 
     [Fact(DisplayName = "设置编码时写文件写入带 BOM 的 UTF-16")]
     public void WriteFile_writes_utf16_with_bom_when_encoding_set()
     {
-        string output = Call("WriteFile", ("path", "utf16.txt"), ("content", "内容"), ("encoding", "utf-16"));
+        JsonElement data = CallData(
+            "WriteFile",
+            ("path", "utf16.txt"),
+            ("content", "内容"),
+            ("encoding", "utf-16"));
 
-        Assert.Equal("已写入 2 字符到 utf16.txt。", output);
+        Assert.Equal(2, data.GetProperty("characters").GetInt32());
         byte[] written = ReadBytes("utf16.txt");
         Assert.Equal(0xFF, written[0]);
         Assert.Equal(0xFE, written[1]);
@@ -962,14 +1053,15 @@ public sealed class FileToolsTests
         DateTimeOffset at = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
         _files.SetFacts(target, new FileFacts(42, at, at, at, FileAttributes.Archive));
 
-        string output = Call("GetFileInfo", ("path", "notes.txt"));
+        JsonElement data = CallData("GetFileInfo", ("path", "notes.txt"));
+        JsonElement attributes = data.GetProperty("attributes");
 
-        Assert.StartsWith("notes.txt\n", output);
-        Assert.Contains("大小：42 字节", output);
-        Assert.Contains("创建时间：2026-01-02 03:04:05", output);
-        Assert.Contains("修改时间：2026-01-02 03:04:05", output);
-        Assert.Contains("访问时间：2026-01-02 03:04:05", output);
-        Assert.Contains("属性：归档", output);
+        Assert.Equal("notes.txt", data.GetProperty("path").GetString());
+        Assert.Equal(42, data.GetProperty("size").GetInt64());
+        Assert.Equal("2026-01-02 03:04:05", data.GetProperty("created").GetString());
+        Assert.Equal("2026-01-02 03:04:05", data.GetProperty("modified").GetString());
+        Assert.Equal("2026-01-02 03:04:05", data.GetProperty("accessed").GetString());
+        Assert.True(attributes.GetProperty("archive").GetBoolean());
     }
 
     [Fact(DisplayName = "文件信息报告只读属性")]
@@ -980,10 +1072,11 @@ public sealed class FileToolsTests
         DateTimeOffset at = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
         _files.SetFacts(target, new FileFacts(1, at, at, at, FileAttributes.ReadOnly));
 
-        string output = Call("GetFileInfo", ("path", "notes.txt"));
+        JsonElement data = CallData("GetFileInfo", ("path", "notes.txt"));
+        JsonElement attributes = data.GetProperty("attributes");
 
-        Assert.Contains("属性：", output);
-        Assert.Contains("只读", output);
+        Assert.True(attributes.GetProperty("readOnly").GetBoolean());
+        Assert.False(attributes.GetProperty("archive").GetBoolean());
     }
 
     [Fact(DisplayName = "文件信息拒绝缺少路径参数")]
@@ -1020,9 +1113,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("old.txt"), "内容");
 
-        string output = Call("MoveFile", ("source", "old.txt"), ("target", "new.txt"));
+        JsonElement data = CallData("MoveFile", ("source", "old.txt"), ("target", "new.txt"));
 
-        Assert.Equal("已把 old.txt 移动到 new.txt。", output);
+        Assert.Equal("old.txt", data.GetProperty("source").GetString());
+        Assert.Equal("new.txt", data.GetProperty("target").GetString());
         Assert.False(_files.FileExists(PathOf("old.txt")));
         Assert.Equal("内容", ReadText("new.txt"));
     }
@@ -1032,9 +1126,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "A内容");
 
-        string output = Call("MoveFile", ("source", "a.txt"), ("target", "nested/dir/b.txt"));
+        JsonElement data = CallData("MoveFile", ("source", "a.txt"), ("target", "nested/dir/b.txt"));
 
-        Assert.Equal("已把 a.txt 移动到 nested/dir/b.txt。", output);
+        Assert.Equal("a.txt", data.GetProperty("source").GetString());
+        Assert.Equal("nested/dir/b.txt", data.GetProperty("target").GetString());
         Assert.Equal("A内容", ReadText("nested/dir/b.txt"));
     }
 
@@ -1043,9 +1138,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("old/a.txt"), "A内容");
 
-        string output = Call("MoveFile", ("source", "old"), ("target", "new"));
+        JsonElement data = CallData("MoveFile", ("source", "old"), ("target", "new"));
 
-        Assert.Equal("已把 old 移动到 new。", output);
+        Assert.Equal("old", data.GetProperty("source").GetString());
+        Assert.Equal("new", data.GetProperty("target").GetString());
         Assert.False(_files.DirectoryExists(PathOf("old")));
         Assert.Equal("A内容", ReadText("new/a.txt"));
     }
@@ -1114,9 +1210,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("notes.txt"), "x");
 
-        string output = Call("DeleteFile", ("path", "notes.txt"));
+        JsonElement data = CallData("DeleteFile", ("path", "notes.txt"));
 
-        Assert.Equal("已删除文件 notes.txt。", output);
+        Assert.Equal("notes.txt", data.GetProperty("path").GetString());
+        Assert.Equal("file", data.GetProperty("kind").GetString());
         Assert.False(_files.FileExists(PathOf("notes.txt")));
     }
 
@@ -1139,9 +1236,10 @@ public sealed class FileToolsTests
     {
         _files.AddDirectory(PathOf("empty"));
 
-        string output = Call("DeleteFile", ("path", "empty"));
+        JsonElement data = CallData("DeleteFile", ("path", "empty"));
 
-        Assert.Equal("已删除目录 empty。", output);
+        Assert.Equal("empty", data.GetProperty("path").GetString());
+        Assert.Equal("directory", data.GetProperty("kind").GetString());
         Assert.False(_files.DirectoryExists(PathOf("empty")));
     }
 
@@ -1162,9 +1260,10 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("dir/a.txt"), "x");
         _files.AddFile(PathOf("dir/nested/b.txt"), "y");
 
-        string output = Call("DeleteFile", ("path", "dir"), ("recursive", true));
+        JsonElement data = CallData("DeleteFile", ("path", "dir"), ("recursive", true));
 
-        Assert.Equal("已删除目录 dir。", output);
+        Assert.Equal("dir", data.GetProperty("path").GetString());
+        Assert.Equal("directory", data.GetProperty("kind").GetString());
         Assert.False(_files.DirectoryExists(PathOf("dir")));
     }
 
@@ -1234,16 +1333,20 @@ public sealed class FileToolsTests
         string[] paths = ["."];
         string[] include = ["*.txt"];
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "needle"),
             ("replacement", "x"),
             ("include", include));
+        JsonElement[] files = Files(data);
 
-        Assert.Contains("已替换 2 个文件的 3 处文本", output);
-        Assert.Contains("a.txt：2 处，第 1、2 行", output);
-        Assert.Contains(Path.Combine("sub", "b.txt") + "：1 处，第 1 行", output);
+        Assert.Equal(2, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal(3, data.GetProperty("totalReplacements").GetInt32());
+        Assert.Equal([PathOf("a.txt"), PathOf("sub/b.txt")], FilePaths(data));
+        Assert.Equal([2, 1], files.Select(file => file.GetProperty("replacements").GetInt32()));
+        Assert.Equal([1, 2], files[0].GetProperty("lines").EnumerateArray().Select(line => line.GetInt32()));
+        Assert.Equal([1], files[1].GetProperty("lines").EnumerateArray().Select(line => line.GetInt32()));
         Assert.Equal("x\nx", ReadText("a.txt"));
         Assert.Equal("x", ReadText("sub/b.txt"));
     }
@@ -1277,14 +1380,16 @@ public sealed class FileToolsTests
         _files.AddFile(file, "needle");
         string[] paths = ["."];
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "needle"),
             ("replacement", "x"),
             ("dryRun", true));
 
-        Assert.Contains("将替换 1 个文件的 1 处文本", output);
+        Assert.True(data.GetProperty("dryRun").GetBoolean());
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal(1, data.GetProperty("totalReplacements").GetInt32());
         Assert.Equal("needle", ReadText("a.txt"));
     }
 
@@ -1294,9 +1399,14 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.txt"), "needle");
 
-        string output = Call("ReplaceText", ("paths", "Source"), ("pattern", "needle"), ("replacement", "x"));
+        JsonElement data = CallData(
+            "ReplaceText",
+            ("paths", "Source"),
+            ("pattern", "needle"),
+            ("replacement", "x"));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal([PathOf(Path.Combine("Source", "a.txt"))], FilePaths(data));
         Assert.Equal("x", ReadText("Source/a.txt"));
         Assert.Equal("needle", ReadText("b.txt"));
     }
@@ -1307,10 +1417,17 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "needle needle");
         string[] paths = ["."];
 
-        string output = Call("ReplaceText", ("paths", paths), ("pattern", "needle"), ("replacement", "x"));
+        JsonElement data = CallData(
+            "ReplaceText",
+            ("paths", paths),
+            ("pattern", "needle"),
+            ("replacement", "x"));
+        JsonElement file = Assert.Single(Files(data));
 
-        Assert.Contains("已替换 1 个文件的 2 处文本", output);
-        Assert.Contains("a.txt：2 处，第 1 行", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal(2, data.GetProperty("totalReplacements").GetInt32());
+        Assert.Equal(2, file.GetProperty("replacements").GetInt32());
+        Assert.Equal([1], file.GetProperty("lines").EnumerateArray().Select(line => line.GetInt32()));
     }
 
     [Fact(DisplayName = "设置编码时替换写入带 BOM 的 UTF-16")]
@@ -1320,14 +1437,14 @@ public sealed class FileToolsTests
         _files.AddFile(file, "needle");
         string[] paths = ["."];
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "needle"),
             ("replacement", "替换"),
             ("encoding", "utf-16"));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
         byte[] bytes = ReadBytes("a.txt");
         Assert.Equal(new byte[] { 0xFF, 0xFE }, bytes[..2]);
         Assert.Equal("替换", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
@@ -1358,9 +1475,10 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "a b");
         string[] paths = ["a.txt"];
 
-        string output = Call("ReplaceText", ("paths", paths), ("pattern", " "), ("replacement", "_"));
+        JsonElement data = CallData("ReplaceText", ("paths", paths), ("pattern", " "), ("replacement", "_"));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal(1, data.GetProperty("totalReplacements").GetInt32());
         Assert.Equal("a_b", ReadText("a.txt"));
     }
 
@@ -1371,9 +1489,9 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), $"x{pattern}y");
         string[] paths = ["a.txt"];
 
-        string output = Call("ReplaceText", ("paths", paths), ("pattern", pattern), ("replacement", "z"));
+        JsonElement data = CallData("ReplaceText", ("paths", paths), ("pattern", pattern), ("replacement", "z"));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
         Assert.Equal("xzy", ReadText("a.txt"));
     }
 
@@ -1384,9 +1502,13 @@ public sealed class FileToolsTests
         string replacement = new('b', 40001);
         string[] paths = ["a.txt"];
 
-        string output = Call("ReplaceText", ("paths", paths), ("pattern", "needle"), ("replacement", replacement));
+        JsonElement data = CallData(
+            "ReplaceText",
+            ("paths", paths),
+            ("pattern", "needle"),
+            ("replacement", replacement));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
         Assert.Equal(replacement, ReadText("a.txt"));
     }
 
@@ -1396,9 +1518,15 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "other");
         string[] paths = ["."];
 
-        string output = Call("ReplaceText", ("paths", paths), ("pattern", "needle"), ("replacement", "x"));
+        JsonElement data = CallData(
+            "ReplaceText",
+            ("paths", paths),
+            ("pattern", "needle"),
+            ("replacement", "x"));
 
-        Assert.Contains("没有匹配", output);
+        Assert.Equal(0, data.GetProperty("files").GetArrayLength());
+        Assert.Equal(0, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal(0, data.GetProperty("totalReplacements").GetInt32());
         Assert.Equal("other", ReadText("a.txt"));
     }
 
@@ -1420,14 +1548,15 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Source/b.txt"), "needle");
         string[] paths = ["."];
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "needle"),
             ("replacement", "x"),
             ("exclude", TestsDirectory));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
+        Assert.Equal([PathOf(Path.Combine("Source", "b.txt"))], FilePaths(data));
         Assert.Equal("needle", ReadText("Tests/a.txt"));
         Assert.Equal("x", ReadText("Source/b.txt"));
     }
@@ -1438,14 +1567,14 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "abc123");
         string[] paths = ["a.txt"];
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "([a-z]+)(\\d+)"),
             ("replacement", "$2-$1"),
             ("regex", true));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
         Assert.Equal("123-abc", ReadText("a.txt"));
     }
 
@@ -1455,14 +1584,14 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "abc");
         string[] paths = ["a.txt"];
 
-        string output = Call(
+        JsonElement data = CallData(
             "ReplaceText",
             ("paths", paths),
             ("pattern", "(?<word>[a-z]+)"),
             ("replacement", "${nope}"),
             ("regex", true));
 
-        Assert.Contains("已替换 1 个文件的 1 处文本", output);
+        Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
         Assert.Equal("${nope}", ReadText("a.txt"));
     }
 
@@ -1540,16 +1669,15 @@ public sealed class FileToolsTests
         Assert.False(Parameter(definitions, "ReadFile", "from").Path);
     }
 
-    [Fact(DisplayName = "读取把行号声明为可选开关")]
-    public void ReadFile_declares_line_numbers_as_an_optional_switch()
+    [Fact(DisplayName = "读取按行给出原始行号且不声明行号开关")]
+    public void ReadFile_declares_line_numbers_through_the_data_shape()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        ToolParameter lineNumbers = Parameter(definitions, "ReadFile", "lineNumbers");
-
-        Assert.True(lineNumbers.Flag);
-        Assert.False(lineNumbers.Required);
+        Assert.DoesNotContain(
+            definitions.Single(definition => definition.Path.Name.Value == "ReadFile").Parameters,
+            parameter => parameter.Name.Value == "lineNumbers");
     }
 
     [Fact(DisplayName = "读取声明可选读取上限")]
@@ -1766,8 +1894,12 @@ public sealed class FileToolsTests
             .Functions.Single()
             .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 行）\n<<<KUROE_TEXT_BEGIN>>>1 |映射内容<<<KUROE_TEXT_END>>>",
-            result.Value.Data.GetProperty("summary").GetString());
+        JsonElement data = result.Value.Data;
+        JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
+
+        Assert.Equal("mapped.txt", data.GetProperty("path").GetString());
+        Assert.Equal(1, line.GetProperty("number").GetInt32());
+        Assert.Equal("映射内容", line.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "没有映射的上下文拒绝工具调用")]
@@ -1789,7 +1921,7 @@ public sealed class FileToolsTests
         Assert.Contains("路径变量 root 未连接或为空", output);
     }
 
-    private string PathOf(string relative) => Path.Combine(_root, relative);
+    private string PathOf(string relative) => Path.GetFullPath(Path.Combine(_root, relative));
 
     private string ReadText(string relative) => _files.ReadText(PathOf(relative));
 
@@ -1813,12 +1945,6 @@ public sealed class FileToolsTests
         string json = Render(name, args);
         using JsonDocument document = JsonDocument.Parse(json);
 
-        if (document.RootElement.TryGetProperty("data", out JsonElement data)
-            && data.TryGetProperty("summary", out JsonElement summary))
-        {
-            return summary.GetString() ?? string.Empty;
-        }
-
         return document.RootElement.TryGetProperty("errors", out JsonElement errors)
             && errors.GetArrayLength() > 0
                 ? errors[0].GetProperty("message").GetString() ?? string.Empty
@@ -1831,6 +1957,41 @@ public sealed class FileToolsTests
 
         return document.RootElement.GetProperty("data").Clone();
     }
+
+    private static JsonElement[] Lines(JsonElement data) =>
+        [.. data.GetProperty("lines").EnumerateArray()];
+
+    private static int[] LineNumbers(JsonElement data) =>
+        [.. Lines(data).Select(line => line.GetProperty("number").GetInt32())];
+
+    private static string?[] LineTexts(JsonElement data) =>
+        [.. Lines(data).Select(line => line.GetProperty("text").GetString())];
+
+    private static JsonElement[] Matches(JsonElement data) =>
+        [.. data.GetProperty("matches").EnumerateArray()];
+
+    private static string?[] MatchPaths(JsonElement data) =>
+        [.. Matches(data).Select(match => match.GetProperty("path").GetString())];
+
+    private static int[] MatchLines(JsonElement data) =>
+        [.. Matches(data).Select(match => match.GetProperty("line").GetInt32())];
+
+    private static string?[] MatchTexts(JsonElement data) =>
+        [.. Matches(data).Select(match => match.GetProperty("text").GetString())];
+
+    private static JsonElement[] Files(JsonElement data) =>
+        [.. data.GetProperty("files").EnumerateArray()];
+
+    private static string?[] FilePaths(JsonElement data) =>
+        [.. Files(data).Select(file => file.GetProperty("path").GetString())];
+
+    private static string?[] EntryPaths(JsonElement data) =>
+        [.. data.GetProperty("entries").EnumerateArray()
+            .Select(entry => entry.GetProperty("path").GetString())];
+
+    private static string?[] EntryKinds(JsonElement data) =>
+        [.. data.GetProperty("entries").EnumerateArray()
+            .Select(entry => entry.GetProperty("type").GetString())];
 
     private string Render(string name, params (string Key, object? Value)[] args) =>
         ToolResult.Render(Face().SelectMany(tool => tool.Functions)

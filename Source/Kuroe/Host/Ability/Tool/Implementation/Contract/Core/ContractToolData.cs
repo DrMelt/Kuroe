@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Rules;
-using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Contract;
 
@@ -19,10 +18,7 @@ static class ContractToolData
                 [.. recorded.Select(value => value.Port.Value)],
                 Strings(status.OutstandingOutputs),
                 Rules(status.RuleEvaluations),
-                ContractReceipts.Needs(status))
-            {
-                Summary = $"已记录 {recorded.Count} 个端口的产出。{ContractReceipts.Needs(status)}",
-            },
+                ContractReceipts.Needs(status)),
             ContractToolJson.Default.ContractSubmitData);
 
     /// <summary>完整契约状态。</summary>
@@ -41,30 +37,20 @@ static class ContractToolData
                 Detail(status.CannotComplete),
                 Strings(status.OutstandingOutputs),
                 Rules(status.RuleEvaluations),
-                ContractReceipts.Needs(status))
-            {
-                Summary =
-                    $"步骤 {status.Step} · 第 {attempt} 轮 · 执行上限 {(maxAttempts == int.MaxValue ? "不限" : maxAttempts.ToString())}\n执行状态：{status.State.Label()}\n{ContractReceipts.Needs(status)}",
-            },
+                ContractReceipts.Needs(status)),
             ContractToolJson.Default.ContractStatusData);
     }
 
     /// <summary>无法完成上报后的状态。</summary>
     public static ToolPayload Report(ExecutionStatus status) =>
         ToolDataJson.Payload(
-            ReportData(status) with
-            {
-                Summary = $"已记录本轮无法完成：{status.CannotComplete?.Reason}。{ContractReceipts.Needs(status)}",
-            },
+            ReportData(status),
             ContractToolJson.Default.ContractReportData);
 
     /// <summary>撤回无法完成上报后的状态。</summary>
     public static ToolPayload Withdraw(ExecutionStatus status) =>
         ToolDataJson.Payload(
-            ReportData(status) with
-            {
-                Summary = $"已撤回本轮无法完成。{ContractReceipts.Needs(status)}",
-            },
+            ReportData(status),
             ContractToolJson.Default.ContractReportData);
 
     /// <summary>无法完成上报结果的共享形状。</summary>
@@ -104,7 +90,7 @@ public sealed record ContractSubmitData(
     IReadOnlyList<string> Recorded,
     IReadOnlyList<string> Outstanding,
     IReadOnlyList<ContractRuleData> Rules,
-    [property: Description("本轮后续动作提示。")] string Guidance) : ToolData;
+    [property: Description("本轮后续动作提示。")] string Guidance) : IToolData;
 
 /// <summary>契约状态。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -120,7 +106,7 @@ public sealed record ContractStatusData(
     ContractReportDetailData? CannotComplete,
     [property: Description("尚缺的输出端口。")] IReadOnlyList<string> Outstanding,
     [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules,
-    [property: Description("本轮后续动作提示。")] string Guidance) : ToolData;
+    [property: Description("本轮后续动作提示。")] string Guidance) : IToolData;
 
 /// <summary>无法完成上报结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -130,7 +116,7 @@ public sealed record ContractReportData(
     ContractReportDetailData? CannotComplete,
     [property: Description("尚缺的输出端口。")] IReadOnlyList<string> Outstanding,
     [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules,
-    [property: Description("本轮后续动作提示。")] string Guidance) : ToolData;
+    [property: Description("本轮后续动作提示。")] string Guidance) : IToolData;
 
 /// <summary>无法完成上报的详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

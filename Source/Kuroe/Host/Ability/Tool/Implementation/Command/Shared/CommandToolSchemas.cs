@@ -10,7 +10,7 @@ public sealed record CommandToolData(
     [property: Description("实际执行的命令行展示文本。")] string Command,
     [property: Description("进程退出码。")] int ExitCode,
     [property: Description("标准输出与标准错误合并后的文本。")] string Output,
-    [property: Description("输出是否超过上限而被截断。")] bool Truncated) : ToolData;
+    [property: Description("输出是否超过上限而被截断。")] bool Truncated) : IToolData;
 
 /// <summary>命令工具的返回 schema，由 data 类型生成。</summary>
 public static class CommandToolSchemas

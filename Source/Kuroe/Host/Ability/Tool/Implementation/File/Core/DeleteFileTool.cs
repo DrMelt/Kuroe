@@ -94,10 +94,7 @@ public sealed class DeleteFileTool : ITool
         }
 
         return ToolDataJson.Payload(
-            new FileDeleteData(path, isDirectory ? FileEntryKind.Directory : FileEntryKind.File)
-            {
-                Summary = isDirectory ? $"已删除目录 {path}。" : $"已删除文件 {path}。",
-            },
+            new FileDeleteData(path, isDirectory ? FileEntryKind.Directory : FileEntryKind.File),
             FileToolJson.Default.FileDeleteData);
     }
 }

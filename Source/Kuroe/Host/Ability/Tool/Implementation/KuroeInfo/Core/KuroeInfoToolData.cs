@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 public sealed record CatalogData(
     IReadOnlyList<CatalogProviderData> Providers,
     IReadOnlyList<CatalogModelData> Models,
-    [property: JsonRequired] string? CurrentModel) : ToolData;
+    [property: JsonRequired] string? CurrentModel) : IToolData;
 
 /// <summary>目录中的提供商。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -19,7 +19,7 @@ public sealed record CatalogModelData(string Name, string Provider, string Provi
 
 /// <summary>流程列表。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FlowsData(IReadOnlyList<FlowListItemData> Flows) : ToolData;
+public sealed record FlowsData(IReadOnlyList<FlowListItemData> Flows) : IToolData;
 
 /// <summary>流程列表项。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -33,7 +33,7 @@ public sealed record FlowListItemData(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SettingsData(
     string UserSettingsFile,
-    IReadOnlyList<SettingsSectionData> Sections) : ToolData;
+    IReadOnlyList<SettingsSectionData> Sections) : IToolData;
 
 /// <summary>配置节。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -47,7 +47,7 @@ public sealed record SettingsEntryData(string Name, string Path, string Value, b
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ToolboxData(
     IReadOnlyList<DialogueGroupData> DialogueGroups,
-    IReadOnlyList<ConfiguredToolData> ConfiguredTools) : ToolData;
+    IReadOnlyList<ConfiguredToolData> ConfiguredTools) : IToolData;
 
 /// <summary>对话工具组。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -63,7 +63,7 @@ public sealed record ConfiguredToolData(
     IReadOnlyList<string> Parameters);
 /// <summary>流程详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FlowData(IReadOnlyList<FlowDetailData> Flows) : ToolData;
+public sealed record FlowData(IReadOnlyList<FlowDetailData> Flows) : IToolData;
 
 /// <summary>流程详情项。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -104,7 +104,7 @@ public sealed record FlowAttributeData(string Name, string Value);
 
 /// <summary>任务列表。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TasksData(IReadOnlyList<TaskListItemData> Tasks) : ToolData;
+public sealed record TasksData(IReadOnlyList<TaskListItemData> Tasks) : IToolData;
 
 /// <summary>任务列表项。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -126,7 +126,7 @@ public sealed record TaskDetailData(
     TaskFlowData Flow,
     IReadOnlyList<TaskInputData> Inputs,
     IReadOnlyList<TaskPendingData> Pending,
-    IReadOnlyList<TaskExecutionData> Executions) : ToolData;
+    IReadOnlyList<TaskExecutionData> Executions) : IToolData;
 
 /// <summary>任务关联的流程。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -176,7 +176,7 @@ public sealed record ExecutionDetailData(
     ExecutionUsageData Usage,
     IReadOnlyList<ExecutionInputData> Inputs,
     ExecutionProcessData Process,
-    [property: JsonRequired] string? Failure) : ToolData;
+    [property: JsonRequired] string? Failure) : IToolData;
 
 /// <summary>执行输入。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

@@ -107,12 +107,7 @@ public sealed class WriteFileTool : ITool
         }
 
         return ToolDataJson.Payload(
-            new FileWriteData(path, content.Length, append)
-            {
-                Summary = append
-                    ? $"已追加 {content.Length} 字符到 {path}。"
-                    : $"已写入 {content.Length} 字符到 {path}。",
-            },
+            new FileWriteData(path, content.Length, append),
             FileToolJson.Default.FileWriteData);
     }
 }

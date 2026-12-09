@@ -478,9 +478,9 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
 
         if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
-            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary))
+            && data.TryGetProperty("guidance", out System.Text.Json.JsonElement guidance))
         {
-            return summary.GetString() ?? string.Empty;
+            return guidance.GetString() ?? string.Empty;
         }
 
         return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)

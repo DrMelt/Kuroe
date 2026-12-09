@@ -17,15 +17,14 @@ public sealed class SourceToolTests
         _files.AddFile(Path.Combine(_root, "Kuroe", "Tools", "FileTool.cs"), "class A");
         _files.AddFile(Path.Combine(_root, "docs", "usage", "工具扩展.md"), "文档");
 
-        string output = Call("ListSourceDirectory");
+        JsonElement data = CallData("ListSourceDirectory");
+        JsonElement[] entries = [.. data.GetProperty("entries").EnumerateArray()];
 
-        Assert.Contains("导出目录根 的条目（2）", output);
-        Assert.Contains("  Kuroe/", output);
-        Assert.Contains("  docs/", output);
-        Assert.DoesNotContain("FileTool.cs", output);
-        Assert.True(
-            output.IndexOf("Kuroe/", StringComparison.Ordinal) < output.IndexOf("docs/", StringComparison.Ordinal),
-            $"条目按名字序数排序，Kuroe 应排在 docs 之前：\n{output}");
+        Assert.Equal("导出目录根", data.GetProperty("path").GetString());
+        Assert.Equal(2, entries.Length);
+        Assert.Equal("Kuroe", entries[0].GetProperty("name").GetString());
+        Assert.Equal("directory", entries[0].GetProperty("type").GetString());
+        Assert.Equal("docs", entries[1].GetProperty("name").GetString());
     }
 
     [Fact(DisplayName = "列源码目录列出子目录条目")]
@@ -34,11 +33,11 @@ public sealed class SourceToolTests
         _files.AddFile(Path.Combine(_root, "Kuroe", "Core", "Kuroe.csproj"), "<Project />");
         _files.AddFile(Path.Combine(_root, "Kuroe", "Core", "Kuroe.cs"), "class A");
 
-        string output = Call("ListSourceDirectory", ("path", "Kuroe/Core"));
+        JsonElement data = CallData("ListSourceDirectory", ("path", "Kuroe/Core"));
+        string?[] names = [.. data.GetProperty("entries").EnumerateArray()
+            .Select(entry => entry.GetProperty("name").GetString())];
 
-        Assert.Contains("Kuroe/Core 的条目（2）", output);
-        Assert.Contains("  Kuroe.csproj", output);
-        Assert.Contains("  Kuroe.cs", output);
+        Assert.Equal(["Kuroe.cs", "Kuroe.csproj"], names);
     }
 
     [Fact(DisplayName = "列源码目录报告空目录")]
@@ -46,7 +45,11 @@ public sealed class SourceToolTests
     {
         _files.AddDirectory(_root);
 
-        Assert.Equal("目录 导出目录根 为空。", Call("ListSourceDirectory"));
+        JsonElement data = CallData("ListSourceDirectory");
+
+        Assert.Equal(0, data.GetProperty("entries").GetArrayLength());
+        Assert.Equal(0, data.GetProperty("totalEntries").GetInt32());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "列源码目录报告缺失目录")]
@@ -80,11 +83,8 @@ public sealed class SourceToolTests
             _files.AddFile(Path.Combine(_root, "Kuroe", $"File{index:000}.cs"), "x");
         }
 
-        string output = Call("ListSourceDirectory", ("path", "Kuroe"));
         JsonElement data = CallData("ListSourceDirectory", ("path", "Kuroe"));
 
-        Assert.Contains($"仅列出前 {DirectoryListingLimit.MaxEntries} 条", output);
-        Assert.DoesNotContain($"File{DirectoryListingLimit.MaxEntries + 1:000}.cs", output);
         Assert.Equal(DirectoryListingLimit.MaxEntries, data.GetProperty("entries").GetArrayLength());
         Assert.Equal(DirectoryListingLimit.MaxEntries + 1, data.GetProperty("totalEntries").GetInt32());
         Assert.True(data.GetProperty("truncated").GetBoolean());
@@ -94,24 +94,25 @@ public sealed class SourceToolTests
             StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "读取源码文件读取精确行范围")]
+    [Fact(DisplayName = "读取源码文件按行给出精确范围")]
     public void ReadSourceFile_reads_exact_line_range()
     {
         _files.AddFile(Path.Combine(_root, "Kuroe.cs"), "一\n二\n三\n四\n五\n");
 
-        string output = Call("ReadSourceFile", ("path", "Kuroe.cs"), ("from", "2"), ("to", "4"));
+        JsonElement data = CallData(
+            "ReadSourceFile",
+            ("path", "Kuroe.cs"),
+            ("from", "2"),
+            ("to", "4"));
+        JsonElement[] lines = [.. data.GetProperty("lines").EnumerateArray()];
 
-        Assert.Equal("<<<KUROE_TEXT_BEGIN>>>2 |二\n3 |三\n4 |四\n<<<KUROE_TEXT_END>>>", output);
-    }
-
-    [Fact(DisplayName = "读取源码文件可以省略行号")]
-    public void ReadSourceFile_can_omit_line_numbers()
-    {
-        _files.AddFile(Path.Combine(_root, "raw.cs"), "一\r\n二\r三\n四");
-
-        string output = Call("ReadSourceFile", ("path", "raw.cs"), ("lineNumbers", false));
-
-        Assert.Equal("（已到文件结尾，实际返回第 1 到 4 行）\n<<<KUROE_TEXT_BEGIN>>>一\r\n二\r三\n四<<<KUROE_TEXT_END>>>", output);
+        Assert.Equal(2, data.GetProperty("from").GetInt32());
+        Assert.Equal(4, data.GetProperty("to").GetInt32());
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal([2, 3, 4], lines.Select(line => line.GetProperty("number").GetInt32()));
+        Assert.Equal(["二", "三", "四"], lines.Select(line => line.GetProperty("text").GetString()));
+        Assert.All(lines, line => Assert.Equal("\n", line.GetProperty("terminator").GetString()));
     }
 
     [Fact(DisplayName = "读取源码文件保留 CRLF 行终止符")]
@@ -119,9 +120,15 @@ public sealed class SourceToolTests
     {
         _files.AddFile(Path.Combine(_root, "Kuroe.cs"), "一\r\n二\r\n");
 
-        Assert.Equal(
-            "<<<KUROE_TEXT_BEGIN>>>1 |一\r\n2 |二\r\n<<<KUROE_TEXT_END>>>",
-            Call("ReadSourceFile", ("path", "Kuroe.cs"), ("from", "1"), ("to", "2")));
+        JsonElement data = CallData(
+            "ReadSourceFile",
+            ("path", "Kuroe.cs"),
+            ("from", "1"),
+            ("to", "2"));
+        JsonElement[] lines = [.. data.GetProperty("lines").EnumerateArray()];
+
+        Assert.Equal(["一", "二"], lines.Select(line => line.GetProperty("text").GetString()));
+        Assert.All(lines, line => Assert.Equal("\r\n", line.GetProperty("terminator").GetString()));
     }
 
     [Fact(DisplayName = "读取源码文件接受源码目录内的绝对路径")]
@@ -130,7 +137,15 @@ public sealed class SourceToolTests
         string file = Path.Combine(_root, "Kuroe.cs");
         _files.AddFile(file, "一\n二\n");
 
-        Assert.Equal("<<<KUROE_TEXT_BEGIN>>>2 |二\n<<<KUROE_TEXT_END>>>", Call("ReadSourceFile", ("path", file), ("from", "2"), ("to", "2")));
+        JsonElement data = CallData(
+            "ReadSourceFile",
+            ("path", file),
+            ("from", "2"),
+            ("to", "2"));
+        JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
+
+        Assert.Equal(2, line.GetProperty("number").GetInt32());
+        Assert.Equal("二", line.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取源码文件接受以点开头的名称")]
@@ -138,7 +153,13 @@ public sealed class SourceToolTests
     {
         _files.AddFile(Path.Combine(_root, "..foo.cs"), "一\n");
 
-        Assert.Equal("（已到文件结尾，实际返回第 1 到 2 行）\n<<<KUROE_TEXT_BEGIN>>>1 |一\n2 |<<<KUROE_TEXT_END>>>", Call("ReadSourceFile", ("path", "..foo.cs")));
+        JsonElement data = CallData("ReadSourceFile", ("path", "..foo.cs"));
+        JsonElement[] lines = [.. data.GetProperty("lines").EnumerateArray()];
+
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.Equal([1, 2], lines.Select(line => line.GetProperty("number").GetInt32()));
+        Assert.Equal(["一", ""], lines.Select(line => line.GetProperty("text").GetString()));
+        Assert.Null(lines[1].GetProperty("terminator").GetString());
     }
 
     [Fact(DisplayName = "读取源码文件默认读取整个文件并标注末尾")]
@@ -148,24 +169,34 @@ public sealed class SourceToolTests
             Path.Combine(_root, "长文档.md"),
             string.Concat(Enumerable.Range(1, 60).Select(line => $"L{line}\n")));
 
-        string output = Call("ReadSourceFile", ("path", "长文档.md"));
+        JsonElement data = CallData("ReadSourceFile", ("path", "长文档.md"));
+        JsonElement[] lines = [.. data.GetProperty("lines").EnumerateArray()];
 
-        Assert.StartsWith(
-            "（已到文件结尾，实际返回第 1 到 61 行）\n<<<KUROE_TEXT_BEGIN>>> 1 |L1\n 2 |L2\n",
-            output,
-            StringComparison.Ordinal);
-        Assert.Contains("60 |L60\n", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("已截断", output, StringComparison.Ordinal);
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(61, lines.Length);
+        Assert.Equal(1, lines[0].GetProperty("number").GetInt32());
+        Assert.Equal("L1", lines[0].GetProperty("text").GetString());
+        Assert.Equal(61, lines[^1].GetProperty("number").GetInt32());
+        Assert.Equal(string.Empty, lines[^1].GetProperty("text").GetString());
     }
 
-    [Fact(DisplayName = "读取源码文件截断过长内容")]
-    public void ReadSourceFile_truncates_long_content()
+    [Fact(DisplayName = "读取源码文件按总字符预算截断内容")]
+    public void ReadSourceFile_truncates_content_over_the_character_budget()
     {
         _files.AddFile(Path.Combine(_root, "long.cs"), new string('a', 12000));
 
-        string output = Call("ReadSourceFile", ("path", "long.cs"), ("maxLineChars", "50000"));
+        JsonElement data = CallData(
+            "ReadSourceFile",
+            ("path", "long.cs"),
+            ("maxLineChars", "50000"));
+        JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
 
-        Assert.StartsWith("（内容超过 10000 字符，已截断）\n<<<KUROE_TEXT_BEGIN>>>", output, StringComparison.Ordinal);
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.Equal(10000, line.GetProperty("text").GetString()?.Length);
+        Assert.True(line.GetProperty("truncated").GetBoolean());
+        Assert.Null(line.GetProperty("terminator").GetString());
     }
 
     [Fact(DisplayName = "读取源码文件按默认值截断过长单行")]
@@ -173,12 +204,13 @@ public sealed class SourceToolTests
     {
         _files.AddFile(Path.Combine(_root, "line.cs"), new string('a', 400));
 
-        string output = Call("ReadSourceFile", ("path", "line.cs"), ("to", "1"));
+        JsonElement data = CallData("ReadSourceFile", ("path", "line.cs"), ("to", "1"));
+        JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
 
-        Assert.StartsWith(
-            $"<<<KUROE_TEXT_BEGIN>>>1 |{new string('a', 300)}（本行共 400 字符，已截断）",
-            output,
-            StringComparison.Ordinal);
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(300, line.GetProperty("text").GetString()?.Length);
+        Assert.True(line.GetProperty("truncated").GetBoolean());
+        Assert.Null(line.GetProperty("terminator").GetString());
     }
 
     [Fact(DisplayName = "读取源码文件接受读取上限")]
@@ -186,9 +218,17 @@ public sealed class SourceToolTests
     {
         _files.AddFile(Path.Combine(_root, "short.cs"), "abcdef");
 
-        Assert.Equal(
-            "（内容超过 5 字符，已截断）\n<<<KUROE_TEXT_BEGIN>>>1 |ab<<<KUROE_TEXT_END>>>",
-            Call("ReadSourceFile", ("path", "short.cs"), ("maxChars", "5"), ("maxLineChars", "100")));
+        JsonElement data = CallData(
+            "ReadSourceFile",
+            ("path", "short.cs"),
+            ("maxChars", "5"),
+            ("maxLineChars", "100"));
+        JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
+
+        Assert.Equal("abcde", line.GetProperty("text").GetString());
+        Assert.Null(line.GetProperty("terminator").GetString());
+        Assert.True(line.GetProperty("truncated").GetBoolean());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取源码文件拒绝非法读取上限")]
@@ -237,8 +277,8 @@ public sealed class SourceToolTests
         Assert.Contains("不存在", Call("ReadSourceFile", ("path", "Kuroe/nope.cs")));
     }
 
-    [Fact(DisplayName = "读取源码文件声明路径参数")]
-    public void ReadSourceFile_declares_path_parameter()
+    [Fact(DisplayName = "读取源码文件声明路径与行范围参数")]
+    public void ReadSourceFile_declares_path_and_range_parameters()
     {
         SourceTool tool = Tool();
         ToolDefinition list = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListSourceDirectory").Definition;
@@ -247,10 +287,7 @@ public sealed class SourceToolTests
         Assert.True(list.Parameters.Single(parameter => parameter.Name.Value == "path").Path);
         Assert.True(read.Parameters.Single(parameter => parameter.Name.Value == "path").Path);
         Assert.False(read.Parameters.Single(parameter => parameter.Name.Value == "from").Path);
-
-        ToolParameter lineNumbers = read.Parameters.Single(parameter => parameter.Name.Value == "lineNumbers");
-        Assert.True(lineNumbers.Flag);
-        Assert.False(lineNumbers.Required);
+        Assert.DoesNotContain(read.Parameters, parameter => parameter.Name.Value == "lineNumbers");
     }
 
     private SourceTool Tool() => new(_root, _files);
@@ -260,9 +297,9 @@ public sealed class SourceToolTests
         string json = Render(name, args);
         using JsonDocument document = JsonDocument.Parse(json);
 
-        return document.RootElement.TryGetProperty("data", out JsonElement data)
-            && data.TryGetProperty("summary", out JsonElement summary)
-                ? summary.GetString() ?? string.Empty
+        return document.RootElement.TryGetProperty("errors", out JsonElement errors)
+            && errors.GetArrayLength() > 0
+                ? errors[0].GetProperty("message").GetString() ?? string.Empty
                 : json;
     }
 

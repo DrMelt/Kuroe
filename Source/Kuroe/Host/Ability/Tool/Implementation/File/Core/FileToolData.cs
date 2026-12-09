@@ -20,7 +20,7 @@ public enum FileEntryKind
 public sealed record FileReadRawData(
     [property: Description("相对路径基准目录的文件路径。")] string Path,
     [property: Description("按原文读取时的文本。")] string Text,
-    [property: Description("读取内容是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("读取内容是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>按行读取文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -32,7 +32,7 @@ public sealed record FileReadLinesData(
     int? To,
     [property: Description("按行读取到的内容。")] IReadOnlyList<FileReadLineData> Lines,
     [property: Description("请求的结束行是否超出文件尾。")] bool ToBeyondEnd,
-    [property: Description("读取内容是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("读取内容是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>按行读取中的一行。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -47,7 +47,7 @@ public sealed record FileReadLineData(
 public sealed record FileWriteData(
     [property: Description("相对路径基准目录的文件路径。")] string Path,
     [property: Description("写入的字符数。")] int Characters,
-    [property: Description("是否追加写入。")] bool Append) : ToolData;
+    [property: Description("是否追加写入。")] bool Append) : IToolData;
 
 /// <summary>目录列表结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -55,7 +55,7 @@ public sealed record FileListData(
     [property: Description("相对路径基准目录的目录路径。")] string Path,
     [property: Description("返回的目录条目，不超过条目上限。")] IReadOnlyList<FileEntryData> Entries,
     [property: Description("截断前的条目总数。")] int TotalEntries,
-    [property: Description("条目是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("条目是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>目录中的一个条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -71,7 +71,7 @@ public sealed record FileInfoData(
     [property: Description("创建时间。")] string Created,
     [property: Description("最后修改时间。")] string Modified,
     [property: Description("最后访问时间。")] string Accessed,
-    [property: Description("文件属性。")] FileAttributesData Attributes) : ToolData;
+    [property: Description("文件属性。")] FileAttributesData Attributes) : IToolData;
 
 /// <summary>文件属性。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -85,13 +85,13 @@ public sealed record FileAttributesData(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileMoveData(
     [property: Description("源路径。")] string Source,
-    [property: Description("目标路径。")] string Target) : ToolData;
+    [property: Description("目标路径。")] string Target) : IToolData;
 
 /// <summary>删除文件或目录的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileDeleteData(
     [property: Description("被删除的路径。")] string Path,
-    [property: Description("被删除条目的类型。")] FileEntryKind Kind) : ToolData;
+    [property: Description("被删除条目的类型。")] FileEntryKind Kind) : IToolData;
 
 /// <summary>文本搜索结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -99,7 +99,7 @@ public sealed record FileSearchData(
     IReadOnlyList<FileSearchMatchData> Matches,
     [property: Description("扫描的文件数。")] int ScannedFiles,
     [property: Description("匹配总数。")] int Occurrences,
-    [property: Description("结果是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("结果是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>文本搜索中的一处匹配。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -121,7 +121,7 @@ public sealed record FileReplaceData(
     [property: Description("成功替换的总处数。")] int TotalReplacements,
     [property: Description("是否为预演。")] bool DryRun,
     [property: Description("截断前的逐文件结果总数。")] int TotalFiles,
-    [property: Description("逐文件结果是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("逐文件结果是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>批量替换中一个文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

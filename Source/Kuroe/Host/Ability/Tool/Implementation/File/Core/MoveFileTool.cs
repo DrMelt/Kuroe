@@ -107,10 +107,7 @@ public sealed class MoveFileTool : ITool
         }
 
         return ToolDataJson.Payload(
-            new FileMoveData(source, target)
-            {
-                Summary = $"已把 {source} 移动到 {target}。",
-            },
+            new FileMoveData(source, target),
             FileToolJson.Default.FileMoveData);
     }
 }

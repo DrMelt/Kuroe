@@ -65,7 +65,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
             SearchFile(file, pattern.Value, matches, ref characters, characterBudget, ref occurrences, occurrenceLimit, firstPerFile);
         }
 
-        return new TextSearchResult(matches, scannedFiles, occurrences);
+        return new TextSearchResult(matches, scannedFiles, occurrences, characters >= characterBudget);
     }
 
     /// <summary>读取一个文件中的匹配，匹配行文本累计到预算或出现次数达到上限时停止。文件为二进制或读取失败时不收集。</summary>

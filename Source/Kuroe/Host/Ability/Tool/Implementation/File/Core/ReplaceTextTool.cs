@@ -5,7 +5,6 @@ using Kuroe.Host.Platform;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
-using Kuroe.Host.Ability.Tool.Implementation.File.Output;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
@@ -21,7 +20,6 @@ public sealed class ReplaceTextTool : ITool
     private const string DryRun = "dryRun";
     private const string EncodingName = "encoding";
 
-    private readonly IFileScope _scope;
     private readonly IFileReplacer _replacer;
 
     /// <summary>在多个文本文件中按字面文本或正则表达式批量替换。</summary>
@@ -66,7 +64,6 @@ public sealed class ReplaceTextTool : ITool
     /// <summary>用已建立的文件访问作用域与批量文本替换建立载体。</summary>
     public ReplaceTextTool(IFileScope scope, IFileReplacer replacer)
     {
-        _scope = scope;
         _replacer = replacer;
         Functions = [Definition.BindData(Replace, scope.Paths)];
     }
@@ -152,10 +149,7 @@ public sealed class ReplaceTextTool : ITool
             result.Value.Replacements,
             dryRun,
             totalFiles,
-            totalFiles > ReplaceTextLimit.MaxFiles)
-        {
-            Summary = new ReplaceReportText(result.Value, paths, dryRun, _scope.Root).ToString(),
-        };
+            totalFiles > ReplaceTextLimit.MaxFiles);
 
         return ToolDataJson.Payload(data, FileToolJson.Default.FileReplaceData);
     }

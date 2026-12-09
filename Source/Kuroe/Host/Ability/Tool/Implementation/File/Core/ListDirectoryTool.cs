@@ -4,7 +4,6 @@ using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess;
-using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
@@ -109,10 +108,7 @@ public sealed class ListDirectoryTool : ITool
                         entry.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File)),
             ],
             totalEntries,
-            totalEntries > DirectoryListingLimit.MaxEntries)
-        {
-            Summary = new DirectoryTreeText(_scope.Display(path), entries.Value).ToString(),
-        };
+            totalEntries > DirectoryListingLimit.MaxEntries);
 
         return ToolDataJson.Payload(data, FileToolJson.Default.FileListData);
     }

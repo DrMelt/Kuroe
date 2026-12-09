@@ -1,6 +1,5 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 
 namespace Kuroe.Host.Ability.Tool;
 
@@ -29,7 +28,6 @@ public static class ToolReturnSchema
     /// <param name="dataSchema">成功时的 data 对象 schema。</param>
     public static JsonElement Of(JsonElement dataSchema)
     {
-        dataSchema = WithSummary(dataSchema);
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer, Rendering))
         {
@@ -42,29 +40,6 @@ public static class ToolReturnSchema
         }
 
         using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
-
-        return document.RootElement.Clone();
-    }
-
-    /// <summary>给 data schema 补上可选的人类可读摘要字段。</summary>
-    private static JsonElement WithSummary(JsonElement dataSchema)
-    {
-        if (JsonNode.Parse(dataSchema.GetRawText()) is not JsonObject root
-            || root["properties"] is not JsonObject properties)
-        {
-            return dataSchema;
-        }
-
-        if (!properties.ContainsKey("summary"))
-        {
-            properties["summary"] = new JsonObject
-            {
-                ["type"] = "string",
-                ["description"] = "工具结果的人类可读摘要，可选。",
-            };
-        }
-
-        using JsonDocument document = JsonDocument.Parse(root.ToJsonString());
 
         return document.RootElement.Clone();
     }

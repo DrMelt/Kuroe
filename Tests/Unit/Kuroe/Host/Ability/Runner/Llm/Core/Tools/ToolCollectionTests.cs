@@ -119,8 +119,9 @@ public sealed class ToolCollectionTests
         JsonElement schema = function.ReturnJsonSchema.Value;
         Assert.True(schema.TryGetProperty("anyOf", out JsonElement branches));
         Assert.Equal(2, branches.GetArrayLength());
-        Assert.True(branches[0].GetProperty("properties").GetProperty("data").GetProperty("properties")
-            .TryGetProperty("summary", out _));
+        JsonElement data = branches[0].GetProperty("properties").GetProperty("data");
+        Assert.Equal("object", data.GetProperty("type").GetString());
+        Assert.True(data.TryGetProperty("properties", out _));
     }
 
     [Fact(DisplayName = "工具调用只在运行时报告进度")]
@@ -278,7 +279,7 @@ public sealed class ToolCollectionTests
 }
 
 /// <summary>测试用文本 data。</summary>
-internal sealed record TestTextData(string Text) : ToolData;
+internal sealed record TestTextData(string Text) : IToolData;
 
 /// <summary>测试文本 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

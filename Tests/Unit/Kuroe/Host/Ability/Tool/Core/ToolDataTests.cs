@@ -19,18 +19,15 @@ public sealed class ToolDataTests
         Assert.Equal("object", schema.GetProperty("type").GetString());
         Assert.True(schema.GetProperty("properties").TryGetProperty("text", out JsonElement text));
         Assert.Equal("说明", text.GetProperty("description").GetString());
-        Assert.True(schema.GetProperty("properties").TryGetProperty("summary", out _));
-        Assert.DoesNotContain("summary", schema.GetProperty("required").EnumerateArray().Select(value => value.GetString()));
         Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal("值", payload.Data.GetProperty("text").GetString());
-        Assert.False(payload.Data.TryGetProperty("summary", out _));
     }
 }
 
 /// <summary>测试数据。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record SampleData(
-    [property: Description("说明")] string Text) : ToolData;
+    [property: Description("说明")] string Text) : IToolData;
 
 /// <summary>测试数据的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

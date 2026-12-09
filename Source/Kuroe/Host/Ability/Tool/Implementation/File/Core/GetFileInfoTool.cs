@@ -2,7 +2,6 @@ using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
-using Kuroe.Host.Ability.Tool.Implementation.File.Output;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
@@ -73,10 +72,7 @@ public sealed class GetFileInfoTool : ITool
                         facts.Attributes.HasFlag(FileAttributes.ReadOnly),
                         facts.Attributes.HasFlag(FileAttributes.Hidden),
                         facts.Attributes.HasFlag(FileAttributes.System),
-                        facts.Attributes.HasFlag(FileAttributes.Archive)))
-                {
-                    Summary = new FileInfoText(path, facts).ToString(),
-                },
+                        facts.Attributes.HasFlag(FileAttributes.Archive))),
                 FileToolJson.Default.FileInfoData);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

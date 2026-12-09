@@ -36,7 +36,7 @@ public sealed class TimeTool(TimeProvider time) : ITool
 public sealed record TimeToolData(
     [property: Description("当地时间，yyyy-MM-dd HH:mm:ss。")] string LocalTime,
     [property: Description("时区偏移，如 +08:00。")] string TimeZone,
-    [property: Description("UTC 偏移分钟。")] int UtcOffsetMinutes) : ToolData;
+    [property: Description("UTC 偏移分钟。")] int UtcOffsetMinutes) : IToolData;
 
 /// <summary>时间工具 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

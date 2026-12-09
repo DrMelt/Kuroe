@@ -3,18 +3,12 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
-using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace Kuroe.Host.Ability.Tool;
 
-/// <summary>工具成功数据的基类：类型化 data 同时用于序列化和生成返回 schema。摘要可选。</summary>
-public abstract record ToolData
-{
-    /// <summary>工具结果的人类可读摘要，可选。</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Summary { get; init; }
-}
+/// <summary>工具成功数据的标记接口：类型化 data 同时用于序列化和生成返回 schema。</summary>
+public interface IToolData;
 
 /// <summary>为无法由静态类型完整表达的数据属性补充 schema 片段。</summary>
 /// <param name="json">要合并到属性 schema 的 JSON 对象。</param>
@@ -35,7 +29,7 @@ public static class ToolDataJson
     };
 
     /// <summary>按类型元数据生成 data schema。</summary>
-    public static JsonElement Schema<T>(JsonTypeInfo<T> typeInfo) where T : ToolData
+    public static JsonElement Schema<T>(JsonTypeInfo<T> typeInfo) where T : IToolData
     {
         JsonNode? node = JsonSchemaExporter.GetJsonSchemaAsNode(typeInfo, Exporter);
         if (node is not JsonObject)
@@ -49,7 +43,7 @@ public static class ToolDataJson
     }
 
     /// <summary>按类型元数据序列化 data，结果必须是 JSON 对象。</summary>
-    public static ToolPayload Payload<T>(T data, JsonTypeInfo<T> typeInfo) where T : ToolData =>
+    public static ToolPayload Payload<T>(T data, JsonTypeInfo<T> typeInfo) where T : IToolData =>
         JsonSerializer.SerializeToNode(data, typeInfo) is JsonObject payload
             ? ToolPayload.FromObject(payload)
             : throw new InvalidOperationException($"工具数据 {typeof(T).Name} 的序列化结果不是对象。");

@@ -21,7 +21,7 @@ public sealed record SourceListData(
     [property: Description("相对路径。")] string Path,
     [property: Description("返回的目录条目，不超过条目上限。")] IReadOnlyList<SourceEntryData> Entries,
     [property: Description("截断前的条目总数。")] int TotalEntries,
-    [property: Description("条目是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("条目是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>导出资料目录中的一个条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -37,7 +37,7 @@ public sealed record SourceReadData(
     [property: Description("结束行号。")] int? To,
     IReadOnlyList<SourceLineData> Lines,
     [property: Description("请求的结束行是否超出文件尾。")] bool ToBeyondEnd,
-    [property: Description("读取内容是否被截断。")] bool Truncated) : ToolData;
+    [property: Description("读取内容是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>导出资料读取中的一行。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

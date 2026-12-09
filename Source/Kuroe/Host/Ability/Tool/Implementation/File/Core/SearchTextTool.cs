@@ -111,7 +111,7 @@ public sealed class SearchTextTool : ITool
         {
             if (result.Value.ScannedFiles == 0)
             {
-                return ToolErrors.Argument(SearchReportText.NoSearchableFiles(scope));
+                return ToolErrors.Argument(NoSearchableFiles(scope));
             }
 
             if (result.Value.Occurrences == 0)
@@ -138,10 +138,7 @@ public sealed class SearchTextTool : ITool
             ],
             result.Value.ScannedFiles,
             result.Value.Occurrences,
-            result.Value.Matches.Any(match => match.Truncated))
-        {
-            Summary = new SearchReportText(result.Value, query.Value, scope, _scope.Root).ToString(),
-        };
+            result.Value.Truncated || result.Value.Matches.Any(match => match.Truncated));
 
         return ToolDataJson.Payload(data, FileToolJson.Default.FileSearchData);
     }
@@ -149,6 +146,9 @@ public sealed class SearchTextTool : ITool
     /// <summary>搜索范围的展示文本，省略路径时取路径基准。</summary>
     private string Scope(IReadOnlyList<string> paths) =>
         paths.Count == 0 ? _scope.Display(string.Empty) : string.Join('、', paths);
+
+    /// <summary>范围内没有可搜索文件时的文本。</summary>
+    private static string NoSearchableFiles(string scope) => $"在 {scope} 中没有可搜索的文件。";
 
     /// <summary>唯一性校验失败的交回文本，列出已定位的匹配行。</summary>
     private string Duplicate(TextSearchResult result, TextQuery query, string scope)
