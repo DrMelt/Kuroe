@@ -1,3 +1,4 @@
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;

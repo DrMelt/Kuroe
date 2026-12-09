@@ -1,5 +1,6 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Contract.Shared;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Microsoft.Extensions.AI;
 using Xunit;
 

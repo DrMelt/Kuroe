@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 

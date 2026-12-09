@@ -1,6 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Xunit;
-using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 

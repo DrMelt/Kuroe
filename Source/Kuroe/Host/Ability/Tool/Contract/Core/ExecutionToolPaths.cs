@@ -1,4 +1,5 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Kernel.Execution.Shared.Ports;
 
 namespace Kuroe.Host.Ability.Tool.Contract;

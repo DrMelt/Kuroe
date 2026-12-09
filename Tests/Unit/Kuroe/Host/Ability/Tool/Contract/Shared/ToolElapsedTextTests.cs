@@ -1,3 +1,4 @@
+using Kuroe.Host.Ability.Tool.Contract.Shared.Records;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;

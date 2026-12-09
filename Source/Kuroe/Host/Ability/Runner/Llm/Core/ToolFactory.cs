@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.Llm;

@@ -1,5 +1,5 @@
+using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
 using Xunit;
-using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 

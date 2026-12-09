@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 

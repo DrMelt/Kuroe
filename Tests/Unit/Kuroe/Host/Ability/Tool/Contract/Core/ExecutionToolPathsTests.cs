@@ -1,6 +1,6 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared;
-using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Tests;
 
