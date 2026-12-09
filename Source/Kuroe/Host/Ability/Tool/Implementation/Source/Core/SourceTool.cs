@@ -18,7 +18,7 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
     /// <summary>列出导出目录内一个目录的直接子项。</summary>
     private static readonly ToolDefinition ListSourceDirectory = new(
         new ToolPath("source/ListSourceDirectory"),
-        "列出导出目录内一个目录的直接子项。",
+        $"列出导出目录内一个目录的直接子项。条目最多返回 {DirectoryListingLimit.MaxEntries} 条，超出时截断并在 data 中给出总数与截断标记。",
         [new ToolParameter(new ToolName(PathName), "相对导出目录的目录路径，缺省为导出目录根", Path: true)])
     {
         ReturnSchema = SourceToolSchemas.List,
@@ -61,13 +61,18 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             return entries.ErrorsOrEmptyList;
         }
 
+        int totalEntries = entries.Value.Count;
         SourceListData data = new(
             scope.Display(path),
             [
-                .. entries.Value.Select(entry => new SourceEntryData(
-                    entry.Name,
-                    entry.IsDirectory ? SourceEntryKind.Directory : SourceEntryKind.File)),
-            ])
+                .. entries.Value
+                    .Take(DirectoryListingLimit.MaxEntries)
+                    .Select(entry => new SourceEntryData(
+                        entry.Name,
+                        entry.IsDirectory ? SourceEntryKind.Directory : SourceEntryKind.File)),
+            ],
+            totalEntries,
+            totalEntries > DirectoryListingLimit.MaxEntries)
         {
             Summary = new DirectoryListingText(scope.Display(path), entries.Value).ToString(),
         };

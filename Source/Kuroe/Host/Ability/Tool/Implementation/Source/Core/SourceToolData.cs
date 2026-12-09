@@ -19,7 +19,9 @@ public enum SourceEntryKind
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SourceListData(
     [property: Description("相对路径。")] string Path,
-    IReadOnlyList<SourceEntryData> Entries) : ToolData;
+    [property: Description("返回的目录条目，不超过条目上限。")] IReadOnlyList<SourceEntryData> Entries,
+    [property: Description("截断前的条目总数。")] int TotalEntries,
+    [property: Description("条目是否被截断。")] bool Truncated) : ToolData;
 
 /// <summary>导出资料目录中的一个条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

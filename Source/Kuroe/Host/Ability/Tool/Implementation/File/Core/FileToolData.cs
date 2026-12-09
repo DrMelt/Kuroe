@@ -53,7 +53,9 @@ public sealed record FileWriteData(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileListData(
     [property: Description("相对路径基准目录的目录路径。")] string Path,
-    IReadOnlyList<FileEntryData> Entries) : ToolData;
+    [property: Description("返回的目录条目，不超过条目上限。")] IReadOnlyList<FileEntryData> Entries,
+    [property: Description("截断前的条目总数。")] int TotalEntries,
+    [property: Description("条目是否被截断。")] bool Truncated) : ToolData;
 
 /// <summary>目录中的一个条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

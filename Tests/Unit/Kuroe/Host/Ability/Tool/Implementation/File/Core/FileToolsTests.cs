@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Files.Shared;
@@ -798,6 +799,43 @@ public sealed class FileToolsTests
     {
         Assert.Contains("depth", Call("ListDirectory", ("depth", "0")));
         Assert.Contains("depth", Call("ListDirectory", ("depth", "-1")));
+    }
+
+    [Fact(DisplayName = "列目录截断超过上限的条目并报告总数")]
+    public void ListDirectory_truncates_entries_beyond_the_limit_and_reports_the_total()
+    {
+        for (int index = 1; index <= DirectoryListingLimit.MaxEntries + 1; index++)
+        {
+            _files.AddFile(PathOf($"File{index:000}.cs"), "x");
+        }
+
+        string summary = Call("ListDirectory");
+        JsonElement data = CallData("ListDirectory");
+
+        Assert.Contains($"路径基准根 的条目（{DirectoryListingLimit.MaxEntries + 1}）：", summary, StringComparison.Ordinal);
+        Assert.Contains($"…仅列出前 {DirectoryListingLimit.MaxEntries} 条", summary, StringComparison.Ordinal);
+        Assert.Equal(DirectoryListingLimit.MaxEntries, data.GetProperty("entries").GetArrayLength());
+        Assert.Equal(DirectoryListingLimit.MaxEntries + 1, data.GetProperty("totalEntries").GetInt32());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.DoesNotContain(
+            $"File{DirectoryListingLimit.MaxEntries + 1:000}.cs",
+            data.GetProperty("entries").GetRawText(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "列目录在上限内不标记截断")]
+    public void ListDirectory_reports_no_truncation_within_the_limit()
+    {
+        for (int index = 1; index <= DirectoryListingLimit.MaxEntries; index++)
+        {
+            _files.AddFile(PathOf($"File{index:000}.cs"), "x");
+        }
+
+        JsonElement data = CallData("ListDirectory");
+
+        Assert.Equal(DirectoryListingLimit.MaxEntries, data.GetProperty("entries").GetArrayLength());
+        Assert.Equal(DirectoryListingLimit.MaxEntries, data.GetProperty("totalEntries").GetInt32());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "写文件创建含内容的文件")]
@@ -1750,22 +1788,32 @@ public sealed class FileToolsTests
 
     private string Call(string name, params (string Key, object? Value)[] args)
     {
-        string json = ToolResult.Render(Face().SelectMany(tool => tool.Functions)
-            .Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
-        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+        string json = Render(name, args);
+        using JsonDocument document = JsonDocument.Parse(json);
 
-        if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
-            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary))
+        if (document.RootElement.TryGetProperty("data", out JsonElement data)
+            && data.TryGetProperty("summary", out JsonElement summary))
         {
             return summary.GetString() ?? string.Empty;
         }
 
-        return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)
+        return document.RootElement.TryGetProperty("errors", out JsonElement errors)
             && errors.GetArrayLength() > 0
                 ? errors[0].GetProperty("message").GetString() ?? string.Empty
                 : json;
     }
+
+    private JsonElement CallData(string name, params (string Key, object? Value)[] args)
+    {
+        using JsonDocument document = JsonDocument.Parse(Render(name, args));
+
+        return document.RootElement.GetProperty("data").Clone();
+    }
+
+    private string Render(string name, params (string Key, object? Value)[] args) =>
+        ToolResult.Render(Face().SelectMany(tool => tool.Functions)
+            .Single(function => function.Definition.Path.Name.Value == name)
+            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 
     /// <summary>按函数名与参数名取参数声明。</summary>
     private static ToolParameter Parameter(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>

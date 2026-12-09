@@ -10,9 +10,6 @@ public readonly record struct DirectoryListingText(
     string DisplayPath,
     IReadOnlyList<DirectoryEntry> Entries)
 {
-    /// <summary>目录列表的条目上限。</summary>
-    public const int MaxEntries = 200;
-
     /// <summary>目录列表文本。空目录只返回提示。</summary>
     public override string ToString()
     {
@@ -23,14 +20,14 @@ public readonly record struct DirectoryListingText(
 
         var text = new StringBuilder();
         text.Append($"{DisplayPath} 的条目（{Entries.Count}）：");
-        foreach (DirectoryEntry entry in Entries.Take(MaxEntries))
+        foreach (DirectoryEntry entry in Entries.Take(DirectoryListingLimit.MaxEntries))
         {
             text.Append($"\n  {entry.Name}{(entry.IsDirectory ? "/" : string.Empty)}");
         }
 
-        if (Entries.Count > MaxEntries)
+        if (Entries.Count > DirectoryListingLimit.MaxEntries)
         {
-            text.Append($"\n…仅列出前 {MaxEntries} 条");
+            text.Append($"\n…仅列出前 {DirectoryListingLimit.MaxEntries} 条");
         }
 
         return text.ToString();

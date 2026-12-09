@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -73,15 +75,23 @@ public sealed class SourceToolTests
     [Fact(DisplayName = "列源码目录按上限截断")]
     public void ListSourceDirectory_truncates_beyond_limit()
     {
-        for (int index = 1; index <= 201; index++)
+        for (int index = 1; index <= DirectoryListingLimit.MaxEntries + 1; index++)
         {
             _files.AddFile(Path.Combine(_root, "Kuroe", $"File{index:000}.cs"), "x");
         }
 
         string output = Call("ListSourceDirectory", ("path", "Kuroe"));
+        JsonElement data = CallData("ListSourceDirectory", ("path", "Kuroe"));
 
-        Assert.Contains("仅列出前 200 条", output);
-        Assert.DoesNotContain("File201.cs", output);
+        Assert.Contains($"仅列出前 {DirectoryListingLimit.MaxEntries} 条", output);
+        Assert.DoesNotContain($"File{DirectoryListingLimit.MaxEntries + 1:000}.cs", output);
+        Assert.Equal(DirectoryListingLimit.MaxEntries, data.GetProperty("entries").GetArrayLength());
+        Assert.Equal(DirectoryListingLimit.MaxEntries + 1, data.GetProperty("totalEntries").GetInt32());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.DoesNotContain(
+            $"File{DirectoryListingLimit.MaxEntries + 1:000}.cs",
+            data.GetProperty("entries").GetRawText(),
+            StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "读取源码文件读取精确行范围")]
@@ -247,13 +257,23 @@ public sealed class SourceToolTests
 
     private string Call(string name, params (string Key, object? Value)[] args)
     {
-        string json = ToolResult.Render(Tool().Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
-        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+        string json = Render(name, args);
+        using JsonDocument document = JsonDocument.Parse(json);
 
-        return document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
-            && data.TryGetProperty("summary", out System.Text.Json.JsonElement summary)
+        return document.RootElement.TryGetProperty("data", out JsonElement data)
+            && data.TryGetProperty("summary", out JsonElement summary)
                 ? summary.GetString() ?? string.Empty
                 : json;
     }
+
+    private JsonElement CallData(string name, params (string Key, object? Value)[] args)
+    {
+        using JsonDocument document = JsonDocument.Parse(Render(name, args));
+
+        return document.RootElement.GetProperty("data").Clone();
+    }
+
+    private string Render(string name, params (string Key, object? Value)[] args) =>
+        ToolResult.Render(Tool().Functions.Single(function => function.Definition.Path.Name.Value == name)
+            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 }

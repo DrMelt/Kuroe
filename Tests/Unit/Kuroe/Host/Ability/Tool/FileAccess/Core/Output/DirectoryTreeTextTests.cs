@@ -36,14 +36,14 @@ public sealed class DirectoryTreeTextTests
     {
         DirectoryTreeEntry[] entries =
         [
-            .. Enumerable.Range(1, DirectoryListingText.MaxEntries + 1)
+            .. Enumerable.Range(1, DirectoryListingLimit.MaxEntries + 1)
                 .Select(index => new DirectoryTreeEntry($"File{index:000}.cs", false)),
         ];
 
         string text = new DirectoryTreeText("工作目录根", entries).ToString();
 
-        Assert.Contains($"工作目录根 的条目（{DirectoryListingText.MaxEntries + 1}）：", text, StringComparison.Ordinal);
-        Assert.Contains($"…仅列出前 {DirectoryListingText.MaxEntries} 条", text, StringComparison.Ordinal);
+        Assert.Contains($"工作目录根 的条目（{DirectoryListingLimit.MaxEntries + 1}）：", text, StringComparison.Ordinal);
+        Assert.Contains($"…仅列出前 {DirectoryListingLimit.MaxEntries} 条", text, StringComparison.Ordinal);
         Assert.Contains("File200.cs", text, StringComparison.Ordinal);
         Assert.DoesNotContain("File201.cs", text, StringComparison.Ordinal);
     }

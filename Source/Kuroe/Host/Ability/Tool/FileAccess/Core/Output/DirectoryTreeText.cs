@@ -20,14 +20,14 @@ public readonly record struct DirectoryTreeText(
 
         var text = new StringBuilder();
         text.Append($"{DisplayPath} 的条目（{Entries.Count}）：");
-        foreach (DirectoryTreeEntry entry in Entries.Take(DirectoryListingText.MaxEntries))
+        foreach (DirectoryTreeEntry entry in Entries.Take(DirectoryListingLimit.MaxEntries))
         {
             text.Append($"\n  {entry.RelativePath}{(entry.IsDirectory ? "/" : string.Empty)}");
         }
 
-        if (Entries.Count > DirectoryListingText.MaxEntries)
+        if (Entries.Count > DirectoryListingLimit.MaxEntries)
         {
-            text.Append($"\n…仅列出前 {DirectoryListingText.MaxEntries} 条");
+            text.Append($"\n…仅列出前 {DirectoryListingLimit.MaxEntries} 条");
         }
 
         return text.ToString();

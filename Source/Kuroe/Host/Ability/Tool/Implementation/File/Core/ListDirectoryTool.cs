@@ -25,7 +25,7 @@ public sealed class ListDirectoryTool : ITool
     /// <summary>列出目录条目。</summary>
     public static ToolDefinition Definition { get; } = new(
         new ToolPath("file/read/ListDirectory"),
-        $"列出路径基准目录内一个目录的条目。缺省只列直接子项，{Recursive} 为真或给出 {Depth} 时递归。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选输出条目，排除模式命中目录时整棵子树不再进入。",
+        $"列出路径基准目录内一个目录的条目。缺省只列直接子项，{Recursive} 为真或给出 {Depth} 时递归。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选输出条目，排除模式命中目录时整棵子树不再进入。条目最多返回 {DirectoryListingLimit.MaxEntries} 条，超出时截断并在 data 中给出总数与截断标记。",
         [
             new ToolParameter(new ToolName(PathName), "相对路径基准目录的目录路径，缺省为路径基准目录", Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName(Include), "只包含名称匹配的条目，支持 * 与 ?，区分大小写，省略时不限制", List: true),
@@ -98,13 +98,18 @@ public sealed class ListDirectoryTool : ITool
             return entries.ErrorsOrEmptyList;
         }
 
+        int totalEntries = entries.Value.Count;
         FileListData data = new(
             _scope.Display(path),
             [
-                .. entries.Value.Select(entry => new FileEntryData(
-                    entry.RelativePath,
-                    entry.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File)),
-            ])
+                .. entries.Value
+                    .Take(DirectoryListingLimit.MaxEntries)
+                    .Select(entry => new FileEntryData(
+                        entry.RelativePath,
+                        entry.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File)),
+            ],
+            totalEntries,
+            totalEntries > DirectoryListingLimit.MaxEntries)
         {
             Summary = new DirectoryTreeText(_scope.Display(path), entries.Value).ToString(),
         };

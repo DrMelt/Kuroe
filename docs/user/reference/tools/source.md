@@ -13,6 +13,8 @@
 
 给出的路径相对导出目录解析，必须落在导出目录内，越界、空字符串与空白都拒绝；`ListSourceDirectory` 的 `path` 省略时列出导出目录根。`ReadSourceFile` 的行号从 1 起，`to` 省略或超出文件行数时读到文件尾。
 
+`ListSourceDirectory` 的 `data.entries` 与摘要使用同一上限，超过 200 条时截断并提示，`data` 给出截断前总数 `totalEntries` 与截断标记 `truncated`。
+
 `lineNumbers`、`maxChars` 与 `maxLineChars` 的含义与读取输出格式与文件工具的 `ReadFile` 一致，见[文件](file.md#文本)。文本按 UTF-8 解码。
 
 导出目录随发布产物提供，产物与工作目录见[安装与运行](../../usage/install-and-run.md#工作目录)。
