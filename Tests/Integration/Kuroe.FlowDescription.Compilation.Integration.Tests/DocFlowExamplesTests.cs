@@ -34,9 +34,8 @@ public sealed class DocFlowExamplesTests
     }
 
     private const string FlowExamplesPage = "docs/user/reference/flow-examples.md";
-    private const string QuickStartPage = "docs/user/quick-start.md";
 
-    private static readonly string[] Pages = [FlowExamplesPage, QuickStartPage];
+    private static readonly string[] Pages = [FlowExamplesPage];
 
     /// <summary>文档页面的流程示例，每个 Flows 代码块一条，页面路径随示例一起给出。</summary>
     public static TheoryData<string, string, string, string> Examples()

@@ -1,18 +1,46 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ErrorOr;
 using Files.Shared;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.FlowIntegration.HostInputs;
 
-/// <summary>hostStartInputs.json 的读取：文本形状是流程名到开始端口到宿主输入名的两层表。
+/// <summary>hostStartInputs.json 的读取与新建：文本形状是流程名到开始端口到宿主输入名的两层表。
 /// 文件不存在时没有表项，结构不符、名字为空与重复一次给全。</summary>
-public sealed class HostStartInputsStore(string file, IWorkspaceFiles files)
+public sealed class HostStartInputsStore(string file, IWorkspaceFiles files) : IHostStartInputsFile
 {
     private const string Section = "HostStartInputs";
 
     private readonly string _file = Path.GetFullPath(file);
     private readonly IWorkspaceFiles _files = files;
+
+    /// <inheritdoc/>
+    public string File => _file;
+
+    /// <summary>新建表文件并写入一条流程表项，文件已存在时返回冲突。</summary>
+    public ErrorOr<Success> WriteNew(
+        FlowName flow,
+        IReadOnlyDictionary<PortName, string> bindings)
+    {
+        try
+        {
+            if (_files.FileExists(_file))
+            {
+                return [HostStartInputsErrors.Exists(_file)];
+            }
+
+            _files.WriteTextAtomic(_file, Serialize(flow, bindings));
+
+            return Result.Success;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [HostStartInputsErrors.Write(_file, ex.Message)];
+        }
+    }
 
     /// <summary>读入输入表，文件里没有出现的流程没有表项。</summary>
     public ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> Load()
@@ -34,6 +62,30 @@ public sealed class HostStartInputsStore(string file, IWorkspaceFiles files)
         }
 
         return Read(text);
+    }
+
+    /// <summary>把一条流程表项写成新的表文件文本。</summary>
+    private static string Serialize(FlowName flow, IReadOnlyDictionary<PortName, string> bindings)
+    {
+        JsonObject ports = [];
+        foreach ((PortName port, string input) in bindings)
+        {
+            ports[port.Value] = input;
+        }
+
+        JsonObject root = new()
+        {
+            [Section] = new JsonObject
+            {
+                [flow.Value] = ports,
+            },
+        };
+
+        return root.ToJsonString(new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        });
     }
 
     private ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> Read(string text)

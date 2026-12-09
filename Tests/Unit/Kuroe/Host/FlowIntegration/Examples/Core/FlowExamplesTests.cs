@@ -1,0 +1,181 @@
+using ErrorOr;
+using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.HostInputs;
+using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.TestSupport;
+using Xunit;
+
+namespace Kuroe.Host.FlowIntegration.Examples.Tests;
+
+/// <summary>示例安装：只在配置目录不存在时创建流程文件与宿主开始输入表。</summary>
+public sealed class FlowExamplesTests
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly InMemoryWorkspaceFiles _files = new();
+
+    private string ConfigDirectory => Path.Combine(_root, ".kuroe");
+
+    private string HostInputsFile => Path.Combine(ConfigDirectory, "hostStartInputs.json");
+
+    private string FlowFile => Path.Combine(ConfigDirectory, "flows", "快速开始.flow.json");
+
+    private static FlowExample Example => new(
+        "快速开始",
+        "按目标撰写一篇短文并保存到本次任务目录",
+        Path.Combine("flows", "快速开始.flow.json"),
+        "flow",
+        new Dictionary<PortName, string>
+        {
+            [new PortName("任务目录")] = StartSources.Task,
+            [new PortName("模型")] = StartSources.Model,
+        });
+
+    [Fact(DisplayName = "配置目录不存在时创建流程文件与宿主开始输入表")]
+    public void Install_creates_both_files_when_the_config_directory_is_missing()
+    {
+        StubFlowLibrary library = new() { Target = FlowFile };
+        FlowExamples examples = Create(library);
+
+        ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
+
+        Assert.False(installed.IsError);
+        Assert.Equal(FlowFile, installed.Value.FlowFile);
+        Assert.Equal(HostInputsFile, installed.Value.HostStartInputsFile);
+        Assert.True(library.Imported);
+        Assert.Equal(Example.FlowFile, library.RelativePath);
+        Assert.Equal(Example.FlowText, library.Text);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> table =
+            new HostStartInputsStore(HostInputsFile, _files).Load().Value;
+        Assert.Equal(StartSources.Task, table["快速开始"]["任务目录"]);
+        Assert.Equal(StartSources.Model, table["快速开始"]["模型"]);
+    }
+
+    [Fact(DisplayName = "配置目录存在时拒绝创建")]
+    public void Install_refuses_when_the_config_directory_exists()
+    {
+        _files.AddDirectory(ConfigDirectory);
+        StubFlowLibrary library = new() { Target = FlowFile };
+        FlowExamples examples = Create(library);
+
+        ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
+
+        Assert.True(installed.IsError);
+        Assert.Equal(FlowExampleErrorCodes.ConfigurationExists, installed.FirstError.Code);
+        Assert.False(library.Imported);
+        Assert.False(_files.FileExists(HostInputsFile));
+    }
+
+    [Fact(DisplayName = "未知示例拒绝安装")]
+    public void Install_refuses_an_unknown_example()
+    {
+        StubFlowLibrary library = new() { Target = FlowFile };
+        FlowExamples examples = Create(library);
+
+        ErrorOr<FlowExampleInstall> installed = examples.Install("不存在");
+
+        Assert.True(installed.IsError);
+        Assert.Equal(FlowExampleErrorCodes.Unknown, installed.FirstError.Code);
+        Assert.False(library.Imported);
+        Assert.False(_files.DirectoryExists(ConfigDirectory));
+    }
+
+    [Fact(DisplayName = "流程安装失败时删除本次创建的文件与空目录")]
+    public void Install_removes_created_files_when_the_flow_cannot_be_installed()
+    {
+        StubFlowLibrary library = new()
+        {
+            Target = FlowFile,
+            Failure = Error.Validation("Flow.Invalid", "流程不可用。"),
+        };
+        FlowExamples examples = Create(library);
+
+        ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
+
+        Assert.True(installed.IsError);
+        Assert.Contains(
+            installed.ErrorsOrEmptyList,
+            error => error.Description.Contains("流程不可用", StringComparison.Ordinal));
+        Assert.False(_files.FileExists(HostInputsFile));
+        Assert.False(_files.DirectoryExists(ConfigDirectory));
+    }
+
+    [Fact(DisplayName = "开始输入表写入失败时不删除已有文件")]
+    public void Install_does_not_delete_files_when_the_host_inputs_write_fails()
+    {
+        StubFlowLibrary library = new() { Target = FlowFile };
+        StubHostInputsFile hostInputs = new(HostInputsFile, _files)
+        {
+            Written = "existing",
+            Failure = Error.Conflict("Task.StartInput", "开始输入表已存在。"),
+        };
+        FlowExamples examples = new(library, hostInputs, ConfigDirectory, _files, [Example]);
+
+        ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
+
+        Assert.True(installed.IsError);
+        Assert.False(library.Imported);
+        Assert.True(_files.FileExists(HostInputsFile));
+        Assert.Equal("existing", _files.ReadText(HostInputsFile));
+    }
+
+    private FlowExamples Create(StubFlowLibrary library) =>
+        new(
+            library,
+            new HostStartInputsStore(HostInputsFile, _files),
+            ConfigDirectory,
+            _files,
+            [Example]);
+
+    /// <summary>记录安装请求的流程库替身，可返回失败。</summary>
+    private sealed class StubFlowLibrary : IFlowLibrary
+    {
+        public IReadOnlyList<FlowFailure> Failures => [];
+
+        public bool Imported { get; private set; }
+
+        public string? RelativePath { get; private set; }
+
+        public string? Text { get; private set; }
+
+        public string Target { get; init; } = "target";
+
+        public Error? Failure { get; init; }
+
+        public ErrorOr<FlowImport> Import(string source) => throw new NotSupportedException();
+
+        public ErrorOr<FlowImport> ImportText(string relativePath, string text)
+        {
+            Imported = true;
+            RelativePath = relativePath;
+            Text = text;
+
+            return Failure is { } failure
+                ? failure
+                : new FlowImport(Target, [new FlowName("快速开始")], [], []);
+        }
+
+        public ErrorOr<Success> Reload() => Result.Success;
+    }
+
+    /// <summary>可返回失败并可写入文件的开始输入表替身。</summary>
+    private sealed class StubHostInputsFile(string file, InMemoryWorkspaceFiles files) : IHostStartInputsFile
+    {
+        public string File => file;
+
+        public string? Written { get; init; }
+
+        public Error? Failure { get; init; }
+
+        public ErrorOr<Success> WriteNew(
+            FlowName flow,
+            IReadOnlyDictionary<PortName, string> bindings)
+        {
+            if (Written is { } text)
+            {
+                files.AddFile(file, text);
+            }
+
+            return Failure is { } failure ? failure : Result.Success;
+        }
+    }
+}

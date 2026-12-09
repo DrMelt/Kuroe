@@ -132,6 +132,7 @@ public sealed partial class ProjectLayoutTests
         AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Library", "Persistence", "Records");
         AssertDomain("Kuroe/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
         AssertDomain("Kuroe/Host/Ability", "Node", "Runner", "Tool");
+        AssertDomain("Kuroe/Host/FlowIntegration", "Examples", "Flows", "GraphFlow", "HostInputs", "Maf");
     }
 
     [Fact(DisplayName = "通用项目不引用产品项目")]

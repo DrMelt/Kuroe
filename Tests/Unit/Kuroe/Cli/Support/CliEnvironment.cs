@@ -45,17 +45,62 @@ internal sealed class CliEnvironment : IAsyncDisposable
     public StubRunner Runner { get; }
 
     /// <summary>按给定流程文件装配会话，并注册一个已选中的 fake 模型。顶层同时给出 HostStartInputs 时按宿主开始输入表另存一个文件。</summary>
-    public static CliEnvironment Create(string flowsJson)
+    public static CliEnvironment Create(string flowsJson) => CreateEnvironment(flowsJson, addModel: true);
+
+    /// <summary>装配没有配置目录与模型的会话，供示例创建使用。</summary>
+    public static CliEnvironment CreateEmpty() => CreateEnvironment(null, addModel: false);
+
+    /// <summary>在同一工作目录上再装配一次会话。</summary>
+    public CliSession OpenSession()
+    {
+        ErrorOr<CliSession> created = Assemble(Root, Files, Leases, Runner);
+        if (created.IsError)
+        {
+            throw new InvalidOperationException(string.Join('；', created.ErrorsOrEmptyList.Select(error => error.Description)));
+        }
+
+        return created.Value;
+    }
+
+    private static CliEnvironment CreateEnvironment(string? flowsJson, bool addModel)
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-cli-tests", Guid.NewGuid().ToString("N"));
         string config = Path.Combine(root, ".kuroe");
         InMemoryWorkspaceFiles files = new();
-        files.AddDirectory(config);
-        WriteFlowFiles(files, config, flowsJson);
+        if (flowsJson is not null)
+        {
+            WriteFlowFiles(files, config, flowsJson);
+        }
+
         InMemoryTaskLeaseStores leases = new();
 
         StubRunner runner = new();
-        ErrorOr<CliSession> created = CliSession.Create(
+        ErrorOr<CliSession> created = Assemble(root, files, leases, runner);
+        if (created.IsError)
+        {
+            throw new InvalidOperationException(string.Join('；', created.ErrorsOrEmptyList.Select(error => error.Description)));
+        }
+
+        CliSession session = created.Value;
+        if (addModel)
+        {
+            session.Catalog.AddProvider("test", "https://example.invalid/v1", "key").ThrowIfError();
+            session.Catalog.AddModel(
+                ModelName.Create("fake").Value,
+                ProviderName.Create("test").Value,
+                ProviderModelName.Create("fake").Value).ThrowIfError();
+            session.Models.Select(ModelName.Create("fake").Value).ThrowIfError();
+        }
+
+        return new CliEnvironment(root, files, leases, session, runner);
+    }
+
+    private static ErrorOr<CliSession> Assemble(
+        string root,
+        InMemoryWorkspaceFiles files,
+        InMemoryTaskLeaseStores leases,
+        StubRunner runner) =>
+        CliSession.Create(
             root,
             services =>
             {
@@ -71,21 +116,6 @@ internal sealed class CliEnvironment : IAsyncDisposable
             },
             new GraphFlowOptions { LlmRunnerFactory = runner },
             new KuroeCompositionOptions { Files = files, LeaseStores = leases.Create });
-        if (created.IsError)
-        {
-            throw new InvalidOperationException(string.Join('；', created.ErrorsOrEmptyList.Select(error => error.Description)));
-        }
-
-        CliSession session = created.Value;
-        session.Catalog.AddProvider("test", "https://example.invalid/v1", "key").ThrowIfError();
-        session.Catalog.AddModel(
-            ModelName.Create("fake").Value,
-            ProviderName.Create("test").Value,
-            ProviderModelName.Create("fake").Value).ThrowIfError();
-        session.Models.Select(ModelName.Create("fake").Value).ThrowIfError();
-
-        return new CliEnvironment(root, files, leases, session, runner);
-    }
 
     /// <summary>把测试夹具按顶层字段写成流程文件与宿主开始输入表，其余内容整体写进流程文件。</summary>
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, string config, string text)

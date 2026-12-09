@@ -6,6 +6,7 @@ using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Host.FlowIntegration.Flows;
+using Kuroe.Host.FlowIntegration.Examples;
 using Kuroe.Flow.Library;
 using Kuroe.Kernel.Tasks.Runtime;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ internal sealed class CliSession : IAsyncDisposable
         Catalog = provider.GetRequiredService<CatalogService>();
         Models = provider.GetRequiredService<ModelService>();
         Settings = provider.GetRequiredService<SettingsProvider>();
+        Examples = provider.GetRequiredService<IFlowExamples>();
     }
 
     /// <summary>用户任务域。</summary>
@@ -51,6 +53,9 @@ internal sealed class CliSession : IAsyncDisposable
 
     /// <summary>偏好配置。</summary>
     public SettingsProvider Settings { get; }
+
+    /// <summary>内置流程示例。</summary>
+    public IFlowExamples Examples { get; }
 
     /// <summary>装配一次调用的服务。工作目录为空时用进程当前目录，装配失败时返回全部启动错误。</summary>
     public static ErrorOr<CliSession> Create(
@@ -80,6 +85,12 @@ internal sealed class CliSession : IAsyncDisposable
         if (flows.IsError)
         {
             return flows.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<Success> examples = services.AddKuroeFlowExamples(composition.Value);
+        if (examples.IsError)
+        {
+            return examples.ErrorsOrEmptyList;
         }
 
         configure?.Invoke(services);

@@ -132,6 +132,64 @@ public sealed class FlowStore(
         return new FlowFileInstall(installed, text.Value, inPlace);
     }
 
+    /// <summary>从配置目录内的相对路径与文本计算安装计划，路径越出配置目录或后缀不符时返回错误。</summary>
+    public ErrorOr<FlowFileInstall> ReadInstallText(string relativePath, string text)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath))
+        {
+            return [FlowFileErrors.InvalidPath(relativePath, "必须是配置目录内的相对路径。")];
+        }
+
+        string target;
+        try
+        {
+            target = Path.GetFullPath(Path.Combine(_configDirectory, relativePath));
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException)
+        {
+            return [FlowFileErrors.InvalidPath(relativePath, ex.Message)];
+        }
+
+        if (!IsWithin(_configDirectory, target))
+        {
+            return [FlowFileErrors.InvalidPath(relativePath, "路径越出配置目录。")];
+        }
+
+        if (FlowFileNames.KindOf(target) is not { } kind)
+        {
+            return [FlowFileErrors.Kind(target)];
+        }
+
+        if (_files.FileExists(target))
+        {
+            try
+            {
+                if (IsReparsePointFile(target))
+                {
+                    return [FlowFileErrors.Read(target, "重解析点文件不参与装配。")];
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return [FlowFileErrors.Read(target, ex.Message)];
+            }
+        }
+
+        ErrorOr<FlowSourceFile> parsed = Parse(target, kind, text);
+        if (parsed.IsError)
+        {
+            return parsed.ErrorsOrEmptyList;
+        }
+
+        FlowSourceFile installed = parsed.Value with
+        {
+            Path = target,
+            DisplayPath = DisplayPath(target),
+        };
+
+        return new FlowFileInstall(installed, text, InPlace: false);
+    }
+
     /// <summary>原子写入安装目标。</summary>
     public ErrorOr<Success> Write(string target, string text)
     {

@@ -19,6 +19,7 @@ internal static class CliCommandLine
 
         root.Subcommands.Add(Run(application, workDirectory));
         root.Subcommands.Add(Flow(application, workDirectory));
+        root.Subcommands.Add(Example(application, workDirectory));
         root.Subcommands.Add(Model(application, workDirectory));
         root.Subcommands.Add(Provider(application, workDirectory));
         root.Subcommands.Add(Catalog(application, workDirectory));
@@ -128,6 +129,33 @@ internal static class CliCommandLine
         group.SetAction(parseResult => application.ExecuteAsync(
             parseResult.GetValue(workDirectory),
             (session, output) => new FlowCommands(session, output).List()));
+
+        return group;
+    }
+
+    /// <summary>建立 example 命令族，默认列出示例。</summary>
+    private static Command Example(CliApplication application, Option<string?> workDirectory)
+    {
+        Command group = new("example", "查看与创建内置示例。");
+
+        Command list = new("list", "列出内置示例。");
+        list.SetAction(parseResult => application.ExecuteAsync(
+            parseResult.GetValue(workDirectory),
+            (session, output) => new ExampleCommands(session, output).List()));
+
+        Command add = new("add", "在工作目录没有配置时创建示例文件。");
+        Argument<string> name = new("示例") { Description = "示例名，如 快速开始" };
+        add.Arguments.Add(name);
+        add.SetAction(parseResult => application.ExecuteAsync(
+            parseResult.GetValue(workDirectory),
+            (session, output) => new ExampleCommands(session, output).Add(
+                parseResult.GetValue(name) ?? string.Empty)));
+
+        group.Subcommands.Add(list);
+        group.Subcommands.Add(add);
+        group.SetAction(parseResult => application.ExecuteAsync(
+            parseResult.GetValue(workDirectory),
+            (session, output) => new ExampleCommands(session, output).List()));
 
         return group;
     }

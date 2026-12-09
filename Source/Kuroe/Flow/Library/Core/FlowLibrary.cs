@@ -82,15 +82,32 @@ public sealed class FlowLibrary : IFlowLibrary
             return install.ErrorsOrEmptyList;
         }
 
+        return Install(install.Value);
+    }
+
+    /// <summary>从配置目录内的相对路径与文本安装：先装配候选文件集，通过后写入并替换状态。</summary>
+    public ErrorOr<FlowImport> ImportText(string relativePath, string text)
+    {
+        ErrorOr<FlowFileInstall> install = _store.ReadInstallText(relativePath, text);
+        if (install.IsError)
+        {
+            return install.ErrorsOrEmptyList;
+        }
+
+        return Install(install.Value);
+    }
+
+    private ErrorOr<FlowImport> Install(FlowFileInstall install)
+    {
         lock (_gate)
         {
-            ErrorOr<FlowFileSet?> loaded = _store.Load(install.Value.File.Path);
+            ErrorOr<FlowFileSet?> loaded = _store.Load(install.File.Path);
             if (loaded.IsError)
             {
                 return loaded.ErrorsOrEmptyList;
             }
 
-            FlowSourceFile file = install.Value.File;
+            FlowSourceFile file = install.File;
             FlowFileSet files = (loaded.Value ?? FlowFileSet.Empty).Replace(file);
             ErrorOr<FlowLibraryState> built = Build(files, file, _state);
             if (built.IsError)
@@ -98,9 +115,9 @@ public sealed class FlowLibrary : IFlowLibrary
                 return built.ErrorsOrEmptyList;
             }
 
-            if (!install.Value.InPlace)
+            if (!install.InPlace)
             {
-                ErrorOr<Success> written = _store.Write(file.Path, install.Value.Text);
+                ErrorOr<Success> written = _store.Write(file.Path, install.Text);
                 if (written.IsError)
                 {
                     return written.ErrorsOrEmptyList;

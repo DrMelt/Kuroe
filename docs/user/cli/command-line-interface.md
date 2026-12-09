@@ -22,6 +22,8 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 | `flow list`                                                 | 列出流程变体、引擎与规模           |
 | `flow show <流程> [--engine <实现>]`                        | 打印流程字段与节点树               |
 | `flow add <文件>`                                           | 安装节点库或流程文件到 `.kuroe`，同名文件覆盖 |
+| `example list`                                              | 列出内置示例                       |
+| `example add <示例>`                                        | 在工作目录没有配置时创建示例文件   |
 | `model list`                                                | 列出已注册模型并标记当前模型       |
 | `model use <模型>`                                          | 切换模型，要求已注册               |
 | `model none`                                                | 取消模型选择                       |
@@ -38,7 +40,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 | `config set <路径> <值>`                                    | 写入用户层设置                     |
 | `config unset <路径>`                                       | 删除用户层中的该项                 |
 
-`flow`、`model`、`provider`、`catalog`、`config` 不带子命令时分别列出流程、当前模型、提供商、目录与配置。
+`flow`、`model`、`provider`、`catalog`、`config` 不带子命令时分别列出流程、当前模型、提供商、目录与配置。`example` 不带子命令时列出内置示例。
 
 `provider add` 与 `provider key` 的凭据参数省略时读环境变量 `KUROE_PROVIDER_KEY`。凭据写在命令行会进入 shell 历史，脚本与 CI 中优先用环境变量。
 
@@ -69,6 +71,10 @@ CLI 注册的图流程节点为 `Container`、`Llm`、`FileRead`、`FileWrite` �
 流程有多个变体时，`run` 与 `flow show` 用 `--engine graph` 或 `--engine maf` 选择实现。只有一个变体时可以省略。存在多个变体且未给 `--engine` 时命令返回可用实现列表。
 
 `flow add` 按文件后缀判定节点库还是流程，源文件必须写成 `.node.json` 或 `.flow.json`。文件在 `.kuroe` 内时原地重新读取，其余文件安装到 `.kuroe` 根，同名文件覆盖。安装前校验候选文件集，节点名与流程名在整个 `.kuroe` 内唯一；导入的流程必须全部可编译，节点文件不能使原本可用的流程不可用，否则整个导入不生效。MAF 变体在下次启动重新装配。
+
+## 示例
+
+`example add 快速开始` 创建 `.kuroe/flows/快速开始.flow.json` 与 `.kuroe/hostStartInputs.json`。命令只在工作目录没有 `.kuroe` 配置目录时创建，`.kuroe` 已存在时返回 1 且不修改任何文件。示例流程与宿主开始输入的含义见[快速开始](../quick-start.md)。
 
 ## 输出
 
