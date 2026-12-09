@@ -1621,9 +1621,8 @@ public sealed class FileToolsTests
         ToolParameter paths = Parameter(definitions, "ReplaceText", "paths");
 
         Assert.True(paths.Required);
-        Assert.True(paths.List);
-        Assert.True(paths.Path);
-        Assert.False(Parameter(definitions, "ReplaceText", "replacement").Path);
+        Assert.True(IsTextList(paths));
+        Assert.True(IsPath(definitions, "ReplaceText", "paths"));
     }
 
     [Fact(DisplayName = "工具面函数拆分为读取与写入两组")]
@@ -1663,10 +1662,7 @@ public sealed class FileToolsTests
                 ("MoveFile", "target"),
                 ("DeleteFile", "path"),
             ],
-            entry => Assert.True(Parameter(definitions, entry.Item1, entry.Item2).Path));
-
-        Assert.False(Parameter(definitions, "WriteFile", "content").Path);
-        Assert.False(Parameter(definitions, "ReadFile", "from").Path);
+            entry => Assert.True(IsPath(definitions, entry.Item1, entry.Item2)));
     }
 
     [Fact(DisplayName = "读取按行给出原始行号且不声明行号开关")]
@@ -1691,8 +1687,7 @@ public sealed class FileToolsTests
             ToolParameter limit = Parameter(definitions, "ReadFile", name);
 
             Assert.False(limit.Required);
-            Assert.False(limit.Flag);
-            Assert.False(limit.Path);
+            Assert.False(IsFlag(limit));
         }
     }
 
@@ -1704,7 +1699,7 @@ public sealed class FileToolsTests
 
         ToolParameter unique = Parameter(definitions, "SearchText", "unique");
 
-        Assert.True(unique.Flag);
+        Assert.True(IsFlag(unique));
         Assert.False(unique.Required);
     }
 
@@ -1718,13 +1713,12 @@ public sealed class FileToolsTests
         {
             ToolParameter filter = Parameter(definitions, "SearchText", name);
 
-            Assert.True(filter.List);
+            Assert.True(IsTextList(filter));
             Assert.False(filter.Required);
-            Assert.False(filter.Path);
         }
 
         ToolParameter firstPerFile = Parameter(definitions, "SearchText", "firstPerFile");
-        Assert.True(firstPerFile.Flag);
+        Assert.True(IsFlag(firstPerFile));
         Assert.False(firstPerFile.Required);
     }
 
@@ -1738,9 +1732,8 @@ public sealed class FileToolsTests
         {
             ToolParameter filter = Parameter(definitions, "ReplaceText", name);
 
-            Assert.True(filter.List);
+            Assert.True(IsTextList(filter));
             Assert.False(filter.Required);
-            Assert.False(filter.Path);
         }
     }
 
@@ -1750,11 +1743,11 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        Assert.True(Parameter(definitions, "ListDirectory", "recursive").Flag);
-        Assert.False(Parameter(definitions, "ListDirectory", "depth").Flag);
-        Assert.False(Parameter(definitions, "ListDirectory", "kind").Flag);
-        Assert.True(Parameter(definitions, "ListDirectory", "include").List);
-        Assert.True(Parameter(definitions, "ListDirectory", "exclude").List);
+        Assert.True(IsFlag(Parameter(definitions, "ListDirectory", "recursive")));
+        Assert.False(IsFlag(Parameter(definitions, "ListDirectory", "depth")));
+        Assert.False(IsFlag(Parameter(definitions, "ListDirectory", "kind")));
+        Assert.True(IsTextList(Parameter(definitions, "ListDirectory", "include")));
+        Assert.True(IsTextList(Parameter(definitions, "ListDirectory", "exclude")));
     }
 
     [Fact(DisplayName = "读取声明尾部与原文开关")]
@@ -1763,8 +1756,8 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        Assert.False(Parameter(definitions, "ReadFile", "tail").Flag);
-        Assert.True(Parameter(definitions, "ReadFile", "raw").Flag);
+        Assert.False(IsFlag(Parameter(definitions, "ReadFile", "tail")));
+        Assert.True(IsFlag(Parameter(definitions, "ReadFile", "raw")));
     }
 
     [Fact(DisplayName = "写文件声明追加开关")]
@@ -1775,7 +1768,7 @@ public sealed class FileToolsTests
 
         ToolParameter append = Parameter(definitions, "WriteFile", "append");
 
-        Assert.True(append.Flag);
+        Assert.True(IsFlag(append));
         Assert.False(append.Required);
     }
 
@@ -1797,7 +1790,7 @@ public sealed class FileToolsTests
         {
             ToolParameter regex = Parameter(definitions, name, "regex");
 
-            Assert.True(regex.Flag);
+            Assert.True(IsFlag(regex));
             Assert.False(regex.Required);
         }
     }
@@ -1810,7 +1803,7 @@ public sealed class FileToolsTests
 
         ToolParameter recursive = Parameter(definitions, "DeleteFile", "recursive");
 
-        Assert.True(recursive.Flag);
+        Assert.True(IsFlag(recursive));
         Assert.False(recursive.Required);
     }
 
@@ -1864,7 +1857,7 @@ public sealed class FileToolsTests
             entry =>
             {
                 ToolPathAccess access =
-                    Assert.IsType<ToolPathAccess>(Parameter(definitions, entry.Item1, entry.Item2).PathAccess);
+                    Assert.IsType<ToolPathAccess>(PathAccess(definitions, entry.Item1, entry.Item2));
                 Assert.Equal([".kuroe", ".git"], access.Deny);
             });
     }
@@ -2002,6 +1995,31 @@ public sealed class FileToolsTests
     private static ToolParameter Parameter(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>
         definitions.Single(definition => definition.Path.Name.Value == function)
             .Parameters.Single(parameter => parameter.Name.Value == name);
+
+    /// <summary>参数是布尔开关。</summary>
+    private static bool IsFlag(ToolParameter parameter) =>
+        parameter.Shape is IToolFlagParameter;
+
+    /// <summary>参数是文本列表。</summary>
+    private static bool IsTextList(ToolParameter parameter) =>
+        parameter.Shape is IToolTextParameter { IsList: true };
+
+    /// <summary>按函数与参数名判断是否为路径参数。</summary>
+    private static bool IsPath(
+        IReadOnlyList<ToolDefinition> definitions,
+        string function,
+        string name) =>
+        definitions.Single(definition => definition.Path.Name.Value == function)
+            .Paths.Rules.Any(rule => rule.Parameter.Value == name);
+
+    /// <summary>按函数与参数名取路径准入。</summary>
+    private static ToolPathAccess? PathAccess(
+        IReadOnlyList<ToolDefinition> definitions,
+        string function,
+        string name) =>
+        definitions.Single(definition => definition.Path.Name.Value == function)
+            .Paths.Rules.Single(rule => rule.Parameter.Value == name)
+            .Access;
 
     private sealed class UnusedEntry : IExecutionRequestEntry
     {

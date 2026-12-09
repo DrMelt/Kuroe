@@ -27,15 +27,16 @@ public sealed class ReplaceTextTool : ITool
         new ToolPath("file/write/ReplaceText"),
         "在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${name} 分组引用，正则作用于归一换行后的整段文件内容，保留原文件的编码、BOM 与换行风格，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         [
-            new ToolParameter(new ToolName(Paths), "相对路径基准目录的目录或文件路径列表，目录递归展开", Required: true, List: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName(Pattern), $"要查找的文本，{Regex} 为假时按字面文本解释，为真时按 .NET 正则解释，空拒绝", Required: true),
-            new ToolParameter(new ToolName(Replacement), $"替换后的文本，可为空用于删除；{Regex} 为真时按 .NET 替换模板解释分组引用", Required: true),
-            new ToolParameter(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制", List: true),
-            new ToolParameter(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
-            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(DryRun), "只报告将发生的替换，不写入文件，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省保留各文件编码；给出时所有写回文件使用该编码"),
-        ], [PathVariables.RootName], WorkingPath: "{root}")
+            ToolParameterFactory.TextList(new ToolName(Paths), "相对路径基准目录的目录或文件路径列表，目录递归展开", required: true),
+            ToolParameterFactory.Text(new ToolName(Pattern), $"要查找的文本，{Regex} 为假时按字面文本解释，为真时按 .NET 正则解释，空拒绝", required: true),
+            ToolParameterFactory.Text(new ToolName(Replacement), $"替换后的文本，可为空用于删除；{Regex} 为真时按 .NET 替换模板解释分组引用", required: true),
+            ToolParameterFactory.TextList(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制"),
+            ToolParameterFactory.TextList(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除"),
+            ToolParameterFactory.Flag(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", defaultFlag: false),
+            ToolParameterFactory.Flag(new ToolName(DryRun), "只报告将发生的替换，不写入文件，布尔，缺省为假", defaultFlag: false),
+            ToolParameterFactory.Text(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省保留各文件编码；给出时所有写回文件使用该编码"),
+        ], [PathVariables.RootName], WorkingPath: "{root}",
+        PathPolicy: new([new ToolPathRule(new ToolName(Paths), FileTools.PathAccess)]))
     {
         ReturnSchema = FileToolSchemas.Replace,
     };

@@ -17,7 +17,8 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
     private static readonly ToolDefinition ListSourceDirectory = new(
         new ToolPath("source/ListSourceDirectory"),
         $"列出导出目录内一个目录的直接子项。条目最多返回 {DirectoryListingLimit.MaxEntries} 条，超出时截断并在 data 中给出总数与截断标记。",
-        [new ToolParameter(new ToolName(PathName), "相对导出目录的目录路径，缺省为导出目录根", Path: true)])
+        [ToolParameterFactory.Text(new ToolName(PathName), "相对导出目录的目录路径，缺省为导出目录根")],
+        PathPolicy: new([new ToolPathRule(new ToolName(PathName), Access: null)]))
     {
         ReturnSchema = SourceToolSchemas.List,
     };
@@ -27,12 +28,13 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
         new ToolPath("source/ReadSourceFile"),
         $"读取导出目录内源码或文档指定行号范围的内容。data 的 lines 逐行给出 number、text、terminator 与 truncated，from、to 为请求范围，toBeyondEnd 表示结束行超出文件尾，truncated 表示内容因字符预算被截断。正文总字符缺省 {ReadLimits.DefaultCharacters}，最多 {ReadLimits.MaximumCharacters}；单行行长缺省 {ReadLimits.DefaultLineCharacters} 字符，超出时截断并丢弃终止符。起始行超出文件行数时拒绝。",
         [
-            new ToolParameter(new ToolName(PathName), "相对导出目录的文件路径", Required: true, Path: true),
-            new ToolParameter(new ToolName(LineRange.FromName), "起始行号，数字，缺省 1"),
-            new ToolParameter(new ToolName(LineRange.ToName), "结束行号，数字，缺省读到文件尾"),
-            new ToolParameter(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
-            new ToolParameter(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
-        ])
+            ToolParameterFactory.Text(new ToolName(PathName), "相对导出目录的文件路径", required: true),
+            ToolParameterFactory.Text(new ToolName(LineRange.FromName), "起始行号，数字，缺省 1"),
+            ToolParameterFactory.Text(new ToolName(LineRange.ToName), "结束行号，数字，缺省读到文件尾"),
+            ToolParameterFactory.Text(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
+            ToolParameterFactory.Text(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，缺省 {ReadLimits.DefaultLineCharacters}"),
+        ],
+        PathPolicy: new([new ToolPathRule(new ToolName(PathName), Access: null)]))
     {
         ReturnSchema = SourceToolSchemas.Read,
     };

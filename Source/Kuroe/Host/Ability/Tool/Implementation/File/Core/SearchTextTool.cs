@@ -31,16 +31,17 @@ public sealed class SearchTextTool : ITool
         new ToolPath("file/read/SearchText"),
         "在路径基准目录内按字面文本或正则表达式搜索文件内容，按文件分组返回相对路径与带行号的匹配行。正则逐行匹配，^ 与 $ 对应行首与行尾，模式中的换行不匹配，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件，匹配整行，同一行多处只展示一行，输出单行保留包含命中位置的 1000 字符窗口，被截断时在保留内容后标注包含终止符的完整行长与展示的行内容区间，输出超过 8000 字符时截断。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         [
-            new ToolParameter(new ToolName(Pattern), $"要搜索的文本，{Regex} 为假时按字面文本解释，为真时按 .NET 正则解释，空拒绝", Required: true),
-            new ToolParameter(new ToolName(Paths), "相对路径基准目录的目录或文件路径列表，省略时搜索整个路径基准目录", List: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制", List: true),
-            new ToolParameter(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
-            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Unique), $"要求 {Pattern} 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(FirstPerFile), $"每个文件只返回首个匹配行，与 {Unique} 互斥，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            ToolParameterFactory.Text(new ToolName(Pattern), $"要搜索的文本，{Regex} 为假时按字面文本解释，为真时按 .NET 正则解释，空拒绝", required: true),
+            ToolParameterFactory.TextList(new ToolName(Paths), "相对路径基准目录的目录或文件路径列表，省略时搜索整个路径基准目录"),
+            ToolParameterFactory.TextList(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制"),
+            ToolParameterFactory.TextList(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除"),
+            ToolParameterFactory.Flag(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", defaultFlag: false),
+            ToolParameterFactory.Flag(new ToolName(Unique), $"要求 {Pattern} 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假", defaultFlag: false),
+            ToolParameterFactory.Flag(new ToolName(FirstPerFile), $"每个文件只返回首个匹配行，与 {Unique} 互斥，布尔，缺省为假", defaultFlag: false),
         ], [PathVariables.RootName],
         [new ToolParameterGroup([new ToolName(Unique), new ToolName(FirstPerFile)])],
-        WorkingPath: "{root}")
+        WorkingPath: "{root}",
+        PathPolicy: new([new ToolPathRule(new ToolName(Paths), FileTools.PathAccess)]))
     {
         ReturnSchema = FileToolSchemas.Search,
     };

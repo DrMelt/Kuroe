@@ -16,8 +16,8 @@ internal static class VerifyFormat
         new ToolPath("dotnet/read/VerifyFormat"),
         "校验源码是否符合项目里的格式设置，不改动文件；存在待整理的文件时命令以非零退出码结束。",
         [
-            new ToolParameter(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Severity), "诊断严重级别，可选 info、warn、error，缺省用 dotnet 的缺省级别"),
+            CommandToolParameter.Path(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找"),
+            CommandToolParameter.Text(new ToolName(Severity), "诊断严重级别，可选 info、warn、error，缺省用 dotnet 的缺省级别"),
         ],
         [
             new("dotnet", null),

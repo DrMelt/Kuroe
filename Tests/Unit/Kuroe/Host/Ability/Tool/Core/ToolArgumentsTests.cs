@@ -89,7 +89,7 @@ public sealed class ToolArgumentsTests
         {
             ["other"] = "x",
         });
-        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false);
+        ToolParameter staged = ToolParameterFactory.Flag(new ToolName("staged"), "开关", defaultFlag: false);
 
         ToolArguments completed = arguments.WithDefaults([staged]);
 
@@ -106,7 +106,7 @@ public sealed class ToolArgumentsTests
         {
             ["staged"] = true,
         });
-        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false);
+        ToolParameter staged = ToolParameterFactory.Flag(new ToolName("staged"), "开关", defaultFlag: false);
 
         ToolArguments completed = arguments.WithDefaults([staged]);
 
@@ -121,7 +121,7 @@ public sealed class ToolArgumentsTests
         {
             ["staged"] = null,
         });
-        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: true);
+        ToolParameter staged = ToolParameterFactory.Flag(new ToolName("staged"), "开关", defaultFlag: true);
 
         ToolArguments completed = arguments.WithDefaults([staged]);
 
@@ -159,13 +159,11 @@ public sealed class ToolArgumentsTests
     [Fact(DisplayName = "参数默认是字符串且非必填")]
     public void Parameters_default_to_string_and_not_required()
     {
-        ToolParameter parameter = new(new ToolName("city"), "城市的中文名称");
+        ToolParameter parameter = ToolParameterFactory.Text(new ToolName("city"), "城市的中文名称");
 
-        Assert.False(parameter.Flag);
+        IToolTextParameter text = Assert.IsType<IToolTextParameter>(parameter.Shape, exactMatch: false);
+        Assert.False(text.IsList);
         Assert.False(parameter.Required);
-        Assert.False(parameter.List);
-        Assert.False(parameter.Path);
-        Assert.Null(parameter.PathAccess);
     }
 
     [Fact(DisplayName = "列表读取数组与单个字符串")]

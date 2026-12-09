@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kuroe.Host.Platform;
 using Xunit;
 
@@ -13,9 +14,9 @@ public sealed class CommandToolValidationTests
             new ToolPath("Test"),
             "说明",
             [
-                new ToolParameter(new ToolName("files"), "列表", Required: true, List: true),
-                new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false),
-                new ToolParameter(new ToolName("revision"), "修订", Required: true),
+                CommandToolParameter.TextList(new ToolName("files"), "列表", required: true),
+                CommandToolParameter.Flag(new ToolName("staged"), "开关", defaultFlag: false),
+                CommandToolParameter.Text(new ToolName("revision"), "修订", required: true),
             ],
             [
                 new("tool", null),
@@ -36,8 +37,8 @@ public sealed class CommandToolValidationTests
             new ToolPath("Test"),
             "说明",
             [
-                new ToolParameter(new ToolName("files"), "列表", List: true),
-                new ToolParameter(new ToolName("others"), "列表", List: true),
+                CommandToolParameter.TextList(new ToolName("files"), "列表"),
+                CommandToolParameter.TextList(new ToolName("others"), "列表"),
             ],
             [new("tool", null), new("{files}:{others}", null)]);
 
@@ -50,7 +51,7 @@ public sealed class CommandToolValidationTests
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
             "说明",
-            [new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false)],
+            [CommandToolParameter.Flag(new ToolName("staged"), "开关", defaultFlag: false)],
             [new("tool", null)]);
 
         Assert.Contains(
@@ -64,7 +65,7 @@ public sealed class CommandToolValidationTests
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
             "说明",
-            [new ToolParameter(new ToolName("root"), "路径", Path: true)],
+            [CommandToolParameter.Path(new ToolName("root"), "路径")],
             [new("tool", null), new("{root}", null)],
             Variables: [PathVariables.RootName]);
 
@@ -79,7 +80,7 @@ public sealed class CommandToolValidationTests
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
             "说明",
-            [new ToolParameter(new ToolName("files"), "列表", List: true)],
+            [CommandToolParameter.TextList(new ToolName("files"), "列表")],
             [new("tool", null)]);
 
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(
@@ -151,7 +152,7 @@ public sealed class CommandToolValidationTests
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
             "说明",
-            [new ToolParameter(new ToolName("src"), "路径")],
+            [CommandToolParameter.Path(new ToolName("src"), "路径")],
             [new("tool", null), new("{src}", null)],
             WorkingPath: "{src}");
 
@@ -180,12 +181,32 @@ public sealed class CommandToolValidationTests
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
             "说明",
-            [new ToolParameter(new ToolName("value"), "值")],
+            [CommandToolParameter.Text(new ToolName("value"), "值")],
             [new("tool", null), new("--x", CommandToolFlagCondition.IsTrue(new ToolName("value")))]);
 
         Assert.Contains(
             CommandToolValidation.TemplateReasons(definition),
             reason => reason.Contains("不能判断真假", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "模板原因拒绝 JSON 类型参数")]
+    public void Template_reasons_reject_json_parameters()
+    {
+        using JsonDocument document = JsonDocument.Parse("""{"type":"object"}""");
+        CommandToolParameter parameter = new(
+            ToolParameterFactory.Schema(new ToolName("payload"), "负载", document.RootElement.Clone()),
+            false,
+            false,
+            null);
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [parameter],
+            [new("tool", null)]);
+
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("只支持文本、列表、布尔与路径参数", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "模板原因拒绝空的条件组合")]

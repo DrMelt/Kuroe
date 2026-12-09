@@ -284,9 +284,9 @@ public sealed class SourceToolTests
         ToolDefinition list = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListSourceDirectory").Definition;
         ToolDefinition read = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ReadSourceFile").Definition;
 
-        Assert.True(list.Parameters.Single(parameter => parameter.Name.Value == "path").Path);
-        Assert.True(read.Parameters.Single(parameter => parameter.Name.Value == "path").Path);
-        Assert.False(read.Parameters.Single(parameter => parameter.Name.Value == "from").Path);
+        Assert.Contains(list.Paths.Rules, rule => rule.Parameter.Value == "path");
+        Assert.Contains(read.Paths.Rules, rule => rule.Parameter.Value == "path");
+        Assert.DoesNotContain(read.Paths.Rules, rule => rule.Parameter.Value == "from");
         Assert.DoesNotContain(read.Parameters, parameter => parameter.Name.Value == "lineNumbers");
     }
 

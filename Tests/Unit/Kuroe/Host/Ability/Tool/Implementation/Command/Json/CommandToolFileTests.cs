@@ -56,7 +56,7 @@ public sealed class CommandToolFileTests
 
         ConfiguredTool log = loaded.Value[1];
         Assert.Equal("git log --oneline -- {files}", log.Configuration);
-        Assert.True(log.Definition.Parameters[0].List);
+        Assert.True(Assert.IsType<IToolTextParameter>(log.Definition.Parameters[0].Shape, exactMatch: false).IsList);
         Assert.False(log.Definition.Parameters[0].Required);
     }
 
@@ -186,7 +186,8 @@ public sealed class CommandToolFileTests
             """);
 
         Assert.False(loaded.IsError);
-        Assert.True(loaded.Value[0].Definition.Parameters[0].AllowLeadingDash);
+        IToolTextParameter leading = Assert.IsType<IToolTextParameter>(loaded.Value[0].Definition.Parameters[0].Shape, exactMatch: false);
+        Assert.False(leading.IsList);
     }
 
     [Fact(DisplayName = "加载接受关联布尔与列表参数的固定文本项")]
@@ -209,8 +210,8 @@ public sealed class CommandToolFileTests
 
         Assert.False(loaded.IsError);
         Assert.Equal("git diff --staged [staged=True] -- -- [files=Given] {files}", loaded.Value[0].Configuration);
-        Assert.True(loaded.Value[0].Definition.Parameters[0].Flag);
-        Assert.True(loaded.Value[0].Definition.Parameters[1].List);
+        Assert.IsType<IToolFlagParameter>(loaded.Value[0].Definition.Parameters[0].Shape, exactMatch: false);
+        Assert.True(Assert.IsType<IToolTextParameter>(loaded.Value[0].Definition.Parameters[1].Shape, exactMatch: false).IsList);
     }
 
     [Fact(DisplayName = "加载接受组合条件并给出条件摘要")]
@@ -262,7 +263,7 @@ public sealed class CommandToolFileTests
             """);
 
         Assert.False(loaded.IsError);
-        Assert.True(loaded.Value[0].Definition.Parameters[0].List);
+        Assert.True(Assert.IsType<IToolTextParameter>(loaded.Value[0].Definition.Parameters[0].Shape, exactMatch: false).IsList);
 
         ITool tool = loaded.Value[0].Create(ToolBinding.Root(Path.GetTempPath()));
         ErrorOr<ToolPayload> denied = tool.Functions[0].Invoke(

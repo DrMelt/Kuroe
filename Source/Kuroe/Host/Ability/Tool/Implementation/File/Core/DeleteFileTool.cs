@@ -20,9 +20,10 @@ public sealed class DeleteFileTool : ITool
         new ToolPath("file/write/DeleteFile"),
         "删除路径基准目录内的文件或目录。文件直接删除；目录缺省只删除空目录。路径基准目录本身不能删除，目标不存在时拒绝。",
         [
-            new ToolParameter(new ToolName(PathName), "相对路径基准目录的现有文件或目录路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName(RecursiveName), "删除目录时是否连同其内容一起删除，布尔，缺省为假", Flag: true, DefaultFlag: false),
-        ], [PathVariables.RootName], WorkingPath: "{root}")
+            ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的现有文件或目录路径", required: true),
+            ToolParameterFactory.Flag(new ToolName(RecursiveName), "删除目录时是否连同其内容一起删除，布尔，缺省为假", defaultFlag: false),
+        ], [PathVariables.RootName], WorkingPath: "{root}",
+        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
     {
         ReturnSchema = FileToolSchemas.Delete,
     };

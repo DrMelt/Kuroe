@@ -141,8 +141,7 @@ public sealed class PortNodeTests
 
         IGraphExecution ported = environment.Runner.Started.Single(execution => execution.Input.OutputPorts.Count > 0);
         ToolFunction declared = Assert.Single(environment.PortToolFor(ported.Id).Functions);
-        JsonElement properties = Assert.Single(declared.Definition.Parameters)
-            .Schema.GetValueOrDefault().GetProperty("properties");
+        JsonElement properties = SchemaOf(Assert.Single(declared.Definition.Parameters)).GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
     }
@@ -253,8 +252,20 @@ public sealed class PortNodeTests
         IGraphExecution moved = environment.Runner.Started.Single(execution => execution.Input.Node.Label.Value == "动手");
         ToolFunction declared = Assert.Single(environment.PortToolFor(moved.Id).Functions);
 
-        JsonElement properties = Assert.Single(declared.Definition.Parameters)
-            .Schema.GetValueOrDefault().GetProperty("properties");
+        JsonElement properties = SchemaOf(Assert.Single(declared.Definition.Parameters)).GetProperty("properties");
         Assert.True(properties.TryGetProperty("完成", out _));
+    }
+    /// <summary>写出参数 schema 的属性对象。</summary>
+    private static JsonElement SchemaOf(ToolParameter parameter)
+    {
+        using MemoryStream buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            parameter.WriteSchema(writer);
+        }
+
+        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
+
+        return document.RootElement.Clone();
     }
 }

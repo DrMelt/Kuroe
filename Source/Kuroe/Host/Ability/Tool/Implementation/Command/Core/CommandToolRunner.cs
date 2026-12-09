@@ -11,6 +11,7 @@ internal sealed class CommandToolRunner
     private readonly CommandToolDefinition _definition;
     private readonly IProcessRunner _process;
     private readonly IReadOnlyDictionary<string, string> _variables;
+    private readonly ToolPathBinding _pathBinding;
     private readonly Error? _bindingError;
     private readonly string _workingDirectory;
 
@@ -29,7 +30,20 @@ internal sealed class CommandToolRunner
             definition.PathVariables);
         _variables = resolved.IsError ? new Dictionary<string, string>() : resolved.Value.Variables;
         _workingDirectory = resolved.IsError ? binding.WorkspaceDirectory : resolved.Value.Path;
-        _bindingError = resolved.IsError ? ToolErrors.Path(resolved.FirstError.Description) : null;
+
+        ErrorOr<ToolPathBinding> pathBinding = definition.Definition.Paths.Bind(definition.ToolParameters);
+        _pathBinding = pathBinding.IsError ? ToolPathBinding.Empty : pathBinding.Value;
+        Error? bindingError = null;
+        if (resolved.IsError)
+        {
+            bindingError = ToolErrors.Path(resolved.FirstError.Description);
+        }
+        else if (pathBinding.IsError)
+        {
+            bindingError = ToolErrors.Internal(pathBinding.FirstError.Description);
+        }
+
+        _bindingError = bindingError;
 
         Paths = new ToolPathScope(_workingDirectory, _workingDirectory, "工作路径");
     }
@@ -37,7 +51,7 @@ internal sealed class CommandToolRunner
     /// <summary>路径参数的解析范围：实参按工作路径解析，根目录也是工作路径。</summary>
     public ToolPathScope Paths { get; }
 
-    /// <summary>展开模板并执行命令，结果交回结构化输出，错误以 ErrorOr 表达。路径参数以解析后的绝对路径进入命令行。</summary>
+    /// <summary>展开模板并执行命令，结果交回结构化输出，错误以 ErrorOr 表达。路径参数由统一调用校验解析后以绝对路径进入命令行。</summary>
     public ErrorOr<ToolPayload> Execute(ToolArguments arguments)
     {
         if (_bindingError is { } error)
@@ -46,7 +60,7 @@ internal sealed class CommandToolRunner
         }
 
         ErrorOr<IReadOnlyDictionary<ToolName, object?>> resolved =
-            ToolPathArguments.Resolve(_definition.Parameters, arguments, Paths);
+            ToolCallValidation.Validate(_definition.Definition, arguments, _pathBinding, Paths);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;

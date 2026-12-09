@@ -22,9 +22,9 @@ internal static class TestMtp
         new ToolPath("dotnet/write/TestMtp"),
         "使用 Microsoft.Testing.Platform 运行测试。",
         [
-            new ToolParameter(new ToolName(Project), "测试项目路径，与 solution 二选一，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Solution), "测试所在解决方案的路径，与 project 二选一，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Coverage), "是否采集代码覆盖率，报告以 cobertura 格式写到每个模块的测试结果目录", Flag: true, DefaultFlag: false),
+            CommandToolParameter.Path(new ToolName(Project), "测试项目路径，与 solution 二选一，缺省在路径基准目录里查找"),
+            CommandToolParameter.Path(new ToolName(Solution), "测试所在解决方案的路径，与 project 二选一，缺省在路径基准目录里查找"),
+            CommandToolParameter.Flag(new ToolName(Coverage), "是否采集代码覆盖率，报告以 cobertura 格式写到每个模块的测试结果目录", defaultFlag: false),
         ],
         [
             new("dotnet", null),

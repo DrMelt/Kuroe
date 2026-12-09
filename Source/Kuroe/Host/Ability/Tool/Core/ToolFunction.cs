@@ -6,13 +6,19 @@ namespace Kuroe.Host.Ability.Tool;
 public sealed class ToolFunction
 {
     private readonly Func<ToolArguments, ErrorOr<ToolPayload>> _invoke;
-    private readonly ToolPathScope? _paths;
+    private readonly ToolPathBinding _pathBinding;
+    private readonly ToolPathScope? _pathScope;
 
-    internal ToolFunction(ToolDefinition definition, Func<ToolArguments, ErrorOr<ToolPayload>> invoke, ToolPathScope? paths)
+    internal ToolFunction(
+        ToolDefinition definition,
+        Func<ToolArguments, ErrorOr<ToolPayload>> invoke,
+        ToolPathBinding pathBinding,
+        ToolPathScope? pathScope)
     {
         Definition = definition;
         _invoke = invoke;
-        _paths = paths;
+        _pathBinding = pathBinding;
+        _pathScope = pathScope;
         Invoke = InvokeChecked;
     }
 
@@ -25,44 +31,13 @@ public sealed class ToolFunction
     /// <summary>先校验互斥参数组、必填参数与路径参数，再补全布尔默认值并执行调用体。</summary>
     private ErrorOr<ToolPayload> InvokeChecked(ToolArguments arguments)
     {
-        if ((CheckGroups(arguments) ?? CheckRequired(arguments) ?? CheckPaths(arguments)) is { } rejected)
+        ErrorOr<IReadOnlyDictionary<ToolName, object?>> validated =
+            ToolCallValidation.Validate(Definition, arguments, _pathBinding, _pathScope);
+        if (validated.IsError)
         {
-            return rejected;
+            return validated.ErrorsOrEmptyList;
         }
 
         return _invoke(arguments.WithDefaults(Definition.Parameters));
-    }
-
-    /// <summary>校验互斥参数组，返回第一条拒绝错误。</summary>
-    private Error? CheckGroups(ToolArguments arguments)
-    {
-        foreach (ToolParameterGroup group in Definition.ParameterGroups)
-        {
-            ErrorOr<Success> checkedValue = group.Check(Definition.Parameters, arguments);
-            if (checkedValue.IsError)
-            {
-                return checkedValue.FirstError;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>校验必填参数，返回第一条拒绝错误。</summary>
-    private Error? CheckRequired(ToolArguments arguments) =>
-        ToolParameterValidation.MissingRequired(Definition.Parameters, arguments);
-
-    /// <summary>校验全部路径参数，返回第一条拒绝错误。没有路径范围时没有路径参数可校验。</summary>
-    private Error? CheckPaths(ToolArguments arguments)
-    {
-        if (_paths is not { } paths)
-        {
-            return null;
-        }
-
-        ErrorOr<IReadOnlyDictionary<ToolName, object?>> resolved =
-            ToolPathArguments.Resolve(Definition.Parameters, arguments, paths);
-
-        return resolved.IsError ? resolved.FirstError : null;
     }
 }

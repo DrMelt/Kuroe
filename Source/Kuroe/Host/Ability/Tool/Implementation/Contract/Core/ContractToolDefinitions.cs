@@ -12,8 +12,13 @@ static class ContractToolDefinitions
     public static ToolDefinition Port(IReadOnlyList<ExecutionOutputPort>? ports, ExecutionRuleTable? rules = null) => new(
         new ToolPath(ContractTools.Port),
         "提交或覆盖本执行节点命名输出端口的值。",
-        [new ToolParameter(new ToolName("valuesJson"), "端口名到值的 JSON 对象", Required: true,
-            Schema: ports is { Count: > 0 } ? ContractPortSchemas.Of(ports, rules) : null)])
+        [ports is { Count: > 0 } declared
+            ? ToolParameterFactory.Schema(
+                new ToolName("valuesJson"),
+                "端口名到值的 JSON 对象",
+                ContractPortSchemas.Of(declared, rules),
+                required: true)
+            : ToolParameterFactory.Text(new ToolName("valuesJson"), "端口名到值的 JSON 对象", required: true)])
     {
         ReturnSchema = ContractToolSchemas.Port,
     };
@@ -22,7 +27,7 @@ static class ContractToolDefinitions
     public static ToolDefinition CannotComplete() => new(
         new ToolPath(ContractTools.CannotComplete),
         "上报本轮无法完成并给出原因。上报后本轮不能交回端口，撤回后才能交回。只在无法完成且必须停止时调用，能完成时直接结束本轮即可，不要调用。",
-        [new ToolParameter(new ToolName("reason"), "无法完成的原因", Required: true)])
+        [ToolParameterFactory.Text(new ToolName("reason"), "无法完成的原因", required: true)])
     {
         ReturnSchema = ContractToolSchemas.CannotComplete,
     };

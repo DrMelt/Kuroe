@@ -8,7 +8,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 /// 里面的 {参数名} 是占位符，列表参数按元素重复整个参数项；函数定义按这些数据交给工具契约。</summary>
 /// <param name="Path">函数在工具层级里的完整路径。</param>
 /// <param name="Description">给模型的说明。</param>
-/// <param name="Parameters">参数声明。</param>
+/// <param name="Parameters">命令参数声明，含核心参数与命令规则。</param>
 /// <param name="Template">命令行模板，数组每一项是一个参数项。</param>
 /// <param name="WorkingPath">程序工作目录的模板，可含路径变量；缺省时取路径变量 root 的值，没有时取工作区根。</param>
 /// <param name="TimeoutSeconds">命令超时秒数。</param>
@@ -18,7 +18,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 public sealed record CommandToolDefinition(
     ToolPath Path,
     string Description,
-    IReadOnlyList<ToolParameter> Parameters,
+    IReadOnlyList<CommandToolParameter> Parameters,
     IReadOnlyList<CommandToolTemplateItem> Template,
     string? WorkingPath = null,
     int TimeoutSeconds = CommandToolTemplate.DefaultTimeoutSeconds,
@@ -29,8 +29,28 @@ public sealed record CommandToolDefinition(
     /// <summary>路径变量名集合，未声明时为空。</summary>
     public IReadOnlyList<string> PathVariables => Variables ?? [];
 
-    /// <summary>交给工具契约的函数定义：路径、说明、参数、变量、互斥参数组与工作路径。</summary>
-    public ToolDefinition Definition => new(Path, Description, Parameters, PathVariables, Groups, WorkingPath)
+    /// <summary>核心参数声明，交给工具契约。</summary>
+    public IReadOnlyList<ToolParameter> ToolParameters =>
+        [.. Parameters.Select(parameter => parameter.Parameter)];
+
+    /// <summary>路径规则，由命令参数的路径标记与准入生成。</summary>
+    public ToolPathPolicy PathPolicy =>
+        new(
+        [
+            .. Parameters
+                .Where(parameter => parameter.IsPath)
+                .Select(parameter => new ToolPathRule(parameter.Name, parameter.PathAccess)),
+        ]);
+
+    /// <summary>交给工具契约的函数定义：路径、说明、参数、变量、互斥参数组、工作路径与路径规则。</summary>
+    public ToolDefinition Definition => new(
+        Path,
+        Description,
+        ToolParameters,
+        PathVariables,
+        Groups,
+        WorkingPath,
+        PathPolicy)
     {
         ReturnSchema = CommandToolSchemas.Result,
     };
@@ -45,9 +65,9 @@ public sealed record CommandToolDefinition(
         IReadOnlyDictionary<string, string> variables)
     {
         var argv = new List<string>();
-        ToolArguments completed = arguments.WithDefaults(Parameters);
+        ToolArguments completed = arguments.WithDefaults(ToolParameters);
 
-        if (ToolParameterValidation.MissingRequired(Parameters, completed) is { } missing)
+        if (ToolParameterValidation.MissingRequired(ToolParameters, completed) is { } missing)
         {
             return missing;
         }
@@ -71,7 +91,7 @@ public sealed record CommandToolDefinition(
 
     /// <summary>展开一个参数项。出现条件不成立时整项消失，其余参数项按占位符展开。返回非空表示中断调用。</summary>
     private static Error? ExpandItem(
-        IReadOnlyList<ToolParameter> parameters,
+        IReadOnlyList<CommandToolParameter> parameters,
         ToolArguments arguments,
         IReadOnlyDictionary<string, string> variables,
         CommandToolTemplateItem item,
@@ -95,7 +115,7 @@ public sealed record CommandToolDefinition(
     /// <summary>展开一个含占位符的参数项。变量优先，其次才是参数声明。列表参数按索引配对后重复整个参数项。
     /// 展开后追加参数项，返回非空表示中断调用。</summary>
     private static Error? ExpandToken(
-        IReadOnlyList<ToolParameter> parameters,
+        IReadOnlyList<CommandToolParameter> parameters,
         ToolArguments arguments,
         IReadOnlyDictionary<string, string> variables,
         CommandToolTemplateItem item,
@@ -115,15 +135,15 @@ public sealed record CommandToolDefinition(
                 return null;
             }
 
-            ToolParameter? parameter = parameters.FirstOrDefault(candidate => candidate.Name.Value == name);
+            CommandToolParameter? parameter = parameters.FirstOrDefault(candidate => candidate.Name.Value == name);
             if (parameter is null)
             {
                 return ToolErrors.Internal($"模板占位符 {{{name}}} 没有对应参数声明。");
             }
 
-            if (parameter.List)
+            if (parameter.IsList)
             {
-                List<string> values = [.. arguments.List(parameter.Name) ?? []];
+                List<string> values = [.. CommandToolText.Values(parameter, arguments)];
                 if (values.Count == 0)
                 {
                     return null;
@@ -143,12 +163,13 @@ public sealed record CommandToolDefinition(
                 return null;
             }
 
-            string? text = arguments.Text(parameter.Name);
-            if (text is null)
+            IReadOnlyList<string> single = CommandToolText.Values(parameter, arguments);
+            if (single.Count == 0)
             {
                 return null;
             }
 
+            string text = single[0];
             Error? rejectedText = CheckLeadingDash(parameter, text);
             if (rejectedText is not null)
             {
@@ -162,7 +183,7 @@ public sealed record CommandToolDefinition(
 
         // 内嵌占位符：变量与标量按一次求值，列表参数按索引配对后重复整个参数项。
         Dictionary<string, string> constantValues = new(variables);
-        List<(string Name, ToolParameter Parameter)> listParameters = [];
+        List<(string Name, CommandToolParameter Parameter)> listParameters = [];
 
         foreach (Match match in matches)
         {
@@ -172,13 +193,13 @@ public sealed record CommandToolDefinition(
                 continue;
             }
 
-            ToolParameter? parameter = parameters.FirstOrDefault(candidate => candidate.Name.Value == name);
+            CommandToolParameter? parameter = parameters.FirstOrDefault(candidate => candidate.Name.Value == name);
             if (parameter is null)
             {
                 return ToolErrors.Internal($"模板占位符 {{{name}}} 没有对应参数声明。");
             }
 
-            if (parameter.List)
+            if (parameter.IsList)
             {
                 if (listParameters.All(candidate => candidate.Name != name))
                 {
@@ -188,12 +209,13 @@ public sealed record CommandToolDefinition(
                 continue;
             }
 
-            string? value = arguments.Text(parameter.Name);
-            if (value is null)
+            IReadOnlyList<string> values = CommandToolText.Values(parameter, arguments);
+            if (values.Count == 0)
             {
                 continue;
             }
 
+            string value = values[0];
             Error? rejectedValue = CheckLeadingDash(parameter, value);
             if (rejectedValue is not null)
             {
@@ -231,9 +253,9 @@ public sealed record CommandToolDefinition(
         }
 
         List<List<string>> listValues = [];
-        foreach ((_, ToolParameter parameter) in listParameters)
+        foreach ((_, CommandToolParameter parameter) in listParameters)
         {
-            List<string> values = [.. arguments.List(parameter.Name) ?? []];
+            List<string> values = [.. CommandToolText.Values(parameter, arguments)];
 
             foreach (string value in values)
             {
@@ -303,7 +325,7 @@ public sealed record CommandToolDefinition(
     }
 
     /// <summary>参数值不能以 - 开头，否则会被程序当成开关；声明允许的参数除外。</summary>
-    private static Error? CheckLeadingDash(ToolParameter parameter, string value) =>
+    private static Error? CheckLeadingDash(CommandToolParameter parameter, string value) =>
         !parameter.AllowLeadingDash && value.StartsWith('-')
             ? ToolErrors.Argument($"参数 {parameter.Name.Value} 的值不能以 - 开头。")
             : null;

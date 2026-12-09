@@ -17,8 +17,9 @@ public sealed class GetFileInfoTool : ITool
     public static ToolDefinition Definition { get; } = new(
         new ToolPath("file/read/GetFileInfo"),
         "取路径基准目录内一个文件的文件系统信息：字节大小、创建/修改/访问时间、只读隐藏系统归档属性。只报文件系统事实，不判断内容；目录用 ListDirectory 列出条目。",
-        [new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess)],
-        [PathVariables.RootName], WorkingPath: "{root}")
+        [ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的文件路径", required: true)],
+        [PathVariables.RootName], WorkingPath: "{root}",
+        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
     {
         ReturnSchema = FileToolSchemas.Info,
     };

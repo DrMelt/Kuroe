@@ -12,7 +12,7 @@ internal static class Branches
     internal static readonly CommandToolDefinition Definition = new(
         new ToolPath("git/read/Branches"),
         "列出全部分支及其当前提交，含远端分支；可按名字模式筛选。",
-        [new ToolParameter(new ToolName(Pattern), "分支名筛选模式，如 main*，缺省列出全部")],
+        [CommandToolParameter.Text(new ToolName(Pattern), "分支名筛选模式，如 main*，缺省列出全部")],
         [
             new("git", null),
             new("branch", null),

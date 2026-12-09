@@ -28,32 +28,7 @@ public sealed class ToolJson : IToolJson
             foreach (ToolParameter parameter in parameters)
             {
                 writer.WritePropertyName(parameter.Name.Value);
-                if (parameter.Schema is { } declared)
-                {
-                    declared.WriteTo(writer);
-                    continue;
-                }
-
-                writer.WriteStartObject();
-                if (parameter.List)
-                {
-                    writer.WriteString("type", "array");
-                    writer.WriteStartObject("items");
-                    writer.WriteString("type", "string");
-                    writer.WriteEndObject();
-                }
-                else if (parameter.Flag)
-                {
-                    writer.WriteString("type", "boolean");
-                    writer.WriteBoolean("default", parameter.FlagDefault);
-                }
-                else
-                {
-                    writer.WriteString("type", "string");
-                }
-
-                writer.WriteString("description", parameter.Description);
-                writer.WriteEndObject();
+                parameter.WriteSchema(writer);
             }
 
             writer.WriteEndObject();

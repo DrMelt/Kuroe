@@ -27,11 +27,11 @@ internal static class Rebase
         new ToolPath("git/branch/Rebase"),
         "把当前分支的提交变基到上游；可中止、继续或跳过一次进行中的变基。",
         [
-            new ToolParameter(new ToolName(Autostash), "变基前后自动暂存与恢复工作树改动，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Upstream), "变基到的上游分支或提交，与 abort、continue、skip 互斥"),
-            new ToolParameter(new ToolName(Abort), "中止进行中的变基，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Continue), "继续进行中的变基，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Skip), "跳过当前的提交并继续，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(Autostash), "变基前后自动暂存与恢复工作树改动，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Text(new ToolName(Upstream), "变基到的上游分支或提交，与 abort、continue、skip 互斥"),
+            CommandToolParameter.Flag(new ToolName(Abort), "中止进行中的变基，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(Continue), "继续进行中的变基，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(Skip), "跳过当前的提交并继续，布尔，缺省为假", defaultFlag: false),
         ],
         [
             new("git", null),

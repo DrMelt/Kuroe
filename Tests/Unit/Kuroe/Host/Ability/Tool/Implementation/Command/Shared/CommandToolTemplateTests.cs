@@ -442,7 +442,7 @@ public sealed class CommandToolTemplateTests
     }
 
     /// <summary>展开得到命令行，被拒时用例失败。</summary>
-    private static IReadOnlyList<string> Argv(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<ToolParameter> parameters, Dictionary<string, object?> values)
+    private static IReadOnlyList<string> Argv(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<CommandToolParameter> parameters, Dictionary<string, object?> values)
     {
         ErrorOr<IReadOnlyList<string>> argv = Expand(template, parameters, values);
 
@@ -452,7 +452,7 @@ public sealed class CommandToolTemplateTests
     }
 
     /// <summary>展开被拒的错误文本，未拒绝时用例失败。</summary>
-    private static string Rejected(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<ToolParameter> parameters, Dictionary<string, object?> values)
+    private static string Rejected(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<CommandToolParameter> parameters, Dictionary<string, object?> values)
     {
         ErrorOr<IReadOnlyList<string>> argv = Expand(template, parameters, values);
 
@@ -462,11 +462,11 @@ public sealed class CommandToolTemplateTests
     }
 
     /// <summary>调用命令面的展开，只组装命令行，不起进程。</summary>
-    private static ErrorOr<IReadOnlyList<string>> Expand(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<ToolParameter> parameters, Dictionary<string, object?> values) =>
+    private static ErrorOr<IReadOnlyList<string>> Expand(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<CommandToolParameter> parameters, Dictionary<string, object?> values) =>
         Definition(template, parameters).CommandLine(new ToolArguments(values));
 
     /// <summary>测试用的命令定义，执行目录、超时与输出上限取固定值。</summary>
-    private static CommandToolDefinition Definition(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<ToolParameter> parameters) =>
+    private static CommandToolDefinition Definition(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<CommandToolParameter> parameters) =>
         new(new ToolPath("Execution"), "说明", parameters, template, null, 5, 200);
 
     /// <summary>模板项：文字，无关联参数。</summary>
@@ -509,20 +509,20 @@ public sealed class CommandToolTemplateTests
     private static Dictionary<string, object?> Given(params (string Name, object? Value)[] values) =>
         values.ToDictionary(value => value.Name, value => value.Value);
 
-    private static readonly ToolParameter FileParameter = new(new ToolName("files"), "文件列表", List: true);
-    private static readonly ToolParameter RequiredFileParameter = new(new ToolName("files"), "文件列表", Required: true, List: true);
-    private static readonly ToolParameter TextParameter = new(new ToolName("text"), "文本", Required: true);
-    private static readonly ToolParameter TokenParameter = new(new ToolName("token"), "令牌");
-    private static readonly ToolParameter RequiredTokenParameter = new(new ToolName("token"), "令牌", Required: true);
-    private static readonly ToolParameter RoleParameter = new(new ToolName("role"), "角色");
-    private static readonly ToolParameter OthersParameter = new(new ToolName("others"), "另一个列表", List: true);
-    private static readonly ToolParameter NameParameter = new(new ToolName("name"), "名字");
-    private static readonly ToolParameter UserParameter = new(new ToolName("user"), "用户");
-    private static readonly ToolParameter PasswordParameter = new(new ToolName("pass"), "口令");
-    private static readonly ToolParameter StagedParameter = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false);
-    private static readonly ToolParameter ForceParameter = new(new ToolName("force"), "强制开关", Flag: true, DefaultFlag: false);
-    private static readonly ToolParameter AllowedNameParameter = new(new ToolName("name"), "名字", AllowLeadingDash: true);
-    private static readonly ToolParameter AllowedFileParameter = new(new ToolName("files"), "文件列表", List: true, AllowLeadingDash: true);
+    private static readonly CommandToolParameter FileParameter = CommandToolParameter.TextList(new ToolName("files"), "文件列表");
+    private static readonly CommandToolParameter RequiredFileParameter = CommandToolParameter.TextList(new ToolName("files"), "文件列表", required: true);
+    private static readonly CommandToolParameter TextParameter = CommandToolParameter.Text(new ToolName("text"), "文本", required: true);
+    private static readonly CommandToolParameter TokenParameter = CommandToolParameter.Text(new ToolName("token"), "令牌");
+    private static readonly CommandToolParameter RequiredTokenParameter = CommandToolParameter.Text(new ToolName("token"), "令牌", required: true);
+    private static readonly CommandToolParameter RoleParameter = CommandToolParameter.Text(new ToolName("role"), "角色");
+    private static readonly CommandToolParameter OthersParameter = CommandToolParameter.TextList(new ToolName("others"), "另一个列表");
+    private static readonly CommandToolParameter NameParameter = CommandToolParameter.Text(new ToolName("name"), "名字");
+    private static readonly CommandToolParameter UserParameter = CommandToolParameter.Text(new ToolName("user"), "用户");
+    private static readonly CommandToolParameter PasswordParameter = CommandToolParameter.Text(new ToolName("pass"), "口令");
+    private static readonly CommandToolParameter StagedParameter = CommandToolParameter.Flag(new ToolName("staged"), "开关", defaultFlag: false);
+    private static readonly CommandToolParameter ForceParameter = CommandToolParameter.Flag(new ToolName("force"), "强制开关", defaultFlag: false);
+    private static readonly CommandToolParameter AllowedNameParameter = CommandToolParameter.Text(new ToolName("name"), "名字", allowLeadingDash: true);
+    private static readonly CommandToolParameter AllowedFileParameter = CommandToolParameter.TextList(new ToolName("files"), "文件列表", allowLeadingDash: true);
     private static readonly string[] stringArray = ["一", "二"];
     private static readonly string[] stringArray0 = ["a", "b"];
     private static readonly string[] stringArray1 = ["a", "-b"];

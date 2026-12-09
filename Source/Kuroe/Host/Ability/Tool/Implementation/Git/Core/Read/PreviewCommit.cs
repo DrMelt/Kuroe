@@ -17,8 +17,8 @@ internal static class PreviewCommit
         new ToolPath("git/read/PreviewCommit"),
         "给出提交摘要：列出将提交、有本地改动但不会被提交与未跟踪的路径，不生成提交。",
         [
-            new ToolParameter(new ToolName(Paths), "限定摘要的文件或目录路径列表，缺省给出全部改动", List: true, Path: true),
-            new ToolParameter(new ToolName(ExcludePaths), "排除的文件或目录路径列表，只在给出 paths 时生效", List: true, Path: true),
+            CommandToolParameter.PathList(new ToolName(Paths), "限定摘要的文件或目录路径列表，缺省给出全部改动"),
+            CommandToolParameter.PathList(new ToolName(ExcludePaths), "排除的文件或目录路径列表，只在给出 paths 时生效"),
         ],
         [
             new("git", null),

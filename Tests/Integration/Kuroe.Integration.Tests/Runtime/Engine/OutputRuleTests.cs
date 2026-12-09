@@ -139,8 +139,7 @@ public sealed class OutputRuleTests
         ExecutionId ruled = environment.Runner.Started.First(execution => execution.Input.Rules is not null).Id;
         ToolFunction declared = Assert.Single(environment.PortToolFor(ruled).Functions);
 
-        JsonElement port = Assert.Single(declared.Definition.Parameters)
-            .Schema.GetValueOrDefault()
+        JsonElement port = SchemaOf(Assert.Single(declared.Definition.Parameters))
             .GetProperty("properties")
             .GetProperty("结论");
         Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString());
@@ -174,4 +173,17 @@ public sealed class OutputRuleTests
             .Executions
             .SelectMany(execution => execution.Snapshot().Failures),
     ];
+    /// <summary>写出参数 schema 的属性对象。</summary>
+    private static JsonElement SchemaOf(ToolParameter parameter)
+    {
+        using MemoryStream buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            parameter.WriteSchema(writer);
+        }
+
+        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
+
+        return document.RootElement.Clone();
+    }
 }

@@ -16,8 +16,8 @@ internal static class Test
         new ToolPath("dotnet/write/Test"),
         "运行测试。",
         [
-            new ToolParameter(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Filter), "测试筛选表达式，如 FullyQualifiedName~Kuroe，缺省运行全部测试"),
+            CommandToolParameter.Path(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找"),
+            CommandToolParameter.Text(new ToolName(Filter), "测试筛选表达式，如 FullyQualifiedName~Kuroe，缺省运行全部测试"),
         ],
         [
             new("dotnet", null),

@@ -176,7 +176,7 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
             errors.Add(CommandToolErrors.Invalid(name, "WorkingPath 不能是空白。"));
         }
 
-        ErrorOr<IReadOnlyList<ToolParameter>> parameters = ToParameters(name, dto.Parameters, workDirectory);
+        ErrorOr<IReadOnlyList<CommandToolParameter>> parameters = ToParameters(name, dto.Parameters, workDirectory);
         if (parameters.IsError)
         {
             errors.AddRange(parameters.ErrorsOrEmptyList);
@@ -256,15 +256,15 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
         return dto.Group is { Length: > 0 } group ? $"{group}/{name}" : name;
     }
 
-    /// <summary>装配参数声明：名字不能为空、不能含空白与花括号、不能重复，参数组合规则由 <see cref="ToolParameterValidation"/> 校验；
+    /// <summary>装配参数声明：名字不能为空、不能含空白与花括号、不能重复；参数形态来自文件里的开关组合，非法组合在装配时拒绝；
     /// 路径规则条目必须是工作路径内的相对路径。</summary>
-    private static ErrorOr<IReadOnlyList<ToolParameter>> ToParameters(
+    private static ErrorOr<IReadOnlyList<CommandToolParameter>> ToParameters(
         string tool,
         List<CommandParameterDto>? dtos,
         string workDirectory)
     {
         List<Error> errors = [];
-        List<ToolParameter> parameters = [];
+        List<CommandToolParameter> parameters = [];
         HashSet<string> names = [];
 
         foreach (CommandParameterDto dto in dtos ?? [])
@@ -293,47 +293,89 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                 continue;
             }
 
-            if (!dto.Path && (dto.Allow is not null || dto.Deny is not null))
+            ErrorOr<CommandToolParameter> converted = ToParameter(tool, dto.Name, dto, workDirectory);
+            if (converted.IsError)
             {
-                errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 不是路径参数，不能配置 Allow 与 Deny。"));
+                errors.AddRange(converted.ErrorsOrEmptyList);
                 continue;
             }
 
-            ToolPathAccess? access = null;
-            if (dto.Path)
-            {
-                ErrorOr<ToolPathAccess> converted = ToPathAccess(tool, dto, workDirectory);
-                if (converted.IsError)
-                {
-                    errors.AddRange(converted.ErrorsOrEmptyList);
-                    continue;
-                }
-
-                access = converted.Value;
-            }
-
-            ToolParameter parameter = new(
-                new ToolName(dto.Name),
-                dto.Description ?? $"参数 {dto.Name}",
-                Flag: dto.Flag,
-                Required: dto.Required,
-                List: dto.List,
-                Path: dto.Path,
-                PathAccess: access,
-                AllowLeadingDash: dto.AllowLeadingDash,
-                DefaultFlag: dto.Default);
-
-            IReadOnlyList<string> parameterReasons = ToolParameterValidation.Reasons(parameter);
-            if (parameterReasons.Count > 0)
-            {
-                errors.Add(CommandToolErrors.Invalid(tool, parameterReasons[0]));
-                continue;
-            }
-
-            parameters.Add(parameter);
+            parameters.Add(converted.Value);
         }
 
         return errors.Count > 0 ? errors : parameters;
+    }
+
+    /// <summary>按开关组合装配一个参数：布尔、路径、列表与文本各自成为独立形态，互斥组合与默认值规则在此拒绝。</summary>
+    private static ErrorOr<CommandToolParameter> ToParameter(
+        string tool,
+        string name,
+        CommandParameterDto dto,
+        string workDirectory)
+    {
+        string description = dto.Description ?? $"参数 {name}";
+
+        if (dto.Flag)
+        {
+            if (dto.List)
+            {
+                return CommandToolErrors.Invalid(tool, $"参数 {name} 不能同时是布尔与列表。");
+            }
+
+            if (dto.Path)
+            {
+                return CommandToolErrors.Invalid(tool, $"参数 {name} 不能同时是布尔与路径。");
+            }
+
+            if (dto.Required)
+            {
+                return CommandToolErrors.Invalid(tool, $"参数 {name} 是布尔开关，不能是必填参数。");
+            }
+
+            if (dto.AllowLeadingDash)
+            {
+                return CommandToolErrors.Invalid(tool, $"参数 {name} 是布尔开关，不取文本值，不能允许 - 开头的实参。");
+            }
+
+            if (dto.Default is not { } defaultFlag)
+            {
+                return CommandToolErrors.Invalid(tool, $"布尔参数 {name} 必须给出默认值。");
+            }
+
+            return CommandToolParameter.Flag(new ToolName(name), description, defaultFlag);
+        }
+
+        if (dto.Default is not null)
+        {
+            return CommandToolErrors.Invalid(tool, $"参数 {name} 不是布尔参数，不能配置默认值。");
+        }
+
+        if (!dto.Path && (dto.Allow is not null || dto.Deny is not null))
+        {
+            return CommandToolErrors.Invalid(tool, $"参数 {name} 不是路径参数，不能配置 Allow 与 Deny。");
+        }
+
+        if (dto.Path)
+        {
+            if (dto.AllowLeadingDash)
+            {
+                return CommandToolErrors.Invalid(tool, $"路径参数 {name} 不能允许以 - 开头的实参。");
+            }
+
+            ErrorOr<ToolPathAccess> access = ToPathAccess(tool, dto, workDirectory);
+            if (access.IsError)
+            {
+                return access.ErrorsOrEmptyList;
+            }
+
+            return dto.List
+                ? CommandToolParameter.PathList(new ToolName(name), description, dto.Required, access.Value)
+                : CommandToolParameter.Path(new ToolName(name), description, dto.Required, access.Value);
+        }
+
+        return dto.List
+            ? CommandToolParameter.TextList(new ToolName(name), description, dto.Required, dto.AllowLeadingDash)
+            : CommandToolParameter.Text(new ToolName(name), description, dto.Required, dto.AllowLeadingDash);
     }
 
     /// <summary>装配路径准入规则：白名单与黑名单的条目各自校验，错误一次给出。</summary>

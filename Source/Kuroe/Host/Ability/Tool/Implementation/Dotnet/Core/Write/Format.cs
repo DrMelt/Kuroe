@@ -16,8 +16,8 @@ internal static class Format
         new ToolPath("dotnet/write/Format"),
         "按项目里的代码风格设置整理源码。",
         [
-            new ToolParameter(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Severity), "诊断严重级别，可选 info、warn、error，缺省用 dotnet 的缺省级别"),
+            CommandToolParameter.Path(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找"),
+            CommandToolParameter.Text(new ToolName(Severity), "诊断严重级别，可选 info、warn、error，缺省用 dotnet 的缺省级别"),
         ],
         [
             new("dotnet", null),

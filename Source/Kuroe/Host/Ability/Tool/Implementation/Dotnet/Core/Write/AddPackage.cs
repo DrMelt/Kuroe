@@ -19,9 +19,9 @@ internal static class AddPackage
         new ToolPath("dotnet/write/AddPackage"),
         "给项目添加包引用。",
         [
-            new ToolParameter(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Package), "要添加的包名", Required: true),
-            new ToolParameter(new ToolName(Version), "包版本号，缺省用可用的最新稳定版"),
+            CommandToolParameter.Path(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找"),
+            CommandToolParameter.Text(new ToolName(Package), "要添加的包名", required: true),
+            CommandToolParameter.Text(new ToolName(Version), "包版本号，缺省用可用的最新稳定版"),
         ],
         [
             new("dotnet", null),

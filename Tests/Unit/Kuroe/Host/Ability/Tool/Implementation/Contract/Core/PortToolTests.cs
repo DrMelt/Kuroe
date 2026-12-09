@@ -25,8 +25,8 @@ public sealed class PortToolTests
         ToolFunction function = Assert.Single(tool.Functions);
         Assert.Equal("提交或覆盖本执行节点命名输出端口的值。", function.Definition.Description);
 
-        JsonElement properties = Assert.Single(function.Definition.Parameters)
-            .Schema.GetValueOrDefault().GetProperty("properties");
+        JsonElement properties = SchemaOf(Assert.Single(function.Definition.Parameters))
+            .GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
     }
@@ -193,8 +193,8 @@ public sealed class PortToolTests
         ExecutionOutputPort port = new(Conclusion, ExecutionPortKind.Signal, true, true, "完成信号");
         PortTool tool = new(new FakeEntry(), [port]);
 
-        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
-            .Schema.GetValueOrDefault();
+        JsonElement schema = SchemaOf(
+            Assert.Single(Assert.Single(tool.Functions).Definition.Parameters));
 
         Assert.Equal(
             "完成信号",
@@ -206,8 +206,8 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [TextTrigger(Conclusion)]);
 
-        JsonElement trigger = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
-            .Schema.GetValueOrDefault()
+        JsonElement trigger = SchemaOf(
+                Assert.Single(Assert.Single(tool.Functions).Definition.Parameters))
             .GetProperty("properties").GetProperty("结论")
             .GetProperty("properties").GetProperty("trigger");
 
@@ -282,9 +282,9 @@ public sealed class PortToolTests
         ]);
 
         ToolParameter parameter = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters);
-        Assert.True(parameter.Schema.HasValue);
-
-        JsonElement schema = parameter.Schema.GetValueOrDefault();
+        Assert.IsNotType<IToolTextParameter>(parameter.Shape, exactMatch: false);
+        Assert.IsNotType<IToolFlagParameter>(parameter.Shape, exactMatch: false);
+        JsonElement schema = SchemaOf(parameter);
         Assert.Equal(
             "端口名到值的对象。可只提交需要新增或覆盖的端口，未提交的端口保留先前的值；不能提交未声明的端口，触发位写在端口对象内。",
             schema.GetProperty("description").GetString());
@@ -316,8 +316,10 @@ public sealed class PortToolTests
         PortTool withoutPorts = new(new FakeEntry(), null);
         PortTool withEmptyList = new(new FakeEntry(), []);
 
-        Assert.False(Assert.Single(Assert.Single(withoutPorts.Functions).Definition.Parameters).Schema.HasValue);
-        Assert.False(Assert.Single(Assert.Single(withEmptyList.Functions).Definition.Parameters).Schema.HasValue);
+        Assert.IsType<IToolTextParameter>(
+            Assert.Single(Assert.Single(withoutPorts.Functions).Definition.Parameters).Shape, exactMatch: false);
+        Assert.IsType<IToolTextParameter>(
+            Assert.Single(Assert.Single(withEmptyList.Functions).Definition.Parameters).Shape, exactMatch: false);
     }
 
     [Fact(DisplayName = "提交拒绝没有文本的文本触发对象")]
@@ -493,8 +495,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
 
-        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
-            .Schema.GetValueOrDefault();
+        JsonElement schema = SchemaOf(Assert.Single(Assert.Single(tool.Functions).Definition.Parameters));
         JsonElement port = schema.GetProperty("properties").GetProperty("结论");
         Assert.Multiple(
             () => Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString()),
@@ -525,8 +526,7 @@ public sealed class PortToolTests
             new FakeEntry { DeclaredRules = Rules(rule) },
             [TriggerSignal(Conclusion), TriggerSignal(Reason)]);
 
-        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
-            .Schema.GetValueOrDefault();
+        JsonElement schema = SchemaOf(Assert.Single(Assert.Single(tool.Functions).Definition.Parameters));
         JsonElement constraint = Assert.Single(schema.GetProperty("constraints").EnumerateArray());
 
         Assert.Equal("路由互斥", constraint.GetProperty("name").GetString());
@@ -564,8 +564,7 @@ public sealed class PortToolTests
             new FakeEntry { DeclaredRules = Rules(rule) },
             [TriggerSignal(Conclusion), TriggerSignal(Reason)]);
 
-        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
-            .Schema.GetValueOrDefault();
+        JsonElement schema = SchemaOf(Assert.Single(Assert.Single(tool.Functions).Definition.Parameters));
         JsonElement all = Assert.Single(schema.GetProperty("constraints").EnumerateArray())
             .GetProperty("expression")
             .GetProperty("All");
@@ -625,8 +624,7 @@ public sealed class PortToolTests
     /// <summary>该端口的触发条件摘要，没有写出时为空。</summary>
     private static string? Requirement(PortTool tool, string port)
     {
-        JsonElement schema = Assert.Single(Assert.Single(tool.Functions).Definition.Parameters)
-            .Schema.GetValueOrDefault();
+        JsonElement schema = SchemaOf(Assert.Single(Assert.Single(tool.Functions).Definition.Parameters));
         JsonElement declared = schema.GetProperty("properties").GetProperty(port);
 
         return declared.TryGetProperty("triggerRequirement", out JsonElement requirement)
@@ -671,6 +669,20 @@ public sealed class PortToolTests
 
     private static ToolArguments Given(params (string Name, object? Value)[] values) =>
         new(values.ToDictionary(value => value.Name, value => value.Value));
+
+    /// <summary>写出参数 schema 的属性对象。</summary>
+    private static JsonElement SchemaOf(ToolParameter parameter)
+    {
+        using MemoryStream buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            parameter.WriteSchema(writer);
+        }
+
+        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
+
+        return document.RootElement.Clone();
+    }
 
     private sealed class FakeEntry : IExecutionRequestEntry
     {

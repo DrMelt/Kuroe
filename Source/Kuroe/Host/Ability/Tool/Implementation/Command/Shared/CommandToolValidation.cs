@@ -9,7 +9,7 @@ public static class CommandToolValidation
     public static IReadOnlyList<string> TemplateReasons(CommandToolDefinition definition)
     {
         List<string> reasons = [];
-        IReadOnlyList<ToolParameter> parameters = definition.Parameters;
+        IReadOnlyList<CommandToolParameter> parameters = definition.Parameters;
         IReadOnlyList<string> variables = definition.PathVariables;
         IReadOnlyList<CommandToolTemplateItem> template = definition.Template;
         IReadOnlyList<string> placeholders = [.. CommandToolTemplate.PlaceholdersOf(template)];
@@ -52,18 +52,20 @@ public static class CommandToolValidation
             .Select(variable => $"路径变量 {variable} 没有被模板或 WorkingPath 引用。"));
 
         reasons.AddRange(parameters
-            .Where(parameter => !parameter.Flag && !placeholders.Contains(parameter.Name.Value))
+            .Where(parameter => !parameter.IsText && !parameter.IsFlag)
+            .Select(parameter => $"参数 {parameter.Name.Value} 是 JSON 类型，命令模板只支持文本、列表、布尔与路径参数。"));
+
+        reasons.AddRange(parameters
+            .Where(parameter => parameter.IsText && !placeholders.Contains(parameter.Name.Value))
             .Select(parameter => $"参数 {parameter.Name.Value} 已声明但没有出现在模板里。"));
 
         reasons.AddRange(parameters
-            .Where(parameter => parameter.Flag && placeholders.Contains(parameter.Name.Value))
+            .Where(parameter => parameter.IsFlag && placeholders.Contains(parameter.Name.Value))
             .Select(parameter => $"布尔参数 {parameter.Name.Value} 只能作为出现条件，不能写成占位符。"));
 
         reasons.AddRange(parameters
-            .Where(parameter => parameter.Flag && !referenced.Contains(parameter.Name))
+            .Where(parameter => parameter.IsFlag && !referenced.Contains(parameter.Name))
             .Select(parameter => $"布尔参数 {parameter.Name.Value} 没有被任何模板项的出现条件引用。"));
-
-        reasons.AddRange(ToolParameterValidation.Reasons(parameters));
 
         return reasons;
     }
@@ -87,7 +89,7 @@ public static class CommandToolValidation
     /// <summary>一条出现条件的不一致原因，并把叶子引用的参数登记到集合：引用的参数已声明，真假判断只用于布尔参数，组合不能为空。</summary>
     private static List<string> ConditionReasons(
         ICommandToolCondition condition,
-        IReadOnlyList<ToolParameter> parameters,
+        IReadOnlyList<CommandToolParameter> parameters,
         HashSet<ToolName> referenced)
     {
         List<string> reasons = [];
@@ -107,12 +109,12 @@ public static class CommandToolValidation
 
                 case CommandToolFlagCondition flag:
                     referenced.Add(flag.Parameter);
-                    ToolParameter? parameter = parameters.FirstOrDefault(candidate => candidate.Name == flag.Parameter);
+                    CommandToolParameter? parameter = parameters.FirstOrDefault(candidate => candidate.Name == flag.Parameter);
                     if (parameter is null)
                     {
                         reasons.Add($"模板参数项的出现条件引用未声明的参数 {flag.Parameter.Value}。");
                     }
-                    else if (!parameter.Flag)
+                    else if (!parameter.IsFlag)
                     {
                         reasons.Add($"参数 {flag.Parameter.Value} 不是布尔参数，不能判断真假。");
                     }

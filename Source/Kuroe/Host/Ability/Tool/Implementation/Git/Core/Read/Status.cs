@@ -16,8 +16,8 @@ internal static class Status
         new ToolPath("git/read/Status"),
         "查看工作树的改动状态：当前分支与各项的暂存、未暂存、未跟踪情况。",
         [
-            new ToolParameter(new ToolName(Untracked), "未跟踪文件的显示方式，取 all、normal 或 no，缺省为 normal"),
-            new ToolParameter(new ToolName(Paths), "限定查看的文件或目录路径列表，缺省查看全部", List: true, Path: true),
+            CommandToolParameter.Text(new ToolName(Untracked), "未跟踪文件的显示方式，取 all、normal 或 no，缺省为 normal"),
+            CommandToolParameter.PathList(new ToolName(Paths), "限定查看的文件或目录路径列表，缺省查看全部"),
         ],
         [
             new("git", null),

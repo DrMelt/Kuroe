@@ -594,7 +594,7 @@ public sealed class GitToolsTests
         Assert.All(
             GitTools.Definitions
                 .SelectMany(definition => definition.Parameters)
-                .Where(parameter => parameter.Path),
+                .Where(parameter => parameter.IsPath),
             parameter => Assert.False(parameter.AllowLeadingDash));
         Assert.False(Parameter(Definition("git/read/Diff"), "revision").AllowLeadingDash);
         Assert.False(Parameter(Definition("git/branch/Switch"), "branch").AllowLeadingDash);
@@ -626,103 +626,103 @@ public sealed class GitToolsTests
     {
         CommandToolDefinition diff = Definition("git/read/Diff");
 
-        Assert.True(Parameter(diff, "staged").Flag);
-        Assert.True(Parameter(diff, "stat").Flag);
-        Assert.True(Parameter(diff, "nameOnly").Flag);
-        Assert.True(Parameter(diff, "nameStatus").Flag);
+        Assert.True(Parameter(diff, "staged").IsFlag);
+        Assert.True(Parameter(diff, "stat").IsFlag);
+        Assert.True(Parameter(diff, "nameOnly").IsFlag);
+        Assert.True(Parameter(diff, "nameStatus").IsFlag);
         Assert.False(Parameter(diff, "diffFilter").Required);
-        Assert.True(Parameter(diff, "paths").List);
-        Assert.True(Parameter(diff, "excludePaths").List);
+        Assert.True(Parameter(diff, "paths").IsList);
+        Assert.True(Parameter(diff, "excludePaths").IsList);
         Assert.False(Parameter(diff, "revision").Required);
 
         CommandToolDefinition log = Definition("git/read/Log");
 
         Assert.True(Parameter(log, "count").Required);
-        Assert.True(Parameter(log, "stat").Flag);
-        Assert.True(Parameter(log, "firstParent").Flag);
+        Assert.True(Parameter(log, "stat").IsFlag);
+        Assert.True(Parameter(log, "firstParent").IsFlag);
         Assert.False(Parameter(log, "author").Required);
         Assert.False(Parameter(log, "grep").Required);
         Assert.False(Parameter(log, "since").Required);
         Assert.False(Parameter(log, "until").Required);
-        Assert.True(Parameter(log, "paths").List);
-        Assert.True(Parameter(log, "excludePaths").List);
+        Assert.True(Parameter(log, "paths").IsList);
+        Assert.True(Parameter(log, "excludePaths").IsList);
 
         CommandToolDefinition show = Definition("git/read/Show");
 
-        Assert.True(Parameter(show, "stat").Flag);
-        Assert.True(Parameter(show, "firstParent").Flag);
-        Assert.True(Parameter(show, "paths").List);
+        Assert.True(Parameter(show, "stat").IsFlag);
+        Assert.True(Parameter(show, "firstParent").IsFlag);
+        Assert.True(Parameter(show, "paths").IsList);
 
         CommandToolDefinition status = Definition("git/read/Status");
 
         Assert.False(Parameter(status, "untracked").Required);
-        Assert.True(Parameter(status, "paths").List);
+        Assert.True(Parameter(status, "paths").IsList);
 
         Assert.False(Parameter(Definition("git/read/Branches"), "pattern").Required);
 
         CommandToolDefinition previewAdd = Definition("git/read/PreviewAdd");
 
         Assert.True(Parameter(previewAdd, "paths").Required);
-        Assert.True(Parameter(previewAdd, "paths").List);
-        Assert.True(Parameter(previewAdd, "excludePaths").List);
+        Assert.True(Parameter(previewAdd, "paths").IsList);
+        Assert.True(Parameter(previewAdd, "excludePaths").IsList);
 
         CommandToolDefinition previewCommit = Definition("git/read/PreviewCommit");
 
         Assert.False(Parameter(previewCommit, "paths").Required);
-        Assert.True(Parameter(previewCommit, "paths").List);
-        Assert.True(Parameter(previewCommit, "excludePaths").List);
+        Assert.True(Parameter(previewCommit, "paths").IsList);
+        Assert.True(Parameter(previewCommit, "excludePaths").IsList);
 
         CommandToolDefinition previewRemove = Definition("git/read/PreviewRemove");
 
-        Assert.True(Parameter(previewRemove, "cached").Flag);
+        Assert.True(Parameter(previewRemove, "cached").IsFlag);
         Assert.True(Parameter(previewRemove, "paths").Required);
-        Assert.True(Parameter(previewRemove, "excludePaths").List);
+        Assert.True(Parameter(previewRemove, "excludePaths").IsList);
 
         CommandToolDefinition commit = Definition("git/write/Commit");
 
         Assert.True(Parameter(commit, "message").Required);
-        Assert.True(Parameter(commit, "paths").List);
+        Assert.True(Parameter(commit, "paths").IsList);
         Assert.False(Parameter(commit, "paths").Required);
-        Assert.True(Parameter(commit, "excludePaths").List);
+        Assert.True(Parameter(commit, "excludePaths").IsList);
 
         Assert.True(Parameter(Definition("git/write/Add"), "paths").Required);
-        Assert.True(Parameter(Definition("git/write/Add"), "excludePaths").List);
-        Assert.True(Parameter(Definition("git/write/Restore"), "staged").Flag);
-        Assert.True(Parameter(Definition("git/write/Restore"), "excludePaths").List);
-        Assert.True(Parameter(Definition("git/branch/Switch"), "create").Flag);
+        Assert.True(Parameter(Definition("git/write/Add"), "excludePaths").IsList);
+        Assert.True(Parameter(Definition("git/write/Restore"), "staged").IsFlag);
+        Assert.True(Parameter(Definition("git/write/Restore"), "excludePaths").IsList);
+        Assert.True(Parameter(Definition("git/branch/Switch"), "create").IsFlag);
         Assert.True(Parameter(Definition("git/branch/Switch"), "branch").Required);
 
         CommandToolDefinition remove = Definition("git/write/Remove");
 
-        Assert.True(Parameter(remove, "cached").Flag);
+        Assert.True(Parameter(remove, "cached").IsFlag);
         Assert.True(Parameter(remove, "paths").Required);
-        Assert.True(Parameter(remove, "excludePaths").List);
+        Assert.True(Parameter(remove, "excludePaths").IsList);
 
         CommandToolDefinition clean = Definition("git/write/Clean");
 
-        Assert.True(Parameter(clean, "dryRun").Flag);
-        Assert.True(Parameter(clean, "force").Flag);
+        Assert.True(Parameter(clean, "dryRun").IsFlag);
+        Assert.True(Parameter(clean, "force").IsFlag);
         Assert.True(Parameter(clean, "paths").Required);
 
         CommandToolDefinition apply = Definition("git/write/Apply");
 
-        Assert.True(Parameter(apply, "check").Flag);
-        Assert.True(Parameter(apply, "stat").Flag);
-        Assert.True(Parameter(apply, "reverse").Flag);
+        Assert.True(Parameter(apply, "check").IsFlag);
+        Assert.True(Parameter(apply, "stat").IsFlag);
+        Assert.True(Parameter(apply, "reverse").IsFlag);
         Assert.True(Parameter(apply, "patch").Required);
 
         CommandToolDefinition merge = Definition("git/branch/Merge");
 
-        Assert.True(Parameter(merge, "fastForwardOnly").Flag);
-        Assert.True(Parameter(merge, "noFastForward").Flag);
-        Assert.True(Parameter(merge, "abort").Flag);
-        Assert.True(Parameter(merge, "continue").Flag);
+        Assert.True(Parameter(merge, "fastForwardOnly").IsFlag);
+        Assert.True(Parameter(merge, "noFastForward").IsFlag);
+        Assert.True(Parameter(merge, "abort").IsFlag);
+        Assert.True(Parameter(merge, "continue").IsFlag);
         Assert.False(Parameter(merge, "revision").Required);
 
         CommandToolDefinition rebase = Definition("git/branch/Rebase");
 
-        Assert.True(Parameter(rebase, "autostash").Flag);
-        Assert.True(Parameter(rebase, "skip").Flag);
+        Assert.True(Parameter(rebase, "autostash").IsFlag);
+        Assert.True(Parameter(rebase, "skip").IsFlag);
         Assert.False(Parameter(rebase, "upstream").Required);
     }
 
@@ -754,14 +754,14 @@ public sealed class GitToolsTests
                 ("git/write/Clean", "paths"),
                 ("git/write/Apply", "patch"),
             ],
-            entry => Assert.True(Parameter(Definition(entry.Item1), entry.Item2).Path));
+            entry => Assert.True(Parameter(Definition(entry.Item1), entry.Item2).IsPath));
 
-        Assert.False(Parameter(Definition("git/read/Show"), "revision").Path);
-        Assert.False(Parameter(Definition("git/read/Log"), "author").Path);
-        Assert.False(Parameter(Definition("git/branch/Switch"), "branch").Path);
-        Assert.False(Parameter(Definition("git/branch/Merge"), "revision").Path);
-        Assert.False(Parameter(Definition("git/branch/Rebase"), "upstream").Path);
-        Assert.False(Parameter(Definition("git/write/Commit"), "message").Path);
+        Assert.False(Parameter(Definition("git/read/Show"), "revision").IsPath);
+        Assert.False(Parameter(Definition("git/read/Log"), "author").IsPath);
+        Assert.False(Parameter(Definition("git/branch/Switch"), "branch").IsPath);
+        Assert.False(Parameter(Definition("git/branch/Merge"), "revision").IsPath);
+        Assert.False(Parameter(Definition("git/branch/Rebase"), "upstream").IsPath);
+        Assert.False(Parameter(Definition("git/write/Commit"), "message").IsPath);
     }
 
     [Fact(DisplayName = "git 工具携带全部定义")]
@@ -783,7 +783,7 @@ public sealed class GitToolsTests
         GitTools.Definitions.Single(definition => definition.Definition.Path.Value == path);
 
     /// <summary>按名字取参数声明。</summary>
-    private static ToolParameter Parameter(CommandToolDefinition definition, string name) =>
+    private static CommandToolParameter Parameter(CommandToolDefinition definition, string name) =>
         definition.Parameters.Single(parameter => parameter.Name.Value == name);
 
     /// <summary>模板项：参数给出时出现。</summary>

@@ -19,9 +19,9 @@ internal static class Clean
         new ToolPath("git/write/Clean"),
         "清理指定路径下的未跟踪文件与目录；dryRun 为真时只列出将删除的条目，force 为真时才实际删除。",
         [
-            new ToolParameter(new ToolName(DryRun), "只列出将删除的条目而不删除，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Force), "实际删除；与 dryRun 同时给出时只预演，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Paths), "要清理的文件或目录路径列表", Required: true, List: true, Path: true),
+            CommandToolParameter.Flag(new ToolName(DryRun), "只列出将删除的条目而不删除，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(Force), "实际删除；与 dryRun 同时给出时只预演，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.PathList(new ToolName(Paths), "要清理的文件或目录路径列表", required: true),
         ],
         [
             new("git", null),

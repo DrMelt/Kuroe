@@ -14,7 +14,7 @@ public sealed record ToolParameterGroup(IReadOnlyList<ToolName> Parameters)
             .. Parameters
                 .Select(name => parameters.FirstOrDefault(parameter => parameter.Name == name))
                 .OfType<ToolParameter>()
-                .Where(parameter => parameter.IsGiven(arguments))
+                .Where(parameter => parameter.HasValue(arguments))
                 .Select(parameter => parameter.Name),
         ];
 

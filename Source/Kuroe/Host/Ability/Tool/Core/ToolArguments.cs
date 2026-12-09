@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using ErrorOr;
 
 namespace Kuroe.Host.Ability.Tool;
 
@@ -58,6 +60,56 @@ public sealed class ToolArguments
         object value => ToolJsonText.Write(value),
     };
 
+    /// <summary>按参数名取强类型值。缺失或 JSON null 时为空，反序列化失败时给出参数错误。</summary>
+    public ErrorOr<T?> Value<T>(ToolName name, JsonTypeInfo<T> typeInfo)
+    {
+        object? value = Value(name);
+        if (value is null || value is JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined })
+        {
+            return default(T);
+        }
+
+        try
+        {
+            if (value is T typed)
+            {
+                return typed;
+            }
+
+            if (value is JsonElement element)
+            {
+                return JsonSerializer.Deserialize(element, typeInfo);
+            }
+
+            using JsonDocument document = JsonDocument.Parse(ToolJsonText.Write(value));
+
+            return JsonSerializer.Deserialize(document.RootElement, typeInfo);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            return ToolErrors.Argument($"参数 {name.Value} 不是合法的 {typeof(T).Name}：{ex.Message}");
+        }
+    }
+
+    /// <summary>按参数名取必填强类型值。缺失、null 或反序列化失败时给出参数错误。</summary>
+    public ErrorOr<T> RequiredValue<T>(ToolName name, JsonTypeInfo<T> typeInfo)
+    {
+        if (!Has(name))
+        {
+            return ToolErrors.Argument($"缺少参数 {name.Value}。");
+        }
+
+        ErrorOr<T?> value = Value(name, typeInfo);
+        if (value.IsError)
+        {
+            return value.ErrorsOrEmptyList;
+        }
+
+        return value.Value is { } present
+            ? present
+            : ToolErrors.Argument($"参数 {name.Value} 不能是 null。");
+    }
+
     /// <summary>按参数名取必填文本。必填参数在调用前已由 <see cref="ToolFunction"/> 校验，取不到说明声明与调用体不一致。</summary>
     public string RequiredText(ToolName name) =>
         Text(name) ?? throw new InvalidOperationException($"必填参数 {name.Value} 缺失。");
@@ -72,9 +124,9 @@ public sealed class ToolArguments
 
         foreach (ToolParameter parameter in parameters)
         {
-            if (parameter.Flag && !Has(parameter.Name))
+            if (parameter.TryGetDefault(out object? value) && !Has(parameter.Name))
             {
-                values[parameter.Name.Value] = parameter.FlagDefault;
+                values[parameter.Name.Value] = value;
             }
         }
 

@@ -25,8 +25,8 @@ public sealed class FlowKuroeInfoTool : ITool
         new ToolPath("KuroeInfo/GetFlow"),
         "查看指定流程的展开节点表：模型、节点类型名与要求。",
         [
-            new ToolParameter(new ToolName("flowName"), "要查看的流程名", Required: true),
-            new ToolParameter(new ToolName("engine"), "流程实现，如 graph 或 maf；省略时列出全部实现", Required: false),
+            ToolParameterFactory.Text(new ToolName("flowName"), "要查看的流程名", required: true),
+            ToolParameterFactory.Text(new ToolName("engine"), "流程实现，如 graph 或 maf；省略时列出全部实现", required: false),
         ])
     {
         ReturnSchema = KuroeInfoToolSchemas.Flow,

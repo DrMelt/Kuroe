@@ -36,7 +36,7 @@ public sealed class ExecutionContractTests
             tools.Select(tool => Assert.Single(tool.Functions).Definition.Path.Value));
 
         ToolParameter parameter = Assert.Single(Assert.Single(port.Functions).Definition.Parameters);
-        JsonElement schema = parameter.Schema.GetValueOrDefault();
+        JsonElement schema = SchemaOf(parameter);
         JsonElement properties = schema.GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
@@ -173,4 +173,17 @@ public sealed class ExecutionContractTests
     /// <summary>声明了输出端口的那个执行，端口相关的系统指令与工具描述都在它身上。</summary>
     private static IGraphExecution Ported(TestEnvironment environment) =>
         environment.Runner.Started.First(execution => execution.Input.OutputPorts.Count > 0);
+    /// <summary>写出参数 schema 的属性对象。</summary>
+    private static JsonElement SchemaOf(ToolParameter parameter)
+    {
+        using MemoryStream buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            parameter.WriteSchema(writer);
+        }
+
+        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
+
+        return document.RootElement.Clone();
+    }
 }

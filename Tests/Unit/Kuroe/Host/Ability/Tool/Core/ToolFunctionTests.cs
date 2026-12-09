@@ -46,7 +46,7 @@ public sealed class ToolFunctionTests
         ToolFunction function = new ToolDefinition(
             new ToolPath("Test"),
             "测试",
-            [new ToolParameter(new ToolName("text"), "文本", Required: true)])
+            [ToolParameterFactory.Text(new ToolName("text"), "文本", required: true)])
         {
             ReturnSchema = TextSchema,
         }
@@ -64,7 +64,7 @@ public sealed class ToolFunctionTests
         ToolFunction function = new ToolDefinition(
             new ToolPath("Test"),
             "测试",
-            [new ToolParameter(new ToolName("items"), "条目", Required: true, List: true)])
+            [ToolParameterFactory.TextList(new ToolName("items"), "条目", required: true)])
         {
             ReturnSchema = TextSchema,
         }
@@ -117,7 +117,8 @@ public sealed class ToolFunctionTests
         ToolFunction function = new ToolDefinition(
                 new ToolPath("List"),
                 "列出",
-                [new ToolParameter(new ToolName("path"), "路径", Path: true)])
+                [ToolParameterFactory.Text(new ToolName("path"), "路径")],
+                PathPolicy: new([new ToolPathRule(new ToolName("path"), Access: null)]))
         {
             ReturnSchema = TextSchema,
         }
@@ -138,7 +139,7 @@ public sealed class ToolFunctionTests
     [Fact(DisplayName = "调用体收到布尔默认值")]
     public void Invoke_passes_the_flag_default_to_the_body()
     {
-        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: true);
+        ToolParameter staged = ToolParameterFactory.Flag(new ToolName("staged"), "开关", defaultFlag: true);
         ToolDefinition definition = new(new ToolPath("Test"), "测试", [staged])
         {
             ReturnSchema = TextSchema,
@@ -162,7 +163,8 @@ public sealed class ToolFunctionTests
         ToolFunction function = new ToolDefinition(
                 new ToolPath("Read"),
                 "读取",
-                [new ToolParameter(new ToolName("paths"), "路径列表", Required: true, List: true, Path: true)])
+                [ToolParameterFactory.TextList(new ToolName("paths"), "路径列表", required: true)],
+                PathPolicy: new([new ToolPathRule(new ToolName("paths"), Access: null)]))
         {
             ReturnSchema = TextSchema,
         }
@@ -208,8 +210,8 @@ public sealed class ToolFunctionTests
     /// <summary>项目与解决方案二选一的定义。</summary>
     private static ToolDefinition Grouped()
     {
-        ToolParameter project = new(new ToolName("project"), "项目", Path: true);
-        ToolParameter solution = new(new ToolName("solution"), "解决方案", Path: true);
+        ToolParameter project = ToolParameterFactory.Text(new ToolName("project"), "项目");
+        ToolParameter solution = ToolParameterFactory.Text(new ToolName("solution"), "解决方案");
 
         return new ToolDefinition(
             new ToolPath("Test"),
@@ -229,54 +231,6 @@ public sealed class ToolFunctionTests
         Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => Text("已写入")));
     }
 
-    [Fact(DisplayName = "绑定拒绝同一参数同时是布尔与路径")]
-    public void Bind_rejects_flag_and_path_on_same_parameter()
-    {
-        string root = Root();
-        ToolDefinition definition = new(
-            new ToolPath("Invalid"),
-            "非法",
-            [new ToolParameter(new ToolName("path"), "路径", Flag: true, Path: true, DefaultFlag: false)])
-        {
-            ReturnSchema = ToolReturnSchema.Empty,
-        };
-
-        Assert.Throws<InvalidOperationException>(
-            () => definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(root, root, "工作目录")));
-    }
-
-    [Fact(DisplayName = "绑定拒绝非路径参数上的路径访问")]
-    public void Bind_rejects_path_access_on_non_path_parameter()
-    {
-        string root = Root();
-        ToolDefinition definition = new(
-            new ToolPath("Invalid"),
-            "非法",
-            [new ToolParameter(new ToolName("text"), "文本", PathAccess: new ToolPathAccess([], []))])
-        {
-            ReturnSchema = ToolReturnSchema.Empty,
-        };
-
-        Assert.Throws<InvalidOperationException>(
-            () => definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(root, root, "工作目录")));
-    }
-
-    [Fact(DisplayName = "绑定拒绝路径参数的前导短横线")]
-    public void Bind_rejects_leading_dash_on_path_parameter()
-    {
-        string root = Root();
-        ToolDefinition definition = new(
-            new ToolPath("Invalid"),
-            "非法",
-            [new ToolParameter(new ToolName("path"), "路径", Path: true, AllowLeadingDash: true)])
-        {
-            ReturnSchema = ToolReturnSchema.Empty,
-        };
-
-        Assert.Throws<InvalidOperationException>(
-            () => definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(root, root, "工作目录")));
-    }
-
     private static readonly JsonElement TextSchema = ToolReturnSchema.Of(
         JsonSerializer.SerializeToElement(new
         {
@@ -291,14 +245,18 @@ public sealed class ToolFunctionTests
 
     /// <summary>声明一个必填路径参数的定义。</summary>
     private static ToolDefinition Definition(ToolParameter parameter) =>
-        new(new ToolPath("Write"), "写入", [parameter])
+        new(
+            new ToolPath("Write"),
+            "写入",
+            [parameter],
+            PathPolicy: new([new ToolPathRule(parameter.Name, Access: null)]))
         {
             ReturnSchema = TextSchema,
         };
 
     /// <summary>必填路径参数。</summary>
     private static ToolParameter RequiredPath() =>
-        new(new ToolName("path"), "路径", Required: true, Path: true);
+        ToolParameterFactory.Text(new ToolName("path"), "路径", required: true);
 
     /// <summary>一次调用的实参。</summary>
     private static ToolArguments Given(params (string Name, object? Value)[] values) =>

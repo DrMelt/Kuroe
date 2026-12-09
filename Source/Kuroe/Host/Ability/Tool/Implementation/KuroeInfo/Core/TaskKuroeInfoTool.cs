@@ -35,7 +35,7 @@ public sealed class TaskKuroeInfoTool : ITool
     private static readonly ToolDefinition GetTask = new(
         new ToolPath("KuroeInfo/GetTask"),
         "查看指定用户任务的详情：目标、流程、执行节点状态与执行列表。",
-        [new ToolParameter(new ToolName("taskId"), "要查看的任务键，可用完整键或末尾 8 位", Required: true)])
+        [ToolParameterFactory.Text(new ToolName("taskId"), "要查看的任务键，可用完整键或末尾 8 位", required: true)])
     {
         ReturnSchema = KuroeInfoToolSchemas.Task,
     };
@@ -44,7 +44,7 @@ public sealed class TaskKuroeInfoTool : ITool
     private static readonly ToolDefinition GetExecution = new(
         new ToolPath("KuroeInfo/GetExecution"),
         "查看指定用户任务的执行详情：请求用量、输入取值与执行过程。",
-        [new ToolParameter(new ToolName("executionId"), "要查看的执行号", Required: true)])
+        [ToolParameterFactory.Text(new ToolName("executionId"), "要查看的执行号", required: true)])
     {
         ReturnSchema = KuroeInfoToolSchemas.Execution,
     };

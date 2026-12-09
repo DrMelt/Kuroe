@@ -27,11 +27,11 @@ internal static class Merge
         new ToolPath("git/branch/Merge"),
         "把指定分支或提交合并进当前分支；可中止或继续一次进行中的合并。",
         [
-            new ToolParameter(new ToolName(FastForwardOnly), "只在能快进时合并，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(NoFastForward), "总是生成合并提交，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Revision), "要合并的分支或提交，与 abort、continue 互斥"),
-            new ToolParameter(new ToolName(Abort), "中止进行中的合并，布尔，缺省为假", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(Continue), "继续进行中的合并，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(FastForwardOnly), "只在能快进时合并，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(NoFastForward), "总是生成合并提交，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Text(new ToolName(Revision), "要合并的分支或提交，与 abort、continue 互斥"),
+            CommandToolParameter.Flag(new ToolName(Abort), "中止进行中的合并，布尔，缺省为假", defaultFlag: false),
+            CommandToolParameter.Flag(new ToolName(Continue), "继续进行中的合并，布尔，缺省为假", defaultFlag: false),
         ],
         [
             new("git", null),

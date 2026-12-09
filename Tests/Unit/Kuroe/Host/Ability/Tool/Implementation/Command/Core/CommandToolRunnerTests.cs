@@ -37,7 +37,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
             "说明",
-            [new ToolParameter(new ToolName("text"), "文本")],
+            [CommandToolParameter.Text(new ToolName("text"), "文本")],
             [new("cmd", null), new("echo", null), new("{text}", null)],
             null,
             5,
@@ -159,7 +159,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
             "说明",
-            [new ToolParameter(new ToolName("paths"), "路径", List: true, Path: true)],
+            [CommandToolParameter.PathList(new ToolName("paths"), "路径")],
             [new("cmd", null), new("--", null), new("{paths}", null)],
             null,
             5,
@@ -186,7 +186,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
             "说明",
-            [new ToolParameter(new ToolName("path"), "路径", Path: true)],
+            [CommandToolParameter.Path(new ToolName("path"), "路径")],
             [new("cmd", null), new("{path}", null)],
             null,
             5,
@@ -205,7 +205,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
             "说明",
-            [new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false)],
+            [CommandToolParameter.Flag(new ToolName("staged"), "开关", defaultFlag: false)],
             [new("cmd", null), new("--staged", CommandToolFlagCondition.IsTrue(new ToolName("staged")))],
             null,
             5,
@@ -225,7 +225,7 @@ public sealed class CommandToolRunnerTests
     [Fact(DisplayName = "执行在启动进程前拒绝工作目录之外的路径")]
     public void Execute_rejects_path_outside_working_directory_before_starting_process()
     {
-        CommandToolDefinition definition = PathDefinition(new ToolParameter(new ToolName("path"), "路径", Path: true));
+        CommandToolDefinition definition = PathDefinition(CommandToolParameter.Path(new ToolName("path"), "路径"));
         FakeProcessRunner process = new();
 
         ErrorOr<ToolPayload> result = Invoke(
@@ -269,7 +269,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
             "说明",
-            [new ToolParameter(new ToolName("path"), "路径", Path: true, PathAccess: new ToolPathAccess(["src"], []))],
+            [CommandToolParameter.Path(new ToolName("path"), "路径", pathAccess: new ToolPathAccess(["src"], []))],
             [new("cmd", null), new("{path}", null)],
             "sub",
             5,
@@ -293,7 +293,7 @@ public sealed class CommandToolRunnerTests
     public void Execute_rejects_path_list_item_outside_allow_before_starting_process()
     {
         CommandToolDefinition definition = PathDefinition(
-            new ToolParameter(new ToolName("path"), "路径", List: true, Path: true, PathAccess: new ToolPathAccess(["src"], [])));
+            CommandToolParameter.PathList(new ToolName("path"), "路径", pathAccess: new ToolPathAccess(["src"], [])));
         FakeProcessRunner process = new();
 
         ErrorOr<ToolPayload> result = Invoke(
@@ -353,7 +353,7 @@ public sealed class CommandToolRunnerTests
             outputLimit);
 
     /// <summary>带路径参数的命令定义，路径校验在启动进程前完成。</summary>
-    private static CommandToolDefinition PathDefinition(ToolParameter parameter) =>
+    private static CommandToolDefinition PathDefinition(CommandToolParameter parameter) =>
         new(
             new ToolPath("Execution"),
             "说明",

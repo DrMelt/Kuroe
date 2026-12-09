@@ -21,13 +21,13 @@ public sealed class ReadFileTool : ITool
         new ToolPath("file/read/ReadFile"),
         $"读取路径基准目录内文本文件指定行号范围的内容。data 的 lines 逐行给出 number、text、terminator 与 truncated，from、to 为请求范围，toBeyondEnd 表示结束行超出文件尾，truncated 表示内容因字符预算被截断。正文总字符缺省 {ReadLimits.DefaultCharacters}，最多 {ReadLimits.MaximumCharacters}；单行行长缺省 {ReadLimits.DefaultLineCharacters} 字符，超出时截断并丢弃终止符。起始行超出文件行数时拒绝。{Tail} 读取末尾行，{Raw} 按原文读取，二者与 {LineRange.FromName}、{LineRange.ToName} 互斥。",
         [
-            new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName(LineRange.FromName), "起始行号，数字，缺省 1"),
-            new ToolParameter(new ToolName(LineRange.ToName), "结束行号，数字，缺省读到文件尾"),
-            new ToolParameter(new ToolName(Tail), $"读取末尾行数，数字，与 {LineRange.FromName}、{LineRange.ToName} 互斥"),
-            new ToolParameter(new ToolName(Raw), $"按原文读取，不逐行处理，忽略 {ReadLimits.MaxLineCharsName}，与 {LineRange.FromName}、{LineRange.ToName}、{Tail} 互斥", Flag: true, DefaultFlag: false),
-            new ToolParameter(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
-            new ToolParameter(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
+            ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的文件路径", required: true),
+            ToolParameterFactory.Text(new ToolName(LineRange.FromName), "起始行号，数字，缺省 1"),
+            ToolParameterFactory.Text(new ToolName(LineRange.ToName), "结束行号，数字，缺省读到文件尾"),
+            ToolParameterFactory.Text(new ToolName(Tail), $"读取末尾行数，数字，与 {LineRange.FromName}、{LineRange.ToName} 互斥"),
+            ToolParameterFactory.Flag(new ToolName(Raw), $"按原文读取，不逐行处理，忽略 {ReadLimits.MaxLineCharsName}，与 {LineRange.FromName}、{LineRange.ToName}、{Tail} 互斥", defaultFlag: false),
+            ToolParameterFactory.Text(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
+            ToolParameterFactory.Text(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
         ], [PathVariables.RootName],
         [
             new ToolParameterGroup([new ToolName(Tail), new ToolName(LineRange.FromName)]),
@@ -36,7 +36,8 @@ public sealed class ReadFileTool : ITool
             new ToolParameterGroup([new ToolName(Raw), new ToolName(LineRange.ToName)]),
             new ToolParameterGroup([new ToolName(Raw), new ToolName(Tail)]),
         ],
-        WorkingPath: "{root}")
+        WorkingPath: "{root}",
+        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
     {
         ReturnSchema = FileToolSchemas.Read,
     };

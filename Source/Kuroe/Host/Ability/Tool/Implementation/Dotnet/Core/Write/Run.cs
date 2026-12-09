@@ -16,8 +16,8 @@ internal static class Run
         new ToolPath("dotnet/write/Run"),
         "运行项目；应用参数写在 -- 之后，应用在超时前不结束会被终止。不建议用于无法停止的程序和交互程序。",
         [
-            new ToolParameter(new ToolName(Project), "项目或目录路径，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Arguments), "传给应用的参数列表，写在 -- 之后，缺省不给参数", List: true, AllowLeadingDash: true)
+            CommandToolParameter.Path(new ToolName(Project), "项目或目录路径，缺省在路径基准目录里查找"),
+            CommandToolParameter.TextList(new ToolName(Arguments), "传给应用的参数列表，写在 -- 之后，缺省不给参数", allowLeadingDash: true)
         ],
         [
         new("dotnet", null),

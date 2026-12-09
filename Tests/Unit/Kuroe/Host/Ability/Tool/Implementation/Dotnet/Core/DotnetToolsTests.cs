@@ -386,7 +386,7 @@ public sealed class DotnetToolsTests
     {
         CommandToolDefinition listPackages = Definition("dotnet/read/ListPackages");
 
-        Assert.True(Parameter(listPackages, "outdated").Flag);
+        Assert.True(Parameter(listPackages, "outdated").IsFlag);
         Assert.False(Parameter(listPackages, "project").Required);
 
         CommandToolDefinition build = Definition("dotnet/write/Build");
@@ -397,7 +397,7 @@ public sealed class DotnetToolsTests
         CommandToolDefinition run = Definition("dotnet/write/Run");
 
         Assert.Equal([new ToolName("project"), new ToolName("arguments")], run.Parameters.Select(parameter => parameter.Name));
-        Assert.True(Parameter(run, "arguments").List);
+        Assert.True(Parameter(run, "arguments").IsList);
         Assert.False(Parameter(run, "arguments").Required);
 
         CommandToolDefinition addPackage = Definition("dotnet/write/AddPackage");
@@ -407,7 +407,7 @@ public sealed class DotnetToolsTests
 
         CommandToolDefinition testMtp = Definition("dotnet/write/TestMtp");
 
-        Assert.True(Parameter(testMtp, "coverage").Flag);
+        Assert.True(Parameter(testMtp, "coverage").IsFlag);
         Assert.False(Parameter(testMtp, "coverage").Required);
     }
 
@@ -427,13 +427,13 @@ public sealed class DotnetToolsTests
                 "dotnet/write/Publish",
                 "dotnet/write/AddPackage",
             ],
-            path => Assert.True(Parameter(Definition(path), "project").Path));
+            path => Assert.True(Parameter(Definition(path), "project").IsPath));
 
-        Assert.True(Parameter(Definition("dotnet/write/TestMtp"), "solution").Path);
+        Assert.True(Parameter(Definition("dotnet/write/TestMtp"), "solution").IsPath);
 
-        Assert.False(Parameter(Definition("dotnet/write/Build"), "configuration").Path);
-        Assert.False(Parameter(Definition("dotnet/write/Test"), "filter").Path);
-        Assert.False(Parameter(Definition("dotnet/write/AddPackage"), "package").Path);
+        Assert.False(Parameter(Definition("dotnet/write/Build"), "configuration").IsPath);
+        Assert.False(Parameter(Definition("dotnet/write/Test"), "filter").IsPath);
+        Assert.False(Parameter(Definition("dotnet/write/AddPackage"), "package").IsPath);
         Assert.False(Parameter(Definition("dotnet/write/Format"), "severity").Required);
         Assert.False(Parameter(Definition("dotnet/read/VerifyFormat"), "severity").Required);
     }
@@ -457,7 +457,7 @@ public sealed class DotnetToolsTests
         DotnetTools.Definitions.Single(definition => definition.Definition.Path.Value == path);
 
     /// <summary>按名字取参数声明。</summary>
-    private static ToolParameter Parameter(CommandToolDefinition definition, string name) =>
+    private static CommandToolParameter Parameter(CommandToolDefinition definition, string name) =>
         definition.Parameters.Single(parameter => parameter.Name.Value == name);
 
     /// <summary>模板项：参数给出时出现。</summary>

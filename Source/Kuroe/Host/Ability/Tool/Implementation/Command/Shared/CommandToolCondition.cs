@@ -1,10 +1,10 @@
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
-/// <summary>模板项的出现条件：对实参与参数声明的判断，可组合。叶子是给出判断或布尔判断，组合是全部、任一与取反。</summary>
+/// <summary>模板项的出现条件：对实参与命令参数声明的判断，可组合。叶子是给出判断或布尔判断，组合是全部、任一与取反。</summary>
 public interface ICommandToolCondition
 {
-    /// <summary>按实参与参数声明判断条件是否成立。</summary>
-    bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters);
+    /// <summary>按实参与命令参数声明判断条件是否成立。</summary>
+    bool Holds(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters);
 }
 
 /// <summary>参数的给出判断。</summary>
@@ -33,7 +33,7 @@ public sealed record CommandToolPresenceCondition(
         new(parameter, CommandToolPresence.Missing);
 
     /// <summary>按参数声明判断实参是否给出。</summary>
-    public bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
+    public bool Holds(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters) =>
         Presence switch
         {
             CommandToolPresence.Missing => !IsPresent(arguments, parameters),
@@ -42,9 +42,9 @@ public sealed record CommandToolPresenceCondition(
         };
 
     /// <summary>参数声明给出的值出现判断，缺少声明时退到实参出现判断。布尔为假也算出现。</summary>
-    private bool IsPresent(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
+    private bool IsPresent(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters) =>
         parameters.FirstOrDefault(parameter => parameter.Name == Parameter) is { } parameter
-            ? parameter.IsPresent(arguments)
+            ? parameter.Parameter.IsPresent(arguments)
             : arguments.Has(Parameter);
 }
 
@@ -62,7 +62,7 @@ public sealed record CommandToolFlagCondition(
     public static CommandToolFlagCondition IsFalse(ToolName parameter) => new(parameter, false);
 
     /// <summary>按补全后的布尔值判断是否等于期望值。</summary>
-    public bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
+    public bool Holds(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters) =>
         arguments.Flag(Parameter) == Value;
 }
 
@@ -71,7 +71,7 @@ public sealed record CommandToolFlagCondition(
 public sealed record CommandToolAllCondition(IReadOnlyList<ICommandToolCondition> Conditions) : ICommandToolCondition
 {
     /// <summary>全部子条件都成立时成立。</summary>
-    public bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
+    public bool Holds(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters) =>
         Conditions.All(condition => condition.Holds(arguments, parameters));
 }
 
@@ -80,7 +80,7 @@ public sealed record CommandToolAllCondition(IReadOnlyList<ICommandToolCondition
 public sealed record CommandToolAnyCondition(IReadOnlyList<ICommandToolCondition> Conditions) : ICommandToolCondition
 {
     /// <summary>任一子条件成立时成立。</summary>
-    public bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
+    public bool Holds(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters) =>
         Conditions.Any(condition => condition.Holds(arguments, parameters));
 }
 
@@ -89,6 +89,6 @@ public sealed record CommandToolAnyCondition(IReadOnlyList<ICommandToolCondition
 public sealed record CommandToolNotCondition(ICommandToolCondition Condition) : ICommandToolCondition
 {
     /// <summary>子条件不成立时成立。</summary>
-    public bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
+    public bool Holds(ToolArguments arguments, IReadOnlyList<CommandToolParameter> parameters) =>
         !Condition.Holds(arguments, parameters);
 }

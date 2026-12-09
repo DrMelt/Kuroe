@@ -23,11 +23,12 @@ public sealed class WriteFileTool : ITool
         new ToolPath("file/write/WriteFile"),
         $"把文本写入路径基准目录内的文件，文件不存在时创建，已存在时覆盖；{AppendName} 为真时追加到文件末尾。父目录缺失时自动创建。",
         [
-            new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
-            new ToolParameter(new ToolName(ContentName), "要写入文件的文本", Required: true),
-            new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
-            new ToolParameter(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", Flag: true, DefaultFlag: false),
-        ], [PathVariables.RootName], WorkingPath: "{root}")
+            ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的文件路径", required: true),
+            ToolParameterFactory.Text(new ToolName(ContentName), "要写入文件的文本", required: true),
+            ToolParameterFactory.Text(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
+            ToolParameterFactory.Flag(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", defaultFlag: false),
+        ], [PathVariables.RootName], WorkingPath: "{root}",
+        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
     {
         ReturnSchema = FileToolSchemas.Write,
     };
