@@ -40,7 +40,7 @@ internal static class Merge
             new("merge", null),
             new("--ff-only", CommandToolFlagCondition.IsTrue(new ToolName(FastForwardOnly))),
             new("--no-ff", CommandToolFlagCondition.IsTrue(new ToolName(NoFastForward))),
-            new("{revision}", new ToolName(Revision), CommandToolPresence.Given),
+            new("{revision}", CommandToolPresenceCondition.Given(new ToolName(Revision))),
             new("--abort", CommandToolFlagCondition.IsTrue(new ToolName(Abort))),
             new("--continue", CommandToolFlagCondition.IsTrue(new ToolName(Continue))),
         ],

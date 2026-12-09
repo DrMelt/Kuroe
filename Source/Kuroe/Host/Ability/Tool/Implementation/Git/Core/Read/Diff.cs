@@ -51,7 +51,7 @@ internal static class Diff
             new("--stat", CommandToolFlagCondition.IsTrue(new ToolName(Stat))),
             new("--name-only", CommandToolFlagCondition.IsTrue(new ToolName(NameOnly))),
             new("--name-status", CommandToolFlagCondition.IsTrue(new ToolName(NameStatus))),
-            new("--diff-filter={diffFilter}", new ToolName(DiffFilter), CommandToolPresence.Given),
+            new("--diff-filter={diffFilter}", CommandToolPresenceCondition.Given(new ToolName(DiffFilter))),
             new("{revision}", null),
             new("--", null),
             new("{paths}", null),

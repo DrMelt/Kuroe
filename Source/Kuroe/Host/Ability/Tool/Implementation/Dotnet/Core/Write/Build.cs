@@ -23,7 +23,7 @@ internal static class Build
             new("dotnet", null),
             new("build", null),
             new("{project}", null),
-            new("--configuration", new ToolName(Configuration), CommandToolPresence.Given),
+            new("--configuration", CommandToolPresenceCondition.Given(new ToolName(Configuration))),
             new("{configuration}", null),
             new("--verbosity", null),
             new("quiet", null),

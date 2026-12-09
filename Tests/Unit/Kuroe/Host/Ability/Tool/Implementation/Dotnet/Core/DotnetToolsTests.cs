@@ -462,7 +462,7 @@ public sealed class DotnetToolsTests
 
     /// <summary>模板项：参数给出时出现。</summary>
     private static CommandToolTemplateItem GivenItem(string text, string parameter) =>
-        new(text, new ToolName(parameter), CommandToolPresence.Given);
+        new(text, CommandToolPresenceCondition.Given(new ToolName(parameter)));
 
     /// <summary>模板项：布尔参数为真时出现。</summary>
     private static CommandToolTemplateItem TrueItem(string text, string parameter) =>

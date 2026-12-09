@@ -26,10 +26,10 @@ internal static class Commit
         [
             new("git", null),
             new("commit", null),
-            new("-m", new ToolName(Message), CommandToolPresence.Given),
+            new("-m", CommandToolPresenceCondition.Given(new ToolName(Message))),
             new("{message}", null),
-            new("--", new ToolName(Paths), CommandToolPresence.Given),
+            new("--", CommandToolPresenceCondition.Given(new ToolName(Paths))),
             new("{paths}", null),
-            new(":(exclude){excludePaths}", new ToolName(Paths), CommandToolPresence.Given),
+            new(":(exclude){excludePaths}", CommandToolPresenceCondition.Given(new ToolName(Paths))),
         ]);
 }

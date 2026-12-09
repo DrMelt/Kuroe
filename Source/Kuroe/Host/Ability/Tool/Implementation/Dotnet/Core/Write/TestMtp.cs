@@ -29,9 +29,9 @@ internal static class TestMtp
         [
             new("dotnet", null),
             new("test", null),
-            new("--project", new ToolName(Project), CommandToolPresence.Given),
+            new("--project", CommandToolPresenceCondition.Given(new ToolName(Project))),
             new("{project}", null),
-            new("--solution", new ToolName(Solution), CommandToolPresence.Given),
+            new("--solution", CommandToolPresenceCondition.Given(new ToolName(Solution))),
             new("{solution}", null),
             new("--results-directory-layout", CommandToolFlagCondition.IsTrue(new ToolName(Coverage))),
             new("per-module", CommandToolFlagCondition.IsTrue(new ToolName(Coverage))),

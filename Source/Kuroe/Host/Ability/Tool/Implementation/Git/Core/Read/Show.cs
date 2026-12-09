@@ -33,7 +33,7 @@ internal static class Show
             new("--stat", CommandToolFlagCondition.IsTrue(new ToolName(Stat))),
             new("--first-parent", CommandToolFlagCondition.IsTrue(new ToolName(FirstParent))),
             new("{revision}", null),
-            new("--", new ToolName(Paths), CommandToolPresence.Given),
+            new("--", CommandToolPresenceCondition.Given(new ToolName(Paths))),
             new("{paths}", null),
         ]);
 }

@@ -39,7 +39,7 @@ internal static class Rebase
             new("core.editor=:", null),
             new("rebase", null),
             new("--autostash", CommandToolFlagCondition.IsTrue(new ToolName(Autostash))),
-            new("{upstream}", new ToolName(Upstream), CommandToolPresence.Given),
+            new("{upstream}", CommandToolPresenceCondition.Given(new ToolName(Upstream))),
             new("--abort", CommandToolFlagCondition.IsTrue(new ToolName(Abort))),
             new("--continue", CommandToolFlagCondition.IsTrue(new ToolName(Continue))),
             new("--skip", CommandToolFlagCondition.IsTrue(new ToolName(Skip))),

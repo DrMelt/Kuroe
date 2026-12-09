@@ -479,11 +479,11 @@ public sealed class CommandToolTemplateTests
 
     /// <summary>条件：参数未给出。</summary>
     private static CommandToolPresenceCondition IsMissing(string name) =>
-        new(new ToolName(name), CommandToolPresence.Missing);
+        CommandToolPresenceCondition.Missing(new ToolName(name));
 
     /// <summary>条件：参数已给出。</summary>
     private static CommandToolPresenceCondition IsGiven(string name) =>
-        new(new ToolName(name), CommandToolPresence.Given);
+        CommandToolPresenceCondition.Given(new ToolName(name));
 
     /// <summary>条件：布尔参数为真。</summary>
     private static CommandToolFlagCondition IsTrue(string name) =>

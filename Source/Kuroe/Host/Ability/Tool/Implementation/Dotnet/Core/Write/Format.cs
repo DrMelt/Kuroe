@@ -23,7 +23,7 @@ internal static class Format
             new("dotnet", null),
             new("format", null),
             new("{project}", null),
-            new("--severity", new ToolName(Severity), CommandToolPresence.Given),
+            new("--severity", CommandToolPresenceCondition.Given(new ToolName(Severity))),
             new("{severity}", null),
         ],
         TimeoutSeconds: 600,

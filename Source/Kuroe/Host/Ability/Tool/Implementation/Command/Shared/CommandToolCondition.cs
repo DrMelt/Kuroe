@@ -24,6 +24,14 @@ public sealed record CommandToolPresenceCondition(
     ToolName Parameter,
     CommandToolPresence Presence) : ICommandToolCondition
 {
+    /// <summary>参数已给出。</summary>
+    public static CommandToolPresenceCondition Given(ToolName parameter) =>
+        new(parameter, CommandToolPresence.Given);
+
+    /// <summary>参数缺省。</summary>
+    public static CommandToolPresenceCondition Missing(ToolName parameter) =>
+        new(parameter, CommandToolPresence.Missing);
+
     /// <summary>按参数声明判断实参是否给出。</summary>
     public bool Holds(ToolArguments arguments, IReadOnlyList<ToolParameter> parameters) =>
         Presence switch

@@ -167,7 +167,7 @@ public sealed class CommandToolValidationTests
             new ToolPath("Test"),
             "说明",
             [],
-            [new("tool", null), new("--x", new ToolName("missing"), CommandToolPresence.Given)]);
+            [new("tool", null), new("--x", CommandToolPresenceCondition.Given(new ToolName("missing")))]);
 
         Assert.Contains(
             CommandToolValidation.TemplateReasons(definition),

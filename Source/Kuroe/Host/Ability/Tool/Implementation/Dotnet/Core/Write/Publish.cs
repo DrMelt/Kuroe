@@ -23,7 +23,7 @@ internal static class Publish
             new("dotnet", null),
             new("publish", null),
             new("{project}", null),
-            new("--configuration", new ToolName(Configuration), CommandToolPresence.Given),
+            new("--configuration", CommandToolPresenceCondition.Given(new ToolName(Configuration))),
             new("{configuration}", null),
             new("--nologo", null),
         ],
