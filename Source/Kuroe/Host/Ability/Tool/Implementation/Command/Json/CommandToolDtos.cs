@@ -69,14 +69,7 @@ internal sealed class CommandParameterDto
 
     /// <summary>路径的黑名单条目，命中即拒绝。</summary>
     public List<string>? Deny { get; set; }
-}
 
-/// <summary>模板里的参数项。<see cref="Text"/> 是命令行文字，<see cref="OmitWhenMissing"/> 是关联参数名。</summary>
-internal sealed class CommandToolTemplateItemDto
-{
-    /// <summary>命令行文字，可含 {参数名} 占位符。</summary>
-    public string? Text { get; set; }
-
-    /// <summary>关联参数名，该参数缺省时整个参数项消失。</summary>
-    public string? OmitWhenMissing { get; set; }
+    /// <summary>布尔参数未给出时的值，布尔参数必须给出。</summary>
+    public bool? Default { get; set; }
 }

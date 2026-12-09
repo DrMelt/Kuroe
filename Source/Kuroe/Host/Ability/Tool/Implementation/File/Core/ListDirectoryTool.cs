@@ -29,7 +29,7 @@ public sealed class ListDirectoryTool : ITool
             new ToolParameter(new ToolName(PathName), "相对路径基准目录的目录路径，缺省为路径基准目录", Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName(Include), "只包含名称匹配的条目，支持 * 与 ?，区分大小写，省略时不限制", List: true),
             new ToolParameter(new ToolName(Exclude), "排除名称匹配的条目，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
-            new ToolParameter(new ToolName(Recursive), "递归列出全部层级，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Recursive), "递归列出全部层级，布尔，缺省为假", Flag: true, DefaultFlag: false),
             new ToolParameter(new ToolName(Depth), $"最大层级，1 只列直接子项，2 包含下一层，与 {Recursive} 互斥"),
             new ToolParameter(new ToolName(Kind), "条目类型，all、file 或 directory，缺省 all"),
         ], [PathVariables.RootName],

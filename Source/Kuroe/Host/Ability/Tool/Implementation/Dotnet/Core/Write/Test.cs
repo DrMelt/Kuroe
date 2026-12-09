@@ -23,7 +23,7 @@ internal static class Test
             new("dotnet", null),
             new("test", null),
             new("{project}", null),
-            new("--filter", Filter),
+            new("--filter", new ToolName(Filter), CommandToolPresence.Given),
             new("{filter}", null),
             new("--verbosity", null),
             new("quiet", null),

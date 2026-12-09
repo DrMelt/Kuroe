@@ -73,6 +73,113 @@ public sealed class ToolDefinitionTests
             StringComparison.Ordinal);
     }
 
+    [Fact(DisplayName = "绑定拒绝同时是布尔与列表的参数")]
+    public void BindData_rejects_a_parameter_that_is_both_flag_and_list()
+    {
+        ToolDefinition definition = new(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("values"), "值", Flag: true, List: true, DefaultFlag: false)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        Assert.Contains(
+            "不能同时是布尔与列表。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "绑定拒绝没有默认值的布尔参数")]
+    public void BindData_rejects_a_flag_without_default()
+    {
+        ToolDefinition definition = new(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("staged"), "开关", Flag: true)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        Assert.Contains(
+            "布尔参数 staged 必须给出默认值。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "绑定拒绝非布尔参数的默认值")]
+    public void BindData_rejects_a_default_on_a_non_flag_parameter()
+    {
+        ToolDefinition definition = new(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("text"), "文本", DefaultFlag: false)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        Assert.Contains(
+            "参数 text 不是布尔参数，不能配置默认值。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "绑定拒绝布尔必填参数")]
+    public void BindData_rejects_a_required_flag()
+    {
+        ToolDefinition definition = new(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("staged"), "开关", Flag: true, Required: true, DefaultFlag: false)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        Assert.Contains(
+            "不能是必填参数。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "绑定拒绝布尔参数允许前导短横线")]
+    public void BindData_rejects_a_flag_with_allow_leading_dash()
+    {
+        ToolDefinition definition = new(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false, AllowLeadingDash: true)])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        Assert.Contains(
+            "不能允许 - 开头的实参。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "绑定拒绝非标量参数的 Schema")]
+    public void BindData_rejects_schema_on_a_non_scalar_parameter()
+    {
+        using JsonDocument schema = JsonDocument.Parse("""{ "type": "array", "items": { "type": "string" } }""");
+        ToolDefinition definition = new(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(
+                new ToolName("items"),
+                "条目",
+                List: true,
+                Schema: schema.RootElement.Clone())])
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        Assert.Contains(
+            "配置了 Schema，不能同时是布尔、列表或路径参数。",
+            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
+            StringComparison.Ordinal);
+    }
+
     [Fact(DisplayName = "绑定要求返回 schema")]
     public void BindData_requires_return_schema()
     {

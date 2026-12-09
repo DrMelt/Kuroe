@@ -35,9 +35,9 @@ public sealed class SearchTextTool : ITool
             new ToolParameter(new ToolName(Paths), "相对路径基准目录的目录或文件路径列表，省略时搜索整个路径基准目录", List: true, Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制", List: true),
             new ToolParameter(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
-            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName(Unique), $"要求 {Pattern} 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName(FirstPerFile), $"每个文件只返回首个匹配行，与 {Unique} 互斥，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            new ToolParameter(new ToolName(Unique), $"要求 {Pattern} 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            new ToolParameter(new ToolName(FirstPerFile), $"每个文件只返回首个匹配行，与 {Unique} 互斥，布尔，缺省为假", Flag: true, DefaultFlag: false),
         ], [PathVariables.RootName],
         [new ToolParameterGroup([new ToolName(Unique), new ToolName(FirstPerFile)])],
         WorkingPath: "{root}")

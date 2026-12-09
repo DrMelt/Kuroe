@@ -23,17 +23,17 @@ internal static class Show
         "查看一个提交的说明与改动；可只看统计或限定路径。",
         [
             new ToolParameter(new ToolName(Revision), "要查看的提交号或修订号", Required: true),
-            new ToolParameter(new ToolName(Stat), "只给改动统计，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName(FirstParent), "合并提交只看第一父的改动，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Stat), "只给改动统计，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            new ToolParameter(new ToolName(FirstParent), "合并提交只看第一父的改动，布尔，缺省为假", Flag: true, DefaultFlag: false),
             new ToolParameter(new ToolName(Paths), "限定查看的文件或目录路径列表，缺省查看全部", List: true, Path: true),
         ],
         [
             new("git", null),
             new("show", null),
-            new("--stat", Stat),
-            new("--first-parent", FirstParent),
+            new("--stat", CommandToolFlagCondition.IsTrue(new ToolName(Stat))),
+            new("--first-parent", CommandToolFlagCondition.IsTrue(new ToolName(FirstParent))),
             new("{revision}", null),
-            new("--", Paths),
+            new("--", new ToolName(Paths), CommandToolPresence.Given),
             new("{paths}", null),
         ]);
 }

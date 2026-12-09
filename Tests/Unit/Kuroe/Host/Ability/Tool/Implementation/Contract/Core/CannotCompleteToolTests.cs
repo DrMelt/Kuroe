@@ -44,7 +44,10 @@ public sealed class CannotCompleteToolTests
         CannotCompleteTool tool = new(submitter);
 
         ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>()));
+            .Invoke(new ToolArguments(new Dictionary<string, object?>
+            {
+                ["reason"] = "缺少输入资料",
+            }));
 
         Assert.True(result.IsError);
         Assert.Equal("上报无法完成时必须给出原因。", result.FirstError.Description);

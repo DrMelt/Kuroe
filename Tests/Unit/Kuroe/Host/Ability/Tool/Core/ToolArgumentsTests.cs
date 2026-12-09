@@ -70,6 +70,65 @@ public sealed class ToolArgumentsTests
         Assert.Equal(2, document.RootElement[1].GetInt32());
     }
 
+    [Fact(DisplayName = "出现判断区分缺失、null 与值")]
+    public void Has_distinguishes_missing_null_and_value()
+    {
+        ToolArguments arguments = Arguments("""{"yes": true, "no": false, "city": "北京", "none": null}""");
+
+        Assert.True(arguments.Has(new ToolName("yes")));
+        Assert.True(arguments.Has(new ToolName("no")));
+        Assert.True(arguments.Has(new ToolName("city")));
+        Assert.False(arguments.Has(new ToolName("none")));
+        Assert.False(arguments.Has(new ToolName("missing")));
+    }
+
+    [Fact(DisplayName = "补全布尔默认值且不改变给出集合")]
+    public void WithDefaults_fills_flag_defaults_without_marking_given()
+    {
+        ToolArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["other"] = "x",
+        });
+        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false);
+
+        ToolArguments completed = arguments.WithDefaults([staged]);
+
+        Assert.False(completed.Flag(new ToolName("staged")));
+        Assert.False(completed.Has(new ToolName("staged")));
+        Assert.Equal("x", completed.Text(new ToolName("other")));
+        Assert.True(completed.Has(new ToolName("other")));
+    }
+
+    [Fact(DisplayName = "补全不覆盖显式布尔值")]
+    public void WithDefaults_keeps_an_explicit_flag()
+    {
+        ToolArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["staged"] = true,
+        });
+        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false);
+
+        ToolArguments completed = arguments.WithDefaults([staged]);
+
+        Assert.True(completed.Flag(new ToolName("staged")));
+        Assert.True(completed.Has(new ToolName("staged")));
+    }
+
+    [Fact(DisplayName = "补全把 null 布尔视为未给出")]
+    public void WithDefaults_fills_a_null_flag()
+    {
+        ToolArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["staged"] = null,
+        });
+        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: true);
+
+        ToolArguments completed = arguments.WithDefaults([staged]);
+
+        Assert.True(completed.Flag(new ToolName("staged")));
+        Assert.False(completed.Has(new ToolName("staged")));
+    }
+
     [Fact(DisplayName = "布尔读取接受布尔并解析文本形式")]
     public void Flag_reads_bool_and_parses_text_forms()
     {

@@ -72,12 +72,13 @@ public sealed class FlowKuroeInfoToolTests
         Assert.Contains("启动路径←WORKSPACE_PATH", output, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "流程查询拒绝空白名称")]
-    public void GetFlow_rejects_a_blank_name()
+    [Fact(DisplayName = "流程查询拒绝缺少或空白名称")]
+    public void GetFlow_rejects_a_missing_or_blank_name()
     {
         FlowKuroeInfoTool tool = new(new FakeFlowCatalog());
 
-        Assert.Contains("缺少流程名", Call(tool, "GetFlow"), StringComparison.Ordinal);
+        Assert.Contains("缺少参数 flowName", Call(tool, "GetFlow"), StringComparison.Ordinal);
+        Assert.Contains("缺少流程名", Call(tool, "GetFlow", ("flowName", "   ")), StringComparison.Ordinal);
     }
 
     private static string Call(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>

@@ -32,8 +32,8 @@ public sealed class ReplaceTextTool : ITool
             new ToolParameter(new ToolName(Replacement), $"替换后的文本，可为空用于删除；{Regex} 为真时按 .NET 替换模板解释分组引用", Required: true),
             new ToolParameter(new ToolName(Include), "只包含名称匹配的文件，支持 * 与 ?，区分大小写，省略时不限制", List: true),
             new ToolParameter(new ToolName(Exclude), "排除名称匹配的文件或目录，支持 * 与 ?，区分大小写，目录命中时整棵子树排除", List: true),
-            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName(DryRun), "只报告将发生的替换，不写入文件，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            new ToolParameter(new ToolName(DryRun), "只报告将发生的替换，不写入文件，布尔，缺省为假", Flag: true, DefaultFlag: false),
             new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省保留各文件编码；给出时所有写回文件使用该编码"),
         ], [PathVariables.RootName], WorkingPath: "{root}")
     {
@@ -71,17 +71,8 @@ public sealed class ReplaceTextTool : ITool
     /// <summary>按路径范围批量替换文本，错误与拒绝以 ErrorOr 表达。单个文件读写失败写入结果文本，不中断整批。</summary>
     private ErrorOr<ToolPayload> Replace(ToolArguments arguments)
     {
-        string? pattern = arguments.Text(new ToolName(Pattern));
-        if (pattern is null)
-        {
-            return ToolErrors.Argument($"缺少参数 {Pattern}。");
-        }
-
-        string? replacement = arguments.Text(new ToolName(Replacement));
-        if (replacement is null)
-        {
-            return ToolErrors.Argument($"缺少参数 {Replacement}。");
-        }
+        string pattern = arguments.RequiredText(new ToolName(Pattern));
+        string replacement = arguments.RequiredText(new ToolName(Replacement));
 
         ErrorOr<TextQuery> query = TextQuery.Create(
             pattern,
@@ -98,10 +89,6 @@ public sealed class ReplaceTextTool : ITool
         }
 
         IReadOnlyList<string> paths = arguments.List(new ToolName(Paths)) ?? [];
-        if (paths.Count == 0)
-        {
-            return ToolErrors.Argument($"缺少参数 {Paths}。");
-        }
 
         ErrorOr<FileSelection> selection = FileSelection.Create(
             paths,

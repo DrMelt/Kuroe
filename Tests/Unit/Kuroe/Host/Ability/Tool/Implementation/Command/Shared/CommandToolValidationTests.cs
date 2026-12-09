@@ -14,12 +14,12 @@ public sealed class CommandToolValidationTests
             "说明",
             [
                 new ToolParameter(new ToolName("files"), "列表", Required: true, List: true),
-                new ToolParameter(new ToolName("staged"), "开关", Flag: true),
+                new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false),
                 new ToolParameter(new ToolName("revision"), "修订", Required: true),
             ],
             [
                 new("tool", null),
-                new("--staged", "staged"),
+                new("--staged", CommandToolFlagCondition.IsTrue(new ToolName("staged"))),
                 new("--files={files}", null),
                 new("{revision}", null),
             ],
@@ -50,12 +50,12 @@ public sealed class CommandToolValidationTests
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
             "说明",
-            [new ToolParameter(new ToolName("staged"), "开关", Flag: true)],
+            [new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false)],
             [new("tool", null)]);
 
         Assert.Contains(
             CommandToolValidation.TemplateReasons(definition),
-            reason => reason.Contains("没有被任何模板项关联", StringComparison.Ordinal));
+            reason => reason.Contains("没有被任何模板项的出现条件引用", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "模板原因拒绝同名变量与参数")]
@@ -158,5 +158,47 @@ public sealed class CommandToolValidationTests
         Assert.Contains(
             CommandToolValidation.TemplateReasons(definition),
             reason => reason.Contains("是参数，不能作为程序工作目录", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "模板原因拒绝条件引用未声明的参数")]
+    public void Template_reasons_reject_a_condition_referencing_an_undeclared_parameter()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [],
+            [new("tool", null), new("--x", new ToolName("missing"), CommandToolPresence.Given)]);
+
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("未声明的参数", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "模板原因拒绝非布尔参数的真假判断")]
+    public void Template_reasons_reject_a_truth_judgement_on_a_non_flag_parameter()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [new ToolParameter(new ToolName("value"), "值")],
+            [new("tool", null), new("--x", CommandToolFlagCondition.IsTrue(new ToolName("value")))]);
+
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("不能判断真假", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "模板原因拒绝空的条件组合")]
+    public void Template_reasons_reject_an_empty_condition_group()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [],
+            [new("tool", null), new("--x", new CommandToolAllCondition([]))]);
+
+        Assert.Contains(
+            CommandToolValidation.TemplateReasons(definition),
+            reason => reason.Contains("组合不能为空", StringComparison.Ordinal));
     }
 }

@@ -26,7 +26,7 @@ public sealed class WriteFileTool : ITool
             new ToolParameter(new ToolName(PathName), "相对路径基准目录的文件路径", Required: true, Path: true, PathAccess: FileTools.PathAccess),
             new ToolParameter(new ToolName(ContentName), "要写入文件的文本", Required: true),
             new ToolParameter(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
-            new ToolParameter(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", Flag: true),
+            new ToolParameter(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", Flag: true, DefaultFlag: false),
         ], [PathVariables.RootName], WorkingPath: "{root}")
     {
         ReturnSchema = FileToolSchemas.Write,
@@ -60,11 +60,7 @@ public sealed class WriteFileTool : ITool
     {
         string path = arguments.RequiredText(new ToolName(PathName));
 
-        string? content = arguments.Text(new ToolName(ContentName));
-        if (content is null)
-        {
-            return ToolErrors.Argument($"缺少参数 {ContentName}。");
-        }
+        string content = arguments.RequiredText(new ToolName(ContentName));
 
         ErrorOr<Encoding> encoding = FileTools.ParseEncoding(arguments.Text(new ToolName(EncodingName)), EncodingName);
         if (encoding.IsError)

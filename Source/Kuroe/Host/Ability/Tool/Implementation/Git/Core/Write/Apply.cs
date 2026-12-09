@@ -22,17 +22,17 @@ internal static class Apply
         new ToolPath("git/write/Apply"),
         "把补丁文件的改动应用到工作树；check 为真时只判断能否应用，stat 为真时只给改动统计。",
         [
-            new ToolParameter(new ToolName(Check), "只判断补丁能否应用，不改动文件，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName(Stat), "只给补丁的改动统计，不应用，布尔，缺省为假", Flag: true),
-            new ToolParameter(new ToolName(Reverse), "反向应用补丁，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Check), "只判断补丁能否应用，不改动文件，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            new ToolParameter(new ToolName(Stat), "只给补丁的改动统计，不应用，布尔，缺省为假", Flag: true, DefaultFlag: false),
+            new ToolParameter(new ToolName(Reverse), "反向应用补丁，布尔，缺省为假", Flag: true, DefaultFlag: false),
             new ToolParameter(new ToolName(Patch), "补丁文件路径", Required: true, Path: true),
         ],
         [
             new("git", null),
             new("apply", null),
-            new("--check", Check),
-            new("--stat", Stat),
-            new("--reverse", Reverse),
+            new("--check", CommandToolFlagCondition.IsTrue(new ToolName(Check))),
+            new("--stat", CommandToolFlagCondition.IsTrue(new ToolName(Stat))),
+            new("--reverse", CommandToolFlagCondition.IsTrue(new ToolName(Reverse))),
             new("{patch}", null),
         ]);
 }

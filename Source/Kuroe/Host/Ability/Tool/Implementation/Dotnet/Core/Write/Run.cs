@@ -22,9 +22,9 @@ internal static class Run
         [
         new("dotnet", null),
         new("run", null),
-        new("--project", Project),
+        new("--project", new ToolName(Project), CommandToolPresence.Given),
         new("{project}", null),
-        new("--", Arguments),
+        new("--", new ToolName(Arguments), CommandToolPresence.Given),
         new("{arguments}", null)
         ],
         TimeoutSeconds: 600,

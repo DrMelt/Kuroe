@@ -17,7 +17,7 @@ internal static class Switch
         "切到指定分支。",
         [
             new ToolParameter(new ToolName(Branch), "要切换到的分支名", Required: true),
-            new ToolParameter(new ToolName(Create), "新建分支并切过去，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Create), "新建分支并切过去，布尔，缺省为假", Flag: true, DefaultFlag: false),
         ],
-        [new("git", null), new("switch", null), new("-c", Create), new("{branch}", null)]);
+        [new("git", null), new("switch", null), new("-c", CommandToolFlagCondition.IsTrue(new ToolName(Create))), new("{branch}", null)]);
 }

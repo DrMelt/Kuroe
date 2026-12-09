@@ -45,10 +45,16 @@ public sealed record CommandToolDefinition(
         IReadOnlyDictionary<string, string> variables)
     {
         var argv = new List<string>();
+        ToolArguments completed = arguments.WithDefaults(Parameters);
+
+        if (ToolParameterValidation.MissingRequired(Parameters, completed) is { } missing)
+        {
+            return missing;
+        }
 
         foreach (CommandToolTemplateItem item in Template)
         {
-            Error? rejected = ExpandItem(Parameters, arguments, variables, item, argv);
+            Error? rejected = ExpandItem(Parameters, completed, variables, item, argv);
             if (rejected is not null)
             {
                 return rejected.Value;
@@ -63,7 +69,7 @@ public sealed record CommandToolDefinition(
         return argv;
     }
 
-    /// <summary>展开一个参数项。对象项的关联参数缺省时整项消失，必填仍拒绝；其余参数项按占位符展开。返回非空表示中断调用。</summary>
+    /// <summary>展开一个参数项。出现条件不成立时整项消失，其余参数项按占位符展开。返回非空表示中断调用。</summary>
     private static Error? ExpandItem(
         IReadOnlyList<ToolParameter> parameters,
         ToolArguments arguments,
@@ -71,13 +77,9 @@ public sealed record CommandToolDefinition(
         CommandToolTemplateItem item,
         List<string> argv)
     {
-        if (item.OmitWhenMissing is { } linkedName)
+        if (item.When is { } when && !when.Holds(arguments, parameters))
         {
-            ToolParameter? linked = parameters.FirstOrDefault(candidate => candidate.Name.Value == linkedName);
-            if (linked is not null && !linked.IsGiven(arguments))
-            {
-                return linked.Required ? ToolErrors.Argument($"缺少参数 {linkedName}。") : null;
-            }
+            return null;
         }
 
         if (CommandToolTemplate.PlaceholdersOf(item.Text).Count == 0)
@@ -124,7 +126,7 @@ public sealed record CommandToolDefinition(
                 List<string> values = [.. arguments.List(parameter.Name) ?? []];
                 if (values.Count == 0)
                 {
-                    return parameter.Required ? ToolErrors.Argument($"缺少参数 {name}。") : null;
+                    return null;
                 }
 
                 foreach (string value in values)
@@ -144,7 +146,7 @@ public sealed record CommandToolDefinition(
             string? text = arguments.Text(parameter.Name);
             if (text is null)
             {
-                return parameter.Required ? ToolErrors.Argument($"缺少参数 {name}。") : null;
+                return null;
             }
 
             Error? rejectedText = CheckLeadingDash(parameter, text);
@@ -189,11 +191,6 @@ public sealed record CommandToolDefinition(
             string? value = arguments.Text(parameter.Name);
             if (value is null)
             {
-                if (parameter.Required)
-                {
-                    return ToolErrors.Argument($"缺少参数 {name}。");
-                }
-
                 continue;
             }
 
@@ -234,13 +231,9 @@ public sealed record CommandToolDefinition(
         }
 
         List<List<string>> listValues = [];
-        foreach ((string name, ToolParameter parameter) in listParameters)
+        foreach ((_, ToolParameter parameter) in listParameters)
         {
             List<string> values = [.. arguments.List(parameter.Name) ?? []];
-            if (values.Count == 0 && parameter.Required)
-            {
-                return ToolErrors.Argument($"缺少参数 {name}。");
-            }
 
             foreach (string value in values)
             {

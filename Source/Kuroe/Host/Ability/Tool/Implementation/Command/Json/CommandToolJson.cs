@@ -10,5 +10,4 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json;
 [JsonSerializable(typeof(CommandToolFileDto))]
 [JsonSerializable(typeof(CommandToolDto))]
 [JsonSerializable(typeof(CommandParameterDto))]
-[JsonSerializable(typeof(CommandToolTemplateItemDto))]
 internal sealed partial class CommandToolJson : JsonSerializerContext;

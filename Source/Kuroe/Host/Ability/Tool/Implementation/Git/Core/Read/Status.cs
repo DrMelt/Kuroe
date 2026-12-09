@@ -24,8 +24,8 @@ internal static class Status
             new("status", null),
             new("--short", null),
             new("--branch", null),
-            new("--untracked-files={untracked}", Untracked),
-            new("--", Paths),
+            new("--untracked-files={untracked}", new ToolName(Untracked), CommandToolPresence.Given),
+            new("--", new ToolName(Paths), CommandToolPresence.Given),
             new("{paths}", null),
         ]);
 }

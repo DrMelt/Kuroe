@@ -36,19 +36,10 @@ public sealed record ToolDefinition(
             throw new InvalidOperationException($"工具 {Path.Value} 没有返回 schema。");
         }
 
-        if (Parameters.Any(parameter => parameter.Path && parameter.Flag))
+        IReadOnlyList<string> parameterReasons = ToolParameterValidation.Reasons(Parameters);
+        if (parameterReasons.Count > 0)
         {
-            throw new InvalidOperationException($"工具 {Path.Value} 的参数不能同时是布尔与路径。");
-        }
-
-        if (Parameters.Any(parameter => parameter.Path && parameter.AllowLeadingDash))
-        {
-            throw new InvalidOperationException($"工具 {Path.Value} 的路径参数不能允许以 - 开头的实参。");
-        }
-
-        if (Parameters.Any(parameter => parameter.PathAccess is not null && !parameter.Path))
-        {
-            throw new InvalidOperationException($"工具 {Path.Value} 的非路径参数不能配置路径准入规则。");
+            throw new InvalidOperationException($"工具 {Path.Value} 的{parameterReasons[0]}");
         }
 
         string? groupReason = ParameterGroups

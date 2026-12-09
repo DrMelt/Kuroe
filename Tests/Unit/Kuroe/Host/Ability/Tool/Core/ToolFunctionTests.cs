@@ -40,6 +40,42 @@ public sealed class ToolFunctionTests
         Assert.Equal("缺少参数 path。", result.FirstError.Description);
     }
 
+    [Fact(DisplayName = "缺少必填标量被拒绝")]
+    public void Missing_required_scalar_is_rejected()
+    {
+        ToolFunction function = new ToolDefinition(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("text"), "文本", Required: true)])
+        {
+            ReturnSchema = TextSchema,
+        }
+        .BindData(_ => Text("已运行"));
+
+        ErrorOr<ToolPayload> result = function.Invoke(Given());
+
+        Assert.True(result.IsError);
+        Assert.Equal("缺少参数 text。", result.FirstError.Description);
+    }
+
+    [Fact(DisplayName = "必填列表为空被拒绝")]
+    public void Empty_required_list_is_rejected()
+    {
+        ToolFunction function = new ToolDefinition(
+            new ToolPath("Test"),
+            "测试",
+            [new ToolParameter(new ToolName("items"), "条目", Required: true, List: true)])
+        {
+            ReturnSchema = TextSchema,
+        }
+        .BindData(_ => Text("已运行"));
+
+        ErrorOr<ToolPayload> result = function.Invoke(Given(("items", Array.Empty<string>())));
+
+        Assert.True(result.IsError);
+        Assert.Equal("缺少参数 items。", result.FirstError.Description);
+    }
+
     [Fact(DisplayName = "空路径被拒绝")]
     public void Empty_path_is_rejected()
     {
@@ -97,6 +133,23 @@ public sealed class ToolFunctionTests
         Assert.False(result.IsError);
         Assert.Equal("已列出", result.Value.Data.GetProperty("text").GetString());
         Assert.True(called);
+    }
+
+    [Fact(DisplayName = "调用体收到布尔默认值")]
+    public void Invoke_passes_the_flag_default_to_the_body()
+    {
+        ToolParameter staged = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: true);
+        ToolDefinition definition = new(new ToolPath("Test"), "测试", [staged])
+        {
+            ReturnSchema = TextSchema,
+        };
+        ToolFunction function = definition.BindData(arguments =>
+            Text(arguments.Flag(new ToolName("staged")) == true ? "开" : "关"));
+
+        ErrorOr<ToolPayload> result = function.Invoke(Given());
+
+        Assert.False(result.IsError);
+        Assert.Equal("开", result.Value.Data.GetProperty("text").GetString());
     }
 
     private static readonly string[] stringArray = ["src/a", ".."];
@@ -183,7 +236,7 @@ public sealed class ToolFunctionTests
         ToolDefinition definition = new(
             new ToolPath("Invalid"),
             "非法",
-            [new ToolParameter(new ToolName("path"), "路径", Flag: true, Path: true)])
+            [new ToolParameter(new ToolName("path"), "路径", Flag: true, Path: true, DefaultFlag: false)])
         {
             ReturnSchema = ToolReturnSchema.Empty,
         };

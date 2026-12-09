@@ -62,9 +62,21 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
         return configured;
     }
 
-    /// <summary>配置形态文本：模板项按序拼接，关联参数可省略的项在文字后加 ?。</summary>
+    /// <summary>配置形态文本：模板项按序拼接，有条件项在文字后给出条件摘要。</summary>
     private static string Configuration(CommandToolDefinition definition) =>
-        string.Join(" ", definition.Template.Select(item => item.OmitWhenMissing is null ? item.Text : $"{item.Text}?"));
+        string.Join(" ", definition.Template.Select(item =>
+            item.When is { } when ? $"{item.Text} [{Summary(when)}]" : item.Text));
+
+    /// <summary>条件摘要：原子给出参数与判断，组合给出名称与子摘要。</summary>
+    private static string Summary(ICommandToolCondition condition) => condition switch
+    {
+        CommandToolPresenceCondition presence => $"{presence.Parameter.Value}={presence.Presence}",
+        CommandToolFlagCondition flag => $"{flag.Parameter.Value}={(flag.Value ? "True" : "False")}",
+        CommandToolAllCondition all => $"All({string.Join(",", all.Conditions.Select(Summary))})",
+        CommandToolAnyCondition any => $"Any({string.Join(",", any.Conditions.Select(Summary))})",
+        CommandToolNotCondition not => $"Not({Summary(not.Condition)})",
+        _ => throw new InvalidOperationException("未知的条件形态。"),
+    };
 
     /// <summary>把定义装配成配置工具记录：定义、配置形态与按执行创建载体的函数。</summary>
     private static ConfiguredTool ToConfigured(CommandToolDefinition definition) =>
@@ -244,8 +256,8 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
         return dto.Group is { Length: > 0 } group ? $"{group}/{name}" : name;
     }
 
-    /// <summary>装配参数声明：名字不能为空、不能含空白与花括号、不能重复，布尔与列表互斥，布尔开关不是必填参数。
-    /// 路径参数不能是布尔，也不能允许 - 开头的实参，路径规则条目必须是工作路径内的相对路径。布尔开关不取文本值，不能允许 - 开头的实参。</summary>
+    /// <summary>装配参数声明：名字不能为空、不能含空白与花括号、不能重复，参数组合规则由 <see cref="ToolParameterValidation"/> 校验；
+    /// 路径规则条目必须是工作路径内的相对路径。</summary>
     private static ErrorOr<IReadOnlyList<ToolParameter>> ToParameters(
         string tool,
         List<CommandParameterDto>? dtos,
@@ -281,36 +293,6 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                 continue;
             }
 
-            if (dto.Flag && dto.List)
-            {
-                errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 不能同时是布尔与列表。"));
-                continue;
-            }
-
-            if (dto.Flag && dto.Path)
-            {
-                errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 不能同时是布尔与路径。"));
-                continue;
-            }
-
-            if (dto.Flag && dto.Required)
-            {
-                errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 是布尔开关，不能是必填参数。"));
-                continue;
-            }
-
-            if (dto.Flag && dto.AllowLeadingDash)
-            {
-                errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 是布尔开关，不取文本值，不能允许 - 开头的实参。"));
-                continue;
-            }
-
-            if (dto.Path && dto.AllowLeadingDash)
-            {
-                errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 是路径参数，实参解析为绝对路径，不能允许 - 开头的实参。"));
-                continue;
-            }
-
             if (!dto.Path && (dto.Allow is not null || dto.Deny is not null))
             {
                 errors.Add(CommandToolErrors.Invalid(tool, $"参数 {dto.Name} 不是路径参数，不能配置 Allow 与 Deny。"));
@@ -330,7 +312,7 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                 access = converted.Value;
             }
 
-            parameters.Add(new ToolParameter(
+            ToolParameter parameter = new(
                 new ToolName(dto.Name),
                 dto.Description ?? $"参数 {dto.Name}",
                 Flag: dto.Flag,
@@ -338,7 +320,17 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                 List: dto.List,
                 Path: dto.Path,
                 PathAccess: access,
-                AllowLeadingDash: dto.AllowLeadingDash));
+                AllowLeadingDash: dto.AllowLeadingDash,
+                DefaultFlag: dto.Default);
+
+            IReadOnlyList<string> parameterReasons = ToolParameterValidation.Reasons(parameter);
+            if (parameterReasons.Count > 0)
+            {
+                errors.Add(CommandToolErrors.Invalid(tool, parameterReasons[0]));
+                continue;
+            }
+
+            parameters.Add(parameter);
         }
 
         return errors.Count > 0 ? errors : parameters;
@@ -401,7 +393,7 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
         return entries;
     }
 
-    /// <summary>装配模板参数项：字符串项要求非空白，对象项要求 <see cref="CommandToolTemplateItemDto.Text"/> 与 <see cref="CommandToolTemplateItemDto.OmitWhenMissing"/> 都非空且无未知字段。</summary>
+    /// <summary>装配模板参数项：字符串项要求非空白，对象项要求 Text 与 When 都给出且无未知字段。</summary>
     private static ErrorOr<IReadOnlyList<CommandToolTemplateItem>> ToTemplateItems(string tool, List<JsonElement>? elements)
     {
         if (elements is not { Count: > 0 })
@@ -424,7 +416,7 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                         break;
                     }
 
-                    items.Add(new CommandToolTemplateItem(text, null));
+                    items.Add(new CommandToolTemplateItem(text, When: null));
                     break;
 
                 case JsonValueKind.Null or JsonValueKind.Undefined:
@@ -432,49 +424,251 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
                     break;
 
                 case JsonValueKind.Object:
-                    errors.AddRange(element.EnumerateObject()
-                        .Where(property => !property.Name.Equals("Text", StringComparison.OrdinalIgnoreCase)
-                            && !property.Name.Equals("OmitWhenMissing", StringComparison.OrdinalIgnoreCase))
-                        .Select(property => CommandToolErrors.Invalid(tool, $"模板参数项不能含未知字段 {property.Name}。")));
-
-                    CommandToolTemplateItemDto? itemDto;
-                    try
+                    ErrorOr<CommandToolTemplateItem> item = ToTemplateItem(tool, element);
+                    if (item.IsError)
                     {
-                        itemDto = element.Deserialize(CommandToolJson.Default.CommandToolTemplateItemDto);
-                    }
-                    catch (JsonException ex)
-                    {
-                        errors.Add(ToolFileErrors.Format($"命令工具 {tool} 的模板参数项解析失败：{ex.Message}"));
+                        errors.AddRange(item.ErrorsOrEmptyList);
                         break;
                     }
 
-                    if (itemDto is null)
-                    {
-                        errors.Add(CommandToolErrors.Invalid(tool, "模板参数项不能是 null。"));
-                        break;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(itemDto.Text))
-                    {
-                        errors.Add(CommandToolErrors.Invalid(tool, "模板参数项必须给出 Text。"));
-                        break;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(itemDto.OmitWhenMissing))
-                    {
-                        errors.Add(CommandToolErrors.Invalid(tool, "模板参数项必须给出 OmitWhenMissing 关联的参数名。"));
-                        break;
-                    }
-
-                    items.Add(new CommandToolTemplateItem(itemDto.Text, itemDto.OmitWhenMissing));
+                    items.Add(item.Value);
                     break;
 
                 default:
-                    errors.Add(CommandToolErrors.Invalid(tool, "模板项必须是字符串或 {Text, OmitWhenMissing} 对象。"));
+                    errors.Add(CommandToolErrors.Invalid(tool, "模板项必须是字符串或 {Text, When} 对象。"));
                     break;
             }
         }
 
         return errors.Count > 0 ? errors : items;
+    }
+    /// <summary>装配一个模板参数项对象：只允许 Text 与 When 字段，两个字段都必须给出。</summary>
+    private static ErrorOr<CommandToolTemplateItem> ToTemplateItem(string tool, JsonElement element)
+    {
+        List<Error> errors = [];
+        string? text = null;
+        JsonElement when = default;
+
+        foreach (JsonProperty property in element.EnumerateObject())
+        {
+            if (property.Name.Equals("Text", StringComparison.OrdinalIgnoreCase))
+            {
+                text = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() : null;
+            }
+            else if (property.Name.Equals("When", StringComparison.OrdinalIgnoreCase))
+            {
+                when = property.Value;
+            }
+            else
+            {
+                errors.Add(CommandToolErrors.Invalid(tool, $"模板参数项不能含未知字段 {property.Name}。"));
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return [CommandToolErrors.Invalid(tool, "模板参数项必须给出 Text。")];
+        }
+
+        if (when.ValueKind is JsonValueKind.Undefined)
+        {
+            return [CommandToolErrors.Invalid(tool, "模板参数项必须给出 When。")];
+        }
+
+        ErrorOr<ICommandToolCondition> condition = ToCondition(tool, when);
+        if (condition.IsError)
+        {
+            return condition.ErrorsOrEmptyList;
+        }
+
+        return new CommandToolTemplateItem(text, condition.Value);
+    }
+
+    /// <summary>装配出现条件：原子判断给出 Parameter 与 Is 或 Flag，组合给出 All、Any 或 Not 之一。</summary>
+    private static ErrorOr<ICommandToolCondition> ToCondition(string tool, JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return [CommandToolErrors.Invalid(tool, "模板参数项的出现条件必须是对象。")];
+        }
+
+        List<Error> errors = [];
+        IGrouping<string, JsonProperty>[] groups =
+            [.. element.EnumerateObject().GroupBy(property => property.Name, StringComparer.OrdinalIgnoreCase)];
+
+        errors.AddRange(groups
+            .Where(group => group.Count() > 1)
+            .Select(group => CommandToolErrors.Invalid(tool, $"出现条件含重复字段 {group.Key}。")));
+
+        Dictionary<string, JsonElement> properties = groups
+            .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.OrdinalIgnoreCase);
+
+        string[] allowed = ["Parameter", "Is", "Flag", "All", "Any", "Not"];
+        errors.AddRange(properties.Keys
+            .Where(name => !allowed.Contains(name, StringComparer.OrdinalIgnoreCase))
+            .Select(name => CommandToolErrors.Invalid(tool, $"出现条件不能含未知字段 {name}。")));
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        bool hasParameter = properties.ContainsKey("Parameter");
+        bool hasPresence = properties.ContainsKey("Is");
+        bool hasFlag = properties.ContainsKey("Flag");
+        bool hasAll = properties.ContainsKey("All");
+        bool hasAny = properties.ContainsKey("Any");
+        bool hasNot = properties.ContainsKey("Not");
+        bool atom = hasParameter || hasPresence || hasFlag;
+        int forms = (atom ? 1 : 0) + (hasAll ? 1 : 0) + (hasAny ? 1 : 0) + (hasNot ? 1 : 0);
+
+        if (forms != 1)
+        {
+            return
+            [
+                CommandToolErrors.Invalid(
+                    tool,
+                    "出现条件必须给出 Parameter 与 Is，或 Parameter 与 Flag，或 All、Any、Not 之一。"),
+            ];
+        }
+
+        if (atom)
+        {
+            return ToAtomCondition(tool, properties);
+        }
+
+        if (hasNot)
+        {
+            ErrorOr<ICommandToolCondition> operand = ToCondition(tool, properties["Not"]);
+            if (operand.IsError)
+            {
+                return operand.ErrorsOrEmptyList;
+            }
+
+            return new CommandToolNotCondition(operand.Value);
+        }
+
+        return ToCombinedCondition(tool, hasAll, properties[hasAll ? "All" : "Any"]);
+    }
+    /// <summary>装配一个参数的原子判断：Parameter 必须给出，Is 与 Flag 恰好给出一个。</summary>
+    private static ErrorOr<ICommandToolCondition> ToAtomCondition(
+        string tool,
+        Dictionary<string, JsonElement> properties)
+    {
+        if (!properties.TryGetValue("Parameter", out JsonElement parameter))
+        {
+            return [CommandToolErrors.Invalid(tool, "出现条件必须给出 Parameter。")];
+        }
+
+        string? name = parameter.ValueKind == JsonValueKind.String ? parameter.GetString() : null;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return [CommandToolErrors.Invalid(tool, "出现条件的 Parameter 不能为空。")];
+        }
+
+        bool hasPresence = properties.TryGetValue("Is", out JsonElement presenceValue);
+        bool hasFlag = properties.TryGetValue("Flag", out JsonElement flagValue);
+
+        if (hasPresence && hasFlag)
+        {
+            return [CommandToolErrors.Invalid(tool, "出现条件不能同时给出 Is 与 Flag。")];
+        }
+
+        if (!hasPresence && !hasFlag)
+        {
+            return [CommandToolErrors.Invalid(tool, "出现条件必须同时给出 Parameter 与 Is，或 Parameter 与 Flag。")];
+        }
+
+        if (hasPresence)
+        {
+            if (!TryParsePresence(presenceValue, out CommandToolPresence presence))
+            {
+                string text = presenceValue.ValueKind == JsonValueKind.String
+                    ? presenceValue.GetString() ?? string.Empty
+                    : presenceValue.GetRawText();
+
+                return [CommandToolErrors.Invalid(tool, $"出现条件的 Is {text} 无效，只能是 Missing 或 Given。")];
+            }
+
+            return new CommandToolPresenceCondition(new ToolName(name), presence);
+        }
+
+        if (flagValue.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
+        {
+            return [CommandToolErrors.Invalid(tool, "出现条件的 Flag 必须是 true 或 false。")];
+        }
+
+        return new CommandToolFlagCondition(new ToolName(name), flagValue.GetBoolean());
+    }
+
+    /// <summary>装配 All 或 Any 的组合判断：子条件逐个装配，任一失败时一次给出全部错误。</summary>
+    private static ErrorOr<ICommandToolCondition> ToCombinedCondition(
+        string tool,
+        bool isAll,
+        JsonElement element)
+    {
+        string name = isAll ? "All" : "Any";
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            return [CommandToolErrors.Invalid(tool, $"出现条件的 {name} 必须是数组。")];
+        }
+
+        List<Error> errors = [];
+        IReadOnlyList<ErrorOr<ICommandToolCondition>> parsed =
+            [.. element.EnumerateArray().Select(item => ToCondition(tool, item))];
+
+        errors.AddRange(parsed
+            .Where(result => result.IsError)
+            .SelectMany(result => result.ErrorsOrEmptyList));
+
+        List<ICommandToolCondition> conditions =
+            [.. parsed.Where(result => !result.IsError).Select(result => result.Value)];
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        if (conditions.Count == 0)
+        {
+            return [CommandToolErrors.Invalid(tool, $"出现条件的 {name} 不能为空。")];
+        }
+
+        if (isAll)
+        {
+            return new CommandToolAllCondition(conditions);
+        }
+
+        return new CommandToolAnyCondition(conditions);
+    }
+
+    /// <summary>给出判断按名称忽略大小写解析。</summary>
+    private static bool TryParsePresence(JsonElement element, out CommandToolPresence presence)
+    {
+        presence = default;
+        if (element.ValueKind != JsonValueKind.String || element.GetString() is not { } text)
+        {
+            return false;
+        }
+
+        CommandToolPresence[] matches =
+        [
+            .. Enum.GetValues<CommandToolPresence>()
+                .Where(candidate => string.Equals(candidate.ToString(), text, StringComparison.OrdinalIgnoreCase)),
+        ];
+
+        if (matches.Length == 0)
+        {
+            return false;
+        }
+
+        presence = matches[0];
+
+        return true;
     }
 }

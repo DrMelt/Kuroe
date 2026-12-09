@@ -25,7 +25,7 @@ public sealed class ReadFileTool : ITool
             new ToolParameter(new ToolName(LineRange.FromName), "起始行号，数字，缺省 1"),
             new ToolParameter(new ToolName(LineRange.ToName), "结束行号，数字，缺省读到文件尾"),
             new ToolParameter(new ToolName(Tail), $"读取末尾行数，数字，与 {LineRange.FromName}、{LineRange.ToName} 互斥"),
-            new ToolParameter(new ToolName(Raw), $"按原文读取，不逐行处理，忽略 {ReadLimits.MaxLineCharsName}，与 {LineRange.FromName}、{LineRange.ToName}、{Tail} 互斥", Flag: true),
+            new ToolParameter(new ToolName(Raw), $"按原文读取，不逐行处理，忽略 {ReadLimits.MaxLineCharsName}，与 {LineRange.FromName}、{LineRange.ToName}、{Tail} 互斥", Flag: true, DefaultFlag: false),
             new ToolParameter(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
             new ToolParameter(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
         ], [PathVariables.RootName],

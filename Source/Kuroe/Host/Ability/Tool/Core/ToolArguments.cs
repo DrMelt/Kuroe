@@ -4,9 +4,34 @@ using System.Text.Json;
 namespace Kuroe.Host.Ability.Tool;
 
 /// <summary>一次工具调用的实参。值来自模型给的 JSON，也接受已经解析成 CLR 值的同义形式。</summary>
-public sealed class ToolArguments(IReadOnlyDictionary<string, object?> values)
+public sealed class ToolArguments
 {
-    private readonly IReadOnlyDictionary<string, object?> _values = values;
+    private readonly IReadOnlyDictionary<string, object?> _values;
+    private readonly IReadOnlySet<string> _supplied;
+
+    /// <summary>用模型给出的实参构造，有值的键算给出。</summary>
+    public ToolArguments(IReadOnlyDictionary<string, object?> values)
+        : this(values, SuppliedOf(values))
+    {
+    }
+
+    /// <summary>用值字典与给出集合构造，补全的默认值不进入给出集合。</summary>
+    private ToolArguments(
+        IReadOnlyDictionary<string, object?> values,
+        IReadOnlySet<string> supplied)
+    {
+        _values = values;
+        _supplied = supplied;
+    }
+
+    /// <summary>实参里有值的键，JSON null 与 undefined 不算给出。</summary>
+    private static HashSet<string> SuppliedOf(IReadOnlyDictionary<string, object?> values) =>
+        new(
+            values
+                .Where(pair => pair.Value is not null
+                    and not JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined })
+                .Select(pair => pair.Key),
+            StringComparer.Ordinal);
 
     /// <summary>按参数名取文本。标量按文本给出，缺参、JSON null 或类型不符时为空。</summary>
     public string? Text(ToolName name) => Value(name) switch
@@ -33,9 +58,28 @@ public sealed class ToolArguments(IReadOnlyDictionary<string, object?> values)
         object value => ToolJsonText.Write(value),
     };
 
-    /// <summary>按参数名取必填文本。必填路径参数在调用前已由 <see cref="ToolFunction"/> 校验，取不到说明声明与调用体不一致。</summary>
+    /// <summary>按参数名取必填文本。必填参数在调用前已由 <see cref="ToolFunction"/> 校验，取不到说明声明与调用体不一致。</summary>
     public string RequiredText(ToolName name) =>
         Text(name) ?? throw new InvalidOperationException($"必填参数 {name.Value} 缺失。");
+
+    /// <summary>按参数名判断实参是否给出。JSON null 与 undefined 算未给出，补全的默认值不算给出。</summary>
+    public bool Has(ToolName name) => _supplied.Contains(name.Value);
+
+    /// <summary>补全布尔参数的默认值，给出集合保持原样。</summary>
+    public ToolArguments WithDefaults(IReadOnlyList<ToolParameter> parameters)
+    {
+        Dictionary<string, object?> values = new(_values, StringComparer.Ordinal);
+
+        foreach (ToolParameter parameter in parameters)
+        {
+            if (parameter.Flag && !Has(parameter.Name))
+            {
+                values[parameter.Name.Value] = parameter.FlagDefault;
+            }
+        }
+
+        return new ToolArguments(values, _supplied);
+    }
 
     /// <summary>按参数名取真假值。文本形式只认 true 与 false，取不到时为空。</summary>
     public bool? Flag(ToolName name) => Value(name) switch
@@ -74,7 +118,7 @@ public sealed class ToolArguments(IReadOnlyDictionary<string, object?> values)
             replaced[name.Value] = value;
         }
 
-        return new ToolArguments(replaced);
+        return new ToolArguments(replaced, _supplied);
     }
 
     /// <summary>数组元素按文本给出，JSON null 或 undefined 按空文本。</summary>

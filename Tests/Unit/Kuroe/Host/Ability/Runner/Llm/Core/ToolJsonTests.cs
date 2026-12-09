@@ -16,13 +16,14 @@ public sealed class ToolJsonTests
         JsonElement schema = Json.Schema(
         [
             new ToolParameter(new ToolName("files"), "要处理的文件", Required: true),
-            new ToolParameter(new ToolName("dry"), "只预演", Flag: true),
+            new ToolParameter(new ToolName("dry"), "只预演", Flag: true, DefaultFlag: false),
         ]);
 
         Assert.Equal("object", schema.GetProperty("type").GetString());
         Assert.Equal("string", schema.GetProperty("properties").GetProperty("files").GetProperty("type").GetString());
         Assert.Equal("要处理的文件", schema.GetProperty("properties").GetProperty("files").GetProperty("description").GetString());
         Assert.Equal("boolean", schema.GetProperty("properties").GetProperty("dry").GetProperty("type").GetString());
+        Assert.False(schema.GetProperty("properties").GetProperty("dry").GetProperty("default").GetBoolean());
         Assert.Equal(["files"], schema.GetProperty("required").EnumerateArray().Select(item => item.GetString()));
     }
 

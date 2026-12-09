@@ -26,8 +26,8 @@ internal static class PreviewCommit
             new("--dry-run", null),
             new("--short", null),
             new("--branch", null),
-            new("--", Paths),
+            new("--", new ToolName(Paths), CommandToolPresence.Given),
             new("{paths}", null),
-            new(":(exclude){excludePaths}", Paths),
+            new(":(exclude){excludePaths}", new ToolName(Paths), CommandToolPresence.Given),
         ]);
 }

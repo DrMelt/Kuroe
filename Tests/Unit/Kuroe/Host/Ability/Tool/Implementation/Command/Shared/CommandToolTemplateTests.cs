@@ -57,7 +57,7 @@ public sealed class CommandToolTemplateTests
     public void Expand_omits_configured_item_when_linked_missing()
     {
         IReadOnlyList<CommandToolTemplateItem> template =
-            Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--app={token}", "token"), ("结束", null));
+            Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--app={token}", IsGiven("token")), ("结束", null));
 
         Assert.Equal(["cmd", "/c", "echo", "开始", "结束"], Argv(template, [TokenParameter], Given()));
         Assert.Equal(["cmd", "/c", "echo", "开始", "--app=x", "结束"], Argv(template, [TokenParameter], Given(("token", "x"))));
@@ -67,18 +67,57 @@ public sealed class CommandToolTemplateTests
     public void Expand_adds_fixed_text_item_when_linked_flag_is_true()
     {
         IReadOnlyList<CommandToolTemplateItem> template =
-            Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--staged", "staged"), ("结束", null));
+            Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--staged", IsTrue("staged")), ("结束", null));
 
         Assert.Equal(["cmd", "/c", "echo", "开始", "--staged", "结束"], Argv(template, [StagedParameter], Given(("staged", true))));
         Assert.Equal(["cmd", "/c", "echo", "开始", "结束"], Argv(template, [StagedParameter], Given(("staged", false))));
         Assert.Equal(["cmd", "/c", "echo", "开始", "结束"], Argv(template, [StagedParameter], Given()));
     }
 
+    [Fact(DisplayName = "展开区分未给出、给出与默认布尔")]
+    public void Expand_distinguishes_missing_given_and_default_flag()
+    {
+        IReadOnlyList<CommandToolTemplateItem> template =
+            Linked(
+                ("cmd", null),
+                ("--missing", IsMissing("token")),
+                ("--given", IsGiven("staged")),
+                ("--off", IsFalse("staged")));
+
+        Assert.Equal(
+            ["cmd", "--missing", "--given", "--off"],
+            Argv(template, [TokenParameter, StagedParameter], Given(("staged", false))));
+        Assert.Equal(
+            ["cmd", "--off"],
+            Argv(template, [TokenParameter, StagedParameter], Given(("token", "x"))));
+    }
+
+    [Fact(DisplayName = "展开按组合条件判断参数项")]
+    public void Expand_uses_combined_conditions()
+    {
+        IReadOnlyList<CommandToolTemplateItem> template =
+            Linked(
+                ("cmd", null),
+                ("--all", All(IsTrue("staged"), IsTrue("force"))),
+                ("--any", Any(IsTrue("staged"), IsTrue("force"))),
+                ("--not", Not(IsTrue("staged"))));
+
+        Assert.Equal(
+            ["cmd", "--all", "--any"],
+            Argv(template, [StagedParameter, ForceParameter], Given(("staged", true), ("force", true))));
+        Assert.Equal(
+            ["cmd", "--not"],
+            Argv(template, [StagedParameter, ForceParameter], Given(("staged", false))));
+        Assert.Equal(
+            ["cmd", "--any", "--not"],
+            Argv(template, [StagedParameter, ForceParameter], Given(("force", true))));
+    }
+
     [Fact(DisplayName = "展开随列表参数省略固定文本项")]
     public void Expand_omits_fixed_text_item_with_its_list_parameter()
     {
         IReadOnlyList<CommandToolTemplateItem> template =
-            Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--", "files"), ("{files}", null));
+            Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--", IsGiven("files")), ("{files}", null));
 
         Assert.Equal(["cmd", "/c", "echo", "开始", "--", "一", "二"], Argv(template, [FileParameter], Given(("files", stringArray))));
         Assert.Equal(["cmd", "/c", "echo", "开始"], Argv(template, [FileParameter], Given(("files", Array.Empty<string>()))));
@@ -88,7 +127,7 @@ public sealed class CommandToolTemplateTests
     public void Expand_rejects_configured_item_when_linked_required_missing()
     {
         IReadOnlyList<CommandToolTemplateItem> template =
-            Linked(("cmd", null), ("/c", null), ("echo", null), ("--app={token}", "token"));
+            Linked(("cmd", null), ("/c", null), ("echo", null), ("--app={token}", IsGiven("token")));
 
         Assert.Equal("缺少参数 token。", Rejected(template, [RequiredTokenParameter], Given()));
     }
@@ -115,7 +154,7 @@ public sealed class CommandToolTemplateTests
     public void Expand_spreads_configured_list_item_and_omits_when_empty()
     {
         IReadOnlyList<CommandToolTemplateItem> template =
-            Linked(("cmd", null), ("/c", null), ("echo", null), ("{files}", "files"));
+            Linked(("cmd", null), ("/c", null), ("echo", null), ("{files}", IsGiven("files")));
 
         Assert.Equal(["cmd", "/c", "echo"], Argv(template, [FileParameter], Given(("files", Array.Empty<string>()))));
         Assert.Equal(["cmd", "/c", "echo", "一", "二"], Argv(template, [FileParameter], Given(("files", stringArray))));
@@ -364,7 +403,7 @@ public sealed class CommandToolTemplateTests
     [Fact(DisplayName = "展开拒绝关联选项之后的短横线值")]
     public void Expand_rejects_dash_value_after_linked_option()
     {
-        IReadOnlyList<CommandToolTemplateItem> template = [new("--name", "name"), new("{name}", null)];
+        IReadOnlyList<CommandToolTemplateItem> template = [new("--name", IsGiven("name")), new("{name}", null)];
 
         Assert.Equal(
             "参数 name 的值不能以 - 开头。",
@@ -434,9 +473,37 @@ public sealed class CommandToolTemplateTests
     private static IReadOnlyList<CommandToolTemplateItem> Texts(IEnumerable<string> texts) =>
         [.. texts.Select(text => new CommandToolTemplateItem(text, null))];
 
-    /// <summary>模板项：文字与关联参数名。</summary>
-    private static IReadOnlyList<CommandToolTemplateItem> Linked(params (string Text, string? Link)[] items) =>
-        [.. items.Select(item => new CommandToolTemplateItem(item.Text, item.Link))];
+    /// <summary>模板项：文字与出现条件。</summary>
+    private static IReadOnlyList<CommandToolTemplateItem> Linked(params (string Text, ICommandToolCondition? When)[] items) =>
+        [.. items.Select(item => new CommandToolTemplateItem(item.Text, item.When))];
+
+    /// <summary>条件：参数未给出。</summary>
+    private static CommandToolPresenceCondition IsMissing(string name) =>
+        new(new ToolName(name), CommandToolPresence.Missing);
+
+    /// <summary>条件：参数已给出。</summary>
+    private static CommandToolPresenceCondition IsGiven(string name) =>
+        new(new ToolName(name), CommandToolPresence.Given);
+
+    /// <summary>条件：布尔参数为真。</summary>
+    private static CommandToolFlagCondition IsTrue(string name) =>
+        CommandToolFlagCondition.IsTrue(new ToolName(name));
+
+    /// <summary>条件：布尔参数为假。</summary>
+    private static CommandToolFlagCondition IsFalse(string name) =>
+        CommandToolFlagCondition.IsFalse(new ToolName(name));
+
+    /// <summary>条件：全部子条件成立。</summary>
+    private static CommandToolAllCondition All(params ICommandToolCondition[] conditions) =>
+        new(conditions);
+
+    /// <summary>条件：任一子条件成立。</summary>
+    private static CommandToolAnyCondition Any(params ICommandToolCondition[] conditions) =>
+        new(conditions);
+
+    /// <summary>条件：子条件不成立。</summary>
+    private static CommandToolNotCondition Not(ICommandToolCondition condition) =>
+        new(condition);
 
     /// <summary>一次调用的实参。</summary>
     private static Dictionary<string, object?> Given(params (string Name, object? Value)[] values) =>
@@ -452,7 +519,8 @@ public sealed class CommandToolTemplateTests
     private static readonly ToolParameter NameParameter = new(new ToolName("name"), "名字");
     private static readonly ToolParameter UserParameter = new(new ToolName("user"), "用户");
     private static readonly ToolParameter PasswordParameter = new(new ToolName("pass"), "口令");
-    private static readonly ToolParameter StagedParameter = new(new ToolName("staged"), "开关", Flag: true);
+    private static readonly ToolParameter StagedParameter = new(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false);
+    private static readonly ToolParameter ForceParameter = new(new ToolName("force"), "强制开关", Flag: true, DefaultFlag: false);
     private static readonly ToolParameter AllowedNameParameter = new(new ToolName("name"), "名字", AllowLeadingDash: true);
     private static readonly ToolParameter AllowedFileParameter = new(new ToolName("files"), "文件列表", List: true, AllowLeadingDash: true);
     private static readonly string[] stringArray = ["一", "二"];

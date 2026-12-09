@@ -2,7 +2,7 @@ using ErrorOr;
 
 namespace Kuroe.Host.Ability.Tool;
 
-/// <summary>模型可调用的函数：定义与调用体。调用前先校验互斥参数组与声明的路径参数，调用体把结果交回模型，失败时以 ErrorOr 表达。</summary>
+/// <summary>模型可调用的函数：定义与调用体。调用前先校验互斥参数组、必填参数与声明的路径参数，再把实参交给调用体。</summary>
 public sealed class ToolFunction
 {
     private readonly Func<ToolArguments, ErrorOr<ToolPayload>> _invoke;
@@ -22,15 +22,15 @@ public sealed class ToolFunction
     /// <summary>参数校验与调用体执行后的结果，失败时携带错误。</summary>
     public Func<ToolArguments, ErrorOr<ToolPayload>> Invoke { get; }
 
-    /// <summary>先校验互斥参数组与路径参数，再执行调用体。</summary>
+    /// <summary>先校验互斥参数组、必填参数与路径参数，再补全布尔默认值并执行调用体。</summary>
     private ErrorOr<ToolPayload> InvokeChecked(ToolArguments arguments)
     {
-        if ((CheckGroups(arguments) ?? Check(arguments)) is { } rejected)
+        if ((CheckGroups(arguments) ?? CheckRequired(arguments) ?? CheckPaths(arguments)) is { } rejected)
         {
             return rejected;
         }
 
-        return _invoke(arguments);
+        return _invoke(arguments.WithDefaults(Definition.Parameters));
     }
 
     /// <summary>校验互斥参数组，返回第一条拒绝错误。</summary>
@@ -48,8 +48,12 @@ public sealed class ToolFunction
         return null;
     }
 
+    /// <summary>校验必填参数，返回第一条拒绝错误。</summary>
+    private Error? CheckRequired(ToolArguments arguments) =>
+        ToolParameterValidation.MissingRequired(Definition.Parameters, arguments);
+
     /// <summary>校验全部路径参数，返回第一条拒绝错误。没有路径范围时没有路径参数可校验。</summary>
-    private Error? Check(ToolArguments arguments)
+    private Error? CheckPaths(ToolArguments arguments)
     {
         if (_paths is not { } paths)
         {

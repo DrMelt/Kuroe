@@ -42,9 +42,14 @@ public sealed class ToolJson : IToolJson
                     writer.WriteString("type", "string");
                     writer.WriteEndObject();
                 }
+                else if (parameter.Flag)
+                {
+                    writer.WriteString("type", "boolean");
+                    writer.WriteBoolean("default", parameter.FlagDefault);
+                }
                 else
                 {
-                    writer.WriteString("type", parameter.Flag ? "boolean" : "string");
+                    writer.WriteString("type", "string");
                 }
 
                 writer.WriteString("description", parameter.Description);

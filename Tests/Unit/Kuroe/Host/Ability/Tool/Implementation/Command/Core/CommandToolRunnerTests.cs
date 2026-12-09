@@ -199,6 +199,29 @@ public sealed class CommandToolRunnerTests
         Assert.Equal([Path.GetFullPath("-a.txt", root)], process.Arguments);
     }
 
+    [Fact(DisplayName = "执行按布尔开关包含或省略固定文本项")]
+    public void Execute_includes_or_omits_a_fixed_item_by_flag()
+    {
+        CommandToolDefinition definition = new(
+            new ToolPath("Execution"),
+            "说明",
+            [new ToolParameter(new ToolName("staged"), "开关", Flag: true, DefaultFlag: false)],
+            [new("cmd", null), new("--staged", CommandToolFlagCondition.IsTrue(new ToolName("staged")))],
+            null,
+            5,
+            200);
+        FakeProcessRunner included = new();
+        FakeProcessRunner omitted = new();
+
+        ErrorOr<ToolPayload> on = Invoke(definition, Root(), Given(("staged", true)), included);
+        ErrorOr<ToolPayload> off = Invoke(definition, Root(), Given(("staged", false)), omitted);
+
+        Assert.False(on.IsError);
+        Assert.Equal(["--staged"], included.Arguments);
+        Assert.False(off.IsError);
+        Assert.Empty(omitted.Arguments);
+    }
+
     [Fact(DisplayName = "执行在启动进程前拒绝工作目录之外的路径")]
     public void Execute_rejects_path_outside_working_directory_before_starting_process()
     {

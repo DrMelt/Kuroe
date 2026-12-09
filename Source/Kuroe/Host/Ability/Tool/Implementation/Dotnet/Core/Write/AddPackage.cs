@@ -29,7 +29,7 @@ internal static class AddPackage
             new("{project}", null),
             new("package", null),
             new("{package}", null),
-            new("--version", Version),
+            new("--version", new ToolName(Version), CommandToolPresence.Given),
             new("{version}", null),
         ],
         TimeoutSeconds: 300);

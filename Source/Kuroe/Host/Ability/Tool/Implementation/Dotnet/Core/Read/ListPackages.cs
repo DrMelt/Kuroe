@@ -17,8 +17,8 @@ internal static class ListPackages
         "列出项目的顶层包引用。",
         [
             new ToolParameter(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找", Path: true),
-            new ToolParameter(new ToolName(Outdated), "只列出有新版本的包，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Outdated), "只列出有新版本的包，布尔，缺省为假", Flag: true, DefaultFlag: false),
         ],
-        [new("dotnet", null), new("list", null), new("{project}", null), new("package", null), new("--outdated", Outdated)],
+        [new("dotnet", null), new("list", null), new("{project}", null), new("package", null), new("--outdated", CommandToolFlagCondition.IsTrue(new ToolName(Outdated)))],
         TimeoutSeconds: 300);
 }

@@ -58,8 +58,8 @@ public sealed class GitToolsTests
                 new("status", null),
                 new("--short", null),
                 new("--branch", null),
-                new("--untracked-files={untracked}", "untracked"),
-                new("--", "paths"),
+                GivenItem("--untracked-files={untracked}", "untracked"),
+                GivenItem("--", "paths"),
                 new("{paths}", null),
             ],
             Template("git/read/Status"));
@@ -68,11 +68,11 @@ public sealed class GitToolsTests
             [
                 new("git", null),
                 new("diff", null),
-                new("--staged", "staged"),
-                new("--stat", "stat"),
-                new("--name-only", "nameOnly"),
-                new("--name-status", "nameStatus"),
-                new("--diff-filter={diffFilter}", "diffFilter"),
+                TrueItem("--staged", "staged"),
+                TrueItem("--stat", "stat"),
+                TrueItem("--name-only", "nameOnly"),
+                TrueItem("--name-status", "nameStatus"),
+                GivenItem("--diff-filter={diffFilter}", "diffFilter"),
                 new("{revision}", null),
                 new("--", null),
                 new("{paths}", null),
@@ -86,13 +86,13 @@ public sealed class GitToolsTests
                 new("log", null),
                 new("--oneline", null),
                 new("--decorate", null),
-                new("--max-count={count}", "count"),
-                new("--author={author}", "author"),
-                new("--grep={grep}", "grep"),
-                new("--since={since}", "since"),
-                new("--until={until}", "until"),
-                new("--stat", "stat"),
-                new("--first-parent", "firstParent"),
+                GivenItem("--max-count={count}", "count"),
+                GivenItem("--author={author}", "author"),
+                GivenItem("--grep={grep}", "grep"),
+                GivenItem("--since={since}", "since"),
+                GivenItem("--until={until}", "until"),
+                TrueItem("--stat", "stat"),
+                TrueItem("--first-parent", "firstParent"),
                 new("{revision}", null),
                 new("--", null),
                 new("{paths}", null),
@@ -104,10 +104,10 @@ public sealed class GitToolsTests
             [
                 new("git", null),
                 new("show", null),
-                new("--stat", "stat"),
-                new("--first-parent", "firstParent"),
+                TrueItem("--stat", "stat"),
+                TrueItem("--first-parent", "firstParent"),
                 new("{revision}", null),
-                new("--", "paths"),
+                GivenItem("--", "paths"),
                 new("{paths}", null),
             ],
             Template("git/read/Show"));
@@ -141,9 +141,9 @@ public sealed class GitToolsTests
                 new("--dry-run", null),
                 new("--short", null),
                 new("--branch", null),
-                new("--", "paths"),
+                GivenItem("--", "paths"),
                 new("{paths}", null),
-                new(":(exclude){excludePaths}", "paths"),
+                GivenItem(":(exclude){excludePaths}", "paths"),
             ],
             Template("git/read/PreviewCommit"));
 
@@ -153,7 +153,7 @@ public sealed class GitToolsTests
                 new("rm", null),
                 new("-r", null),
                 new("--dry-run", null),
-                new("--cached", "cached"),
+                TrueItem("--cached", "cached"),
                 new("--", null),
                 new("{paths}", null),
                 new(":(exclude){excludePaths}", null),
@@ -174,23 +174,23 @@ public sealed class GitToolsTests
             [
                 new("git", null),
                 new("commit", null),
-                new("-m", "message"),
+                GivenItem("-m", "message"),
                 new("{message}", null),
-                new("--", "paths"),
+                GivenItem("--", "paths"),
                 new("{paths}", null),
-                new(":(exclude){excludePaths}", "paths"),
+                GivenItem(":(exclude){excludePaths}", "paths"),
             ],
             Template("git/write/Commit"));
 
         Assert.Equal(
-            [new("git", null), new("switch", null), new("-c", "create"), new("{branch}", null)],
+            [new("git", null), new("switch", null), TrueItem("-c", "create"), new("{branch}", null)],
             Template("git/branch/Switch"));
 
         Assert.Equal(
             [
                 new("git", null),
                 new("restore", null),
-                new("--staged", "staged"),
+                TrueItem("--staged", "staged"),
                 new("--", null),
                 new("{paths}", null),
                 new(":(exclude){excludePaths}", null),
@@ -202,7 +202,7 @@ public sealed class GitToolsTests
                 new("git", null),
                 new("rm", null),
                 new("-r", null),
-                new("--cached", "cached"),
+                TrueItem("--cached", "cached"),
                 new("--", null),
                 new("{paths}", null),
                 new(":(exclude){excludePaths}", null),
@@ -214,8 +214,8 @@ public sealed class GitToolsTests
                 new("git", null),
                 new("clean", null),
                 new("-d", null),
-                new("--dry-run", "dryRun"),
-                new("--force", "force"),
+                TrueItem("--dry-run", "dryRun"),
+                TrueItem("--force", "force"),
                 new("--", null),
                 new("{paths}", null),
             ],
@@ -225,9 +225,9 @@ public sealed class GitToolsTests
             [
                 new("git", null),
                 new("apply", null),
-                new("--check", "check"),
-                new("--stat", "stat"),
-                new("--reverse", "reverse"),
+                TrueItem("--check", "check"),
+                TrueItem("--stat", "stat"),
+                TrueItem("--reverse", "reverse"),
                 new("{patch}", null),
             ],
             Template("git/write/Apply"));
@@ -238,11 +238,11 @@ public sealed class GitToolsTests
                 new("-c", null),
                 new("core.editor=:", null),
                 new("merge", null),
-                new("--ff-only", "fastForwardOnly"),
-                new("--no-ff", "noFastForward"),
-                new("{revision}", "revision"),
-                new("--abort", "abort"),
-                new("--continue", "continue"),
+                TrueItem("--ff-only", "fastForwardOnly"),
+                TrueItem("--no-ff", "noFastForward"),
+                GivenItem("{revision}", "revision"),
+                TrueItem("--abort", "abort"),
+                TrueItem("--continue", "continue"),
             ],
             Template("git/branch/Merge"));
 
@@ -252,11 +252,11 @@ public sealed class GitToolsTests
                 new("-c", null),
                 new("core.editor=:", null),
                 new("rebase", null),
-                new("--autostash", "autostash"),
-                new("{upstream}", "upstream"),
-                new("--abort", "abort"),
-                new("--continue", "continue"),
-                new("--skip", "skip"),
+                TrueItem("--autostash", "autostash"),
+                GivenItem("{upstream}", "upstream"),
+                TrueItem("--abort", "abort"),
+                TrueItem("--continue", "continue"),
+                TrueItem("--skip", "skip"),
             ],
             Template("git/branch/Rebase"));
     }
@@ -368,7 +368,7 @@ public sealed class GitToolsTests
                 CommandToolDefinition definition = Definition(path);
 
                 Assert.DoesNotContain(definition.Parameters, parameter => parameter.Name.Value == "dryRun");
-                Assert.Contains(definition.Template, item => item.Text == "--dry-run" && item.OmitWhenMissing is null);
+                Assert.Contains(definition.Template, item => item.Text == "--dry-run" && item.When is null);
             });
 
         Assert.Equal(
@@ -785,6 +785,14 @@ public sealed class GitToolsTests
     /// <summary>按名字取参数声明。</summary>
     private static ToolParameter Parameter(CommandToolDefinition definition, string name) =>
         definition.Parameters.Single(parameter => parameter.Name.Value == name);
+
+    /// <summary>模板项：参数给出时出现。</summary>
+    private static CommandToolTemplateItem GivenItem(string text, string parameter) =>
+        new(text, new ToolName(parameter), CommandToolPresence.Given);
+
+    /// <summary>模板项：布尔参数为真时出现。</summary>
+    private static CommandToolTemplateItem TrueItem(string text, string parameter) =>
+        new(text, CommandToolFlagCondition.IsTrue(new ToolName(parameter)));
 
     /// <summary>按完整路径取模板。</summary>
     private static IReadOnlyList<CommandToolTemplateItem> Template(string path) => Definition(path).Template;

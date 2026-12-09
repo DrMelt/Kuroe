@@ -19,7 +19,7 @@ internal static class Remove
         new ToolPath("git/write/Remove"),
         "删除已跟踪的文件；cached 为真时只把路径移出索引并保留工作树文件；可排除部分路径。",
         [
-            new ToolParameter(new ToolName(Cached), "只把路径移出索引并保留工作树文件，布尔，缺省为假", Flag: true),
+            new ToolParameter(new ToolName(Cached), "只把路径移出索引并保留工作树文件，布尔，缺省为假", Flag: true, DefaultFlag: false),
             new ToolParameter(new ToolName(Paths), "要删除的文件或目录路径列表", Required: true, List: true, Path: true),
             new ToolParameter(new ToolName(ExcludePaths), "排除的文件或目录路径列表，缺省不排除", List: true, Path: true),
         ],
@@ -27,7 +27,7 @@ internal static class Remove
             new("git", null),
             new("rm", null),
             new("-r", null),
-            new("--cached", Cached),
+            new("--cached", CommandToolFlagCondition.IsTrue(new ToolName(Cached))),
             new("--", null),
             new("{paths}", null),
             new(":(exclude){excludePaths}", null),

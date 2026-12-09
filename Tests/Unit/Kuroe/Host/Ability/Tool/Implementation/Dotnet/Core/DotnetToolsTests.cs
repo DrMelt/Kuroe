@@ -42,7 +42,7 @@ public sealed class DotnetToolsTests
             Template("dotnet/read/ListSdks"));
 
         Assert.Equal(
-            [new("dotnet", null), new("list", null), new("{project}", null), new("package", null), new("--outdated", "outdated")],
+            [new("dotnet", null), new("list", null), new("{project}", null), new("package", null), TrueItem("--outdated", "outdated")],
             Template("dotnet/read/ListPackages"));
 
         Assert.Equal(
@@ -54,7 +54,7 @@ public sealed class DotnetToolsTests
                 new("dotnet", null),
                 new("build", null),
                 new("{project}", null),
-                new("--configuration", "configuration"),
+                GivenItem("--configuration", "configuration"),
                 new("{configuration}", null),
                 new("--verbosity", null),
                 new("quiet", null),
@@ -67,7 +67,7 @@ public sealed class DotnetToolsTests
                 new("dotnet", null),
                 new("test", null),
                 new("{project}", null),
-                new("--filter", "filter"),
+                GivenItem("--filter", "filter"),
                 new("{filter}", null),
                 new("--verbosity", null),
                 new("quiet", null),
@@ -78,23 +78,23 @@ public sealed class DotnetToolsTests
             [
                 new("dotnet", null),
                 new("test", null),
-                new("--project", "project"),
+                GivenItem("--project", "project"),
                 new("{project}", null),
-                new("--solution", "solution"),
+                GivenItem("--solution", "solution"),
                 new("{solution}", null),
-                new("--results-directory-layout", "coverage"),
-                new("per-module", "coverage"),
+                TrueItem("--results-directory-layout", "coverage"),
+                TrueItem("per-module", "coverage"),
                 new("--ignore-exit-code", null),
                 new("8", null),
                 new("--verbosity", null),
                 new("quiet", null),
                 new("--", null),
                 new("--report-trx", null),
-                new("--coverage", "coverage"),
-                new("--coverage-output-format", "coverage"),
-                new("cobertura", "coverage"),
-                new("--coverage-output", "coverage"),
-                new("coverage.cobertura.xml", "coverage"),
+                TrueItem("--coverage", "coverage"),
+                TrueItem("--coverage-output-format", "coverage"),
+                TrueItem("cobertura", "coverage"),
+                TrueItem("--coverage-output", "coverage"),
+                TrueItem("coverage.cobertura.xml", "coverage"),
             ],
             Template("dotnet/write/TestMtp"));
 
@@ -102,9 +102,9 @@ public sealed class DotnetToolsTests
             [
                 new("dotnet", null),
                 new("run", null),
-                new("--project", "project"),
+                GivenItem("--project", "project"),
                 new("{project}", null),
-                new("--", "arguments"),
+                GivenItem("--", "arguments"),
                 new("{arguments}", null),
             ],
             Template("dotnet/write/Run"));
@@ -118,7 +118,7 @@ public sealed class DotnetToolsTests
                 new("dotnet", null),
                 new("format", null),
                 new("{project}", null),
-                new("--severity", "severity"),
+                GivenItem("--severity", "severity"),
                 new("{severity}", null),
             ],
             Template("dotnet/write/Format"));
@@ -128,7 +128,7 @@ public sealed class DotnetToolsTests
                 new("dotnet", null),
                 new("format", null),
                 new("{project}", null),
-                new("--severity", "severity"),
+                GivenItem("--severity", "severity"),
                 new("{severity}", null),
                 new("--verify-no-changes", null),
             ],
@@ -139,7 +139,7 @@ public sealed class DotnetToolsTests
                 new("dotnet", null),
                 new("publish", null),
                 new("{project}", null),
-                new("--configuration", "configuration"),
+                GivenItem("--configuration", "configuration"),
                 new("{configuration}", null),
                 new("--nologo", null),
             ],
@@ -152,7 +152,7 @@ public sealed class DotnetToolsTests
                 new("{project}", null),
                 new("package", null),
                 new("{package}", null),
-                new("--version", "version"),
+                GivenItem("--version", "version"),
                 new("{version}", null),
             ],
             Template("dotnet/write/AddPackage"));
@@ -459,6 +459,14 @@ public sealed class DotnetToolsTests
     /// <summary>按名字取参数声明。</summary>
     private static ToolParameter Parameter(CommandToolDefinition definition, string name) =>
         definition.Parameters.Single(parameter => parameter.Name.Value == name);
+
+    /// <summary>模板项：参数给出时出现。</summary>
+    private static CommandToolTemplateItem GivenItem(string text, string parameter) =>
+        new(text, new ToolName(parameter), CommandToolPresence.Given);
+
+    /// <summary>模板项：布尔参数为真时出现。</summary>
+    private static CommandToolTemplateItem TrueItem(string text, string parameter) =>
+        new(text, CommandToolFlagCondition.IsTrue(new ToolName(parameter)));
 
     /// <summary>按完整路径取模板。</summary>
     private static IReadOnlyList<CommandToolTemplateItem> Template(string path) => Definition(path).Template;

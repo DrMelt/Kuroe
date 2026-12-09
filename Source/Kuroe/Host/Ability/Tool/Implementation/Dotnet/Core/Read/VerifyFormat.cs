@@ -23,7 +23,7 @@ internal static class VerifyFormat
             new("dotnet", null),
             new("format", null),
             new("{project}", null),
-            new("--severity", Severity),
+            new("--severity", new ToolName(Severity), CommandToolPresence.Given),
             new("{severity}", null),
             new("--verify-no-changes", null),
         ],

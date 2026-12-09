@@ -102,7 +102,7 @@ public sealed class CommandToolFileTests
               "Tools": [
                 {
                   "Name": "RunCurl",
-                  "Template": ["curl", "-f", { "Text": "--app={token}", "OmitWhenMissing": "token" }],
+                  "Template": ["curl", "-f", { "Text": "--app={token}", "When": { "Parameter": "token", "Is": "Given" } }],
                   "Parameters": [ { "Name": "token" } ]
                 }
               ]
@@ -110,7 +110,7 @@ public sealed class CommandToolFileTests
             """);
         Assert.False(loaded.IsError);
 
-        Assert.Equal("curl -f --app={token}?", loaded.Value[0].Configuration);
+        Assert.Equal("curl -f --app={token} [token=Given]", loaded.Value[0].Configuration);
     }
 
     [Fact(DisplayName = "加载接受不区分大小写的模板项字段名")]
@@ -121,7 +121,7 @@ public sealed class CommandToolFileTests
               "Tools": [
                 {
                   "Name": "A",
-                  "Template": [ { "text": "--{p}", "omitWhenMissing": "p" } ],
+                  "Template": [ { "text": "--{p}", "when": { "parameter": "p", "is": "Given" } } ],
                   "Parameters": [ { "Name": "p" } ]
                 }
               ]
@@ -129,7 +129,7 @@ public sealed class CommandToolFileTests
             """);
 
         Assert.False(loaded.IsError);
-        Assert.Equal("--{p}?", loaded.Value[0].Configuration);
+        Assert.Equal("--{p} [p=Given]", loaded.Value[0].Configuration);
     }
 
     [Fact(DisplayName = "加载接受内嵌列表参数")]
@@ -159,7 +159,7 @@ public sealed class CommandToolFileTests
               "Tools": [
                 {
                   "Name": "RunCommit",
-                  "Template": ["git", "commit", { "Text": "-m", "OmitWhenMissing": "message" }, "{message}"],
+                  "Template": ["git", "commit", { "Text": "-m", "When": { "Parameter": "message", "Is": "Given" } }, "{message}"],
                   "Parameters": [ { "Name": "message", "Required": true } ]
                 }
               ]
@@ -197,9 +197,9 @@ public sealed class CommandToolFileTests
               "Tools": [
                 {
                   "Name": "RunDiff",
-                  "Template": ["git", "diff", { "Text": "--staged", "OmitWhenMissing": "staged" }, "--", { "Text": "--", "OmitWhenMissing": "files" }, "{files}"],
+                  "Template": ["git", "diff", { "Text": "--staged", "When": { "Parameter": "staged", "Flag": true } }, "--", { "Text": "--", "When": { "Parameter": "files", "Is": "Given" } }, "{files}"],
                   "Parameters": [
-                    { "Name": "staged", "Flag": true },
+                    { "Name": "staged", "Flag": true, "Default": false },
                     { "Name": "files", "List": true }
                   ]
                 }
@@ -208,9 +208,40 @@ public sealed class CommandToolFileTests
             """);
 
         Assert.False(loaded.IsError);
-        Assert.Equal("git diff --staged? -- --? {files}", loaded.Value[0].Configuration);
+        Assert.Equal("git diff --staged [staged=True] -- -- [files=Given] {files}", loaded.Value[0].Configuration);
         Assert.True(loaded.Value[0].Definition.Parameters[0].Flag);
         Assert.True(loaded.Value[0].Definition.Parameters[1].List);
+    }
+
+    [Fact(DisplayName = "加载接受组合条件并给出条件摘要")]
+    public void Load_accepts_combined_conditions_and_summarizes_them()
+    {
+        ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
+            {
+              "Tools": [
+                {
+                  "Name": "A",
+                  "Template": [
+                    "cmd",
+                    { "Text": "--both", "When": { "All": [
+                      { "Parameter": "staged", "Flag": true },
+                      { "Parameter": "force", "Flag": false }
+                    ] } },
+                    { "Text": "--fallback", "When": { "Not": { "Parameter": "staged", "Flag": true } } }
+                  ],
+                  "Parameters": [
+                    { "Name": "staged", "Flag": true, "Default": false },
+                    { "Name": "force", "Flag": true, "Default": false }
+                  ]
+                }
+              ]
+            }
+            """);
+
+        Assert.False(loaded.IsError);
+        Assert.Equal(
+            "cmd --both [All(staged=True,force=False)] --fallback [Not(staged=True)]",
+            loaded.Value[0].Configuration);
     }
 
     [Fact(DisplayName = "加载接受带访问列表的路径参数")]
@@ -305,7 +336,7 @@ public sealed class CommandToolFileTests
     }
 
     [Theory]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p", "Flag": true, "Path": true } ] } ] }""", "不能同时是布尔与路径", Label = "不能同时是布尔与路径")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p", "Flag": true, "Default": false, "Path": true } ] } ] }""", "不能同时是布尔与路径", Label = "不能同时是布尔与路径")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Allow": ["src"] } ] } ] }""", "不是路径参数", Label = "不是路径参数")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Allow": [""] } ] } ] }""", "Allow 条目不能为空", Label = "Allow 条目不能为空")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Deny": ["../outside"] } ] } ] }""", "不能含 ..", Label = "不能含 ..")]
@@ -316,9 +347,9 @@ public sealed class CommandToolFileTests
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Variables": ["extra"] } ] }""", "没有被模板或 WorkingPath 引用", Label = "没有被模板或 WorkingPath 引用")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "WorkingPath": "{p}/src", "Parameters": [ { "Name": "p" } ] } ] }""", "路径变量 p 与参数同名", Label = "路径变量 p 与参数同名")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p" } ] } ] }""", "没有出现在模板里", Label = "没有出现在模板里")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--flag", "OmitWhenMissing": "flag" }], "Parameters": [ { "Name": "flag", "Flag": true, "AllowLeadingDash": true } ] } ] }""", "不能允许 - 开头的实参", Label = "不能允许 - 开头的实参")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "AllowLeadingDash": true } ] } ] }""", "是路径参数", Label = "是路径参数")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "OmitWhenMissing": "p", "Positional": true } ], "Parameters": [ { "Name": "p" } ] } ] }""", "未知字段", Label = "未知字段")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--flag", "When": { "Parameter": "flag", "Flag": true } }], "Parameters": [ { "Name": "flag", "Flag": true, "Default": false, "AllowLeadingDash": true } ] } ] }""", "不取文本值，不能允许 - 开头的实参", Label = "不能允许 - 开头的实参")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "AllowLeadingDash": true } ] } ] }""", "路径参数 p 不能允许以 - 开头的实参", Label = "是路径参数")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Is": "Given" }, "Positional": true } ], "Parameters": [ { "Name": "p" } ] } ] }""", "未知字段", Label = "未知字段")]
     [InlineData("""{ "Tools": [ { "Name": "", "Template": ["x"] } ] }""", "工具名不能为空", Label = "工具名不能为空")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p" }, { "Name": "p" } ] } ] }""", "参数名 p 重复", Label = "参数名 p 重复")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "TimeoutSeconds": 0 } ] }""", "TimeoutSeconds 必须是正整数", Label = "TimeoutSeconds 必须是正整数")]
@@ -330,14 +361,25 @@ public sealed class CommandToolFileTests
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", null] } ] }""", "模板项不能是 null", Label = "模板项不能是 null")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [null] } ] }""", "参数条目是 null", Label = "参数条目是 null")]
     [InlineData("""{ "Tools": [ null ] }""", "工具条目是 null", Label = "工具条目是 null")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x" } ] } ] }""", "OmitWhenMissing", Label = "OmitWhenMissing")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "OmitWhenMissing": "p" } ], "Parameters": [ { "Name": "p" } ] } ] }""", "Text", Label = "Text")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "OmitWhenMissing": "p", "Extra": "y" } ], "Parameters": [ { "Name": "p" } ] } ] }""", "未知字段", Label = "未知字段")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "OmitWhenMissing": "missing" } ] } ] }""", "没有对应声明", Label = "没有对应声明")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "{staged}", "OmitWhenMissing": "staged" } ], "Parameters": [ { "Name": "staged", "Flag": true } ] } ] }""", "不能出现在参数项的文字里", Label = "不能出现在参数项的文字里")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{staged}"], "Parameters": [ { "Name": "staged", "Flag": true } ] } ] }""", "只能关联参数项", Label = "只能关联参数项")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--staged", "OmitWhenMissing": "staged" }], "Parameters": [ { "Name": "staged", "Flag": true, "List": true } ] } ] }""", "不能同时是布尔与列表", Label = "不能同时是布尔与列表")]
-    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--staged", "OmitWhenMissing": "staged" }], "Parameters": [ { "Name": "staged", "Flag": true, "Required": true } ] } ] }""", "不能是必填参数", Label = "不能是必填参数")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x" } ] } ] }""", "必须给出 When", Label = "必须给出 When")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "When": { "Parameter": "p", "Is": "Given" } } ], "Parameters": [ { "Name": "p" } ] } ] }""", "Text", Label = "Text")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Is": "Given" }, "Extra": "y" } ], "Parameters": [ { "Name": "p" } ] } ] }""", "未知字段", Label = "未知字段")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "missing", "Is": "Given" } } ] } ] }""", "未声明的参数", Label = "未声明的参数")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "{staged}", "When": { "Parameter": "staged", "Flag": true } } ], "Parameters": [ { "Name": "staged", "Flag": true, "Default": false } ] } ] }""", "不能写成占位符", Label = "不能写成占位符")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{staged}"], "Parameters": [ { "Name": "staged", "Flag": true, "Default": false } ] } ] }""", "没有被任何模板项的出现条件引用", Label = "布尔参数未被条件引用")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--staged", "When": { "Parameter": "staged", "Flag": true } }], "Parameters": [ { "Name": "staged", "Flag": true, "Default": false, "List": true } ] } ] }""", "不能同时是布尔与列表", Label = "不能同时是布尔与列表")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", { "Text": "--staged", "When": { "Parameter": "staged", "Flag": true } }], "Parameters": [ { "Name": "staged", "Flag": true, "Default": false, "Required": true } ] } ] }""", "不能是必填参数", Label = "不能是必填参数")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Is": "Maybe" } } ], "Parameters": [ { "Name": "p" } ] } ] }""", "Is Maybe 无效", Label = "条件状态无效")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "All": [] } } ] } ] }""", "All 不能为空", Label = "All 不能为空")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p" } } ], "Parameters": [ { "Name": "p" } ] } ] }""", "必须同时给出 Parameter 与 Is", Label = "缺少 Is")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Is": "Given", "Extra": 1 } } ], "Parameters": [ { "Name": "p" } ] } ] }""", "未知字段 Extra", Label = "条件未知字段")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Not": 1 } } ] } ] }""", "出现条件必须是对象", Label = "Not 不是对象")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Flag": true } } ], "Parameters": [ { "Name": "p" } ] } ] }""", "不是布尔参数，不能判断真假", Label = "非布尔参数判断真假")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Is": "True" } } ], "Parameters": [ { "Name": "p", "Flag": true, "Default": false } ] } ] }""", "Is True 无效", Label = "Is 不接受布尔状态")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Flag": "true" } } ], "Parameters": [ { "Name": "p", "Flag": true, "Default": false } ] } ] }""", "Flag 必须是 true 或 false", Label = "Flag 不是布尔")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ { "Text": "x", "When": { "Parameter": "p", "Is": "Given", "Flag": true } } ], "Parameters": [ { "Name": "p", "Flag": true, "Default": false } ] } ] }""", "不能同时给出 Is 与 Flag", Label = "Is 与 Flag 同时给出")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p", "Flag": true } ] } ] }""", "必须给出默认值", Label = "布尔缺少 Default")]
+    [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p", "Default": true } ] } ] }""", "不是布尔参数，不能配置默认值", Label = "非布尔配置 Default")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": [ 3 ] } ] }""", "必须是字符串或", Label = "必须是字符串或")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Group": "/git", "Template": ["x"] } ] }""", "不能以 / 开头或结尾", Label = "不能以 / 开头或结尾")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Group": "git/", "Template": ["x"] } ] }""", "段不能为空", Label = "段不能为空")]
