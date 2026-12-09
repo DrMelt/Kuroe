@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 

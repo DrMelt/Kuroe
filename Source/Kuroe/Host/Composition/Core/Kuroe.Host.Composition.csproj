@@ -17,7 +17,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Contract\Core\Kuroe.Host.Ability.Tool.Contract.csproj" />
         <ProjectReference
             Include="..\..\Ability\Tool\Implementation\Time\Core\Kuroe.Host.Ability.Tool.Implementation.Time.csproj" />
         <ProjectReference
@@ -30,7 +31,7 @@
         <ProjectReference
             Include="..\..\Ability\Tool\Implementation\Command\Json\Kuroe.Host.Ability.Tool.Implementation.Command.Json.csproj" />
         <ProjectReference
-            Include="..\..\Ability\Tool\Implementation\Contract\Core\Kuroe.Host.Ability.Tool.Implementation.Contract.csproj" />
+            Include="..\..\Ability\Tool\Implementation\ContractTools\Core\Kuroe.Host.Ability.Tool.Implementation.ContractTools.csproj" />
         <ProjectReference
             Include="..\..\Ability\Tool\Implementation\KuroeInfo\Core\Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
         <ProjectReference Include="..\..\Platform\Kuroe.Host.Platform.csproj" />

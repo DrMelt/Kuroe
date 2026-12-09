@@ -1,7 +1,8 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Platform;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Composition.Tools;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;

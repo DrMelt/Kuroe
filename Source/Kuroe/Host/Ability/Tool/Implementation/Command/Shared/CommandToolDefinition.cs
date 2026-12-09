@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 

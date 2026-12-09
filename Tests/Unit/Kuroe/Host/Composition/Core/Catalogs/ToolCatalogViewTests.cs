@@ -2,7 +2,7 @@ using System.Text.Json;
 using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.Platform.Catalogs;
 using Kuroe.Host.Composition.Tests.Support;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 using Xunit;
 

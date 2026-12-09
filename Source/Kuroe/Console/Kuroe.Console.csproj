@@ -22,7 +22,7 @@
         <ProjectReference Include="..\Host\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
         <ProjectReference Include="..\Host\Ability\Node\Approval\Core\Kuroe.Host.Ability.Node.Approval.csproj" />
         <ProjectReference Include="..\Host\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
-        <ProjectReference Include="..\Host\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
+        <ProjectReference Include="..\Host\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
         <ProjectReference Include="..\Host\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
         <ProjectReference Include="..\Host\Platform\Kuroe.Host.Platform.csproj" />
     </ItemGroup>

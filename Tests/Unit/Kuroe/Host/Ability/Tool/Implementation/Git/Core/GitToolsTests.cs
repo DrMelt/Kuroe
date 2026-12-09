@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.Implementation.Command;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Git.Tests;
 

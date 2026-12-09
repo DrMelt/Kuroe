@@ -1,5 +1,7 @@
 using Process;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command;
 

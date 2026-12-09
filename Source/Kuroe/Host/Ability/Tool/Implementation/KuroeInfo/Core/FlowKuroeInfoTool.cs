@@ -2,6 +2,7 @@ using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using ErrorOr;
 using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 

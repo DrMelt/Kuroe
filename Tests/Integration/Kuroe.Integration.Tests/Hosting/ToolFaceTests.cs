@@ -3,7 +3,7 @@ using Kuroe.Host.Assistant;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

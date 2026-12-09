@@ -2,7 +2,7 @@ using System.Text.Json;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
@@ -28,10 +28,10 @@ public sealed class ExecutionContractTests
 
         Assert.Equal(
             [
-                ContractTools.Port,
-                ContractTools.CannotComplete,
-                ContractTools.WithdrawCannotComplete,
-                ContractTools.Status,
+                ContractToolPaths.Port,
+                ContractToolPaths.CannotComplete,
+                ContractToolPaths.WithdrawCannotComplete,
+                ContractToolPaths.Status,
             ],
             tools.Select(tool => Assert.Single(tool.Functions).Definition.Path.Value));
 

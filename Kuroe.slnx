@@ -3,7 +3,8 @@
     <Project Path="Source/Files/Shared/Files.Shared.csproj" />
     <Project Path="Source/Files/Core/Files.csproj" />
     <Project Path="Source/Process/Core/Process.csproj" />
-    <Project Path="Source/Kuroe/Host/Ability/Tool/Core/Kuroe.Host.Ability.Tool.csproj" />
+    <Project Path="Source/Kuroe/Host/Ability/Tool/Contract/Shared/Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+    <Project Path="Source/Kuroe/Host/Ability/Tool/Contract/Core/Kuroe.Host.Ability.Tool.Contract.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Json/Kuroe.Host.Ability.Tool.Json.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/FileAccess/Shared/Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/FileAccess/Core/Kuroe.Host.Ability.Tool.FileAccess.csproj" />
@@ -15,7 +16,7 @@
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Command/Json/Kuroe.Host.Ability.Tool.Implementation.Command.Json.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Git/Core/Kuroe.Host.Ability.Tool.Implementation.Git.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Dotnet/Core/Kuroe.Host.Ability.Tool.Implementation.Dotnet.csproj" />
-    <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Contract/Core/Kuroe.Host.Ability.Tool.Implementation.Contract.csproj" />
+    <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/ContractTools/Core/Kuroe.Host.Ability.Tool.Implementation.ContractTools.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/KuroeInfo/Core/Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Node/Llm/Core/Kuroe.Host.Ability.Node.Llm.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Runner/Shared/Kuroe.Host.Ability.Runner.Shared.csproj" />
@@ -93,7 +94,8 @@
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Node/File/Core/Kuroe.Host.Ability.Node.File.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Node/Command/Core/Kuroe.Host.Ability.Node.Command.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Node/Approval/Core/Kuroe.Host.Ability.Node.Approval.Tests.csproj" />
-    <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Core/Kuroe.Host.Ability.Tool.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Contract/Shared/Kuroe.Host.Ability.Tool.Contract.Shared.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Contract/Core/Kuroe.Host.Ability.Tool.Contract.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Json/Kuroe.Host.Ability.Tool.Json.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/FileAccess/Shared/Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/FileAccess/Core/Kuroe.Host.Ability.Tool.FileAccess.Tests.csproj" />
@@ -105,7 +107,7 @@
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Command/Json/Kuroe.Host.Ability.Tool.Implementation.Command.Json.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Git/Core/Kuroe.Host.Ability.Tool.Implementation.Git.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Dotnet/Core/Kuroe.Host.Ability.Tool.Implementation.Dotnet.Tests.csproj" />
-    <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Contract/Core/Kuroe.Host.Ability.Tool.Implementation.Contract.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/ContractTools/Core/Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/KuroeInfo/Core/Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Kernel/Execution/Shared/Kuroe.Kernel.Execution.Shared.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Kernel/Execution/Core/Kuroe.Kernel.Execution.Tests.csproj" />

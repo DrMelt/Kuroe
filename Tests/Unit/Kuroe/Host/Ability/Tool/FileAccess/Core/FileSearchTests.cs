@@ -4,6 +4,7 @@ using Kuroe.TestSupport;
 using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 

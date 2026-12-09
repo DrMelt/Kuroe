@@ -1,5 +1,6 @@
 using ApiHub.Shared.Models;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Microsoft.Extensions.AI;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;

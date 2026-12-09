@@ -15,7 +15,7 @@
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\FlowDescription\Description\Shared\Kuroe.FlowDescription.Description.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\FlowDescription\Definition\Shared\Kuroe.FlowDescription.Definition.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\FlowDescription\Compilation\Shared\Kuroe.FlowDescription.Compilation.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
     </ItemGroup>
 

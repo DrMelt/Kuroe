@@ -5,7 +5,7 @@ using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Composition.Pending;

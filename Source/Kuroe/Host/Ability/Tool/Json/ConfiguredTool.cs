@@ -1,3 +1,6 @@
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
+
 namespace Kuroe.Host.Ability.Tool.Json;
 
 /// <summary>文件里配置的工具：定义、配置形态与运行期创建函数。</summary>

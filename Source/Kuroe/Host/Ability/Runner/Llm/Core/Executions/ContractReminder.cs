@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
@@ -20,6 +20,6 @@ internal sealed class ContractReminder(IExecutionRequestEntry requests)
 
         string ports = string.Join('、', round.OutstandingOutputs.Select(name => $"「{name}」"));
 
-        return $"本轮还缺交回：输出端口{ports}，请调用 {ContractTools.Port} 提交。";
+        return $"本轮还缺交回：输出端口{ports}，请调用 {ContractToolPaths.Port} 提交。";
     }
 }

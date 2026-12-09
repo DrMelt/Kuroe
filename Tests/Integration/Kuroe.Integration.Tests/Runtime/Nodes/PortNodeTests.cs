@@ -4,7 +4,7 @@ using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Nodes;

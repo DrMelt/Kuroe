@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Microsoft.Extensions.AI;
 
 namespace Kuroe.Host.Ability.Runner.Llm;

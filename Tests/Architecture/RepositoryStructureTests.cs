@@ -172,11 +172,6 @@ public sealed class RepositoryStructureTests
             directories.Add(sourceDirectory);
         }
 
-        if (IsUnder(sourceDirectory, Path.Combine(AbilityRoot, "Tool")))
-        {
-            directories.Add(Path.Combine(AbilityRoot, "Tool", "Core"));
-        }
-
         return directories;
     }
 

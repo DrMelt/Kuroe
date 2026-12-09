@@ -21,6 +21,43 @@ public sealed class HostAndToolBoundaryTests
         Assert.Contains(shared, ProjectReferences(core));
     }
 
+    [Fact(DisplayName = "工具共享项只引用工具契约共享层")]
+    public void Tool_shared_projects_reference_only_the_tool_contract_shared_layer()
+    {
+        string tool = Path.Combine(AbilityRoot, "Tool");
+        string contractShared = Path.Combine(
+            tool,
+            "Contract",
+            "Shared",
+            "Kuroe.Host.Ability.Tool.Contract.Shared.csproj");
+        string contractCore = Path.Combine(
+            tool,
+            "Contract",
+            "Core",
+            "Kuroe.Host.Ability.Tool.Contract.csproj");
+        List<string> projects =
+        [
+            .. Directory
+                .EnumerateDirectories(tool, "Shared", SearchOption.AllDirectories)
+                .Where(directory => !IsBuildOutput(directory))
+                .SelectMany(directory => Directory.EnumerateFiles(directory, "*.csproj"))
+                .Where(project => !string.Equals(project, contractShared, StringComparison.OrdinalIgnoreCase)),
+        ];
+
+        Assert.NotEmpty(projects);
+        Assert.All(projects, project =>
+        {
+            IReadOnlyList<string> references = ProjectReferences(project);
+
+            Assert.DoesNotContain(
+                references,
+                reference => string.Equals(reference, contractCore, StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(
+                references,
+                reference => string.Equals(reference, contractShared, StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
     [Fact(DisplayName = "宿主开始输入项目只引用中性契约")]
     public void Host_start_inputs_reference_only_neutral_contracts()
     {

@@ -6,7 +6,7 @@ using Kuroe.Kernel.Control.Runtime;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.TestSupport;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using NeutralExecutionInputValue = Kuroe.Kernel.Execution.Shared.Ports.ExecutionInputValue;
 using NeutralExecutionOrigin = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputOrigin;
 using NeutralExecutionOutput = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutput;
@@ -305,7 +305,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
                 if (WithdrawsCannotComplete)
                 {
                     _submissions.Enqueue(Call(
-                        Tool(contractTools, ContractTools.WithdrawCannotComplete),
+                        Tool(contractTools, ContractToolPaths.WithdrawCannotComplete),
                         []));
                 }
             }
@@ -314,7 +314,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             {
                 string json = PortValuesJsonFor?.Invoke(started)
                     ?? (PortValuesJson.Length > 0 ? PortValuesJson : PortValuesFor(requiredPorts));
-                ITool portTool = Tool(contractTools, ContractTools.Port);
+                ITool portTool = Tool(contractTools, ContractToolPaths.Port);
                 _submissions.Enqueue(Call(portTool, new Dictionary<string, object?> { ["valuesJson"] = json }));
                 if (DoubleSubmitPorts)
                 {
@@ -349,7 +349,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
                     string json = PortValuesJsonFor?.Invoke(started)
                         ?? (PortValuesJson.Length > 0 ? PortValuesJson : PortValuesFor(missing));
                     _submissions.Enqueue(Call(
-                        Tool(contractTools, ContractTools.Port),
+                        Tool(contractTools, ContractToolPaths.Port),
                         new Dictionary<string, object?> { ["valuesJson"] = json }));
                 }
             }
@@ -468,7 +468,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     /// <summary>按模型调用上报工具的方式记录回执，原因取当前配置。</summary>
     private void ReportCannotComplete(IReadOnlyList<ITool> contractTools) =>
         _submissions.Enqueue(Call(
-            Tool(contractTools, ContractTools.CannotComplete),
+            Tool(contractTools, ContractToolPaths.CannotComplete),
             new Dictionary<string, object?> { ["reason"] = CannotCompleteReason }));
 
     /// <summary>按模型调用工具的方式取回执文本，实参按参数名给出。</summary>

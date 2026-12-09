@@ -2,6 +2,8 @@ using ErrorOr;
 using Kuroe.TestSupport;
 using Kuroe.Host.Ability.Tool.Json;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json.Tests;
 

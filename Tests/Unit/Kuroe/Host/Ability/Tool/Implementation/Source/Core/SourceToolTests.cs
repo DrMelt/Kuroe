@@ -2,6 +2,7 @@ using System.Text.Json;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.TestSupport;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Source.Tests;
 

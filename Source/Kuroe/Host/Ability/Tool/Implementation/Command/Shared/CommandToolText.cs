@@ -1,3 +1,5 @@
+using Kuroe.Host.Ability.Tool.Contract.Shared;
+
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
 /// <summary>命令模板工具的参数文本：文本与文本列表可以展开，布尔只用于出现条件，其余形态不能展开。</summary>

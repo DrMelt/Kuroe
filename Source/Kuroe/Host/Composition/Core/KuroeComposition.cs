@@ -7,7 +7,8 @@ using Kuroe.Kernel.Input.Shared;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Host.Platform;
 using Files.Shared;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Ability.Tool.Json;
 using Microsoft.Extensions.DependencyInjection;
 

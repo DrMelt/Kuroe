@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 

@@ -31,8 +31,9 @@ using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Host.Composition.Pending;
 using Process;
-using Kuroe.Host.Ability.Tool;
-using Kuroe.Host.Ability.Tool.Implementation.Contract;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
+using Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 using Kuroe.Flow.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Kuroe.Kernel.Execution.Shared.Ports;
@@ -136,17 +137,17 @@ public sealed class TestEnvironment : IDisposable
     public IHostStartInputs HostStartInputs => _provider.GetRequiredService<IHostStartInputs>();
 
     /// <summary>交回端口产出的契约工具，按执行创建。</summary>
-    public ITool PortToolFor(ExecutionId execution) => ContractTool(execution, ContractTools.Port);
+    public ITool PortToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.Port);
 
     /// <summary>上报无法完成的契约工具，按执行创建。</summary>
-    public ITool CannotCompleteToolFor(ExecutionId execution) => ContractTool(execution, ContractTools.CannotComplete);
+    public ITool CannotCompleteToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.CannotComplete);
 
     /// <summary>撤回无法完成的契约工具，按执行创建。</summary>
     public ITool WithdrawCannotCompleteToolFor(ExecutionId execution) =>
-        ContractTool(execution, ContractTools.WithdrawCannotComplete);
+        ContractTool(execution, ContractToolPaths.WithdrawCannotComplete);
 
     /// <summary>查看执行契约状态的契约工具，按执行创建。</summary>
-    public ITool StatusToolFor(ExecutionId execution) => ContractTool(execution, ContractTools.Status);
+    public ITool StatusToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.Status);
 
     /// <summary>按执行创建全部契约工具。</summary>
     public IReadOnlyList<ITool> CreateContractTools(
@@ -160,10 +161,10 @@ public sealed class TestEnvironment : IDisposable
             execution.Input.ExecutionCount,
             execution.Input.MaxAttempts,
             [
-                new ToolPath(ContractTools.Port),
-                new ToolPath(ContractTools.CannotComplete),
-                new ToolPath(ContractTools.WithdrawCannotComplete),
-                new ToolPath(ContractTools.Status),
+                new ToolPath(ContractToolPaths.Port),
+                new ToolPath(ContractToolPaths.CannotComplete),
+                new ToolPath(ContractToolPaths.WithdrawCannotComplete),
+                new ToolPath(ContractToolPaths.Status),
             ]));
 
     /// <summary>取指定路径的契约工具。</summary>

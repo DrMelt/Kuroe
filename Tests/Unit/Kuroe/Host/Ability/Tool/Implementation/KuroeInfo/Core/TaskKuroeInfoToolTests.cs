@@ -5,6 +5,7 @@ using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 

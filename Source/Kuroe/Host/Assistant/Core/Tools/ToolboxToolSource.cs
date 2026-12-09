@@ -1,5 +1,5 @@
 using Kuroe.Host.Assistant.Dialogue;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 

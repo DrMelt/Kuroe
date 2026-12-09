@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Platform.Catalogs;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 

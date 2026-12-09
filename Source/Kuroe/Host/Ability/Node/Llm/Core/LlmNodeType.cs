@@ -6,7 +6,7 @@ using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Host.Ability.Runner.Llm;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

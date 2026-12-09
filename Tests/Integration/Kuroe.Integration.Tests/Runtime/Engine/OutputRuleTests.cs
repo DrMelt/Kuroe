@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Rules;
 using Kuroe.Kernel.Tasks.Shared;

@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tests.Executions;

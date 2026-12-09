@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Core\Kuroe.Host.Ability.Tool.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Git\Core\Kuroe.Host.Ability.Tool.Implementation.Git.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Command\Core\Kuroe.Host.Ability.Tool.Implementation.Command.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Command\Shared\Kuroe.Host.Ability.Tool.Implementation.Command.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
     </ItemGroup>
 
 </Project>

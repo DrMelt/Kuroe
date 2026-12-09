@@ -1,6 +1,6 @@
 using Kuroe.Console.Ports;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Ability.Tool.Json;
 
 namespace Kuroe.Console;

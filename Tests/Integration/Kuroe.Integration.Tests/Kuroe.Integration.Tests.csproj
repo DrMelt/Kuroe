@@ -23,14 +23,15 @@
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\Command\Core\Kuroe.Host.Ability.Runner.Command.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\File\Core\Kuroe.Host.Ability.Runner.File.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Runner\Input\Core\Kuroe.Host.Ability.Runner.Input.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Core\Kuroe.Host.Ability.Tool.Contract.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Time\Core\Kuroe.Host.Ability.Tool.Implementation.Time.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Dotnet\Core\Kuroe.Host.Ability.Tool.Implementation.Dotnet.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\File\Core\Kuroe.Host.Ability.Tool.Implementation.File.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Git\Core\Kuroe.Host.Ability.Tool.Implementation.Git.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Command\Json\Kuroe.Host.Ability.Tool.Implementation.Command.Json.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Contract\Core\Kuroe.Host.Ability.Tool.Implementation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\ContractTools\Core\Kuroe.Host.Ability.Tool.Implementation.ContractTools.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\KuroeInfo\Core\Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Input\Shared\Kuroe.Kernel.Input.Shared.csproj" />

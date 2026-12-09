@@ -15,7 +15,8 @@
         <ProjectReference Include="..\..\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
         <ProjectReference Include="..\..\Ability\Runner\Shared\Kuroe.Host.Ability.Runner.Shared.csproj" />
         <ProjectReference Include="..\..\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
-        <ProjectReference Include="..\..\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Contract\Core\Kuroe.Host.Ability.Tool.Contract.csproj" />
         <ProjectReference Include="..\..\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
         <ProjectReference Include="..\..\Ability\Tool\Implementation\KuroeInfo\Core\Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
         <ProjectReference Include="..\..\Ability\Tool\Implementation\Source\Core\Kuroe.Host.Ability.Tool.Implementation.Source.csproj" />

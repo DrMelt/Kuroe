@@ -1,3 +1,5 @@
+using Kuroe.Host.Ability.Tool.Contract.Shared;
+
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
 /// <summary>模板项的出现条件：对实参与命令参数声明的判断，可组合。叶子是给出判断或布尔判断，组合是全部、任一与取反。</summary>

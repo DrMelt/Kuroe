@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
@@ -24,7 +24,7 @@ public sealed class ContractReminderTests
         string text = Assert.IsType<string>(reminder.Text());
 
         Assert.Contains("「结论」", text, StringComparison.Ordinal);
-        Assert.Contains(ContractTools.Port, text, StringComparison.Ordinal);
+        Assert.Contains(ContractToolPaths.Port, text, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "已收口输出不给出提醒")]

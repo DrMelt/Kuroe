@@ -5,6 +5,8 @@ using Kuroe.Host.Platform;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 

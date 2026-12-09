@@ -25,9 +25,9 @@
         <ProjectReference Include="..\..\..\Ability\Runner\File\Core\Kuroe.Host.Ability.Runner.File.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Input\Core\Kuroe.Host.Ability.Runner.Input.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Approval\Core\Kuroe.Host.Ability.Runner.Approval.csproj" />
-        <ProjectReference Include="..\..\..\Ability\Tool\Core\Kuroe.Host.Ability.Tool.csproj" />
         <ProjectReference Include="..\..\..\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
-        <ProjectReference Include="..\..\..\Ability\Tool\Implementation\Contract\Core\Kuroe.Host.Ability.Tool.Implementation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Tool\Implementation\ContractTools\Core\Kuroe.Host.Ability.Tool.Implementation.ContractTools.csproj" />
         <ProjectReference Include="..\..\..\..\..\Files\Shared\Files.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\Process\Core\Process.csproj" />
         <ProjectReference Include="..\..\..\..\Flow\Catalog\Shared\Kuroe.Flow.Catalog.Shared.csproj" />

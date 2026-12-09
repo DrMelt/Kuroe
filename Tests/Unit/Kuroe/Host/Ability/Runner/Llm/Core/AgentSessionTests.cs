@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Xunit;

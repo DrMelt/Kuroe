@@ -2,7 +2,7 @@ using System.Text.Json;
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 using Xunit;
 

@@ -1,3 +1,5 @@
+using Kuroe.Host.Ability.Tool.Contract.Shared;
+
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
 /// <summary>命令模板工具的参数：核心参数声明与命令层规则。命令规则不进入核心参数。</summary>

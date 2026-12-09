@@ -6,7 +6,7 @@ using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Host.Ability.Tool.Implementation.Dotnet;
 using Kuroe.Host.Ability.Tool.Implementation.File;
 using Kuroe.Host.Ability.Tool.Implementation.Git;

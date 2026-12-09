@@ -31,7 +31,7 @@ using Kuroe.Host.Ability.Runner.Approval;
 using Kuroe.Host.Ability.Runner.Command;
 using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Microsoft.Extensions.DependencyInjection;

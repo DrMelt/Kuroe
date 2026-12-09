@@ -1,4 +1,5 @@
 using Kuroe.Host.Ability.Tool.Implementation.Command;
+using Kuroe.Host.Ability.Tool.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Dotnet;
 

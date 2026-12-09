@@ -2,7 +2,7 @@ using System.Text.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Shared;
-using Kuroe.Host.Ability.Tool;
+using Kuroe.Host.Ability.Tool.Contract.Shared;
 using Microsoft.Extensions.AI;
 using Xunit;
 using Kuroe.Kernel.Execution.Shared.Contract;

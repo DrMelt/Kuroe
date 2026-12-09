@@ -1,3 +1,5 @@
+using Kuroe.Host.Ability.Tool.Contract;
+
 namespace Kuroe.Host.Ability.Tool.Implementation.Time;
 
 /// <summary>系统时间工具源，只在本轮放行时创建载体。</summary>
