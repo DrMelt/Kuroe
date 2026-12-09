@@ -108,6 +108,7 @@ public sealed class ReadFileTool : ITool
             ErrorOr<SourceLineReadResult> readTail = _scope.ReadTail(
                 path,
                 count,
+                limits.Value.Characters,
                 limits.Value.LineCharacters,
                 "ListDirectory");
             if (readTail.IsError)
@@ -169,7 +170,7 @@ public sealed class ReadFileTool : ITool
                     line.Truncated)),
             ],
             read.ToBeyondEnd,
-            read.Lines.Any(line => line.Truncated))
+            read.Truncated || read.Lines.Any(line => line.Truncated))
         {
             Summary = summary,
         };

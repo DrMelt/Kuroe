@@ -1248,6 +1248,28 @@ public sealed class FileToolsTests
         Assert.Equal("x", ReadText("sub/b.txt"));
     }
 
+    [Fact(DisplayName = "替换逐文件结果按上限截断")]
+    public void ReplaceText_truncates_the_file_list_at_the_limit()
+    {
+        for (int index = 1; index <= ReplaceTextLimit.MaxFiles + 1; index++)
+        {
+            _files.AddFile(PathOf($"File{index:000}.txt"), "needle");
+        }
+
+        string[] paths = ["."];
+
+        JsonElement data = CallData(
+            "ReplaceText",
+            ("paths", paths),
+            ("pattern", "needle"),
+            ("replacement", "x"));
+
+        Assert.Equal(ReplaceTextLimit.MaxFiles, data.GetProperty("files").GetArrayLength());
+        Assert.Equal(ReplaceTextLimit.MaxFiles + 1, data.GetProperty("totalFiles").GetInt32());
+        Assert.Equal(ReplaceTextLimit.MaxFiles + 1, data.GetProperty("changedFiles").GetInt32());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+    }
+
     [Fact(DisplayName = "文件工具替换试运行不写入")]
     public void ReplaceText_dry_run_does_not_write()
     {

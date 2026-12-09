@@ -120,12 +120,18 @@ public sealed class FileScope(
     public ErrorOr<SourceLineReadResult> ReadTail(
         string path,
         int tail,
+        int characterBudget,
         int lineCharacterBudget,
         string listFunction)
     {
         if (tail < 1)
         {
             return ToolErrors.Argument($"参数 tail 要大于 0，收到 {tail}。");
+        }
+
+        if (characterBudget < 1)
+        {
+            return ToolErrors.Argument("字符预算必须大于 0。");
         }
 
         if (lineCharacterBudget < 1)
@@ -142,7 +148,7 @@ public sealed class FileScope(
         try
         {
             using StreamReader reader = new(_files.OpenRead(file.Value));
-            return SourceLineReader.ReadTail(reader, tail, lineCharacterBudget);
+            return SourceLineReader.ReadTail(reader, tail, characterBudget, lineCharacterBudget);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

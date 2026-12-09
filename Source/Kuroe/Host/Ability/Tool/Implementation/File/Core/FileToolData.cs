@@ -115,11 +115,13 @@ public sealed record FileSearchMatchData(
 /// <summary>批量替换结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileReplaceData(
-    IReadOnlyList<FileReplaceFileData> Files,
+    [property: Description("逐文件结果，不超过明细上限。")] IReadOnlyList<FileReplaceFileData> Files,
     [property: Description("扫描的文件数。")] int ScannedFiles,
     [property: Description("成功修改的文件数。")] int ChangedFiles,
     [property: Description("成功替换的总处数。")] int TotalReplacements,
-    [property: Description("是否为预演。")] bool DryRun) : ToolData;
+    [property: Description("是否为预演。")] bool DryRun,
+    [property: Description("截断前的逐文件结果总数。")] int TotalFiles,
+    [property: Description("逐文件结果是否被截断。")] bool Truncated) : ToolData;
 
 /// <summary>批量替换中一个文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

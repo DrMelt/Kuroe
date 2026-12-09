@@ -160,14 +160,27 @@ public sealed class SourceLineReaderTests
         Assert.True(result.ToBeyondEnd);
     }
 
-    [Fact(DisplayName = "字符预算用尽后停止")]
-    public void Stops_after_the_character_budget()
+    [Fact(DisplayName = "字符预算用尽后截断当前行")]
+    public void Truncates_the_line_that_exceeds_the_character_budget()
     {
         SourceLineReadResult result = Read("一\r\n二\r\n", 1, 10, characterBudget: 1);
 
         SourceLine line = Assert.Single(result.Lines);
-        Assert.Equal(new SourceLine(1, "一", NewLineStyle.CrLf), line);
+        Assert.Equal(new SourceLine(1, "一", null) { OriginalLineLength = 3 }, line);
+        Assert.True(result.Truncated);
         Assert.False(result.ToBeyondEnd);
+    }
+
+    [Fact(DisplayName = "字符预算截断不切开代理对")]
+    public void Character_budget_truncation_does_not_split_a_surrogate_pair()
+    {
+        SourceLineReadResult result = Read("ab𠀀c", 1, 1, characterBudget: 3);
+
+        SourceLine line = Assert.Single(result.Lines);
+        Assert.Equal("ab", line.Text);
+        Assert.Null(line.Terminator);
+        Assert.Equal(5, line.LineLength);
+        Assert.True(result.Truncated);
     }
 
     [Fact(DisplayName = "处理跨越缓冲边界的 CRLF")]
@@ -323,6 +336,29 @@ public sealed class SourceLineReaderTests
         Assert.Empty(result.Lines);
     }
 
+    [Fact(DisplayName = "尾部读取超过字符预算时省略更早的行")]
+    public void ReadTail_drops_earlier_lines_over_the_character_budget()
+    {
+        SourceLineReadResult result = ReadTail("一\n二\n三", 3, characterBudget: 4);
+
+        Assert.True(result.Truncated);
+        SourceLine[] expected = [new(2, "二", NewLineStyle.Lf), new(3, "三", null)];
+        Assert.Equal(expected, result.Lines);
+    }
+
+    [Fact(DisplayName = "尾部读取只剩一行时按预算截断")]
+    public void ReadTail_truncates_the_last_line_over_the_character_budget()
+    {
+        SourceLineReadResult result = ReadTail("一\n二二二二", 2, characterBudget: 3);
+
+        Assert.True(result.Truncated);
+        SourceLine line = Assert.Single(result.Lines);
+        Assert.Equal(2, line.Number);
+        Assert.Equal("二二二", line.Text);
+        Assert.Null(line.Terminator);
+        Assert.Equal(4, line.LineLength);
+    }
+
     private static SourceLineReadResult Read(
         string text,
         int from,
@@ -334,6 +370,7 @@ public sealed class SourceLineReaderTests
     private static SourceLineReadResult ReadTail(
         string text,
         int tail,
+        int characterBudget = TextOutputLimit.Characters,
         int lineCharacterBudget = int.MaxValue) =>
-        SourceLineReader.ReadTail(new StringReader(text), tail, lineCharacterBudget);
+        SourceLineReader.ReadTail(new StringReader(text), tail, characterBudget, lineCharacterBudget);
 }

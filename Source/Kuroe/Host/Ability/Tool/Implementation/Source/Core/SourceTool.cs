@@ -122,7 +122,7 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
                     line.Truncated)),
             ],
             read.Value.ToBeyondEnd,
-            read.Value.Lines.Any(line => line.Truncated))
+            read.Value.Truncated || read.Value.Lines.Any(line => line.Truncated))
         {
             Summary = new ReadRangeText(read.Value, lineNumbers, limits.Value.Characters).ToString(),
         };

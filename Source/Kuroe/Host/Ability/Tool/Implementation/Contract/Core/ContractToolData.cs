@@ -18,7 +18,8 @@ static class ContractToolData
             new ContractSubmitData(
                 [.. recorded.Select(value => value.Port.Value)],
                 Strings(status.OutstandingOutputs),
-                Rules(status.RuleEvaluations))
+                Rules(status.RuleEvaluations),
+                ContractReceipts.Needs(status))
             {
                 Summary = $"已记录 {recorded.Count} 个端口的产出。{ContractReceipts.Needs(status)}",
             },
@@ -39,7 +40,8 @@ static class ContractToolData
                 status.State.ToString(),
                 Detail(status.CannotComplete),
                 Strings(status.OutstandingOutputs),
-                Rules(status.RuleEvaluations))
+                Rules(status.RuleEvaluations),
+                ContractReceipts.Needs(status))
             {
                 Summary =
                     $"步骤 {status.Step} · 第 {attempt} 轮 · 执行上限 {(maxAttempts == int.MaxValue ? "不限" : maxAttempts.ToString())}\n执行状态：{status.State.Label()}\n{ContractReceipts.Needs(status)}",
@@ -70,7 +72,8 @@ static class ContractToolData
         new(
             Detail(status.CannotComplete),
             Strings(status.OutstandingOutputs),
-            Rules(status.RuleEvaluations));
+            Rules(status.RuleEvaluations),
+            ContractReceipts.Needs(status));
 
     /// <summary>无法完成上报详情。</summary>
     private static ContractReportDetailData? Detail(CannotCompleteReport? report) =>
@@ -100,7 +103,8 @@ static class ContractToolData
 public sealed record ContractSubmitData(
     IReadOnlyList<string> Recorded,
     IReadOnlyList<string> Outstanding,
-    IReadOnlyList<ContractRuleData> Rules) : ToolData;
+    IReadOnlyList<ContractRuleData> Rules,
+    [property: Description("本轮后续动作提示。")] string Guidance) : ToolData;
 
 /// <summary>契约状态。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -115,7 +119,8 @@ public sealed record ContractStatusData(
     [property: JsonRequired]
     ContractReportDetailData? CannotComplete,
     [property: Description("尚缺的输出端口。")] IReadOnlyList<string> Outstanding,
-    [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules) : ToolData;
+    [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules,
+    [property: Description("本轮后续动作提示。")] string Guidance) : ToolData;
 
 /// <summary>无法完成上报结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -124,7 +129,8 @@ public sealed record ContractReportData(
     [property: JsonRequired]
     ContractReportDetailData? CannotComplete,
     [property: Description("尚缺的输出端口。")] IReadOnlyList<string> Outstanding,
-    [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules) : ToolData;
+    [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules,
+    [property: Description("本轮后续动作提示。")] string Guidance) : ToolData;
 
 /// <summary>无法完成上报的详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

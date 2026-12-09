@@ -136,18 +136,23 @@ public sealed class ReplaceTextTool : ITool
             return result.ErrorsOrEmptyList;
         }
 
+        int totalFiles = result.Value.Files.Count;
         FileReplaceData data = new(
             [
-                .. result.Value.Files.Select(file => new FileReplaceFileData(
-                    file.File,
-                    file.Replacements,
-                    file.Lines,
-                    file.Error)),
+                .. result.Value.Files
+                    .Take(ReplaceTextLimit.MaxFiles)
+                    .Select(file => new FileReplaceFileData(
+                        file.File,
+                        file.Replacements,
+                        file.Lines,
+                        file.Error)),
             ],
             result.Value.ScannedFiles,
             result.Value.ChangedFiles,
             result.Value.Replacements,
-            dryRun)
+            dryRun,
+            totalFiles,
+            totalFiles > ReplaceTextLimit.MaxFiles)
         {
             Summary = new ReplaceReportText(result.Value, paths, dryRun, _scope.Root).ToString(),
         };

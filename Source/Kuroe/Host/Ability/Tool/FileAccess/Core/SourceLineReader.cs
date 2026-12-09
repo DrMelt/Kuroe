@@ -32,6 +32,7 @@ public static class SourceLineReader
         List<SourceLine> lines = [];
         int characters = 0;
         bool toBeyondEnd = false;
+        bool truncated = false;
         int count = to is { } end ? end - from + 1 : int.MaxValue;
         for (int index = 0; index < count; index++)
         {
@@ -43,22 +44,41 @@ public static class SourceLineReader
             }
 
             SourceLine line = Limit(number, text, terminator, lineCharacterBudget);
-            lines.Add(line);
-            characters += line.Text.Length + (line.Terminator?.Value.Length ?? 0);
-            if (characters > characterBudget)
+            int length = Length(line);
+            if (characters + length > characterBudget)
             {
+                int remaining = characterBudget - characters;
+                if (remaining > 0)
+                {
+                    string prefix = TextBoundary.Take(line.Text, remaining);
+                    lines.Add(new SourceLine(line.Number, prefix, null)
+                    {
+                        OriginalLineLength = line.LineLength,
+                    });
+                }
+
+                truncated = true;
                 break;
             }
+
+            lines.Add(line);
+            characters += length;
         }
 
-        return new SourceLineReadResult(lines, toBeyondEnd);
+        return new SourceLineReadResult(lines, toBeyondEnd, truncated);
     }
 
-    /// <summary>读取文件末尾指定行数，保留真实行号与每行终止符。结果总是到达文件尾。</summary>
+    /// <summary>读取文件末尾指定行数，保留真实行号与每行终止符。结果总是到达文件尾。
+    /// 保留内容超过字符预算时从最早的行开始省略，只剩一行时截断该行。</summary>
     /// <param name="reader">文本来源。</param>
     /// <param name="tail">读取的行数，从 1 起。</param>
+    /// <param name="characterBudget">保留的行内容与终止符的字符数预算，大于 0。</param>
     /// <param name="lineCharacterBudget">单行行长上限，含终止符，大于 0。</param>
-    public static SourceLineReadResult ReadTail(TextReader reader, int tail, int lineCharacterBudget)
+    public static SourceLineReadResult ReadTail(
+        TextReader reader,
+        int tail,
+        int characterBudget,
+        int lineCharacterBudget)
     {
         SourceLineCursor cursor = new(reader);
         Queue<(string Text, NewLineStyle? Terminator)> buffer = new();
@@ -81,8 +101,30 @@ public static class SourceLineReader
             lines.Add(Limit(number++, text, terminator, lineCharacterBudget));
         }
 
-        return new SourceLineReadResult(lines, ToBeyondEnd: true);
+        int characters = lines.Sum(Length);
+        int start = 0;
+        while (characters > characterBudget && start < lines.Count - 1)
+        {
+            characters -= Length(lines[start]);
+            start++;
+        }
+
+        bool truncated = start > 0;
+        List<SourceLine> kept = start == 0 ? lines : [.. lines.Skip(start)];
+        if (kept.Count == 1 && Length(kept[0]) > characterBudget)
+        {
+            SourceLine line = kept[0];
+            string prefix = TextBoundary.Take(line.Text, characterBudget);
+            kept = [new SourceLine(line.Number, prefix, null) { OriginalLineLength = line.LineLength }];
+            truncated = true;
+        }
+
+        return new SourceLineReadResult(kept, ToBeyondEnd: true, truncated);
     }
+
+    /// <summary>一行保留内容的字符数，含终止符。</summary>
+    private static int Length(SourceLine line) =>
+        line.Text.Length + (line.Terminator?.Value.Length ?? 0);
 
     /// <summary>按单行上限生成源行。超限时保留内容前缀并丢弃终止符，原始行长写入结果。</summary>
     private static SourceLine Limit(

@@ -47,6 +47,7 @@ public sealed class PortToolTests
         JsonElement data = result.Value.Data;
         Assert.Equal(["结论"], data.GetProperty("recorded").EnumerateArray().Select(item => item.GetString()));
         Assert.Equal(["理由"], data.GetProperty("outstanding").EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal("本轮仍需交回：端口「理由」。", data.GetProperty("guidance").GetString());
     }
 
     [Fact(DisplayName = "提交成功回执带出规则状态")]

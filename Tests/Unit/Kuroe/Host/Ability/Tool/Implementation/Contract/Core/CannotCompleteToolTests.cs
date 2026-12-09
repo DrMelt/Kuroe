@@ -31,6 +31,7 @@ public sealed class CannotCompleteToolTests
             result.Value.Data.GetProperty("cannotComplete").GetProperty("reason").GetString());
         Assert.Equal(["结论"], result.Value.Data.GetProperty("outstanding")
             .EnumerateArray().Select(item => item.GetString()));
+        Assert.Equal("撤回后才能交回：端口「结论」。", result.Value.Data.GetProperty("guidance").GetString());
     }
 
     [Fact(DisplayName = "报告错误返回给模型")]
