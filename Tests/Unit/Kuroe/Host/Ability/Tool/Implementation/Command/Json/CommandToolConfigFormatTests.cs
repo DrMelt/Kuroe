@@ -6,32 +6,19 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.Json;
-using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json.Tests;
 
-/// <summary>命令工具文件：读入与装配校验，条目不合法时一次给出全部错误。</summary>
-public sealed class CommandToolFileTests
+/// <summary>命令工具配置格式：解释与装配校验，条目不合法时一次给出全部错误。</summary>
+public sealed class CommandToolConfigFormatTests
 {
     private static readonly string[] values = ["src/secret/token.txt"];
 
-    private readonly InMemoryWorkspaceFiles _files = new();
-    private readonly CommandToolFile _toolFile;
+    private readonly CommandToolConfigFormat _format = new();
 
-    public CommandToolFileTests() => _toolFile = new CommandToolFile(_files);
-
-    [Fact(DisplayName = "文件名固定为 tools.json")]
-    public void File_name_is_tools_json() => Assert.Equal("tools.json", _toolFile.FileName);
-
-    [Fact(DisplayName = "文件缺失时加载返回空")]
-    public void Load_returns_empty_when_file_missing()
-    {
-        ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = _toolFile.Load(ConfigDirectory(null), Path.GetTempPath());
-
-        Assert.False(loaded.IsError);
-        Assert.Empty(loaded.Value);
-    }
+    [Fact(DisplayName = "格式标识为 tools.json")]
+    public void Format_id_is_tools_json() => Assert.Equal("tools.json", _format.Id);
 
     [Fact(DisplayName = "加载接受含标量与列表参数的定义")]
     public void Load_accepts_valid_definitions_with_scalar_and_list_parameters()
@@ -413,20 +400,9 @@ public sealed class CommandToolFileTests
         Assert.Empty(loaded.Value);
     }
 
-    /// <summary>把 json 写成配置目录下的 tools.json 后装载，配置目录为新建路径。</summary>
+    /// <summary>把 json 当成 tools.json 的内容解释，工作目录取临时路径。</summary>
     private ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string json) =>
-        _toolFile.Load(ConfigDirectory(json), Path.GetTempPath());
-
-    /// <summary>新建配置目录路径，json 非空时写成其中的 tools.json。</summary>
-    private string ConfigDirectory(string? json)
-    {
-        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-
-        if (json is not null)
-        {
-            _files.AddFile(Path.Combine(directory, "tools.json"), json);
-        }
-
-        return directory;
-    }
+        _format.Read(
+            new ToolConfigDocument("tools.json", "tools.json", json),
+            new ToolConfigContext(Path.GetTempPath()));
 }

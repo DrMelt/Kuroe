@@ -1,7 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using ErrorOr;
-using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Kuroe.Host.Ability.Tool.Json;
@@ -9,50 +7,31 @@ using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json;
 
-/// <summary>命令工具文件的读入与装配。文件不存在时为空；条目不合法时一次给出全部错误。</summary>
-public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
+/// <summary>命令工具配置格式的解释与装配。内容不合法时一次给出全部错误。</summary>
+public sealed class CommandToolConfigFormat : IToolConfigFormat
 {
-    private readonly IWorkspaceFiles _files = files;
+    /// <summary>本格式的标识，配置目录下同名的文件承载该格式。</summary>
+    public string Id => "tools.json";
 
-    /// <summary>本文件层的文件名，位于配置目录下。</summary>
-    public string FileName => "tools.json";
-
-    /// <summary>读取命令工具文件，文件不存在时得到空列表。</summary>
-    public ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string configDirectory, string workDirectory)
+    /// <summary>解释一份命令工具配置，得到配置工具。</summary>
+    public ErrorOr<IReadOnlyList<ConfiguredTool>> Read(ToolConfigDocument document, ToolConfigContext context)
     {
-        string file = Path.Combine(configDirectory, FileName);
-        if (!_files.FileExists(file))
-        {
-            return new List<ConfiguredTool>();
-        }
-
-        string text;
+        CommandToolConfigDto? parsed;
         try
         {
-            using StreamReader reader = new(_files.OpenRead(file), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            text = reader.ReadToEnd();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return [ToolFileErrors.Read(file, ex.Message)];
-        }
-
-        CommandToolFileDto? parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize(text, CommandToolJson.Default.CommandToolFileDto);
+            parsed = JsonSerializer.Deserialize(document.Text, CommandToolJson.Default.CommandToolConfigDto);
         }
         catch (JsonException ex)
         {
-            return [ToolFileErrors.Format($"{file}：{ex.Message}")];
+            return [ToolConfigErrors.Format($"{document.Source}：{ex.Message}")];
         }
 
         if (parsed is null)
         {
-            return [ToolFileErrors.Format($"{file} 的内容是 null。")];
+            return [ToolConfigErrors.Format($"{document.Source} 的内容是 null。")];
         }
 
-        ErrorOr<IReadOnlyList<CommandToolDefinition>> definitions = ToDefinitions(parsed, workDirectory);
+        ErrorOr<IReadOnlyList<CommandToolDefinition>> definitions = ToDefinitions(parsed, context.WorkDirectory);
         if (definitions.IsError)
         {
             return definitions.ErrorsOrEmptyList;
@@ -87,7 +66,7 @@ public sealed class CommandToolFile(IWorkspaceFiles files) : IToolFile
             binding => new CommandTool(definition, binding));
 
     /// <summary>装配定义并校验，全部非法项一次给出。</summary>
-    private static ErrorOr<IReadOnlyList<CommandToolDefinition>> ToDefinitions(CommandToolFileDto file, string workDirectory)
+    private static ErrorOr<IReadOnlyList<CommandToolDefinition>> ToDefinitions(CommandToolConfigDto file, string workDirectory)
     {
         List<Error> errors = [];
         List<CommandToolDefinition> definitions = [];

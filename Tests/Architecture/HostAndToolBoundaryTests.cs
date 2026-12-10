@@ -157,4 +157,18 @@ public sealed class HostAndToolBoundaryTests
                     $"{name} 引用了图区域的 {reference}。"));
         }
     }
+
+    [Fact(DisplayName = "工具配置层不含文件访问与具体格式")]
+    public void Tool_config_layer_stays_free_of_file_access_and_formats()
+    {
+        string project = Path.Combine(AbilityRoot, "Tool", "Json", "Kuroe.Host.Ability.Tool.Json.csproj");
+        IReadOnlyList<string> references = ProjectReferences(project);
+
+        Assert.NotEmpty(references);
+        Assert.DoesNotContain(references, reference => IsUnder(reference, Path.Combine(SourceRoot, "Files")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(AbilityRoot, "Tool", "Implementation")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(AbilityRoot, "Tool", "FileAccess")));
+    }
 }

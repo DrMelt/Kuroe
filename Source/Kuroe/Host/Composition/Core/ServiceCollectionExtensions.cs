@@ -71,11 +71,18 @@ public static class ServiceCollectionExtensions
             return catalog.ErrorsOrEmptyList;
         }
 
-        ToolFileRegistry toolFiles = new();
-        CommandToolFiles.RegisterInto(toolFiles, files);
+        ToolConfigFormats formats = new();
+        CommandToolConfigs.RegisterInto(formats);
+
+        ErrorOr<IReadOnlyList<ToolConfigDocument>> documents =
+            ToolConfigDocuments.Read(formats, files, paths.ConfigDirectory);
+        if (documents.IsError)
+        {
+            return documents.ErrorsOrEmptyList;
+        }
 
         ErrorOr<IReadOnlyList<ConfiguredTool>> configuredTools =
-            ToolFiles.Load(toolFiles, paths.ConfigDirectory, paths.WorkingDirectory);
+            ToolConfigs.Load(formats, documents.Value, new ToolConfigContext(paths.WorkingDirectory));
         if (configuredTools.IsError)
         {
             return configuredTools.ErrorsOrEmptyList;

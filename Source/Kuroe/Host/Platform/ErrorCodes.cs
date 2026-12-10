@@ -9,10 +9,10 @@ public static class ErrorCodes
     /// <summary>写入的值是 JSON null。</summary>
     public const string SettingsNullValue = "Settings.NullValue";
 
-    /// <summary>工具文件无法读取。</summary>
+    /// <summary>工具配置无法读取。</summary>
     public const string ToolRead = "Tool.Read";
 
-    /// <summary>工具文件不是合法 JSON 或结构不符。</summary>
+    /// <summary>工具配置内容不是合法 JSON 或结构不符。</summary>
     public const string ToolFormat = "Tool.Format";
 
     /// <summary>命令工具定义本身不合规，如占位符与参数声明不匹配。</summary>

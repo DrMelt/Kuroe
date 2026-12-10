@@ -2,8 +2,8 @@ using System.Text.Json;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json;
 
-/// <summary>命令工具文件的形状：文件里的字段名与类型在此固定，读入后装配成定义。属性必须可写。</summary>
-internal sealed class CommandToolFileDto
+/// <summary>命令工具配置的形状：字段名与类型在此固定，解释后装配成定义。属性必须可写。</summary>
+internal sealed class CommandToolConfigDto
 {
     /// <summary>顶层命令工具定义列表。</summary>
     public List<CommandToolDto> Tools { get; set; } = [];

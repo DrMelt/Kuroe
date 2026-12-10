@@ -122,13 +122,13 @@ public sealed class KuroeComposition
             .Select(group => group.Key)];
         if (duplicates.Count > 0)
         {
-            return duplicates.Select(path => ToolFileErrors.Duplicate(path.Value)).ToList();
+            return duplicates.Select(path => ToolConfigErrors.Duplicate(path.Value)).ToList();
         }
 
         List<Error> conflicts = [.. all
             .GroupBy(definition => definition.Path.CallName.Value)
             .Where(group => group.Select(definition => definition.Path.Value).Distinct().Count() > 1)
-            .Select(group => ToolFileErrors.CallNameConflict(
+            .Select(group => ToolConfigErrors.CallNameConflict(
                 group.Key, [.. group.Select(definition => definition.Path.Value).Distinct()]))];
         if (conflicts.Count > 0)
         {
