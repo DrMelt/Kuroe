@@ -27,21 +27,20 @@ public sealed class ReplaceTextTool : ITool
         "在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${name} 分组引用，正则作用于归一换行后的整段文件内容，保留原文件的编码、BOM 与换行风格，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         ToolInputSchema.FromType(FileToolJson.Default.ReplaceTextInput),
         FileToolJson.Default.FileReplaceData,
-        variables: [PathVariables.RootName],
-        workingPath: "{root}");
+        variables: [PathVariables.RootName]);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public ReplaceTextTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), Definition, files)
+        : this(ToolBinding.Root(baseDirectory), files)
     {
     }
 
-    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
-    public ReplaceTextTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, definition, files))
+    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    public ReplaceTextTool(ToolBinding binding, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, files))
     {
     }
 

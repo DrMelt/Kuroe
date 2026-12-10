@@ -1,6 +1,5 @@
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.FileAccess;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
@@ -14,35 +13,35 @@ public sealed class FileToolSource(IWorkspaceFiles files) : ToolSource(Entries(f
     private static IReadOnlyList<ToolEntry> Entries(IWorkspaceFiles files) =>
     [
         new(ReadFileTool.Definition,
-            binding => new ReadFileTool(FileTools.Scope(binding, ReadFileTool.Definition, files))),
+            binding => new ReadFileTool(FileTools.Scope(binding, files))),
         new(SearchTextTool.Definition,
-            binding => SearchText(binding, SearchTextTool.Definition, files)),
+            binding => SearchText(binding, files)),
         new(ListDirectoryTool.Definition,
-            binding => new ListDirectoryTool(FileTools.Scope(binding, ListDirectoryTool.Definition, files), files)),
+            binding => new ListDirectoryTool(FileTools.Scope(binding, files), files)),
         new(GetFileInfoTool.Definition,
-            binding => new GetFileInfoTool(FileTools.Scope(binding, GetFileInfoTool.Definition, files), files)),
+            binding => new GetFileInfoTool(FileTools.Scope(binding, files), files)),
         new(WriteFileTool.Definition,
-            binding => new WriteFileTool(FileTools.Scope(binding, WriteFileTool.Definition, files), files)),
+            binding => new WriteFileTool(FileTools.Scope(binding, files), files)),
         new(ReplaceTextTool.Definition,
-            binding => ReplaceText(binding, ReplaceTextTool.Definition, files)),
+            binding => ReplaceText(binding, files)),
         new(MoveFileTool.Definition,
-            binding => new MoveFileTool(FileTools.Scope(binding, MoveFileTool.Definition, files), files)),
+            binding => new MoveFileTool(FileTools.Scope(binding, files), files)),
         new(DeleteFileTool.Definition,
-            binding => new DeleteFileTool(FileTools.Scope(binding, DeleteFileTool.Definition, files), files)),
+            binding => new DeleteFileTool(FileTools.Scope(binding, files), files)),
     ];
 
     /// <summary>用执行绑定的文件访问作用域建立文本搜索工具。</summary>
-    private static SearchTextTool SearchText(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+    private static SearchTextTool SearchText(ToolBinding binding, IWorkspaceFiles files)
     {
-        FileScope scope = FileTools.Scope(binding, definition, files);
+        FileScope scope = FileTools.Scope(binding, files);
 
         return new SearchTextTool(scope, new FileSearch(scope, FileTools.PathAccess));
     }
 
     /// <summary>用执行绑定的文件访问作用域建立批量文本替换工具。</summary>
-    private static ReplaceTextTool ReplaceText(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
+    private static ReplaceTextTool ReplaceText(ToolBinding binding, IWorkspaceFiles files)
     {
-        FileScope scope = FileTools.Scope(binding, definition, files);
+        FileScope scope = FileTools.Scope(binding, files);
 
         return new ReplaceTextTool(new FileReplacer(scope, FileTools.PathAccess));
     }

@@ -26,21 +26,20 @@ public sealed class DeleteFileTool : ITool
         "删除路径基准目录内的文件或目录。文件直接删除；目录缺省只删除空目录。路径基准目录本身不能删除，目标不存在时拒绝。",
         ToolInputSchema.FromType(FileToolJson.Default.DeleteFileInput),
         FileToolJson.Default.FileDeleteData,
-        variables: [PathVariables.RootName],
-        workingPath: "{root}");
+        variables: [PathVariables.RootName]);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public DeleteFileTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), Definition, files)
+        : this(ToolBinding.Root(baseDirectory), files)
     {
     }
 
-    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
-    public DeleteFileTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, definition, files), files)
+    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    public DeleteFileTool(ToolBinding binding, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, files), files)
     {
     }
 

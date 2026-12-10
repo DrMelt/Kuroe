@@ -75,14 +75,13 @@ public sealed record CommandToolDefinition(
         }
     }
 
-    /// <summary>交给工具契约的函数定义：路径、说明、输入 schema、返回 schema、变量与工作路径。</summary>
+    /// <summary>交给工具契约的函数定义：路径、说明、输入 schema、返回 schema 与变量。</summary>
     public ToolDefinition Definition => ToolDefinition.WithData(
         Path,
         Description,
         InputSchema,
         CommandToolJson.Default.CommandToolData,
-        PathVariables,
-        WorkingPath);
+        PathVariables);
 
     /// <summary>按模板与实参展开命令行，第一项是程序本身。返回非空表示实参缺项或模板不合法。</summary>
     public ErrorOr<IReadOnlyList<string>> CommandLine(CommandToolInput arguments) =>

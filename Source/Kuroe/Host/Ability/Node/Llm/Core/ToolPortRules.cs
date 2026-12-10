@@ -101,12 +101,6 @@ internal static class ToolPortRules
                 continue;
             }
 
-            foreach (string placeholder in PathTemplate.Placeholders(contract.WorkingPath ?? string.Empty)
-                .Where(placeholder => !contract.Variables.Contains(placeholder)))
-            {
-                Report($"工具 {contract.Path} 的工作路径占位符 {{{placeholder}}} 没有对应的路径变量。");
-            }
-
             if (effective.Count == 0)
             {
                 Report($"工具 {contract.Path} 缺少路径变量 {string.Join('、', contract.Variables)} 的映射。");

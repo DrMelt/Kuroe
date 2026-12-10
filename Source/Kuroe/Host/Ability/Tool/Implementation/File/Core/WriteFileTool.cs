@@ -27,21 +27,20 @@ public sealed class WriteFileTool : ITool
         "把文本写入路径基准目录内的文件，文件不存在时创建，已存在时覆盖；append 为真时追加到文件末尾。父目录缺失时自动创建。",
         ToolInputSchema.FromType(FileToolJson.Default.WriteFileInput),
         FileToolJson.Default.FileWriteData,
-        variables: [PathVariables.RootName],
-        workingPath: "{root}");
+        variables: [PathVariables.RootName]);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
     public WriteFileTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), Definition, files)
+        : this(ToolBinding.Root(baseDirectory), files)
     {
     }
 
-    /// <summary>用执行绑定、工具定义与文件访问实现建立载体，工作路径与路径变量按定义解析。</summary>
-    public WriteFileTool(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, definition, files), files)
+    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    public WriteFileTool(ToolBinding binding, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, files), files)
     {
     }
 

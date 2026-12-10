@@ -5,13 +5,13 @@
 ## 职责
 
 - 工具载体：给出函数声明与调用体，声明是模型可调用的全部能力。
-- 函数定义：路径、说明、输入 schema、返回 schema、路径变量与工作路径，不含调用体与运行期状态。
+- 函数定义：路径、说明、输入 schema、返回 schema 与路径变量，不含调用体、运行期状态与工作路径。
 - 输入 schema：`ToolInputSchema` 按输入模型的 JSON 类型元数据生成，输入模型实现 `IToolInput`。输入 schema 不表达 null，null 与未给出同义。动态声明给出的 schema 原样承载。契约层不读取具体字段。
 - 调用体：`ToolDefinition.BindData<TInput>` 绑定输入模型与调用体，实参按同一个 `JsonTypeInfo` 反序列化。无输入工具绑定无参调用体。
 - 参数绑定：`ToolCallArguments` 只在调用边界承载原始实参。必填、类型与输入模型结构由 JSON 类型元数据给出，具体输入模型由工具实现维护。
 - 调用记录与实参：工具路径、参数文本、执行耗时与结果，参数文本由实参生成，实参既接受模型给的 JSON 也接受已解析的同义形式。
 - 路径与路径变量契约：工具路径与变量名的装载期约束，流程编译按它校验节点映射。
-- 工具契约目录：按工具定义给出的只读契约目录。
+- 工具契约目录：按工具定义给出的只读契约目录，承载工具路径与路径变量名。
 - schema 角色类型：`ToolInputSchema`、`ToolDataSchema` 与 `ToolReturnSchema` 各自表达一种 schema 角色，生产入口按角色返回，装配入口按角色接收，原始 `JsonElement` 只在外部接口边界读取。
 - 结果交回：统一 JSON envelope，成功写 `ok`、`elapsedSeconds` 与 `data`，失败写 `ok`、`elapsedSeconds` 与 `errors`。
 - 返回 schema：工具定义按 data 类型元数据或 data schema 建立，`ToolDefinition.WithData` 由 `ToolDataSchema` 生成 `ToolReturnSchema`，模型侧通过 `AIFunction.ReturnJsonSchema` 读取原始 JSON。
@@ -24,8 +24,9 @@
 
 - 不含具体输入模型、具体参数值读取、业务校验与路径解析。
 - 不含命令参数值语义与命令动态输入模型。
+- 不含工作路径的声明与解析。
 - 不含执行上下文、工具源与载体创建。
-- 不含工作路径解析与执行工具路径组合。
+- 不含执行工具路径组合。
 - 不含具体工具实现。
 - 不含工具配置读取与注册。
 - 不含流程实现、图与节点。

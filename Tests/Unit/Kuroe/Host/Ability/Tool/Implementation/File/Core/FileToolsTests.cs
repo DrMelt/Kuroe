@@ -7,6 +7,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
 using Kuroe.Kernel.Execution.Shared.Contract;
@@ -124,24 +125,24 @@ public sealed class FileToolsTests
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _files)
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
         Assert.Contains("不在工作路径内", output);
     }
 
-    [Fact(DisplayName = "读取按定义的工作路径解析相对路径")]
+    [Fact(DisplayName = "读取按文件工具的工作路径解析相对路径")]
     public void ReadFile_resolves_relative_paths_against_the_defined_working_path()
     {
         _files.AddFile(PathOf(Path.Combine("sub", "inside.txt")), "子目录内容");
         _files.AddFile(PathOf("outside.txt"), "工作路径外内容");
-        ToolDefinition definition = ReadFileTool.Definition with { WorkingPath = "sub" };
+        ReadFileTool tool = new(new FileScope(Path.Combine(_root, "sub"), "工作路径", _files));
 
-        string inside = ToolResult.Render(new ReadFileTool(ToolBinding.Root(_root), definition, _files)
+        string inside = ToolResult.Render(tool
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "inside.txt" })));
-        string outside = ToolResult.Render(new ReadFileTool(ToolBinding.Root(_root), definition, _files)
+        string outside = ToolResult.Render(tool
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
@@ -1842,7 +1843,7 @@ public sealed class FileToolsTests
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
+        ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), _files)
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
@@ -1866,7 +1867,7 @@ public sealed class FileToolsTests
             1,
             []);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _files)
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
 

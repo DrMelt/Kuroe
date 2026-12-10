@@ -11,7 +11,6 @@ public sealed class ToolContractCatalog(IEnumerable<ToolDefinition> definitions)
         [
             .. definitions.Select(definition => new ToolContract(
                 definition.Path.Value,
-                definition.PathVariables,
-                definition.WorkingPath)),
+                definition.PathVariables)),
         ];
 }

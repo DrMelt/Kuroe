@@ -3,7 +3,7 @@ using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Contract;
 
-/// <summary>工具工作路径的解析：按定义的工作路径模板展开路径变量，结果必须落在工作区内。
+/// <summary>工具工作路径的解析：按工具实现给出的工作路径模板展开路径变量，结果必须落在工作区内。
 /// 模板里的相对路径按路径变量 root 的值解析，没有 root 时按工作区根解析；模板缺省时取 root 的值，没有时取工作区根。</summary>
 public static class WorkingPathResolver
 {

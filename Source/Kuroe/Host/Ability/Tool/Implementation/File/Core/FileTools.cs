@@ -4,29 +4,27 @@ using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.FileAccess;
+using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
 /// <summary>文件访问工具面共用的路径绑定与写回编码解析。</summary>
 internal static class FileTools
 {
+    /// <summary>文件工具的工作路径模板：路径变量 root 的值。</summary>
+    private const string WorkingPathTemplate = "{" + PathVariables.RootName + "}";
+
     /// <summary>文件工具共用的路径准入：拒绝工作路径下的配置与仓库内部目录。</summary>
     internal static ToolPathAccess PathAccess { get; } = new([], [".kuroe", ".git"]);
 
-    /// <summary>按定义的工作路径建立文件访问作用域，工作路径同时是路径基准与边界。</summary>
-    internal static FileScope Scope(ToolBinding binding, ToolDefinition definition, IWorkspaceFiles files) =>
-        Scope(binding, definition.WorkingPath, definition.PathVariables, files);
-
-    /// <summary>解析工作路径并建立作用域，解析失败时作用域返回绑定错误。</summary>
-    private static FileScope Scope(
-        ToolBinding binding,
-        string? workingPath,
-        IReadOnlyList<string> variables,
-        IWorkspaceFiles files)
+    /// <summary>按文件工具的工作路径建立文件访问作用域，工作路径同时是路径基准与边界。</summary>
+    internal static FileScope Scope(ToolBinding binding, IWorkspaceFiles files)
     {
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(binding, workingPath, variables);
+        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
+            binding,
+            WorkingPathTemplate,
+            [PathVariables.RootName]);
 
         return resolved.IsError
             ? Failed(binding, resolved.FirstError.Description, files)
