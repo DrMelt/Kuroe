@@ -11,6 +11,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Parameters\Shared\Kuroe.Host.Ability.Tool.Parameters.Shared.csproj" />
         <ProjectReference Include="..\..\..\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
     </ItemGroup>
 

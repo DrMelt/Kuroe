@@ -2,6 +2,7 @@ using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;

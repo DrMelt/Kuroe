@@ -7,6 +7,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Implementation\Command\Shared\Kuroe.Host.Ability.Tool.Implementation.Command.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Parameters\Shared\Kuroe.Host.Ability.Tool.Parameters.Shared.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
     </ItemGroup>
 

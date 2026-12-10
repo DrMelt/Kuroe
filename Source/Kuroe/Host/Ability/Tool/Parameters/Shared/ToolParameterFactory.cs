@@ -1,8 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 
-namespace Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
+namespace Kuroe.Host.Ability.Tool.Parameters.Shared;
 
 /// <summary>参数工厂：集中创建具体值形态，ToolParameter 只依赖抽象形态。</summary>
 public static class ToolParameterFactory

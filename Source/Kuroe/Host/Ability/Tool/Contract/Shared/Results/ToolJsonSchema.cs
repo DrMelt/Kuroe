@@ -8,7 +8,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 
 /// <summary>按 JSON 类型元数据生成 schema：补充属性说明、字符串枚举与 schema 片段。工具数据与参数共用这套规则。</summary>
-internal static class ToolJsonSchema
+public static class ToolJsonSchema
 {
     private static readonly JsonSchemaExporterOptions Exporter = new()
     {
@@ -17,7 +17,7 @@ internal static class ToolJsonSchema
     };
 
     /// <summary>按类型元数据生成 schema，可补充顶层说明。</summary>
-    internal static JsonElement Of<T>(JsonTypeInfo<T> typeInfo, string? description = null)
+    public static JsonElement Of<T>(JsonTypeInfo<T> typeInfo, string? description = null)
     {
         JsonNode? node = JsonSchemaExporter.GetJsonSchemaAsNode(typeInfo, Exporter);
         JsonObject schema = node as JsonObject

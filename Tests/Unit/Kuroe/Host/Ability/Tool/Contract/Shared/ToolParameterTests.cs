@@ -7,6 +7,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;
@@ -58,6 +59,18 @@ public sealed class ToolParameterTests
         Assert.True(parameter.TryGetDefault(out object? value));
         Assert.False(Assert.IsType<bool>(value));
         Assert.Equal("dry", ToolParameterLabels.Label(parameter));
+    }
+
+    [Fact(DisplayName = "布尔参数不能声明为必填")]
+    public void Flag_parameter_cannot_be_required()
+    {
+        ToolParameter parameter = ToolParameterFactory.Flag(new ToolName("dry"), "只预演", defaultFlag: false);
+
+        Assert.Throws<ArgumentException>(() => new ToolParameter(
+            parameter.Name,
+            parameter.Description,
+            parameter.Shape,
+            required: true));
     }
 
     [Fact(DisplayName = "schema 参数原样写出声明的 schema")]

@@ -4,15 +4,23 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 
-/// <summary>函数的一个参数：参数名、说明、值形态与是否必填。值形态负责 schema、取值与出现判断，命令规则与路径规则不进入参数声明。</summary>
+/// <summary>函数的一个参数：参数名、说明、值形态与是否必填。值形态负责 schema、取值与出现判断，构造时校验形态与必填规则；命令规则与路径规则不进入参数声明。</summary>
 public sealed record ToolParameter
 {
-    internal ToolParameter(
+    /// <summary>创建参数声明。值形态不能为空，布尔开关不能必填。</summary>
+    public ToolParameter(
         ToolName name,
         string description,
         ToolParameterShape shape,
         bool required)
     {
+        ArgumentNullException.ThrowIfNull(shape);
+
+        if (shape is IToolFlagParameter && required)
+        {
+            throw new ArgumentException("布尔参数不能必填。", nameof(required));
+        }
+
         Name = name;
         Description = description;
         Shape = shape;

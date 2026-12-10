@@ -5,6 +5,7 @@
     <Project Path="Source/Process/Core/Process.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Contract/Shared/Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Contract/Core/Kuroe.Host.Ability.Tool.Contract.csproj" />
+    <Project Path="Source/Kuroe/Host/Ability/Tool/Parameters/Shared/Kuroe.Host.Ability.Tool.Parameters.Shared.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Json/Kuroe.Host.Ability.Tool.Json.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/FileAccess/Shared/Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/FileAccess/Core/Kuroe.Host.Ability.Tool.FileAccess.csproj" />

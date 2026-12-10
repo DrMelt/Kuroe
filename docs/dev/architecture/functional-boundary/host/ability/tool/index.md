@@ -5,12 +5,16 @@
 ```mermaid
 flowchart TD
     Contract["工具契约与工具文件<br>Kuroe/Host/Ability/Tool/{Contract,Json}"]
+    Parameters["参数形态<br>Kuroe/Host/Ability/Tool/Parameters"]
     FileAccess["文件访问<br>Kuroe/Host/Ability/Tool/FileAccess"]
     CommandTools["命令工具<br>Kuroe/Host/Ability/Tool/Implementation/{Command,Dotnet,Git}"]
     Implementation["工具实现<br>Kuroe/Host/Ability/Tool/Implementation/{ContractTools,File,KuroeInfo,Source,Time}"]
+    Parameters --> Contract
     FileAccess --> Contract
     CommandTools --> Contract
+    CommandTools --> Parameters
     Implementation --> Contract
+    Implementation --> Parameters
     Implementation --> FileAccess
 ```
 
@@ -18,6 +22,7 @@ flowchart TD
 | --- | --- | --- |
 | 工具契约 | `Kuroe.Host.Ability.Tool.Contract.Shared` | [kuroe-host-ability-tool-contract-shared](kuroe-host-ability-tool-contract-shared.md) |
 | 工具契约 | `Kuroe.Host.Ability.Tool.Contract` | [kuroe-host-ability-tool-contract](kuroe-host-ability-tool-contract.md) |
+| 参数形态 | `Kuroe.Host.Ability.Tool.Parameters.Shared` | [kuroe-host-ability-tool-parameters-shared](kuroe-host-ability-tool-parameters-shared.md) |
 | 工具文件 | `Kuroe.Host.Ability.Tool.Json` | [kuroe-host-ability-tool-json](kuroe-host-ability-tool-json.md) |
 | 文件访问 | `Kuroe.Host.Ability.Tool.FileAccess.Shared` | [kuroe-host-ability-tool-file-access-shared](kuroe-host-ability-tool-file-access-shared.md) |
 | 文件访问 | `Kuroe.Host.Ability.Tool.FileAccess` | [kuroe-host-ability-tool-file-access](kuroe-host-ability-tool-file-access.md) |

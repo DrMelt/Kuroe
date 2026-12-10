@@ -21,8 +21,8 @@ public sealed class HostAndToolBoundaryTests
         Assert.Contains(shared, ProjectReferences(core));
     }
 
-    [Fact(DisplayName = "工具共享项只引用工具契约共享层")]
-    public void Tool_shared_projects_reference_only_the_tool_contract_shared_layer()
+    [Fact(DisplayName = "工具共享项只引用工具契约与参数形态共享层")]
+    public void Tool_shared_projects_stay_within_contract_and_parameter_shapes()
     {
         string tool = Path.Combine(AbilityRoot, "Tool");
         string contractShared = Path.Combine(
@@ -35,6 +35,8 @@ public sealed class HostAndToolBoundaryTests
             "Contract",
             "Core",
             "Kuroe.Host.Ability.Tool.Contract.csproj");
+        string implementation = Path.Combine(tool, "Implementation");
+        string fileAccessCore = Path.Combine(tool, "FileAccess", "Core");
         List<string> projects =
         [
             .. Directory
@@ -52,6 +54,8 @@ public sealed class HostAndToolBoundaryTests
             Assert.DoesNotContain(
                 references,
                 reference => string.Equals(reference, contractCore, StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(references, reference => IsUnder(reference, implementation));
+            Assert.DoesNotContain(references, reference => IsUnder(reference, fileAccessCore));
             Assert.Contains(
                 references,
                 reference => string.Equals(reference, contractShared, StringComparison.OrdinalIgnoreCase));
