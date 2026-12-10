@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Rules;
@@ -140,7 +139,7 @@ public sealed class OutputRuleTests
         ExecutionId ruled = environment.Runner.Started.First(execution => execution.Input.Rules is not null).Id;
         ToolFunction declared = Assert.Single(environment.PortToolFor(ruled).Functions);
 
-        JsonElement port = SchemaOf(Assert.Single(declared.Definition.Parameters))
+        JsonElement port = PortSchema(declared.Definition)
             .GetProperty("properties")
             .GetProperty("结论");
         Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString());
@@ -174,17 +173,7 @@ public sealed class OutputRuleTests
             .Executions
             .SelectMany(execution => execution.Snapshot().Failures),
     ];
-    /// <summary>写出参数 schema 的属性对象。</summary>
-    private static JsonElement SchemaOf(ToolParameter parameter)
-    {
-        using MemoryStream buffer = new();
-        using (Utf8JsonWriter writer = new(buffer))
-        {
-            parameter.WriteSchema(writer);
-        }
-
-        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
-
-        return document.RootElement.Clone();
-    }
+    /// <summary>取端口对象的 schema。</summary>
+    private static JsonElement PortSchema(ToolDefinition definition) =>
+        definition.InputSchema.Json.GetProperty("properties").GetProperty("valuesJson");
 }

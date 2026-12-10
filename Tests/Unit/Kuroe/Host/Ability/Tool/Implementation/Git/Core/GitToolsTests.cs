@@ -308,8 +308,7 @@ public sealed class GitToolsTests
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
-        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(
-            new ToolArguments(Given(("nameOnly", true), ("nameStatus", true))));
+        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(new ToolCallArguments(Given(("nameOnly", true), ("nameStatus", true))));
 
         Assert.True(result.IsError);
         Assert.Contains("只能给出一个", result.FirstError.Description, StringComparison.Ordinal);
@@ -534,32 +533,27 @@ public sealed class GitToolsTests
         CommandTool merge = new(Definition("git/branch/Merge"), Path.GetTempPath());
         CommandTool rebase = new(Definition("git/branch/Rebase"), Path.GetTempPath());
 
-        ErrorOr<ToolPayload> bothFastForward = merge.Functions[0].Invoke(
-            new ToolArguments(Given(("revision", "topic"), ("fastForwardOnly", true), ("noFastForward", true))));
+        ErrorOr<ToolPayload> bothFastForward = merge.Functions[0].Invoke(new ToolCallArguments(Given(("revision", "topic"), ("fastForwardOnly", true), ("noFastForward", true))));
 
         Assert.True(bothFastForward.IsError);
         Assert.Contains("只能给出一个", bothFastForward.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> revisionWithAbort = merge.Functions[0].Invoke(
-            new ToolArguments(Given(("revision", "topic"), ("abort", true))));
+        ErrorOr<ToolPayload> revisionWithAbort = merge.Functions[0].Invoke(new ToolCallArguments(Given(("revision", "topic"), ("abort", true))));
 
         Assert.True(revisionWithAbort.IsError);
         Assert.Contains("只能给出一个", revisionWithAbort.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> fastForwardWithContinue = merge.Functions[0].Invoke(
-            new ToolArguments(Given(("fastForwardOnly", true), ("continue", true))));
+        ErrorOr<ToolPayload> fastForwardWithContinue = merge.Functions[0].Invoke(new ToolCallArguments(Given(("fastForwardOnly", true), ("continue", true))));
 
         Assert.True(fastForwardWithContinue.IsError);
         Assert.Contains("只能给出一个", fastForwardWithContinue.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> upstreamWithAbort = rebase.Functions[0].Invoke(
-            new ToolArguments(Given(("upstream", "main"), ("abort", true))));
+        ErrorOr<ToolPayload> upstreamWithAbort = rebase.Functions[0].Invoke(new ToolCallArguments(Given(("upstream", "main"), ("abort", true))));
 
         Assert.True(upstreamWithAbort.IsError);
         Assert.Contains("只能给出一个", upstreamWithAbort.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> autostashWithSkip = rebase.Functions[0].Invoke(
-            new ToolArguments(Given(("autostash", true), ("skip", true))));
+        ErrorOr<ToolPayload> autostashWithSkip = rebase.Functions[0].Invoke(new ToolCallArguments(Given(("autostash", true), ("skip", true))));
 
         Assert.True(autostashWithSkip.IsError);
         Assert.Contains("只能给出一个", autostashWithSkip.FirstError.Description, StringComparison.Ordinal);
@@ -609,8 +603,7 @@ public sealed class GitToolsTests
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
-        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(
-            new ToolArguments(Given(("paths", MagicPaths))));
+        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(new ToolCallArguments(Given(("paths", MagicPaths))));
 
         Assert.True(result.IsError);
         Assert.Equal("路径参数 paths 不能以 : 开头。", result.FirstError.Description);
@@ -804,7 +797,7 @@ public sealed class GitToolsTests
     /// <summary>展开得到命令行，被拒时用例失败。</summary>
     private static IReadOnlyList<string> Argv(string path, Dictionary<string, object?> values)
     {
-        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(new ToolArguments(values));
+        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
         Assert.False(argv.IsError);
 
@@ -814,7 +807,7 @@ public sealed class GitToolsTests
     /// <summary>展开被拒的错误文本，未拒绝时用例失败。</summary>
     private static string Rejected(string path, Dictionary<string, object?> values)
     {
-        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(new ToolArguments(values));
+        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
         Assert.True(argv.IsError);
 

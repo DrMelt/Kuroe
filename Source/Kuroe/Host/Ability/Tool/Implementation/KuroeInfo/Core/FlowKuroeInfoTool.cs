@@ -1,10 +1,8 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -22,16 +20,13 @@ public sealed class FlowKuroeInfoTool : ITool
     private static readonly ToolDefinition ListFlows = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListFlows"),
         "列出流程模板：流程名、引擎、执行节点路径与说明。",
-        [],
+        ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.FlowsData);
 
     private static readonly ToolDefinition GetFlow = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetFlow"),
         "查看指定流程的展开节点表：模型、节点类型名与要求。",
-        [
-            ToolParameterFactory.Text(new ToolName("flowName"), "要查看的流程名", required: true),
-            ToolParameterFactory.Text(new ToolName("engine"), "流程实现，如 graph 或 maf；省略时列出全部实现", required: false),
-        ],
+        ToolInputSchema.FromType(KuroeInfoToolJson.Default.GetFlowInput),
         KuroeInfoToolJson.Default.FlowData);
 
     /// <summary>用流程模板目录建立载体。</summary>
@@ -40,8 +35,8 @@ public sealed class FlowKuroeInfoTool : ITool
         _flows = flows;
         Functions =
         [
-            ListFlows.BindData(_ => List()),
-            GetFlow.BindData(Show),
+            ListFlows.BindData(List),
+            GetFlow.BindData(KuroeInfoToolJson.Default.GetFlowInput, Show),
         ];
     }
 
@@ -57,21 +52,20 @@ public sealed class FlowKuroeInfoTool : ITool
                 ]),
             KuroeInfoToolJson.Default.FlowsData);
 
-    private ErrorOr<ToolPayload> Show(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Show(GetFlowInput input)
     {
-        string? name = arguments.Text(new ToolName("flowName"));
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(input.FlowName))
         {
             return ToolErrors.Argument("缺少流程名。");
         }
 
-        ErrorOr<FlowName> flowName = FlowName.Create(name);
+        ErrorOr<FlowName> flowName = FlowName.Create(input.FlowName);
         if (flowName.IsError)
         {
             return flowName.ErrorsOrEmptyList;
         }
 
-        if (arguments.Text(new ToolName("engine")) is { Length: > 0 } engine)
+        if (input.Engine is { Length: > 0 } engine)
         {
             ErrorOr<FlowTemplateView> found =
                 _flows.Find(flowName.Value, new FlowImplementation(engine.Trim()));

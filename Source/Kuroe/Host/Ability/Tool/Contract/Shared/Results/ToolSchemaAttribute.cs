@@ -1,6 +1,6 @@
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 
-/// <summary>为无法由静态类型完整表达的数据属性补充 schema 片段。</summary>
+/// <summary>为无法由静态类型完整表达的输入或 data 属性补充 schema 片段。</summary>
 /// <param name="json">要合并到属性 schema 的 JSON 对象。</param>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class ToolSchemaAttribute(string json) : Attribute

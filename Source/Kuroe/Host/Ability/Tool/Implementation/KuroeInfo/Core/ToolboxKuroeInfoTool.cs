@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
@@ -19,7 +20,7 @@ public sealed class ToolboxKuroeInfoTool : ITool
     private static readonly ToolDefinition ListTools = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListTools"),
         "列出内置对话各模式放行的路径前缀与配置的命令工具及其调用名与路径。",
-        [],
+        ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.ToolboxData);
 
     /// <summary>本载体的函数声明。</summary>
@@ -32,7 +33,7 @@ public sealed class ToolboxKuroeInfoTool : ITool
     {
         _dialogueGroups = dialogueGroups;
         _configuredTools = configuredTools;
-        Functions = [ListTools.BindData(_ => Describe())];
+        Functions = [ListTools.BindData(Describe)];
     }
 
     /// <summary>工具面的结构化概况。</summary>
@@ -50,9 +51,15 @@ public sealed class ToolboxKuroeInfoTool : ITool
                     tool.Definition.Path.Value,
                     tool.Definition.Description,
                     tool.Configuration,
-                    [.. tool.Definition.Parameters.Select(parameter => parameter.Name.Value)])),
+                    [.. ParameterNames(tool.Definition.InputSchema.Json)])),
             ]);
 
         return ToolDataJson.Payload(data, KuroeInfoToolJson.Default.ToolboxData);
     }
+
+    /// <summary>输入 schema 的属性名。</summary>
+    private static IReadOnlyList<string> ParameterNames(JsonElement schema) =>
+        schema.TryGetProperty("properties", out JsonElement properties)
+            ? [.. properties.EnumerateObject().Select(property => property.Name)]
+            : [];
 }

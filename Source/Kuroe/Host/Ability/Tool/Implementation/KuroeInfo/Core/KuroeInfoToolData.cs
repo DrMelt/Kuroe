@@ -203,4 +203,7 @@ public sealed record ExecutionJournalData(string At, string Level, string Label,
 [JsonSerializable(typeof(TasksData))]
 [JsonSerializable(typeof(TaskDetailData))]
 [JsonSerializable(typeof(ExecutionDetailData))]
+[JsonSerializable(typeof(GetFlowInput))]
+[JsonSerializable(typeof(GetTaskInput))]
+[JsonSerializable(typeof(GetExecutionInput))]
 internal partial class KuroeInfoToolJson : JsonSerializerContext;

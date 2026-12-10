@@ -3,12 +3,11 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Microsoft.Extensions.AI;
 
 namespace Kuroe.Host.Ability.Runner.Llm;
 
-/// <summary>Llm 节点工具函数的 JSON 承载：参数的 JSON Schema 与一次调用的实参文本，由宿主在装配处注册。</summary>
+/// <summary>Llm 节点工具函数的 JSON 承载：一次调用的实参文本，由宿主在装配处注册。</summary>
 public sealed class ToolJson : IToolJson
 {
     /// <summary>调用参数的呈现方式：非 ASCII 字符不转义。</summary>
@@ -16,10 +15,6 @@ public sealed class ToolJson : IToolJson
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
-
-    /// <summary>参数的 JSON Schema，随请求交给模型。</summary>
-    public ToolInputSchema Schema(IReadOnlyList<ToolParameter> parameters) =>
-        ToolInputSchema.Of(parameters);
 
     /// <summary>实参写成 JSON 文本。</summary>
     public string Describe(AIFunctionArguments arguments)

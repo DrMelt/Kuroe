@@ -30,7 +30,7 @@ public sealed class ToolCatalogViewTests
 
         CatalogKuroeInfoTool tool = new(view);
         JsonElement data = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 
         JsonElement dataProvider = Assert.Single(data.GetProperty("providers").EnumerateArray());
         Assert.Equal("test", dataProvider.GetProperty("name").GetString());

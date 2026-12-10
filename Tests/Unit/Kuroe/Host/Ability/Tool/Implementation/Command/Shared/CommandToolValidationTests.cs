@@ -1,7 +1,4 @@
-using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Platform;
 using Xunit;
 
@@ -192,26 +189,6 @@ public sealed class CommandToolValidationTests
             reason => reason.Contains("不能判断真假", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "模板原因拒绝 JSON 类型参数")]
-    public void Template_reasons_reject_json_parameters()
-    {
-        using JsonDocument document = JsonDocument.Parse("""{"type":"object"}""");
-        CommandToolParameter parameter = new(
-            ToolParameterFactory.Schema(new ToolName("payload"), "负载", ToolParameterSchema.FromJson(document.RootElement.Clone())),
-            false,
-            false,
-            null);
-        CommandToolDefinition definition = new(
-            new ToolPath("Test"),
-            "说明",
-            [parameter],
-            [new("tool", null)]);
-
-        Assert.Contains(
-            CommandToolValidation.TemplateReasons(definition),
-            reason => reason.Contains("只支持文本、列表、布尔与路径参数", StringComparison.Ordinal));
-    }
-
     [Fact(DisplayName = "模板原因拒绝空的条件组合")]
     public void Template_reasons_reject_an_empty_condition_group()
     {
@@ -224,5 +201,26 @@ public sealed class CommandToolValidationTests
         Assert.Contains(
             CommandToolValidation.TemplateReasons(definition),
             reason => reason.Contains("组合不能为空", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "模板原因拒绝重复或未声明的互斥参数")]
+    public void Template_reasons_reject_duplicate_or_undeclared_group_parameters()
+    {
+        CommandToolParameter value = CommandToolParameter.Text(new ToolName("value"), "值");
+        CommandToolDefinition definition = new(
+            new ToolPath("Test"),
+            "说明",
+            [value],
+            [new("tool", null), new("{value}", null)],
+            Groups:
+            [
+                new CommandToolParameterGroup([value.Name, value.Name]),
+                new CommandToolParameterGroup([new ToolName("missing")]),
+            ]);
+
+        IReadOnlyList<string> reasons = CommandToolValidation.TemplateReasons(definition);
+
+        Assert.Contains(reasons, reason => reason.Contains("重复参数 value", StringComparison.Ordinal));
+        Assert.Contains(reasons, reason => reason.Contains("未声明的参数 missing", StringComparison.Ordinal));
     }
 }

@@ -1,7 +1,5 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.Implementation.Command;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
@@ -281,11 +279,9 @@ public sealed class DotnetToolsTests
     [Fact(DisplayName = "MTP 测试拒绝项目与解决方案同时使用")]
     public void TestMtp_rejects_project_and_solution_together()
     {
-        ToolDefinition definition = Definition("dotnet/write/TestMtp").Definition;
-        ToolFunction function = definition.BindData(_ => ToolPayload.Empty, new ToolPathScope(Path.GetTempPath(), Path.GetTempPath(), "工作区"));
-
-        ErrorOr<ToolPayload> both = function.Invoke(
-            new ToolArguments(Given(("project", "Tests/Kuroe.Tests"), ("solution", "Kuroe.slnx"))));
+        CommandToolDefinition definition = Definition("dotnet/write/TestMtp");
+        ErrorOr<IReadOnlyList<string>> both = definition.CommandLine(
+            CommandToolInput.FromValues(Given(("project", "Tests/Kuroe.Tests"), ("solution", "Kuroe.slnx"))));
 
         Assert.True(both.IsError);
         Assert.Equal("参数 project、solution 只能给出一个。", both.FirstError.Description);
@@ -478,7 +474,7 @@ public sealed class DotnetToolsTests
     /// <summary>展开得到命令行，被拒时用例失败。</summary>
     private static IReadOnlyList<string> Argv(string path, Dictionary<string, object?> values)
     {
-        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(new ToolArguments(values));
+        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
         Assert.False(argv.IsError);
 
@@ -488,7 +484,7 @@ public sealed class DotnetToolsTests
     /// <summary>展开被拒的错误文本，未拒绝时用例失败。</summary>
     private static string Rejected(string path, Dictionary<string, object?> values)
     {
-        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(new ToolArguments(values));
+        ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
         Assert.True(argv.IsError);
 

@@ -22,7 +22,7 @@ public sealed class StatusTool(
         int attempt,
         int maxAttempts) =>
     [
-        ContractToolDefinitions.Status().BindData(_ => Describe(requests, attempt, maxAttempts)),
+        ContractToolDefinitions.Status().BindData(() => Describe(requests, attempt, maxAttempts)),
     ];
 
     /// <summary>本轮契约状态的结构化数据。</summary>

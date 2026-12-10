@@ -30,7 +30,7 @@ public sealed class CommandTool : ITool
         IProcessRunner process)
     {
         CommandToolRunner runner = new(definition, context, process);
-        Functions = [definition.Definition.BindData(runner.Execute, runner.Paths)];
+        Functions = [definition.Definition.BindData(CommandToolJson.Default.CommandToolInput, runner.Execute)];
     }
 
     /// <summary>用执行绑定的根目录建立载体。</summary>

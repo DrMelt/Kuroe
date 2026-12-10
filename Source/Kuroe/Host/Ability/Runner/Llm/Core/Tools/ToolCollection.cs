@@ -2,7 +2,6 @@ using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Executions;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Records;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
@@ -72,13 +71,11 @@ public sealed class ToolCollection
         IToolJson json,
         TimeProvider time) : AIFunction
     {
-        private readonly ToolInputSchema _schema = json.Schema(declaration.Definition.Parameters);
-
         public override string Name => declaration.Definition.Path.CallName.Value;
 
         public override string Description => declaration.Definition.Description;
 
-        public override JsonElement JsonSchema => _schema.Json;
+        public override JsonElement JsonSchema => declaration.Definition.InputSchema.Json;
 
         public override JsonElement? ReturnJsonSchema => declaration.Definition.ReturnSchema.Json;
 
@@ -92,7 +89,7 @@ public sealed class ToolCollection
                 ErrorOr<ToolPayload> outcome;
                 try
                 {
-                    outcome = declaration.Invoke(new ToolArguments(arguments));
+                    outcome = declaration.Invoke(new ToolCallArguments(arguments));
                 }
                 catch (OperationCanceledException)
                 {

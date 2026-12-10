@@ -4,7 +4,6 @@ using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
@@ -30,6 +29,9 @@ public sealed class FileToolsTests
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
     private readonly InMemoryWorkspaceFiles _files = new();
+    private static readonly string[] stringArray1 = ["Source"];
+    private static readonly string[] stringArray0 = [" "];
+    private static readonly string[] stringArray = ["Source"];
 
     [Fact(DisplayName = "读取默认读取整个文件并标注文件末尾")]
     public void ReadFile_defaults_to_the_whole_file_and_notes_file_end()
@@ -124,7 +126,7 @@ public sealed class FileToolsTests
 
         string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
         Assert.Contains("不在工作路径内", output);
     }
@@ -138,10 +140,10 @@ public sealed class FileToolsTests
 
         string inside = ToolResult.Render(new ReadFileTool(ToolBinding.Root(_root), definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "inside.txt" })));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "inside.txt" })));
         string outside = ToolResult.Render(new ReadFileTool(ToolBinding.Root(_root), definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
         Assert.Contains("子目录内容", inside);
         Assert.Contains("不在工作路径内", outside);
@@ -568,21 +570,21 @@ public sealed class FileToolsTests
         Assert.Equal(0, data.GetProperty("occurrences").GetInt32());
     }
 
-    [Fact(DisplayName = "搜索接受单个路径字符串")]
-    public void SearchText_accepts_a_single_path_string()
+    [Fact(DisplayName = "搜索接受路径列表")]
+    public void SearchText_accepts_a_path_list()
     {
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.md"), "needle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("paths", "Source"));
+        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("paths", stringArray));
 
         Assert.Equal([PathOf(Path.Combine("Source", "a.txt"))], MatchPaths(data));
     }
 
-    [Fact(DisplayName = "搜索拒绝空白标量路径")]
-    public void SearchText_rejects_a_blank_scalar_path()
+    [Fact(DisplayName = "搜索拒绝空白路径")]
+    public void SearchText_rejects_a_blank_path()
     {
-        string output = Call("SearchText", ("pattern", "needle"), ("paths", " "));
+        string output = Call("SearchText", ("pattern", "needle"), ("paths", stringArray0));
 
         Assert.Contains("paths", output);
         Assert.Contains("不能为空", output);
@@ -1313,7 +1315,7 @@ public sealed class FileToolsTests
 
         DeleteFileTool tool = new(_root + Path.DirectorySeparatorChar, _files);
         string output = ToolResult.Render(tool.Functions.Single().Invoke(
-            new ToolArguments(new Dictionary<string, object?> { ["path"] = ".", ["recursive"] = true })));
+            new ToolCallArguments(new Dictionary<string, object?> { ["path"] = ".", ["recursive"] = true })));
 
         Assert.Contains("路径基准目录本身", output);
         Assert.True(_files.FileExists(PathOf("a.txt")));
@@ -1399,15 +1401,15 @@ public sealed class FileToolsTests
         Assert.Equal("needle", ReadText("a.txt"));
     }
 
-    [Fact(DisplayName = "替换接受单个路径字符串")]
-    public void ReplaceText_accepts_a_single_path_string()
+    [Fact(DisplayName = "替换接受路径列表")]
+    public void ReplaceText_accepts_a_path_list()
     {
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.txt"), "needle");
 
         JsonElement data = CallData(
             "ReplaceText",
-            ("paths", "Source"),
+            ("paths", stringArray1),
             ("pattern", "needle"),
             ("replacement", "x"));
 
@@ -1624,11 +1626,10 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        ToolParameter paths = Parameter(definitions, "ReplaceText", "paths");
+        JsonElement paths = Parameter(definitions, "ReplaceText", "paths");
 
-        Assert.True(paths.Required);
+        Assert.True(Required(definitions, "ReplaceText", "paths"));
         Assert.True(IsTextList(paths));
-        Assert.True(IsPath(definitions, "ReplaceText", "paths"));
     }
 
     [Fact(DisplayName = "工具面函数拆分为读取与写入两组")]
@@ -1650,36 +1651,14 @@ public sealed class FileToolsTests
         }
     }
 
-    [Fact(DisplayName = "工具面声明路径参数")]
-    public void Face_declares_path_parameters()
-    {
-        IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
-
-        Assert.All(
-            [
-                ("ReadFile", "path"),
-                ("SearchText", "paths"),
-                ("ListDirectory", "path"),
-                ("GetFileInfo", "path"),
-                ("WriteFile", "path"),
-                ("ReplaceText", "paths"),
-                ("MoveFile", "source"),
-                ("MoveFile", "target"),
-                ("DeleteFile", "path"),
-            ],
-            entry => Assert.True(IsPath(definitions, entry.Item1, entry.Item2)));
-    }
-
     [Fact(DisplayName = "读取按行给出原始行号且不声明行号开关")]
     public void ReadFile_declares_line_numbers_through_the_data_shape()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        Assert.DoesNotContain(
-            definitions.Single(definition => definition.Path.Name.Value == "ReadFile").Parameters,
-            parameter => parameter.Name.Value == "lineNumbers");
+        ToolDefinition readDefinition = definitions.Single(definition => definition.Path.Name.Value == "ReadFile");
+        Assert.DoesNotContain("lineNumbers", PropertyNames(readDefinition));
     }
 
     [Fact(DisplayName = "读取声明可选读取上限")]
@@ -1690,9 +1669,9 @@ public sealed class FileToolsTests
 
         foreach (string name in new[] { "maxChars", "maxLineChars" })
         {
-            ToolParameter limit = Parameter(definitions, "ReadFile", name);
+            JsonElement limit = Parameter(definitions, "ReadFile", name);
 
-            Assert.False(limit.Required);
+            Assert.False(Required(definitions, "ReadFile", name));
             Assert.False(IsFlag(limit));
         }
     }
@@ -1703,10 +1682,10 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        ToolParameter unique = Parameter(definitions, "SearchText", "unique");
+        JsonElement unique = Parameter(definitions, "SearchText", "unique");
 
         Assert.True(IsFlag(unique));
-        Assert.False(unique.Required);
+        Assert.False(Required(definitions, "SearchText", "unique"));
     }
 
     [Fact(DisplayName = "搜索声明名称筛选与每文件首个匹配")]
@@ -1717,15 +1696,15 @@ public sealed class FileToolsTests
 
         foreach (string name in new[] { "include", "exclude" })
         {
-            ToolParameter filter = Parameter(definitions, "SearchText", name);
+            JsonElement filter = Parameter(definitions, "SearchText", name);
 
             Assert.True(IsTextList(filter));
-            Assert.False(filter.Required);
+            Assert.False(Required(definitions, "SearchText", name));
         }
 
-        ToolParameter firstPerFile = Parameter(definitions, "SearchText", "firstPerFile");
+        JsonElement firstPerFile = Parameter(definitions, "SearchText", "firstPerFile");
         Assert.True(IsFlag(firstPerFile));
-        Assert.False(firstPerFile.Required);
+        Assert.False(Required(definitions, "SearchText", "firstPerFile"));
     }
 
     [Fact(DisplayName = "替换声明名称筛选")]
@@ -1736,10 +1715,10 @@ public sealed class FileToolsTests
 
         foreach (string name in new[] { "include", "exclude" })
         {
-            ToolParameter filter = Parameter(definitions, "ReplaceText", name);
+            JsonElement filter = Parameter(definitions, "ReplaceText", name);
 
             Assert.True(IsTextList(filter));
-            Assert.False(filter.Required);
+            Assert.False(Required(definitions, "ReplaceText", name));
         }
     }
 
@@ -1772,18 +1751,18 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        ToolParameter append = Parameter(definitions, "WriteFile", "append");
+        JsonElement append = Parameter(definitions, "WriteFile", "append");
 
         Assert.True(IsFlag(append));
-        Assert.False(append.Required);
+        Assert.False(Required(definitions, "WriteFile", "append"));
     }
 
     [Fact(DisplayName = "文件工具不再声明后缀参数")]
     public void Face_does_not_declare_an_extensions_parameter()
     {
         Assert.DoesNotContain(
-            Face().SelectMany(tool => tool.Functions).SelectMany(function => function.Definition.Parameters),
-            parameter => parameter.Name.Value == "extensions");
+            Face().SelectMany(tool => tool.Functions).SelectMany(function => PropertyNames(function.Definition)),
+            name => name == "extensions");
     }
 
     [Fact(DisplayName = "搜索与替换把正则声明为可选开关")]
@@ -1794,10 +1773,10 @@ public sealed class FileToolsTests
 
         foreach (string name in new[] { "SearchText", "ReplaceText" })
         {
-            ToolParameter regex = Parameter(definitions, name, "regex");
+            JsonElement regex = Parameter(definitions, name, "regex");
 
             Assert.True(IsFlag(regex));
-            Assert.False(regex.Required);
+            Assert.False(Required(definitions, name, "regex"));
         }
     }
 
@@ -1807,10 +1786,10 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
 
-        ToolParameter recursive = Parameter(definitions, "DeleteFile", "recursive");
+        JsonElement recursive = Parameter(definitions, "DeleteFile", "recursive");
 
         Assert.True(IsFlag(recursive));
-        Assert.False(recursive.Required);
+        Assert.False(Required(definitions, "DeleteFile", "recursive"));
     }
 
     [Fact(DisplayName = "读取拒绝 Kuroe 与 Git 目录")]
@@ -1842,32 +1821,6 @@ public sealed class FileToolsTests
         Assert.Contains("黑名单", Call("MoveFile", ("source", ".git/config"), ("target", "b.txt")));
     }
 
-    [Fact(DisplayName = "工具面在每个路径参数上声明相同的禁止项")]
-    public void Face_declares_the_same_deny_entries_on_every_path_parameter()
-    {
-        IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
-
-        Assert.All(
-            [
-                ("ReadFile", "path"),
-                ("SearchText", "paths"),
-                ("ListDirectory", "path"),
-                ("GetFileInfo", "path"),
-                ("WriteFile", "path"),
-                ("ReplaceText", "paths"),
-                ("MoveFile", "source"),
-                ("MoveFile", "target"),
-                ("DeleteFile", "path"),
-            ],
-            entry =>
-            {
-                ToolPathAccess access =
-                    Assert.IsType<ToolPathAccess>(PathAccess(definitions, entry.Item1, entry.Item2));
-                Assert.Equal([".kuroe", ".git"], access.Deny);
-            });
-    }
-
     [Fact(DisplayName = "显式上下文读取映射的根端口")]
     public void Explicit_context_reads_the_mapped_root_port()
     {
@@ -1891,7 +1844,7 @@ public sealed class FileToolsTests
 
         ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
         JsonElement data = result.Value.Data;
         JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
@@ -1915,7 +1868,7 @@ public sealed class FileToolsTests
 
         string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), ReadFileTool.Definition, _files)
             .Functions.Single()
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
 
         Assert.Contains("路径变量 root 未连接或为空", output);
     }
@@ -1995,37 +1948,30 @@ public sealed class FileToolsTests
     private string Render(string name, params (string Key, object? Value)[] args) =>
         ToolResult.Render(Face().SelectMany(tool => tool.Functions)
             .Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+            .Invoke(new ToolCallArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 
-    /// <summary>按函数名与参数名取参数声明。</summary>
-    private static ToolParameter Parameter(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>
+    /// <summary>按函数名与参数名取参数 schema。</summary>
+    private static JsonElement Parameter(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>
         definitions.Single(definition => definition.Path.Name.Value == function)
-            .Parameters.Single(parameter => parameter.Name.Value == name);
+            .InputSchema.Json.GetProperty("properties").GetProperty(name);
+
+    /// <summary>按函数名与参数名判断是否为必填参数。</summary>
+    private static bool Required(IReadOnlyList<ToolDefinition> definitions, string function, string name) =>
+        definitions.Single(definition => definition.Path.Name.Value == function)
+            .InputSchema.Json.TryGetProperty("required", out JsonElement required)
+        && required.EnumerateArray().Any(item => item.GetString() == name);
 
     /// <summary>参数是布尔开关。</summary>
-    private static bool IsFlag(ToolParameter parameter) =>
-        parameter.Shape is IToolFlagParameter;
+    private static bool IsFlag(JsonElement parameter) =>
+        parameter.GetProperty("type").GetString() == "boolean";
 
     /// <summary>参数是文本列表。</summary>
-    private static bool IsTextList(ToolParameter parameter) =>
-        parameter.Shape is IToolTextParameter { IsList: true };
+    private static bool IsTextList(JsonElement parameter) =>
+        parameter.GetProperty("type").GetString() == "array";
 
-    /// <summary>按函数与参数名判断是否为路径参数。</summary>
-    private static bool IsPath(
-        IReadOnlyList<ToolDefinition> definitions,
-        string function,
-        string name) =>
-        definitions.Single(definition => definition.Path.Name.Value == function)
-            .Paths.Rules.Any(rule => rule.Parameter.Value == name);
-
-    /// <summary>按函数与参数名取路径准入。</summary>
-    private static ToolPathAccess? PathAccess(
-        IReadOnlyList<ToolDefinition> definitions,
-        string function,
-        string name) =>
-        definitions.Single(definition => definition.Path.Name.Value == function)
-            .Paths.Rules.Single(rule => rule.Parameter.Value == name)
-            .Access;
+    /// <summary>函数的输入 schema 属性名。</summary>
+    private static IReadOnlyList<string> PropertyNames(ToolDefinition definition) =>
+        [.. definition.InputSchema.Json.GetProperty("properties").EnumerateObject().Select(property => property.Name)];
 
     private sealed class UnusedEntry : IExecutionRequestEntry
     {

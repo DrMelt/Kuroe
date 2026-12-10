@@ -8,7 +8,8 @@
 - 模板项的出现条件：参数的给出判断、布尔判断与全部、任一、取反组合。
 - 执行参数缺省：未给出时的取值约定。
 - 模板一致性：模板、参数声明、路径变量与工作路径必须互相吻合。
-- 参数规则：命令参数由 `CommandToolParameter` 表达，核心参数声明与命令规则分离；必填校验复用工具面的 `ToolParameterValidation`。
+- 参数规则：命令参数由 `CommandToolParameter` 表达参数名、说明、必填、值形态与命令层规则；输入 schema 由命令参数声明生成，必填与互斥校验在 `CommandToolDefinition.CommandLine` 内完成。
+- 动态输入：`CommandToolInput` 承载运行时声明的参数值，文本、布尔与列表读取由命令工具实现维护。
 
 ## 边界外
 

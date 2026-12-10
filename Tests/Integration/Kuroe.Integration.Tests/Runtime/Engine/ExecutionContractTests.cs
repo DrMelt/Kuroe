@@ -2,7 +2,6 @@ using System.Text.Json;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -38,8 +37,7 @@ public sealed class ExecutionContractTests
             ],
             tools.Select(tool => Assert.Single(tool.Functions).Definition.Path.Value));
 
-        ToolParameter parameter = Assert.Single(Assert.Single(port.Functions).Definition.Parameters);
-        JsonElement schema = SchemaOf(parameter);
+        JsonElement schema = PortSchema(Assert.Single(port.Functions).Definition);
         JsonElement properties = schema.GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
@@ -167,7 +165,7 @@ public sealed class ExecutionContractTests
         ITool tool = environment.StatusToolFor(Ported(environment).Id);
         ToolFunction function = Assert.Single(tool.Functions);
 
-        JsonElement data = function.Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
+        JsonElement data = function.Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 
         Assert.Equal(2, data.GetProperty("outstanding").GetArrayLength());
         Assert.Equal("Failed", data.GetProperty("state").GetString());
@@ -176,17 +174,7 @@ public sealed class ExecutionContractTests
     /// <summary>声明了输出端口的那个执行，端口相关的系统指令与工具描述都在它身上。</summary>
     private static IGraphExecution Ported(TestEnvironment environment) =>
         environment.Runner.Started.First(execution => execution.Input.OutputPorts.Count > 0);
-    /// <summary>写出参数 schema 的属性对象。</summary>
-    private static JsonElement SchemaOf(ToolParameter parameter)
-    {
-        using MemoryStream buffer = new();
-        using (Utf8JsonWriter writer = new(buffer))
-        {
-            parameter.WriteSchema(writer);
-        }
-
-        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
-
-        return document.RootElement.Clone();
-    }
+    /// <summary>取端口对象的 schema。</summary>
+    private static JsonElement PortSchema(ToolDefinition definition) =>
+        definition.InputSchema.Json.GetProperty("properties").GetProperty("valuesJson");
 }

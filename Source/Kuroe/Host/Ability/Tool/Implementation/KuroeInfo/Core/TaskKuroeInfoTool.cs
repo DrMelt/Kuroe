@@ -1,11 +1,9 @@
 using ErrorOr;
 using ExecutionSnapshot = Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Usage;
 using Kuroe.Kernel.Presentation.Shared;
@@ -32,21 +30,21 @@ public sealed class TaskKuroeInfoTool : ITool
     private static readonly ToolDefinition ListTasks = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListTasks"),
         "列出全部用户任务：编号、标题、状态、节点进度与执行数。",
-        [],
+        ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.TasksData);
 
     /// <summary>查看任务详情的函数定义。</summary>
     private static readonly ToolDefinition GetTask = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetTask"),
         "查看指定用户任务的详情：目标、流程、执行节点状态与执行列表。",
-        [ToolParameterFactory.Text(new ToolName("taskId"), "要查看的任务键，可用完整键或末尾 8 位", required: true)],
+        ToolInputSchema.FromType(KuroeInfoToolJson.Default.GetTaskInput),
         KuroeInfoToolJson.Default.TaskDetailData);
 
     /// <summary>查看执行详情的函数定义。</summary>
     private static readonly ToolDefinition GetExecution = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetExecution"),
         "查看指定用户任务的执行详情：请求用量、输入取值与执行过程。",
-        [ToolParameterFactory.Text(new ToolName("executionId"), "要查看的执行号", required: true)],
+        ToolInputSchema.FromType(KuroeInfoToolJson.Default.GetExecutionInput),
         KuroeInfoToolJson.Default.ExecutionDetailData);
 
     /// <summary>用任务与执行的索引建立载体。</summary>
@@ -56,9 +54,9 @@ public sealed class TaskKuroeInfoTool : ITool
         _time = time;
         Functions =
         [
-            ListTasks.BindData(_ => List()),
-            GetTask.BindData(ShowTask),
-            GetExecution.BindData(ShowExecution),
+            ListTasks.BindData(List),
+            GetTask.BindData(KuroeInfoToolJson.Default.GetTaskInput, ShowTask),
+            GetExecution.BindData(KuroeInfoToolJson.Default.GetExecutionInput, ShowExecution),
         ];
     }
 
@@ -84,15 +82,14 @@ public sealed class TaskKuroeInfoTool : ITool
     }
 
     /// <summary>按任务号查看详情，任务号非法或不存在时返回拒绝错误。</summary>
-    private ErrorOr<ToolPayload> ShowTask(ToolArguments arguments)
+    private ErrorOr<ToolPayload> ShowTask(GetTaskInput input)
     {
-        string? text = arguments.Text(new ToolName("taskId"));
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(input.TaskId))
         {
             return ToolErrors.Argument("任务号不能为空。");
         }
 
-        ErrorOr<TaskSnapshot> found = _registry.FindByReference(text.Trim());
+        ErrorOr<TaskSnapshot> found = _registry.FindByReference(input.TaskId.Trim());
         if (found.IsError)
         {
             return found.ErrorsOrEmptyList;
@@ -102,9 +99,9 @@ public sealed class TaskKuroeInfoTool : ITool
     }
 
     /// <summary>按执行号查看详情，执行号非法或不存在时返回拒绝错误。</summary>
-    private ErrorOr<ToolPayload> ShowExecution(ToolArguments arguments)
+    private ErrorOr<ToolPayload> ShowExecution(GetExecutionInput input)
     {
-        string? text = arguments.Text(new ToolName("executionId"));
+        string? text = input.ExecutionId;
         if (text is null || !int.TryParse(text, out int id) || id <= 0)
         {
             return ToolErrors.Argument($"执行号要写成数字，收到 {text ?? "空"}。");

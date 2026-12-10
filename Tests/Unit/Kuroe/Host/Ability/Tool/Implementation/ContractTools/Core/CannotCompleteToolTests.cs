@@ -26,7 +26,7 @@ public sealed class CannotCompleteToolTests
         CannotCompleteTool tool = new(submitter);
 
         ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?> { ["reason"] = "缺少输入资料" }));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["reason"] = "缺少输入资料" }));
 
         Assert.False(result.IsError);
         Assert.Equal("缺少输入资料",
@@ -46,7 +46,7 @@ public sealed class CannotCompleteToolTests
         CannotCompleteTool tool = new(submitter);
 
         ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?>
             {
                 ["reason"] = "缺少输入资料",
             }));

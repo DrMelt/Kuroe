@@ -212,10 +212,10 @@ public sealed class KuroeInfoToolTests
 
     private static string Call(ITool tool, string name, params (string Key, object? Value)[] args) =>
         ToolResult.Render(tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+            .Invoke(new ToolCallArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 
     private static JsonElement Data(ITool tool, string name, params (string Key, object? Value)[] args) =>
         tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value)))
+            .Invoke(new ToolCallArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value)))
             .Value.Data;
 }

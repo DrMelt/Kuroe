@@ -1,8 +1,6 @@
 using System.Globalization;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
@@ -15,29 +13,29 @@ public readonly record struct LineRange(int From, int? To)
     /// <summary>结束行号的参数名。</summary>
     public const string ToName = "to";
 
-    /// <summary>从工具实参解析起始行号与结束行号，缺省或空白取给定量；非数字、小于 1 或结束行号小于起始行号时给出拒绝错误。</summary>
-    public static ErrorOr<LineRange> Parse(ToolArguments arguments, int defaultFrom, int? defaultTo)
+    /// <summary>从起始行号与结束行号文本解析，缺省或空白取给定量；非数字、小于 1 或结束行号小于起始行号时给出拒绝错误。</summary>
+    public static ErrorOr<LineRange> Parse(string? from, string? to, int defaultFrom, int? defaultTo)
     {
-        ErrorOr<int?> from = ParseNumber(FromName, arguments.Text(new ToolName(FromName)), defaultFrom);
-        if (from.IsError)
+        ErrorOr<int?> parsedFrom = ParseNumber(FromName, from, defaultFrom);
+        if (parsedFrom.IsError)
         {
-            return from.ErrorsOrEmptyList;
+            return parsedFrom.ErrorsOrEmptyList;
         }
 
-        int start = from.Value ?? 0;
+        int start = parsedFrom.Value ?? 0;
 
         if (start < 1)
         {
             return ToolErrors.Argument($"起始行号 {FromName} 从 1 起。");
         }
 
-        ErrorOr<int?> to = ParseNumber(ToName, arguments.Text(new ToolName(ToName)), defaultTo);
-        if (to.IsError)
+        ErrorOr<int?> parsedTo = ParseNumber(ToName, to, defaultTo);
+        if (parsedTo.IsError)
         {
-            return to.ErrorsOrEmptyList;
+            return parsedTo.ErrorsOrEmptyList;
         }
 
-        if (to.Value is { } end)
+        if (parsedTo.Value is { } end)
         {
             if (end < 1)
             {
@@ -50,7 +48,7 @@ public readonly record struct LineRange(int From, int? To)
             }
         }
 
-        return new LineRange(start, to.Value);
+        return new LineRange(start, parsedTo.Value);
     }
 
     /// <summary>行号从文本取数。缺省或空白用默认值，其余按整数解析；解析失败给出带参数名与实参的详细错误。</summary>

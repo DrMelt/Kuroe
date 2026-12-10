@@ -337,7 +337,7 @@ public sealed class CommandToolRunnerTests
 
         ErrorOr<ToolPayload> result = new CommandTool(definition, binding, process)
             .Functions[0]
-            .Invoke(new ToolArguments(Given()));
+            .Invoke(new ToolCallArguments(Given()));
 
         Assert.False(result.IsError);
         Assert.Equal(Path.GetFullPath("src", root), process.WorkingDirectory);
@@ -374,7 +374,7 @@ public sealed class CommandToolRunnerTests
         string root,
         Dictionary<string, object?> values,
         IProcessRunner process) =>
-        new CommandTool(definition, root, process).Functions[0].Invoke(new ToolArguments(values));
+        new CommandTool(definition, root, process).Functions[0].Invoke(new ToolCallArguments(values));
 
     /// <summary>一次调用的实参。</summary>
     private static Dictionary<string, object?> Given(params (string Name, object? Value)[] values) =>

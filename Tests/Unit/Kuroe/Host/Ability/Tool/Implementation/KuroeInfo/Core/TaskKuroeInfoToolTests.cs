@@ -20,7 +20,7 @@ public sealed class TaskKuroeInfoToolTests
         TaskKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
 
         JsonElement data = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListTasks")
-            .Invoke(new ToolArguments(new Dictionary<string, object?>()))
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?>()))
             .Value.Data;
         Assert.Empty(data.GetProperty("tasks").EnumerateArray());
     }
@@ -44,7 +44,7 @@ public sealed class TaskKuroeInfoToolTests
     }
 
     private static string Call(TaskKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
-        ToolResult.Render(Function(tool, name).Invoke(new ToolArguments(
+        ToolResult.Render(Function(tool, name).Invoke(new ToolCallArguments(
             values.ToDictionary(value => value.Name, value => value.Value))));
 
     private static ToolFunction Function(TaskKuroeInfoTool tool, string name) =>

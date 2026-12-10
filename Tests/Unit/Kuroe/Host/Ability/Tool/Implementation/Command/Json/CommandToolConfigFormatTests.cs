@@ -1,7 +1,7 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
@@ -44,13 +44,12 @@ public sealed class CommandToolConfigFormatTests
         ConfiguredTool diff = loaded.Value[0];
         Assert.Equal(new ToolPath("RunDiff"), diff.Definition.Path);
         Assert.Equal("git diff {path}", diff.Configuration);
-        var item = Assert.Single(diff.Definition.Parameters);
-        Assert.True(item.Required);
+        Assert.True(Required(diff, "path"));
 
         ConfiguredTool log = loaded.Value[1];
         Assert.Equal("git log --oneline -- {files}", log.Configuration);
-        Assert.True(Assert.IsType<IToolTextParameter>(log.Definition.Parameters[0].Shape, exactMatch: false).IsList);
-        Assert.False(log.Definition.Parameters[0].Required);
+        Assert.Equal("array", Property(log, "files").GetProperty("type").GetString());
+        Assert.False(Required(log, "files"));
     }
 
     [Fact(DisplayName = "加载接受组成完整路径的路径组")]
@@ -160,7 +159,7 @@ public sealed class CommandToolConfigFormatTests
             """);
 
         Assert.False(loaded.IsError);
-        Assert.True(loaded.Value[0].Definition.Parameters[0].Required);
+        Assert.True(Required(loaded.Value[0], "message"));
     }
 
     [Fact(DisplayName = "加载接受允许前导短横线的参数")]
@@ -179,8 +178,7 @@ public sealed class CommandToolConfigFormatTests
             """);
 
         Assert.False(loaded.IsError);
-        IToolTextParameter leading = Assert.IsType<IToolTextParameter>(loaded.Value[0].Definition.Parameters[0].Shape, exactMatch: false);
-        Assert.False(leading.IsList);
+        Assert.Equal("string", Property(loaded.Value[0], "value").GetProperty("type").GetString());
     }
 
     [Fact(DisplayName = "加载接受关联布尔与列表参数的固定文本项")]
@@ -203,8 +201,8 @@ public sealed class CommandToolConfigFormatTests
 
         Assert.False(loaded.IsError);
         Assert.Equal("git diff --staged [staged=True] -- -- [files=Given] {files}", loaded.Value[0].Configuration);
-        Assert.IsType<IToolFlagParameter>(loaded.Value[0].Definition.Parameters[0].Shape, exactMatch: false);
-        Assert.True(Assert.IsType<IToolTextParameter>(loaded.Value[0].Definition.Parameters[1].Shape, exactMatch: false).IsList);
+        Assert.Equal("boolean", Property(loaded.Value[0], "staged").GetProperty("type").GetString());
+        Assert.Equal("array", Property(loaded.Value[0], "files").GetProperty("type").GetString());
     }
 
     [Fact(DisplayName = "加载接受组合条件并给出条件摘要")]
@@ -256,11 +254,10 @@ public sealed class CommandToolConfigFormatTests
             """);
 
         Assert.False(loaded.IsError);
-        Assert.True(Assert.IsType<IToolTextParameter>(loaded.Value[0].Definition.Parameters[0].Shape, exactMatch: false).IsList);
+        Assert.Equal("array", Property(loaded.Value[0], "paths").GetProperty("type").GetString());
 
         ITool tool = loaded.Value[0].Create(ToolBinding.Root(Path.GetTempPath()));
-        ErrorOr<ToolPayload> denied = tool.Functions[0].Invoke(
-            new ToolArguments(new Dictionary<string, object?> { ["paths"] = values }));
+        ErrorOr<ToolPayload> denied = tool.Functions[0].Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
 
         Assert.True(denied.IsError);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
@@ -401,6 +398,15 @@ public sealed class CommandToolConfigFormatTests
     }
 
     /// <summary>把 json 当成 tools.json 的内容解释，工作目录取临时路径。</summary>
+    /// <summary>取工具输入 schema 的参数属性。</summary>
+    private static JsonElement Property(ConfiguredTool tool, string name) =>
+        tool.Definition.InputSchema.Json.GetProperty("properties").GetProperty(name);
+
+    /// <summary>参数是否必填。</summary>
+    private static bool Required(ConfiguredTool tool, string name) =>
+        tool.Definition.InputSchema.Json.TryGetProperty("required", out JsonElement required)
+        && required.EnumerateArray().Any(item => item.GetString() == name);
+
     private ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string json) =>
         _format.Read(
             new ToolConfigDocument("tools.json", "tools.json", json),

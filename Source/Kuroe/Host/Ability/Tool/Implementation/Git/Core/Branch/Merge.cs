@@ -1,4 +1,3 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
@@ -48,8 +47,8 @@ internal static class Merge
         ],
         Groups:
         [
-            new ToolParameterGroup([new ToolName(Revision), new ToolName(Abort), new ToolName(Continue)]),
-            new ToolParameterGroup(
+            new CommandToolParameterGroup([new ToolName(Revision), new ToolName(Abort), new ToolName(Continue)]),
+            new CommandToolParameterGroup(
                 [new ToolName(FastForwardOnly), new ToolName(NoFastForward), new ToolName(Abort), new ToolName(Continue)]),
         ]);
 }

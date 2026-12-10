@@ -25,7 +25,7 @@ public sealed class StatusToolTests
             2,
             5);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>()));
+        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.False(result.IsError);
         System.Text.Json.JsonElement data = result.Value.Data;
@@ -56,7 +56,7 @@ public sealed class StatusToolTests
             1,
             5);
 
-        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
 
         Assert.Contains("\"outcome\":\"Satisfied\"", result, StringComparison.Ordinal);
         Assert.Contains("\"继续实施信号\":\"Fired\"", result, StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public sealed class StatusToolTests
             1,
             5);
 
-        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
 
         Assert.Contains("\"outcome\":\"Violated\"", result, StringComparison.Ordinal);
         Assert.Contains("\"expression\":{\"Count\"", result, StringComparison.Ordinal);
@@ -105,7 +105,7 @@ public sealed class StatusToolTests
             1,
             5);
 
-        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())));
+        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
 
         Assert.Contains("\"outcome\":\"Pending\"", result, StringComparison.Ordinal);
         Assert.Contains("\"目标达成信号\":\"Missing\"", result, StringComparison.Ordinal);

@@ -35,7 +35,7 @@ public sealed class DriverApiTests
 
         ToolFunction submit = Assert.Single(environment.PortToolFor(implementExecution).Functions);
         string receipt = ToolResult.Render(submit.Invoke(
-            new ToolArguments(new Dictionary<string, object?> { ["valuesJson"] = """{ "计划": "改一下" }""" })));
+            new ToolCallArguments(new Dictionary<string, object?> { ["valuesJson"] = """{ "计划": "改一下" }""" })));
 
         Assert.Contains("没有可交回的端口声明", receipt);
     }

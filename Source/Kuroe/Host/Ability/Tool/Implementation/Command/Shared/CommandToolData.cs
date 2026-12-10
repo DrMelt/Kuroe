@@ -15,4 +15,5 @@ public sealed record CommandToolData(
 /// <summary>命令工具 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CommandToolData))]
+[JsonSerializable(typeof(CommandToolInput))]
 public partial class CommandToolJson : JsonSerializerContext;

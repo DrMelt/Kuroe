@@ -25,7 +25,7 @@ public sealed class WithdrawCannotCompleteToolTests
         WithdrawCannotCompleteTool tool = new(entry);
 
         ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>()));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.False(result.IsError);
         Assert.Equal(System.Text.Json.JsonValueKind.Null,
@@ -45,7 +45,7 @@ public sealed class WithdrawCannotCompleteToolTests
         WithdrawCannotCompleteTool tool = new(entry);
 
         ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>()));
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.True(result.IsError);
         Assert.Equal("本轮没有上报无法完成。", result.FirstError.Description);

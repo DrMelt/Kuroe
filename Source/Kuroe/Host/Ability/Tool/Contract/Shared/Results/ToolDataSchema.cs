@@ -3,7 +3,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 
-/// <summary>工具成功结果中 data 对象的 schema。由 data 类型生成，或由多个 data schema 合并。</summary>
+/// <summary>工具成功结果中 data 对象的 schema。由 data 类型或完整 JSON schema 给出。</summary>
 public sealed class ToolDataSchema : ToolSchema
 {
     private ToolDataSchema(JsonElement json) : base(json)

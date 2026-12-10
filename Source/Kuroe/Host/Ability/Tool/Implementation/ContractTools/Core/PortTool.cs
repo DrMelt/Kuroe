@@ -1,6 +1,5 @@
+using System.Text.Json;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Execution.Shared.Contract;
@@ -25,7 +24,7 @@ public sealed class PortTool(
         IReadOnlyList<ExecutionOutputPort>? ports) =>
     [
         ContractToolDefinitions.Port(ports, Rules(requests, ports))
-            .BindData(arguments => Submit(requests, ports, arguments)),
+            .BindData(ContractToolJson.Default.PortInput, input => Submit(requests, ports, input)),
     ];
 
     /// <summary>本次执行的规则表，没有需交回端口时不读请求。</summary>
@@ -36,10 +35,13 @@ public sealed class PortTool(
     private static ErrorOr<ToolPayload> Submit(
         IExecutionRequestEntry requests,
         IReadOnlyList<ExecutionOutputPort>? ports,
-        ToolArguments arguments)
+        PortInput input)
     {
-        ErrorOr<IReadOnlyList<ExecutionOutputValue>> parsed =
-            PortValues.Parse(arguments.Json(new ToolName("valuesJson")) ?? string.Empty, ports);
+        string text = input.ValuesJson.ValueKind == JsonValueKind.String
+            ? input.ValuesJson.GetString() ?? string.Empty
+            : input.ValuesJson.GetRawText();
+
+        ErrorOr<IReadOnlyList<ExecutionOutputValue>> parsed = PortValues.Parse(text, ports);
         if (parsed.IsError)
         {
             return parsed.ErrorsOrEmptyList;

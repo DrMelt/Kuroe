@@ -1,10 +1,10 @@
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
@@ -29,55 +29,85 @@ public sealed record CommandToolDefinition(
     int TimeoutSeconds = CommandToolTemplate.DefaultTimeoutSeconds,
     int OutputLimit = CommandToolTemplate.DefaultOutputLimit,
     IReadOnlyList<string>? Variables = null,
-    IReadOnlyList<ToolParameterGroup>? Groups = null)
+    IReadOnlyList<CommandToolParameterGroup>? Groups = null)
 {
     /// <summary>路径变量名集合，未声明时为空。</summary>
     public IReadOnlyList<string> PathVariables => Variables ?? [];
 
-    /// <summary>核心参数声明，交给工具契约。</summary>
-    public IReadOnlyList<ToolParameter> ToolParameters =>
-        [.. Parameters.Select(parameter => parameter.Parameter)];
+    /// <summary>互斥参数组，未声明时为空。</summary>
+    public IReadOnlyList<CommandToolParameterGroup> ParameterGroups => Groups ?? [];
 
-    /// <summary>路径规则，由命令参数的路径标记与准入生成。</summary>
-    public ToolPathPolicy PathPolicy =>
-        new(
-        [
-            .. Parameters
-                .Where(parameter => parameter.IsPath)
-                .Select(parameter => new ToolPathRule(parameter.Name, parameter.PathAccess)),
-        ]);
+    /// <summary>模型输入 schema：按命令参数声明拼装对象 schema。</summary>
+    public ToolInputSchema InputSchema
+    {
+        get
+        {
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter writer = new(buffer))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("type", "object");
+                writer.WriteStartObject("properties");
+                foreach (CommandToolParameter parameter in Parameters)
+                {
+                    writer.WritePropertyName(parameter.Name.Value);
+                    parameter.WriteSchema(writer);
+                }
 
-    /// <summary>交给工具契约的函数定义：路径、说明、参数、变量、互斥参数组、工作路径与路径规则。</summary>
+                writer.WriteEndObject();
+                if (Parameters.Any(parameter => parameter.Required))
+                {
+                    writer.WriteStartArray("required");
+                    foreach (CommandToolParameter parameter in Parameters.Where(parameter => parameter.Required))
+                    {
+                        writer.WriteStringValue(parameter.Name.Value);
+                    }
+
+                    writer.WriteEndArray();
+                }
+
+                writer.WriteEndObject();
+            }
+
+            using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
+
+            return ToolInputSchema.FromJson(document.RootElement);
+        }
+    }
+
+    /// <summary>交给工具契约的函数定义：路径、说明、输入 schema、返回 schema、变量与工作路径。</summary>
     public ToolDefinition Definition => ToolDefinition.WithData(
         Path,
         Description,
-        ToolParameters,
+        InputSchema,
         CommandToolJson.Default.CommandToolData,
         PathVariables,
-        Groups,
-        WorkingPath,
-        PathPolicy);
+        WorkingPath);
 
     /// <summary>按模板与实参展开命令行，第一项是程序本身。返回非空表示实参缺项或模板不合法。</summary>
-    public ErrorOr<IReadOnlyList<string>> CommandLine(ToolArguments arguments) =>
+    public ErrorOr<IReadOnlyList<string>> CommandLine(CommandToolInput arguments) =>
         CommandLine(arguments, new Dictionary<string, string>());
 
     /// <summary>按模板、实参与路径变量展开命令行，变量优先于同名参数声明。第一项是程序本身。</summary>
     public ErrorOr<IReadOnlyList<string>> CommandLine(
-        ToolArguments arguments,
+        CommandToolInput arguments,
         IReadOnlyDictionary<string, string> variables)
     {
         var argv = new List<string>();
-        ToolArguments completed = arguments.WithDefaults(ToolParameters);
 
-        if (ToolParameterValidation.MissingRequired(ToolParameters, completed) is { } missing)
+        if (MissingRequired(arguments) is { } missing)
         {
             return missing;
         }
 
+        if (GroupConflict(arguments) is { } conflict)
+        {
+            return conflict;
+        }
+
         foreach (CommandToolTemplateItem item in Template)
         {
-            Error? rejected = ExpandItem(Parameters, completed, variables, item, argv);
+            Error? rejected = ExpandItem(Parameters, arguments, variables, item, argv);
             if (rejected is not null)
             {
                 return rejected.Value;
@@ -92,10 +122,39 @@ public sealed record CommandToolDefinition(
         return argv;
     }
 
+    /// <summary>必填参数缺省时的第一条拒绝错误。</summary>
+    private Error? MissingRequired(CommandToolInput arguments) =>
+        Parameters
+            .Where(parameter => parameter.Required && !parameter.HasValue(arguments))
+            .Select(parameter => (Error?)ToolErrors.Argument($"缺少参数 {parameter.Name.Value}。"))
+            .FirstOrDefault();
+
+    /// <summary>互斥参数组至多给出一个参数。</summary>
+    private Error? GroupConflict(CommandToolInput arguments)
+    {
+        foreach (CommandToolParameterGroup group in ParameterGroups)
+        {
+            IReadOnlyList<string> given =
+            [
+                .. group.Parameters
+                    .Where(name => Parameters.FirstOrDefault(parameter => parameter.Name == name) is { } parameter
+                        && parameter.HasValue(arguments))
+                    .Select(name => name.Value),
+            ];
+
+            if (given.Count > 1)
+            {
+                return ToolErrors.Argument($"参数 {string.Join("、", given)} 只能给出一个。");
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>展开一个参数项。出现条件不成立时整项消失，其余参数项按占位符展开。返回非空表示中断调用。</summary>
     private static Error? ExpandItem(
         IReadOnlyList<CommandToolParameter> parameters,
-        ToolArguments arguments,
+        CommandToolInput arguments,
         IReadOnlyDictionary<string, string> variables,
         CommandToolTemplateItem item,
         List<string> argv)
@@ -119,7 +178,7 @@ public sealed record CommandToolDefinition(
     /// 展开后追加参数项，返回非空表示中断调用。</summary>
     private static Error? ExpandToken(
         IReadOnlyList<CommandToolParameter> parameters,
-        ToolArguments arguments,
+        CommandToolInput arguments,
         IReadOnlyDictionary<string, string> variables,
         CommandToolTemplateItem item,
         List<string> argv)

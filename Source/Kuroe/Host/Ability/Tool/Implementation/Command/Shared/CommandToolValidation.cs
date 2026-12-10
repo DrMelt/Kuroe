@@ -52,9 +52,7 @@ public static class CommandToolValidation
                 && !workingPathVariables.Contains(variable))
             .Select(variable => $"路径变量 {variable} 没有被模板或 WorkingPath 引用。"));
 
-        reasons.AddRange(parameters
-            .Where(parameter => !parameter.IsText && !parameter.IsFlag)
-            .Select(parameter => $"参数 {parameter.Name.Value} 是 JSON 类型，命令模板只支持文本、列表、布尔与路径参数。"));
+        reasons.AddRange(definition.ParameterGroups.SelectMany(group => GroupReasons(group, parameters)));
 
         reasons.AddRange(parameters
             .Where(parameter => parameter.IsText && !placeholders.Contains(parameter.Name.Value))
@@ -67,6 +65,29 @@ public static class CommandToolValidation
         reasons.AddRange(parameters
             .Where(parameter => parameter.IsFlag && !referenced.Contains(parameter.Name))
             .Select(parameter => $"布尔参数 {parameter.Name.Value} 没有被任何模板项的出现条件引用。"));
+
+        return reasons;
+    }
+
+    /// <summary>一条互斥参数组的不一致原因：组不能为空，参数不能重复且必须已声明。</summary>
+    private static List<string> GroupReasons(
+        CommandToolParameterGroup group,
+        IReadOnlyList<CommandToolParameter> parameters)
+    {
+        List<string> reasons = [];
+
+        if (group.Parameters.Count == 0)
+        {
+            reasons.Add("互斥参数组不能为空。");
+        }
+
+        reasons.AddRange(group.Parameters
+            .GroupBy(name => name)
+            .Where(names => names.Count() > 1)
+            .Select(names => $"互斥参数组含重复参数 {names.Key.Value}。"));
+        reasons.AddRange(group.Parameters
+            .Where(name => parameters.All(parameter => parameter.Name != name))
+            .Select(name => $"互斥参数组含未声明的参数 {name.Value}。"));
 
         return reasons;
     }

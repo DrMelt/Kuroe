@@ -14,7 +14,7 @@ public sealed class SettingsKuroeInfoToolTests
         SettingsKuroeInfoTool tool = new(new FakeSettings());
 
         JsonElement data = Assert.Single(tool.Functions)
-            .Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
+            .Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 
         Assert.Equal("settings.json", data.GetProperty("userSettingsFile").GetString());
         JsonElement section = Assert.Single(data.GetProperty("sections").EnumerateArray());

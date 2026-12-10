@@ -85,11 +85,11 @@ public sealed class FlowKuroeInfoToolTests
 
     private static string Call(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
         ToolResult.Render(tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(values.ToDictionary(value => value.Name, value => value.Value))));
+            .Invoke(new ToolCallArguments(values.ToDictionary(value => value.Name, value => value.Value))));
 
     private static JsonElement Data(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
         tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(values.ToDictionary(value => value.Name, value => value.Value)))
+            .Invoke(new ToolCallArguments(values.ToDictionary(value => value.Name, value => value.Value)))
             .Value.Data;
 
     private sealed class FakeFlowCatalog : IFlowTemplateCatalog

@@ -1,12 +1,10 @@
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
 
@@ -24,11 +22,10 @@ public sealed class GetFileInfoTool : ITool
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/GetFileInfo"),
         "取路径基准目录内一个文件的文件系统信息：字节大小、创建/修改/访问时间、只读隐藏系统归档属性。只报文件系统事实，不判断内容；目录用 ListDirectory 列出条目。",
-        [ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的文件路径", required: true)],
+        ToolInputSchema.FromType(FileToolJson.Default.GetFileInfoInput),
         FileToolJson.Default.FileInfoData,
-        [PathVariables.RootName],
-        workingPath: "{root}",
-        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
+        variables: [PathVariables.RootName],
+        workingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -50,15 +47,23 @@ public sealed class GetFileInfoTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.BindData(Info, scope.Paths)];
+        Functions = [Definition.BindData(FileToolJson.Default.GetFileInfoInput, Info)];
     }
 
     /// <summary>取一个文件的文件系统事实并渲染成文本，错误与拒绝以 ErrorOr 表达。目录不受理，提示改用 ListDirectory。</summary>
-    private ErrorOr<ToolPayload> Info(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Info(GetFileInfoInput input)
     {
-        string path = arguments.RequiredText(new ToolName(PathName));
+        if (string.IsNullOrEmpty(input.Path))
+        {
+            return ToolErrors.Argument("缺少参数 path。");
+        }
 
-        ErrorOr<string> file = _scope.ResolveFile(path, "ListDirectory");
+        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        {
+            return invalidPath;
+        }
+
+        ErrorOr<string> file = _scope.ResolveFile(input.Path, "ListDirectory");
         if (file.IsError)
         {
             return file.ErrorsOrEmptyList;
@@ -70,7 +75,7 @@ public sealed class GetFileInfoTool : ITool
 
             return ToolDataJson.Payload(
                 new FileInfoData(
-                    path,
+                    input.Path,
                     facts.Size,
                     facts.Created.ToString("yyyy-MM-dd HH:mm:ss"),
                     facts.LastWrite.ToString("yyyy-MM-dd HH:mm:ss"),
@@ -84,7 +89,7 @@ public sealed class GetFileInfoTool : ITool
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.ReadFailed($"读取 {path} 信息失败：{ex.Message}");
+            return ToolErrors.ReadFailed($"读取 {input.Path} 信息失败：{ex.Message}");
         }
     }
 }

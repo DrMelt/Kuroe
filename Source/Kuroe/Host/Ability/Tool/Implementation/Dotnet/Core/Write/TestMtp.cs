@@ -1,4 +1,3 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
@@ -51,5 +50,5 @@ internal static class TestMtp
         ],
         TimeoutSeconds: 600,
         OutputLimit: 8000,
-        Groups: [new ToolParameterGroup([new ToolName(Project), new ToolName(Solution)])]);
+        Groups: [new CommandToolParameterGroup([new ToolName(Project), new ToolName(Solution)])]);
 }

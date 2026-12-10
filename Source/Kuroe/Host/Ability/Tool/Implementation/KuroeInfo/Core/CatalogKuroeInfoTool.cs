@@ -15,7 +15,7 @@ public sealed class CatalogKuroeInfoTool : ITool
     private static readonly ToolDefinition GetCatalog = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetCatalog"),
         "查看模型目录：提供商（端点与凭据是否已设置）、已注册模型的本地名与提供商模型名、当前选中模型。",
-        [],
+        ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.CatalogData);
 
     /// <summary>本载体的函数声明。</summary>
@@ -25,7 +25,7 @@ public sealed class CatalogKuroeInfoTool : ITool
     public CatalogKuroeInfoTool(ICatalogView catalog)
     {
         _catalog = catalog;
-        Functions = [GetCatalog.BindData(_ => Describe())];
+        Functions = [GetCatalog.BindData(Describe)];
     }
 
     /// <summary>目录的结构化概况。</summary>

@@ -15,7 +15,7 @@ public sealed class SettingsKuroeInfoTool : ITool
     private static readonly ToolDefinition GetConfig = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetConfig"),
         "查看生效配置：各节设置项的生效值与来源标记。",
-        [],
+        ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.SettingsData);
 
     /// <summary>本载体的函数声明。</summary>
@@ -25,7 +25,7 @@ public sealed class SettingsKuroeInfoTool : ITool
     public SettingsKuroeInfoTool(ISettingsView settings)
     {
         _settings = settings;
-        Functions = [GetConfig.BindData(_ => Describe())];
+        Functions = [GetConfig.BindData(Describe)];
     }
 
     /// <summary>配置各节的结构化概况。</summary>

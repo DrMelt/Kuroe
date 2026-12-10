@@ -2,12 +2,10 @@
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
 
@@ -26,14 +24,10 @@ public sealed class DeleteFileTool : ITool
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/DeleteFile"),
         "删除路径基准目录内的文件或目录。文件直接删除；目录缺省只删除空目录。路径基准目录本身不能删除，目标不存在时拒绝。",
-        [
-            ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的现有文件或目录路径", required: true),
-            ToolParameterFactory.Flag(new ToolName(RecursiveName), "删除目录时是否连同其内容一起删除，布尔，缺省为假", defaultFlag: false),
-        ],
+        ToolInputSchema.FromType(FileToolJson.Default.DeleteFileInput),
         FileToolJson.Default.FileDeleteData,
-        [PathVariables.RootName],
-        workingPath: "{root}",
-        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
+        variables: [PathVariables.RootName],
+        workingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -55,16 +49,25 @@ public sealed class DeleteFileTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.BindData(Delete, scope.Paths)];
+        Functions = [Definition.BindData(FileToolJson.Default.DeleteFileInput, Delete)];
     }
 
     /// <summary>删除工作目录内的文件或目录；错误与拒绝以 ErrorOr 表达。</summary>
-    private ErrorOr<ToolPayload> Delete(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Delete(DeleteFileInput input)
     {
-        string path = arguments.RequiredText(new ToolName(PathName));
-        bool recursive = arguments.Flag(new ToolName(RecursiveName)) == true;
+        if (string.IsNullOrEmpty(input.Path))
+        {
+            return ToolErrors.Argument("缺少参数 path。");
+        }
 
-        ErrorOr<string> resolved = _scope.Resolve(path);
+        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        {
+            return invalidPath;
+        }
+
+        bool recursive = input.Recursive;
+
+        ErrorOr<string> resolved = _scope.Resolve(input.Path);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
@@ -72,13 +75,13 @@ public sealed class DeleteFileTool : ITool
 
         if (WorkspacePath.IsSame(resolved.Value, _scope.Root))
         {
-            return ToolErrors.Path($"{path} 是路径基准目录本身，不能删除。");
+            return ToolErrors.Path($"{input.Path} 是路径基准目录本身，不能删除。");
         }
 
         bool isDirectory = _files.DirectoryExists(resolved.Value);
         if (!isDirectory && !_files.FileExists(resolved.Value))
         {
-            return ToolErrors.Path($"{path} 不存在。");
+            return ToolErrors.Path($"{input.Path} 不存在。");
         }
 
         try
@@ -89,7 +92,7 @@ public sealed class DeleteFileTool : ITool
             }
             else if (!recursive && _files.Entries(resolved.Value).Count > 0)
             {
-                return ToolErrors.Path($"目录 {path} 不为空，{RecursiveName} 为真时连同内容一起删除。");
+                return ToolErrors.Path($"目录 {input.Path} 不为空，{RecursiveName} 为真时连同内容一起删除。");
             }
             else
             {
@@ -98,11 +101,11 @@ public sealed class DeleteFileTool : ITool
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.WriteFailed($"删除 {path} 失败：{ex.Message}");
+            return ToolErrors.WriteFailed($"删除 {input.Path} 失败：{ex.Message}");
         }
 
         return ToolDataJson.Payload(
-            new FileDeleteData(path, isDirectory ? FileEntryKind.Directory : FileEntryKind.File),
+            new FileDeleteData(input.Path, isDirectory ? FileEntryKind.Directory : FileEntryKind.File),
             FileToolJson.Default.FileDeleteData);
     }
 }

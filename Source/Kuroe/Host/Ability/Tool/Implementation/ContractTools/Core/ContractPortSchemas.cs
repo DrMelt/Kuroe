@@ -9,14 +9,18 @@ namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 /// 承载触发的端口带上本次执行规则对触发位的最终要求，schema 根上按规则表写出约束列表。</summary>
 internal static class ContractPortSchemas
 {
-    /// <summary>按需交回端口与本执行规则表生成 valuesJson 的对象 schema。</summary>
+    /// <summary>按需交回端口与本执行规则表生成工具输入 schema，valuesJson 承载端口对象。</summary>
     /// <param name="ports">本次执行声明的需交回端口。</param>
     /// <param name="rules">本次执行请求携带的规则表，未给出时为空。</param>
-    public static ToolParameterSchema Of(IReadOnlyList<ExecutionOutputPort> ports, ExecutionRuleTable? rules)
+    public static ToolInputSchema Of(IReadOnlyList<ExecutionOutputPort> ports, ExecutionRuleTable? rules)
     {
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
         {
+            writer.WriteStartObject();
+            writer.WriteString("type", "object");
+            writer.WriteStartObject("properties");
+            writer.WritePropertyName("valuesJson");
             writer.WriteStartObject();
             writer.WriteString("type", "object");
             writer.WriteString("description", "端口名到值的对象。可只提交需要新增或覆盖的端口，未提交的端口保留先前的值；不能提交未声明的端口，触发位写在端口对象内。");
@@ -32,11 +36,16 @@ internal static class ContractPortSchemas
             writer.WriteNumber("minProperties", 1);
             writer.WriteBoolean("additionalProperties", false);
             writer.WriteEndObject();
+            writer.WriteEndObject();
+            writer.WriteStartArray("required");
+            writer.WriteStringValue("valuesJson");
+            writer.WriteEndArray();
+            writer.WriteEndObject();
         }
 
         using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
 
-        return ToolParameterSchema.FromJson(document.RootElement.Clone());
+        return ToolInputSchema.FromJson(document.RootElement);
     }
 
     /// <summary>按执行规则表写出约束列表：规则名、可选提示文本、表达式与引用端口。没有规则时不写该键。</summary>

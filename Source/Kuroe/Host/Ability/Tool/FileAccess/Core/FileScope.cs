@@ -14,16 +14,19 @@ namespace Kuroe.Host.Ability.Tool.FileAccess;
 /// <param name="rootName">基准目录名，空路径的展示名由它拼出。</param>
 /// <param name="boundaryName">边界目录名，越界拒绝文案由它拼出。</param>
 /// <param name="files">文件访问实现。</param>
+/// <param name="access">路径准入，非空时拒绝命中的路径。</param>
 public sealed class FileScope(
     string root,
     string boundary,
     string rootName,
     string boundaryName,
-    IWorkspaceFiles files) : IFileScope
+    IWorkspaceFiles files,
+    ToolPathAccess? access = null) : IFileScope
 {
     private readonly string _root = root;
     private readonly string _rootName = rootName;
     private readonly IWorkspaceFiles _files = files;
+    private readonly ToolPathAccess? _access = access;
 
     /// <summary>路径解析基准与边界相同的根目录。</summary>
     public FileScope(string root, string name, IWorkspaceFiles files)
@@ -43,9 +46,9 @@ public sealed class FileScope(
     /// <summary>路径参数的解析范围，解析基准是根目录，边界是边界目录。</summary>
     public ToolPathScope Paths { get; } = new(root, boundary, boundaryName);
 
-    /// <summary>把相对路径解析为根目录内的绝对路径，越界或不可解析时给出拒绝错误。</summary>
+    /// <summary>把相对路径解析为根目录内的绝对路径，越界、命中准入拒绝或不可解析时给出拒绝错误。</summary>
     public ErrorOr<string> Resolve(string path) =>
-        BindingError is { } error ? error : Paths.Resolve(path);
+        BindingError is { } error ? error : Paths.Resolve(path, _access);
 
     /// <summary>列出根目录内目录的直接子项，按名字序数排序。目标是文件或不存在时给出拒绝错误。
     /// fileFunction 是提示里指出的读取函数名。</summary>

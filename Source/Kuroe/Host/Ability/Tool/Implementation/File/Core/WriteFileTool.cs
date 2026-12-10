@@ -2,12 +2,10 @@ using System.Text;
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
 
@@ -18,9 +16,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 public sealed class WriteFileTool : ITool
 {
     private const string PathName = "path";
-    private const string ContentName = "content";
     private const string EncodingName = "encoding";
-    private const string AppendName = "append";
 
     private readonly IFileScope _scope;
     private readonly IWorkspaceFiles _files;
@@ -28,17 +24,11 @@ public sealed class WriteFileTool : ITool
     /// <summary>覆盖或追加写入文件。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/WriteFile"),
-        $"把文本写入路径基准目录内的文件，文件不存在时创建，已存在时覆盖；{AppendName} 为真时追加到文件末尾。父目录缺失时自动创建。",
-        [
-            ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的文件路径", required: true),
-            ToolParameterFactory.Text(new ToolName(ContentName), "要写入文件的文本", required: true),
-            ToolParameterFactory.Text(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省 utf-8 不带 BOM"),
-            ToolParameterFactory.Flag(new ToolName(AppendName), "追加写入文件末尾，布尔，缺省为假表示覆盖", defaultFlag: false),
-        ],
+        "把文本写入路径基准目录内的文件，文件不存在时创建，已存在时覆盖；append 为真时追加到文件末尾。父目录缺失时自动创建。",
+        ToolInputSchema.FromType(FileToolJson.Default.WriteFileInput),
         FileToolJson.Default.FileWriteData,
-        [PathVariables.RootName],
-        workingPath: "{root}",
-        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
+        variables: [PathVariables.RootName],
+        workingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -60,23 +50,29 @@ public sealed class WriteFileTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.BindData(Write, scope.Paths)];
+        Functions = [Definition.BindData(FileToolJson.Default.WriteFileInput, Write)];
     }
 
     /// <summary>把文本覆盖或追加写入工作目录内的文件，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。编码按 encoding 参数，缺省 UTF-8 无 BOM。</summary>
-    private ErrorOr<ToolPayload> Write(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Write(WriteFileInput input)
     {
-        string path = arguments.RequiredText(new ToolName(PathName));
+        if (string.IsNullOrEmpty(input.Path))
+        {
+            return ToolErrors.Argument("缺少参数 path。");
+        }
 
-        string content = arguments.RequiredText(new ToolName(ContentName));
+        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        {
+            return invalidPath;
+        }
 
-        ErrorOr<Encoding> encoding = FileTools.ParseEncoding(arguments.Text(new ToolName(EncodingName)), EncodingName);
+        ErrorOr<Encoding> encoding = FileTools.ParseEncoding(input.Encoding, EncodingName);
         if (encoding.IsError)
         {
             return encoding.ErrorsOrEmptyList;
         }
 
-        ErrorOr<string> resolved = _scope.Resolve(path);
+        ErrorOr<string> resolved = _scope.Resolve(input.Path);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
@@ -84,10 +80,10 @@ public sealed class WriteFileTool : ITool
 
         if (_files.DirectoryExists(resolved.Value))
         {
-            return ToolErrors.Path($"{path} 是目录，不能写入。");
+            return ToolErrors.Path($"{input.Path} 是目录，不能写入。");
         }
 
-        bool append = arguments.Flag(new ToolName(AppendName)) == true;
+        bool append = input.Append;
         try
         {
             string? directory = Path.GetDirectoryName(resolved.Value);
@@ -98,20 +94,20 @@ public sealed class WriteFileTool : ITool
 
             if (append)
             {
-                _files.AppendText(resolved.Value, content, encoding.Value);
+                _files.AppendText(resolved.Value, input.Content, encoding.Value);
             }
             else
             {
-                _files.WriteText(resolved.Value, content, encoding.Value);
+                _files.WriteText(resolved.Value, input.Content, encoding.Value);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.WriteFailed($"写入 {path} 失败：{ex.Message}");
+            return ToolErrors.WriteFailed($"写入 {input.Path} 失败：{ex.Message}");
         }
 
         return ToolDataJson.Payload(
-            new FileWriteData(path, content.Length, append),
+            new FileWriteData(input.Path, input.Content.Length, append),
             FileToolJson.Default.FileWriteData);
     }
 }

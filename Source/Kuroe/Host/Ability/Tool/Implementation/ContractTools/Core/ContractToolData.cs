@@ -160,4 +160,7 @@ public sealed record ContractRuleData
 [JsonSerializable(typeof(ContractReportData))]
 [JsonSerializable(typeof(ContractExpressionData))]
 [JsonSerializable(typeof(ContractAttemptLimit))]
+[JsonSerializable(typeof(CannotCompleteInput))]
+[JsonSerializable(typeof(PortInput))]
+[JsonSerializable(typeof(PortTextInput))]
 internal partial class ContractToolJson : JsonSerializerContext;

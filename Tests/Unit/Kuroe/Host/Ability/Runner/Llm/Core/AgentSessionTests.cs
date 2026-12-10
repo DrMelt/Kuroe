@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
@@ -463,11 +462,11 @@ public sealed class AgentSessionTests
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
         [
-            new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", [])
+            new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
                 {
                     ReturnSchema = ToolReturnSchema.Empty,
                 }
-                .BindData(_ => Fail()),
+                .BindData(Fail),
         ];
 
         private static ErrorOr<ToolPayload> Fail() =>
@@ -476,9 +475,6 @@ public sealed class AgentSessionTests
 
     private sealed class ToolJson : IToolJson
     {
-        public ToolInputSchema Schema(IReadOnlyList<ToolParameter> parameters) =>
-            ToolInputSchema.Of(parameters);
-
         public string Describe(AIFunctionArguments arguments) => string.Empty;
     }
 }

@@ -15,13 +15,13 @@ public sealed class TimeTool(TimeProvider time) : ITool
         ToolDefinition.WithData(
             new ToolPath("GetLocalTime"),
             "获取当前系统时区与准确当地时间",
-            [],
+            ToolInputSchema.Empty,
             TimeToolJson.Default.TimeToolData);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; } =
     [
-        GetLocalTime.BindData(_ =>
+        GetLocalTime.BindData(() =>
         {
             DateTimeOffset now = time.GetLocalNow();
 

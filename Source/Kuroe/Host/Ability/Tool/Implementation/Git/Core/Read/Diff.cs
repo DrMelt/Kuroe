@@ -1,4 +1,3 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
@@ -59,5 +58,5 @@ internal static class Diff
             new("{paths}", null),
             new(":(exclude){excludePaths}", null),
         ],
-        Groups: [new ToolParameterGroup([new ToolName(NameOnly), new ToolName(NameStatus)])]);
+        Groups: [new CommandToolParameterGroup([new ToolName(NameOnly), new ToolName(NameStatus)])]);
 }

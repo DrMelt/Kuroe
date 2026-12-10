@@ -21,8 +21,8 @@ public sealed class HostAndToolBoundaryTests
         Assert.Contains(shared, ProjectReferences(core));
     }
 
-    [Fact(DisplayName = "工具共享项只引用工具契约与参数形态共享层")]
-    public void Tool_shared_projects_stay_within_contract_and_parameter_shapes()
+    [Fact(DisplayName = "工具共享项只引用工具契约共享层")]
+    public void Tool_shared_projects_stay_within_contract()
     {
         string tool = Path.Combine(AbilityRoot, "Tool");
         string contractShared = Path.Combine(

@@ -54,4 +54,6 @@ public sealed record SourceLineData(
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(SourceListData))]
 [JsonSerializable(typeof(SourceReadData))]
+[JsonSerializable(typeof(ListSourceDirectoryInput))]
+[JsonSerializable(typeof(ReadSourceFileInput))]
 internal partial class SourceToolJson : JsonSerializerContext;

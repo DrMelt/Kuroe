@@ -147,4 +147,12 @@ public sealed record FileReplaceFileData(
 [JsonSerializable(typeof(FileDeleteData))]
 [JsonSerializable(typeof(FileSearchData))]
 [JsonSerializable(typeof(FileReplaceData))]
+[JsonSerializable(typeof(ReadFileInput))]
+[JsonSerializable(typeof(SearchTextInput))]
+[JsonSerializable(typeof(ListDirectoryInput))]
+[JsonSerializable(typeof(GetFileInfoInput))]
+[JsonSerializable(typeof(WriteFileInput))]
+[JsonSerializable(typeof(ReplaceTextInput))]
+[JsonSerializable(typeof(MoveFileInput))]
+[JsonSerializable(typeof(DeleteFileInput))]
 internal partial class FileToolJson : JsonSerializerContext;

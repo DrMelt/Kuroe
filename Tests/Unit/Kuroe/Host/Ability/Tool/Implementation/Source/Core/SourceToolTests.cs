@@ -287,10 +287,13 @@ public sealed class SourceToolTests
         ToolDefinition list = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListSourceDirectory").Definition;
         ToolDefinition read = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ReadSourceFile").Definition;
 
-        Assert.Contains(list.Paths.Rules, rule => rule.Parameter.Value == "path");
-        Assert.Contains(read.Paths.Rules, rule => rule.Parameter.Value == "path");
-        Assert.DoesNotContain(read.Paths.Rules, rule => rule.Parameter.Value == "from");
-        Assert.DoesNotContain(read.Parameters, parameter => parameter.Name.Value == "lineNumbers");
+        JsonElement listProperties = list.InputSchema.Json.GetProperty("properties");
+        JsonElement readProperties = read.InputSchema.Json.GetProperty("properties");
+
+        Assert.True(listProperties.TryGetProperty("path", out _));
+        Assert.True(readProperties.TryGetProperty("path", out _));
+        Assert.True(readProperties.TryGetProperty("from", out _));
+        Assert.False(readProperties.TryGetProperty("lineNumbers", out _));
     }
 
     private SourceTool Tool() => new(_root, _files);
@@ -315,5 +318,5 @@ public sealed class SourceToolTests
 
     private string Render(string name, params (string Key, object? Value)[] args) =>
         ToolResult.Render(Tool().Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
+            .Invoke(new ToolCallArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 }

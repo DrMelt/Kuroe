@@ -1,5 +1,4 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Xunit;
 
@@ -182,7 +181,7 @@ public sealed class CommandToolTemplateTests
             ["root"]);
 
         ErrorOr<IReadOnlyList<string>> argv = definition.CommandLine(
-            new ToolArguments(Given()),
+            CommandToolInput.FromValues(Given()),
             new Dictionary<string, string> { ["root"] = "D:/task" });
 
         Assert.False(argv.IsError);
@@ -436,7 +435,7 @@ public sealed class CommandToolTemplateTests
             ["root"]);
 
         ErrorOr<IReadOnlyList<string>> argv = definition.CommandLine(
-            new ToolArguments(Given()),
+            CommandToolInput.FromValues(Given()),
             new Dictionary<string, string> { ["root"] = "-root" });
 
         Assert.False(argv.IsError);
@@ -465,7 +464,7 @@ public sealed class CommandToolTemplateTests
 
     /// <summary>调用命令面的展开，只组装命令行，不起进程。</summary>
     private static ErrorOr<IReadOnlyList<string>> Expand(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<CommandToolParameter> parameters, Dictionary<string, object?> values) =>
-        Definition(template, parameters).CommandLine(new ToolArguments(values));
+        Definition(template, parameters).CommandLine(CommandToolInput.FromValues(values));
 
     /// <summary>测试用的命令定义，执行目录、超时与输出上限取固定值。</summary>
     private static CommandToolDefinition Definition(IReadOnlyList<CommandToolTemplateItem> template, IReadOnlyList<CommandToolParameter> parameters) =>

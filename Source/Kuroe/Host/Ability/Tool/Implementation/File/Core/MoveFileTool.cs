@@ -2,12 +2,10 @@
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
 
@@ -26,18 +24,10 @@ public sealed class MoveFileTool : ITool
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/MoveFile"),
         "把路径基准目录内的文件或目录移动到另一个路径，移动到同一目录下的新名字即重命名。目标已存在时拒绝，目标父目录缺失时自动创建。",
-        [
-            ToolParameterFactory.Text(new ToolName(SourceName), "相对路径基准目录的现有文件或目录路径", required: true),
-            ToolParameterFactory.Text(new ToolName(TargetName), "相对路径基准目录的移动后完整路径", required: true),
-        ],
+        ToolInputSchema.FromType(FileToolJson.Default.MoveFileInput),
         FileToolJson.Default.FileMoveData,
-        [PathVariables.RootName],
-        workingPath: "{root}",
-        pathPolicy: new(
-        [
-            new ToolPathRule(new ToolName(SourceName), FileTools.PathAccess),
-            new ToolPathRule(new ToolName(TargetName), FileTools.PathAccess),
-        ]));
+        variables: [PathVariables.RootName],
+        workingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -59,22 +49,39 @@ public sealed class MoveFileTool : ITool
     {
         _scope = scope;
         _files = files;
-        Functions = [Definition.BindData(Move, scope.Paths)];
+        Functions = [Definition.BindData(FileToolJson.Default.MoveFileInput, Move)];
     }
 
     /// <summary>把文件或目录移动到工作目录内的另一个路径，目标已存在时拒绝，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。</summary>
-    private ErrorOr<ToolPayload> Move(ToolArguments arguments)
+    private ErrorOr<ToolPayload> Move(MoveFileInput input)
     {
-        string source = arguments.RequiredText(new ToolName(SourceName));
-        string target = arguments.RequiredText(new ToolName(TargetName));
+        if (string.IsNullOrEmpty(input.Source))
+        {
+            return ToolErrors.Argument("缺少参数 source。");
+        }
 
-        ErrorOr<string> resolvedSource = _scope.Resolve(source);
+        if (FileToolArguments.ValidatePath(SourceName, input.Source) is { } invalidSource)
+        {
+            return invalidSource;
+        }
+
+        if (string.IsNullOrEmpty(input.Target))
+        {
+            return ToolErrors.Argument("缺少参数 target。");
+        }
+
+        if (FileToolArguments.ValidatePath(TargetName, input.Target) is { } invalidTarget)
+        {
+            return invalidTarget;
+        }
+
+        ErrorOr<string> resolvedSource = _scope.Resolve(input.Source);
         if (resolvedSource.IsError)
         {
             return resolvedSource.ErrorsOrEmptyList;
         }
 
-        ErrorOr<string> resolvedTarget = _scope.Resolve(target);
+        ErrorOr<string> resolvedTarget = _scope.Resolve(input.Target);
         if (resolvedTarget.IsError)
         {
             return resolvedTarget.ErrorsOrEmptyList;
@@ -83,17 +90,17 @@ public sealed class MoveFileTool : ITool
         bool isDirectory = _files.DirectoryExists(resolvedSource.Value);
         if (!isDirectory && !_files.FileExists(resolvedSource.Value))
         {
-            return ToolErrors.Path($"{source} 不存在。");
+            return ToolErrors.Path($"{input.Source} 不存在。");
         }
 
         if (_files.FileExists(resolvedTarget.Value) || _files.DirectoryExists(resolvedTarget.Value))
         {
-            return ToolErrors.Path($"{target} 已存在，不能覆盖。");
+            return ToolErrors.Path($"{input.Target} 已存在，不能覆盖。");
         }
 
         if (isDirectory && WorkspacePath.IsWithin(resolvedSource.Value, resolvedTarget.Value))
         {
-            return ToolErrors.Path($"{target} 在 {source} 之内，不能移动到自身子目录。");
+            return ToolErrors.Path($"{input.Target} 在 {input.Source} 之内，不能移动到自身子目录。");
         }
 
         try
@@ -115,11 +122,11 @@ public sealed class MoveFileTool : ITool
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.WriteFailed($"移动 {source} 到 {target} 失败：{ex.Message}");
+            return ToolErrors.WriteFailed($"移动 {input.Source} 到 {input.Target} 失败：{ex.Message}");
         }
 
         return ToolDataJson.Payload(
-            new FileMoveData(source, target),
+            new FileMoveData(input.Source, input.Target),
             FileToolJson.Default.FileMoveData);
     }
 }

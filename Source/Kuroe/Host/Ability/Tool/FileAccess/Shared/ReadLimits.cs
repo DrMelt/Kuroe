@@ -1,8 +1,6 @@
 using System.Globalization;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
@@ -26,12 +24,12 @@ public readonly record struct ReadLimits(int Characters, int LineCharacters)
     /// <summary>单行行长上限的缺省值。</summary>
     public const int DefaultLineCharacters = 300;
 
-    /// <summary>从工具实参解析 maxChars 与 maxLineChars。缺省取默认值，非数字、越界或非正数时拒绝。</summary>
-    public static ErrorOr<ReadLimits> Parse(ToolArguments arguments)
+    /// <summary>从 maxChars 与 maxLineChars 文本解析。缺省取默认值，非数字、越界或非正数时拒绝。</summary>
+    public static ErrorOr<ReadLimits> Parse(string? maxChars, string? maxLineChars)
     {
         ErrorOr<int> characters = ParseNumber(
             MaxCharsName,
-            arguments.Text(new ToolName(MaxCharsName)),
+            maxChars,
             DefaultCharacters);
         if (characters.IsError)
         {
@@ -46,7 +44,7 @@ public readonly record struct ReadLimits(int Characters, int LineCharacters)
 
         ErrorOr<int> lineCharacters = ParseNumber(
             MaxLineCharsName,
-            arguments.Text(new ToolName(MaxLineCharsName)),
+            maxLineChars,
             DefaultLineCharacters);
         if (lineCharacters.IsError)
         {

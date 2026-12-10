@@ -1,4 +1,3 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
@@ -48,9 +47,9 @@ internal static class Rebase
         ],
         Groups:
         [
-            new ToolParameterGroup(
+            new CommandToolParameterGroup(
                 [new ToolName(Upstream), new ToolName(Abort), new ToolName(Continue), new ToolName(Skip)]),
-            new ToolParameterGroup(
+            new CommandToolParameterGroup(
                 [new ToolName(Autostash), new ToolName(Abort), new ToolName(Continue), new ToolName(Skip)]),
         ]);
 }

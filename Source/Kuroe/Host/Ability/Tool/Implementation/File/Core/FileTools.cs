@@ -30,12 +30,18 @@ internal static class FileTools
 
         return resolved.IsError
             ? Failed(binding, resolved.FirstError.Description, files)
-            : new FileScope(resolved.Value.Path, resolved.Value.Path, "路径基准", "工作路径", files);
+            : new FileScope(
+                resolved.Value.Path,
+                resolved.Value.Path,
+                "路径基准",
+                "工作路径",
+                files,
+                PathAccess);
     }
 
     /// <summary>建立带绑定错误的空作用域，根取工作区根。</summary>
     private static FileScope Failed(ToolBinding binding, string message, IWorkspaceFiles files) =>
-        new(binding.WorkspaceDirectory, binding.WorkspaceDirectory, "路径基准", "工作区", files)
+        new(binding.WorkspaceDirectory, binding.WorkspaceDirectory, "路径基准", "工作区", files, PathAccess)
         {
             BindingError = ToolErrors.Path(message),
         };

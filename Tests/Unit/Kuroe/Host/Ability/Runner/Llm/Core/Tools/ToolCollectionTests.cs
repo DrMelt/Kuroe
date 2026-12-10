@@ -212,7 +212,7 @@ public sealed class ToolCollectionTests
     private static ProcessJournal Journal() => new(TimeProvider.System);
 
     private static ToolDefinition EmptyDefinition(string path) =>
-        new(new ToolPath(path), "测试工具", [])
+        new(new ToolPath(path), "测试工具", ToolInputSchema.Empty)
         {
             ReturnSchema = ToolReturnSchema.Empty,
         };
@@ -220,7 +220,7 @@ public sealed class ToolCollectionTests
     private sealed class FailingTool(Action? onInvoke = null) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [EmptyDefinition("cmd/Run").BindData(_ =>
+            [EmptyDefinition("cmd/Run").BindData(() =>
             {
                 onInvoke?.Invoke();
 
@@ -231,7 +231,7 @@ public sealed class ToolCollectionTests
     private sealed class TimedTool(Action onInvoke, string result) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", [])
+            [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
             {
                 ReturnSchema = ToolReturnSchema.Of(
                     ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
@@ -241,7 +241,7 @@ public sealed class ToolCollectionTests
                         required = new[] { "text" },
                         additionalProperties = false,
                     }))),
-            }.BindData(_ =>
+            }.BindData(() =>
             {
                 onInvoke();
 
@@ -254,7 +254,7 @@ public sealed class ToolCollectionTests
     private sealed class ThrowingTool(Action onInvoke) : ITool
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
-            [EmptyDefinition("cmd/Run").BindData(_ =>
+            [EmptyDefinition("cmd/Run").BindData(() =>
             {
                 onInvoke();
                 throw new InvalidOperationException("坏了");
@@ -265,7 +265,7 @@ public sealed class ToolCollectionTests
     {
         public IReadOnlyList<ToolFunction> Functions { get; } =
             [
-                .. paths.Select(path => EmptyDefinition(path).BindData(_ => ToolPayload.Empty)),
+                .. paths.Select(path => EmptyDefinition(path).BindData(() => ToolPayload.Empty)),
             ];
     }
 

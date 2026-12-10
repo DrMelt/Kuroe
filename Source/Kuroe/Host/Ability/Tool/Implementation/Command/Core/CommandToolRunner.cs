@@ -1,10 +1,8 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Process;
 
@@ -14,11 +12,9 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command;
 /// 路径参数由工具函数在调用前校验，这里按同一规则取出解析后的绝对路径供模板展开。</summary>
 internal sealed class CommandToolRunner
 {
-    private readonly ToolDefinition _toolDefinition;
     private readonly CommandToolDefinition _definition;
     private readonly IProcessRunner _process;
     private readonly IReadOnlyDictionary<string, string> _variables;
-    private readonly ToolPathBinding _pathBinding;
     private readonly Error? _bindingError;
     private readonly string _workingDirectory;
 
@@ -29,7 +25,6 @@ internal sealed class CommandToolRunner
         IProcessRunner process)
     {
         _definition = definition;
-        _toolDefinition = definition.Definition;
         _process = process;
 
         ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
@@ -38,20 +33,7 @@ internal sealed class CommandToolRunner
             definition.PathVariables);
         _variables = resolved.IsError ? new Dictionary<string, string>() : resolved.Value.Variables;
         _workingDirectory = resolved.IsError ? binding.WorkspaceDirectory : resolved.Value.Path;
-
-        ErrorOr<ToolPathBinding> pathBinding = _toolDefinition.Paths.Bind(definition.ToolParameters);
-        _pathBinding = pathBinding.IsError ? ToolPathBinding.Empty : pathBinding.Value;
-        Error? bindingError = null;
-        if (resolved.IsError)
-        {
-            bindingError = ToolErrors.Path(resolved.FirstError.Description);
-        }
-        else if (pathBinding.IsError)
-        {
-            bindingError = ToolErrors.Internal(pathBinding.FirstError.Description);
-        }
-
-        _bindingError = bindingError;
+        _bindingError = resolved.IsError ? ToolErrors.Path(resolved.FirstError.Description) : null;
 
         Paths = new ToolPathScope(_workingDirectory, _workingDirectory, "工作路径");
     }
@@ -59,16 +41,15 @@ internal sealed class CommandToolRunner
     /// <summary>路径参数的解析范围：实参按工作路径解析，根目录也是工作路径。</summary>
     public ToolPathScope Paths { get; }
 
-    /// <summary>展开模板并执行命令，结果交回结构化输出，错误以 ErrorOr 表达。路径参数由统一调用校验解析后以绝对路径进入命令行。</summary>
-    public ErrorOr<ToolPayload> Execute(ToolArguments arguments)
+    /// <summary>展开模板并执行命令，结果交回结构化输出，错误以 ErrorOr 表达。路径参数由命令工具自行解析后以绝对路径进入命令行。</summary>
+    public ErrorOr<ToolPayload> Execute(CommandToolInput arguments)
     {
         if (_bindingError is { } error)
         {
             return error;
         }
 
-        ErrorOr<IReadOnlyDictionary<ToolName, object?>> resolved =
-            ToolCallValidation.Validate(_toolDefinition, arguments, _pathBinding, Paths);
+        ErrorOr<IReadOnlyDictionary<ToolName, object?>> resolved = ResolvePaths(arguments);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
@@ -81,6 +62,47 @@ internal sealed class CommandToolRunner
         }
 
         return Invoke(argv.Value);
+    }
+
+    /// <summary>解析全部路径参数，返回按参数名给出的替换值，未给出的参数不出现在结果里。</summary>
+    private ErrorOr<IReadOnlyDictionary<ToolName, object?>> ResolvePaths(CommandToolInput arguments)
+    {
+        Dictionary<ToolName, object?> resolved = [];
+
+        foreach (CommandToolParameter parameter in _definition.Parameters.Where(parameter => parameter.IsPath))
+        {
+            IReadOnlyList<string> values = parameter.Values(arguments);
+            if (values.Count == 0)
+            {
+                continue;
+            }
+
+            List<string> absolute = [];
+            foreach (string value in values)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return ToolErrors.Argument($"路径参数 {parameter.Name.Value} 不能为空。");
+                }
+
+                if (value.StartsWith(':'))
+                {
+                    return ToolErrors.Argument($"路径参数 {parameter.Name.Value} 不能以 : 开头。");
+                }
+
+                ErrorOr<string> path = Paths.Resolve(value, parameter.PathAccess);
+                if (path.IsError)
+                {
+                    return path.ErrorsOrEmptyList;
+                }
+
+                absolute.Add(path.Value);
+            }
+
+            resolved[parameter.Name] = parameter.IsList ? absolute : absolute[0];
+        }
+
+        return resolved;
     }
 
     /// <summary>在工作目录执行展开后的命令行，交回命令行、退出码、输出与截断标记；超时或启动失败以 ErrorOr 表达。</summary>

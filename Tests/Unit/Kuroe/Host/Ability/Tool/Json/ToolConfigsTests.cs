@@ -109,7 +109,7 @@ public sealed class ToolConfigsTests
     /// <summary>测试用配置工具：定义与配置形态由路径给出，载体没有函数。</summary>
     private static ConfiguredTool Tool(string path) =>
         new(
-            new ToolDefinition(new ToolPath(path), "说明", [])
+            new ToolDefinition(new ToolPath(path), "说明", ToolInputSchema.Empty)
             {
                 ReturnSchema = ToolReturnSchema.Empty,
             },

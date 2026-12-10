@@ -1,6 +1,5 @@
 using Kuroe.Console.Ports;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Json;
 
@@ -21,7 +20,7 @@ internal sealed class TuiToolCatalog(
             definition.Path.Value,
             definition.Path.Name.Value,
             definition.Description,
-            definition.Parameters.Labels(),
+            ToolInputLabels.Labels(definition.InputSchema.Json),
             Configuration(definition.Path))),
     ];
 

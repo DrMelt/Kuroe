@@ -477,7 +477,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     /// <summary>按模型调用工具的方式取回执文本，实参按参数名给出。</summary>
     private static string Call(ITool tool, Dictionary<string, object?> arguments)
     {
-        string json = ToolResult.Render(tool.Functions.Single().Invoke(new ToolArguments(arguments)));
+        string json = ToolResult.Render(tool.Functions.Single().Invoke(new ToolCallArguments(arguments)));
         using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
 
         if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)

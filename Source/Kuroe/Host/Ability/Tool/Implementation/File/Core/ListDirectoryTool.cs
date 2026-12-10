@@ -2,13 +2,10 @@ using System.Globalization;
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
@@ -20,8 +17,6 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 public sealed class ListDirectoryTool : ITool
 {
     private const string PathName = "path";
-    private const string Include = "include";
-    private const string Exclude = "exclude";
     private const string Recursive = "recursive";
     private const string Depth = "depth";
     private const string Kind = "kind";
@@ -33,19 +28,10 @@ public sealed class ListDirectoryTool : ITool
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/ListDirectory"),
         $"列出路径基准目录内一个目录的条目。缺省只列直接子项，{Recursive} 为真或给出 {Depth} 时递归。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选输出条目，排除模式命中目录时整棵子树不再进入。条目最多返回 {DirectoryListingLimit.MaxEntries} 条，超出时截断并在 data 中给出总数与截断标记。",
-        [
-            ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的目录路径，缺省为路径基准目录"),
-            ToolParameterFactory.TextList(new ToolName(Include), "只包含名称匹配的条目，支持 * 与 ?，区分大小写，省略时不限制"),
-            ToolParameterFactory.TextList(new ToolName(Exclude), "排除名称匹配的条目，支持 * 与 ?，区分大小写，目录命中时整棵子树排除"),
-            ToolParameterFactory.Flag(new ToolName(Recursive), "递归列出全部层级，布尔，缺省为假", defaultFlag: false),
-            ToolParameterFactory.Text(new ToolName(Depth), $"最大层级，1 只列直接子项，2 包含下一层，与 {Recursive} 互斥"),
-            ToolParameterFactory.Text(new ToolName(Kind), "条目类型，all、file 或 directory，缺省 all"),
-        ],
+        ToolInputSchema.FromType(FileToolJson.Default.ListDirectoryInput),
         FileToolJson.Default.FileListData,
-        [PathVariables.RootName],
-        [new ToolParameterGroup([new ToolName(Recursive), new ToolName(Depth)])],
-        workingPath: "{root}",
-        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
+        variables: [PathVariables.RootName],
+        workingPath: "{root}");
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
@@ -67,35 +53,44 @@ public sealed class ListDirectoryTool : ITool
     {
         _scope = scope;
         _walker = new DirectoryWalker(scope, files, FileTools.PathAccess);
-        Functions = [Definition.BindData(List, scope.Paths)];
+        Functions = [Definition.BindData(FileToolJson.Default.ListDirectoryInput, List)];
     }
 
     /// <summary>列出目录条目，按相对路径序数排序并标注目录；错误与拒绝以 ErrorOr 表达。</summary>
-    private ErrorOr<ToolPayload> List(ToolArguments arguments)
+    private ErrorOr<ToolPayload> List(ListDirectoryInput input)
     {
-        string path = arguments.Text(new ToolName(PathName)) ?? string.Empty;
+        string path = input.Path ?? string.Empty;
+        if (path.Length > 0 && FileToolArguments.ValidatePath(PathName, path) is { } invalidPath)
+        {
+            return invalidPath;
+        }
 
-        ErrorOr<int?> depth = ParseDepth(arguments.Text(new ToolName(Depth)));
+        bool recursive = input.Recursive;
+        bool depthGiven = input.Depth is not null;
+
+        if (FileToolArguments.Exclusive((Recursive, recursive), (Depth, depthGiven)) is { } conflict)
+        {
+            return conflict;
+        }
+
+        ErrorOr<int?> depth = ParseDepth(input.Depth);
         if (depth.IsError)
         {
             return depth.ErrorsOrEmptyList;
         }
 
-        ErrorOr<DirectoryKind> kind = ParseKind(arguments.Text(new ToolName(Kind)));
+        ErrorOr<DirectoryKind> kind = ParseKind(input.Kind);
         if (kind.IsError)
         {
             return kind.ErrorsOrEmptyList;
         }
 
-        ErrorOr<FileFilter> filter = FileFilter.Create(
-            arguments.List(new ToolName(Include)),
-            arguments.List(new ToolName(Exclude)));
+        ErrorOr<FileFilter> filter = FileFilter.Create(input.Include, input.Exclude);
         if (filter.IsError)
         {
             return filter.ErrorsOrEmptyList;
         }
 
-        bool recursive = arguments.Flag(new ToolName(Recursive)) == true;
         int? effectiveDepth = depth.Value ?? (recursive ? null : 1);
 
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =

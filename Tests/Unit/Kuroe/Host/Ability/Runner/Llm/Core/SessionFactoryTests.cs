@@ -1,7 +1,6 @@
 using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Shared;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
@@ -163,9 +162,6 @@ public sealed class SessionFactoryTests
 
     private sealed class ToolJson : IToolJson
     {
-        public ToolInputSchema Schema(IReadOnlyList<ToolParameter> parameters) =>
-            ToolInputSchema.Of(parameters);
-
         public string Describe(AIFunctionArguments arguments) => string.Empty;
     }
 

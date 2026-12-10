@@ -42,7 +42,7 @@ public sealed class CatalogKuroeInfoToolTests
     }
 
     private static JsonElement Data(CatalogKuroeInfoTool tool) =>
-        Assert.Single(tool.Functions).Invoke(new ToolArguments(new Dictionary<string, object?>())).Value.Data;
+        Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 
     private sealed class FakeCatalog(CatalogSummary summary) : ICatalogView
     {
