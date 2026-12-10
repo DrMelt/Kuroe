@@ -29,7 +29,7 @@ public sealed class ReplaceTextTool : ITool
     private readonly IFileReplacer _replacer;
 
     /// <summary>在多个文本文件中按字面文本或正则表达式批量替换。</summary>
-    public static ToolDefinition Definition { get; } = new(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/ReplaceText"),
         "在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${name} 分组引用，正则作用于归一换行后的整段文件内容，保留原文件的编码、BOM 与换行风格，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         [
@@ -41,11 +41,11 @@ public sealed class ReplaceTextTool : ITool
             ToolParameterFactory.Flag(new ToolName(Regex), $"{Pattern} 是否按正则表达式解释，布尔，缺省为假", defaultFlag: false),
             ToolParameterFactory.Flag(new ToolName(DryRun), "只报告将发生的替换，不写入文件，布尔，缺省为假", defaultFlag: false),
             ToolParameterFactory.Text(new ToolName(EncodingName), "写回编码，支持 utf-8、utf-8-bom、utf-16、utf-16be，缺省保留各文件编码；给出时所有写回文件使用该编码"),
-        ], [PathVariables.RootName], WorkingPath: "{root}",
-        PathPolicy: new([new ToolPathRule(new ToolName(Paths), FileTools.PathAccess)]))
-    {
-        ReturnSchema = FileToolSchemas.Replace,
-    };
+        ],
+        FileToolJson.Default.FileReplaceData,
+        [PathVariables.RootName],
+        workingPath: "{root}",
+        pathPolicy: new([new ToolPathRule(new ToolName(Paths), FileTools.PathAccess)]));
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

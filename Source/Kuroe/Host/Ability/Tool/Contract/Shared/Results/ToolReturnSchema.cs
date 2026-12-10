@@ -3,8 +3,8 @@ using System.Text.Json;
 
 namespace Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 
-/// <summary>工具返回 schema：统一成功与失败 envelope，data 由具体工具给出。</summary>
-public static class ToolReturnSchema
+/// <summary>工具返回 schema：统一成功与失败 envelope，data 由具体工具的 <see cref="ToolDataSchema"/> 给出。</summary>
+public sealed class ToolReturnSchema : ToolSchema
 {
     /// <summary>schema 写出配置：非 ASCII 字符不转义。</summary>
     private static readonly JsonWriterOptions Rendering = new()
@@ -12,22 +12,19 @@ public static class ToolReturnSchema
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>空数据对象的 schema，没有业务字段的工具使用。</summary>
-    public static JsonElement Empty { get; } = CreateEmpty();
-
-    /// <summary>建立空数据 schema 的返回 schema。</summary>
-    private static JsonElement CreateEmpty()
+    private ToolReturnSchema(JsonElement json) : base(json)
     {
-        using JsonDocument document = JsonDocument.Parse(
-            """{"type":"object","properties":{},"additionalProperties":false}""");
-
-        return Of(document.RootElement);
     }
+
+    /// <summary>空数据对象的返回 schema，没有业务字段的工具使用。</summary>
+    public static ToolReturnSchema Empty { get; } = Of(ToolDataSchema.Empty);
 
     /// <summary>按工具 data schema 生成完整的成功与失败返回 schema。</summary>
     /// <param name="dataSchema">成功时的 data 对象 schema。</param>
-    public static JsonElement Of(JsonElement dataSchema)
+    public static ToolReturnSchema Of(ToolDataSchema dataSchema)
     {
+        ArgumentNullException.ThrowIfNull(dataSchema);
+
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer, Rendering))
         {
@@ -41,11 +38,11 @@ public static class ToolReturnSchema
 
         using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
 
-        return document.RootElement.Clone();
+        return new ToolReturnSchema(document.RootElement.Clone());
     }
 
     /// <summary>写出成功 envelope 的 schema。</summary>
-    private static void WriteSuccess(Utf8JsonWriter writer, JsonElement dataSchema)
+    private static void WriteSuccess(Utf8JsonWriter writer, ToolDataSchema dataSchema)
     {
         writer.WriteStartObject();
         writer.WriteString("type", "object");

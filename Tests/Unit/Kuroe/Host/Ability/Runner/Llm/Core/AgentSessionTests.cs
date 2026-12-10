@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
@@ -477,8 +476,8 @@ public sealed class AgentSessionTests
 
     private sealed class ToolJson : IToolJson
     {
-        public JsonElement Schema(IReadOnlyList<ToolParameter> parameters) =>
-            JsonSerializer.SerializeToElement(new { });
+        public ToolInputSchema Schema(IReadOnlyList<ToolParameter> parameters) =>
+            ToolInputSchema.Of(parameters);
 
         public string Describe(AIFunctionArguments arguments) => string.Empty;
     }

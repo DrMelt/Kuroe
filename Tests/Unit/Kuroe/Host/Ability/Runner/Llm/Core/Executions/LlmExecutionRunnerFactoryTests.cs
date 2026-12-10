@@ -104,8 +104,8 @@ public sealed class LlmExecutionRunnerFactoryTests
 
     private sealed class ToolJson : IToolJson
     {
-        public JsonElement Schema(IReadOnlyList<ToolParameter> parameters) =>
-            JsonSerializer.SerializeToElement(new { });
+        public ToolInputSchema Schema(IReadOnlyList<ToolParameter> parameters) =>
+            ToolInputSchema.Of(parameters);
 
         public string Describe(AIFunctionArguments arguments) => string.Empty;
     }

@@ -21,15 +21,14 @@ public sealed class GetFileInfoTool : ITool
     private readonly IWorkspaceFiles _files;
 
     /// <summary>取一个文件的文件系统信息。</summary>
-    public static ToolDefinition Definition { get; } = new(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/GetFileInfo"),
         "取路径基准目录内一个文件的文件系统信息：字节大小、创建/修改/访问时间、只读隐藏系统归档属性。只报文件系统事实，不判断内容；目录用 ListDirectory 列出条目。",
         [ToolParameterFactory.Text(new ToolName(PathName), "相对路径基准目录的文件路径", required: true)],
-        [PathVariables.RootName], WorkingPath: "{root}",
-        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
-    {
-        ReturnSchema = FileToolSchemas.Info,
-    };
+        FileToolJson.Default.FileInfoData,
+        [PathVariables.RootName],
+        workingPath: "{root}",
+        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

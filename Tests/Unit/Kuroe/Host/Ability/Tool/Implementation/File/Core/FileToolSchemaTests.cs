@@ -9,7 +9,7 @@ public sealed class FileToolSchemaTests
     [Fact(DisplayName = "读取文件 schema 区分原文与按行分支")]
     public void Read_schema_has_raw_and_lines_branches()
     {
-        JsonElement data = ReadFileTool.Definition.ReturnSchema
+        JsonElement data = ReadFileTool.Definition.ReturnSchema.Json
             .GetProperty("anyOf")[0]
             .GetProperty("properties")
             .GetProperty("data");

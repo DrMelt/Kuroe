@@ -80,7 +80,7 @@ public sealed class ToolParameterTests
         ToolParameter parameter = ToolParameterFactory.Schema(
             new ToolName("payload"),
             "负载",
-            document.RootElement.Clone(),
+            ToolParameterSchema.FromJson(document.RootElement.Clone()),
             required: true);
 
         JsonElement schema = SchemaOf(parameter);

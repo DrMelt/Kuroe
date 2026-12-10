@@ -7,6 +7,7 @@
 - 值形态：每种形态负责 schema、实参取值、出现判断与默认值。
 - 参数构造：`ToolParameterFactory` 按值形态与使用规则创建 `ToolParameter`，布尔开关不能必填。
 - 能力实现：文本与布尔形态实现参数契约的读取与默认值能力，供路径绑定、命令模板与参数展示复用。
+- schema 角色：JSON 类型与完整 schema 形态使用 `ToolParameterSchema`，输入 schema 由参数契约的 `ToolInputSchema` 按声明拼装。
 
 ## 边界外
 

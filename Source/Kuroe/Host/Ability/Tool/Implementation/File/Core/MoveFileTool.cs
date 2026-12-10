@@ -23,21 +23,21 @@ public sealed class MoveFileTool : ITool
     private readonly IWorkspaceFiles _files;
 
     /// <summary>把文件或目录移动到另一个路径。</summary>
-    public static ToolDefinition Definition { get; } = new(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/MoveFile"),
         "把路径基准目录内的文件或目录移动到另一个路径，移动到同一目录下的新名字即重命名。目标已存在时拒绝，目标父目录缺失时自动创建。",
         [
             ToolParameterFactory.Text(new ToolName(SourceName), "相对路径基准目录的现有文件或目录路径", required: true),
             ToolParameterFactory.Text(new ToolName(TargetName), "相对路径基准目录的移动后完整路径", required: true),
-        ], [PathVariables.RootName], WorkingPath: "{root}",
-        PathPolicy: new(
+        ],
+        FileToolJson.Default.FileMoveData,
+        [PathVariables.RootName],
+        workingPath: "{root}",
+        pathPolicy: new(
         [
             new ToolPathRule(new ToolName(SourceName), FileTools.PathAccess),
             new ToolPathRule(new ToolName(TargetName), FileTools.PathAccess),
-        ]))
-    {
-        ReturnSchema = FileToolSchemas.Move,
-    };
+        ]));
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
@@ -33,18 +33,47 @@ public sealed record ToolDefinition(
     /// <summary>路径参数规则，未声明时为空。</summary>
     public ToolPathPolicy Paths => PathPolicy ?? ToolPathPolicy.Empty;
 
-    /// <summary>工具返回 schema，描述成功与失败 envelope 以及 data 的形状。每个工具定义都必须显式给出。</summary>
-    public required JsonElement ReturnSchema { get; init; }
+    /// <summary>工具返回 schema，描述成功与失败 envelope 以及 data 的形状。每个工具定义都必须带有返回 schema。</summary>
+    public required ToolReturnSchema ReturnSchema { get; init; }
+
+    /// <summary>按 data 类型元数据建立工具定义，返回 schema 由 data schema 生成。</summary>
+    public static ToolDefinition WithData<T>(
+        ToolPath path,
+        string description,
+        IReadOnlyList<ToolParameter> parameters,
+        JsonTypeInfo<T> dataType,
+        IReadOnlyList<string>? variables = null,
+        IReadOnlyList<ToolParameterGroup>? groups = null,
+        string? workingPath = null,
+        ToolPathPolicy? pathPolicy = null) where T : IToolData =>
+        WithData(
+            path,
+            description,
+            parameters,
+            ToolDataSchema.FromType(dataType),
+            variables,
+            groups,
+            workingPath,
+            pathPolicy);
+
+    /// <summary>按 data schema 建立工具定义，返回 schema 由 data schema 生成。</summary>
+    public static ToolDefinition WithData(
+        ToolPath path,
+        string description,
+        IReadOnlyList<ToolParameter> parameters,
+        ToolDataSchema dataSchema,
+        IReadOnlyList<string>? variables = null,
+        IReadOnlyList<ToolParameterGroup>? groups = null,
+        string? workingPath = null,
+        ToolPathPolicy? pathPolicy = null) =>
+        new(path, description, parameters, variables, groups, workingPath, pathPolicy)
+        {
+            ReturnSchema = ToolReturnSchema.Of(dataSchema),
+        };
 
     /// <summary>把定义绑上结构化调用体，得到模型可调用的函数。声明了路径参数时必须给出路径范围。</summary>
     public ToolFunction BindData(Func<ToolArguments, ErrorOr<ToolPayload>> invoke, ToolPathScope? paths = null)
     {
-        if (ReturnSchema.ValueKind != JsonValueKind.Object
-            || !ReturnSchema.TryGetProperty("anyOf", out _))
-        {
-            throw new InvalidOperationException($"工具 {Path.Value} 没有返回 schema。");
-        }
-
         if (Parameters.Select(parameter => parameter.Name).Distinct().Count() != Parameters.Count)
         {
             throw new InvalidOperationException($"工具 {Path.Value} 的参数名重复。");

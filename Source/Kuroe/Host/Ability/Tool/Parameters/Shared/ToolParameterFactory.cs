@@ -1,7 +1,7 @@
-using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 
 namespace Kuroe.Host.Ability.Tool.Parameters.Shared;
 
@@ -41,7 +41,7 @@ public static class ToolParameterFactory
     public static ToolParameter Schema(
         ToolName name,
         string description,
-        JsonElement jsonSchema,
+        ToolParameterSchema jsonSchema,
         bool required = false) =>
         new(name, description, new ToolSchemaShape(jsonSchema), required);
 }

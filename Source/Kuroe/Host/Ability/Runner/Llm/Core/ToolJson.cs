@@ -18,39 +18,8 @@ public sealed class ToolJson : IToolJson
     };
 
     /// <summary>参数的 JSON Schema，随请求交给模型。</summary>
-    public JsonElement Schema(IReadOnlyList<ToolParameter> parameters)
-    {
-        using MemoryStream buffer = new();
-        using (Utf8JsonWriter writer = new(buffer))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("type", "object");
-            writer.WriteStartObject("properties");
-            foreach (ToolParameter parameter in parameters)
-            {
-                writer.WritePropertyName(parameter.Name.Value);
-                parameter.WriteSchema(writer);
-            }
-
-            writer.WriteEndObject();
-            if (parameters.Any(parameter => parameter.Required))
-            {
-                writer.WriteStartArray("required");
-                foreach (ToolParameter parameter in parameters.Where(parameter => parameter.Required))
-                {
-                    writer.WriteStringValue(parameter.Name.Value);
-                }
-
-                writer.WriteEndArray();
-            }
-
-            writer.WriteEndObject();
-        }
-
-        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
-
-        return document.RootElement.Clone();
-    }
+    public ToolInputSchema Schema(IReadOnlyList<ToolParameter> parameters) =>
+        ToolInputSchema.Of(parameters);
 
     /// <summary>实参写成 JSON 文本。</summary>
     public string Describe(AIFunctionArguments arguments)

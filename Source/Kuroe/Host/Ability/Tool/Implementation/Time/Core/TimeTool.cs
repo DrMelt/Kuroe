@@ -12,10 +12,11 @@ public sealed class TimeTool(TimeProvider time) : ITool
 {
     /// <summary>获取当前系统时区与当地时间的函数定义。</summary>
     private static readonly ToolDefinition GetLocalTime =
-        new(new ToolPath("GetLocalTime"), "获取当前系统时区与准确当地时间", [])
-        {
-            ReturnSchema = ToolReturnSchema.Of(ToolDataJson.Schema(TimeToolJson.Default.TimeToolData)),
-        };
+        ToolDefinition.WithData(
+            new ToolPath("GetLocalTime"),
+            "获取当前系统时区与准确当地时间",
+            [],
+            TimeToolJson.Default.TimeToolData);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; } =

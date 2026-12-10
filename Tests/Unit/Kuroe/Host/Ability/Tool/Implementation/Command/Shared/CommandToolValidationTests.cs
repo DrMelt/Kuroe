@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Kuroe.Host.Platform;
 using Xunit;
@@ -196,7 +197,7 @@ public sealed class CommandToolValidationTests
     {
         using JsonDocument document = JsonDocument.Parse("""{"type":"object"}""");
         CommandToolParameter parameter = new(
-            ToolParameterFactory.Schema(new ToolName("payload"), "负载", document.RootElement.Clone()),
+            ToolParameterFactory.Schema(new ToolName("payload"), "负载", ToolParameterSchema.FromJson(document.RootElement.Clone())),
             false,
             false,
             null);

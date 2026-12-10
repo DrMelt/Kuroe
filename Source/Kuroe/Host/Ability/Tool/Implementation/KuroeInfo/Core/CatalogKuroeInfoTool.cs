@@ -12,13 +12,11 @@ public sealed class CatalogKuroeInfoTool : ITool
     private readonly ICatalogView _catalog;
 
     /// <summary>查看模型目录的函数定义。</summary>
-    private static readonly ToolDefinition GetCatalog = new(
+    private static readonly ToolDefinition GetCatalog = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetCatalog"),
         "查看模型目录：提供商（端点与凭据是否已设置）、已注册模型的本地名与提供商模型名、当前选中模型。",
-        [])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Catalog,
-    };
+        [],
+        KuroeInfoToolJson.Default.CatalogData);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

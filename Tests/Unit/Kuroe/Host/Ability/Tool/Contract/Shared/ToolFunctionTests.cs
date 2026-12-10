@@ -237,14 +237,14 @@ public sealed class ToolFunctionTests
         Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => Text("已写入")));
     }
 
-    private static readonly JsonElement TextSchema = ToolReturnSchema.Of(
-        JsonSerializer.SerializeToElement(new
+    private static readonly ToolReturnSchema TextSchema = ToolReturnSchema.Of(
+        ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
         {
             type = "object",
             properties = new { text = new { type = "string" } },
             required = new[] { "text" },
             additionalProperties = false,
-        }));
+        })));
 
     /// <summary>文本数据对象。</summary>
     private static ToolPayload Text(string value) => TestPayloads.Text(value);

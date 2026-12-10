@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Rules;
 
@@ -11,7 +12,7 @@ internal static class ContractPortSchemas
     /// <summary>按需交回端口与本执行规则表生成 valuesJson 的对象 schema。</summary>
     /// <param name="ports">本次执行声明的需交回端口。</param>
     /// <param name="rules">本次执行请求携带的规则表，未给出时为空。</param>
-    public static JsonElement Of(IReadOnlyList<ExecutionOutputPort> ports, ExecutionRuleTable? rules)
+    public static ToolParameterSchema Of(IReadOnlyList<ExecutionOutputPort> ports, ExecutionRuleTable? rules)
     {
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
@@ -35,7 +36,7 @@ internal static class ContractPortSchemas
 
         using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
 
-        return document.RootElement.Clone();
+        return ToolParameterSchema.FromJson(document.RootElement.Clone());
     }
 
     /// <summary>按执行规则表写出约束列表：规则名、可选提示文本、表达式与引用端口。没有规则时不写该键。</summary>

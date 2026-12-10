@@ -12,15 +12,15 @@ public sealed class ToolDataTests
     [Fact(DisplayName = "类型化 data 同时生成 schema 与 payload")]
     public void Typed_data_generates_schema_and_payload()
     {
-        JsonElement schema = ToolDataJson.Schema(SampleJson.Default.SampleData);
+        ToolDataSchema schema = ToolDataJson.Schema(SampleJson.Default.SampleData);
         ToolPayload payload = ToolDataJson.Payload(
             new SampleData("值"),
             SampleJson.Default.SampleData);
 
-        Assert.Equal("object", schema.GetProperty("type").GetString());
-        Assert.True(schema.GetProperty("properties").TryGetProperty("text", out JsonElement text));
+        Assert.Equal("object", schema.Json.GetProperty("type").GetString());
+        Assert.True(schema.Json.GetProperty("properties").TryGetProperty("text", out JsonElement text));
         Assert.Equal("说明", text.GetProperty("description").GetString());
-        Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
+        Assert.False(schema.Json.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal("值", payload.Data.GetProperty("text").GetString());
     }
 }

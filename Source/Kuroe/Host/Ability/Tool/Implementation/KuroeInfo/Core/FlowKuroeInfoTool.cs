@@ -19,24 +19,20 @@ public sealed class FlowKuroeInfoTool : ITool
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }
 
-    private static readonly ToolDefinition ListFlows = new(
+    private static readonly ToolDefinition ListFlows = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListFlows"),
         "列出流程模板：流程名、引擎、执行节点路径与说明。",
-        [])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Flows,
-    };
+        [],
+        KuroeInfoToolJson.Default.FlowsData);
 
-    private static readonly ToolDefinition GetFlow = new(
+    private static readonly ToolDefinition GetFlow = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetFlow"),
         "查看指定流程的展开节点表：模型、节点类型名与要求。",
         [
             ToolParameterFactory.Text(new ToolName("flowName"), "要查看的流程名", required: true),
             ToolParameterFactory.Text(new ToolName("engine"), "流程实现，如 graph 或 maf；省略时列出全部实现", required: false),
-        ])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Flow,
-    };
+        ],
+        KuroeInfoToolJson.Default.FlowData);
 
     /// <summary>用流程模板目录建立载体。</summary>
     public FlowKuroeInfoTool(IFlowTemplateCatalog flows)

@@ -25,7 +25,7 @@ public sealed class ReadFileTool : ITool
     private readonly IFileScope _scope;
 
     /// <summary>读取单个文件指定行号范围。</summary>
-    public static ToolDefinition Definition { get; } = new(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/ReadFile"),
         $"读取路径基准目录内文本文件指定行号范围的内容。data 的 lines 逐行给出 number、text、terminator 与 truncated，from、to 为请求范围，toBeyondEnd 表示结束行超出文件尾，truncated 表示内容因字符预算被截断。正文总字符缺省 {ReadLimits.DefaultCharacters}，最多 {ReadLimits.MaximumCharacters}；单行行长缺省 {ReadLimits.DefaultLineCharacters} 字符，超出时截断并丢弃终止符。起始行超出文件行数时拒绝。{Tail} 读取末尾行，{Raw} 按原文读取，二者与 {LineRange.FromName}、{LineRange.ToName} 互斥。",
         [
@@ -36,7 +36,9 @@ public sealed class ReadFileTool : ITool
             ToolParameterFactory.Flag(new ToolName(Raw), $"按原文读取，不逐行处理，忽略 {ReadLimits.MaxLineCharsName}，与 {LineRange.FromName}、{LineRange.ToName}、{Tail} 互斥", defaultFlag: false),
             ToolParameterFactory.Text(new ToolName(ReadLimits.MaxCharsName), $"正文总字符上限，数字，缺省 {ReadLimits.DefaultCharacters}，最大 {ReadLimits.MaximumCharacters}"),
             ToolParameterFactory.Text(new ToolName(ReadLimits.MaxLineCharsName), $"单行行长上限，含终止符，数字，缺省 {ReadLimits.DefaultLineCharacters}"),
-        ], [PathVariables.RootName],
+        ],
+        FileReadDataSchema.Read,
+        [PathVariables.RootName],
         [
             new ToolParameterGroup([new ToolName(Tail), new ToolName(LineRange.FromName)]),
             new ToolParameterGroup([new ToolName(Tail), new ToolName(LineRange.ToName)]),
@@ -44,11 +46,8 @@ public sealed class ReadFileTool : ITool
             new ToolParameterGroup([new ToolName(Raw), new ToolName(LineRange.ToName)]),
             new ToolParameterGroup([new ToolName(Raw), new ToolName(Tail)]),
         ],
-        WorkingPath: "{root}",
-        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
-    {
-        ReturnSchema = FileToolSchemas.Read,
-    };
+        workingPath: "{root}",
+        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

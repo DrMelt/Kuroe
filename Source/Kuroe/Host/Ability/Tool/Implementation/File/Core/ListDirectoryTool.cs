@@ -30,7 +30,7 @@ public sealed class ListDirectoryTool : ITool
     private readonly DirectoryWalker _walker;
 
     /// <summary>列出目录条目。</summary>
-    public static ToolDefinition Definition { get; } = new(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/ListDirectory"),
         $"列出路径基准目录内一个目录的条目。缺省只列直接子项，{Recursive} 为真或给出 {Depth} 时递归。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选输出条目，排除模式命中目录时整棵子树不再进入。条目最多返回 {DirectoryListingLimit.MaxEntries} 条，超出时截断并在 data 中给出总数与截断标记。",
         [
@@ -40,13 +40,12 @@ public sealed class ListDirectoryTool : ITool
             ToolParameterFactory.Flag(new ToolName(Recursive), "递归列出全部层级，布尔，缺省为假", defaultFlag: false),
             ToolParameterFactory.Text(new ToolName(Depth), $"最大层级，1 只列直接子项，2 包含下一层，与 {Recursive} 互斥"),
             ToolParameterFactory.Text(new ToolName(Kind), "条目类型，all、file 或 directory，缺省 all"),
-        ], [PathVariables.RootName],
+        ],
+        FileToolJson.Default.FileListData,
+        [PathVariables.RootName],
         [new ToolParameterGroup([new ToolName(Recursive), new ToolName(Depth)])],
-        WorkingPath: "{root}",
-        PathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]))
-    {
-        ReturnSchema = FileToolSchemas.List,
-    };
+        workingPath: "{root}",
+        pathPolicy: new([new ToolPathRule(new ToolName(PathName), FileTools.PathAccess)]));
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

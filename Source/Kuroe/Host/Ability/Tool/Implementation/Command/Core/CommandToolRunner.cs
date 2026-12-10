@@ -14,6 +14,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command;
 /// 路径参数由工具函数在调用前校验，这里按同一规则取出解析后的绝对路径供模板展开。</summary>
 internal sealed class CommandToolRunner
 {
+    private readonly ToolDefinition _toolDefinition;
     private readonly CommandToolDefinition _definition;
     private readonly IProcessRunner _process;
     private readonly IReadOnlyDictionary<string, string> _variables;
@@ -28,6 +29,7 @@ internal sealed class CommandToolRunner
         IProcessRunner process)
     {
         _definition = definition;
+        _toolDefinition = definition.Definition;
         _process = process;
 
         ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
@@ -37,7 +39,7 @@ internal sealed class CommandToolRunner
         _variables = resolved.IsError ? new Dictionary<string, string>() : resolved.Value.Variables;
         _workingDirectory = resolved.IsError ? binding.WorkspaceDirectory : resolved.Value.Path;
 
-        ErrorOr<ToolPathBinding> pathBinding = definition.Definition.Paths.Bind(definition.ToolParameters);
+        ErrorOr<ToolPathBinding> pathBinding = _toolDefinition.Paths.Bind(definition.ToolParameters);
         _pathBinding = pathBinding.IsError ? ToolPathBinding.Empty : pathBinding.Value;
         Error? bindingError = null;
         if (resolved.IsError)
@@ -66,7 +68,7 @@ internal sealed class CommandToolRunner
         }
 
         ErrorOr<IReadOnlyDictionary<ToolName, object?>> resolved =
-            ToolCallValidation.Validate(_definition.Definition, arguments, _pathBinding, Paths);
+            ToolCallValidation.Validate(_toolDefinition, arguments, _pathBinding, Paths);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;

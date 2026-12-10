@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.Parameters.Shared;
 internal sealed record ToolJsonShape<T>(JsonTypeInfo<T> TypeInfo) : ToolParameterShape
 {
     public override void WriteSchema(Utf8JsonWriter writer, string description) =>
-        ToolJsonSchema.Of(TypeInfo, description).WriteTo(writer);
+        ToolParameterSchema.FromType(TypeInfo, description).WriteTo(writer);
 
     public override bool HasValue(ToolName name, ToolArguments arguments) =>
         arguments.Has(name);

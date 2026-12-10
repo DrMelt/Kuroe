@@ -12,13 +12,11 @@ public sealed class SettingsKuroeInfoTool : ITool
     private readonly ISettingsView _settings;
 
     /// <summary>查看生效配置的函数定义。</summary>
-    private static readonly ToolDefinition GetConfig = new(
+    private static readonly ToolDefinition GetConfig = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetConfig"),
         "查看生效配置：各节设置项的生效值与来源标记。",
-        [])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Config,
-    };
+        [],
+        KuroeInfoToolJson.Default.SettingsData);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

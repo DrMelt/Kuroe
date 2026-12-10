@@ -234,13 +234,13 @@ public sealed class ToolCollectionTests
             [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", [])
             {
                 ReturnSchema = ToolReturnSchema.Of(
-                    JsonSerializer.SerializeToElement(new
+                    ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
                     {
                         type = "object",
                         properties = new { text = new { type = "string" } },
                         required = new[] { "text" },
                         additionalProperties = false,
-                    })),
+                    }))),
             }.BindData(_ =>
             {
                 onInvoke();

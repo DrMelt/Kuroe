@@ -16,13 +16,11 @@ public sealed class ToolboxKuroeInfoTool : ITool
     private readonly IReadOnlyList<ConfiguredTool> _configuredTools;
 
     /// <summary>列出工具面的函数定义。</summary>
-    private static readonly ToolDefinition ListTools = new(
+    private static readonly ToolDefinition ListTools = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListTools"),
         "列出内置对话各模式放行的路径前缀与配置的命令工具及其调用名与路径。",
-        [])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Tools,
-    };
+        [],
+        KuroeInfoToolJson.Default.ToolboxData);
 
     /// <summary>本载体的函数声明。</summary>
     public IReadOnlyList<ToolFunction> Functions { get; }

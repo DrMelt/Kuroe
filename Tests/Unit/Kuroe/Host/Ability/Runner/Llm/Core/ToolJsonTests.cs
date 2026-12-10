@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Parameters;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Parameters.Shared;
 using Microsoft.Extensions.AI;
 using Xunit;
@@ -19,7 +20,7 @@ public sealed class ToolJsonTests
         [
             ToolParameterFactory.Text(new ToolName("files"), "要处理的文件", required: true),
             ToolParameterFactory.Flag(new ToolName("dry"), "只预演", defaultFlag: false),
-        ]);
+        ]).Json;
 
         Assert.Equal("object", schema.GetProperty("type").GetString());
         Assert.Equal("string", schema.GetProperty("properties").GetProperty("files").GetProperty("type").GetString());
@@ -32,7 +33,7 @@ public sealed class ToolJsonTests
     [Fact(DisplayName = "模式把列表参数声明为字符串数组")]
     public void Schema_declares_list_parameters_as_string_arrays()
     {
-        JsonElement schema = Json.Schema([ToolParameterFactory.TextList(new ToolName("files"), "要处理的文件")]);
+        JsonElement schema = Json.Schema([ToolParameterFactory.TextList(new ToolName("files"), "要处理的文件")]).Json;
 
         JsonElement parameter = schema.GetProperty("properties").GetProperty("files");
         Assert.Equal("array", parameter.GetProperty("type").GetString());
@@ -49,7 +50,7 @@ public sealed class ToolJsonTests
             ToolParameterFactory.TextList(new ToolName("paths"), "文件路径列表"),
         ];
 
-        JsonElement schema = Json.Schema(parameters);
+        JsonElement schema = Json.Schema(parameters).Json;
 
         JsonElement path = schema.GetProperty("properties").GetProperty("path");
         JsonElement paths = schema.GetProperty("properties").GetProperty("paths");
@@ -65,8 +66,8 @@ public sealed class ToolJsonTests
             """{"type":"object","description":"声明的说明","properties":{"结论":{"type":"string"}},"required":["结论"],"additionalProperties":false}""");
         JsonElement schema = Json.Schema(
         [
-            ToolParameterFactory.Schema(new ToolName("valuesJson"), "端口值", document.RootElement.Clone(), required: true),
-        ]);
+            ToolParameterFactory.Schema(new ToolName("valuesJson"), "端口值", ToolParameterSchema.FromJson(document.RootElement.Clone()), required: true),
+        ]).Json;
 
         Assert.Equal("object", schema.GetProperty("type").GetString());
         JsonElement parameter = schema.GetProperty("properties").GetProperty("valuesJson");
@@ -84,8 +85,8 @@ public sealed class ToolJsonTests
             """{"type":"object","properties":{}}""");
         JsonElement schema = Json.Schema(
         [
-            ToolParameterFactory.Schema(new ToolName("payload"), "参数的说明", document.RootElement.Clone()),
-        ]);
+            ToolParameterFactory.Schema(new ToolName("payload"), "参数的说明", ToolParameterSchema.FromJson(document.RootElement.Clone())),
+        ]).Json;
 
         JsonElement parameter = schema.GetProperty("properties").GetProperty("payload");
         Assert.False(parameter.TryGetProperty("description", out _));

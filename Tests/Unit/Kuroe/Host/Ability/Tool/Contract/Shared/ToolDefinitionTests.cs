@@ -79,18 +79,45 @@ public sealed class ToolDefinitionTests
             StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "绑定要求返回 schema")]
-    public void BindData_requires_return_schema()
+    [Fact(DisplayName = "按 data 类型元数据建立定义")]
+    public void WithData_builds_return_schema_from_type_metadata()
     {
-        ToolDefinition definition = new(new ToolPath("Test"), "测试", [])
-        {
-            ReturnSchema = default,
-        };
+        ToolDefinition definition = ToolDefinition.WithData(
+            new ToolPath("Test"),
+            "测试",
+            [],
+            SampleJson.Default.SampleData);
 
-        Assert.Contains(
-            "没有返回 schema。",
-            Assert.Throws<InvalidOperationException>(() => definition.BindData(_ => ToolPayload.Empty)).Message,
-            StringComparison.Ordinal);
+        JsonElement data = definition.ReturnSchema.Json
+            .GetProperty("anyOf")[0]
+            .GetProperty("properties")
+            .GetProperty("data");
+
+        Assert.Equal("object", data.GetProperty("type").GetString());
+        Assert.True(data.GetProperty("properties").TryGetProperty("text", out _));
+    }
+
+    [Fact(DisplayName = "按 data schema 建立定义")]
+    public void WithData_builds_return_schema_from_a_data_schema()
+    {
+        ToolDefinition definition = ToolDefinition.WithData(
+            new ToolPath("Test"),
+            "测试",
+            [],
+            ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
+            {
+                type = "object",
+                properties = new { text = new { type = "string" } },
+                required = TextRequired,
+                additionalProperties = false,
+            })));
+
+        JsonElement data = definition.ReturnSchema.Json
+            .GetProperty("anyOf")[0]
+            .GetProperty("properties")
+            .GetProperty("data");
+
+        Assert.Equal("object", data.GetProperty("type").GetString());
     }
 
     [Fact(DisplayName = "工具定义路径就是声明的身份")]
@@ -107,14 +134,16 @@ public sealed class ToolDefinitionTests
         Assert.Equal(new ToolPath("source/ReadFile"), regrouped.Path);
     }
 
-    private static readonly JsonElement TextSchema = ToolReturnSchema.Of(
-        JsonSerializer.SerializeToElement(new
+    private static readonly string[] TextRequired = ["text"];
+
+    private static readonly ToolReturnSchema TextSchema = ToolReturnSchema.Of(
+        ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
         {
             type = "object",
             properties = new { text = new { type = "string" } },
-            required = new[] { "text" },
+            required = TextRequired,
             additionalProperties = false,
-        }));
+        })));
 
     private static ToolPayload Text(string value) => TestPayloads.Text(value);
 }

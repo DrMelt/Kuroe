@@ -29,31 +29,25 @@ public sealed class TaskKuroeInfoTool : ITool
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>列出全部任务的函数定义。</summary>
-    private static readonly ToolDefinition ListTasks = new(
+    private static readonly ToolDefinition ListTasks = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListTasks"),
         "列出全部用户任务：编号、标题、状态、节点进度与执行数。",
-        [])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Tasks,
-    };
+        [],
+        KuroeInfoToolJson.Default.TasksData);
 
     /// <summary>查看任务详情的函数定义。</summary>
-    private static readonly ToolDefinition GetTask = new(
+    private static readonly ToolDefinition GetTask = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetTask"),
         "查看指定用户任务的详情：目标、流程、执行节点状态与执行列表。",
-        [ToolParameterFactory.Text(new ToolName("taskId"), "要查看的任务键，可用完整键或末尾 8 位", required: true)])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Task,
-    };
+        [ToolParameterFactory.Text(new ToolName("taskId"), "要查看的任务键，可用完整键或末尾 8 位", required: true)],
+        KuroeInfoToolJson.Default.TaskDetailData);
 
     /// <summary>查看执行详情的函数定义。</summary>
-    private static readonly ToolDefinition GetExecution = new(
+    private static readonly ToolDefinition GetExecution = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetExecution"),
         "查看指定用户任务的执行详情：请求用量、输入取值与执行过程。",
-        [ToolParameterFactory.Text(new ToolName("executionId"), "要查看的执行号", required: true)])
-    {
-        ReturnSchema = KuroeInfoToolSchemas.Execution,
-    };
+        [ToolParameterFactory.Text(new ToolName("executionId"), "要查看的执行号", required: true)],
+        KuroeInfoToolJson.Default.ExecutionDetailData);
 
     /// <summary>用任务与执行的索引建立载体。</summary>
     public TaskKuroeInfoTool(ITaskReader registry, TimeProvider time)
