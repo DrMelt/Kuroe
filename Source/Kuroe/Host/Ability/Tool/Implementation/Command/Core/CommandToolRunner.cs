@@ -4,7 +4,9 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Host.Platform;
 using Process;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command;
 
@@ -16,7 +18,7 @@ internal sealed class CommandToolRunner
     private readonly IProcessRunner _process;
     private readonly IReadOnlyDictionary<string, string> _variables;
     private readonly Error? _bindingError;
-    private readonly string _workingDirectory;
+    private readonly ResolvedPath _workingDirectory;
 
     /// <summary>用定义、执行绑定与进程执行建立编排。</summary>
     public CommandToolRunner(
@@ -31,15 +33,19 @@ internal sealed class CommandToolRunner
             binding,
             definition.WorkingPath,
             definition.PathVariables);
-        _variables = resolved.IsError ? new Dictionary<string, string>() : resolved.Value.Variables;
-        _workingDirectory = resolved.IsError ? binding.WorkspaceDirectory : resolved.Value.Path;
+        _variables = resolved.IsError
+            ? []
+            : resolved.Value.Variables.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
+        _workingDirectory = resolved.IsError
+            ? WorkspacePath.Absolute(binding.WorkspaceRoot)
+            : resolved.Value.Path;
         _bindingError = resolved.IsError ? ToolErrors.Path(resolved.FirstError.Description) : null;
 
-        Paths = new ToolPathScope(_workingDirectory, _workingDirectory, "工作路径");
+        PathScope = new ToolFilePathScope(_workingDirectory, _workingDirectory, "工作路径");
     }
 
     /// <summary>路径参数的解析范围：实参按工作路径解析，根目录也是工作路径。</summary>
-    public ToolPathScope Paths { get; }
+    public ToolFilePathScope PathScope { get; }
 
     /// <summary>展开模板并执行命令，结果交回结构化输出，错误以 ErrorOr 表达。路径参数由命令工具自行解析后以绝对路径进入命令行。</summary>
     public ErrorOr<ToolPayload> Execute(CommandToolInput arguments)
@@ -80,23 +86,19 @@ internal sealed class CommandToolRunner
             List<string> absolute = [];
             foreach (string value in values)
             {
-                if (string.IsNullOrWhiteSpace(value))
+                ErrorOr<PathArgument> argument = PathArgument.Create(value, parameter.Name.Value);
+                if (argument.IsError)
                 {
-                    return ToolErrors.Argument($"路径参数 {parameter.Name.Value} 不能为空。");
+                    return ToolErrors.Argument(argument.FirstError.Description);
                 }
 
-                if (value.StartsWith(':'))
-                {
-                    return ToolErrors.Argument($"路径参数 {parameter.Name.Value} 不能以 : 开头。");
-                }
-
-                ErrorOr<string> path = Paths.Resolve(value, parameter.PathAccess);
+                ErrorOr<ResolvedPath> path = PathScope.Resolve(argument.Value, parameter.PathAccess);
                 if (path.IsError)
                 {
                     return path.ErrorsOrEmptyList;
                 }
 
-                absolute.Add(path.Value);
+                absolute.Add(path.Value.Value);
             }
 
             resolved[parameter.Name] = parameter.IsList ? absolute : absolute[0];
@@ -116,7 +118,7 @@ internal sealed class CommandToolRunner
             result = _process.Run(
                 argv[0],
                 [.. argv.Skip(1)],
-                _workingDirectory,
+                _workingDirectory.Value,
                 Timeout());
         }
         catch (ProcessStartException ex)

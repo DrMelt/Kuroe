@@ -7,6 +7,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Process;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Tests;
 
@@ -274,7 +275,7 @@ public sealed class CommandToolRunnerTests
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
             "说明",
-            [CommandToolParameter.Path(new ToolName("path"), "路径", pathAccess: new ToolPathAccess(["src"], []))],
+            [CommandToolParameter.Path(new ToolName("path"), "路径", pathAccess: new ToolFilePathAccess(["src"], []))],
             [new("cmd", null), new("{path}", null)],
             "sub",
             5,
@@ -298,7 +299,7 @@ public sealed class CommandToolRunnerTests
     public void Execute_rejects_path_list_item_outside_allow_before_starting_process()
     {
         CommandToolDefinition definition = PathDefinition(
-            CommandToolParameter.PathList(new ToolName("path"), "路径", pathAccess: new ToolPathAccess(["src"], [])));
+            CommandToolParameter.PathList(new ToolName("path"), "路径", pathAccess: new ToolFilePathAccess(["src"], [])));
         FakeProcessRunner process = new();
 
         ErrorOr<ToolPayload> result = Invoke(

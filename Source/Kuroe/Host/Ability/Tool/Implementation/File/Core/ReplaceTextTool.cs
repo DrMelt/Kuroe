@@ -16,7 +16,6 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 /// <summary>在路径基准目录内多个文本文件中按字面文本或正则表达式批量替换的工具。路径解析后必须落回工作路径内，逐文件保留编码、BOM 与换行风格。</summary>
 public sealed class ReplaceTextTool : ITool
 {
-    private const string Paths = "paths";
     private const string EncodingName = "encoding";
 
     private readonly IFileReplacer _replacer;
@@ -65,11 +64,6 @@ public sealed class ReplaceTextTool : ITool
             return ToolErrors.Argument("缺少参数 paths。");
         }
 
-        if (FileToolArguments.ValidatePaths(Paths, input.Paths) is { } invalidPath)
-        {
-            return invalidPath;
-        }
-
         ErrorOr<TextQuery> query = TextQuery.Create(input.Pattern, input.Regex);
         if (query.IsError)
         {
@@ -88,7 +82,7 @@ public sealed class ReplaceTextTool : ITool
             input.Exclude);
         if (selection.IsError)
         {
-            return selection.ErrorsOrEmptyList;
+            return ToolErrors.Argument(selection.FirstError.Description);
         }
 
         Encoding? encodingOverride = null;
@@ -102,6 +96,8 @@ public sealed class ReplaceTextTool : ITool
 
             encodingOverride = encoding.Value;
         }
+
+
 
         bool dryRun = input.DryRun;
 

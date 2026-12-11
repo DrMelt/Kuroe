@@ -59,10 +59,13 @@ public sealed class ReadFileTool : ITool
             return ToolErrors.Argument("缺少参数 path。");
         }
 
-        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        ErrorOr<PathArgument> created = PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
+
+        PathArgument path = created.Value;
 
         ErrorOr<ReadLimits> limits = ReadLimits.Parse(input.MaxChars, input.MaxLineChars);
         if (limits.IsError)
@@ -76,11 +79,11 @@ public sealed class ReadFileTool : ITool
         bool toGiven = input.To is not null;
 
         Error? conflict =
-            FileToolArguments.Exclusive((Tail, tailGiven), (LineRange.FromName, fromGiven))
-            ?? FileToolArguments.Exclusive((Tail, tailGiven), (LineRange.ToName, toGiven))
-            ?? FileToolArguments.Exclusive((Raw, raw), (LineRange.FromName, fromGiven))
-            ?? FileToolArguments.Exclusive((Raw, raw), (LineRange.ToName, toGiven))
-            ?? FileToolArguments.Exclusive((Raw, raw), (Tail, tailGiven));
+            ToolArgumentRules.Exclusive((Tail, tailGiven), (LineRange.FromName, fromGiven))
+            ?? ToolArgumentRules.Exclusive((Tail, tailGiven), (LineRange.ToName, toGiven))
+            ?? ToolArgumentRules.Exclusive((Raw, raw), (LineRange.FromName, fromGiven))
+            ?? ToolArgumentRules.Exclusive((Raw, raw), (LineRange.ToName, toGiven))
+            ?? ToolArgumentRules.Exclusive((Raw, raw), (Tail, tailGiven));
         if (conflict is { } rejected)
         {
             return rejected;
@@ -88,7 +91,13 @@ public sealed class ReadFileTool : ITool
 
         if (raw)
         {
-            ErrorOr<string> rawText = _scope.ReadRaw(input.Path, limits.Value.Characters, "ListDirectory");
+            ErrorOr<IResolvedFile> rawFile = _scope.File(path);
+            if (rawFile.IsError)
+            {
+                return rawFile.ErrorsOrEmptyList;
+            }
+
+            ErrorOr<string> rawText = rawFile.Value.ReadRaw(limits.Value.Characters);
             if (rawText.IsError)
             {
                 return rawText.ErrorsOrEmptyList;
@@ -110,12 +119,16 @@ public sealed class ReadFileTool : ITool
 
         if (tail.Value is { } count)
         {
-            ErrorOr<SourceLineReadResult> readTail = _scope.ReadTail(
-                input.Path,
+            ErrorOr<IResolvedFile> tailFile = _scope.File(path);
+            if (tailFile.IsError)
+            {
+                return tailFile.ErrorsOrEmptyList;
+            }
+
+            ErrorOr<SourceLineReadResult> readTail = tailFile.Value.ReadTail(
                 count,
                 limits.Value.Characters,
-                limits.Value.LineCharacters,
-                "ListDirectory");
+                limits.Value.LineCharacters);
             if (readTail.IsError)
             {
                 return readTail.ErrorsOrEmptyList;
@@ -134,13 +147,17 @@ public sealed class ReadFileTool : ITool
             return range.ErrorsOrEmptyList;
         }
 
-        ErrorOr<SourceLineReadResult> read = _scope.ReadRange(
-            input.Path,
+        ErrorOr<IResolvedFile> file = _scope.File(path);
+        if (file.IsError)
+        {
+            return file.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<SourceLineReadResult> read = file.Value.ReadRange(
             range.Value.From,
             range.Value.To,
             limits.Value.Characters,
-            limits.Value.LineCharacters,
-            "ListDirectory");
+            limits.Value.LineCharacters);
         if (read.IsError)
         {
             return read.ErrorsOrEmptyList;

@@ -18,7 +18,6 @@ public sealed class MoveFileTool : ITool
     private const string TargetName = "target";
 
     private readonly IFileScope _scope;
-    private readonly IWorkspaceFiles _files;
 
     /// <summary>把文件或目录移动到另一个路径。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
@@ -39,15 +38,14 @@ public sealed class MoveFileTool : ITool
 
     /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
     public MoveFileTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+        : this(FileTools.Scope(binding, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与文件访问实现建立载体。</summary>
-    public MoveFileTool(IFileScope scope, IWorkspaceFiles files)
+    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    public MoveFileTool(IFileScope scope)
     {
         _scope = scope;
-        _files = files;
         Functions = [Definition.BindData(FileToolJson.Default.MoveFileInput, Move)];
     }
 
@@ -59,69 +57,37 @@ public sealed class MoveFileTool : ITool
             return ToolErrors.Argument("缺少参数 source。");
         }
 
-        if (FileToolArguments.ValidatePath(SourceName, input.Source) is { } invalidSource)
+        ErrorOr<PathArgument> createdSource = PathArgument.Create(input.Source, SourceName);
+        if (createdSource.IsError)
         {
-            return invalidSource;
+            return ToolErrors.Argument(createdSource.FirstError.Description);
         }
+
+        PathArgument source = createdSource.Value;
 
         if (string.IsNullOrEmpty(input.Target))
         {
             return ToolErrors.Argument("缺少参数 target。");
         }
 
-        if (FileToolArguments.ValidatePath(TargetName, input.Target) is { } invalidTarget)
+        ErrorOr<PathArgument> createdTarget = PathArgument.Create(input.Target, TargetName);
+        if (createdTarget.IsError)
         {
-            return invalidTarget;
+            return ToolErrors.Argument(createdTarget.FirstError.Description);
         }
 
-        ErrorOr<string> resolvedSource = _scope.Resolve(input.Source);
-        if (resolvedSource.IsError)
+        PathArgument target = createdTarget.Value;
+
+        ErrorOr<IResolvedEntry> entry = _scope.Entry(source);
+        if (entry.IsError)
         {
-            return resolvedSource.ErrorsOrEmptyList;
+            return entry.ErrorsOrEmptyList;
         }
 
-        ErrorOr<string> resolvedTarget = _scope.Resolve(input.Target);
-        if (resolvedTarget.IsError)
+        ErrorOr<Success> moved = entry.Value.MoveTo(target);
+        if (moved.IsError)
         {
-            return resolvedTarget.ErrorsOrEmptyList;
-        }
-
-        bool isDirectory = _files.DirectoryExists(resolvedSource.Value);
-        if (!isDirectory && !_files.FileExists(resolvedSource.Value))
-        {
-            return ToolErrors.Path($"{input.Source} 不存在。");
-        }
-
-        if (_files.FileExists(resolvedTarget.Value) || _files.DirectoryExists(resolvedTarget.Value))
-        {
-            return ToolErrors.Path($"{input.Target} 已存在，不能覆盖。");
-        }
-
-        if (isDirectory && WorkspacePath.IsWithin(resolvedSource.Value, resolvedTarget.Value))
-        {
-            return ToolErrors.Path($"{input.Target} 在 {input.Source} 之内，不能移动到自身子目录。");
-        }
-
-        try
-        {
-            string? directory = Path.GetDirectoryName(resolvedTarget.Value);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                _files.CreateDirectory(directory);
-            }
-
-            if (isDirectory)
-            {
-                _files.MoveDirectory(resolvedSource.Value, resolvedTarget.Value);
-            }
-            else
-            {
-                _files.MoveFile(resolvedSource.Value, resolvedTarget.Value);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return ToolErrors.WriteFailed($"移动 {input.Source} 到 {input.Target} 失败：{ex.Message}");
+            return moved.ErrorsOrEmptyList;
         }
 
         return ToolDataJson.Payload(

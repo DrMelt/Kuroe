@@ -1,7 +1,8 @@
 using System.Text;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
@@ -9,9 +10,9 @@ namespace Kuroe.Host.Ability.Tool.FileAccess;
 /// 单个文件读取或写入失败时记录失败并继续处理其余文件。</summary>
 /// <param name="scope">文件访问作用域。</param>
 /// <param name="access">路径准入规则，null 表示不限制。</param>
-public sealed class FileReplacer(FileScope scope, ToolPathAccess? access = null) : IFileReplacer
+public sealed class FileReplacer(IFileScope scope, ToolFilePathAccess? access = null) : IFileReplacer
 {
-    private readonly FileScope _scope = scope;
+    private readonly IFileScope _scope = scope;
     private readonly FileCandidates _candidates = new(scope, access);
 
     /// <summary>在路径范围内批量替换文本。dryRun 为真时不写入文件。</summary>
@@ -25,7 +26,7 @@ public sealed class FileReplacer(FileScope scope, ToolPathAccess? access = null)
         bool dryRun,
         Encoding? encodingOverride)
     {
-        ErrorOr<IReadOnlyList<string>> candidates = _candidates.Expand(selection);
+        ErrorOr<IReadOnlyList<ResolvedPath>> candidates = _candidates.Expand(selection);
         if (candidates.IsError)
         {
             return candidates.ErrorsOrEmptyList;
@@ -34,20 +35,27 @@ public sealed class FileReplacer(FileScope scope, ToolPathAccess? access = null)
         List<TextReplaceFile> results = [];
         int scannedFiles = 0;
 
-        foreach (string file in candidates.Value)
+        foreach (ResolvedPath candidate in candidates.Value)
         {
             scannedFiles++;
             try
             {
-                if (TextFileProbe.Detect(_scope.Workspace, file) is not { } format)
+                ErrorOr<IResolvedFile> opened = _scope.File(PathArgument.FromResolved(candidate));
+                if (opened.IsError)
+                {
+                    results.Add(Failed(candidate.Value, opened.FirstError.Description));
+                    continue;
+                }
+
+                if (TextFileProbe.Detect(opened.Value) is not { } format)
                 {
                     continue;
                 }
 
-                ErrorOr<TextFileContent> content = TextFileContent.Read(_scope.Workspace, file, format);
+                ErrorOr<TextFileContent> content = TextFileContent.Read(opened.Value, format);
                 if (content.IsError)
                 {
-                    results.Add(Failed(file, content.FirstError.Description));
+                    results.Add(Failed(candidate.Value, content.FirstError.Description));
                     continue;
                 }
 
@@ -59,19 +67,19 @@ public sealed class FileReplacer(FileScope scope, ToolPathAccess? access = null)
 
                 if (!dryRun)
                 {
-                    ErrorOr<Success> written = content.Value.Write(_scope.Workspace, file, change.Text, encodingOverride);
+                    ErrorOr<Success> written = content.Value.Write(opened.Value, change.Text, encodingOverride);
                     if (written.IsError)
                     {
-                        results.Add(Failed(file, written.FirstError.Description));
+                        results.Add(Failed(candidate.Value, written.FirstError.Description));
                         continue;
                     }
                 }
 
-                results.Add(new TextReplaceFile(file, change.Replacements, change.Lines, null));
+                results.Add(new TextReplaceFile(candidate.Value, change.Replacements, change.Lines, null));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                results.Add(Failed(file, $"读取失败：{ex.Message}"));
+                results.Add(Failed(candidate.Value, $"读取失败：{ex.Message}"));
             }
         }
 

@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Platform;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json;
 
@@ -342,7 +343,7 @@ public sealed class CommandToolConfigFormat : IToolConfigFormat
                 return CommandToolErrors.Invalid(tool, $"路径参数 {name} 不能允许以 - 开头的实参。");
             }
 
-            ErrorOr<ToolPathAccess> access = ToPathAccess(tool, dto, workDirectory);
+            ErrorOr<ToolFilePathAccess> access = ToPathAccess(tool, dto, workDirectory);
             if (access.IsError)
             {
                 return access.ErrorsOrEmptyList;
@@ -359,13 +360,13 @@ public sealed class CommandToolConfigFormat : IToolConfigFormat
     }
 
     /// <summary>装配路径准入规则：白名单与黑名单的条目各自校验，错误一次给出。</summary>
-    private static ErrorOr<ToolPathAccess> ToPathAccess(string tool, CommandParameterDto dto, string workDirectory)
+    private static ErrorOr<ToolFilePathAccess> ToPathAccess(string tool, CommandParameterDto dto, string workDirectory)
     {
         List<Error> errors = [];
         List<string> allow = Entries(tool, "Allow", dto.Allow, workDirectory, errors);
         List<string> deny = Entries(tool, "Deny", dto.Deny, workDirectory, errors);
 
-        return errors.Count > 0 ? errors : new ToolPathAccess(allow, deny);
+        return errors.Count > 0 ? errors : new ToolFilePathAccess(allow, deny);
     }
 
     /// <summary>校验路径规则条目：非空、可解析、相对于工作路径、不含 ..。条目按工作路径解析，装载期不能确定最终目录。</summary>

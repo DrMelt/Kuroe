@@ -2,8 +2,9 @@ using System.Globalization;
 using System.Text;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
@@ -11,9 +12,9 @@ namespace Kuroe.Host.Ability.Tool.FileAccess;
 /// 路径解析与边界沿用文件作用域，递归时跳过路径准入规则命中的目录、名称排除命中的目录与重解析点目录。匹配覆盖整行，展示保留包含命中位置的窗口。</summary>
 /// <param name="scope">搜索的文件访问作用域。</param>
 /// <param name="access">路径准入规则，null 表示不限制。</param>
-public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) : IFileSearch
+public sealed class FileSearch(IFileScope scope, ToolFilePathAccess? access = null) : IFileSearch
 {
-    private readonly FileScope _scope = scope;
+    private readonly IFileScope _scope = scope;
     private readonly FileCandidates _candidates = new(scope, access);
 
     /// <summary>建立查找模式后按路径范围、名称筛选与文本搜索，匹配行文本累计到预算或出现次数达到上限后停止收集。单个文件读取失败跳过。</summary>
@@ -45,7 +46,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
             return pattern.ErrorsOrEmptyList;
         }
 
-        ErrorOr<IReadOnlyList<string>> candidates = _candidates.Expand(selection);
+        ErrorOr<IReadOnlyList<ResolvedPath>> candidates = _candidates.Expand(selection);
         if (candidates.IsError)
         {
             return candidates.ErrorsOrEmptyList;
@@ -56,7 +57,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
         int characters = 0;
         int occurrences = 0;
 
-        foreach (string file in candidates.Value)
+        foreach (ResolvedPath file in candidates.Value)
         {
             if (characters >= characterBudget || occurrences >= occurrenceLimit)
             {
@@ -72,7 +73,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
 
     /// <summary>读取一个文件中的匹配，匹配行文本累计到预算或出现次数达到上限时停止。文件为二进制或读取失败时不收集。</summary>
     private void SearchFile(
-        string file,
+        ResolvedPath file,
         ITextPattern pattern,
         List<TextSearchMatch> matches,
         ref int characters,
@@ -83,12 +84,18 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
     {
         try
         {
-            if (!TextFileProbe.IsText(_scope.Workspace, file))
+            ErrorOr<IResolvedFile> opened = _scope.File(PathArgument.FromResolved(file));
+            if (opened.IsError)
             {
                 return;
             }
 
-            using StreamReader reader = new(_scope.Workspace.OpenRead(file), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            if (!TextFileProbe.IsText(opened.Value))
+            {
+                return;
+            }
+
+            using StreamReader reader = new(opened.Value.OpenRead(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             SourceLineCursor cursor = new(reader);
             int lineNumber = 0;
             while (cursor.TryReadLine(out string line, out NewLineStyle? terminator))
@@ -102,7 +109,7 @@ public sealed class FileSearch(FileScope scope, ToolPathAccess? access = null) :
 
                 occurrences += found.Occurrences;
                 TextSearchMatch match = TextSearchMatch.Create(
-                    file,
+                    file.Value,
                     lineNumber,
                     line,
                     terminator?.Value.Length ?? 0,

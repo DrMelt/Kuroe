@@ -1,9 +1,10 @@
 using System.Text;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
@@ -147,15 +148,15 @@ public sealed class FileReplacerTests
         Assert.Equal("aa", _files.ReadText(file));
     }
 
-    private FileScope Scope() => new(_root, "工作目录", _files);
+    private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);
 
-    private static ToolPathAccess DenyAccess() => new([], [".kuroe", ".git"]);
+    private static ToolFilePathAccess DenyAccess() => new([], [".kuroe", ".git"]);
 
     private TextReplaceResult Run(
         IReadOnlyList<string> paths,
         TextReplacement replacement,
         bool dryRun = false,
-        ToolPathAccess? access = null,
+        ToolFilePathAccess? access = null,
         IReadOnlyList<string>? include = null,
         IReadOnlyList<string>? exclude = null)
     {

@@ -13,11 +13,12 @@ public static class WorkingPathResolver
         string? template,
         IReadOnlyList<string> variables)
     {
+        ResolvedPath workspace = WorkspacePath.Absolute(binding.WorkspaceRoot);
         Dictionary<string, string> mapping = variables.ToDictionary(name => name, name => name);
-        ErrorOr<PathResolution> resolved = PathVariables.Resolve(
+        ErrorOr<ResolvedPathResolution> resolved = PathVariables.Resolve(
             mapping,
             binding.Variable,
-            binding.WorkspaceDirectory);
+            workspace);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
@@ -28,23 +29,22 @@ public static class WorkingPathResolver
             return new WorkingPathResolution(resolved.Value.BaseDirectory, resolved.Value.Variables);
         }
 
-        string expanded = PathTemplate.Expand(template, resolved.Value.Variables);
-        if (PathTemplate.Placeholders(expanded).Count > 0)
-        {
-            return Error.Validation("Tool.WorkingPath", $"工作路径 {template} 含未映射的路径变量。");
-        }
-
-        return WorkspacePath.TryResolveWithin(
-            binding.WorkspaceDirectory,
+        ErrorOr<ResolvedPath> expanded = PathVariables.Expand(
+            template,
+            resolved.Value.Variables,
             resolved.Value.BaseDirectory,
-            expanded,
-            out string fullPath)
-            ? new WorkingPathResolution(fullPath, resolved.Value.Variables)
-            : Error.Validation("Tool.WorkingPath", $"工作路径 {template} 不是工作区内的合法路径。");
+            workspace,
+            "工作路径");
+
+        return expanded.IsError
+            ? expanded.ErrorsOrEmptyList
+            : new WorkingPathResolution(expanded.Value, resolved.Value.Variables);
     }
 }
 
 /// <summary>解析后的工作路径：程序工作目录的绝对路径与路径变量的绝对取值。</summary>
 /// <param name="Path">工作路径的绝对路径。</param>
 /// <param name="Variables">路径变量名到绝对路径的值。</param>
-public sealed record WorkingPathResolution(string Path, IReadOnlyDictionary<string, string> Variables);
+public sealed record WorkingPathResolution(
+    ResolvedPath Path,
+    IReadOnlyDictionary<string, ResolvedPath> Variables);

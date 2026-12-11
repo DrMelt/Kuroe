@@ -1,5 +1,6 @@
 using System.Text;
 using ErrorOr;
+using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Xunit;
@@ -20,7 +21,7 @@ public sealed class TextFileContentTests
 
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("你", "我"));
-        ErrorOr<Success> written = content.Write(_files, file, change.Text, null);
+        ErrorOr<Success> written = content.Write(Scope(), ResolvedPath.FromAbsolute(file), change.Text, null);
 
         Assert.False(written.IsError);
         Assert.Equal("你好", content.Original);
@@ -38,7 +39,7 @@ public sealed class TextFileContentTests
 
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("内", "外"));
-        ErrorOr<Success> written = content.Write(_files, file, change.Text, null);
+        ErrorOr<Success> written = content.Write(Scope(), ResolvedPath.FromAbsolute(file), change.Text, null);
 
         Assert.False(written.IsError);
         byte[] bytes = _files.ReadBytes(file);
@@ -54,7 +55,7 @@ public sealed class TextFileContentTests
 
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("内", "外"));
-        ErrorOr<Success> written = content.Write(_files, file, change.Text, null);
+        ErrorOr<Success> written = content.Write(Scope(), ResolvedPath.FromAbsolute(file), change.Text, null);
 
         Assert.False(written.IsError);
         byte[] bytes = _files.ReadBytes(file);
@@ -70,7 +71,7 @@ public sealed class TextFileContentTests
 
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("内", "外"));
-        ErrorOr<Success> written = content.Write(_files, file, change.Text, null);
+        ErrorOr<Success> written = content.Write(Scope(), ResolvedPath.FromAbsolute(file), change.Text, null);
 
         Assert.False(written.IsError);
         byte[] bytes = _files.ReadBytes(file);
@@ -267,7 +268,7 @@ public sealed class TextFileContentTests
         string file = Path.Combine(_root, "binary.bin");
         _files.AddBytes(file, [0x00, 0x01, 0x02]);
 
-        ErrorOr<TextFileContent> result = TextFileContent.Read(_files, file);
+        ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
 
         Assert.True(result.IsError);
         Assert.Contains("二进制", result.FirstError.Description);
@@ -279,7 +280,7 @@ public sealed class TextFileContentTests
         string file = Path.Combine(_root, "invalid.txt");
         _files.AddBytes(file, [0x61, 0xFF, 0x62]);
 
-        ErrorOr<TextFileContent> result = TextFileContent.Read(_files, file);
+        ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
 
         Assert.True(result.IsError);
         Assert.Contains("读取失败", result.FirstError.Description);
@@ -288,15 +289,17 @@ public sealed class TextFileContentTests
     [Fact(DisplayName = "文本文件读取拒绝缺失文件")]
     public void Read_rejects_missing_file()
     {
-        ErrorOr<TextFileContent> result = TextFileContent.Read(_files, Path.Combine(_root, "missing.txt"));
+        ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(Path.Combine(_root, "missing.txt")));
 
         Assert.True(result.IsError);
         Assert.Contains("读取失败", result.FirstError.Description);
     }
 
+    private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);
+
     private TextFileContent Read(string file)
     {
-        ErrorOr<TextFileContent> result = TextFileContent.Read(_files, file);
+        ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
         Assert.False(result.IsError);
 
         return result.Value;

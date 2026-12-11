@@ -11,6 +11,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Shared\Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj" />
         <ProjectReference Include="..\..\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Files\Shared\Files.Shared.csproj" />
     </ItemGroup>
 

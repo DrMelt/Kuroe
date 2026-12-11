@@ -19,7 +19,6 @@ public sealed class WriteFileTool : ITool
     private const string EncodingName = "encoding";
 
     private readonly IFileScope _scope;
-    private readonly IWorkspaceFiles _files;
 
     /// <summary>覆盖或追加写入文件。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
@@ -40,15 +39,14 @@ public sealed class WriteFileTool : ITool
 
     /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
     public WriteFileTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+        : this(FileTools.Scope(binding, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与文件访问实现建立载体。</summary>
-    public WriteFileTool(IFileScope scope, IWorkspaceFiles files)
+    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    public WriteFileTool(IFileScope scope)
     {
         _scope = scope;
-        _files = files;
         Functions = [Definition.BindData(FileToolJson.Default.WriteFileInput, Write)];
     }
 
@@ -60,10 +58,13 @@ public sealed class WriteFileTool : ITool
             return ToolErrors.Argument("缺少参数 path。");
         }
 
-        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        ErrorOr<PathArgument> created = PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
+
+        PathArgument path = created.Value;
 
         ErrorOr<Encoding> encoding = FileTools.ParseEncoding(input.Encoding, EncodingName);
         if (encoding.IsError)
@@ -71,42 +72,20 @@ public sealed class WriteFileTool : ITool
             return encoding.ErrorsOrEmptyList;
         }
 
-        ErrorOr<string> resolved = _scope.Resolve(input.Path);
-        if (resolved.IsError)
+        ErrorOr<IResolvedFile> file = _scope.FileTarget(path);
+        if (file.IsError)
         {
-            return resolved.ErrorsOrEmptyList;
+            return file.ErrorsOrEmptyList;
         }
 
-        if (_files.DirectoryExists(resolved.Value))
+        ErrorOr<Success> written = file.Value.Write(input.Content, encoding.Value, input.Append);
+        if (written.IsError)
         {
-            return ToolErrors.Path($"{input.Path} 是目录，不能写入。");
-        }
-
-        bool append = input.Append;
-        try
-        {
-            string? directory = Path.GetDirectoryName(resolved.Value);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                _files.CreateDirectory(directory);
-            }
-
-            if (append)
-            {
-                _files.AppendText(resolved.Value, input.Content, encoding.Value);
-            }
-            else
-            {
-                _files.WriteText(resolved.Value, input.Content, encoding.Value);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return ToolErrors.WriteFailed($"写入 {input.Path} 失败：{ex.Message}");
+            return written.ErrorsOrEmptyList;
         }
 
         return ToolDataJson.Payload(
-            new FileWriteData(input.Path, input.Content.Length, append),
+            new FileWriteData(input.Path, input.Content.Length, input.Append),
             FileToolJson.Default.FileWriteData);
     }
 }

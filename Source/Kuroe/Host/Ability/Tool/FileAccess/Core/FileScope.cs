@@ -2,8 +2,9 @@ using System.Text;
 using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
@@ -16,63 +17,157 @@ namespace Kuroe.Host.Ability.Tool.FileAccess;
 /// <param name="files">文件访问实现。</param>
 /// <param name="access">路径准入，非空时拒绝命中的路径。</param>
 public sealed class FileScope(
-    string root,
-    string boundary,
+    ResolvedPath root,
+    ResolvedPath boundary,
     string rootName,
     string boundaryName,
     IWorkspaceFiles files,
-    ToolPathAccess? access = null) : IFileScope
+    ToolFilePathAccess? access = null) : IFileScope
 {
-    private readonly string _root = root;
+    private readonly ResolvedPath _root = root;
     private readonly string _rootName = rootName;
     private readonly IWorkspaceFiles _files = files;
-    private readonly ToolPathAccess? _access = access;
+    private readonly ToolFilePathAccess? _access = access;
 
     /// <summary>路径解析基准与边界相同的根目录。</summary>
-    public FileScope(string root, string name, IWorkspaceFiles files)
+    public FileScope(ResolvedPath root, string name, IWorkspaceFiles files)
         : this(root, root, name, name, files)
     {
     }
 
     /// <summary>根目录的绝对路径。</summary>
-    public string Root => _root;
-
-    /// <summary>本作用域使用的文件访问实现。</summary>
-    internal IWorkspaceFiles Workspace => _files;
-
+    public ResolvedPath Root => _root;
     /// <summary>建立作用域时的绑定错误，非空时所有解析都返回它。</summary>
     public Error? BindingError { get; init; }
 
     /// <summary>路径参数的解析范围，解析基准是根目录，边界是边界目录。</summary>
-    public ToolPathScope Paths { get; } = new(root, boundary, boundaryName);
+    public ToolFilePathScope PathScope { get; } = new(root, boundary, boundaryName);
 
     /// <summary>把相对路径解析为根目录内的绝对路径，越界、命中准入拒绝或不可解析时给出拒绝错误。</summary>
-    public ErrorOr<string> Resolve(string path) =>
-        BindingError is { } error ? error : Paths.Resolve(path, _access);
+    public ErrorOr<ResolvedPath> Resolve(PathArgument path) =>
+        BindingError is { } error ? error : PathScope.Resolve(path, _access);
 
-    /// <summary>列出根目录内目录的直接子项，按名字序数排序。目标是文件或不存在时给出拒绝错误。
-    /// fileFunction 是提示里指出的读取函数名。</summary>
-    public ErrorOr<IReadOnlyList<DirectoryEntry>> ListEntries(string path, string fileFunction)
+    /// <summary>解析路径并返回存在的条目。</summary>
+    public ErrorOr<IResolvedEntry> Entry(PathArgument path)
     {
-        ErrorOr<string> resolved = Resolve(path);
+        ErrorOr<ResolvedPath> resolved = Resolve(path);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
         }
 
-        if (_files.FileExists(resolved.Value))
+        return CreateEntry(resolved.Value, path);
+    }
+
+    /// <summary>解析路径并要求目标是已存在文件。</summary>
+    public ErrorOr<IResolvedFile> File(PathArgument path, string listFunction = "ListDirectory")
+    {
+        ErrorOr<ResolvedPath> resolved = Resolve(path);
+        if (resolved.IsError)
+        {
+            return resolved.ErrorsOrEmptyList;
+        }
+
+        if (WorkspacePath.IsSame(resolved.Value.Value, _root.Value) || _files.DirectoryExists(resolved.Value.Value))
+        {
+            return ToolErrors.Path($"{Display(path)} 是目录，用 {listFunction} 列出它的条目。");
+        }
+
+        if (!_files.FileExists(resolved.Value.Value))
+        {
+            return ToolErrors.Path($"{Display(path)} 不存在。");
+        }
+
+        return new ResolvedFile(this, _files, resolved.Value, Display(path));
+    }
+
+    /// <summary>解析路径并要求目标是已存在目录。</summary>
+    public ErrorOr<IResolvedDirectory> Directory(PathArgument path, string fileFunction = "ReadFile")
+    {
+        ErrorOr<ResolvedPath> resolved = Resolve(path);
+        if (resolved.IsError)
+        {
+            return resolved.ErrorsOrEmptyList;
+        }
+
+        if (!WorkspacePath.IsSame(resolved.Value.Value, _root.Value) && _files.FileExists(resolved.Value.Value))
         {
             return ToolErrors.Path($"{Display(path)} 是文件，用 {fileFunction} 读取它的内容。");
         }
 
-        if (!_files.DirectoryExists(resolved.Value))
+        if (!WorkspacePath.IsSame(resolved.Value.Value, _root.Value) && !_files.DirectoryExists(resolved.Value.Value))
+        {
+            return ToolErrors.Path($"{Display(path)} 不存在。");
+        }
+
+        return new ResolvedDirectory(this, _files, resolved.Value, Display(path));
+    }
+
+    /// <summary>解析路径并返回文件目标，文件可以不存在。</summary>
+    public ErrorOr<IResolvedFile> FileTarget(PathArgument path)
+    {
+        ErrorOr<ResolvedPath> resolved = Resolve(path);
+        if (resolved.IsError)
+        {
+            return resolved.ErrorsOrEmptyList;
+        }
+
+        if (WorkspacePath.IsSame(resolved.Value.Value, _root.Value) || _files.DirectoryExists(resolved.Value.Value))
+        {
+            return ToolErrors.Path($"{Display(path)} 是目录，不能写入。");
+        }
+
+        return new ResolvedFile(this, _files, resolved.Value, Display(path));
+    }
+
+    private ErrorOr<IResolvedEntry> CreateEntry(ResolvedPath resolved, PathArgument path)
+    {
+        if (WorkspacePath.IsSame(resolved.Value, _root.Value))
+        {
+            return new ResolvedDirectory(this, _files, resolved, Display(path));
+        }
+
+        if (_files.DirectoryExists(resolved.Value))
+        {
+            return new ResolvedDirectory(this, _files, resolved, Display(path));
+        }
+
+        if (_files.FileExists(resolved.Value))
+        {
+            return new ResolvedFile(this, _files, resolved, Display(path));
+        }
+
+        return ToolErrors.Path($"{Display(path)} 不存在。");
+    }
+
+    /// <summary>该条目是否被作用域或给定准入规则排除。</summary>
+    internal bool IsDeniedByAccess(ResolvedPath path, ToolFilePathAccess? access = null) =>
+        access is null
+            ? _access is not null && !_access.Allows(path, _root)
+            : !access.Allows(path, _root);
+    /// <summary>列出根目录内目录的直接子项，按名字序数排序。目标是文件或不存在时给出拒绝错误。
+    /// fileFunction 是提示里指出的读取函数名。</summary>
+    public ErrorOr<IReadOnlyList<DirectoryEntry>> ListEntries(PathArgument path, string fileFunction)
+    {
+        ErrorOr<ResolvedPath> resolved = Resolve(path);
+        if (resolved.IsError)
+        {
+            return resolved.ErrorsOrEmptyList;
+        }
+
+        if (!WorkspacePath.IsSame(resolved.Value.Value, _root.Value) && _files.FileExists(resolved.Value.Value))
+        {
+            return ToolErrors.Path($"{Display(path)} 是文件，用 {fileFunction} 读取它的内容。");
+        }
+
+        if (!WorkspacePath.IsSame(resolved.Value.Value, _root.Value) && !_files.DirectoryExists(resolved.Value.Value))
         {
             return ToolErrors.Path($"{Display(path)} 不存在。");
         }
 
         try
         {
-            return _files.Entries(resolved.Value)
+            return _files.Entries(resolved.Value.Value)
                 .Select(entry => new DirectoryEntry(Path.GetFileName(entry), _files.DirectoryExists(entry)))
                 .OrderBy(entry => entry.Name, StringComparer.Ordinal)
                 .ToArray();
@@ -88,7 +183,7 @@ public sealed class FileScope(
     /// characterBudget 是保留内容与终止符的字符预算，lineCharacterBudget 是含终止符的单行行长上限。
     /// listFunction 是提示里指出的列目录函数名。</summary>
     public ErrorOr<SourceLineReadResult> ReadRange(
-        string path,
+        PathArgument path,
         int from,
         int? to,
         int characterBudget,
@@ -115,7 +210,7 @@ public sealed class FileScope(
             return ToolErrors.Argument("单行字符预算必须大于 0。");
         }
 
-        ErrorOr<string> file = ResolveFile(path, listFunction);
+        ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
         return file.IsError
             ? file.ErrorsOrEmptyList
             : ReadLines(file.Value, path, from, to, characterBudget, lineCharacterBudget);
@@ -123,7 +218,7 @@ public sealed class FileScope(
 
     /// <summary>读取根目录内文件末尾指定行数，保留行尾终止符与真实行号。结果总是到达文件尾。</summary>
     public ErrorOr<SourceLineReadResult> ReadTail(
-        string path,
+        PathArgument path,
         int tail,
         int characterBudget,
         int lineCharacterBudget,
@@ -144,7 +239,7 @@ public sealed class FileScope(
             return ToolErrors.Argument("单行字符预算必须大于 0。");
         }
 
-        ErrorOr<string> file = ResolveFile(path, listFunction);
+        ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
         if (file.IsError)
         {
             return file.ErrorsOrEmptyList;
@@ -152,24 +247,24 @@ public sealed class FileScope(
 
         try
         {
-            using StreamReader reader = new(_files.OpenRead(file.Value));
+            using StreamReader reader = new(_files.OpenRead(file.Value.Value));
             return SourceLineReader.ReadTail(reader, tail, characterBudget, lineCharacterBudget);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.ReadFailed($"读取 {path} 失败：{ex.Message}");
+            return ToolErrors.ReadFailed($"读取 {path.Value} 失败：{ex.Message}");
         }
     }
 
     /// <summary>按原文读取根目录内文件，最多读取字符上限加一个字符，用于判断是否截断。</summary>
-    public ErrorOr<string> ReadRaw(string path, int characterBudget, string listFunction)
+    public ErrorOr<string> ReadRaw(PathArgument path, int characterBudget, string listFunction)
     {
         if (characterBudget < 1)
         {
             return ToolErrors.Argument("字符预算必须大于 0。");
         }
 
-        ErrorOr<string> file = ResolveFile(path, listFunction);
+        ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
         if (file.IsError)
         {
             return file.ErrorsOrEmptyList;
@@ -178,7 +273,7 @@ public sealed class FileScope(
         try
         {
             using StreamReader reader = new(
-                _files.OpenRead(file.Value),
+                _files.OpenRead(file.Value.Value),
                 Encoding.UTF8,
                 detectEncodingFromByteOrderMarks: true);
             StringBuilder text = new();
@@ -201,27 +296,85 @@ public sealed class FileScope(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.ReadFailed($"读取 {path} 失败：{ex.Message}");
+            return ToolErrors.ReadFailed($"读取 {path.Value} 失败：{ex.Message}");
         }
     }
 
+    /// <summary>已解析文件是否存在。</summary>
+    public bool FileExists(ResolvedPath path) => _files.FileExists(path.Value);
+
+    /// <summary>已解析目录是否存在。</summary>
+    public bool DirectoryExists(ResolvedPath path) => _files.DirectoryExists(path.Value);
+
+    /// <summary>已解析目录的直接子项完整路径。</summary>
+    public IReadOnlyList<ResolvedPath> Entries(ResolvedPath path) =>
+        [.. _files.Entries(path.Value).Select(ResolvedPath.FromAbsolute)];
+
+    /// <summary>打开已解析文件的读取流，调用方负责释放。</summary>
+    public Stream OpenRead(ResolvedPath path) => _files.OpenRead(path.Value);
+
+    /// <summary>读取已解析文件的全部字节。</summary>
+    public byte[] ReadBytes(ResolvedPath path) => _files.ReadBytes(path.Value);
+
+    /// <summary>已解析目录的直接子文件完整路径。</summary>
+    public IReadOnlyList<ResolvedPath> Files(ResolvedPath path) =>
+        [.. _files.Files(path.Value).Select(ResolvedPath.FromAbsolute)];
+
+    /// <summary>已解析目录的直接子目录完整路径。</summary>
+    public IReadOnlyList<ResolvedPath> Directories(ResolvedPath path) =>
+        [.. _files.Directories(path.Value).Select(ResolvedPath.FromAbsolute)];
+
+    /// <summary>已解析目录是否是重解析点。</summary>
+    public bool IsReparsePoint(ResolvedPath path) => _files.IsReparsePoint(path.Value);
+    /// <summary>取已解析文件的文件系统事实。</summary>
+    public FileMetadata Inspect(ResolvedPath path) => ToMetadata(_files.Inspect(path.Value));
+
+    /// <summary>把系统层的文件事实转换为文件访问契约的事实。</summary>
+    private static FileMetadata ToMetadata(FileFacts facts) =>
+        new(facts.Size, facts.Created, facts.LastWrite, facts.LastAccess, facts.Attributes);
+
+    /// <summary>按编码写入已解析文件，编码的前导字节一并写入。父目录必须存在。</summary>
+    public void WriteText(ResolvedPath path, string text, Encoding encoding) =>
+        _files.WriteText(path.Value, text, encoding);
+
+    /// <summary>按编码追加文本。父目录必须存在。</summary>
+    public void AppendText(ResolvedPath path, string text, Encoding encoding) =>
+        _files.AppendText(path.Value, text, encoding);
+
+    /// <summary>建立已解析路径的目录，父目录缺失时一并建立。</summary>
+    public void CreateDirectory(ResolvedPath path) => _files.CreateDirectory(path.Value);
+
+    /// <summary>删除已解析路径的文件。</summary>
+    public void DeleteFile(ResolvedPath path) => _files.DeleteFile(path.Value);
+
+    /// <summary>删除已解析路径的目录。</summary>
+    public void DeleteDirectory(ResolvedPath path, bool recursive) =>
+        _files.DeleteDirectory(path.Value, recursive);
+
+    /// <summary>移动已解析路径的文件。</summary>
+    public void MoveFile(ResolvedPath source, ResolvedPath target) =>
+        _files.MoveFile(source.Value, target.Value);
+
+    /// <summary>移动已解析路径的目录。</summary>
+    public void MoveDirectory(ResolvedPath source, ResolvedPath target) =>
+        _files.MoveDirectory(source.Value, target.Value);
     /// <summary>解析到根目录内已存在的文件。目标是目录或不存在时给出拒绝错误。listFunction 是提示里指出的列目录函数名。</summary>
-    public ErrorOr<string> ResolveFile(string path, string listFunction)
+    public ErrorOr<ResolvedPath> ResolveFile(PathArgument path, string listFunction)
     {
-        ErrorOr<string> resolved = Resolve(path);
+        ErrorOr<ResolvedPath> resolved = Resolve(path);
         if (resolved.IsError)
         {
             return resolved.ErrorsOrEmptyList;
         }
 
-        if (_files.DirectoryExists(resolved.Value))
+        if (WorkspacePath.IsSame(resolved.Value.Value, _root.Value) || _files.DirectoryExists(resolved.Value.Value))
         {
-            return ToolErrors.Path($"{path} 是目录，用 {listFunction} 列出它的条目。");
+            return ToolErrors.Path($"{path.Value} 是目录，用 {listFunction} 列出它的条目。");
         }
 
-        if (!_files.FileExists(resolved.Value))
+        if (!_files.FileExists(resolved.Value.Value))
         {
-            return ToolErrors.Path($"{path} 不存在。");
+            return ToolErrors.Path($"{path.Value} 不存在。");
         }
 
         return resolved.Value;
@@ -229,8 +382,8 @@ public sealed class FileScope(
 
     /// <summary>读取文件指定行号范围，保留每行终止符。起始行超出文件长度时给出拒绝错误。</summary>
     private ErrorOr<SourceLineReadResult> ReadLines(
-        string fullPath,
-        string path,
+        ResolvedPath fullPath,
+        PathArgument path,
         int from,
         int? to,
         int characterBudget,
@@ -238,7 +391,7 @@ public sealed class FileScope(
     {
         try
         {
-            using StreamReader reader = new(_files.OpenRead(fullPath));
+            using StreamReader reader = new(_files.OpenRead(fullPath.Value));
 
             SourceLineReadResult read = SourceLineReader.Read(
                 reader,
@@ -255,10 +408,10 @@ public sealed class FileScope(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ToolErrors.ReadFailed($"读取 {path} 失败：{ex.Message}");
+            return ToolErrors.ReadFailed($"读取 {path.Value} 失败：{ex.Message}");
         }
     }
 
     /// <summary>路径的展示。空路径即路径基准目录。</summary>
-    public string Display(string path) => path.Length == 0 ? $"{_rootName}根" : path;
+    public string Display(PathArgument path) => path == PathArgument.Root ? $"{_rootName}根" : path.Value;
 }

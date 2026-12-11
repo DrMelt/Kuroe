@@ -9,8 +9,10 @@
 - 输入 schema：`ToolInputSchema` 按输入模型的 JSON 类型元数据生成，输入模型实现 `IToolInput`。输入 schema 不表达 null，null 与未给出同义。动态声明给出的 schema 原样承载。契约层不读取具体字段。
 - 调用体：`ToolDefinition.BindData<TInput>` 绑定输入模型与调用体，实参按同一个 `JsonTypeInfo` 反序列化。无输入工具绑定无参调用体。
 - 参数绑定：`ToolCallArguments` 只在调用边界承载原始实参。必填、类型与输入模型结构由 JSON 类型元数据给出，具体输入模型由工具实现维护。
+- 工具参数规则：互斥参数至多给出一个的统一判定。
 - 调用记录与实参：工具路径、参数文本、执行耗时与结果，参数文本由实参生成，实参既接受模型给的 JSON 也接受已解析的同义形式。
-- 路径与路径变量契约：工具路径与变量名的装载期约束，流程编译按它校验节点映射。
+- 工具路径与路径变量契约：工具路径与变量名的装载期约束，流程编译按它校验节点映射。工具路径是工具层级位置，不是文件系统路径。
+- 文件路径参数契约：`ToolFilePathScope` 按基准目录解析路径并限制在边界目录内，`ToolFilePathAccess` 按白名单与黑名单收窄准入。
 - 工具契约目录：按工具定义给出的只读契约目录，承载工具路径与路径变量名。
 - schema 角色类型：`ToolInputSchema`、`ToolDataSchema` 与 `ToolReturnSchema` 各自表达一种 schema 角色，生产入口按角色返回，装配入口按角色接收，原始 `JsonElement` 只在外部接口边界读取。
 - 结果交回：统一 JSON envelope，成功写 `ok`、`elapsedSeconds` 与 `data`，失败写 `ok`、`elapsedSeconds` 与 `errors`。

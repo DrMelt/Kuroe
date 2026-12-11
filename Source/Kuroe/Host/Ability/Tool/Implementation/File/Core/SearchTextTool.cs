@@ -20,7 +20,6 @@ public sealed class SearchTextTool : ITool
     /// <summary>判定不唯一需要观察到的出现次数，第二次出现即停止文件内容扫描。</summary>
     private const int DuplicateThreshold = 2;
 
-    private const string Paths = "paths";
     private const string Unique = "unique";
     private const string FirstPerFile = "firstPerFile";
 
@@ -69,7 +68,7 @@ public sealed class SearchTextTool : ITool
     {
         bool unique = input.Unique;
         bool firstPerFile = input.FirstPerFile;
-        if (FileToolArguments.Exclusive((Unique, unique), (FirstPerFile, firstPerFile)) is { } conflict)
+        if (ToolArgumentRules.Exclusive((Unique, unique), (FirstPerFile, firstPerFile)) is { } conflict)
         {
             return conflict;
         }
@@ -86,15 +85,10 @@ public sealed class SearchTextTool : ITool
             input.Exclude);
         if (selection.IsError)
         {
-            return selection.ErrorsOrEmptyList;
+            return ToolErrors.Argument(selection.FirstError.Description);
         }
 
-        if (FileToolArguments.ValidatePaths(Paths, selection.Value.Paths) is { } invalidPath)
-        {
-            return invalidPath;
-        }
-
-        IReadOnlyList<string> paths = selection.Value.Paths;
+        IReadOnlyList<PathArgument> paths = selection.Value.Paths;
         string scope = Scope(paths);
 
         ErrorOr<TextSearchResult> result = unique
@@ -104,6 +98,8 @@ public sealed class SearchTextTool : ITool
         {
             return result.ErrorsOrEmptyList;
         }
+
+
 
         if (unique)
         {
@@ -142,8 +138,10 @@ public sealed class SearchTextTool : ITool
     }
 
     /// <summary>搜索范围的展示文本，省略路径时取路径基准。</summary>
-    private string Scope(IReadOnlyList<string> paths) =>
-        paths.Count == 0 ? _scope.Display(string.Empty) : string.Join('、', paths);
+    private string Scope(IReadOnlyList<PathArgument> paths) =>
+        paths.Count == 0
+            ? _scope.Display(PathArgument.Root)
+            : string.Join('、', paths.Select(path => path.Value));
 
     /// <summary>范围内没有可搜索文件时的文本。</summary>
     private static string NoSearchableFiles(string scope) => $"在 {scope} 中没有可搜索的文件。";
@@ -152,7 +150,7 @@ public sealed class SearchTextTool : ITool
     private string Duplicate(TextSearchResult result, TextQuery query, string scope)
     {
         string header = $"在 {scope} 中 {query.Pattern} 至少出现 {result.Occurrences} 处，不是唯一匹配：";
-        return new SearchMatchListText(result.Matches, header, _scope.Root).ToString();
+        return new SearchMatchListText(result.Matches, header, _scope.Root.Value).ToString();
     }
 
     /// <summary>唯一匹配要求出现 1 次但没有出现时的交回文本。</summary>

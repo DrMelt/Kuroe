@@ -16,7 +16,6 @@ public sealed class GetFileInfoTool : ITool
     private const string PathName = "path";
 
     private readonly IFileScope _scope;
-    private readonly IWorkspaceFiles _files;
 
     /// <summary>取一个文件的文件系统信息。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
@@ -37,15 +36,14 @@ public sealed class GetFileInfoTool : ITool
 
     /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
     public GetFileInfoTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+        : this(FileTools.Scope(binding, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与文件访问实现建立载体。</summary>
-    public GetFileInfoTool(IFileScope scope, IWorkspaceFiles files)
+    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    public GetFileInfoTool(IFileScope scope)
     {
         _scope = scope;
-        _files = files;
         Functions = [Definition.BindData(FileToolJson.Default.GetFileInfoInput, Info)];
     }
 
@@ -57,38 +55,38 @@ public sealed class GetFileInfoTool : ITool
             return ToolErrors.Argument("缺少参数 path。");
         }
 
-        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        ErrorOr<PathArgument> created = PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
 
-        ErrorOr<string> file = _scope.ResolveFile(input.Path, "ListDirectory");
+        PathArgument path = created.Value;
+
+        ErrorOr<IResolvedFile> file = _scope.File(path);
         if (file.IsError)
         {
             return file.ErrorsOrEmptyList;
         }
 
-        try
+        ErrorOr<FileMetadata> facts = file.Value.Info();
+        if (facts.IsError)
         {
-            FileFacts facts = _files.Inspect(file.Value);
+            return facts.ErrorsOrEmptyList;
+        }
 
-            return ToolDataJson.Payload(
-                new FileInfoData(
-                    input.Path,
-                    facts.Size,
-                    facts.Created.ToString("yyyy-MM-dd HH:mm:ss"),
-                    facts.LastWrite.ToString("yyyy-MM-dd HH:mm:ss"),
-                    facts.LastAccess.ToString("yyyy-MM-dd HH:mm:ss"),
-                    new FileAttributesData(
-                        facts.Attributes.HasFlag(FileAttributes.ReadOnly),
-                        facts.Attributes.HasFlag(FileAttributes.Hidden),
-                        facts.Attributes.HasFlag(FileAttributes.System),
-                        facts.Attributes.HasFlag(FileAttributes.Archive))),
-                FileToolJson.Default.FileInfoData);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return ToolErrors.ReadFailed($"读取 {input.Path} 信息失败：{ex.Message}");
-        }
+        return ToolDataJson.Payload(
+            new FileInfoData(
+                input.Path,
+                facts.Value.Size,
+                facts.Value.Created.ToString("yyyy-MM-dd HH:mm:ss"),
+                facts.Value.LastWrite.ToString("yyyy-MM-dd HH:mm:ss"),
+                facts.Value.LastAccess.ToString("yyyy-MM-dd HH:mm:ss"),
+                new FileAttributesData(
+                    facts.Value.Attributes.HasFlag(FileAttributes.ReadOnly),
+                    facts.Value.Attributes.HasFlag(FileAttributes.Hidden),
+                    facts.Value.Attributes.HasFlag(FileAttributes.System),
+                    facts.Value.Attributes.HasFlag(FileAttributes.Archive))),
+            FileToolJson.Default.FileInfoData);
     }
 }

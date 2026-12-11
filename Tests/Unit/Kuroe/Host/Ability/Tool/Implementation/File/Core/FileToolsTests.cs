@@ -137,7 +137,7 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf(Path.Combine("sub", "inside.txt")), "子目录内容");
         _files.AddFile(PathOf("outside.txt"), "工作路径外内容");
-        ReadFileTool tool = new(new FileScope(Path.Combine(_root, "sub"), "工作路径", _files));
+        ReadFileTool tool = new(new FileScope(ResolvedPath.FromAbsolute(Path.Combine(_root, "sub")), "工作路径", _files));
 
         string inside = ToolResult.Render(tool
             .Functions.Single()

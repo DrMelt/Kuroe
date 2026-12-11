@@ -1,10 +1,11 @@
 using System.Text;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
@@ -73,7 +74,7 @@ public sealed class FileSearchTests
         _files.AddFile(Path.Combine(_root, ".git", "config"), "needle\n");
         _files.AddFile(Path.Combine(_root, "visible.txt"), "needle\n");
 
-        TextSearchResult result = Run([], Query("needle"), new ToolPathAccess([], [".kuroe", ".git"]));
+        TextSearchResult result = Run([], Query("needle"), new ToolFilePathAccess([], [".kuroe", ".git"]));
 
         TextSearchMatch match = Assert.Single(result.Matches);
         Assert.Equal("visible.txt", Path.GetFileName(match.File));
@@ -403,12 +404,12 @@ public sealed class FileSearchTests
         Assert.All(result.Matches, match => Assert.Equal(1, match.Line));
     }
 
-    private FileScope Scope() => new(_root, "工作目录", _files);
+    private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);
 
     private TextSearchResult Run(
         IReadOnlyList<string> paths,
         TextQuery query,
-        ToolPathAccess? access = null,
+        ToolFilePathAccess? access = null,
         int characterBudget = TextOutputLimit.Characters,
         int occurrenceLimit = int.MaxValue,
         IReadOnlyList<string>? include = null,

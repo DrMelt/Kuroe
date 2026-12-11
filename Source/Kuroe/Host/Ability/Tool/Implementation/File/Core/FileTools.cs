@@ -3,9 +3,9 @@ using ErrorOr;
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Platform;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
@@ -16,7 +16,7 @@ internal static class FileTools
     private const string WorkingPathTemplate = "{" + PathVariables.RootName + "}";
 
     /// <summary>文件工具共用的路径准入：拒绝工作路径下的配置与仓库内部目录。</summary>
-    internal static ToolPathAccess PathAccess { get; } = new([], [".kuroe", ".git"]);
+    internal static ToolFilePathAccess PathAccess { get; } = new([], [".kuroe", ".git"]);
 
     /// <summary>按文件工具的工作路径建立文件访问作用域，工作路径同时是路径基准与边界。</summary>
     internal static FileScope Scope(ToolBinding binding, IWorkspaceFiles files)
@@ -38,11 +38,15 @@ internal static class FileTools
     }
 
     /// <summary>建立带绑定错误的空作用域，根取工作区根。</summary>
-    private static FileScope Failed(ToolBinding binding, string message, IWorkspaceFiles files) =>
-        new(binding.WorkspaceDirectory, binding.WorkspaceDirectory, "路径基准", "工作区", files, PathAccess)
+    private static FileScope Failed(ToolBinding binding, string message, IWorkspaceFiles files)
+    {
+        ResolvedPath workspace = WorkspacePath.Absolute(binding.WorkspaceRoot);
+
+        return new(workspace, workspace, "路径基准", "工作区", files, PathAccess)
         {
             BindingError = ToolErrors.Path(message),
         };
+    }
 
     /// <summary>解析写回编码。缺省或空白为 UTF-8 无 BOM，只支持 UTF 族编码，未知值给出带实参的详细错误。</summary>
     /// <param name="name">编码名实参。</param>

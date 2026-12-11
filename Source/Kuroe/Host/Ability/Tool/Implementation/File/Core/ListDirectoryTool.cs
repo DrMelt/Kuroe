@@ -6,7 +6,6 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
 
@@ -22,7 +21,6 @@ public sealed class ListDirectoryTool : ITool
     private const string Kind = "kind";
 
     private readonly IFileScope _scope;
-    private readonly DirectoryWalker _walker;
 
     /// <summary>列出目录条目。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
@@ -43,31 +41,34 @@ public sealed class ListDirectoryTool : ITool
 
     /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
     public ListDirectoryTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+        : this(FileTools.Scope(binding, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与文件访问实现建立载体。</summary>
-    public ListDirectoryTool(IFileScope scope, IWorkspaceFiles files)
+    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    public ListDirectoryTool(IFileScope scope)
     {
         _scope = scope;
-        _walker = new DirectoryWalker(scope, files, FileTools.PathAccess);
         Functions = [Definition.BindData(FileToolJson.Default.ListDirectoryInput, List)];
     }
 
     /// <summary>列出目录条目，按相对路径序数排序并标注目录；错误与拒绝以 ErrorOr 表达。</summary>
     private ErrorOr<ToolPayload> List(ListDirectoryInput input)
     {
-        string path = input.Path ?? string.Empty;
-        if (path.Length > 0 && FileToolArguments.ValidatePath(PathName, path) is { } invalidPath)
+        ErrorOr<PathArgument> created = string.IsNullOrEmpty(input.Path)
+            ? PathArgument.Root
+            : PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
+
+        PathArgument path = created.Value;
 
         bool recursive = input.Recursive;
         bool depthGiven = input.Depth is not null;
 
-        if (FileToolArguments.Exclusive((Recursive, recursive), (Depth, depthGiven)) is { } conflict)
+        if (ToolArgumentRules.Exclusive((Recursive, recursive), (Depth, depthGiven)) is { } conflict)
         {
             return conflict;
         }
@@ -92,8 +93,14 @@ public sealed class ListDirectoryTool : ITool
 
         int? effectiveDepth = depth.Value ?? (recursive ? null : 1);
 
+        ErrorOr<IResolvedDirectory> directory = _scope.Directory(path, "ReadFile");
+        if (directory.IsError)
+        {
+            return directory.ErrorsOrEmptyList;
+        }
+
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
-            _walker.Walk(path, effectiveDepth, kind.Value, filter.Value);
+            directory.Value.Walk(effectiveDepth, kind.Value, filter.Value);
         if (entries.IsError)
         {
             return entries.ErrorsOrEmptyList;

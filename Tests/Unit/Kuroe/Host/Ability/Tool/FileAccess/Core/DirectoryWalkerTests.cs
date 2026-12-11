@@ -1,8 +1,9 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
@@ -68,8 +69,7 @@ public sealed class DirectoryWalkerTests
 
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries = new DirectoryWalker(
             Scope(),
-            _files,
-            new ToolPathAccess([], [".kuroe", ".git"])).Walk("", null, DirectoryKind.All, FileFilter.Empty);
+            new ToolFilePathAccess([], [".kuroe", ".git"])).Walk(PathArgument.Root, null, DirectoryKind.All, FileFilter.Empty);
 
         Assert.False(entries.IsError);
         Assert.Contains(entries.Value, entry => entry.RelativePath == "a.txt");
@@ -119,7 +119,7 @@ public sealed class DirectoryWalkerTests
         _files.AddFile(Path.Combine(_root, "a.txt"), "x");
 
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
-            new DirectoryWalker(Scope(), _files).Walk("a.txt", 1, DirectoryKind.All, FileFilter.Empty);
+            new DirectoryWalker(Scope()).Walk(P("a.txt"), 1, DirectoryKind.All, FileFilter.Empty);
 
         Assert.True(entries.IsError);
         Assert.Contains("是文件", entries.FirstError.Description);
@@ -129,7 +129,7 @@ public sealed class DirectoryWalkerTests
     public void Walk_rejects_a_missing_directory()
     {
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
-            new DirectoryWalker(Scope(), _files).Walk("nope", 1, DirectoryKind.All, FileFilter.Empty);
+            new DirectoryWalker(Scope()).Walk(P("nope"), 1, DirectoryKind.All, FileFilter.Empty);
 
         Assert.True(entries.IsError);
         Assert.Contains("不存在", entries.FirstError.Description);
@@ -138,13 +138,13 @@ public sealed class DirectoryWalkerTests
     private IReadOnlyList<DirectoryTreeEntry> Walk(int? depth, DirectoryKind kind, FileFilter filter)
     {
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
-            new DirectoryWalker(Scope(), _files).Walk("", depth, kind, filter);
+            new DirectoryWalker(Scope()).Walk(PathArgument.Root, depth, kind, filter);
         Assert.False(entries.IsError);
 
         return entries.Value;
     }
 
-    private FileScope Scope() => new(_root, "工作目录", _files);
+    private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);
 
     private static FileFilter Filter(IReadOnlyList<string>? include, IReadOnlyList<string>? exclude)
     {
@@ -153,4 +153,7 @@ public sealed class DirectoryWalkerTests
 
         return filter.Value;
     }
+
+    private static PathArgument P(string value) =>
+        PathArgument.Create(value, "path").Value;
 }

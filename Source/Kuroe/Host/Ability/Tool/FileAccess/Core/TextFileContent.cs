@@ -1,8 +1,8 @@
 using System.Text;
 using ErrorOr;
-using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
@@ -35,12 +35,12 @@ public sealed class TextFileContent
     public NewLineStyle NewLine { get; }
 
     /// <summary>读取文本文件。二进制文件与读取失败返回错误。</summary>
-    public static ErrorOr<TextFileContent> Read(IWorkspaceFiles files, string file)
+    public static ErrorOr<TextFileContent> Read(IResolvedFile file)
     {
         try
         {
-            return TextFileProbe.Detect(files, file) is { } format
-                ? Read(files, file, format)
+            return TextFileProbe.Detect(file) is { } format
+                ? Read(file, format)
                 : ToolErrors.ReadFailed("文件是二进制文件。");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -50,11 +50,11 @@ public sealed class TextFileContent
     }
 
     /// <summary>按已识别的格式读取文本文件。读取失败返回错误。</summary>
-    public static ErrorOr<TextFileContent> Read(IWorkspaceFiles files, string file, TextFileFormat format)
+    public static ErrorOr<TextFileContent> Read(IResolvedFile file, TextFileFormat format)
     {
         try
         {
-            byte[] bytes = files.ReadBytes(file);
+            byte[] bytes = file.ReadBytes();
             if (bytes.Length < format.PreambleLength)
             {
                 return ToolErrors.ReadFailed("文件长度小于 BOM 长度。");
@@ -79,6 +79,28 @@ public sealed class TextFileContent
         }
     }
 
+    /// <summary>按文件作用域读取文本文件。</summary>
+    public static ErrorOr<TextFileContent> Read(IFileScope scope, ResolvedPath file)
+    {
+        ErrorOr<IResolvedFile> resolved = scope.File(PathArgument.FromResolved(file));
+
+        return resolved.IsError
+            ? ToolErrors.ReadFailed($"读取失败：{resolved.FirstError.Description}")
+            : Read(resolved.Value);
+    }
+
+    /// <summary>按文件作用域与已识别格式读取文本文件。</summary>
+    public static ErrorOr<TextFileContent> Read(
+        IFileScope scope,
+        ResolvedPath file,
+        TextFileFormat format)
+    {
+        ErrorOr<IResolvedFile> resolved = scope.File(PathArgument.FromResolved(file));
+
+        return resolved.IsError
+            ? ToolErrors.ReadFailed($"读取失败：{resolved.FirstError.Description}")
+            : Read(resolved.Value, format);
+    }
     /// <summary>按替换条件替换原文，匹配在归一文本上进行，替换文本写回原文，未匹配内容保持原样。</summary>
     /// <param name="replacement">替换条件。</param>
     public TextFileReplacement Replace(TextReplacement replacement)
@@ -132,20 +154,22 @@ public sealed class TextFileContent
     }
 
     /// <summary>把内容写回文件。encodingOverride 为 null 时使用读取时的编码与 BOM。</summary>
-    public ErrorOr<Success> Write(IWorkspaceFiles files, string file, string content, Encoding? encodingOverride)
+    public ErrorOr<Success> Write(IResolvedFile file, string content, Encoding? encodingOverride) =>
+        file.Write(content, encodingOverride ?? _encoding, append: false);
+
+    /// <summary>按文件作用域把内容写回文件。</summary>
+    public ErrorOr<Success> Write(
+        IFileScope scope,
+        ResolvedPath file,
+        string content,
+        Encoding? encodingOverride)
     {
-        try
-        {
-            files.WriteText(file, content, encodingOverride ?? _encoding);
+        ErrorOr<IResolvedFile> resolved = scope.File(PathArgument.FromResolved(file));
 
-            return Result.Success;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EncoderFallbackException)
-        {
-            return ToolErrors.WriteFailed($"写入失败：{ex.Message}");
-        }
+        return resolved.IsError
+            ? resolved.ErrorsOrEmptyList
+            : Write(resolved.Value, content, encodingOverride);
     }
-
     /// <summary>建立归一文本下标到原文下标的映射，CRLF 与 CR 在归一文本中各占一个下标并映射到原文起点。</summary>
     private static int[] BuildMap(string original, string normalized)
     {

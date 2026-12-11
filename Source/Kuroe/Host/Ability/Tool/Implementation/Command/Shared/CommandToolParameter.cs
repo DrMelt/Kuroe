@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 
@@ -21,7 +22,7 @@ public sealed record CommandToolParameter(
     bool IsFlag,
     bool AllowLeadingDash,
     bool IsPath,
-    ToolPathAccess? PathAccess,
+    ToolFilePathAccess? PathAccess,
     bool? DefaultFlag)
 {
     /// <summary>参数是文本形态。</summary>
@@ -55,7 +56,7 @@ public sealed record CommandToolParameter(
         ToolName name,
         string description,
         bool required = false,
-        ToolPathAccess? pathAccess = null) =>
+        ToolFilePathAccess? pathAccess = null) =>
         new(name, description, required, false, false, false, true, pathAccess, null);
 
     /// <summary>路径列表参数。</summary>
@@ -63,7 +64,7 @@ public sealed record CommandToolParameter(
         ToolName name,
         string description,
         bool required = false,
-        ToolPathAccess? pathAccess = null) =>
+        ToolFilePathAccess? pathAccess = null) =>
         new(name, description, required, true, false, false, true, pathAccess, null);
 
     /// <summary>这次调用给出的文本值，布尔参数为空。</summary>

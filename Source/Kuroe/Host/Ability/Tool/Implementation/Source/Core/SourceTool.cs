@@ -6,6 +6,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Source;
 
@@ -32,7 +33,8 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
         SourceToolJson.Default.SourceReadData);
 
     /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; } = Declare(new FileScope(sourceDirectory, "导出目录", files));
+    public IReadOnlyList<ToolFunction> Functions { get; } =
+        Declare(new FileScope(WorkspacePath.Absolute(sourceDirectory), "导出目录", files));
 
     /// <summary>把各定义绑上导出目录的调用体。</summary>
     private static IReadOnlyList<ToolFunction> Declare(FileScope scope) =>
@@ -44,13 +46,23 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
     /// <summary>导出目录内一个目录的直接子项，按名字序数排序并标注目录，超上限截断。</summary>
     private static ErrorOr<ToolPayload> List(FileScope scope, ListSourceDirectoryInput input)
     {
-        string path = input.Path ?? string.Empty;
-        if (path.Length > 0 && ValidatePath(PathName, path) is { } invalidPath)
+        ErrorOr<PathArgument> created = string.IsNullOrEmpty(input.Path)
+            ? PathArgument.Root
+            : PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
 
-        ErrorOr<IReadOnlyList<DirectoryEntry>> entries = scope.ListEntries(path, "ReadSourceFile");
+        PathArgument path = created.Value;
+
+        ErrorOr<IResolvedDirectory> directory = scope.Directory(path, "ReadSourceFile");
+        if (directory.IsError)
+        {
+            return directory.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<IReadOnlyList<DirectoryEntry>> entries = directory.Value.Entries();
         if (entries.IsError)
         {
             return entries.ErrorsOrEmptyList;
@@ -80,10 +92,13 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             return ToolErrors.Argument("缺少参数 path。");
         }
 
-        if (ValidatePath(PathName, input.Path) is { } invalidPath)
+        ErrorOr<PathArgument> created = PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
+
+        PathArgument path = created.Value;
 
         ErrorOr<LineRange> range = LineRange.Parse(input.From, input.To, 1, null);
         if (range.IsError)
@@ -97,13 +112,17 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             return limits.ErrorsOrEmptyList;
         }
 
-        ErrorOr<SourceLineReadResult> read = scope.ReadRange(
-            input.Path,
+        ErrorOr<IResolvedFile> file = scope.File(path, "ListSourceDirectory");
+        if (file.IsError)
+        {
+            return file.ErrorsOrEmptyList;
+        }
+
+        ErrorOr<SourceLineReadResult> read = file.Value.ReadRange(
             range.Value.From,
             range.Value.To,
             limits.Value.Characters,
-            limits.Value.LineCharacters,
-            "ListSourceDirectory");
+            limits.Value.LineCharacters);
         if (read.IsError)
         {
             return read.ErrorsOrEmptyList;
@@ -124,18 +143,5 @@ public sealed class SourceTool(string sourceDirectory, IWorkspaceFiles files) : 
             read.Value.Truncated || read.Value.Lines.Any(line => line.Truncated));
 
         return ToolDataJson.Payload(data, SourceToolJson.Default.SourceReadData);
-    }
-
-    /// <summary>路径值不能为空白，也不能以冒号开头。</summary>
-    private static Error? ValidatePath(string name, string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return ToolErrors.Argument($"路径参数 {name} 不能为空。");
-        }
-
-        return value.StartsWith(':')
-            ? ToolErrors.Argument($"路径参数 {name} 不能以 : 开头。")
-            : null;
     }
 }

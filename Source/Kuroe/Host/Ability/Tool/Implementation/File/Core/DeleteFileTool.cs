@@ -15,10 +15,8 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 public sealed class DeleteFileTool : ITool
 {
     private const string PathName = "path";
-    private const string RecursiveName = "recursive";
 
     private readonly IFileScope _scope;
-    private readonly IWorkspaceFiles _files;
 
     /// <summary>删除文件或目录。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
@@ -39,15 +37,14 @@ public sealed class DeleteFileTool : ITool
 
     /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
     public DeleteFileTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files), files)
+        : this(FileTools.Scope(binding, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与文件访问实现建立载体。</summary>
-    public DeleteFileTool(IFileScope scope, IWorkspaceFiles files)
+    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    public DeleteFileTool(IFileScope scope)
     {
         _scope = scope;
-        _files = files;
         Functions = [Definition.BindData(FileToolJson.Default.DeleteFileInput, Delete)];
     }
 
@@ -59,52 +56,30 @@ public sealed class DeleteFileTool : ITool
             return ToolErrors.Argument("缺少参数 path。");
         }
 
-        if (FileToolArguments.ValidatePath(PathName, input.Path) is { } invalidPath)
+        ErrorOr<PathArgument> created = PathArgument.Create(input.Path, PathName);
+        if (created.IsError)
         {
-            return invalidPath;
+            return ToolErrors.Argument(created.FirstError.Description);
         }
 
-        bool recursive = input.Recursive;
+        PathArgument path = created.Value;
 
-        ErrorOr<string> resolved = _scope.Resolve(input.Path);
-        if (resolved.IsError)
+        ErrorOr<IResolvedEntry> entry = _scope.Entry(path);
+        if (entry.IsError)
         {
-            return resolved.ErrorsOrEmptyList;
+            return entry.ErrorsOrEmptyList;
         }
 
-        if (WorkspacePath.IsSame(resolved.Value, _scope.Root))
+        ErrorOr<Success> deleted = entry.Value.Delete(input.Recursive);
+        if (deleted.IsError)
         {
-            return ToolErrors.Path($"{input.Path} 是路径基准目录本身，不能删除。");
-        }
-
-        bool isDirectory = _files.DirectoryExists(resolved.Value);
-        if (!isDirectory && !_files.FileExists(resolved.Value))
-        {
-            return ToolErrors.Path($"{input.Path} 不存在。");
-        }
-
-        try
-        {
-            if (!isDirectory)
-            {
-                _files.DeleteFile(resolved.Value);
-            }
-            else if (!recursive && _files.Entries(resolved.Value).Count > 0)
-            {
-                return ToolErrors.Path($"目录 {input.Path} 不为空，{RecursiveName} 为真时连同内容一起删除。");
-            }
-            else
-            {
-                _files.DeleteDirectory(resolved.Value, recursive);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return ToolErrors.WriteFailed($"删除 {input.Path} 失败：{ex.Message}");
+            return deleted.ErrorsOrEmptyList;
         }
 
         return ToolDataJson.Payload(
-            new FileDeleteData(input.Path, isDirectory ? FileEntryKind.Directory : FileEntryKind.File),
+            new FileDeleteData(
+                input.Path,
+                entry.Value.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File),
             FileToolJson.Default.FileDeleteData);
     }
 }

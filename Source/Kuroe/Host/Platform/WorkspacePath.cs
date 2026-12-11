@@ -8,8 +8,19 @@ public static class WorkspacePath
     public static StringComparison Comparison { get; } =
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
+    /// <summary>把路径归一为绝对路径。</summary>
+    public static ResolvedPath Absolute(string path) =>
+        ResolvedPath.FromAbsolute(Path.GetFullPath(path));
+
     /// <summary>把路径解析为根目录内的绝对路径，越界或不可解析时返回 false。</summary>
     public static bool TryResolve(string rootDirectory, string path, out string fullPath) =>
+        TryResolveWithin(rootDirectory, rootDirectory, path, out fullPath);
+
+    /// <summary>把路径解析为根目录内的绝对路径，越界或不可解析时返回 false。</summary>
+    public static bool TryResolve(
+        ResolvedPath rootDirectory,
+        PathArgument path,
+        out ResolvedPath fullPath) =>
         TryResolveWithin(rootDirectory, rootDirectory, path, out fullPath);
 
     /// <summary>把路径按基准目录解析为绝对路径，解析结果必须落在根目录内，越界或不可解析时返回 false。</summary>
@@ -32,6 +43,32 @@ public static class WorkspacePath
 
         return IsUnder(rootDirectory, fullPath);
     }
+
+    /// <summary>把路径按基准目录解析为绝对路径，解析结果必须落在根目录内，越界或不可解析时返回 false。</summary>
+    public static bool TryResolveWithin(
+        ResolvedPath rootDirectory,
+        ResolvedPath baseDirectory,
+        PathArgument path,
+        out ResolvedPath fullPath)
+    {
+        bool resolved = TryResolveWithin(
+            rootDirectory.Value,
+            baseDirectory.Value,
+            path.Value,
+            out string full);
+
+        fullPath = resolved ? ResolvedPath.FromAbsolute(full) : default;
+
+        return resolved;
+    }
+
+    /// <summary>目标路径是否落在根目录内：目标等于根目录或位于其下。两个参数都是绝对路径。</summary>
+    public static bool IsUnder(ResolvedPath rootDirectory, ResolvedPath path) =>
+        IsUnder(rootDirectory.Value, path.Value);
+
+    /// <summary>目标路径是否落在根目录内，按给定比较规则。</summary>
+    public static bool IsUnder(ResolvedPath rootDirectory, ResolvedPath path, StringComparison comparison) =>
+        IsUnder(rootDirectory.Value, path.Value, comparison);
 
     /// <summary>目标路径是否落在根目录内：目标等于根目录或位于其下。两个参数都是绝对路径。</summary>
     public static bool IsUnder(string rootDirectory, string path) =>
@@ -57,6 +94,10 @@ public static class WorkspacePath
     public static bool IsSame(string left, string right) =>
         IsSame(left, right, Comparison);
 
+    /// <summary>两个路径是否指向同一位置：忽略目录的尾分隔符，按平台的文件系统大小写规则比较。</summary>
+    public static bool IsSame(ResolvedPath left, ResolvedPath right) =>
+        IsSame(left.Value, right.Value);
+
     /// <summary>两个路径是否指向同一位置，按给定比较规则。两个参数都是绝对路径。</summary>
     public static bool IsSame(string left, string right, StringComparison comparison) =>
         IsUnder(left, right, comparison) && IsUnder(right, left, comparison);
@@ -64,6 +105,10 @@ public static class WorkspacePath
     /// <summary>目标路径是否严格位于目录之内：不含目录本身，忽略目录的尾分隔符。两个参数都是绝对路径。</summary>
     public static bool IsWithin(string directory, string path) =>
         IsWithin(directory, path, Comparison);
+
+    /// <summary>目标路径是否严格位于目录之内：不含目录本身，忽略目录的尾分隔符。</summary>
+    public static bool IsWithin(ResolvedPath directory, ResolvedPath path) =>
+        IsWithin(directory.Value, path.Value);
 
     /// <summary>目标路径是否严格位于目录之内，按给定比较规则。两个参数都是绝对路径。</summary>
     public static bool IsWithin(string directory, string path, StringComparison comparison) =>

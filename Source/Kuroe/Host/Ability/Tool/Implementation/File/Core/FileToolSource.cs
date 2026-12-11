@@ -17,17 +17,17 @@ public sealed class FileToolSource(IWorkspaceFiles files) : ToolSource(Entries(f
         new(SearchTextTool.Definition,
             binding => SearchText(binding, files)),
         new(ListDirectoryTool.Definition,
-            binding => new ListDirectoryTool(FileTools.Scope(binding, files), files)),
+            binding => new ListDirectoryTool(FileTools.Scope(binding, files))),
         new(GetFileInfoTool.Definition,
-            binding => new GetFileInfoTool(FileTools.Scope(binding, files), files)),
+            binding => new GetFileInfoTool(FileTools.Scope(binding, files))),
         new(WriteFileTool.Definition,
-            binding => new WriteFileTool(FileTools.Scope(binding, files), files)),
+            binding => new WriteFileTool(FileTools.Scope(binding, files))),
         new(ReplaceTextTool.Definition,
             binding => ReplaceText(binding, files)),
         new(MoveFileTool.Definition,
-            binding => new MoveFileTool(FileTools.Scope(binding, files), files)),
+            binding => new MoveFileTool(FileTools.Scope(binding, files))),
         new(DeleteFileTool.Definition,
-            binding => new DeleteFileTool(FileTools.Scope(binding, files), files)),
+            binding => new DeleteFileTool(FileTools.Scope(binding, files))),
     ];
 
     /// <summary>用执行绑定的文件访问作用域建立文本搜索工具。</summary>

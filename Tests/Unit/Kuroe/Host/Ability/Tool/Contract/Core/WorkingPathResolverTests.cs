@@ -20,8 +20,8 @@ public sealed class WorkingPathResolverTests
             [PathVariables.RootName]);
 
         Assert.False(resolved.IsError);
-        Assert.Equal(task, resolved.Value.Path);
-        Assert.Equal(task, resolved.Value.Variables[PathVariables.RootName]);
+        Assert.Equal(task, resolved.Value.Path.Value);
+        Assert.Equal(task, resolved.Value.Variables[PathVariables.RootName].Value);
     }
 
     [Fact(DisplayName = "空白模板按缺省处理")]
@@ -35,7 +35,7 @@ public sealed class WorkingPathResolverTests
             [PathVariables.RootName]);
 
         Assert.False(resolved.IsError);
-        Assert.Equal(workspace, resolved.Value.Path);
+        Assert.Equal(workspace, resolved.Value.Path.Value);
     }
 
     [Fact(DisplayName = "模板的相对路径按根变量解析")]
@@ -50,7 +50,7 @@ public sealed class WorkingPathResolverTests
             [PathVariables.RootName]);
 
         Assert.False(resolved.IsError);
-        Assert.Equal(Path.Combine(task, "src"), resolved.Value.Path);
+        Assert.Equal(Path.Combine(task, "src"), resolved.Value.Path.Value);
     }
 
     [Fact(DisplayName = "模板按根变量名展开绝对路径")]
@@ -65,7 +65,7 @@ public sealed class WorkingPathResolverTests
             [PathVariables.RootName]);
 
         Assert.False(resolved.IsError);
-        Assert.Equal(Path.Combine(task, "src"), resolved.Value.Path);
+        Assert.Equal(Path.Combine(task, "src"), resolved.Value.Path.Value);
     }
 
     [Fact(DisplayName = "模板可以引用其他路径变量")]
@@ -80,7 +80,7 @@ public sealed class WorkingPathResolverTests
             [PathVariables.RootName, "目标"]);
 
         Assert.False(resolved.IsError);
-        Assert.Equal(Path.Combine(project, "src"), resolved.Value.Path);
+        Assert.Equal(Path.Combine(project, "src"), resolved.Value.Path.Value);
     }
 
     [Fact(DisplayName = "模板含未映射变量时拒绝")]
@@ -122,7 +122,7 @@ public sealed class WorkingPathResolverTests
             [PathVariables.RootName]);
 
         Assert.False(resolved.IsError);
-        Assert.Equal(workspace, resolved.Value.Path);
+        Assert.Equal(workspace, resolved.Value.Path.Value);
     }
 
     [Fact(DisplayName = "根变量未连接时拒绝")]
