@@ -8,8 +8,4 @@
         <PackageReference Include="ErrorOr" />
     </ItemGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
-    </ItemGroup>
-
 </Project>

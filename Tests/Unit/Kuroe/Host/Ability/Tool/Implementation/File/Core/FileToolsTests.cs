@@ -119,13 +119,12 @@ public sealed class FileToolsTests
                     [PathVariables.RootName] = port,
                 },
             },
-            _root,
             new UnusedEntry(),
             1,
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _files)
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _root, _files)
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
@@ -1837,13 +1836,12 @@ public sealed class FileToolsTests
                     [PathVariables.RootName] = port,
                 },
             },
-            _root,
             new UnusedEntry(),
             1,
             1,
             [new ToolPath("file/read/ReadFile")]);
 
-        ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), _files)
+        ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), _root, _files)
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
@@ -1861,13 +1859,12 @@ public sealed class FileToolsTests
         ToolContext context = new(
             new FixedPortAccess(new ExecutionPortName("工作区"), _root),
             new Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>>(),
-            _root,
             new UnusedEntry(),
             1,
             1,
             []);
 
-        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _files)
+        string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _root, _files)
             .Functions.Single()
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
 
@@ -1973,6 +1970,14 @@ public sealed class FileToolsTests
     /// <summary>函数的输入 schema 属性名。</summary>
     private static IReadOnlyList<string> PropertyNames(ToolDefinition definition) =>
         [.. definition.InputSchema.Json.GetProperty("properties").EnumerateObject().Select(property => property.Name)];
+
+    /// <summary>固定返回一个端口文本的访问。</summary>
+    private sealed class FixedPortAccess(ExecutionPortName fixedPort, string text) : IExecutionPortAccess
+    {
+        public IReadOnlyList<ExecutionOutputPort> Outputs => [];
+
+        public string? Text(ExecutionPortName port) => port == fixedPort ? text : null;
+    }
 
     private sealed class UnusedEntry : IExecutionRequestEntry
     {

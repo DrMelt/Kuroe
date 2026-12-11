@@ -5,9 +5,9 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Process;
 using Xunit;
-using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Tests;
 
@@ -328,15 +328,14 @@ public sealed class CommandToolRunnerTests
             200,
             ["root"]);
         ToolBinding binding = new(
-            new FixedPortAccess(new Kernel.Execution.Shared.Ports.ExecutionPortName("root"), root),
-            new Dictionary<string, Kernel.Execution.Shared.Ports.ExecutionPortName>
+            new FixedPortAccess(new ExecutionPortName("root"), root),
+            new Dictionary<string, ExecutionPortName>
             {
-                ["root"] = new Kernel.Execution.Shared.Ports.ExecutionPortName("root"),
-            },
-            root);
+                ["root"] = new ExecutionPortName("root"),
+            });
         FakeProcessRunner process = new();
 
-        ErrorOr<ToolPayload> result = new CommandTool(definition, binding, process)
+        ErrorOr<ToolPayload> result = new CommandTool(definition, binding, root, process)
             .Functions[0]
             .Invoke(new ToolCallArguments(Given()));
 
@@ -417,5 +416,13 @@ public sealed class CommandToolRunnerTests
 
             return Result;
         }
+    }
+
+    /// <summary>固定返回一个端口文本的访问。</summary>
+    private sealed class FixedPortAccess(ExecutionPortName fixedPort, string text) : IExecutionPortAccess
+    {
+        public IReadOnlyList<ExecutionOutputPort> Outputs => [];
+
+        public string? Text(ExecutionPortName port) => port == fixedPort ? text : null;
     }
 }

@@ -8,9 +8,7 @@ using Kuroe.Kernel.Execution.Shared.Runtime;
 namespace Kuroe.Host.Composition.Tools;
 
 /// <summary>按执行创建全部工具载体：合并节点的工具变量映射，按本轮工具面裁剪，交给各工具源创建。</summary>
-internal sealed class KuroeToolFactory(
-    IReadOnlyList<IToolSource> sources,
-    string workspaceRoot) : IToolFactory
+internal sealed class KuroeToolFactory(IReadOnlyList<IToolSource> sources) : IToolFactory
 {
     /// <inheritdoc/>
     public IReadOnlyList<ITool> Create(
@@ -40,7 +38,6 @@ internal sealed class KuroeToolFactory(
         ToolContext context = new(
             new ExecutionPortAccess(requests.Request),
             portsByTool,
-            workspaceRoot,
             requests,
             parameters.Attempt,
             parameters.MaxAttempts,

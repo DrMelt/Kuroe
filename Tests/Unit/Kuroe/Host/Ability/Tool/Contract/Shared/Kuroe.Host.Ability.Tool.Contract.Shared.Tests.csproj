@@ -6,7 +6,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
     </ItemGroup>
 
 </Project>

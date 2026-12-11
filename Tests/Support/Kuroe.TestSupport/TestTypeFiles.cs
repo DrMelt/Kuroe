@@ -22,9 +22,9 @@ public static class TestTypeFiles
     /// <summary>核心可变变量工具的契约，供直接编译流程的测试校验 ToolPorts。</summary>
     public static IToolContractCatalog Contracts { get; } = new ToolContractCatalog(
     [
-        .. new FileToolSource(new InMemoryWorkspaceFiles()).Definitions,
-        .. new GitToolSource().Definitions,
-        .. new DotnetToolSource().Definitions,
+        .. new FileToolSource(new InMemoryWorkspaceFiles(), Path.GetTempPath()).Definitions,
+        .. new GitToolSource(Path.GetTempPath()).Definitions,
+        .. new DotnetToolSource(Path.GetTempPath()).Definitions,
         .. new TimeToolSource(TimeProvider.System).Definitions,
     ]);
 

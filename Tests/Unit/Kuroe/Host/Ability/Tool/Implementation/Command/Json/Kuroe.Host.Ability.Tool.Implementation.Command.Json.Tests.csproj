@@ -13,6 +13,9 @@
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Contract\Core\Kuroe.Host.Ability.Tool.Contract.csproj" />
         
         
+<ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\FileAccess\Shared\Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Process\Core\Process.csproj" />
+<ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
     </ItemGroup>
 
 </Project>

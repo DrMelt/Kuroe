@@ -6,6 +6,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.Json;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json.Tests;
@@ -256,7 +257,7 @@ public sealed class CommandToolConfigFormatTests
         Assert.False(loaded.IsError);
         Assert.Equal("array", Property(loaded.Value[0], "paths").GetProperty("type").GetString());
 
-        ITool tool = loaded.Value[0].Create(ToolBinding.Root(Path.GetTempPath()));
+        ITool tool = loaded.Value[0].Create(EmptyBinding());
         ErrorOr<ToolPayload> denied = tool.Functions[0].Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
 
         Assert.True(denied.IsError);
@@ -411,4 +412,14 @@ public sealed class CommandToolConfigFormatTests
         _format.Read(
             new ToolConfigDocument("tools.json", "tools.json", json),
             new ToolConfigContext(Path.GetTempPath()));
+
+    private static ToolBinding EmptyBinding() =>
+        new(new EmptyPortAccess(), new Dictionary<string, ExecutionPortName>());
+
+    private sealed class EmptyPortAccess : IExecutionPortAccess
+    {
+        public IReadOnlyList<ExecutionOutputPort> Outputs => [];
+
+        public string? Text(ExecutionPortName port) => null;
+    }
 }

@@ -1,12 +1,10 @@
 using ErrorOr;
-using Kuroe.Host.Platform;
-using Kuroe.Kernel.Execution.Shared.Ports;
 using Xunit;
 
-namespace Kuroe.Host.Ability.Tool.Contract.Tests;
+namespace Kuroe.Host.Platform.Tests;
 
-/// <summary>工具工作路径的解析：模板展开、路径变量取值与工作区边界。</summary>
-public sealed class WorkingPathResolverTests
+/// <summary>工作路径的解析：模板展开、路径变量取值与工作区边界。</summary>
+public sealed class WorkingPathTests
 {
     [Fact(DisplayName = "模板缺省时取根变量的值")]
     public void Empty_template_takes_the_root_variable()
@@ -14,8 +12,9 @@ public sealed class WorkingPathResolverTests
         string workspace = Workspace();
         string task = Path.Combine(workspace, "task");
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, task)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, task)),
             null,
             [PathVariables.RootName]);
 
@@ -29,8 +28,9 @@ public sealed class WorkingPathResolverTests
     {
         string workspace = Workspace();
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, workspace)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, workspace)),
             "   ",
             [PathVariables.RootName]);
 
@@ -44,8 +44,9 @@ public sealed class WorkingPathResolverTests
         string workspace = Workspace();
         string task = Path.Combine(workspace, "task");
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, task)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, task)),
             "src",
             [PathVariables.RootName]);
 
@@ -59,8 +60,9 @@ public sealed class WorkingPathResolverTests
         string workspace = Workspace();
         string task = Path.Combine(workspace, "task");
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, task)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, task)),
             "{root}/src",
             [PathVariables.RootName]);
 
@@ -74,8 +76,9 @@ public sealed class WorkingPathResolverTests
         string workspace = Workspace();
         string project = Path.Combine(workspace, "project");
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, workspace), ("目标", project)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, workspace), ("目标", project)),
             "{目标}/src",
             [PathVariables.RootName, "目标"]);
 
@@ -88,8 +91,9 @@ public sealed class WorkingPathResolverTests
     {
         string workspace = Workspace();
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, workspace)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, workspace)),
             "{缺少}/src",
             [PathVariables.RootName]);
 
@@ -102,8 +106,9 @@ public sealed class WorkingPathResolverTests
     {
         string workspace = Workspace();
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, workspace)),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, workspace)),
             "../escape",
             [PathVariables.RootName]);
 
@@ -116,8 +121,9 @@ public sealed class WorkingPathResolverTests
     {
         string workspace = Workspace();
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            Binding(workspace, (PathVariables.RootName, Path.Combine(workspace, "task"))),
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable((PathVariables.RootName, Path.Combine(workspace, "task"))),
             "..",
             [PathVariables.RootName]);
 
@@ -129,10 +135,10 @@ public sealed class WorkingPathResolverTests
     public void Missing_root_mapping_is_rejected()
     {
         string workspace = Workspace();
-        ToolBinding binding = new(new Ports(new Dictionary<string, string>()), new Dictionary<string, ExecutionPortName>(), workspace);
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            binding,
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspace,
+            Variable(),
             null,
             [PathVariables.RootName]);
 
@@ -143,18 +149,10 @@ public sealed class WorkingPathResolverTests
     private static string Workspace() =>
         Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
 
-    private static ToolBinding Binding(string workspace, params (string Name, string Value)[] values) =>
-        new(
-            new Ports(values.ToDictionary(value => value.Name, value => value.Value)),
-            values.ToDictionary(value => value.Name, value => new ExecutionPortName(value.Name)),
-            workspace);
-
-    /// <summary>按变量名给出端口文本的访问。</summary>
-    private sealed class Ports(IReadOnlyDictionary<string, string> texts) : IExecutionPortAccess
+    private static Func<string, string?> Variable(params (string Name, string Value)[] values)
     {
-        public IReadOnlyList<ExecutionOutputPort> Outputs => [];
+        Dictionary<string, string> texts = values.ToDictionary(value => value.Name, value => value.Value);
 
-        public string? Text(ExecutionPortName port) =>
-            texts.TryGetValue(port.Value, out string? text) ? text : null;
+        return name => texts.TryGetValue(name, out string? text) ? text : null;
     }
 }

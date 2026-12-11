@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 

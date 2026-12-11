@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Platform;
 
-namespace Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
+namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.FilePaths;
 
 /// <summary>文件路径参数的解析范围：实参按基准目录解析，解析结果必须落在边界目录内。
 /// 白名单与黑名单在边界目录范围内收窄。</summary>

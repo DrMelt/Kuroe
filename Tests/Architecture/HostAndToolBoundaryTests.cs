@@ -62,6 +62,25 @@ public sealed class HostAndToolBoundaryTests
         });
     }
 
+    [Fact(DisplayName = "工具契约项目不含文件路径职责")]
+    public void Tool_contract_projects_stay_free_of_platform_paths()
+    {
+        string tool = Path.Combine(AbilityRoot, "Tool");
+        string platform = Path.Combine(KuroeRoot, "Host", "Platform");
+        string[] projects =
+        [
+            Path.Combine(tool, "Contract", "Core", "Kuroe.Host.Ability.Tool.Contract.csproj"),
+            Path.Combine(tool, "Contract", "Shared", "Kuroe.Host.Ability.Tool.Contract.Shared.csproj"),
+        ];
+
+        Assert.All(projects, project =>
+        {
+            IReadOnlyList<string> references = ProjectReferences(project);
+
+            Assert.DoesNotContain(references, reference => IsUnder(reference, platform));
+        });
+    }
+
     [Fact(DisplayName = "宿主开始输入项目只引用中性契约")]
     public void Host_start_inputs_reference_only_neutral_contracts()
     {

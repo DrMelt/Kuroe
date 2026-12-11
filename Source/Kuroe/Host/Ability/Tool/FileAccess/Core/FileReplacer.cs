@@ -2,7 +2,6 @@ using System.Text;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Platform;
-using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 

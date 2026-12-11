@@ -5,7 +5,6 @@ using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Platform;
-using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
@@ -19,15 +18,16 @@ internal static class FileTools
     internal static ToolFilePathAccess PathAccess { get; } = new([], [".kuroe", ".git"]);
 
     /// <summary>按文件工具的工作路径建立文件访问作用域，工作路径同时是路径基准与边界。</summary>
-    internal static FileScope Scope(ToolBinding binding, IWorkspaceFiles files)
+    internal static FileScope Scope(ToolBinding binding, string workspaceRoot, IWorkspaceFiles files)
     {
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            binding,
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspaceRoot,
+            binding.Variable,
             WorkingPathTemplate,
             [PathVariables.RootName]);
 
         return resolved.IsError
-            ? Failed(binding, resolved.FirstError.Description, files)
+            ? Failed(workspaceRoot, resolved.FirstError.Description, files)
             : new FileScope(
                 resolved.Value.Path,
                 resolved.Value.Path,
@@ -37,10 +37,18 @@ internal static class FileTools
                 PathAccess);
     }
 
-    /// <summary>建立带绑定错误的空作用域，根取工作区根。</summary>
-    private static FileScope Failed(ToolBinding binding, string message, IWorkspaceFiles files)
+    /// <summary>按工作区根建立文件访问作用域，工作区根同时是路径基准与边界。</summary>
+    internal static FileScope Scope(string workspaceRoot, IWorkspaceFiles files)
     {
-        ResolvedPath workspace = WorkspacePath.Absolute(binding.WorkspaceRoot);
+        ResolvedPath workspace = WorkspacePath.Absolute(workspaceRoot);
+
+        return new(workspace, workspace, "路径基准", "工作路径", files, PathAccess);
+    }
+
+    /// <summary>建立带绑定错误的空作用域，根取工作区根。</summary>
+    private static FileScope Failed(string workspaceRoot, string message, IWorkspaceFiles files)
+    {
+        ResolvedPath workspace = WorkspacePath.Absolute(workspaceRoot);
 
         return new(workspace, workspace, "路径基准", "工作区", files, PathAccess)
         {

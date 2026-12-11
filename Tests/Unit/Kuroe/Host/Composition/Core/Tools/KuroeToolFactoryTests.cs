@@ -47,7 +47,7 @@ public sealed class KuroeToolFactoryTests
             [new ExecutionPortName("项目路径")] = "项目值",
         });
 
-        IReadOnlyList<ITool> tools = new KuroeToolFactory([source], "C:/workspace")
+        IReadOnlyList<ITool> tools = new KuroeToolFactory([source])
             .Create(new Entry(request), parameters);
         CapturingTool parent = Assert.IsType<CapturingTool>(
             tools.Single(tool => tool.Functions.Single().Definition.Path.Value == "group/tool"));
@@ -69,7 +69,7 @@ public sealed class KuroeToolFactoryTests
         LlmExecutionParameters parameters = ToolParameters();
 
         CapturingTool tool = Assert.IsType<CapturingTool>(Assert.Single(
-            new KuroeToolFactory([source], "C:/workspace").Create(new Entry(request), parameters)));
+            new KuroeToolFactory([source]).Create(new Entry(request), parameters)));
 
         Assert.Equal("任务值", tool.Binding.Variable(PathVariables.RootName));
     }
@@ -85,7 +85,7 @@ public sealed class KuroeToolFactoryTests
         LlmExecutionParameters parameters = ToolParameters();
 
         CapturingTool tool = Assert.IsType<CapturingTool>(Assert.Single(
-            new KuroeToolFactory([source], "C:/workspace").Create(new Entry(request), parameters)));
+            new KuroeToolFactory([source]).Create(new Entry(request), parameters)));
 
         Assert.Equal("动态值", tool.Binding.Variable(PathVariables.RootName));
     }
@@ -136,7 +136,6 @@ public sealed class KuroeToolFactoryTests
         ToolContext context = new(
             new FixedPortAccess(new ExecutionPortName(PathVariables.RootName), "C:/workspace"),
             new Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>>(),
-            "C:/workspace",
             new Entry(Request(new Dictionary<ExecutionPortName, string>())),
             1,
             1,
@@ -145,6 +144,14 @@ public sealed class KuroeToolFactoryTests
         IReadOnlyList<ITool> tools = source.Create(context);
 
         Assert.Equal("group/one", Assert.Single(tools).Functions[0].Definition.Path.Value);
+    }
+
+    /// <summary>固定返回一个端口文本的访问。</summary>
+    private sealed class FixedPortAccess(ExecutionPortName fixedPort, string text) : IExecutionPortAccess
+    {
+        public IReadOnlyList<ExecutionOutputPort> Outputs => [];
+
+        public string? Text(ExecutionPortName port) => port == fixedPort ? text : null;
     }
 
     private sealed class Entry(ExecutionRequest request) : IExecutionRequestEntry

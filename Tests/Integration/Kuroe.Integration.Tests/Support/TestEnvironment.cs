@@ -158,7 +158,6 @@ public sealed class TestEnvironment : IDisposable
         _contractTools.Create(new ToolContext(
             new ExecutionPortAccess(requests.Request),
             new Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>>(),
-            Root,
             requests,
             execution.Input.ExecutionCount,
             execution.Input.MaxAttempts,

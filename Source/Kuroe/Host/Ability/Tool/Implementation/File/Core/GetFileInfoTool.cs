@@ -29,14 +29,14 @@ public sealed class GetFileInfoTool : ITool
     public IReadOnlyList<ToolFunction> Functions { get; }
 
     /// <summary>用工作目录与文件访问实现建立载体。</summary>
-    public GetFileInfoTool(string baseDirectory, IWorkspaceFiles files)
-        : this(ToolBinding.Root(baseDirectory), files)
+    public GetFileInfoTool(string workspaceRoot, IWorkspaceFiles files)
+        : this(FileTools.Scope(workspaceRoot, files))
     {
     }
 
     /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
-    public GetFileInfoTool(ToolBinding binding, IWorkspaceFiles files)
-        : this(FileTools.Scope(binding, files))
+    public GetFileInfoTool(ToolBinding binding, string workspaceRoot, IWorkspaceFiles files)
+        : this(FileTools.Scope(binding, workspaceRoot, files))
     {
     }
 

@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Platform;
 
-namespace Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
+namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.FilePaths;
 
 /// <summary>文件路径参数的准入规则：在路径已确认落在边界目录内后，按白名单与黑名单收窄。
 /// 条目按边界目录解析，匹配按目录段前缀，黑名单优先。不解析符号链接、目录联接点与硬链接。</summary>

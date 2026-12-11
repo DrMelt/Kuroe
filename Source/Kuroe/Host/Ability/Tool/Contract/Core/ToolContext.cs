@@ -1,15 +1,13 @@
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Host.Platform;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 
 namespace Kuroe.Host.Ability.Tool.Contract;
 
-/// <summary>一次执行的工具创建上下文：端口访问、执行请求入口、本轮轮次与上限、本轮可用工具面、各工具的变量到端口映射与工作区根。</summary>
+/// <summary>一次执行的工具创建上下文：端口访问、执行请求入口、本轮轮次与上限、本轮可用工具面与各工具的变量到端口映射。</summary>
 /// <param name="Ports">执行输入的端口访问。</param>
 /// <param name="PortsByTool">工具路径到变量映射的对应表。</param>
-/// <param name="WorkspaceRoot">工作区根目录。</param>
 /// <param name="Requests">所属执行的请求入口。</param>
 /// <param name="Attempt">本轮轮次。</param>
 /// <param name="MaxAttempts">本轮执行上限。</param>
@@ -17,7 +15,6 @@ namespace Kuroe.Host.Ability.Tool.Contract;
 public sealed record ToolContext(
     IExecutionPortAccess Ports,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, ExecutionPortName>> PortsByTool,
-    string WorkspaceRoot,
     IExecutionRequestEntry Requests,
     int Attempt,
     int MaxAttempts,
@@ -25,7 +22,7 @@ public sealed record ToolContext(
 {
     /// <summary>某个工具的绑定视图，变量映射只保留该工具的条目。</summary>
     public ToolBinding For(string toolPath) =>
-        new(Ports, PortsFor(toolPath), WorkspaceRoot);
+        new(Ports, PortsFor(toolPath));
 
     /// <summary>某个工具的变量映射，未声明时为空。</summary>
     public IReadOnlyDictionary<string, ExecutionPortName> PortsFor(string toolPath) =>
@@ -45,37 +42,14 @@ public sealed record ToolContext(
         AllowsAny(tool.Functions.Select(function => function.Definition));
 }
 
-/// <summary>单个工具的绑定视图：端口访问、变量到端口映射与工作区根。</summary>
+/// <summary>单个工具的绑定视图：端口访问与变量到端口映射。</summary>
 /// <param name="Ports">执行输入的端口访问。</param>
 /// <param name="PortsByName">变量名到输入端口名。</param>
-/// <param name="WorkspaceRoot">工作区根目录。</param>
 public sealed record ToolBinding(
     IExecutionPortAccess Ports,
-    IReadOnlyDictionary<string, ExecutionPortName> PortsByName,
-    string WorkspaceRoot)
+    IReadOnlyDictionary<string, ExecutionPortName> PortsByName)
 {
-    /// <summary>无变量映射的绑定，路径变量 <see cref="PathVariables.RootName"/> 指向给定目录。</summary>
-    public static ToolBinding Root(string workspaceRoot)
-    {
-        ExecutionPortName port = new(PathVariables.RootName);
-
-        return new(
-            new FixedPortAccess(port, workspaceRoot),
-            new Dictionary<string, ExecutionPortName> { [PathVariables.RootName] = port },
-            workspaceRoot);
-    }
-
     /// <summary>某个变量的端口值，未映射或端口为空时为空。</summary>
     public string? Variable(string name) =>
         PortsByName.TryGetValue(name, out ExecutionPortName port) ? Ports.Text(port) : null;
-}
-
-/// <summary>固定返回一个端口文本的访问。</summary>
-public sealed class FixedPortAccess(ExecutionPortName fixedPort, string text) : IExecutionPortAccess
-{
-    /// <inheritdoc/>
-    public IReadOnlyList<ExecutionOutputPort> Outputs => [];
-
-    /// <inheritdoc/>
-    public string? Text(ExecutionPortName port) => port == fixedPort ? text : null;
 }

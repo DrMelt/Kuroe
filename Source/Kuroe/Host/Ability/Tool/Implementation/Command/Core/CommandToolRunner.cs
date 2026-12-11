@@ -1,12 +1,10 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Kuroe.Host.Platform;
 using Process;
-using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command;
 
@@ -20,24 +18,26 @@ internal sealed class CommandToolRunner
     private readonly Error? _bindingError;
     private readonly ResolvedPath _workingDirectory;
 
-    /// <summary>用定义、执行绑定与进程执行建立编排。</summary>
+    /// <summary>用定义、变量读取、工作区根与进程执行建立编排。</summary>
     public CommandToolRunner(
         CommandToolDefinition definition,
-        ToolBinding binding,
+        Func<string, string?> variableText,
+        string workspaceRoot,
         IProcessRunner process)
     {
         _definition = definition;
         _process = process;
 
-        ErrorOr<WorkingPathResolution> resolved = WorkingPathResolver.Resolve(
-            binding,
+        ErrorOr<WorkingPathResolution> resolved = WorkingPath.Resolve(
+            workspaceRoot,
+            variableText,
             definition.WorkingPath,
             definition.PathVariables);
         _variables = resolved.IsError
             ? []
             : resolved.Value.Variables.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
         _workingDirectory = resolved.IsError
-            ? WorkspacePath.Absolute(binding.WorkspaceRoot)
+            ? WorkspacePath.Absolute(workspaceRoot)
             : resolved.Value.Path;
         _bindingError = resolved.IsError ? ToolErrors.Path(resolved.FirstError.Description) : null;
 

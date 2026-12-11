@@ -1,9 +1,8 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.FilePaths;
 using Kuroe.Host.Platform;
 using Xunit;
 
-namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;
+namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 
 /// <summary>路径参数的解析范围与准入规则。</summary>
 public sealed class ToolFilePathScopeTests

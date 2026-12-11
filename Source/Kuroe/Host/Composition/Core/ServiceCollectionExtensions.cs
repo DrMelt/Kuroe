@@ -105,9 +105,9 @@ public static class ServiceCollectionExtensions
 
         List<IToolSource> definitionSources =
         [
-            new FileToolSource(files),
-            new GitToolSource(),
-            new DotnetToolSource(),
+            new FileToolSource(files, paths.WorkingDirectory),
+            new GitToolSource(paths.WorkingDirectory),
+            new DotnetToolSource(paths.WorkingDirectory),
             new ConfiguredToolSource(configuredTools.Value),
             new TimeToolSource(time),
         ];
@@ -150,7 +150,7 @@ public static class ServiceCollectionExtensions
         }
 
         ToolJson toolJson = new();
-        KuroeToolFactory toolFactory = new(composition.ToolSources, paths.WorkingDirectory);
+        KuroeToolFactory toolFactory = new(composition.ToolSources);
         SessionFactory sessions = new(catalog.Value, toolFactory, toolJson, time);
         LlmExecutionRunnerFactory llmRunner = new(sessions, time);
         composition.AttachLlmRunner(llmRunner);
