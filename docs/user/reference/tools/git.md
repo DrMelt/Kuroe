@@ -38,4 +38,4 @@
 
 `PreviewAdd`、`PreviewCommit` 与 `PreviewRemove` 把 `--dry-run` 固定在模板里，没有关闭开关，不能改暂存区、生成提交或删除文件。`PreviewCommit` 不接收提交说明，命令固定为 `git commit --dry-run --short --branch`，输出是短格式状态列表，作为提交摘要。路径参数与对应的写函数使用同一套解析与排除规则。
 
-命令合并 stdout 与 stderr 交回，`data` 给出 `command`、`exitCode`、`output` 与 `truncated`。超时 120 秒，输出上限 8000 字符。输出颜色由 git 配置决定。工作路径见[内置工具](index.md)。
+命令合并 stdout 与 stderr 交回，`data` 给出 `invocation`、`exitCode`、`output` 与 `truncated`。`invocation` 含 `program`、`arguments` 与 `workingDirectory`。超时 120 秒，输出上限 8000 字符。输出颜色由 git 配置决定。工作路径见[内置工具](index.md)。

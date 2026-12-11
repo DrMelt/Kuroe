@@ -474,23 +474,9 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             Tool(contractTools, ContractToolPaths.CannotComplete),
             new Dictionary<string, object?> { ["reason"] = CannotCompleteReason }));
 
-    /// <summary>按模型调用工具的方式取回执文本，实参按参数名给出。</summary>
-    private static string Call(ToolFunction function, Dictionary<string, object?> arguments)
-    {
-        string json = ToolResult.Render(function.Invoke(new ToolCallArguments(arguments)));
-        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
-
-        if (document.RootElement.TryGetProperty("data", out System.Text.Json.JsonElement data)
-            && data.TryGetProperty("guidance", out System.Text.Json.JsonElement guidance))
-        {
-            return guidance.GetString() ?? string.Empty;
-        }
-
-        return document.RootElement.TryGetProperty("errors", out System.Text.Json.JsonElement errors)
-            && errors.GetArrayLength() > 0
-                ? errors[0].GetProperty("message").GetString() ?? string.Empty
-                : json;
-    }
+    /// <summary>按模型调用工具的方式取回执 JSON，实参按参数名给出。</summary>
+    private static string Call(ToolFunction function, Dictionary<string, object?> arguments) =>
+        ToolResult.Render(function.Invoke(new ToolCallArguments(arguments)));
 
     /// <summary>按契约路径取工具函数。</summary>
     private static ToolFunction Tool(IReadOnlyList<ToolFunction> functions, string path) =>

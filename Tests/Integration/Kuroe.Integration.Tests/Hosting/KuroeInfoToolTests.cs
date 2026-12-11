@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;
 
-/// <summary>内置对话的状态查询工具：输出文本供模型回答，值来自各服务的只读快照。</summary>
+/// <summary>内置对话的状态查询工具：结构化数据供模型回答，值来自各服务的只读快照。</summary>
 public sealed class KuroeInfoToolTests
 {
     [Fact(DisplayName = "任务查询列出并描述已提交任务")]

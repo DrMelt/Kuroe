@@ -1,5 +1,10 @@
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
+using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
@@ -105,14 +110,17 @@ public sealed record FlowAttributeData(string Name, string Value);
 
 /// <summary>任务列表。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TasksData(IReadOnlyList<TaskListItemData> Tasks) : IToolData;
+public sealed record TasksData(
+    [property: Description("最近的任务列表，按创建时间排列，超过上限时取最近的。")] IReadOnlyList<TaskListItemData> Tasks,
+    [property: Description("截断前的任务总数。")] int TotalTasks,
+    [property: Description("任务列表是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>任务列表项。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TaskListItemData(
     string Id,
     string Title,
-    string State,
+    TaskState State,
     int ProgressSteps,
     int TotalSteps,
     int LiveExecutions,
@@ -123,11 +131,13 @@ public sealed record TaskListItemData(
 public sealed record TaskDetailData(
     string Id,
     string Title,
-    string State,
+    TaskState State,
     TaskFlowData Flow,
     IReadOnlyList<TaskInputData> Inputs,
     IReadOnlyList<TaskPendingData> Pending,
-    IReadOnlyList<TaskExecutionData> Executions) : IToolData;
+    IReadOnlyList<TaskExecutionData> Executions,
+    [property: Description("截断前的执行总数。")] int TotalExecutions,
+    [property: Description("执行列表是否被截断。")] bool ExecutionsTruncated) : IToolData;
 
 /// <summary>任务关联的流程。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -135,18 +145,25 @@ public sealed record TaskFlowData(string Name, string Kind, int TotalSteps);
 
 /// <summary>任务启动输入。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TaskInputData(string Port, string Text);
+public sealed record TaskInputData(
+    string Port,
+    [property: Description("开始输入的文本，超过上限时截断。")] string Text,
+    [property: Description("开始输入文本是否被截断。")] bool Truncated);
 
 /// <summary>等待外部输入的步骤。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TaskPendingData(string Path, string Kind, string? Question);
+public sealed record TaskPendingData(
+    string Path,
+    PendingStepKind Kind,
+    [property: Description("待处理步骤的提问，超过上限时截断。")] string? Question,
+    [property: Description("提问是否被截断。")] bool QuestionTruncated);
 
 /// <summary>任务下的执行概况。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TaskExecutionData(
     int Id,
     int Round,
-    string State,
+    ExecutionState State,
     string Progress,
     ExecutionUsageData Usage,
     double ElapsedSeconds);
@@ -169,7 +186,7 @@ public sealed record ExecutionDetailData(
     int ExecutionId,
     string TaskId,
     string Step,
-    string State,
+    ExecutionState State,
     string Progress,
     [property: JsonRequired] string? StartedAt,
     [property: JsonRequired] string? FinishedAt,
@@ -177,19 +194,33 @@ public sealed record ExecutionDetailData(
     ExecutionUsageData Usage,
     IReadOnlyList<ExecutionInputData> Inputs,
     ExecutionProcessData Process,
-    [property: JsonRequired] string? Failure) : IToolData;
+    [property: Description("失败说明，超过上限时截断，没有失败时为空。")]
+    [property: JsonRequired]
+    string? Failure,
+    [property: Description("失败说明是否被截断。")] bool FailureTruncated) : IToolData;
 
 /// <summary>执行输入。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ExecutionInputData(string Port, string? Source, string Text);
+public sealed record ExecutionInputData(
+    string Port,
+    string? Source,
+    [property: Description("压成一行后的输入文本，超过上限时截断。")] string Text,
+    [property: Description("输入文本是否被截断。")] bool Truncated);
 
 /// <summary>执行过程记录。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ExecutionProcessData(int Dropped, IReadOnlyList<ExecutionJournalData> Entries);
+public sealed record ExecutionProcessData(
+    [property: Description("未返回的较早条目数。")] int Dropped,
+    [property: Description("最近的过程记录条目。")] IReadOnlyList<ExecutionJournalData> Entries);
 
 /// <summary>执行过程条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ExecutionJournalData(string At, string Level, string Label, string Text);
+public sealed record ExecutionJournalData(
+    string At,
+    JournalLevel Level,
+    string Label,
+    [property: Description("记录文本，超过上限时截断。")] string Text,
+    [property: Description("记录文本是否被截断。")] bool Truncated);
 
 /// <summary>KuroeInfo 工具 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(

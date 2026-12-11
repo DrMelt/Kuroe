@@ -55,7 +55,7 @@ public sealed class ExecutionContractTests
         environment.Settle(id);
 
         Assert.Contains(environment.Runner.Submissions,
-            text => text.Contains("本轮产出已齐备。", StringComparison.Ordinal));
+            text => text.Contains("\"nextAction\":\"complete\"", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "上报无法完成：本轮停驻阻塞，执行记为失败，回执让撤回后再交回")]
@@ -74,7 +74,9 @@ public sealed class ExecutionContractTests
         Assert.Equal(ExecutionState.Failed, execution.State);
         Assert.Contains("模型报告无法完成：缺少输入资料", string.Join('；', execution.Snapshot().Failures), StringComparison.Ordinal);
         Assert.Contains(environment.Runner.Submissions, text =>
-            text.Contains("撤回后才能交回：端口「结论」、「理由」", StringComparison.Ordinal));
+            text.Contains("\"nextAction\":\"withdraw\"", StringComparison.Ordinal));
+        Assert.Contains(environment.Runner.Submissions, text =>
+            text.Contains("\"outstanding\":[\"结论\",\"理由\"]", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "上报无法完成后撤回：交回端口并正常收口")]
@@ -93,7 +95,7 @@ public sealed class ExecutionContractTests
         IGraphExecution execution = Ported(environment);
         Assert.Equal(ExecutionState.Succeeded, execution.State);
         Assert.Contains(environment.Runner.Submissions,
-            text => text.Contains("本轮仍需交回", StringComparison.Ordinal));
+            text => text.Contains("\"nextAction\":\"submit\"", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "上报无法完成后未撤回：交回端口被拒绝")]

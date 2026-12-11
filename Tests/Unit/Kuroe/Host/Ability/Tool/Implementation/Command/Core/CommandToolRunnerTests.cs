@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
@@ -26,10 +27,14 @@ public sealed class CommandToolRunnerTests
             Result = new ProcessResult($"一{Environment.NewLine}二{Environment.NewLine}", 0, false),
         };
 
-        ErrorOr<ToolPayload> result = Invoke(Definition(), Root(), Given(), process);
+        string root = Root();
+        ErrorOr<ToolPayload> result = Invoke(Definition(), root, Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal("命令：cmd", result.Value.Data.GetProperty("command").GetString());
+        JsonElement invocation = result.Value.Data.GetProperty("invocation");
+        Assert.Equal("cmd", invocation.GetProperty("program").GetString());
+        Assert.Empty(invocation.GetProperty("arguments").EnumerateArray());
+        Assert.Equal(root, invocation.GetProperty("workingDirectory").GetString());
         Assert.Equal($"一{Environment.NewLine}二", result.Value.Data.GetProperty("output").GetString());
         Assert.Equal(0, result.Value.Data.GetProperty("exitCode").GetInt32());
         Assert.False(result.Value.Data.GetProperty("truncated").GetBoolean());
@@ -39,7 +44,7 @@ public sealed class CommandToolRunnerTests
     [InlineData("一 二", "\"一 二\"", Label = "含空格")]
     [InlineData("一\"二", "\"一\"\"二\"", Label = "含引号")]
     [InlineData("", "\"\"", Label = "空字符串")]
-    public void Execute_quotes_arguments_that_need_it_in_the_command_line(string value, string expected)
+    public void Execute_quotes_arguments_that_need_it_in_the_error_message(string value, string expected)
     {
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
@@ -51,15 +56,13 @@ public sealed class CommandToolRunnerTests
             200);
         FakeProcessRunner process = new()
         {
-            Result = new ProcessResult(string.Empty, 0, false),
+            Failure = new ProcessStartException("无法启动 cmd。"),
         };
 
         ErrorOr<ToolPayload> result = Invoke(definition, Root(), Given(("text", value)), process);
 
-        Assert.False(result.IsError);
-        Assert.Equal($"命令：cmd echo {expected}", result.Value.Data.GetProperty("command").GetString());
-        Assert.Equal(string.Empty, result.Value.Data.GetProperty("output").GetString());
-        Assert.Equal(0, result.Value.Data.GetProperty("exitCode").GetInt32());
+        Assert.True(result.IsError);
+        Assert.Equal($"命令：cmd echo {expected}\n无法启动 cmd。", result.FirstError.Description);
     }
 
     [Fact(DisplayName = "执行按定义上限截断输出")]
@@ -73,7 +76,7 @@ public sealed class CommandToolRunnerTests
         ErrorOr<ToolPayload> result = Invoke(Definition(outputLimit: 5), Root(), Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal("命令：cmd", result.Value.Data.GetProperty("command").GetString());
+        Assert.Equal("cmd", result.Value.Data.GetProperty("invocation").GetProperty("program").GetString());
         Assert.Equal("abcde", result.Value.Data.GetProperty("output").GetString());
         Assert.Equal(1, result.Value.Data.GetProperty("exitCode").GetInt32());
         Assert.True(result.Value.Data.GetProperty("truncated").GetBoolean());
@@ -90,9 +93,26 @@ public sealed class CommandToolRunnerTests
         ErrorOr<ToolPayload> result = Invoke(Definition(), Root(), Given(), process);
 
         Assert.False(result.IsError);
-        Assert.Equal("命令：cmd", result.Value.Data.GetProperty("command").GetString());
+        Assert.Equal("cmd", result.Value.Data.GetProperty("invocation").GetProperty("program").GetString());
         Assert.Equal(string.Empty, result.Value.Data.GetProperty("output").GetString());
         Assert.Equal(3, result.Value.Data.GetProperty("exitCode").GetInt32());
+    }
+
+    [Fact(DisplayName = "命令返回 schema 描述调用对象")]
+    public void Return_schema_describes_the_invocation_object()
+    {
+        JsonElement data = Definition().Definition.ReturnSchema.Json
+            .GetProperty("anyOf")
+            .EnumerateArray()
+            .First()
+            .GetProperty("properties")
+            .GetProperty("data");
+        JsonElement invocation = data.GetProperty("properties").GetProperty("invocation");
+
+        Assert.Equal("object", invocation.GetProperty("type").GetString());
+        Assert.True(invocation.GetProperty("properties").TryGetProperty("program", out _));
+        Assert.True(invocation.GetProperty("properties").TryGetProperty("arguments", out _));
+        Assert.True(invocation.GetProperty("properties").TryGetProperty("workingDirectory", out _));
     }
 
     [Fact(DisplayName = "执行把超时报告为失败")]

@@ -23,7 +23,7 @@ public sealed class ReplaceTextTool
     /// <summary>在多个文本文件中按字面文本或正则表达式批量替换。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/ReplaceText"),
-        "在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${name} 分组引用，正则作用于归一换行后的整段文件内容，保留原文件的编码、BOM 与换行风格，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
+        $"在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${{name}} 分组引用，正则作用于归一换行后的整段文件内容，保留原文件的编码、BOM 与换行风格，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。逐文件结果最多返回 {ReplaceTextLimit.MaxFiles} 个文件，每个文件的匹配行号最多返回 {ReplaceTextLimit.MaxLinesPerFile} 个。",
         ToolInputSchema.FromType(FileToolJson.Default.ReplaceTextInput),
         FileToolJson.Default.FileReplaceData,
         variables: [PathVariables.RootName]);
@@ -112,11 +112,7 @@ public sealed class ReplaceTextTool
             [
                 .. result.Value.Files
                     .Take(ReplaceTextLimit.MaxFiles)
-                    .Select(file => new FileReplaceFileData(
-                        file.File,
-                        file.Replacements,
-                        file.Lines,
-                        file.Error)),
+                    .Select(FileResult),
             ],
             result.Value.ScannedFiles,
             result.Value.ChangedFiles,
@@ -126,5 +122,21 @@ public sealed class ReplaceTextTool
             totalFiles > ReplaceTextLimit.MaxFiles);
 
         return ToolDataJson.Payload(data, FileToolJson.Default.FileReplaceData);
+    }
+
+    /// <summary>一个文件的替换结果，匹配行号按单文件上限截断。</summary>
+    private static FileReplaceFileData FileResult(TextReplaceFile file)
+    {
+        bool linesTruncated = file.Lines.Count > ReplaceTextLimit.MaxLinesPerFile;
+
+        return new FileReplaceFileData(
+            file.File,
+            file.Replacements,
+            linesTruncated
+                ? [.. file.Lines.Take(ReplaceTextLimit.MaxLinesPerFile)]
+                : file.Lines,
+            file.Lines.Count,
+            linesTruncated,
+            file.Error);
     }
 }

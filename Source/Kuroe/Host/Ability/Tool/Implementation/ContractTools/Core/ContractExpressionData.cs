@@ -15,10 +15,10 @@ public abstract record ContractExpressionData
             ExecutionExpression.All all => new All([.. all.Operands.Select(From)]),
             ExecutionExpression.Any any => new Any([.. any.Operands.Select(From)]),
             ExecutionExpression.Not not => new Not(From(not.Operand)),
-            ExecutionExpression.Port port => new Port(port.Name.Value, port.State.ToString()),
+            ExecutionExpression.Port port => new Port(port.Name.Value, port.State),
             ExecutionExpression.Count count => new Count(
                 [.. count.Operands.Select(From)],
-                count.Comparison.ToString(),
+                count.Comparison,
                 count.Value),
             _ => throw new InvalidOperationException($"不认识的执行规则表达式 {expression.GetType().Name}。"),
         };
@@ -32,12 +32,12 @@ public abstract record ContractExpressionData
     public sealed record Not(ContractExpressionData Operand) : ContractExpressionData;
 
     /// <summary>端口状态要求。</summary>
-    public sealed record Port(string Name, string Required) : ContractExpressionData;
+    public sealed record Port(string Name, ExecutionTriggerState Required) : ContractExpressionData;
 
     /// <summary>操作数计数比较。</summary>
     public sealed record Count(
         IReadOnlyList<ContractExpressionData> Operands,
-        string Comparison,
+        ExecutionComparison Comparison,
         int Value) : ContractExpressionData;
 }
 
@@ -74,14 +74,14 @@ internal sealed class ContractExpressionJsonConverter : JsonConverter<ContractEx
         {
             return new ContractExpressionData.Port(
                 port.GetProperty("Name").GetString() ?? string.Empty,
-                port.GetProperty("Required").GetString() ?? string.Empty);
+                ReadEnum<ExecutionTriggerState>(port.GetProperty("Required")));
         }
 
         if (element.TryGetProperty("Count", out JsonElement count))
         {
             return new ContractExpressionData.Count(
                 ReadOperands(count.GetProperty("Operands")),
-                count.GetProperty("Comparison").GetString() ?? string.Empty,
+                ReadEnum<ExecutionComparison>(count.GetProperty("Comparison")),
                 count.GetProperty("Value").GetInt32());
         }
 
@@ -90,6 +90,12 @@ internal sealed class ContractExpressionJsonConverter : JsonConverter<ContractEx
 
     private static IReadOnlyList<ContractExpressionData> ReadOperands(JsonElement element) =>
         [.. element.EnumerateArray().Select(Read)];
+
+    /// <summary>按字符串读取枚举值，未知值以 JSON 异常拒绝。</summary>
+    private static T ReadEnum<T>(JsonElement element) where T : struct, Enum =>
+        Enum.TryParse(element.GetString(), out T value)
+            ? value
+            : throw new JsonException($"无法解析 {typeof(T).Name}。");
 
     private static void Write(Utf8JsonWriter writer, ContractExpressionData expression)
     {
@@ -114,7 +120,7 @@ internal sealed class ContractExpressionJsonConverter : JsonConverter<ContractEx
                 writer.WriteStartObject();
                 writer.WriteStartObject("Port");
                 writer.WriteString("Name", port.Name);
-                writer.WriteString("Required", port.Required);
+                writer.WriteString("Required", port.Required.ToString());
                 writer.WriteEndObject();
                 writer.WriteEndObject();
                 break;
@@ -123,7 +129,7 @@ internal sealed class ContractExpressionJsonConverter : JsonConverter<ContractEx
                 writer.WriteStartObject();
                 writer.WriteStartObject("Count");
                 WriteExpressionArray(writer, "Operands", count.Operands);
-                writer.WriteString("Comparison", count.Comparison);
+                writer.WriteString("Comparison", count.Comparison.ToString());
                 writer.WriteNumber("Value", count.Value);
                 writer.WriteEndObject();
                 writer.WriteEndObject();

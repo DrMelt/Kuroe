@@ -116,7 +116,7 @@ public sealed record FileSearchMatchData(
 /// <summary>批量替换结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileReplaceData(
-    [property: Description("逐文件结果，不超过明细上限。")] IReadOnlyList<FileReplaceFileData> Files,
+    [property: Description("逐文件结果，不超过明细上限，每个文件的匹配行号不超过行号上限。")] IReadOnlyList<FileReplaceFileData> Files,
     [property: Description("扫描的文件数。")] int ScannedFiles,
     [property: Description("成功修改的文件数。")] int ChangedFiles,
     [property: Description("成功替换的总处数。")] int TotalReplacements,
@@ -129,7 +129,9 @@ public sealed record FileReplaceData(
 public sealed record FileReplaceFileData(
     [property: Description("文件的完整路径。")] string Path,
     [property: Description("替换处数。")] int Replacements,
-    [property: Description("匹配起始行号。")] IReadOnlyList<int> Lines,
+    [property: Description("匹配起始行号，按上限截断。")] IReadOnlyList<int> Lines,
+    [property: Description("截断前的匹配行总数。")] int TotalLines,
+    [property: Description("匹配行号是否被截断。")] bool LinesTruncated,
     [property: Description("失败原因，成功时为空。")]
     [property: JsonRequired]
     string? Error);

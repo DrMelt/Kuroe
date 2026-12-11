@@ -1381,6 +1381,27 @@ public sealed class FileToolsTests
         Assert.True(data.GetProperty("truncated").GetBoolean());
     }
 
+    [Fact(DisplayName = "替换逐文件行号按上限截断")]
+    public void ReplaceText_truncates_the_line_list_at_the_limit()
+    {
+        int lines = ReplaceTextLimit.MaxLinesPerFile + 1;
+        _files.AddFile(
+            PathOf("many.txt"),
+            string.Join('\n', Enumerable.Repeat("needle", lines)));
+        string[] paths = ["."];
+
+        JsonElement data = CallData(
+            "ReplaceText",
+            ("paths", paths),
+            ("pattern", "needle"),
+            ("replacement", "x"));
+
+        JsonElement file = Assert.Single(Files(data));
+        Assert.Equal(ReplaceTextLimit.MaxLinesPerFile, file.GetProperty("lines").GetArrayLength());
+        Assert.Equal(lines, file.GetProperty("totalLines").GetInt32());
+        Assert.True(file.GetProperty("linesTruncated").GetBoolean());
+    }
+
     [Fact(DisplayName = "文件工具替换试运行不写入")]
     public void ReplaceText_dry_run_does_not_write()
     {

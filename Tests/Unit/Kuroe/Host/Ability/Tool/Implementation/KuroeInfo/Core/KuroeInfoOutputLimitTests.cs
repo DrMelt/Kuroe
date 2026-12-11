@@ -1,0 +1,219 @@
+using System.Text.Json;
+using ErrorOr;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Output;
+using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Execution.Shared.Usage;
+using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Shared;
+using Xunit;
+
+namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
+
+/// <summary>KuroeInfo 查询结果的输出上限：任务、执行、输入、过程记录与失败说明。</summary>
+public sealed class KuroeInfoOutputLimitTests
+{
+    [Fact(DisplayName = "任务列表按上限截断并给出总数")]
+    public void ListTasks_truncates_at_the_limit()
+    {
+        int count = KuroeInfoOutputLimit.Tasks + 1;
+        FakeTaskReader reader = new([.. Enumerable.Range(1, count).Select(Task)]);
+        TaskListKuroeInfoTool tool = new(reader);
+
+        JsonElement data = Data(tool.Function);
+
+        Assert.Equal(KuroeInfoOutputLimit.Tasks, data.GetProperty("tasks").GetArrayLength());
+        Assert.Equal(count, data.GetProperty("totalTasks").GetInt32());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+    }
+
+    [Fact(DisplayName = "任务详情按上限截断执行、开始输入与待处理提问")]
+    public void GetTask_truncates_executions_inputs_and_questions()
+    {
+        TaskSnapshot task = Task(1) with
+        {
+            Inputs = StartInputs.Single(
+                new PortName("目标"),
+                new string('a', KuroeInfoOutputLimit.InputCharacters + 1)),
+            Pending =
+            [
+                new PendingStepView(
+                    "节点",
+                    PendingStepKind.Input,
+                    new string('q', KuroeInfoOutputLimit.QuestionCharacters + 1)),
+            ],
+            Executions =
+            [
+                .. Enumerable.Range(1, KuroeInfoOutputLimit.Executions + 1)
+                    .Select(index => Execution(task: null, index)),
+            ],
+        };
+        FakeTaskReader reader = new([task]);
+        TaskDetailKuroeInfoTool tool = new(reader, TimeProvider.System);
+
+        JsonElement data = Data(tool.Function, ("taskId", task.Id.Value));
+
+        Assert.Equal(KuroeInfoOutputLimit.Executions, data.GetProperty("executions").GetArrayLength());
+        Assert.Equal(KuroeInfoOutputLimit.Executions + 1, data.GetProperty("totalExecutions").GetInt32());
+        Assert.True(data.GetProperty("executionsTruncated").GetBoolean());
+        Assert.Equal(
+            new string('a', KuroeInfoOutputLimit.InputCharacters),
+            data.GetProperty("inputs").EnumerateArray().First().GetProperty("text").GetString());
+        Assert.True(data.GetProperty("inputs").EnumerateArray().First()
+            .GetProperty("truncated").GetBoolean());
+        Assert.Equal(
+            new string('q', KuroeInfoOutputLimit.QuestionCharacters),
+            data.GetProperty("pending").EnumerateArray().First().GetProperty("question").GetString());
+        Assert.True(data.GetProperty("pending").EnumerateArray().First()
+            .GetProperty("questionTruncated").GetBoolean());
+    }
+
+    private static JsonElement Data(ToolFunction function, params (string Name, object? Value)[] values) =>
+        function.Invoke(new ToolCallArguments(
+            values.ToDictionary(value => value.Name, value => value.Value)))
+        .Value.Data;
+
+    private static TaskSnapshot Task(int index)
+    {
+        DateTimeOffset at = DateTimeOffset.UnixEpoch.AddMinutes(index);
+        TaskId id = new(index);
+        FlowView view = new(
+            "默认",
+            "Graph",
+            null,
+            [],
+            [],
+            [],
+            new FlowImplementation("test"),
+            FlowPageShapes.Block,
+            []);
+
+        return new TaskSnapshot(
+            id,
+            $"任务 {index}",
+            StartInputs.Single(new PortName("目标"), "目标"),
+            view,
+            TaskState.Done,
+            0,
+            [],
+            0,
+            at,
+            at);
+    }
+
+    [Fact(DisplayName = "执行详情截断过程记录、输入与失败说明")]
+    public void GetExecution_truncates_process_inputs_and_failure()
+    {
+        TaskSnapshot task = Task(1);
+        ExecutionSnapshot execution = Execution(task, 1) with
+        {
+            Journal =
+            [
+                .. Enumerable.Range(1, KuroeInfoOutputLimit.JournalEntries + 2)
+                    .Select(_ => new JournalEntry(
+                        DateTimeOffset.UtcNow,
+                        JournalLevel.Information,
+                        "记录",
+                        new string('j', KuroeInfoOutputLimit.JournalCharacters + 1))),
+            ],
+            Failures = [new string('f', KuroeInfoOutputLimit.FailureCharacters + 1)],
+        };
+        FakeTaskReader reader = new([task with { Executions = [execution] }]);
+        ExecutionDetailKuroeInfoTool tool = new(reader, TimeProvider.System);
+
+        JsonElement data = Data(tool.Function, ("executionId", execution.Id.Value.ToString()));
+
+        JsonElement process = data.GetProperty("process");
+        Assert.Equal(2, process.GetProperty("dropped").GetInt32());
+        Assert.Equal(KuroeInfoOutputLimit.JournalEntries, process.GetProperty("entries").GetArrayLength());
+        Assert.Equal(
+            new string('j', KuroeInfoOutputLimit.JournalCharacters),
+            process.GetProperty("entries").EnumerateArray().First().GetProperty("text").GetString());
+        Assert.True(process.GetProperty("entries").EnumerateArray().First()
+            .GetProperty("truncated").GetBoolean());
+        Assert.Equal(
+            new string('i', KuroeInfoOutputLimit.OneLineCharacters),
+            data.GetProperty("inputs").EnumerateArray().First().GetProperty("text").GetString());
+        Assert.True(data.GetProperty("inputs").EnumerateArray().First()
+            .GetProperty("truncated").GetBoolean());
+        Assert.Equal(
+            new string('f', KuroeInfoOutputLimit.FailureCharacters),
+            data.GetProperty("failure").GetString());
+        Assert.True(data.GetProperty("failureTruncated").GetBoolean());
+    }
+
+    private static ExecutionSnapshot Execution(TaskSnapshot? task, int index)
+    {
+        ExecutionId id = new(index);
+        ExecutionOwnerId owner = new(task?.Id.Value ?? "0");
+        ExecutionInputValue input = new(
+            new ExecutionPortName("输入"),
+            new string('i', KuroeInfoOutputLimit.OneLineCharacters + 1),
+            null);
+        ExecutionRequest request = new(
+            owner,
+            new ExecutionStepId("节点"),
+            new ExecutorIdentity("test"),
+            [],
+            [input],
+            []);
+
+        return new ExecutionSnapshot(
+            id,
+            request,
+            ExecutionState.Succeeded,
+            string.Empty,
+            DateTimeOffset.UnixEpoch,
+            DateTimeOffset.UnixEpoch,
+            DateTimeOffset.UnixEpoch,
+            [],
+            [],
+            ExecutionUsage.None,
+            null,
+            ExecutionOutputState.Empty,
+            ExecutionReport.NotRecorded(request.Executor),
+            null);
+    }
+
+    private sealed class FakeTaskReader(IReadOnlyList<TaskSnapshot> tasks) : ITaskReader
+    {
+        public ErrorOr<TaskSnapshot> Find(TaskId id) =>
+            tasks.FirstOrDefault(task => task.Id == id) is { } task
+                ? task
+                : Error.NotFound("Task.NotFound", $"没有任务 {id.Short}。");
+
+        public ErrorOr<TaskSnapshot> FindByReference(string reference) =>
+            tasks.FirstOrDefault(task => task.Id.MatchesShort(reference)) is { } task
+                ? task
+                : Error.NotFound("Task.NotFound", $"没有任务 {reference}。");
+
+        public ErrorOr<ExecutionSnapshot> FindExecution(ExecutionId id) =>
+            tasks.SelectMany(task => task.Executions).FirstOrDefault(execution => execution.Id == id) is { } execution
+                ? execution
+                : Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+
+        public ErrorOr<(TaskSnapshot Task, ExecutionSnapshot Execution)> FindOwnedExecution(ExecutionId id)
+        {
+            foreach (TaskSnapshot task in tasks)
+            {
+                if (task.Executions.FirstOrDefault(execution => execution.Id == id) is { } execution)
+                {
+                    return (task, execution);
+                }
+            }
+
+            return Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+        }
+
+        public IReadOnlyList<TaskSnapshot> Snapshots() => tasks;
+
+        public IReadOnlyList<ExecutionSnapshot> LiveExecutions() => [];
+    }
+}

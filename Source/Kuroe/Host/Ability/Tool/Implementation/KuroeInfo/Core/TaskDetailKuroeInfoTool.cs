@@ -16,7 +16,7 @@ public sealed class TaskDetailKuroeInfoTool
     /// <summary>查看任务详情的函数定义。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetTask"),
-        "查看指定用户任务的详情：目标、流程、执行节点状态与执行列表。",
+        $"查看指定用户任务的详情：目标、流程、执行节点状态与执行列表。执行列表最多 {KuroeInfoOutputLimit.Executions} 条，开始输入与待处理提问按上限截断。",
         ToolInputSchema.FromType(KuroeInfoToolJson.Default.GetTaskInput),
         KuroeInfoToolJson.Default.TaskDetailData);
 

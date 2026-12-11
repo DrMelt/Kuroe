@@ -159,7 +159,7 @@ public sealed class PortNodeTests
         Assert.Equal(TaskState.Done, done.State);
         Assert.DoesNotContain(environment.Runner.Submissions, text => text.Contains("无需重复提交", StringComparison.Ordinal));
         Assert.Contains(environment.Runner.Submissions,
-            text => text.Contains("本轮产出已齐备。", StringComparison.Ordinal));
+            text => text.Contains("\"nextAction\":\"complete\"", StringComparison.Ordinal));
 
         ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, "实施"));
         Assert.Contains(implement.Input.Inputs, value => value.Text.Contains("覆盖结论"));
@@ -178,9 +178,9 @@ public sealed class PortNodeTests
 
         Assert.Equal(TaskState.Done, done.State);
         Assert.Contains(environment.Runner.Submissions,
-            text => text.Contains("本轮仍需交回：端口「理由」", StringComparison.Ordinal));
+            text => text.Contains("\"nextAction\":\"submit\"", StringComparison.Ordinal));
         Assert.Contains(environment.Runner.Submissions,
-            text => text.Contains("本轮产出已齐备。", StringComparison.Ordinal));
+            text => text.Contains("\"nextAction\":\"complete\"", StringComparison.Ordinal));
 
         ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, "实施"));
         Assert.Contains(implement.Input.Inputs, value => value.Text.Contains("结论产出"));
@@ -210,7 +210,7 @@ public sealed class PortNodeTests
 
         Assert.Equal(TaskState.Done, done.State);
         Assert.Contains(environment.Runner.Submissions,
-            text => text.Contains("本轮产出已齐备。", StringComparison.Ordinal));
+            text => text.Contains("\"nextAction\":\"complete\"", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "Signal 端口的取值不承载内容，下游取不到它")]

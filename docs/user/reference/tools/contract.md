@@ -63,12 +63,12 @@ schema 根上还会出现 `constraints` 数组，按规则声明序列出每条�
         }
       }
     ],
-    "guidance": "本轮产出已齐备。"
+    "nextAction": "complete"
   }
 }
 ```
 
-`message` 在规则声明了提示文本时出现。`expression` 中的 `Port.Required` 是规则要求的状态，`actual` 是端口当前状态，只列规则引用的端口。`guidance` 给出本轮后续动作提示，说明仍需交回的端口或撤回后才能交回的要求。
+`message` 在规则声明了提示文本时出现。`expression` 中的 `Port.Required` 是规则要求的状态，`actual` 是端口当前状态，只列规则引用的端口。`nextAction` 给出本轮后续动作：`submit` 表示仍需交回端口，`withdraw` 表示先撤回无法完成上报，`complete` 表示可以收口。尚缺的端口见 `outstanding`，已上报的原因见 `cannotComplete`。
 
 上报无法完成后本轮不能交回端口，`SubmitPortValues` 会被拒绝并提示撤回；已交回端口的执行也不能再上报无法完成。`WithdrawCannotComplete` 撤回上报，撤回后才能继续交回端口。
 

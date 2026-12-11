@@ -32,7 +32,7 @@ public sealed class WithdrawCannotCompleteToolTests
             result.Value.Data.GetProperty("cannotComplete").ValueKind);
         Assert.Equal(["结论"], result.Value.Data.GetProperty("outstanding")
             .EnumerateArray().Select(item => item.GetString()));
-        Assert.Equal("本轮仍需交回：端口「结论」。", result.Value.Data.GetProperty("guidance").GetString());
+        Assert.Equal("submit", result.Value.Data.GetProperty("nextAction").GetString());
     }
 
     [Fact(DisplayName = "撤回错误返回给模型")]

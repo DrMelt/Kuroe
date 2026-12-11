@@ -135,9 +135,13 @@ internal sealed class CommandToolRunner
         string text = result.Output.TrimEnd();
         bool truncated = text.Length > _definition.OutputLimit;
         string output = truncated ? text[.._definition.OutputLimit] : text;
+        CommandInvocationData invocation = new(
+            argv[0],
+            [.. argv.Skip(1)],
+            _workingDirectory.Value);
 
         return ToolDataJson.Payload(
-            new CommandToolData(command, result.ExitCode, output, truncated),
+            new CommandToolData(invocation, result.ExitCode, output, truncated),
             CommandToolJson.Default.CommandToolData);
     }
 

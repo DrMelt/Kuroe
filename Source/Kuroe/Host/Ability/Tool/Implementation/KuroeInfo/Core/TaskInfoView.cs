@@ -1,4 +1,5 @@
 using ExecutionSnapshot = Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot;
+using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Usage;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
@@ -8,59 +9,72 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 /// <summary>任务与执行快照到查询数据的映射。只读取快照与当前时间，不产生状态改动。</summary>
 internal sealed class TaskInfoView(TimeProvider time)
 {
-    /// <summary>详情里最近呈现的记录数。</summary>
-    private const int JournalLimit = 10;
+    /// <summary>任务详情的结构化数据，执行列表与开始输入按上限截断。</summary>
+    public TaskDetailData TaskDetail(TaskSnapshot task)
+    {
+        IReadOnlyList<TaskExecutionData> executions =
+        [
+            .. task.Executions
+                .TakeLast(KuroeInfoOutputLimit.Executions)
+                .Select(execution => ExecutionSummary(task, execution)),
+        ];
 
-    /// <summary>输入取值一行能看到的文本长度。</summary>
-    private const int ValueLimit = 70;
-
-    /// <summary>任务详情的结构化数据。</summary>
-    public TaskDetailData TaskDetail(TaskSnapshot task) =>
-        new(
+        return new(
             task.Id.Short,
             task.Title,
-            task.State.ToString(),
+            task.State,
             new TaskFlowData(task.View.Name, task.View.Kind, task.TotalSteps),
             [
                 .. task.Inputs.Values.Select(input => new TaskInputData(
                     input.Port.ToString(),
-                    input.Text)),
+                    Limit(input.Text, KuroeInfoOutputLimit.InputCharacters),
+                    input.Text.Length > KuroeInfoOutputLimit.InputCharacters)),
             ],
             [
                 .. task.Pending.Select(pending => new TaskPendingData(
                     pending.Path,
-                    pending.Kind.ToString(),
-                    pending.Question)),
+                    pending.Kind,
+                    LimitOrNull(pending.Question, KuroeInfoOutputLimit.QuestionCharacters),
+                    pending.Question is { Length: > KuroeInfoOutputLimit.QuestionCharacters })),
             ],
-            [.. task.Executions.Select(execution => ExecutionSummary(task, execution))]);
+            executions,
+            task.Executions.Count,
+            task.Executions.Count > KuroeInfoOutputLimit.Executions);
+    }
 
-    /// <summary>执行详情的结构化数据。</summary>
-    public ExecutionDetailData ExecutionDetail(TaskSnapshot task, ExecutionSnapshot execution) =>
-        new(
+    /// <summary>执行详情的结构化数据，输入、过程记录与失败说明按上限截断。</summary>
+    public ExecutionDetailData ExecutionDetail(TaskSnapshot task, ExecutionSnapshot execution)
+    {
+        string? failure = execution.Failures.Count > 0 ? execution.Failures[0] : null;
+        bool failureTruncated = failure is { Length: > KuroeInfoOutputLimit.FailureCharacters };
+        string? failureText = failure is { } failureValue && failureTruncated
+            ? Limit(failureValue, KuroeInfoOutputLimit.FailureCharacters)
+            : failure;
+
+        return new(
             execution.Id.Value,
             task.Id.Short,
             execution.Request.Step.ToString(),
-            execution.State.ToString(),
+            execution.State,
             execution.Progress,
             execution.StartedAt is { } started ? InfoLabels.Clock(started) : null,
             execution.FinishedAt is { } finished ? InfoLabels.Clock(finished) : null,
             ElapsedSeconds(execution),
             Usage(execution.Usage),
             [
-                .. execution.Request.Inputs.Select(value => new ExecutionInputData(
-                    value.Port.ToString(),
-                    value.Source,
-                    OneLine(value.Text))),
+                .. execution.Request.Inputs.Select(Input),
             ],
-            Process(execution.Journal, 0),
-            execution.Failures.Count > 0 ? execution.Failures[0] : null);
+            Process(execution.Journal),
+            failureText,
+            failureTruncated);
+    }
 
     /// <summary>列表中的执行概况。</summary>
     private TaskExecutionData ExecutionSummary(TaskSnapshot task, ExecutionSnapshot execution) =>
         new(
             execution.Id.Value,
             task.RoundOf(execution),
-            execution.State.ToString(),
+            execution.State,
             execution.Progress,
             Usage(execution.Usage),
             ElapsedSeconds(execution));
@@ -85,23 +99,53 @@ internal sealed class TaskInfoView(TimeProvider time)
             usage.Tokens.Reasoning,
             usage.ContextTokens);
 
-    /// <summary>过程记录数据，只取最近条目。</summary>
-    private static ExecutionProcessData Process(IReadOnlyList<JournalEntry> entries, int dropped) =>
-        new(
-            dropped,
-            [
-                .. entries.TakeLast(JournalLimit).Select(entry => new ExecutionJournalData(
-                    InfoLabels.Clock(entry.At),
-                    entry.Level.ToString(),
-                    entry.Label,
-                    entry.Text)),
-            ]);
-
-    /// <summary>上下文内容压成一行并截断。</summary>
-    private static string OneLine(string text)
+    /// <summary>过程记录数据，只取最近条目，单条文本按上限截断。</summary>
+    private static ExecutionProcessData Process(IReadOnlyList<JournalEntry> entries)
     {
-        string flat = text.Replace('\n', ' ').Replace('\r', ' ');
+        IReadOnlyList<JournalEntry> kept = [.. entries.TakeLast(KuroeInfoOutputLimit.JournalEntries)];
 
-        return flat.Length <= ValueLimit ? flat : string.Concat(flat.AsSpan(0, ValueLimit), "…");
+        return new(
+            entries.Count - kept.Count,
+            [
+                .. kept.Select(entry => new ExecutionJournalData(
+                    InfoLabels.Clock(entry.At),
+                    entry.Level,
+                    entry.Label,
+                    Limit(entry.Text, KuroeInfoOutputLimit.JournalCharacters),
+                    entry.Text.Length > KuroeInfoOutputLimit.JournalCharacters)),
+            ]);
     }
+
+    /// <summary>一个执行输入：上下文内容压成一行并按上限截断。</summary>
+    private static ExecutionInputData Input(ExecutionInputValue value)
+    {
+        string flat = value.Text.Replace('\n', ' ').Replace('\r', ' ');
+        bool truncated = flat.Length > KuroeInfoOutputLimit.OneLineCharacters;
+
+        return new ExecutionInputData(
+            value.Port.ToString(),
+            value.Source,
+            truncated ? Cut(flat, KuroeInfoOutputLimit.OneLineCharacters) : flat,
+            truncated);
+    }
+
+    /// <summary>按字符上限截断文本，保留原文前缀。</summary>
+    private static string Limit(string text, int limit) =>
+        text.Length <= limit ? text : Cut(text, limit);
+
+    /// <summary>取原文前缀，不切开代理对。</summary>
+    private static string Cut(string text, int limit)
+    {
+        int length = limit;
+        if (length > 0 && char.IsHighSurrogate(text[length - 1]))
+        {
+            length--;
+        }
+
+        return text[..length];
+    }
+
+    /// <summary>按字符上限截断可空文本，空值保持为空。</summary>
+    private static string? LimitOrNull(string? text, int limit) =>
+        text is null ? null : Limit(text, limit);
 }

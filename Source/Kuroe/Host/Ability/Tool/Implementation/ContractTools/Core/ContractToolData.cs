@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Rules;
+using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 
@@ -19,7 +20,7 @@ static class ContractToolData
                 [.. recorded.Select(value => value.Port.Value)],
                 Strings(status.OutstandingOutputs),
                 Rules(status.RuleEvaluations),
-                ContractReceipts.Needs(status)),
+                NextAction(status)),
             ContractToolJson.Default.ContractSubmitData);
 
     /// <summary>完整契约状态。</summary>
@@ -34,11 +35,11 @@ static class ContractToolData
                 status.Step.Value,
                 attempt,
                 limit,
-                status.State.ToString(),
+                status.State,
                 Detail(status.CannotComplete),
                 Strings(status.OutstandingOutputs),
                 Rules(status.RuleEvaluations),
-                ContractReceipts.Needs(status)),
+                NextAction(status)),
             ContractToolJson.Default.ContractStatusData);
     }
 
@@ -60,7 +61,15 @@ static class ContractToolData
             Detail(status.CannotComplete),
             Strings(status.OutstandingOutputs),
             Rules(status.RuleEvaluations),
-            ContractReceipts.Needs(status));
+            NextAction(status));
+
+    /// <summary>本轮后续动作：已上报无法完成时先撤回，仍缺端口时继续交回，否则直接收口。</summary>
+    private static ContractNextAction NextAction(ExecutionStatus status) =>
+        status.CannotComplete is not null
+            ? ContractNextAction.Withdraw
+            : status.OutstandingOutputs.Count > 0
+                ? ContractNextAction.Submit
+                : ContractNextAction.Complete;
 
     /// <summary>无法完成上报详情。</summary>
     private static ContractReportDetailData? Detail(CannotCompleteReport? report) =>
@@ -76,7 +85,7 @@ static class ContractToolData
                 Outcome = evaluation.Outcome,
                 Message = evaluation.Message,
                 Expression = ContractExpressionData.From(evaluation.Expression),
-                Actual = evaluation.Ports.ToDictionary(port => port.Name.Value, port => port.State.ToString()),
+                Actual = evaluation.Ports.ToDictionary(port => port.Name.Value, port => port.State),
             }),
         ];
 
@@ -91,7 +100,7 @@ public sealed record ContractSubmitData(
     IReadOnlyList<string> Recorded,
     IReadOnlyList<string> Outstanding,
     IReadOnlyList<ContractRuleData> Rules,
-    [property: Description("本轮后续动作提示。")] string Guidance) : IToolData;
+    [property: Description("本轮后续动作。")] ContractNextAction NextAction) : IToolData;
 
 /// <summary>契约状态。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -101,13 +110,13 @@ public sealed record ContractStatusData(
     [property: Description("执行上限，没有上限时为不限。")]
     [property: ToolSchema("""{"type":["integer","string"]}""")]
     ContractAttemptLimit MaxAttempts,
-    [property: Description("节点状态。")] string State,
+    [property: Description("节点状态。")] ExecutionState State,
     [property: Description("无法完成上报，未上报时为空。")]
     [property: JsonRequired]
     ContractReportDetailData? CannotComplete,
     [property: Description("尚缺的输出端口。")] IReadOnlyList<string> Outstanding,
     [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules,
-    [property: Description("本轮后续动作提示。")] string Guidance) : IToolData;
+    [property: Description("本轮后续动作。")] ContractNextAction NextAction) : IToolData;
 
 /// <summary>无法完成上报结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -117,7 +126,7 @@ public sealed record ContractReportData(
     ContractReportDetailData? CannotComplete,
     [property: Description("尚缺的输出端口。")] IReadOnlyList<string> Outstanding,
     [property: Description("规则状态。")] IReadOnlyList<ContractRuleData> Rules,
-    [property: Description("本轮后续动作提示。")] string Guidance) : IToolData;
+    [property: Description("本轮后续动作。")] ContractNextAction NextAction) : IToolData;
 
 /// <summary>无法完成上报的详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -148,7 +157,7 @@ public sealed record ContractRuleData
 
     /// <summary>引用端口的当前状态。</summary>
     [Description("引用端口的当前状态。")]
-    public required IReadOnlyDictionary<string, string> Actual { get; init; }
+    public required IReadOnlyDictionary<string, ExecutionRulePortState> Actual { get; init; }
 }
 
 /// <summary>契约工具 data 的 JSON 类型元数据。</summary>
@@ -160,6 +169,7 @@ public sealed record ContractRuleData
 [JsonSerializable(typeof(ContractReportData))]
 [JsonSerializable(typeof(ContractExpressionData))]
 [JsonSerializable(typeof(ContractAttemptLimit))]
+[JsonSerializable(typeof(ContractNextAction))]
 [JsonSerializable(typeof(CannotCompleteInput))]
 [JsonSerializable(typeof(PortInput))]
 [JsonSerializable(typeof(PortTextInput))]

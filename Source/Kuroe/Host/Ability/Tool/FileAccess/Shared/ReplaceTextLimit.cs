@@ -5,4 +5,7 @@ public static class ReplaceTextLimit
 {
     /// <summary>逐文件结果最多返回的文件数。</summary>
     public const int MaxFiles = 200;
+
+    /// <summary>每个文件最多返回的匹配行号数。</summary>
+    public const int MaxLinesPerFile = 100;
 }

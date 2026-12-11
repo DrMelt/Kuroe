@@ -40,4 +40,4 @@
 
 `coverage` 为真时命令增加 `--results-directory-layout per-module`，并在 `--` 之后追加 `--coverage`、`--coverage-output-format cobertura` 与 `--coverage-output coverage.cobertura.xml`。每个测试模块的报告写到自己的测试结果目录，路径为 `TestResults/<项目>/<框架>_<运行时>/coverage.cobertura.xml`，报告是 cobertura XML。目标测试项目必须引用 `Microsoft.Testing.Extensions.CodeCoverage`，缺少扩展时测试应用把 `--coverage` 当作未知选项并以退出码 5 结束。测试程序集默认不参与覆盖率。
 
-命令合并 stdout 与 stderr 交回，`data` 给出 `command`、`exitCode`、`output` 与 `truncated`。超时与输出上限见上表。
+命令合并 stdout 与 stderr 交回，`data` 给出 `invocation`、`exitCode`、`output` 与 `truncated`。`invocation` 含 `program`、`arguments` 与 `workingDirectory`。超时与输出上限见上表。

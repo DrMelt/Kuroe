@@ -35,7 +35,7 @@ public sealed class TriggerPortTests
 
         Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
         Assert.Contains(environment.Runner.Submissions, text =>
-            text.Contains("本轮产出已齐备。", StringComparison.Ordinal));
+            text.Contains("\"nextAction\":\"complete\"", StringComparison.Ordinal));
         Assert.Contains(snapshot.Journal, entry =>
             entry.Level == JournalLevel.Information
             && entry.Text.Contains("下游", StringComparison.Ordinal)
