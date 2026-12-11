@@ -13,8 +13,4 @@
         <CompilerGeneratedFilesOutputPath>obj\generated</CompilerGeneratedFilesOutputPath>
     </PropertyGroup>
 
-    <ItemGroup>
-        <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
-    </ItemGroup>
-
 </Project>
