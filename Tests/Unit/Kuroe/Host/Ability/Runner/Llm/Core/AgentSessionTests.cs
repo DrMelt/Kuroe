@@ -140,7 +140,7 @@ public sealed class AgentSessionTests
     public async Task A_failing_tool_returns_an_error_result_and_continues()
     {
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection collection = new([new FakeTool()], new ToolJson());
+        ToolCollection collection = new([FakeFunction()], new ToolJson());
         IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
@@ -185,7 +185,7 @@ public sealed class AgentSessionTests
     public async Task A_failed_request_keeps_the_tool_result_in_the_history_and_restore_data()
     {
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection collection = new([new FakeTool()], new ToolJson());
+        ToolCollection collection = new([FakeFunction()], new ToolJson());
         IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
@@ -458,20 +458,15 @@ public sealed class AgentSessionTests
         }
     }
 
-    private sealed class FakeTool : ITool
-    {
-        public IReadOnlyList<ToolFunction> Functions { get; } =
-        [
-            new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
-                {
-                    ReturnSchema = ToolReturnSchema.Empty,
-                }
-                .BindData(Fail),
-        ];
+    private static ToolFunction FakeFunction() =>
+        new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        }
+            .BindData(Fail);
 
-        private static ErrorOr<ToolPayload> Fail() =>
-            throw new InvalidOperationException("坏了");
-    }
+    private static ErrorOr<ToolPayload> Fail() =>
+        throw new InvalidOperationException("坏了");
 
     private sealed class ToolJson : IToolJson
     {

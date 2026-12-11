@@ -1,0 +1,56 @@
+using ErrorOr;
+using ExecutionSnapshot = Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+
+namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
+
+/// <summary>执行详情的状态查询工具。只读，不产生状态改动。</summary>
+public sealed class ExecutionDetailKuroeInfoTool
+{
+    private readonly ITaskReader _registry;
+    private readonly TaskInfoView _view;
+
+    /// <summary>查看执行详情的函数定义。</summary>
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
+        new ToolPath("KuroeInfo/GetExecution"),
+        "查看指定用户任务的执行详情：请求用量、输入取值与执行过程。",
+        ToolInputSchema.FromType(KuroeInfoToolJson.Default.GetExecutionInput),
+        KuroeInfoToolJson.Default.ExecutionDetailData);
+
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
+
+    /// <summary>用任务索引与时间来源建立工具。</summary>
+    public ExecutionDetailKuroeInfoTool(ITaskReader registry, TimeProvider time)
+    {
+        _registry = registry;
+        _view = new TaskInfoView(time);
+        Function = Definition.BindData(KuroeInfoToolJson.Default.GetExecutionInput, Show);
+    }
+
+    /// <summary>按执行号查看详情，执行号非法或不存在时返回拒绝错误。</summary>
+    private ErrorOr<ToolPayload> Show(GetExecutionInput input)
+    {
+        string? text = input.ExecutionId;
+        if (text is null || !int.TryParse(text, out int id) || id <= 0)
+        {
+            return ToolErrors.Argument($"执行号要写成数字，收到 {text ?? "空"}。");
+        }
+
+        ErrorOr<(TaskSnapshot Task, ExecutionSnapshot Execution)> found =
+            _registry.FindOwnedExecution(new ExecutionId(id));
+        if (found.IsError)
+        {
+            return found.ErrorsOrEmptyList;
+        }
+
+        return ToolDataJson.Payload(
+            _view.ExecutionDetail(found.Value.Task, found.Value.Execution),
+            KuroeInfoToolJson.Default.ExecutionDetailData);
+    }
+}

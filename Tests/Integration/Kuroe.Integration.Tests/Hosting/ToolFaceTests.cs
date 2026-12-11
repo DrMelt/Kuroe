@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;
 
-/// <summary>内置工具面的装配：各载体在核心装配里注册后进入工具集。</summary>
+/// <summary>内置工具面的装配：各工具源在核心装配里注册后进入工具集。</summary>
 public sealed class ToolFaceTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));

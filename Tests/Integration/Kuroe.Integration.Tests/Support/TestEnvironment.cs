@@ -138,21 +138,21 @@ public sealed class TestEnvironment : IDisposable
     /// <summary>宿主开始输入表，流程展示与任务提交共用。</summary>
     public IHostStartInputs HostStartInputs => _provider.GetRequiredService<IHostStartInputs>();
 
-    /// <summary>交回端口产出的契约工具，按执行创建。</summary>
-    public ITool PortToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.Port);
+    /// <summary>交回端口产出的契约函数，按执行创建。</summary>
+    public ToolFunction PortToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.Port);
 
-    /// <summary>上报无法完成的契约工具，按执行创建。</summary>
-    public ITool CannotCompleteToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.CannotComplete);
+    /// <summary>上报无法完成的契约函数，按执行创建。</summary>
+    public ToolFunction CannotCompleteToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.CannotComplete);
 
-    /// <summary>撤回无法完成的契约工具，按执行创建。</summary>
-    public ITool WithdrawCannotCompleteToolFor(ExecutionId execution) =>
+    /// <summary>撤回无法完成的契约函数，按执行创建。</summary>
+    public ToolFunction WithdrawCannotCompleteToolFor(ExecutionId execution) =>
         ContractTool(execution, ContractToolPaths.WithdrawCannotComplete);
 
-    /// <summary>查看执行契约状态的契约工具，按执行创建。</summary>
-    public ITool StatusToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.Status);
+    /// <summary>查看执行契约状态的契约函数，按执行创建。</summary>
+    public ToolFunction StatusToolFor(ExecutionId execution) => ContractTool(execution, ContractToolPaths.Status);
 
-    /// <summary>按执行创建全部契约工具。</summary>
-    public IReadOnlyList<ITool> CreateContractTools(
+    /// <summary>按执行创建全部契约函数。</summary>
+    public IReadOnlyList<ToolFunction> CreateContractTools(
         GraphExecution execution,
         IExecutionRequestEntry requests) =>
         _contractTools.Create(new ToolContext(
@@ -168,13 +168,13 @@ public sealed class TestEnvironment : IDisposable
                 new ToolPath(ContractToolPaths.Status),
             ]));
 
-    /// <summary>取指定路径的契约工具。</summary>
-    private ITool ContractTool(ExecutionId execution, string path)
+    /// <summary>取指定路径的契约函数。</summary>
+    private ToolFunction ContractTool(ExecutionId execution, string path)
     {
         GraphExecution found = GraphExecution(new ExecutionId(execution.Value));
-        IReadOnlyList<ITool> tools = CreateContractTools(found, Runner.EntryFor(execution));
+        IReadOnlyList<ToolFunction> functions = CreateContractTools(found, Runner.EntryFor(execution));
 
-        return tools.Single(tool => tool.Functions.Any(function => function.Definition.Path.Value == path));
+        return functions.Single(function => function.Definition.Path.Value == path);
     }
 
     /// <summary>按中性执行号取图侧执行对象。</summary>

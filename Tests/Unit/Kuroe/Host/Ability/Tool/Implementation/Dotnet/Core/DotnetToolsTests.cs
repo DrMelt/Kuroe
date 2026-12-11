@@ -441,15 +441,15 @@ public sealed class DotnetToolsTests
     [Fact(DisplayName = "dotnet 工具携带全部定义")]
     public void Tools_carry_every_definition()
     {
-        IReadOnlyList<ITool> tools =
+        IReadOnlyList<ToolFunction> functions =
         [
-            .. DotnetTools.Definitions.Select(definition => new CommandTool(definition, Path.GetTempPath())),
+            .. DotnetTools.Definitions.Select(definition => new CommandTool(definition, Path.GetTempPath()).Function),
         ];
 
-        Assert.Equal(DotnetTools.Definitions.Count, tools.Count);
+        Assert.Equal(DotnetTools.Definitions.Count, functions.Count);
         Assert.All(
-            tools.Zip(DotnetTools.Definitions),
-            pair => Assert.Equal(pair.Second.Definition.Path, Assert.Single(pair.First.Functions).Definition.Path));
+            functions.Zip(DotnetTools.Definitions),
+            pair => Assert.Equal(pair.Second.Definition.Path, pair.First.Definition.Path));
     }
 
     /// <summary>按完整路径取命令定义。</summary>

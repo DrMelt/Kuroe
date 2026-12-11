@@ -5,7 +5,7 @@ using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
 namespace Kuroe.Host.Assistant.Tools;
 
-/// <summary>工具面状态查询源：内置对话各模式白名单与配置工具的只读呈现。载体只在本轮放行时创建。</summary>
+/// <summary>工具面状态查询源：内置对话各模式白名单与配置工具的只读呈现。函数只在本轮放行时创建。</summary>
 internal sealed class ToolboxToolSource(
     IReadOnlyList<DialogueMode> modes,
     IReadOnlyList<ConfiguredTool> configuredTools) : ToolSource(EntriesOf(modes, configuredTools))
@@ -21,10 +21,9 @@ internal sealed class ToolboxToolSource(
 
         return
         [
-            .. new ToolboxKuroeInfoTool(groups, configuredTools).Functions.Select(function =>
-                ToolEntry.Of(
-                    function.Definition,
-                    () => new ToolboxKuroeInfoTool(groups, configuredTools))),
+            ToolEntry.Of(
+                ToolboxKuroeInfoTool.Definition,
+                () => new ToolboxKuroeInfoTool(groups, configuredTools).Function),
         ];
     }
 }

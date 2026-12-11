@@ -1,5 +1,4 @@
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 using Kuroe.Host.Platform.Catalogs;
 using Kuroe.Host.Platform.Configuration;
@@ -8,40 +7,28 @@ using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Host.Composition.Tools;
 
-/// <summary>核心状态查询工具源：任务、目录、流程与设置四组查询工具。任一定义放行时创建全部载体。</summary>
+/// <summary>核心状态查询工具源：任务、目录、流程与设置四组查询工具。函数按本轮放行创建。</summary>
 internal sealed class KuroeInfoToolSource(
     ITaskReader tasks,
     ICatalogView catalog,
     IFlowTemplateCatalog flows,
     ISettingsView settings,
-    TimeProvider time) : IToolSource
+    TimeProvider time) : ToolSource(Entries(tasks, catalog, flows, settings, time))
 {
-    /// <inheritdoc/>
-    public IReadOnlyList<ToolDefinition> Definitions { get; } =
+    /// <summary>按只读视图建立全部查询工具的条目。</summary>
+    private static IReadOnlyList<ToolEntry> Entries(
+        ITaskReader tasks,
+        ICatalogView catalog,
+        IFlowTemplateCatalog flows,
+        ISettingsView settings,
+        TimeProvider time) =>
     [
-        .. new TaskKuroeInfoTool(tasks, time).Functions.Select(function => function.Definition),
-        .. new CatalogKuroeInfoTool(catalog).Functions.Select(function => function.Definition),
-        .. new FlowKuroeInfoTool(flows).Functions.Select(function => function.Definition),
-        .. new SettingsKuroeInfoTool(settings).Functions.Select(function => function.Definition),
+        new(TaskListKuroeInfoTool.Definition, _ => new TaskListKuroeInfoTool(tasks).Function),
+        new(TaskDetailKuroeInfoTool.Definition, _ => new TaskDetailKuroeInfoTool(tasks, time).Function),
+        new(ExecutionDetailKuroeInfoTool.Definition, _ => new ExecutionDetailKuroeInfoTool(tasks, time).Function),
+        new(CatalogKuroeInfoTool.Definition, _ => new CatalogKuroeInfoTool(catalog).Function),
+        new(FlowListKuroeInfoTool.Definition, _ => new FlowListKuroeInfoTool(flows).Function),
+        new(FlowDetailKuroeInfoTool.Definition, _ => new FlowDetailKuroeInfoTool(flows).Function),
+        new(SettingsKuroeInfoTool.Definition, _ => new SettingsKuroeInfoTool(settings).Function),
     ];
-
-    /// <inheritdoc/>
-    public IReadOnlyList<ITool> Create(ToolContext context)
-    {
-        List<ITool> tools = [];
-        Add(new TaskKuroeInfoTool(tasks, time));
-        Add(new CatalogKuroeInfoTool(catalog));
-        Add(new FlowKuroeInfoTool(flows));
-        Add(new SettingsKuroeInfoTool(settings));
-
-        return tools;
-
-        void Add(ITool tool)
-        {
-            if (context.AllowsAny(tool))
-            {
-                tools.Add(tool);
-            }
-        }
-    }
 }

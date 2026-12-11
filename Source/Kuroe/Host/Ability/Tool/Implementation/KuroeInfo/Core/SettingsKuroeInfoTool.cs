@@ -7,25 +7,25 @@ using Kuroe.Host.Platform.Configuration;
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
 /// <summary>生效配置的状态查询工具。只读，不产生状态改动。</summary>
-public sealed class SettingsKuroeInfoTool : ITool
+public sealed class SettingsKuroeInfoTool
 {
     private readonly ISettingsView _settings;
 
     /// <summary>查看生效配置的函数定义。</summary>
-    private static readonly ToolDefinition GetConfig = ToolDefinition.WithData(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetConfig"),
         "查看生效配置：各节设置项的生效值与来源标记。",
         ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.SettingsData);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用生效配置的只读视图建立载体。</summary>
+    /// <summary>用生效配置的只读视图建立工具。</summary>
     public SettingsKuroeInfoTool(ISettingsView settings)
     {
         _settings = settings;
-        Functions = [GetConfig.BindData(Describe)];
+        Function = Definition.BindData(Describe);
     }
 
     /// <summary>配置各节的结构化概况。</summary>

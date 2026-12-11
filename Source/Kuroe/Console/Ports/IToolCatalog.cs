@@ -16,6 +16,6 @@ internal sealed record ToolCatalogEntry(
 /// <summary>全部可用工具的只读入口：只给条目，成树与呈现由展示层决定，不触发任何调用。</summary>
 internal interface IToolCatalog
 {
-    /// <summary>全部工具条目，按载体与声明顺序。</summary>
+    /// <summary>全部工具条目，按声明顺序。</summary>
     IReadOnlyList<ToolCatalogEntry> All();
 }

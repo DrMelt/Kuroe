@@ -13,7 +13,7 @@ using Kuroe.Host.Platform;
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
 /// <summary>读取路径基准目录内文本文件指定行号范围的工具。路径解析后必须落回工作路径内。</summary>
-public sealed class ReadFileTool : ITool
+public sealed class ReadFileTool
 {
     private const string PathName = "path";
     private const string Tail = "tail";
@@ -29,26 +29,26 @@ public sealed class ReadFileTool : ITool
         FileReadDataSchema.Read,
         variables: [PathVariables.RootName]);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用工作目录与文件访问实现建立载体。</summary>
+    /// <summary>用工作目录与文件访问实现建立工具。</summary>
     public ReadFileTool(string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(workspaceRoot, files))
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    /// <summary>用执行绑定与文件访问实现建立工具，工作路径与路径变量按文件工具实现解析。</summary>
     public ReadFileTool(ToolBinding binding, string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(binding, workspaceRoot, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    /// <summary>用已建立的文件访问作用域建立工具。</summary>
     public ReadFileTool(IFileScope scope)
     {
         _scope = scope;
-        Functions = [Definition.BindData(FileToolJson.Default.ReadFileInput, Read)];
+        Function = Definition.BindData(FileToolJson.Default.ReadFileInput, Read);
     }
 
     /// <summary>读取指定文本文件指定行号范围的内容，保留行尾终止符，按字符上限截断；错误与拒绝以 ErrorOr 表达。行号从 1 起，结束行省略或超出文件长度时读到文件尾。</summary>

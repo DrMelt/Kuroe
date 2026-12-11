@@ -2,6 +2,7 @@ using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -40,9 +41,9 @@ public sealed class FlowKuroeInfoToolTests
     [Fact(DisplayName = "流程清单渲染流程名与说明")]
     public void ListFlows_renders_the_flow_name_and_description()
     {
-        FlowKuroeInfoTool tool = new(new FakeFlowCatalog());
+        FlowListKuroeInfoTool tool = new(new FakeFlowCatalog());
 
-        string output = Call(tool, "ListFlows");
+        string output = Call(tool.Function);
 
         Assert.Contains("默认", output, StringComparison.Ordinal);
         Assert.Contains("示例", output, StringComparison.Ordinal);
@@ -52,9 +53,9 @@ public sealed class FlowKuroeInfoToolTests
     [Fact(DisplayName = "流程查询渲染展开后的流程")]
     public void GetFlow_renders_the_expanded_flow()
     {
-        FlowKuroeInfoTool tool = new(new FakeFlowCatalog());
+        FlowDetailKuroeInfoTool tool = new(new FakeFlowCatalog());
 
-        JsonElement data = Data(tool, "GetFlow", ("flowName", "默认"));
+        JsonElement data = Data(tool.Function, ("flowName", "默认"));
 
         JsonElement flow = Assert.Single(data.GetProperty("flows").EnumerateArray());
         Assert.Equal("默认", flow.GetProperty("name").GetString());
@@ -67,9 +68,9 @@ public sealed class FlowKuroeInfoToolTests
     [Fact(DisplayName = "流程查询从宿主开始输入表取名")]
     public void GetFlow_shows_the_host_start_input_from_the_form()
     {
-        FlowKuroeInfoTool tool = new(new FakeFlowCatalog());
+        FlowDetailKuroeInfoTool tool = new(new FakeFlowCatalog());
 
-        string output = Call(tool, "GetFlow", ("flowName", "默认"));
+        string output = Call(tool.Function, ("flowName", "默认"));
 
         Assert.Contains("启动路径←WORKSPACE_PATH", output, StringComparison.Ordinal);
     }
@@ -77,19 +78,17 @@ public sealed class FlowKuroeInfoToolTests
     [Fact(DisplayName = "流程查询拒绝缺少或空白名称")]
     public void GetFlow_rejects_a_missing_or_blank_name()
     {
-        FlowKuroeInfoTool tool = new(new FakeFlowCatalog());
+        FlowDetailKuroeInfoTool tool = new(new FakeFlowCatalog());
 
-        Assert.Contains("缺少参数 flowName", Call(tool, "GetFlow"), StringComparison.Ordinal);
-        Assert.Contains("缺少流程名", Call(tool, "GetFlow", ("flowName", "   ")), StringComparison.Ordinal);
+        Assert.Contains("缺少参数 flowName", Call(tool.Function), StringComparison.Ordinal);
+        Assert.Contains("缺少流程名", Call(tool.Function, ("flowName", "   ")), StringComparison.Ordinal);
     }
 
-    private static string Call(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
-        ToolResult.Render(tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolCallArguments(values.ToDictionary(value => value.Name, value => value.Value))));
+    private static string Call(ToolFunction function, params (string Name, object? Value)[] values) =>
+        ToolResult.Render(function.Invoke(new ToolCallArguments(values.ToDictionary(value => value.Name, value => value.Value))));
 
-    private static JsonElement Data(FlowKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
-        tool.Functions.Single(function => function.Definition.Path.Name.Value == name)
-            .Invoke(new ToolCallArguments(values.ToDictionary(value => value.Name, value => value.Value)))
+    private static JsonElement Data(ToolFunction function, params (string Name, object? Value)[] values) =>
+        function.Invoke(new ToolCallArguments(values.ToDictionary(value => value.Name, value => value.Value)))
             .Value.Data;
 
     private sealed class FakeFlowCatalog : IFlowTemplateCatalog

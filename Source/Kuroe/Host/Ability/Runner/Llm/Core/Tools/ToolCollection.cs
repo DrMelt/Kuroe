@@ -10,36 +10,36 @@ using Microsoft.Extensions.AI;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tools;
 
-/// <summary>工具载体声明的函数构成的模型可调用集合，外加记录调用的包装。
-/// 载体属于一次执行，不再按请求重新绑定。
+/// <summary>一次执行可调用的函数集合，外加记录调用的包装。
+/// 集合属于一次执行，不再按请求重新绑定。
 /// 工具面按白名单给出：只给路径落在名单里的函数及其子树。JSON 承载由 <see cref="IToolJson"/> 给出。</summary>
 public sealed class ToolCollection
 {
-    private readonly ITool[] _carriers;
+    private readonly ToolFunction[] _functions;
     private readonly IToolJson _json;
 
-    /// <summary>收集各载体的函数声明。</summary>
-    public ToolCollection(IEnumerable<ITool> carriers, IToolJson json)
+    /// <summary>收集各工具源的函数。</summary>
+    public ToolCollection(IEnumerable<ToolFunction> functions, IToolJson json)
     {
-        _carriers = [.. carriers];
+        _functions = [.. functions];
         _json = json;
-        Definitions = [.. _carriers.SelectMany(carrier => carrier.Functions).Select(function => function.Definition)];
+        Definitions = [.. _functions.Select(function => function.Definition)];
         Names = [.. Definitions.Select(definition => definition.Path.Name)];
     }
 
-    /// <summary>按定义建立只供展示的集合，不建立任何工具载体。</summary>
+    /// <summary>按定义建立只供展示的集合，不建立任何工具函数。</summary>
     public static ToolCollection ForDisplay(IEnumerable<ToolDefinition> definitions, IToolJson json) =>
         new([.. definitions], json);
 
     private ToolCollection(IReadOnlyList<ToolDefinition> definitions, IToolJson json)
     {
-        _carriers = [];
+        _functions = [];
         _json = json;
         Definitions = definitions;
         Names = [.. Definitions.Select(definition => definition.Path.Name)];
     }
 
-    /// <summary>全部函数的定义，按载体与声明顺序排列。</summary>
+    /// <summary>全部函数的定义，按声明顺序排列。</summary>
     public IReadOnlyList<ToolDefinition> Definitions { get; }
 
     /// <summary>函数名，取工具路径的末段。</summary>
@@ -53,11 +53,12 @@ public sealed class ToolCollection
         TimeProvider time)
     {
         List<AIFunction> result = [];
-        foreach (ITool carrier in _carriers)
+        foreach (ToolFunction function in _functions)
         {
-            result.AddRange(carrier.Functions
-                .Where(function => tools.Any(entry => entry.Allows(function.Definition.Path.Value)))
-                .Select(function => new DeclaredFunction(function, journal, _json, time)));
+            if (tools.Any(entry => entry.Allows(function.Definition.Path.Value)))
+            {
+                result.Add(new DeclaredFunction(function, journal, _json, time));
+            }
         }
 
         return result;

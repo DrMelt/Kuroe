@@ -17,9 +17,9 @@ public sealed class TaskKuroeInfoToolTests
     [Fact(DisplayName = "没有任务时任务清单打印提示")]
     public void ListTasks_without_tasks_prints_a_hint()
     {
-        TaskKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
+        TaskListKuroeInfoTool tool = new(new FakeTaskReader());
 
-        JsonElement data = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListTasks")
+        JsonElement data = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>()))
             .Value.Data;
         Assert.Empty(data.GetProperty("tasks").EnumerateArray());
@@ -28,27 +28,24 @@ public sealed class TaskKuroeInfoToolTests
     [Fact(DisplayName = "任务查询报告缺失任务")]
     public void GetTask_reports_a_missing_task()
     {
-        TaskKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
+        TaskDetailKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
 
-        Assert.Contains("没有任务 x", Call(tool, "GetTask", ("taskId", "x")), StringComparison.Ordinal);
-        Assert.Contains("没有任务 99", Call(tool, "GetTask", ("taskId", "99")), StringComparison.Ordinal);
+        Assert.Contains("没有任务 x", Call(tool.Function, ("taskId", "x")), StringComparison.Ordinal);
+        Assert.Contains("没有任务 99", Call(tool.Function, ("taskId", "99")), StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "执行查询报告实参错误")]
     public void GetExecution_reports_bad_arguments()
     {
-        TaskKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
+        ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
 
-        Assert.Contains("执行号要写成数字", Call(tool, "GetExecution", ("executionId", "x")), StringComparison.Ordinal);
-        Assert.Contains("没有执行", Call(tool, "GetExecution", ("executionId", "99")), StringComparison.Ordinal);
+        Assert.Contains("执行号要写成数字", Call(tool.Function, ("executionId", "x")), StringComparison.Ordinal);
+        Assert.Contains("没有执行", Call(tool.Function, ("executionId", "99")), StringComparison.Ordinal);
     }
 
-    private static string Call(TaskKuroeInfoTool tool, string name, params (string Name, object? Value)[] values) =>
-        ToolResult.Render(Function(tool, name).Invoke(new ToolCallArguments(
+    private static string Call(ToolFunction function, params (string Name, object? Value)[] values) =>
+        ToolResult.Render(function.Invoke(new ToolCallArguments(
             values.ToDictionary(value => value.Name, value => value.Value))));
-
-    private static ToolFunction Function(TaskKuroeInfoTool tool, string name) =>
-        tool.Functions.Single(function => function.Definition.Path.Name.Value == name);
 
     private sealed class FakeTaskReader : ITaskReader
     {

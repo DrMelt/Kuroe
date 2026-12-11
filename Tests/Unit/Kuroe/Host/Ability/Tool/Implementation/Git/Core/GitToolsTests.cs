@@ -308,7 +308,7 @@ public sealed class GitToolsTests
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
-        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(new ToolCallArguments(Given(("nameOnly", true), ("nameStatus", true))));
+        ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("nameOnly", true), ("nameStatus", true))));
 
         Assert.True(result.IsError);
         Assert.Contains("只能给出一个", result.FirstError.Description, StringComparison.Ordinal);
@@ -533,27 +533,27 @@ public sealed class GitToolsTests
         CommandTool merge = new(Definition("git/branch/Merge"), Path.GetTempPath());
         CommandTool rebase = new(Definition("git/branch/Rebase"), Path.GetTempPath());
 
-        ErrorOr<ToolPayload> bothFastForward = merge.Functions[0].Invoke(new ToolCallArguments(Given(("revision", "topic"), ("fastForwardOnly", true), ("noFastForward", true))));
+        ErrorOr<ToolPayload> bothFastForward = merge.Function.Invoke(new ToolCallArguments(Given(("revision", "topic"), ("fastForwardOnly", true), ("noFastForward", true))));
 
         Assert.True(bothFastForward.IsError);
         Assert.Contains("只能给出一个", bothFastForward.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> revisionWithAbort = merge.Functions[0].Invoke(new ToolCallArguments(Given(("revision", "topic"), ("abort", true))));
+        ErrorOr<ToolPayload> revisionWithAbort = merge.Function.Invoke(new ToolCallArguments(Given(("revision", "topic"), ("abort", true))));
 
         Assert.True(revisionWithAbort.IsError);
         Assert.Contains("只能给出一个", revisionWithAbort.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> fastForwardWithContinue = merge.Functions[0].Invoke(new ToolCallArguments(Given(("fastForwardOnly", true), ("continue", true))));
+        ErrorOr<ToolPayload> fastForwardWithContinue = merge.Function.Invoke(new ToolCallArguments(Given(("fastForwardOnly", true), ("continue", true))));
 
         Assert.True(fastForwardWithContinue.IsError);
         Assert.Contains("只能给出一个", fastForwardWithContinue.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> upstreamWithAbort = rebase.Functions[0].Invoke(new ToolCallArguments(Given(("upstream", "main"), ("abort", true))));
+        ErrorOr<ToolPayload> upstreamWithAbort = rebase.Function.Invoke(new ToolCallArguments(Given(("upstream", "main"), ("abort", true))));
 
         Assert.True(upstreamWithAbort.IsError);
         Assert.Contains("只能给出一个", upstreamWithAbort.FirstError.Description, StringComparison.Ordinal);
 
-        ErrorOr<ToolPayload> autostashWithSkip = rebase.Functions[0].Invoke(new ToolCallArguments(Given(("autostash", true), ("skip", true))));
+        ErrorOr<ToolPayload> autostashWithSkip = rebase.Function.Invoke(new ToolCallArguments(Given(("autostash", true), ("skip", true))));
 
         Assert.True(autostashWithSkip.IsError);
         Assert.Contains("只能给出一个", autostashWithSkip.FirstError.Description, StringComparison.Ordinal);
@@ -603,7 +603,7 @@ public sealed class GitToolsTests
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
-        ErrorOr<ToolPayload> result = tool.Functions[0].Invoke(new ToolCallArguments(Given(("paths", MagicPaths))));
+        ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("paths", MagicPaths))));
 
         Assert.True(result.IsError);
         Assert.Equal("路径参数 paths 不能以 : 开头。", result.FirstError.Description);
@@ -764,15 +764,15 @@ public sealed class GitToolsTests
     [Fact(DisplayName = "git 工具携带全部定义")]
     public void Tools_carry_every_definition()
     {
-        IReadOnlyList<ITool> tools =
+        IReadOnlyList<ToolFunction> functions =
         [
-            .. GitTools.Definitions.Select(definition => new CommandTool(definition, Path.GetTempPath())),
+            .. GitTools.Definitions.Select(definition => new CommandTool(definition, Path.GetTempPath()).Function),
         ];
 
-        Assert.Equal(GitTools.Definitions.Count, tools.Count);
+        Assert.Equal(GitTools.Definitions.Count, functions.Count);
         Assert.All(
-            tools.Zip(GitTools.Definitions),
-            pair => Assert.Equal(pair.Second.Definition.Path, Assert.Single(pair.First.Functions).Definition.Path));
+            functions.Zip(GitTools.Definitions),
+            pair => Assert.Equal(pair.Second.Definition.Path, pair.First.Definition.Path));
     }
 
     /// <summary>按完整路径取命令定义。</summary>

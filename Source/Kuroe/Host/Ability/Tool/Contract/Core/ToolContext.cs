@@ -37,9 +37,6 @@ public sealed record ToolContext(
     public bool AllowsAny(IEnumerable<ToolDefinition> definitions) =>
         definitions.Any(definition => Allows(definition.Path));
 
-    /// <summary>该载体的函数中是否有任一本轮可用。</summary>
-    public bool AllowsAny(ITool tool) =>
-        AllowsAny(tool.Functions.Select(function => function.Definition));
 }
 
 /// <summary>单个工具的绑定视图：端口访问与变量到端口映射。</summary>

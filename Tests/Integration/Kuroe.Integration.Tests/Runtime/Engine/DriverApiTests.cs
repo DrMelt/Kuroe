@@ -33,7 +33,7 @@ public sealed class DriverApiTests
         ExecutionSnapshot implement = Assert.Single(environment.GraphExecutions(done, 1));
         ExecutionId implementExecution = implement.Id;
 
-        ToolFunction submit = Assert.Single(environment.PortToolFor(implementExecution).Functions);
+        ToolFunction submit = environment.PortToolFor(implementExecution);
         string receipt = ToolResult.Render(submit.Invoke(
             new ToolCallArguments(new Dictionary<string, object?> { ["valuesJson"] = """{ "计划": "改一下" }""" })));
 

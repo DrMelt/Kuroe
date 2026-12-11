@@ -18,7 +18,7 @@ public sealed class ToolboxKuroeInfoToolTests
             ],
             []);
 
-        JsonElement data = Assert.Single(tool.Functions)
+        JsonElement data = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 
         JsonElement readOnly = data.GetProperty("dialogueGroups").EnumerateArray().First();

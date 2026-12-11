@@ -11,29 +11,29 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 public sealed record DialogueToolGroup(string Name, IReadOnlyList<ToolPath> Tools);
 
 /// <summary>工具面的状态查询工具。列出内置对话各模式放行的路径前缀与配置的命令工具及其调用名与路径。</summary>
-public sealed class ToolboxKuroeInfoTool : ITool
+public sealed class ToolboxKuroeInfoTool
 {
     private readonly IReadOnlyList<DialogueToolGroup> _dialogueGroups;
     private readonly IReadOnlyList<ConfiguredTool> _configuredTools;
 
     /// <summary>列出工具面的函数定义。</summary>
-    private static readonly ToolDefinition ListTools = ToolDefinition.WithData(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/ListTools"),
         "列出内置对话各模式放行的路径前缀与配置的命令工具及其调用名与路径。",
         ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.ToolboxData);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用内置对话各模式的工具白名单与配置的工具建立载体。</summary>
+    /// <summary>用内置对话各模式的工具白名单与配置的工具建立工具。</summary>
     public ToolboxKuroeInfoTool(
         IReadOnlyList<DialogueToolGroup> dialogueGroups,
         IReadOnlyList<ConfiguredTool> configuredTools)
     {
         _dialogueGroups = dialogueGroups;
         _configuredTools = configuredTools;
-        Functions = [ListTools.BindData(Describe)];
+        Function = Definition.BindData(Describe);
     }
 
     /// <summary>工具面的结构化概况。</summary>

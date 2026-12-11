@@ -283,9 +283,8 @@ public sealed class SourceToolTests
     [Fact(DisplayName = "读取源码文件声明路径与行范围参数")]
     public void ReadSourceFile_declares_path_and_range_parameters()
     {
-        SourceTool tool = Tool();
-        ToolDefinition list = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ListSourceDirectory").Definition;
-        ToolDefinition read = tool.Functions.Single(function => function.Definition.Path.Name.Value == "ReadSourceFile").Definition;
+        ToolDefinition list = ListSourceDirectoryTool.Definition;
+        ToolDefinition read = ReadSourceFileTool.Definition;
 
         JsonElement listProperties = list.InputSchema.Json.GetProperty("properties");
         JsonElement readProperties = read.InputSchema.Json.GetProperty("properties");
@@ -296,7 +295,12 @@ public sealed class SourceToolTests
         Assert.False(readProperties.TryGetProperty("lineNumbers", out _));
     }
 
-    private SourceTool Tool() => new(_root, _files);
+    private ToolFunction Function(string name) => name switch
+    {
+        "ListSourceDirectory" => new ListSourceDirectoryTool(_root, _files).Function,
+        "ReadSourceFile" => new ReadSourceFileTool(_root, _files).Function,
+        _ => throw new InvalidOperationException($"未知函数 {name}。"),
+    };
 
     private string Call(string name, params (string Key, object? Value)[] args)
     {
@@ -317,6 +321,6 @@ public sealed class SourceToolTests
     }
 
     private string Render(string name, params (string Key, object? Value)[] args) =>
-        ToolResult.Render(Tool().Functions.Single(function => function.Definition.Path.Name.Value == name)
+        ToolResult.Render(Function(name)
             .Invoke(new ToolCallArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 }

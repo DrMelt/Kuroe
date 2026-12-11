@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
+using Kuroe.Host.Ability.Tool.FileAccess.Shared.FilePaths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Process;
@@ -336,7 +337,7 @@ public sealed class CommandToolRunnerTests
         FakeProcessRunner process = new();
 
         ErrorOr<ToolPayload> result = new CommandTool(definition, binding, root, process)
-            .Functions[0]
+            .Function
             .Invoke(new ToolCallArguments(Given()));
 
         Assert.False(result.IsError);
@@ -368,13 +369,13 @@ public sealed class CommandToolRunnerTests
             5,
             200);
 
-    /// <summary>通过工具载体调用，进程由替身执行。</summary>
+    /// <summary>通过工具函数调用，进程由替身执行。</summary>
     private static ErrorOr<ToolPayload> Invoke(
         CommandToolDefinition definition,
         string root,
         Dictionary<string, object?> values,
         IProcessRunner process) =>
-        new CommandTool(definition, root, process).Functions[0].Invoke(new ToolCallArguments(values));
+        new CommandTool(definition, root, process).Function.Invoke(new ToolCallArguments(values));
 
     /// <summary>一次调用的实参。</summary>
     private static Dictionary<string, object?> Given(params (string Name, object? Value)[] values) =>

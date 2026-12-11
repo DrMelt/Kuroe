@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 
-/// <summary>查看本轮契约状态的载体：报出步骤、轮次、状态、缺口与已上报的无法完成原因。</summary>
+/// <summary>查看本轮契约状态的工具：报出步骤、轮次、状态、缺口与已上报的无法完成原因。</summary>
 public sealed class StatusToolTests
 {
     [Fact(DisplayName = "描述渲染回合契约")]
@@ -25,7 +25,7 @@ public sealed class StatusToolTests
             2,
             5);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
+        ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.False(result.IsError);
         System.Text.Json.JsonElement data = result.Value.Data;
@@ -56,7 +56,7 @@ public sealed class StatusToolTests
             1,
             5);
 
-        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
+        string result = ToolResult.Render(tool.Function.Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
 
         Assert.Contains("\"outcome\":\"Satisfied\"", result, StringComparison.Ordinal);
         Assert.Contains("\"继续实施信号\":\"Fired\"", result, StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public sealed class StatusToolTests
             1,
             5);
 
-        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
+        string result = ToolResult.Render(tool.Function.Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
 
         Assert.Contains("\"outcome\":\"Violated\"", result, StringComparison.Ordinal);
         Assert.Contains("\"expression\":{\"Count\"", result, StringComparison.Ordinal);
@@ -105,7 +105,7 @@ public sealed class StatusToolTests
             1,
             5);
 
-        string result = ToolResult.Render(Assert.Single(tool.Functions).Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
+        string result = ToolResult.Render(tool.Function.Invoke(new ToolCallArguments(new Dictionary<string, object?>())));
 
         Assert.Contains("\"outcome\":\"Pending\"", result, StringComparison.Ordinal);
         Assert.Contains("\"目标达成信号\":\"Missing\"", result, StringComparison.Ordinal);

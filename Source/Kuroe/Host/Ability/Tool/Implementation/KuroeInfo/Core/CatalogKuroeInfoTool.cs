@@ -7,25 +7,25 @@ using Kuroe.Host.Platform.Catalogs;
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
 /// <summary>模型目录的状态查询工具。只读，凭据不交给模型。</summary>
-public sealed class CatalogKuroeInfoTool : ITool
+public sealed class CatalogKuroeInfoTool
 {
     private readonly ICatalogView _catalog;
 
     /// <summary>查看模型目录的函数定义。</summary>
-    private static readonly ToolDefinition GetCatalog = ToolDefinition.WithData(
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetCatalog"),
         "查看模型目录：提供商（端点与凭据是否已设置）、已注册模型的本地名与提供商模型名、当前选中模型。",
         ToolInputSchema.Empty,
         KuroeInfoToolJson.Default.CatalogData);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用模型目录的只读视图建立载体。</summary>
+    /// <summary>用模型目录的只读视图建立工具。</summary>
     public CatalogKuroeInfoTool(ICatalogView catalog)
     {
         _catalog = catalog;
-        Functions = [GetCatalog.BindData(Describe)];
+        Function = Definition.BindData(Describe);
     }
 
     /// <summary>目录的结构化概况。</summary>

@@ -38,7 +38,7 @@
 | 流程重跑 | `IFlowRerun` |
 | 流程模板 | `IFlowTemplateSource`、`IFlowTemplateCatalog` |
 | 节点类型 | `INodeTypeDescription`、`INodeTypeValidation`、`INodeType` |
-| 工具 | `ITool`、`IToolSource`、`IToolConfigFormat`、`IToolContractCatalog` |
+| 工具 | `IToolSource`、`IToolConfigFormat`、`IToolContractCatalog` |
 
 ## 节点与工具的接入
 
@@ -48,4 +48,4 @@
 
 报告格式名与负载的编解码归执行器项目，中央序列化只保存两者。存档读取要求执行器身份与报告都存在，恢复时按记录重建，见[执行与恢复](execution.md)与[存档与持久化](persistence.md)。
 
-工具以 `ITool` 给出函数声明，以 `IToolSource` 在装配期提供定义并在运行期按执行上下文创建载体。文件配置的工具由装配层读出配置文档，经 `IToolConfigFormat` 解释成配置工具，格式注册到工具配置格式注册表，注册必须显式，同标识注册原位替换，注册序不变。
+工具以 `ToolFunction` 给出定义与调用体，以 `IToolSource` 在装配期提供定义并在运行期按执行上下文创建函数。文件配置的工具由装配层读出配置文档，经 `IToolConfigFormat` 解释成配置工具，格式注册到工具配置格式注册表，注册必须显式，同标识注册原位替换，注册序不变。

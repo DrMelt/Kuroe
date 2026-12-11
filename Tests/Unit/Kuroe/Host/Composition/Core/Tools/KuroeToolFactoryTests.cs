@@ -47,15 +47,13 @@ public sealed class KuroeToolFactoryTests
             [new ExecutionPortName("项目路径")] = "项目值",
         });
 
-        IReadOnlyList<ITool> tools = new KuroeToolFactory([source])
+        IReadOnlyList<ToolFunction> functions = new KuroeToolFactory([source])
             .Create(new Entry(request), parameters);
-        CapturingTool parent = Assert.IsType<CapturingTool>(
-            tools.Single(tool => tool.Functions.Single().Definition.Path.Value == "group/tool"));
-        CapturingTool child = Assert.IsType<CapturingTool>(
-            tools.Single(tool => tool.Functions.Single().Definition.Path.Value == "group/sub/tool"));
 
-        Assert.Equal("任务值", parent.Binding.Variable("root"));
-        Assert.Equal("项目值", child.Binding.Variable("project"));
+        Assert.Equal(["group/tool", "group/sub/tool"],
+            functions.Select(function => function.Definition.Path.Value));
+        Assert.Equal("任务值", source.Bindings["group/tool"].Variable("root"));
+        Assert.Equal("项目值", source.Bindings["group/sub/tool"].Variable("project"));
     }
 
     [Fact(DisplayName = "静态端口只读取静态值")]
@@ -68,10 +66,9 @@ public sealed class KuroeToolFactoryTests
         ExecutionRequest request = ToolInput(staticPort: true, "任务值", "动态值");
         LlmExecutionParameters parameters = ToolParameters();
 
-        CapturingTool tool = Assert.IsType<CapturingTool>(Assert.Single(
-            new KuroeToolFactory([source]).Create(new Entry(request), parameters)));
+        Assert.Single(new KuroeToolFactory([source]).Create(new Entry(request), parameters));
 
-        Assert.Equal("任务值", tool.Binding.Variable(PathVariables.RootName));
+        Assert.Equal("任务值", source.Bindings["group/tool"].Variable(PathVariables.RootName));
     }
 
     [Fact(DisplayName = "动态端口只读取输入值")]
@@ -84,10 +81,9 @@ public sealed class KuroeToolFactoryTests
         ExecutionRequest request = ToolInput(staticPort: false, "静态值", "动态值");
         LlmExecutionParameters parameters = ToolParameters();
 
-        CapturingTool tool = Assert.IsType<CapturingTool>(Assert.Single(
-            new KuroeToolFactory([source]).Create(new Entry(request), parameters)));
+        Assert.Single(new KuroeToolFactory([source]).Create(new Entry(request), parameters));
 
-        Assert.Equal("动态值", tool.Binding.Variable(PathVariables.RootName));
+        Assert.Equal("动态值", source.Bindings["group/tool"].Variable(PathVariables.RootName));
     }
 
     private static ExecutionRequest ToolInput(bool staticPort, string staticText, string inputText)
@@ -131,8 +127,8 @@ public sealed class KuroeToolFactoryTests
             ReturnSchema = ToolReturnSchema.Empty,
         };
         FilteringToolSource source = new(
-            ToolEntry.Of(one, () => new TestTool(one)),
-            ToolEntry.Of(two, () => new TestTool(two)));
+            ToolEntry.Of(one, () => one.BindData(() => ToolPayload.Empty)),
+            ToolEntry.Of(two, () => two.BindData(() => ToolPayload.Empty)));
         ToolContext context = new(
             new FixedPortAccess(new ExecutionPortName(PathVariables.RootName), "C:/workspace"),
             new Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>>(),
@@ -141,9 +137,9 @@ public sealed class KuroeToolFactoryTests
             1,
             [new ToolPath("group/one")]);
 
-        IReadOnlyList<ITool> tools = source.Create(context);
+        IReadOnlyList<ToolFunction> functions = source.Create(context);
 
-        Assert.Equal("group/one", Assert.Single(tools).Functions[0].Definition.Path.Value);
+        Assert.Equal("group/one", Assert.Single(functions).Definition.Path.Value);
     }
 
     /// <summary>固定返回一个端口文本的访问。</summary>
@@ -176,23 +172,20 @@ public sealed class KuroeToolFactoryTests
     {
     }
 
-    private sealed class TestTool(ToolDefinition definition) : ITool
-    {
-        public IReadOnlyList<ToolFunction> Functions { get; } = [definition.BindData(() => ToolPayload.Empty)];
-    }
-
     private sealed class CapturingToolSource(params ToolDefinition[] definitions) : IToolSource
     {
         public IReadOnlyList<ToolDefinition> Definitions { get; } = definitions;
 
-        public IReadOnlyList<ITool> Create(ToolContext context) =>
-            [.. Definitions.Select(definition => new CapturingTool(definition, context.For(definition.Path.Value)))];
-    }
+        public Dictionary<string, ToolBinding> Bindings { get; } = [];
 
-    private sealed class CapturingTool(ToolDefinition definition, ToolBinding binding) : ITool
-    {
-        public ToolBinding Binding { get; } = binding;
+        public IReadOnlyList<ToolFunction> Create(ToolContext context) =>
+            [
+                .. Definitions.Select(definition =>
+                {
+                    Bindings[definition.Path.Value] = context.For(definition.Path.Value);
 
-        public IReadOnlyList<ToolFunction> Functions { get; } = [definition.BindData(() => ToolPayload.Empty)];
+                    return definition.BindData(() => ToolPayload.Empty);
+                }),
+            ];
     }
 }

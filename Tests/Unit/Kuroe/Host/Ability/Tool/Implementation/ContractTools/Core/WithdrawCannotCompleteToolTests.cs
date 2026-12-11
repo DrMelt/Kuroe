@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 
-/// <summary>撤回无法完成的载体：回执带上撤回后的契约状态，错误原样交回模型。</summary>
+/// <summary>撤回无法完成的工具：回执带上撤回后的契约状态，错误原样交回模型。</summary>
 public sealed class WithdrawCannotCompleteToolTests
 {
     [Fact(DisplayName = "撤回渲染后的剩余端口")]
@@ -24,7 +24,7 @@ public sealed class WithdrawCannotCompleteToolTests
         };
         WithdrawCannotCompleteTool tool = new(entry);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.False(result.IsError);
@@ -44,7 +44,7 @@ public sealed class WithdrawCannotCompleteToolTests
         };
         WithdrawCannotCompleteTool tool = new(entry);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.True(result.IsError);

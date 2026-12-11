@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 
-/// <summary>上报无法完成的载体：回执带上原因与本轮尚缺的端口。</summary>
+/// <summary>上报无法完成的工具：回执带上原因与本轮尚缺的端口。</summary>
 public sealed class CannotCompleteToolTests
 {
     [Fact(DisplayName = "报告渲染原因与剩余端口")]
@@ -25,7 +25,7 @@ public sealed class CannotCompleteToolTests
         };
         CannotCompleteTool tool = new(submitter);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["reason"] = "缺少输入资料" }));
 
         Assert.False(result.IsError);
@@ -45,7 +45,7 @@ public sealed class CannotCompleteToolTests
         };
         CannotCompleteTool tool = new(submitter);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>
             {
                 ["reason"] = "缺少输入资料",

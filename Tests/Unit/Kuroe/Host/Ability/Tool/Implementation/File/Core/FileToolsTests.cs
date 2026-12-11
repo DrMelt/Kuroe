@@ -125,7 +125,7 @@ public sealed class FileToolsTests
             [new ToolPath("file/read/ReadFile")]);
 
         string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _root, _files)
-            .Functions.Single()
+            .Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
         Assert.Contains("不在工作路径内", output);
@@ -139,10 +139,10 @@ public sealed class FileToolsTests
         ReadFileTool tool = new(new FileScope(ResolvedPath.FromAbsolute(Path.Combine(_root, "sub")), "工作路径", _files));
 
         string inside = ToolResult.Render(tool
-            .Functions.Single()
+            .Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "inside.txt" })));
         string outside = ToolResult.Render(tool
-            .Functions.Single()
+            .Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "../outside.txt" })));
 
         Assert.Contains("子目录内容", inside);
@@ -1206,7 +1206,7 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "移动工具的说明提示重命名")]
     public void MoveFile_description_hints_rename()
     {
-        ToolDefinition definition = Face().SelectMany(tool => tool.Functions)
+        ToolDefinition definition = Face()
             .Single(function => function.Definition.Path.Value == "file/write/MoveFile")
             .Definition;
 
@@ -1314,7 +1314,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "x");
 
         DeleteFileTool tool = new(_root + Path.DirectorySeparatorChar, _files);
-        string output = ToolResult.Render(tool.Functions.Single().Invoke(
+        string output = ToolResult.Render(tool.Function.Invoke(
             new ToolCallArguments(new Dictionary<string, object?> { ["path"] = ".", ["recursive"] = true })));
 
         Assert.Contains("路径基准目录本身", output);
@@ -1624,7 +1624,7 @@ public sealed class FileToolsTests
     public void ReplaceText_declares_paths_as_a_required_path_list()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         JsonElement paths = Parameter(definitions, "ReplaceText", "paths");
 
@@ -1635,7 +1635,7 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "工具面函数拆分为读取与写入两组")]
     public void Face_functions_split_into_read_and_write_groups()
     {
-        Dictionary<string, string> paths = Face().SelectMany(tool => tool.Functions)
+        Dictionary<string, string> paths = Face()
             .ToDictionary(function => function.Definition.Path.Name.Value, function => function.Definition.Path.Value);
 
         string[] readFunctions = ["ReadFile", "SearchText", "ListDirectory", "GetFileInfo"];
@@ -1655,7 +1655,7 @@ public sealed class FileToolsTests
     public void ReadFile_declares_line_numbers_through_the_data_shape()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         ToolDefinition readDefinition = definitions.Single(definition => definition.Path.Name.Value == "ReadFile");
         Assert.DoesNotContain("lineNumbers", PropertyNames(readDefinition));
@@ -1665,7 +1665,7 @@ public sealed class FileToolsTests
     public void ReadFile_declares_optional_read_limits()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         foreach (string name in new[] { "maxChars", "maxLineChars" })
         {
@@ -1680,7 +1680,7 @@ public sealed class FileToolsTests
     public void SearchText_declares_unique_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         JsonElement unique = Parameter(definitions, "SearchText", "unique");
 
@@ -1692,7 +1692,7 @@ public sealed class FileToolsTests
     public void SearchText_declares_name_filters_and_first_per_file()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         foreach (string name in new[] { "include", "exclude" })
         {
@@ -1711,7 +1711,7 @@ public sealed class FileToolsTests
     public void ReplaceText_declares_name_filters()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         foreach (string name in new[] { "include", "exclude" })
         {
@@ -1726,7 +1726,7 @@ public sealed class FileToolsTests
     public void ListDirectory_declares_recursive_depth_kind_and_filters()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         Assert.True(IsFlag(Parameter(definitions, "ListDirectory", "recursive")));
         Assert.False(IsFlag(Parameter(definitions, "ListDirectory", "depth")));
@@ -1739,7 +1739,7 @@ public sealed class FileToolsTests
     public void ReadFile_declares_tail_and_raw()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         Assert.False(IsFlag(Parameter(definitions, "ReadFile", "tail")));
         Assert.True(IsFlag(Parameter(definitions, "ReadFile", "raw")));
@@ -1749,7 +1749,7 @@ public sealed class FileToolsTests
     public void WriteFile_declares_append_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         JsonElement append = Parameter(definitions, "WriteFile", "append");
 
@@ -1761,7 +1761,7 @@ public sealed class FileToolsTests
     public void Face_does_not_declare_an_extensions_parameter()
     {
         Assert.DoesNotContain(
-            Face().SelectMany(tool => tool.Functions).SelectMany(function => PropertyNames(function.Definition)),
+            Face().SelectMany(function => PropertyNames(function.Definition)),
             name => name == "extensions");
     }
 
@@ -1769,7 +1769,7 @@ public sealed class FileToolsTests
     public void SearchText_and_ReplaceText_declare_regex_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         foreach (string name in new[] { "SearchText", "ReplaceText" })
         {
@@ -1784,7 +1784,7 @@ public sealed class FileToolsTests
     public void DeleteFile_declares_recursive_as_an_optional_switch()
     {
         IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().SelectMany(tool => tool.Functions).Select(function => function.Definition)];
+            [.. Face().Select(function => function.Definition)];
 
         JsonElement recursive = Parameter(definitions, "DeleteFile", "recursive");
 
@@ -1842,7 +1842,7 @@ public sealed class FileToolsTests
             [new ToolPath("file/read/ReadFile")]);
 
         ErrorOr<ToolPayload> result = new ReadFileTool(context.For("file/read/ReadFile"), _root, _files)
-            .Functions.Single()
+            .Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
         JsonElement data = result.Value.Data;
@@ -1865,7 +1865,7 @@ public sealed class FileToolsTests
             []);
 
         string output = ToolResult.Render(new ReadFileTool(context.For("file/read/ReadFile"), _root, _files)
-            .Functions.Single()
+            .Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
 
         Assert.Contains("路径变量 root 未连接或为空", output);
@@ -1877,17 +1877,17 @@ public sealed class FileToolsTests
 
     private byte[] ReadBytes(string relative) => _files.ReadBytes(PathOf(relative));
 
-    /// <summary>文件工具面的全部载体，按函数名取用其中的函数。</summary>
-    private IReadOnlyList<ITool> Face() =>
+    /// <summary>文件工具面的全部函数，按函数名取用。</summary>
+    private IReadOnlyList<ToolFunction> Face() =>
     [
-        new ReadFileTool(_root, _files),
-        new SearchTextTool(_root, _files),
-        new ListDirectoryTool(_root, _files),
-        new WriteFileTool(_root, _files),
-        new ReplaceTextTool(_root, _files),
-        new MoveFileTool(_root, _files),
-        new DeleteFileTool(_root, _files),
-        new GetFileInfoTool(_root, _files),
+        new ReadFileTool(_root, _files).Function,
+        new SearchTextTool(_root, _files).Function,
+        new ListDirectoryTool(_root, _files).Function,
+        new WriteFileTool(_root, _files).Function,
+        new ReplaceTextTool(_root, _files).Function,
+        new MoveFileTool(_root, _files).Function,
+        new DeleteFileTool(_root, _files).Function,
+        new GetFileInfoTool(_root, _files).Function,
     ];
 
     private string Call(string name, params (string Key, object? Value)[] args)
@@ -1944,7 +1944,7 @@ public sealed class FileToolsTests
             .Select(entry => entry.GetProperty("type").GetString())];
 
     private string Render(string name, params (string Key, object? Value)[] args) =>
-        ToolResult.Render(Face().SelectMany(tool => tool.Functions)
+        ToolResult.Render(Face()
             .Single(function => function.Definition.Path.Name.Value == name)
             .Invoke(new ToolCallArguments(args.ToDictionary(pair => pair.Key, pair => pair.Value))));
 

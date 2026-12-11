@@ -137,7 +137,7 @@ public sealed class OutputRuleTests
         environment.Settle(id);
 
         ExecutionId ruled = environment.Runner.Started.First(execution => execution.Input.Rules is not null).Id;
-        ToolFunction declared = Assert.Single(environment.PortToolFor(ruled).Functions);
+        ToolFunction declared = environment.PortToolFor(ruled);
 
         JsonElement port = PortSchema(declared.Definition)
             .GetProperty("properties")

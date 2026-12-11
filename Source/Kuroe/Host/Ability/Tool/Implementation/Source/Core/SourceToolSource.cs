@@ -1,21 +1,27 @@
 using Files.Shared;
 using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Host.Ability.Tool.FileAccess;
+using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Source;
 
-/// <summary>导出资料工具源，导出目录在装配期给出。载体的任一函数放行时创建。</summary>
+/// <summary>导出资料工具源，导出目录在装配期给出。</summary>
+/// <remarks>按导出目录与文件访问实现建立工具源。</remarks>
 /// <param name="sourceDirectory">随程序导出的源码与文档目录。</param>
 /// <param name="files">文件访问实现。</param>
-public sealed class SourceToolSource(string sourceDirectory, IWorkspaceFiles files) : IToolSource
+public sealed class SourceToolSource(string sourceDirectory, IWorkspaceFiles files) : ToolSource(Entries(sourceDirectory, files))
 {
-    private readonly IReadOnlyList<ToolDefinition> _definitions =
-        [.. new SourceTool(sourceDirectory, files).Functions.Select(function => function.Definition)];
 
-    /// <inheritdoc/>
-    public IReadOnlyList<ToolDefinition> Definitions => _definitions;
+    /// <summary>按导出目录与文件访问实现建立全部导出资料工具的条目。</summary>
+    private static IReadOnlyList<ToolEntry> Entries(string sourceDirectory, IWorkspaceFiles files) =>
+    [
+        new(ListSourceDirectoryTool.Definition,
+            _ => new ListSourceDirectoryTool(Scope(sourceDirectory, files)).Function),
+        new(ReadSourceFileTool.Definition,
+            _ => new ReadSourceFileTool(Scope(sourceDirectory, files)).Function),
+    ];
 
-    /// <inheritdoc/>
-    public IReadOnlyList<ITool> Create(ToolContext context) =>
-        context.AllowsAny(_definitions) ? [new SourceTool(sourceDirectory, files)] : [];
+    /// <summary>导出目录的只读文件访问作用域。</summary>
+    private static FileScope Scope(string sourceDirectory, IWorkspaceFiles files) =>
+        new(WorkspacePath.Absolute(sourceDirectory), "导出目录", files);
 }

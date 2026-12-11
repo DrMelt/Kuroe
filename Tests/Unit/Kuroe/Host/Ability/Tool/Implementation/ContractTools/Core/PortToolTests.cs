@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 
-/// <summary>交回端口产出的载体：说明只写用途，结构 schema 给出端口与形状，回执给出本轮尚缺的端口。</summary>
+/// <summary>交回端口产出的工具：说明只写用途，结构 schema 给出端口与形状，回执给出本轮尚缺的端口。</summary>
 public sealed class PortToolTests
 {
     private static readonly ExecutionPortName Conclusion = new("结论");
@@ -25,7 +25,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion), Port(Reason)]);
 
-        ToolFunction function = Assert.Single(tool.Functions);
+        ToolFunction function = tool.Function;
         Assert.Equal("提交或覆盖本执行节点命名输出端口的值。", function.Definition.Description);
 
         JsonElement properties = SchemaOf(function.Definition)
@@ -43,7 +43,7 @@ public sealed class PortToolTests
         };
         PortTool tool = new(submitter, [Port(Conclusion), Port(Reason)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
         Assert.False(result.IsError);
@@ -71,7 +71,7 @@ public sealed class PortToolTests
         };
         PortTool tool = new(submitter, [TriggerSignal(port)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "继续实施信号": { "trigger": true } }""")));
 
         Assert.False(result.IsError);
@@ -85,7 +85,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成", "trigger": false }""")));
 
         Assert.True(result.IsError);
@@ -99,7 +99,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [Port(new ExecutionPortName("Trigger"))]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "trigger": "完成" }""")));
 
         Assert.True(result.IsError);
@@ -113,7 +113,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [Port(new ExecutionPortName("trigger"))]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "trigger": "完成" }""")));
 
         Assert.False(result.IsError);
@@ -125,7 +125,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "Text": "完成", "trigger": true } }""")));
 
         Assert.True(result.IsError);
@@ -138,7 +138,7 @@ public sealed class PortToolTests
         FakeEntry submitter = new();
         PortTool tool = new(submitter, [Port(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ " 结论 ": "完成" }""")));
 
         Assert.False(result.IsError);
@@ -152,7 +152,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成", " 结论 ": "重复" }""")));
 
         Assert.True(result.IsError);
@@ -164,7 +164,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": null }""")));
 
         Assert.True(result.IsError);
@@ -181,7 +181,7 @@ public sealed class PortToolTests
             TriggerSignal(signal),
         ]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson",
                 """{ "结论": { "text": "完成", "trigger": true }, "信号": { "trigger": false } }""")));
 
@@ -196,7 +196,7 @@ public sealed class PortToolTests
         ExecutionOutputPort port = new(Conclusion, ExecutionPortKind.Signal, true, true, "完成信号");
         PortTool tool = new(new FakeEntry(), [port]);
 
-        JsonElement schema = SchemaOf(Assert.Single(tool.Functions).Definition);
+        JsonElement schema = SchemaOf(tool.Function.Definition);
 
         Assert.Equal(
             "完成信号",
@@ -208,7 +208,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [TextTrigger(Conclusion)]);
 
-        JsonElement trigger = SchemaOf(Assert.Single(tool.Functions).Definition)
+        JsonElement trigger = SchemaOf(tool.Function.Definition)
             .GetProperty("properties").GetProperty("结论")
             .GetProperty("properties").GetProperty("trigger");
 
@@ -221,7 +221,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
         Assert.True(result.IsError);
@@ -234,7 +234,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成" } }""")));
 
         Assert.True(result.IsError);
@@ -248,7 +248,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TriggerSignal(signal)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "信号": false }""")));
 
         Assert.True(result.IsError);
@@ -262,7 +262,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TriggerSignal(signal)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "信号": {} }""")));
 
         Assert.True(result.IsError);
@@ -282,7 +282,7 @@ public sealed class PortToolTests
             PlainSignal(completed),
         ]);
 
-        JsonElement schema = SchemaOf(Assert.Single(tool.Functions).Definition);
+        JsonElement schema = SchemaOf(tool.Function.Definition);
         Assert.Equal(
             "端口名到值的对象。可只提交需要新增或覆盖的端口，未提交的端口保留先前的值；不能提交未声明的端口，触发位写在端口对象内。",
             schema.GetProperty("description").GetString());
@@ -314,8 +314,8 @@ public sealed class PortToolTests
         PortTool withoutPorts = new(new FakeEntry(), null);
         PortTool withEmptyList = new(new FakeEntry(), []);
 
-        Assert.Equal("string", SchemaOf(Assert.Single(withoutPorts.Functions).Definition).GetProperty("type").GetString());
-        Assert.Equal("string", SchemaOf(Assert.Single(withEmptyList.Functions).Definition).GetProperty("type").GetString());
+        Assert.Equal("string", SchemaOf(withoutPorts.Function.Definition).GetProperty("type").GetString());
+        Assert.Equal("string", SchemaOf(withEmptyList.Function.Definition).GetProperty("type").GetString());
     }
 
     [Fact(DisplayName = "提交拒绝没有文本的文本触发对象")]
@@ -324,7 +324,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "trigger": true } }""")));
 
         Assert.True(result.IsError);
@@ -337,7 +337,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": 1, "trigger": true } }""")));
 
         Assert.True(result.IsError);
@@ -350,7 +350,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成", "trigger": true, "其他": 1 } }""")));
 
         Assert.True(result.IsError);
@@ -364,7 +364,7 @@ public sealed class PortToolTests
         PortTool tool = new(new FakeEntry(),
             [TriggerSignal(signal)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "信号": { "trigger": "是" } }""")));
 
         Assert.True(result.IsError);
@@ -376,7 +376,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成" } }""")));
 
         Assert.True(result.IsError);
@@ -395,7 +395,7 @@ public sealed class PortToolTests
             ["valuesJson"] = document.RootElement.Clone(),
         });
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(arguments);
+        ErrorOr<ToolPayload> result = tool.Function.Invoke(arguments);
 
         Assert.False(result.IsError);
         Assert.Single(result.Value.Data.GetProperty("recorded").EnumerateArray());
@@ -419,7 +419,7 @@ public sealed class PortToolTests
             },
         });
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions).Invoke(arguments);
+        ErrorOr<ToolPayload> result = tool.Function.Invoke(arguments);
 
         Assert.False(result.IsError);
         Assert.Single(result.Value.Data.GetProperty("recorded").EnumerateArray());
@@ -434,7 +434,7 @@ public sealed class PortToolTests
         };
         PortTool tool = new(submitter, [Port(Conclusion)]);
 
-        ErrorOr<ToolPayload> result = Assert.Single(tool.Functions)
+        ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
         Assert.True(result.IsError);
@@ -491,7 +491,7 @@ public sealed class PortToolTests
     {
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
 
-        JsonElement schema = SchemaOf(Assert.Single(tool.Functions).Definition);
+        JsonElement schema = SchemaOf(tool.Function.Definition);
         JsonElement port = schema.GetProperty("properties").GetProperty("结论");
         Assert.Multiple(
             () => Assert.Equal("要求触发", port.GetProperty("triggerRequirement").GetString()),
@@ -505,7 +505,7 @@ public sealed class PortToolTests
             () => Assert.Equal(1, schema.GetProperty("minProperties").GetInt32()),
             () => Assert.Equal(
                 "提交或覆盖本执行节点命名输出端口的值。",
-                Assert.Single(tool.Functions).Definition.Description));
+                tool.Function.Definition.Description));
     }
 
     [Fact(DisplayName = "规则自动进入交回 schema 约束")]
@@ -522,7 +522,7 @@ public sealed class PortToolTests
             new FakeEntry { DeclaredRules = Rules(rule) },
             [TriggerSignal(Conclusion), TriggerSignal(Reason)]);
 
-        JsonElement schema = SchemaOf(Assert.Single(tool.Functions).Definition);
+        JsonElement schema = SchemaOf(tool.Function.Definition);
         JsonElement constraint = Assert.Single(schema.GetProperty("constraints").EnumerateArray());
 
         Assert.Equal("路由互斥", constraint.GetProperty("name").GetString());
@@ -560,7 +560,7 @@ public sealed class PortToolTests
             new FakeEntry { DeclaredRules = Rules(rule) },
             [TriggerSignal(Conclusion), TriggerSignal(Reason)]);
 
-        JsonElement schema = SchemaOf(Assert.Single(tool.Functions).Definition);
+        JsonElement schema = SchemaOf(tool.Function.Definition);
         JsonElement all = Assert.Single(schema.GetProperty("constraints").EnumerateArray())
             .GetProperty("expression")
             .GetProperty("All");
@@ -620,7 +620,7 @@ public sealed class PortToolTests
     /// <summary>该端口的触发条件摘要，没有写出时为空。</summary>
     private static string? Requirement(PortTool tool, string port)
     {
-        JsonElement schema = SchemaOf(Assert.Single(tool.Functions).Definition);
+        JsonElement schema = SchemaOf(tool.Function.Definition);
         JsonElement declared = schema.GetProperty("properties").GetProperty(port);
 
         return declared.TryGetProperty("triggerRequirement", out JsonElement requirement)

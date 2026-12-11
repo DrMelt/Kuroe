@@ -257,8 +257,8 @@ public sealed class CommandToolConfigFormatTests
         Assert.False(loaded.IsError);
         Assert.Equal("array", Property(loaded.Value[0], "paths").GetProperty("type").GetString());
 
-        ITool tool = loaded.Value[0].Create(EmptyBinding());
-        ErrorOr<ToolPayload> denied = tool.Functions[0].Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
+        ToolFunction tool = loaded.Value[0].Create(EmptyBinding());
+        ErrorOr<ToolPayload> denied = tool.Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
 
         Assert.True(denied.IsError);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);

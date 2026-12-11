@@ -14,7 +14,7 @@ using Kuroe.Host.Platform;
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
 /// <summary>在路径基准目录内多个文本文件中按字面文本或正则表达式批量替换的工具。路径解析后必须落回工作路径内，逐文件保留编码、BOM 与换行风格。</summary>
-public sealed class ReplaceTextTool : ITool
+public sealed class ReplaceTextTool
 {
     private const string EncodingName = "encoding";
 
@@ -28,32 +28,32 @@ public sealed class ReplaceTextTool : ITool
         FileToolJson.Default.FileReplaceData,
         variables: [PathVariables.RootName]);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用工作目录与文件访问实现建立载体。</summary>
+    /// <summary>用工作目录与文件访问实现建立工具。</summary>
     public ReplaceTextTool(string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(workspaceRoot, files))
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    /// <summary>用执行绑定与文件访问实现建立工具，工作路径与路径变量按文件工具实现解析。</summary>
     public ReplaceTextTool(ToolBinding binding, string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(binding, workspaceRoot, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域建立载体，替换使用该作用域内的批量文本替换。</summary>
+    /// <summary>用已建立的文件访问作用域建立工具，替换使用该作用域内的批量文本替换。</summary>
     private ReplaceTextTool(FileScope scope)
         : this(new FileReplacer(scope, FileTools.PathAccess))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与批量文本替换建立载体。</summary>
+    /// <summary>用已建立的文件访问作用域与批量文本替换建立工具。</summary>
     public ReplaceTextTool(IFileReplacer replacer)
     {
         _replacer = replacer;
-        Functions = [Definition.BindData(FileToolJson.Default.ReplaceTextInput, Replace)];
+        Function = Definition.BindData(FileToolJson.Default.ReplaceTextInput, Replace);
     }
 
     /// <summary>按路径范围批量替换文本，错误与拒绝以 ErrorOr 表达。单个文件读写失败写入结果文本，不中断整批。</summary>

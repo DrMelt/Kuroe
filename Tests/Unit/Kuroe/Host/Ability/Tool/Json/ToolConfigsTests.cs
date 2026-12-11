@@ -106,15 +106,16 @@ public sealed class ToolConfigsTests
     /// <summary>测试用配置文档。</summary>
     private static ToolConfigDocument Document(string formatId) => new(formatId, formatId, string.Empty);
 
-    /// <summary>测试用配置工具：定义与配置形态由路径给出，载体没有函数。</summary>
-    private static ConfiguredTool Tool(string path) =>
-        new(
-            new ToolDefinition(new ToolPath(path), "说明", ToolInputSchema.Empty)
-            {
-                ReturnSchema = ToolReturnSchema.Empty,
-            },
-            path,
-            _ => new FakeTool());
+    /// <summary>测试用配置工具：定义与配置形态由路径给出，创建函数只用空负载。</summary>
+    private static ConfiguredTool Tool(string path)
+    {
+        ToolDefinition definition = new(new ToolPath(path), "说明", ToolInputSchema.Empty)
+        {
+            ReturnSchema = ToolReturnSchema.Empty,
+        };
+
+        return new(definition, path, _ => definition.BindData(() => ToolPayload.Empty));
+    }
 
     /// <summary>测试用配置格式：解释结果由构造时给定。</summary>
     private sealed class FakeToolConfigFormat(string id, ErrorOr<IReadOnlyList<ConfiguredTool>> loaded) : IToolConfigFormat
@@ -126,10 +127,4 @@ public sealed class ToolConfigsTests
         public ErrorOr<IReadOnlyList<ConfiguredTool>> Read(ToolConfigDocument document, ToolConfigContext context) => loaded;
     }
 
-    /// <summary>测试用载体。</summary>
-    private sealed class FakeTool : ITool
-    {
-        /// <summary>本载体的函数声明。</summary>
-        public IReadOnlyList<ToolFunction> Functions { get; } = [];
-    }
 }

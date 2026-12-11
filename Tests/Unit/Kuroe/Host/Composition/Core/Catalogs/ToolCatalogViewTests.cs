@@ -29,7 +29,7 @@ public sealed class ToolCatalogViewTests
         Assert.Equal("fake", summary.CurrentModel);
 
         CatalogKuroeInfoTool tool = new(view);
-        JsonElement data = Assert.Single(tool.Functions)
+        JsonElement data = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 
         JsonElement dataProvider = Assert.Single(data.GetProperty("providers").EnumerateArray());

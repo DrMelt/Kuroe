@@ -140,7 +140,7 @@ public sealed class PortNodeTests
         environment.Settle(id);
 
         IGraphExecution ported = environment.Runner.Started.Single(execution => execution.Input.OutputPorts.Count > 0);
-        ToolFunction declared = Assert.Single(environment.PortToolFor(ported.Id).Functions);
+        ToolFunction declared = environment.PortToolFor(ported.Id);
         JsonElement properties = PortSchema(declared.Definition).GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
@@ -250,7 +250,7 @@ public sealed class PortNodeTests
         environment.Settle(id);
 
         IGraphExecution moved = environment.Runner.Started.Single(execution => execution.Input.Node.Label.Value == "动手");
-        ToolFunction declared = Assert.Single(environment.PortToolFor(moved.Id).Functions);
+        ToolFunction declared = environment.PortToolFor(moved.Id);
 
         JsonElement properties = PortSchema(declared.Definition).GetProperty("properties");
         Assert.True(properties.TryGetProperty("完成", out _));

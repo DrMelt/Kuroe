@@ -17,9 +17,9 @@ public sealed class ToolCollectionTests
     {
         ToolCollection tools = new(
         [
-            new FakeTool("GetLocalTime"),
-            new FakeTool("KuroeInfo/ListTasks", "KuroeInfo/GetTask", "KuroeInfo/GetExecution"),
-            new FakeTool("file/read/ReadFile"),
+            Function("GetLocalTime"),
+            Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
+            Function("file/read/ReadFile"),
         ],
         new ToolJson());
 
@@ -37,8 +37,8 @@ public sealed class ToolCollectionTests
     {
         ToolCollection tools = new(
         [
-            new FakeTool("GetLocalTime"),
-            new FakeTool("KuroeInfo/ListTasks", "KuroeInfo/GetTask", "KuroeInfo/GetExecution"),
+            Function("GetLocalTime"),
+            Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
         ],
         new ToolJson());
 
@@ -55,7 +55,7 @@ public sealed class ToolCollectionTests
     {
         ToolCollection tools = new(
         [
-            new FakeTool("KuroeInfo/ListTasks", "KuroeInfo/GetTask", "KuroeInfo/GetExecution"),
+            Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
         ],
         new ToolJson());
 
@@ -70,8 +70,8 @@ public sealed class ToolCollectionTests
     {
         ToolCollection tools = new(
         [
-            new FakeTool("KuroeInfo/ListTasks", "KuroeInfo/GetTask", "KuroeInfo/GetExecution"),
-            new FakeTool("file/read/ReadFile"),
+            Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
+            Function("file/read/ReadFile"),
         ],
         new ToolJson());
 
@@ -89,7 +89,7 @@ public sealed class ToolCollectionTests
     public void Definitions_keep_full_paths_in_declaration_order()
     {
         ToolCollection tools = new(
-            [new FakeTool("GetLocalTime", "KuroeInfo/ListTasks", "file/read/ReadFile")],
+            [Function("GetLocalTime"), Function("KuroeInfo/ListTasks"), Function("file/read/ReadFile")],
             new ToolJson());
 
         Assert.Equal(
@@ -102,7 +102,7 @@ public sealed class ToolCollectionTests
     {
         ToolCollection tools = new(
         [
-            new FakeTool("KuroeInfo/ListTasks", "KuroeInfo/GetTask", "KuroeInfo/GetExecution"),
+            Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
         ],
         new ToolJson());
 
@@ -115,7 +115,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "工具函数暴露返回 schema")]
     public void Built_functions_expose_the_return_schema()
     {
-        ToolCollection tools = new([new FakeTool("GetLocalTime")], new ToolJson());
+        ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(Journal(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         Assert.NotNull(function.ReturnJsonSchema);
@@ -133,7 +133,7 @@ public sealed class ToolCollectionTests
         ProcessJournal journal = new(TimeProvider.System);
         List<string> progress = [];
         journal.ProgressReported += progress.Add;
-        ToolCollection tools = new([new FakeTool("GetLocalTime")], new ToolJson());
+        ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -146,7 +146,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection tools = new([new TimedTool(() => time.Advance(820), "结果")], new ToolJson());
+        ToolCollection tools = new([TimedFunction(() => time.Advance(820), "结果")], new ToolJson());
         AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -163,7 +163,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection tools = new([new FakeTool("GetLocalTime")], new ToolJson());
+        ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -179,7 +179,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection tools = new([new FailingTool(() => time.Advance(820))], new ToolJson());
+        ToolCollection tools = new([FailingFunction(() => time.Advance(820))], new ToolJson());
         AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -198,7 +198,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
-        ToolCollection tools = new([new ThrowingTool(() => time.Advance(820))], new ToolJson());
+        ToolCollection tools = new([ThrowingFunction(() => time.Advance(820))], new ToolJson());
         AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")], time).Single();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -217,57 +217,45 @@ public sealed class ToolCollectionTests
             ReturnSchema = ToolReturnSchema.Empty,
         };
 
-    private sealed class FailingTool(Action? onInvoke = null) : ITool
-    {
-        public IReadOnlyList<ToolFunction> Functions { get; } =
-            [EmptyDefinition("cmd/Run").BindData(() =>
-            {
-                onInvoke?.Invoke();
+    private static ToolFunction FailingFunction(Action? onInvoke = null) =>
+        EmptyDefinition("cmd/Run").BindData(() =>
+        {
+            onInvoke?.Invoke();
 
-                return ToolErrors.Execute("命令：cmd\n坏了");
-            })];
-    }
+            return ToolErrors.Execute("命令：cmd\n坏了");
+        });
 
-    private sealed class TimedTool(Action onInvoke, string result) : ITool
-    {
-        public IReadOnlyList<ToolFunction> Functions { get; } =
-            [new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
-            {
-                ReturnSchema = ToolReturnSchema.Of(
-                    ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
-                    {
-                        type = "object",
-                        properties = new { text = new { type = "string" } },
-                        required = new[] { "text" },
-                        additionalProperties = false,
-                    }))),
-            }.BindData(() =>
-            {
-                onInvoke();
+    private static readonly string[] value = ["text"];
 
-                return ToolDataJson.Payload(
-                    new TestTextData(result),
-                    TestTextJson.Default.TestTextData);
-            })];
-    }
+    private static ToolFunction TimedFunction(Action onInvoke, string result) =>
+        new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
+        {
+            ReturnSchema = ToolReturnSchema.Of(
+                ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
+                {
+                    type = "object",
+                    properties = new { text = new { type = "string" } },
+                    required = value,
+                    additionalProperties = false,
+                }))),
+        }.BindData(() =>
+        {
+            onInvoke();
 
-    private sealed class ThrowingTool(Action onInvoke) : ITool
-    {
-        public IReadOnlyList<ToolFunction> Functions { get; } =
-            [EmptyDefinition("cmd/Run").BindData(() =>
-            {
-                onInvoke();
-                throw new InvalidOperationException("坏了");
-            })];
-    }
+            return ToolDataJson.Payload(
+                new TestTextData(result),
+                TestTextJson.Default.TestTextData);
+        });
 
-    private sealed class FakeTool(params string[] paths) : ITool
-    {
-        public IReadOnlyList<ToolFunction> Functions { get; } =
-            [
-                .. paths.Select(path => EmptyDefinition(path).BindData(() => ToolPayload.Empty)),
-            ];
-    }
+    private static ToolFunction ThrowingFunction(Action onInvoke) =>
+        EmptyDefinition("cmd/Run").BindData(() =>
+        {
+            onInvoke();
+            throw new InvalidOperationException("坏了");
+        });
+
+    private static ToolFunction Function(string path) =>
+        EmptyDefinition(path).BindData(() => ToolPayload.Empty);
 
     private sealed class SteppingTimeProvider : TimeProvider
     {

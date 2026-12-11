@@ -8,20 +8,19 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Time;
 
 /// <summary>系统时间工具。</summary>
 /// <param name="time">本地时间的来源。</param>
-public sealed class TimeTool(TimeProvider time) : ITool
+public sealed class TimeTool(TimeProvider time)
 {
     /// <summary>获取当前系统时区与当地时间的函数定义。</summary>
-    private static readonly ToolDefinition GetLocalTime =
+    public static ToolDefinition Definition { get; } =
         ToolDefinition.WithData(
             new ToolPath("GetLocalTime"),
             "获取当前系统时区与准确当地时间",
             ToolInputSchema.Empty,
             TimeToolJson.Default.TimeToolData);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; } =
-    [
-        GetLocalTime.BindData(() =>
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; } =
+        Definition.BindData(() =>
         {
             DateTimeOffset now = time.GetLocalNow();
 
@@ -31,8 +30,7 @@ public sealed class TimeTool(TimeProvider time) : ITool
                     now.ToString("zzz"),
                     (int)now.Offset.TotalMinutes),
                 TimeToolJson.Default.TimeToolData);
-        }),
-    ];
+        });
 }
 
 /// <summary>本地时间结果。</summary>

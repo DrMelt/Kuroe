@@ -24,7 +24,7 @@ public sealed class SessionFactory(
     private readonly IToolJson _json = json;
     private readonly TimeProvider _time = time;
 
-    /// <summary>一次执行的会话，工具载体与历史都由执行输入给出。带恢复数据时恢复 MAF 会话，接续历史时恢复后追加本轮输入。</summary>
+    /// <summary>一次执行的会话，工具函数与历史都由执行输入给出。带恢复数据时恢复 MAF 会话，接续历史时恢复后追加本轮输入。</summary>
     internal async Task<ErrorOr<IConversation>> ForExecutionAsync(
         IExecutionRequestEntry requests,
         LlmExecutionParameters parameters,

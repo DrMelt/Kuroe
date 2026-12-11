@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.FileAccess.Shared.FilePaths;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Platform;
@@ -59,12 +60,12 @@ public sealed class CommandToolConfigFormat : IToolConfigFormat
         _ => throw new InvalidOperationException("未知的条件形态。"),
     };
 
-    /// <summary>把定义装配成配置工具记录：定义、配置形态与按执行创建载体的函数。</summary>
+    /// <summary>把定义装配成配置工具记录：定义、配置形态与按执行创建函数的工厂。</summary>
     private static ConfiguredTool ToConfigured(CommandToolDefinition definition, string workDirectory) =>
         new(
             definition.Definition,
             Configuration(definition),
-            binding => new CommandTool(definition, binding, workDirectory));
+            binding => new CommandTool(definition, binding, workDirectory).Function);
 
     /// <summary>装配定义并校验，全部非法项一次给出。</summary>
     private static ErrorOr<IReadOnlyList<CommandToolDefinition>> ToDefinitions(CommandToolConfigDto file, string workDirectory)

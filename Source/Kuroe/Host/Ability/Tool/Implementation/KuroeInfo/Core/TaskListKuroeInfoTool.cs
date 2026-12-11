@@ -1,0 +1,43 @@
+using ErrorOr;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
+
+namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
+
+/// <summary>任务列表的状态查询工具。只读，不产生状态改动。</summary>
+public sealed class TaskListKuroeInfoTool(ITaskReader registry)
+{
+    /// <summary>列出全部任务的函数定义。</summary>
+    public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
+        new ToolPath("KuroeInfo/ListTasks"),
+        "列出全部用户任务：编号、标题、状态、节点进度与执行数。",
+        ToolInputSchema.Empty,
+        KuroeInfoToolJson.Default.TasksData);
+
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; } = Definition.BindData(() => List(registry));
+
+    /// <summary>任务列表。</summary>
+    private static ErrorOr<ToolPayload> List(ITaskReader registry)
+    {
+        IReadOnlyList<TaskSnapshot> tasks = registry.Snapshots();
+
+        TasksData data = new(
+            [
+                .. tasks.Select(task => new TaskListItemData(
+                    task.Id.Short,
+                    task.Title,
+                    task.State.ToString(),
+                    task.ProgressSteps,
+                    task.TotalSteps,
+                    task.LiveExecutions,
+                    task.Executions.Count,
+                    InfoLabels.Clock(task.LastActivityAt))),
+            ]);
+
+        return ToolDataJson.Payload(data, KuroeInfoToolJson.Default.TasksData);
+    }
+}

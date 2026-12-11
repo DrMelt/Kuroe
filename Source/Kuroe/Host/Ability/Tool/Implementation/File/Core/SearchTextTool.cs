@@ -15,7 +15,7 @@ using Kuroe.Host.Platform;
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
 /// <summary>在路径基准目录内按字面文本或正则表达式搜索文件内容的工具。路径解析后必须落回工作路径内。</summary>
-public sealed class SearchTextTool : ITool
+public sealed class SearchTextTool
 {
     /// <summary>判定不唯一需要观察到的出现次数，第二次出现即停止文件内容扫描。</summary>
     private const int DuplicateThreshold = 2;
@@ -34,33 +34,33 @@ public sealed class SearchTextTool : ITool
         FileToolJson.Default.FileSearchData,
         variables: [PathVariables.RootName]);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用工作目录与文件访问实现建立载体。</summary>
+    /// <summary>用工作目录与文件访问实现建立工具。</summary>
     public SearchTextTool(string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(workspaceRoot, files))
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    /// <summary>用执行绑定与文件访问实现建立工具，工作路径与路径变量按文件工具实现解析。</summary>
     public SearchTextTool(ToolBinding binding, string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(binding, workspaceRoot, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域建立载体，搜索使用该作用域内的文本搜索。</summary>
+    /// <summary>用已建立的文件访问作用域建立工具，搜索使用该作用域内的文本搜索。</summary>
     private SearchTextTool(FileScope scope)
         : this(scope, new FileSearch(scope, FileTools.PathAccess))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域与文本搜索建立载体。</summary>
+    /// <summary>用已建立的文件访问作用域与文本搜索建立工具。</summary>
     public SearchTextTool(IFileScope scope, IFileSearch search)
     {
         _scope = scope;
         _search = search;
-        Functions = [Definition.BindData(FileToolJson.Default.SearchTextInput, Search)];
+        Function = Definition.BindData(FileToolJson.Default.SearchTextInput, Search);
     }
 
     /// <summary>按路径范围、名称筛选与文本搜索，错误与拒绝以 ErrorOr 表达。unique 为真时要求恰好出现 1 次。</summary>

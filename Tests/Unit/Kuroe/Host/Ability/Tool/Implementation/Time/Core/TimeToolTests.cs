@@ -14,7 +14,7 @@ public sealed class TimeToolTests
         TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("UTC+08", TimeSpan.FromHours(8), "UTC+08", "UTC+08");
         TimeTool tool = new(new FixedClock(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(8)), zone));
 
-        ErrorOr<ToolPayload> output = tool.Functions.Single().Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
+        ErrorOr<ToolPayload> output = tool.Function.Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.Equal("2026-01-02 03:04:05", output.Value.Data.GetProperty("localTime").GetString());
         Assert.Equal("+08:00", output.Value.Data.GetProperty("timeZone").GetString());

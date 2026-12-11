@@ -96,7 +96,7 @@ public sealed class LlmExecutionRunnerFactoryTests
 
     private sealed class ToolFactory : IToolFactory
     {
-        public IReadOnlyList<ITool> Create(
+        public IReadOnlyList<ToolFunction> Create(
             IExecutionRequestEntry requests,
             LlmExecutionParameters parameters) => [];
     }

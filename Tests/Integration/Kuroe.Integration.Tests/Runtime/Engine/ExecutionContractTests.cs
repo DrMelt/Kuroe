@@ -21,12 +21,12 @@ public sealed class ExecutionContractTests
         environment.Settle(id);
 
         IGraphExecution ported = Ported(environment);
-        ITool port = environment.PortToolFor(ported.Id);
-        ITool cannotComplete = environment.CannotCompleteToolFor(ported.Id);
-        ITool withdraw = environment.WithdrawCannotCompleteToolFor(ported.Id);
-        ITool status = environment.StatusToolFor(ported.Id);
+        ToolFunction port = environment.PortToolFor(ported.Id);
+        ToolFunction cannotComplete = environment.CannotCompleteToolFor(ported.Id);
+        ToolFunction withdraw = environment.WithdrawCannotCompleteToolFor(ported.Id);
+        ToolFunction status = environment.StatusToolFor(ported.Id);
 
-        ITool[] tools = [port, cannotComplete, withdraw, status];
+        ToolFunction[] tools = [port, cannotComplete, withdraw, status];
 
         Assert.Equal(
             [
@@ -35,15 +35,15 @@ public sealed class ExecutionContractTests
                 ContractToolPaths.WithdrawCannotComplete,
                 ContractToolPaths.Status,
             ],
-            tools.Select(tool => Assert.Single(tool.Functions).Definition.Path.Value));
+            tools.Select(tool => tool.Definition.Path.Value));
 
-        JsonElement schema = PortSchema(Assert.Single(port.Functions).Definition);
+        JsonElement schema = PortSchema(port.Definition);
         JsonElement properties = schema.GetProperty("properties");
         Assert.True(properties.TryGetProperty("结论", out _));
         Assert.True(properties.TryGetProperty("理由", out _));
         Assert.False(schema.TryGetProperty("required", out _));
         Assert.Equal(1, schema.GetProperty("minProperties").GetInt32());
-        Assert.Contains("本轮执行契约状态", Assert.Single(status.Functions).Definition.Description, StringComparison.Ordinal);
+        Assert.Contains("本轮执行契约状态", status.Definition.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "交回回执在产出齐备时说明已齐备")]
@@ -162,8 +162,7 @@ public sealed class ExecutionContractTests
         TaskId id = environment.Submit("目标");
         environment.Settle(id);
 
-        ITool tool = environment.StatusToolFor(Ported(environment).Id);
-        ToolFunction function = Assert.Single(tool.Functions);
+        ToolFunction function = environment.StatusToolFor(Ported(environment).Id);
 
         JsonElement data = function.Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data;
 

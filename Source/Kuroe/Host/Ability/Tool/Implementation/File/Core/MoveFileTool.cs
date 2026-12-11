@@ -12,7 +12,7 @@ using Kuroe.Host.Platform;
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
 /// <summary>移动路径基准目录内文件或目录的工具。路径解析后必须落回工作路径内，目标已存在时拒绝。</summary>
-public sealed class MoveFileTool : ITool
+public sealed class MoveFileTool
 {
     private const string SourceName = "source";
     private const string TargetName = "target";
@@ -27,26 +27,26 @@ public sealed class MoveFileTool : ITool
         FileToolJson.Default.FileMoveData,
         variables: [PathVariables.RootName]);
 
-    /// <summary>本载体的函数声明。</summary>
-    public IReadOnlyList<ToolFunction> Functions { get; }
+    /// <summary>本工具的函数。</summary>
+    public ToolFunction Function { get; }
 
-    /// <summary>用工作目录与文件访问实现建立载体。</summary>
+    /// <summary>用工作目录与文件访问实现建立工具。</summary>
     public MoveFileTool(string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(workspaceRoot, files))
     {
     }
 
-    /// <summary>用执行绑定与文件访问实现建立载体，工作路径与路径变量按文件工具实现解析。</summary>
+    /// <summary>用执行绑定与文件访问实现建立工具，工作路径与路径变量按文件工具实现解析。</summary>
     public MoveFileTool(ToolBinding binding, string workspaceRoot, IWorkspaceFiles files)
         : this(FileTools.Scope(binding, workspaceRoot, files))
     {
     }
 
-    /// <summary>用已建立的文件访问作用域建立载体。</summary>
+    /// <summary>用已建立的文件访问作用域建立工具。</summary>
     public MoveFileTool(IFileScope scope)
     {
         _scope = scope;
-        Functions = [Definition.BindData(FileToolJson.Default.MoveFileInput, Move)];
+        Function = Definition.BindData(FileToolJson.Default.MoveFileInput, Move);
     }
 
     /// <summary>把文件或目录移动到工作目录内的另一个路径，目标已存在时拒绝，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。</summary>

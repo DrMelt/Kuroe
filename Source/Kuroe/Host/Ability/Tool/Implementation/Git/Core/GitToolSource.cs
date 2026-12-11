@@ -3,7 +3,7 @@ using Kuroe.Host.Ability.Tool.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Git;
 
-/// <summary>git 工具源：装配期提供定义，运行期按执行绑定创建本轮可用的命令工具。</summary>
+/// <summary>git 工具源：装配期提供定义，运行期按执行绑定创建本轮可用的命令函数。</summary>
 /// <remarks>用工作区根建立 git 工具源。</remarks>
 public sealed class GitToolSource(string workspaceRoot) : ToolSource(Entries(workspaceRoot))
 {
@@ -12,6 +12,6 @@ public sealed class GitToolSource(string workspaceRoot) : ToolSource(Entries(wor
     private static IReadOnlyList<ToolEntry> Entries(string workspaceRoot) =>
     [
         .. GitTools.Definitions.Select(definition =>
-            new ToolEntry(definition.Definition, binding => new CommandTool(definition, binding, workspaceRoot))),
+            new ToolEntry(definition.Definition, binding => new CommandTool(definition, binding, workspaceRoot).Function)),
     ];
 }

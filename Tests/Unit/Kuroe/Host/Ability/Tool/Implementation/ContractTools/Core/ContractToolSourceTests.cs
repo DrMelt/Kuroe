@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 
-/// <summary>契约工具源声明四条固定路径，运行时按执行创建全部载体。</summary>
+/// <summary>契约工具源声明四条固定路径，运行时按执行创建全部函数。</summary>
 public sealed class ContractToolSourceTests
 {
     [Fact(DisplayName = "定义覆盖四条契约路径")]

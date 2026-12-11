@@ -7,7 +7,7 @@ namespace Kuroe.Console.Presentation;
 internal static class ToolLines
 {
     /// <summary>没有可用工具时的一行提示。</summary>
-    public const string Empty = "没有可用工具，检查是否注册了工具载体、载体是否声明了函数。";
+    public const string Empty = "没有可用工具，检查是否注册了工具源并声明了函数。";
 
     /// <summary>工具规模的提示行。</summary>
     /// <param name="count">工具个数。</param>
