@@ -15,6 +15,14 @@ public sealed class CliCommandLineTests
         Assert.Empty(Build().Parse(["config", "set", "Runtime:LogLevel", "Debug"]).Errors);
     }
 
+    [Fact(DisplayName = "示例命令解析成功")]
+    public void Example_commands_parse()
+    {
+        Assert.Empty(Build().Parse(["example"]).Errors);
+        Assert.Empty(Build().Parse(["example", "list"]).Errors);
+        Assert.Empty(Build().Parse(["example", "add", "快速开始"]).Errors);
+    }
+
     [Fact(DisplayName = "提供方凭据参数可选")]
     public void Provider_credential_argument_is_optional()
     {

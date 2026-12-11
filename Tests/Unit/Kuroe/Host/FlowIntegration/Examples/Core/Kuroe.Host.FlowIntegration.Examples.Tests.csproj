@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Host\FlowIntegration\Examples\Core\Kuroe.Host.FlowIntegration.Examples.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Host\FlowIntegration\HostInputs\Core\Kuroe.Host.FlowIntegration.HostInputs.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Files\Shared\Files.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+    </ItemGroup>
+
+</Project>

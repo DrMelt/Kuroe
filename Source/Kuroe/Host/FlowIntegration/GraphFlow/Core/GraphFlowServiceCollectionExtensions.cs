@@ -79,8 +79,8 @@ public static class GraphFlowServiceCollectionExtensions
         KuroePaths paths = composition.Paths;
         TimeProvider time = composition.Time;
 
-        ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> hostForms =
-            new HostStartInputsStore(paths.HostStartInputsFile, composition.Files).Load();
+        HostStartInputsStore hostInputsStore = new(paths.HostStartInputsFile, composition.Files);
+        ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> hostForms = hostInputsStore.Load();
         if (hostForms.IsError)
         {
             return hostForms.ErrorsOrEmptyList;
@@ -153,6 +153,7 @@ public static class GraphFlowServiceCollectionExtensions
         services.AddSingleton<IFlowRuntimeCatalog>(catalog);
         services.AddSingleton<IFlowSnapshotSource>(snapshots);
         services.AddSingleton<IFlowSnapshotCompiler>(snapshotCompiler);
+        services.AddSingleton<IHostStartInputsFile>(hostInputsStore);
         services.AddSingleton(hostStartInputs.Value);
         services.AddSingleton<IHostStartInputs>(hostStartInputs.Value);
         services.AddSingleton<IHostTaskStart>(sp => new KuroeTaskStart(

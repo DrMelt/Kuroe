@@ -37,4 +37,12 @@ static class HostStartInputsErrors
     /// <summary>表文件读取失败。</summary>
     public static Error Read(string path, string message) =>
         Error.Failure(ErrorCodes.TaskStartInput, $"读取 {path} 失败：{message}");
+
+    /// <summary>表文件已存在，新建写入不覆盖。</summary>
+    public static Error Exists(string path) =>
+        Error.Conflict(ErrorCodes.TaskStartInput, $"开始输入表已存在：{path}");
+
+    /// <summary>表文件写入失败。</summary>
+    public static Error Write(string path, string message) =>
+        Error.Failure(ErrorCodes.TaskStartInput, $"写入 {path} 失败：{message}");
 }

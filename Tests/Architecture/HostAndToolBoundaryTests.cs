@@ -118,6 +118,44 @@ public sealed class HostAndToolBoundaryTests
             IsUnder(reference, Path.Combine(KuroeRoot, "Maf")));
     }
 
+    [Fact(DisplayName = "内置示例项目只引用宿主装配与中性契约")]
+    public void Flow_examples_reference_only_host_assembly_and_neutral_contracts()
+    {
+        string project = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Examples",
+            "Core",
+            "Kuroe.Host.FlowIntegration.Examples.csproj");
+        string host = Path.Combine(KuroeRoot, "Host");
+        string composition = Path.Combine(host, "Composition");
+        string hostInputs = Path.Combine(host, "FlowIntegration", "HostInputs");
+        string flowLibrary = Path.Combine(KuroeRoot, "Flow", "Library");
+        IReadOnlyList<string> references = ProjectReferences(project);
+
+        Assert.NotEmpty(references);
+        Assert.All(
+            references,
+            reference => Assert.True(
+                IsUnder(reference, composition)
+                    || IsUnder(reference, hostInputs)
+                    || IsUnder(reference, flowLibrary)
+                    || IsUnder(reference, Path.Combine(SourceRoot, "Files"))
+                    || IsUnder(reference, KernelRoot),
+                $"{project} 引用了 {reference}。"));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(host, "FlowIntegration", "GraphFlow")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(host, "FlowIntegration", "Maf")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(host, "FlowIntegration", "Flows")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control")));
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Graph")));
+    }
+
     [Fact(DisplayName = "除交互终端外宿主不引用图运行期与图共享层")]
     public void Hosts_do_not_reference_graph_runtime_or_node_shared()
     {

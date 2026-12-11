@@ -11,6 +11,9 @@ public interface IFlowLibrary
     /// <summary>安装节点库或流程文件并重新装配，校验失败时不写入。</summary>
     ErrorOr<FlowImport> Import(string source);
 
+    /// <summary>从配置目录内的相对路径与文本安装节点库或流程文件，校验失败时不写入。</summary>
+    ErrorOr<FlowImport> ImportText(string relativePath, string text);
+
     /// <summary>重新读取全部流程文件并装配，失败时保留当前状态。</summary>
     ErrorOr<Success> Reload();
 }

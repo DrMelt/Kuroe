@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -95,6 +96,41 @@ public sealed class HostStartInputsStoreTests
 
         Assert.Equal(2, errors.Count);
         Assert.All(errors, error => Assert.Contains("必须给非空的宿主输入名", error.Description, StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "新建表文件写入一条流程表项")]
+    public void Write_new_creates_a_table_with_one_flow()
+    {
+        HostStartInputsStore store = new(FilePath, _files);
+        Dictionary<PortName, string> bindings = new()
+        {
+            [new PortName("任务目录")] = "TASK_WORK_PATH",
+            [new PortName("模型")] = "MODEL",
+        };
+
+        ErrorOr<Success> written = store.WriteNew(new FlowName("快速开始"), bindings);
+
+        Assert.False(written.IsError);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> table = store.Load().Value;
+        IReadOnlyDictionary<string, string> entry = Assert.Single(table).Value;
+        Assert.Equal("TASK_WORK_PATH", entry["任务目录"]);
+        Assert.Equal("MODEL", entry["模型"]);
+    }
+
+    [Fact(DisplayName = "表文件已存在时新建写入拒绝且不修改文件")]
+    public void Write_new_refuses_an_existing_file()
+    {
+        const string existing = """{ "HostStartInputs": { "默认": { "启动路径": "WORKSPACE_PATH" } } }""";
+        _files.WriteTextAtomic(FilePath, existing);
+        HostStartInputsStore store = new(FilePath, _files);
+
+        ErrorOr<Success> written = store.WriteNew(
+            new FlowName("快速开始"),
+            new Dictionary<PortName, string> { [new PortName("模型")] = "MODEL" });
+
+        Assert.True(written.IsError);
+        Assert.Contains("开始输入表已存在", written.FirstError.Description, StringComparison.Ordinal);
+        Assert.Equal(existing, _files.ReadText(FilePath));
     }
 
     private IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Load(string? json = null)

@@ -19,6 +19,7 @@
         <ProjectReference Include="..\Host\FlowIntegration\GraphFlow\Core\Kuroe.Host.FlowIntegration.GraphFlow.csproj" />
         <ProjectReference Include="..\Host\FlowIntegration\Maf\Core\Kuroe.Host.FlowIntegration.Maf.csproj" />
         <ProjectReference Include="..\Host\FlowIntegration\Flows\Core\Kuroe.Host.FlowIntegration.Flows.csproj" />
+        <ProjectReference Include="..\Host\FlowIntegration\Examples\Core\Kuroe.Host.FlowIntegration.Examples.csproj" />
         <ProjectReference Include="..\Maf\Compilation\Core\Kuroe.Maf.Compilation.csproj" />
         <ProjectReference Include="..\Maf\Compilation\Shared\Kuroe.Maf.Compilation.Shared.csproj" />
         <ProjectReference Include="..\Maf\Definition\Core\Kuroe.Maf.Definition.csproj" />

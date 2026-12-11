@@ -14,7 +14,7 @@
 {
   "HostStartInputs": {
     "单线撰写": { "TASK_WORK_PATH": "TASK_WORK_PATH", "MODEL_NAME": "MODEL" },
-    "双稿比选": { "MODEL_NAME": "MODEL" }
+    "大纲比选": { "MODEL_NAME": "MODEL" }
   }
 }
 ```
@@ -132,7 +132,7 @@
 }
 ```
 
-## 容器引用两次
+## 大纲比选
 
 同一容器定义引用两次，每个实例各自执行一次，产出各自的大纲常量。比选节点静态读取两份常量，只交回选定的大纲原文，选择理由放在回复里。
 
@@ -165,7 +165,7 @@
       "Outputs": [{ "Name": "正文", "Type": "Text", "Mode": "Constant" }]
     },
     {
-      "Name": "大纲稿",
+      "Name": "大纲拟定",
       "Kind": "Container",
       "Inputs": [
         { "Name": "目标", "Type": "Text" },
@@ -183,13 +183,13 @@
 }
 ```
 
-流程写入 `.kuroe/flows/双稿比选.flow.json`：
+流程写入 `.kuroe/flows/大纲比选.flow.json`：
 
 ```json
 {
   "Flows": [
     {
-      "Name": "双稿比选",
+      "Name": "大纲比选",
       "Description": "同一容器引用两次，比选两份大纲后撰写正文",
       "Ports": [
         { "Name": "目标", "Type": "Text", "Mode": "Constant" },
@@ -207,13 +207,13 @@
         "Forwarding": { "目标": "Constant", "风格": "Constant", "MODEL_NAME": "Constant" },
         "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" },
         "Nodes": [
-          { "Label": "甲纲", "Use": "大纲稿", "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" } },
-          { "Label": "乙纲", "Use": "大纲稿", "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" } },
+          { "Label": "甲", "Use": "大纲拟定", "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" } },
+          { "Label": "乙", "Use": "大纲拟定", "Bindings": { "目标": "@目标", "风格": "@风格", "MODEL_NAME": "@MODEL_NAME" } },
           {
             "Name": "比选大纲",
             "Kind": "Llm",
             "Emission": "Once",
-            "Bindings": { "甲纲": "甲纲@大纲", "乙纲": "乙纲@大纲", "MODEL_NAME": "@MODEL_NAME" },
+            "Bindings": { "甲纲": "甲@大纲", "乙纲": "乙@大纲", "MODEL_NAME": "@MODEL_NAME" },
             "Parameters": { "Model": "MODEL_NAME", "PromptInputs": ["甲纲", "乙纲"], "Prompt": "比较两版大纲，回复里给出选择理由；端口只交回选定的一版大纲原文。" },
             "Inputs": [
               { "Name": "甲纲", "Type": "Text" },
