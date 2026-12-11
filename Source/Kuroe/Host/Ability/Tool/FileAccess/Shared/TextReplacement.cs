@@ -3,7 +3,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
-/// <summary>一次文本替换的条件：查找条件、归一换行后的模式与 replacement。
+/// <summary>一次文本替换的条件：查找条件、原文模式与 replacement。
 /// 字面模式下模式与替换文本相同拒绝，replacement 缺失拒绝。</summary>
 public sealed record TextReplacement
 {
@@ -17,13 +17,13 @@ public sealed record TextReplacement
     /// <summary>查找条件，提供模式文本与模式种类。</summary>
     public TextQuery Query { get; }
 
-    /// <summary>归一换行后的查找模式。</summary>
+    /// <summary>按原文解释的查找模式。</summary>
     public ITextPattern Pattern { get; }
 
-    /// <summary>归一换行后的替换模板，可为空。</summary>
+    /// <summary>原样写入的替换模板，可为空。</summary>
     public string Replacement { get; }
 
-    /// <summary>建立替换条件，归一 pattern 与 replacement 的换行。
+    /// <summary>建立替换条件，pattern 与 replacement 保留原文。
     /// 缺 replacement 或字面模式下两者相同拒绝。</summary>
     /// <param name="query">查找条件。</param>
     /// <param name="replacement">替换模板，可为空。</param>
@@ -34,19 +34,17 @@ public sealed record TextReplacement
             return ToolErrors.Argument("缺少参数 replacement。");
         }
 
-        string pattern = NewLineStyle.Normalize(query.Pattern);
-        string text = NewLineStyle.Normalize(replacement);
-        if (!query.IsRegex && pattern == text)
+        if (!query.IsRegex && query.Pattern == replacement)
         {
             return ToolErrors.Argument("pattern 与 replacement 相同，替换不会改变文件。");
         }
 
-        ErrorOr<ITextPattern> normalized = query.CreatePattern(pattern);
-        if (normalized.IsError)
+        ErrorOr<ITextPattern> pattern = query.CreatePattern();
+        if (pattern.IsError)
         {
-            return normalized.ErrorsOrEmptyList;
+            return pattern.ErrorsOrEmptyList;
         }
 
-        return new TextReplacement(query, normalized.Value, text);
+        return new TextReplacement(query, pattern.Value, replacement);
     }
 }

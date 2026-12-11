@@ -121,6 +121,36 @@ public sealed class FileSearchTests
         Assert.Equal(100, full.Matches.Count);
     }
 
+    [Fact(DisplayName = "搜索可以只返回匹配位置")]
+    public void Search_can_return_only_match_positions()
+    {
+        _files.AddFile(Path.Combine(_root, "a.txt"), "before\r\nneedle\r\nafter");
+
+        TextSearchMatch match = Assert.Single(Run([], Query("needle"), includeText: false).Matches);
+
+        Assert.Null(match.Text);
+        Assert.Null(match.Length);
+        Assert.Null(match.Truncated);
+        Assert.Equal(2, match.Line);
+        Assert.Equal(0, match.Offset);
+        Assert.Equal(2, match.EndLine);
+        Assert.Equal(6, match.EndOffset);
+    }
+
+    [Fact(DisplayName = "隐藏匹配内容时仍按位置预算停止")]
+    public void Search_stops_at_the_location_budget_when_text_is_hidden()
+    {
+        _files.AddFile(
+            Path.Combine(_root, "a.txt"),
+            string.Join('\n', Enumerable.Range(1, 20).Select(_ => "needle")));
+
+        TextSearchResult result = Run([], Query("needle"), characterBudget: 10, includeText: false);
+
+        Assert.NotEmpty(result.Matches);
+        Assert.All(result.Matches, match => Assert.Null(match.Text));
+        Assert.True(result.Truncated);
+    }
+
     [Fact(DisplayName = "搜索统计一行中的全部匹配")]
     public void Search_counts_all_occurrences_on_a_line()
     {
@@ -128,9 +158,11 @@ public sealed class FileSearchTests
 
         TextSearchResult result = Run([], Query("needle"));
 
-        TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.Equal("needle needle", match.Text);
+        TextSearchMatch[] matches = [.. result.Matches];
+        Assert.Equal(2, matches.Length);
         Assert.Equal(2, result.Occurrences);
+        Assert.All(matches, match => Assert.Equal("needle", match.Text));
+        Assert.Equal([0, 7], matches.Select(match => match.Offset));
     }
 
     [Fact(DisplayName = "搜索在匹配数量上限处停止")]
@@ -156,7 +188,8 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query("aa"));
 
         TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.Equal("aaa", match.Text);
+        Assert.Equal("aa", match.Text);
+        Assert.Equal(2, match.Length);
         Assert.Equal(1, result.Occurrences);
     }
 
@@ -174,54 +207,76 @@ public sealed class FileSearchTests
     public void Search_rejects_a_non_positive_occurrence_limit()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
-            .Search(Selection([]), Query("needle"), TextOutputLimit.Characters, 0);
+            .Search(Selection([]), Query("needle"), new TextSearchOptions(TextOutputLimit.Characters, 0));
 
         Assert.True(result.IsError);
         Assert.Contains("出现次数上限", result.FirstError.Description, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "搜索按回车与换行切分行")]
-    public void Search_splits_lines_on_carriage_returns_and_line_feeds()
+    [Fact(DisplayName = "搜索按原文换行给出行号")]
+    public void Search_reports_lines_from_original_newlines()
     {
         _files.AddFile(Path.Combine(_root, "mixed.txt"), "a1\r\na2\ra3\na4");
 
         TextSearchResult result = Run([], Query("a"), characterBudget: int.MaxValue);
 
         Assert.Equal([1, 2, 3, 4], result.Matches.Select(match => match.Line));
-        Assert.Equal(["a1", "a2", "a3", "a4"], result.Matches.Select(match => match.Text));
+        Assert.All(result.Matches, match => Assert.Equal("a", match.Text));
     }
 
-    [Fact(DisplayName = "搜索把 CRLF 计为两个终止字符")]
-    public void Search_counts_crlf_as_two_terminator_characters()
+    [Fact(DisplayName = "搜索把 CRLF 当作普通匹配置换")]
+    public void Search_treats_crlf_as_ordinary_match_text()
     {
         _files.AddFile(Path.Combine(_root, "crlf.txt"), "needle\r\n");
 
-        TextSearchMatch match = Assert.Single(Run([], Query("needle")).Matches);
+        TextSearchMatch match = Assert.Single(Run([], Query("needle\r\n")).Matches);
 
-        Assert.Equal(6, match.ContentLength);
-        Assert.Equal(2, match.TerminatorLength);
-        Assert.Equal(8, match.LineLength);
+        Assert.Equal("needle\r\n", match.Text);
+        Assert.Equal(8, match.Length);
+        Assert.Equal(1, match.Line);
+        Assert.Equal(0, match.Offset);
+        Assert.Equal(2, match.EndLine);
+        Assert.Equal(0, match.EndOffset);
     }
 
-    [Fact(DisplayName = "搜索截断展示文本并保留后续行")]
-    public void Search_truncates_display_text_and_keeps_later_lines()
+    [Fact(DisplayName = "搜索不归一 CRLF 与 LF")]
+    public void Search_does_not_normalize_line_endings()
+    {
+        _files.AddFile(Path.Combine(_root, "crlf.txt"), "a\r\nb");
+
+        Assert.Empty(Run([], Query("a\nb")).Matches);
+    }
+
+    [Fact(DisplayName = "正则点号默认不匹配换行")]
+    public void Search_dot_does_not_match_newline_by_default()
+    {
+        _files.AddFile(Path.Combine(_root, "a.txt"), "a\nb");
+
+        Assert.Empty(Run([], Query("a.b", regex: true)).Matches);
+        Assert.Single(Run([], Query("(?s)a.b", regex: true)).Matches);
+    }
+
+    [Fact(DisplayName = "搜索截断长匹配并保留后续匹配")]
+    public void Search_truncates_a_long_match_and_keeps_later_matches()
     {
         _files.AddFile(
             Path.Combine(_root, "long.txt"),
             $"needle{new string('a', 1495)}\nneedle");
 
-        IReadOnlyList<TextSearchMatch> matches = Run([], Query("needle"), characterBudget: int.MaxValue).Matches;
+        IReadOnlyList<TextSearchMatch> matches = Run([], Query("needle.*", regex: true), characterBudget: int.MaxValue).Matches;
 
         Assert.Equal(2, matches.Count);
         Assert.Equal($"needle{new string('a', 994)}", matches[0].Text);
         Assert.Equal(0, matches[0].Offset);
-        Assert.Equal(1501, matches[0].ContentLength);
-        Assert.Equal(1, matches[0].TerminatorLength);
-        Assert.Equal(1502, matches[0].LineLength);
+        Assert.Equal(1501, matches[0].Length);
+        Assert.Equal(1, matches[0].Line);
+        Assert.Equal(1, matches[0].EndLine);
+        Assert.Equal(1501, matches[0].EndOffset);
         Assert.True(matches[0].Truncated);
         Assert.Equal(2, matches[1].Line);
         Assert.Equal("needle", matches[1].Text);
         Assert.Equal(0, matches[1].Offset);
+        Assert.Equal(6, matches[1].Length);
         Assert.False(matches[1].Truncated);
     }
 
@@ -235,62 +290,55 @@ public sealed class FileSearchTests
         TextSearchMatch match = Assert.Single(
             Run([], Query("needle"), characterBudget: int.MaxValue).Matches);
 
-        Assert.Equal(TextSearchMatch.DisplayLimit, match.Text.Length);
-        Assert.Equal(TextSearchMatch.DisplayLimit + 6, match.LineLength);
-        Assert.Equal(6, match.Offset);
-        Assert.Contains("needle", match.Text, StringComparison.Ordinal);
-        Assert.True(match.Truncated);
+        Assert.Equal("needle", match.Text);
+        Assert.Equal(6, match.Length);
+        Assert.Equal(TextSearchMatch.DisplayLimit, match.Offset);
+        Assert.False(match.Truncated);
     }
 
-    [Fact(DisplayName = "搜索把展示窗口居中到匹配")]
-    public void Search_centers_the_display_window_on_the_match()
+    [Fact(DisplayName = "搜索返回长匹配的原文前缀")]
+    public void Search_returns_the_prefix_of_a_long_match()
     {
         string line = $"{new string('a', 700)}needle{new string('b', 794)}";
         _files.AddFile(Path.Combine(_root, "long.txt"), line);
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query("needle"), characterBudget: int.MaxValue).Matches);
+            Run([], Query("a+needle.*", regex: true), characterBudget: int.MaxValue).Matches);
 
-        Assert.Equal(200, match.Offset);
-        Assert.Equal(line[200..], match.Text + new string('b', 300));
-        Assert.Equal(TextSearchMatch.DisplayLimit, match.Text.Length);
-        Assert.Contains("needle", match.Text, StringComparison.Ordinal);
+        Assert.Equal(0, match.Offset);
+        Assert.Equal(TextSearchMatch.DisplayLimit, match.Text!.Length);
+        Assert.Equal(line.Length, match.Length);
         Assert.True(match.Truncated);
     }
 
-    [Fact(DisplayName = "搜索不在窗口边缘拆分代理对")]
-    public void Search_does_not_split_surrogate_pairs_at_the_window_edges()
+    [Fact(DisplayName = "搜索不拆分长匹配前缀边缘的代理对")]
+    public void Search_does_not_split_surrogate_pairs_at_the_prefix_edge()
     {
         string emoji = char.ConvertFromUtf32(0x1F600);
-        string leading = $"{new string('a', 499)}{emoji}{new string('a', 499)}needle{new string('b', 493)}";
-        string trailing = $"{new string('a', 1000)}needle{new string('a', 493)}{emoji}{new string('b', 100)}";
-        _files.AddFile(Path.Combine(_root, "a.txt"), leading);
-        _files.AddFile(Path.Combine(_root, "b.txt"), trailing);
+        string line = $"{new string('a', 999)}{emoji}{new string('b', 100)}";
+        _files.AddFile(Path.Combine(_root, "a.txt"), line);
 
-        IReadOnlyList<TextSearchMatch> matches = Run([], Query("needle"), characterBudget: int.MaxValue).Matches;
+        TextSearchMatch match = Assert.Single(
+            Run([], Query(line), characterBudget: int.MaxValue).Matches);
 
-        Assert.Equal(2, matches.Count);
-        TextSearchMatch first = Assert.Single(matches, match => Path.GetFileName(match.File) == "a.txt");
-        TextSearchMatch second = Assert.Single(matches, match => Path.GetFileName(match.File) == "b.txt");
-        Assert.Equal(499, first.Offset);
-        Assert.True(char.IsHighSurrogate(first.Text[0]));
-        Assert.True(char.IsLowSurrogate(first.Text[1]));
-        Assert.Equal(999, second.Text.Length);
-        Assert.False(char.IsLowSurrogate(second.Text[^1]));
+        Assert.Equal(999, match.Text!.Length);
+        Assert.False(char.IsHighSurrogate(match.Text![^1]));
+        Assert.Equal(line.Length, match.Length);
+        Assert.True(match.Truncated);
     }
 
-    [Fact(DisplayName = "展示达到上限的行不截断")]
-    public void Search_keeps_a_line_at_the_display_limit_untruncated()
+    [Fact(DisplayName = "展示达到上限的匹配不截断")]
+    public void Search_keeps_a_match_at_the_display_limit_untruncated()
     {
-        string line = $"needle{new string('a', TextSearchMatch.DisplayLimit - 6)}";
+        string line = new('a', TextSearchMatch.DisplayLimit);
         _files.AddFile(Path.Combine(_root, "exact.txt"), line);
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query("needle"), characterBudget: int.MaxValue).Matches);
+            Run([], Query("a+", regex: true), characterBudget: int.MaxValue).Matches);
 
         Assert.Equal(line, match.Text);
         Assert.Equal(0, match.Offset);
-        Assert.Equal(TextSearchMatch.DisplayLimit, match.LineLength);
+        Assert.Equal(TextSearchMatch.DisplayLimit, match.Length);
         Assert.False(match.Truncated);
     }
 
@@ -298,7 +346,7 @@ public sealed class FileSearchTests
     public void Search_rejects_a_missing_scope()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
-            .Search(Selection(["nope"]), Query("needle"), TextOutputLimit.Characters);
+            .Search(Selection(["nope"]), Query("needle"), new TextSearchOptions(TextOutputLimit.Characters, int.MaxValue));
 
         Assert.True(result.IsError);
         Assert.Contains("不存在", result.FirstError.Description, StringComparison.Ordinal);
@@ -320,25 +368,35 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query(" "));
 
         Assert.Equal(1, result.Occurrences);
-        Assert.Equal("a b", Assert.Single(result.Matches).Text);
+        Assert.Equal(" ", Assert.Single(result.Matches).Text);
     }
 
-    [Fact(DisplayName = "搜索把锚点当作行边界")]
-    public void Search_treats_anchors_as_line_boundaries()
+    [Fact(DisplayName = "搜索使用正则默认锚点")]
+    public void Search_uses_default_regex_anchors()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "L1\nL22\nL333\n");
 
-        TextSearchResult result = Run([], Query(@"^L\d+$", regex: true));
+        Assert.Empty(Run([], Query(@"^L\d+$", regex: true)).Matches);
+
+        TextSearchResult result = Run([], Query(@"(?m)^L\d+$", regex: true));
 
         Assert.Equal([1, 2, 3], result.Matches.Select(match => match.Line));
     }
 
-    [Fact(DisplayName = "搜索不跨行匹配")]
-    public void Search_does_not_match_across_lines()
+    [Fact(DisplayName = "搜索跨行匹配原文换行")]
+    public void Search_matches_across_lines()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "a\nb");
 
-        Assert.Empty(Run([], Query("a\\nb", regex: true)).Matches);
+        TextSearchMatch match = Assert.Single(
+            Run([], Query("a\nb"), characterBudget: int.MaxValue).Matches);
+
+        Assert.Equal("a\nb", match.Text);
+        Assert.Equal(3, match.Length);
+        Assert.Equal(1, match.Line);
+        Assert.Equal(0, match.Offset);
+        Assert.Equal(2, match.EndLine);
+        Assert.Equal(1, match.EndOffset);
     }
 
     [Fact(DisplayName = "搜索统计一行中的正则匹配")]
@@ -349,8 +407,8 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query(@"\d+", regex: true));
 
         Assert.Equal(3, result.Occurrences);
-        TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.Equal("a1 b22 c333", match.Text);
+        Assert.Equal(["1", "22", "333"], result.Matches.Select(match => match.Text));
+        Assert.Equal([1, 4, 8], result.Matches.Select(match => match.Offset));
     }
 
     [Fact(DisplayName = "搜索让正则匹配在数量上限处停止")]
@@ -365,7 +423,7 @@ public sealed class FileSearchTests
             occurrenceLimit: 2);
 
         Assert.Equal(2, result.Occurrences);
-        Assert.Single(result.Matches);
+        Assert.Equal(2, result.Matches.Count);
     }
 
     [Fact(DisplayName = "搜索按名称排除目录子树")]
@@ -414,10 +472,14 @@ public sealed class FileSearchTests
         int occurrenceLimit = int.MaxValue,
         IReadOnlyList<string>? include = null,
         IReadOnlyList<string>? exclude = null,
-        bool firstPerFile = false)
+        bool firstPerFile = false,
+        bool includeText = true)
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope(), access)
-            .Search(Selection(paths, include, exclude), query, characterBudget, occurrenceLimit, firstPerFile);
+            .Search(
+                Selection(paths, include, exclude),
+                query,
+                new TextSearchOptions(characterBudget, occurrenceLimit, firstPerFile, includeText));
         Assert.False(result.IsError);
         return result.Value;
     }

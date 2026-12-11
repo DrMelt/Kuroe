@@ -29,6 +29,14 @@ public sealed class TextPatternTests
         Assert.Equal(new TextMatchSummary(-1, 0), Literal("needle").Scan("Needle", 10));
     }
 
+    [Fact(DisplayName = "字面枚举按顺序给出原文范围")]
+    public void Literal_enumerates_original_ranges()
+    {
+        Assert.Equal(
+            [new TextMatch(1, 3), new TextMatch(5, 3)],
+            Literal("abc").Enumerate("xabc abc"));
+    }
+
     [Fact(DisplayName = "字面替换原样保留模板")]
     public void Literal_replace_keeps_the_template_verbatim()
     {
@@ -59,6 +67,12 @@ public sealed class TextPatternTests
     {
         Assert.Equal(new TextMatchSummary(-1, 0), RegexPattern("needle").Scan("Needle", 10));
         Assert.Equal(new TextMatchSummary(0, 2), RegexPattern("(?i)needle").Scan("Needle needle", 10));
+    }
+
+    [Fact(DisplayName = "正则枚举把换行当作普通匹配字符")]
+    public void Regex_enumerates_newlines_as_ordinary_characters()
+    {
+        Assert.Equal([new TextMatch(1, 3)], RegexPattern("a\nb").Enumerate("xa\nb"));
     }
 
     [Fact(DisplayName = "正则替换展开分组引用")]

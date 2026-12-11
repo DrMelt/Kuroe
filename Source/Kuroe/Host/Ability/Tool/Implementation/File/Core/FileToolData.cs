@@ -97,21 +97,28 @@ public sealed record FileDeleteData(
 /// <summary>文本搜索结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileSearchData(
-    IReadOnlyList<FileSearchMatchData> Matches,
+    [property: Description("匹配集合，每个匹配一项。")] IReadOnlyList<FileSearchMatchData> Matches,
     [property: Description("扫描的文件数。")] int ScannedFiles,
     [property: Description("匹配总数。")] int Occurrences,
-    [property: Description("结果是否被截断。")] bool Truncated) : IToolData;
+    [property: Description("展示预算是否耗尽或返回的匹配内容是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>文本搜索中的一处匹配。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileSearchMatchData(
     [property: Description("匹配文件的完整路径。")] string Path,
-    [property: Description("行号，从 1 起。")] int Line,
-    [property: Description("展示的行内容窗口。")] string Text,
-    [property: Description("行内容的完整字符数。")] int ContentLength,
-    [property: Description("行终止符的字符数。")] int TerminatorLength,
-    [property: Description("展示内容在行内的起始位置。")] int Offset,
-    [property: Description("展示内容是否被截断。")] bool Truncated);
+    [property: Description("匹配起始行号，从 1 起。")] int Line,
+    [property: Description("匹配起始位置在起始行内的偏移，从 0 起。")] int Offset,
+    [property: Description("匹配结束行号，从 1 起。")] int EndLine,
+    [property: Description("匹配结束位置在结束行内的偏移，从 0 起，结束位置不包含在匹配内。")] int EndOffset,
+    [property: Description("匹配内容，保留原文换行，最多返回 1000 个字符。")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Text = null,
+    [property: Description("匹配内容的完整字符数。")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    int? Length = null,
+    [property: Description("匹配内容是否被截断。")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? Truncated = null);
 
 /// <summary>批量替换结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

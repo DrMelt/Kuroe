@@ -7,7 +7,7 @@
 | 函数 | 参数 | 作用 |
 | --- | --- | --- |
 | `file/read/ReadFile` | `path` 必填，`from`、`to`、`tail`、`maxChars`、`maxLineChars` 可选，`raw` 开关 | 读取文本文件指定行号范围、末尾行或原文 |
-| `file/read/SearchText` | `pattern` 必填，`paths`、`include`、`exclude` 可选，`regex`、`unique`、`firstPerFile` 开关 | 在路径范围内按字面文本或正则搜索，按文件分组返回带行号的匹配行 |
+| `file/read/SearchText` | `pattern` 必填，`paths`、`include`、`exclude` 可选，`regex`、`unique`、`firstPerFile`、`includeText` 开关 | 在路径范围内按字面文本或正则搜索，返回每个匹配的起止行号与行内偏移，可选返回匹配内容 |
 | `file/read/ListDirectory` | `path`、`include`、`exclude`、`depth`、`kind` 可选，`recursive` 开关 | 列出目录条目，可递归、按深度、按类型与名称筛选 |
 | `file/read/GetFileInfo` | `path` 必填 | 取文件的字节大小、创建、修改、访问时间与只读、隐藏、系统、归档属性 |
 | `file/write/WriteFile` | `path`、`content` 必填，`encoding` 可选，`append` 开关 | 覆盖或追加写入文本，文件不存在时创建，父目录缺失时自动创建 |
@@ -50,19 +50,23 @@
 
 `SearchText` 在 `paths` 给出的目录或文件内搜索。`paths` 省略或为空数组时搜索路径基准目录，写成单个字符串时按一个路径处理；目录递归展开，文件按单个文件处理，多个范围重叠时按完整路径去重。
 
-`regex` 为假时 `pattern` 按字面文本匹配，为真时按 .NET 正则表达式解释。`pattern` 只拒绝空文本，纯空白按原样匹配。正则逐行匹配，`^` 与 `$` 对应行首与行尾，模式中的换行与行终止符不匹配，零宽匹配计入出现次数。正则使用非回溯引擎，不支持环视、反向引用、原子组、条件构造、`\G` 与平衡组，遇到时整次调用拒绝；非法正则同样拒绝。匹配区分大小写，需要忽略大小时在正则模式下用内联选项 `(?i)` 或 `(?i:...)`，按固定区域性比较。按整行匹配，同一行命中多处只保留一个匹配项。每个匹配项给出 `path`、`line`、`text`、`contentLength`、`terminatorLength`、`offset` 与 `truncated`。`text` 保留包含命中位置的 1000 字符窗口，行内容超过 1000 字符时 `truncated` 为真并给出完整行长与窗口起点；行长统计 CRLF 为 2 个字符、CR 与 LF 各 1 个字符、文件末行没有终止符计 0。结果按相对路径序数与行号升序排列。
+匹配在解码后的原文上进行，不归一换行，也不转换 `pattern`。CRLF、CR 与 LF 是不同字符，换行符按普通字符参与匹配。`regex` 为假时 `pattern` 按字面文本匹配，为真时按 .NET 正则表达式解释。`pattern` 只拒绝空文本，纯空白按原样匹配。正则使用 .NET 默认锚点与点号语义，`^` 与 `$` 不按行锚定，`.` 默认不匹配换行；需要跨行时使用模式中的实际换行字符或内联选项 `(?s)`。零宽匹配计入出现次数。正则使用非回溯引擎，不支持环视、反向引用、原子组、条件构造、`\G` 与平衡组，遇到时整次调用拒绝；非法正则同样拒绝。匹配区分大小写，需要忽略大小时在正则模式下用内联选项 `(?i)` 或 `(?i:...)`，按固定区域性比较。每个非重叠匹配单独返回。结果按文件的路径顺序与匹配起点升序排列。
 
-`unique` 为真时要求 `pattern` 在范围内恰好出现 1 次，出现次数按非重叠匹配计，同一行多处按多次计。出现 0 次或多次时调用失败；出现多次时列出已定位的匹配行。扫描在第二次出现后停止，判定不受结果预算影响。
+`includeText` 为假时，每个匹配只给出 `path`、`line`、`offset`、`endLine` 与 `endOffset`。`line` 是起始行号，从 1 起；`offset` 是起始位置在起始行内的偏移，从 0 起；`endLine` 与 `endOffset` 是结束位置，结束位置不包含在匹配内。
 
-`firstPerFile` 为真时每个文件只返回首个匹配行，与 `unique` 互斥。
+`includeText` 为真时，另外给出 `text`、`length` 与 `truncated`。`text` 是原文匹配内容，换行原样保留，最多 1000 个字符；超过上限时返回原文前缀，不添加省略号，`truncated` 为真。`length` 是完整匹配的字符数。`includeText` 缺省为假。
 
-结果 `data` 给出 `matches`、`scannedFiles`、`occurrences` 与 `truncated`；`truncated` 表示匹配行文本达到字符预算，之后的内容未收集。无匹配时 `matches` 为空并报告扫描的文件数。递归跳过路径准入规则命中的目录，即工作路径下的 `.kuroe` 与 `.git`，跳过重解析点目录、无法读取的文件与目录以及二进制文件。构建产物与导出资料不单独排除，用 `paths`、`include` 与 `exclude` 收窄范围。
+`unique` 为真时要求 `pattern` 在范围内恰好出现 1 次，出现次数按非重叠匹配计，同一行多处按多次计。出现 0 次或多次时调用失败；出现多次时列出已定位的匹配位置，`includeText` 为真时同时列出匹配内容。扫描在第二次出现后停止，判定不受展示预算影响。
+
+`firstPerFile` 为真时每个文件只返回首个匹配，与 `unique` 互斥。
+
+结果 `data` 给出 `matches`、`scannedFiles`、`occurrences` 与 `truncated`。`truncated` 表示展示预算耗尽，或返回的匹配内容被截断。无匹配时 `matches` 为空并报告扫描的文件数。递归跳过路径准入规则命中的目录，即工作路径下的 `.kuroe` 与 `.git`，跳过重解析点目录、无法读取的文件与目录、无法解码的文件以及二进制文件。构建产物与导出资料不单独排除，用 `paths`、`include` 与 `exclude` 收窄范围。
 
 ## 批量替换
 
 `ReplaceText` 在 `paths` 给出的目录或文件内批量替换。`paths` 必填，用于限定替换范围，写成单个字符串时按一个路径处理；目录递归展开，文件按单个文件处理，多个范围重叠时按完整路径去重。
 
-`regex` 为假时 `pattern` 按字面文本匹配，为真时按 .NET 正则表达式解释，`pattern` 与正则限制均与 `SearchText` 相同。正则作用于归一换行后的整段文件内容，`^` 与 `$` 对应文件首尾，需要逐行匹配时用内联选项 `(?m)`。每个文件替换全部不重叠匹配，单次扫描，替换文本里出现 `pattern` 不会再次匹配。`regex` 为真时 `replacement` 按 .NET 替换模板解释，支持 `$0`、`$1`、`${name}`、`$$` 与 `$&`，未知分组引用按字面写入。匹配前把文件内容与 `pattern` 的换行统一为 `\n`，写回时把每处替换文本的换行转换为该文件首处换行的风格，捕获内容里的换行同样转换，未匹配内容保持原样。字面模式 `pattern` 与 `replacement` 相同会拒绝；正则模式允许，实际没有变化时不写入。
+`regex` 为假时 `pattern` 按字面文本匹配，为真时按 .NET 正则表达式解释，`pattern` 与正则引擎限制均与 `SearchText` 相同。匹配在解码后的原文上进行，不归一 `pattern` 或文件内容，CRLF、CR 与 LF 是不同字符。正则使用 .NET 默认锚点与点号语义，`^` 与 `$` 不按行锚定；需要跨行时使用模式中的实际换行字符或内联选项 `(?s)`。每个文件替换全部不重叠匹配，单次扫描，替换文本里出现 `pattern` 不会再次匹配。`regex` 为真时 `replacement` 按 .NET 替换模板解释，支持 `$0`、`$1`、`${name}`、`$$` 与 `$&`，未知分组引用按字面写入。`replacement` 原样写入，不转换换行，捕获内容中的换行也保持原文；未匹配内容保持原样。字面模式 `pattern` 与 `replacement` 相同会拒绝；正则模式允许，实际没有变化时不写入。
 
 写回默认保留每个文件检测到的编码与 BOM，识别 UTF-8、UTF-16 与 UTF-32 的 BOM，没有 BOM 时按 UTF-8 无 BOM。`encoding` 给出时所有写回文件使用该编码，支持 `utf-8`、`utf-8-bom`、`utf-16`、`utf-16be`。
 

@@ -15,34 +15,54 @@ public sealed class LiteralTextPattern : ITextPattern
     /// <param name="source">要查找的字面文本。</param>
     public static LiteralTextPattern Create(string source) => new(source);
 
+    /// <summary>按出现顺序枚举不重叠匹配，空文本不产生匹配。</summary>
+    /// <param name="text">被查找的文本。</param>
+    public IEnumerable<TextMatch> Enumerate(string text)
+    {
+        if (Source.Length == 0)
+        {
+            yield break;
+        }
+
+        int start = 0;
+        while (start <= text.Length - Source.Length)
+        {
+            int index = text.IndexOf(Source, start, StringComparison.Ordinal);
+            if (index < 0)
+            {
+                yield break;
+            }
+
+            yield return new TextMatch(index, Source.Length);
+            start = index + Source.Length;
+        }
+    }
+
     /// <summary>统计文本中的不重叠匹配，空文本不产生匹配。</summary>
     /// <param name="text">被查找的文本。</param>
     /// <param name="limit">统计的出现次数上限。</param>
     public TextMatchSummary Scan(string text, int limit)
     {
-        if (Source.Length == 0)
+        if (limit < 1)
         {
             return new TextMatchSummary(-1, 0);
         }
 
         int first = -1;
         int count = 0;
-        int start = 0;
-        while (count < limit && start <= text.Length - Source.Length)
+        foreach (TextMatch match in Enumerate(text))
         {
-            int index = text.IndexOf(Source, start, StringComparison.Ordinal);
-            if (index < 0)
+            if (count >= limit)
             {
                 break;
             }
 
             if (first < 0)
             {
-                first = index;
+                first = match.Index;
             }
 
             count++;
-            start = index + Source.Length;
         }
 
         return new TextMatchSummary(first, count);

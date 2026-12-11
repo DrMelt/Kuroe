@@ -14,8 +14,8 @@ public sealed class SearchMatchListTextTests
     {
         TextSearchMatch[] matches =
         [
-            new(Path.Combine(Root, "a.txt"), 3, "needle", 6, 0, 0),
-            new(Path.Combine(Root, "sub", "b.txt"), 12, "needle", 6, 0, 0),
+            new(Path.Combine(Root, "a.txt"), 3, 0, 3, 6, "needle", 6, false),
+            new(Path.Combine(Root, "sub", "b.txt"), 12, 0, 12, 6, "needle", 6, false),
         ];
 
         string text = new SearchMatchListText(matches, "在 路径基准根 中匹配 2 处：", Root).ToString();
@@ -32,13 +32,23 @@ public sealed class SearchMatchListTextTests
     [Fact(DisplayName = "匹配列表文本标记截断的展示窗口")]
     public void ToString_marks_a_truncated_display_window()
     {
-        TextSearchMatch[] matches = [new(Path.Combine(Root, "a.txt"), 1, "needle", 1001, 1, 0)];
+        TextSearchMatch[] matches = [new(Path.Combine(Root, "a.txt"), 1, 0, 1, 1001, "needle", 1001, true)];
 
         string text = new SearchMatchListText(matches, "匹配：", Root).ToString();
 
         Assert.EndsWith(
-            "1 |needle（本行共 1002 字符，展示行内容第 1 至 6 字符）",
+            "1 |needle（匹配共 1001 字符，展示前 6 字符）",
             text,
             StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "匹配列表文本在隐藏内容时只给出行号")]
+    public void ToString_renders_only_line_numbers_when_text_is_hidden()
+    {
+        TextSearchMatch[] matches = [new(Path.Combine(Root, "a.txt"), 2, 3, 2, 9, null, null, null)];
+
+        string text = new SearchMatchListText(matches, "匹配：", Root).ToString();
+
+        Assert.EndsWith("2 |", text, StringComparison.Ordinal);
     }
 }

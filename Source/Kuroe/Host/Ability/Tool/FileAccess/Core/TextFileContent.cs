@@ -6,33 +6,50 @@ using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
-/// <summary>一个文本文件的内容与格式：原文、归一换行的文本、换行风格、编码，以及归一文本到原文的索引映射。
-/// 匹配在归一文本上进行，替换写回原文，未匹配部分的换行不被改写。</summary>
+/// <summary>一个文本文件的内容与编码：原文与原文行索引。
+/// 搜索与批量替换都在原文上进行，换行符按普通字符参与匹配。</summary>
 public sealed class TextFileContent
 {
-    private readonly string _normalized;
     private readonly Encoding _encoding;
-    private readonly int[] _map;
+    private readonly int[] _lineStarts;
 
-    private TextFileContent(
-        string original,
-        string normalized,
-        NewLineStyle newLine,
-        Encoding encoding,
-        int[] map)
+    private TextFileContent(string original, Encoding encoding)
     {
         Original = original;
-        _normalized = normalized;
-        NewLine = newLine;
         _encoding = encoding;
-        _map = map;
+        _lineStarts = BuildLineStarts(original);
     }
 
     /// <summary>文件原文，保留原有换行。</summary>
     public string Original { get; }
 
-    /// <summary>文件首处换行的风格，没有换行时为 LF。</summary>
-    public NewLineStyle NewLine { get; }
+    /// <summary>按原文下标取行号与行内偏移，行号从 1 起，偏移从 0 起。</summary>
+    /// <param name="index">原文下标，允许等于原文长度。</param>
+    public TextFilePosition Position(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, Original.Length);
+
+        int line = Array.BinarySearch(_lineStarts, index);
+        if (line < 0)
+        {
+            line = ~line - 1;
+        }
+
+        return new TextFilePosition(line + 1, index - _lineStarts[line]);
+    }
+
+    /// <summary>按原文范围取子串。</summary>
+    /// <param name="start">起始下标。</param>
+    /// <param name="length">字符数。</param>
+    public string OriginalSlice(int start, int length)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(start, Original.Length - length);
+
+        return Original.Substring(start, length);
+    }
 
     /// <summary>读取文本文件。二进制文件与读取失败返回错误。</summary>
     public static ErrorOr<TextFileContent> Read(IResolvedFile file)
@@ -64,14 +81,8 @@ public sealed class TextFileContent
                 bytes,
                 format.PreambleLength,
                 bytes.Length - format.PreambleLength);
-            string normalized = NewLineStyle.Normalize(original);
 
-            return new TextFileContent(
-                original,
-                normalized,
-                NewLineStyle.Detect(original),
-                format.Encoding,
-                BuildMap(original, normalized));
+            return new TextFileContent(original, format.Encoding);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DecoderFallbackException)
         {
@@ -101,11 +112,12 @@ public sealed class TextFileContent
             ? ToolErrors.ReadFailed($"读取失败：{resolved.FirstError.Description}")
             : Read(resolved.Value, format);
     }
-    /// <summary>按替换条件替换原文，匹配在归一文本上进行，替换文本写回原文，未匹配内容保持原样。</summary>
+
+    /// <summary>按替换条件替换原文，匹配在原文上进行，替换文本原样写入，未匹配内容保持原样。</summary>
     /// <param name="replacement">替换条件。</param>
     public TextFileReplacement Replace(TextReplacement replacement)
     {
-        List<TextMatchReplacement> matches = [.. replacement.Pattern.Replace(_normalized, replacement.Replacement)];
+        List<TextMatchReplacement> matches = [.. replacement.Pattern.Replace(Original, replacement.Replacement)];
         if (matches.Count == 0)
         {
             return new TextFileReplacement(Original, 0, []);
@@ -116,11 +128,9 @@ public sealed class TextFileContent
         int last = 0;
         foreach (TextMatchReplacement match in matches)
         {
-            int start = _map[match.Index];
-            int end = _map[match.Index + match.Length];
-            result.Append(Original, last, start - last);
-            result.Append(NewLine.Convert(match.Text));
-            last = end;
+            result.Append(Original, last, match.Index - last);
+            result.Append(match.Text);
+            last = match.Index + match.Length;
             starts.Add(match.Index);
         }
 
@@ -129,25 +139,13 @@ public sealed class TextFileContent
         return new TextFileReplacement(result.ToString(), matches.Count, [.. LinesOf(starts).Distinct()]);
     }
 
-    /// <summary>取每个匹配起始位置在归一文本中的行号，行号从 1 起。matches 须按起始位置升序。</summary>
+    /// <summary>取每个匹配起始位置在原文中的行号，行号从 1 起。matches 须按起始位置升序。</summary>
     private List<int> LinesOf(IReadOnlyList<int> matches)
     {
         List<int> lines = [];
-        int line = 1;
-        int cursor = 0;
         foreach (int match in matches)
         {
-            while (cursor < match)
-            {
-                if (_normalized[cursor] == '\n')
-                {
-                    line++;
-                }
-
-                cursor++;
-            }
-
-            lines.Add(line);
+            lines.Add(Position(match).Line);
         }
 
         return lines;
@@ -170,23 +168,28 @@ public sealed class TextFileContent
             ? resolved.ErrorsOrEmptyList
             : Write(resolved.Value, content, encodingOverride);
     }
-    /// <summary>建立归一文本下标到原文下标的映射，CRLF 与 CR 在归一文本中各占一个下标并映射到原文起点。</summary>
-    private static int[] BuildMap(string original, string normalized)
+
+    /// <summary>建立原文各行起始下标，CRLF、CR 与 LF 都识别为行终止符。</summary>
+    private static int[] BuildLineStarts(string text)
     {
-        int[] map = new int[normalized.Length + 1];
-        int originalIndex = 0;
-        for (int normalizedIndex = 0; normalizedIndex < normalized.Length; normalizedIndex++)
+        List<int> starts = [0];
+        for (int index = 0; index < text.Length; index++)
         {
-            map[normalizedIndex] = originalIndex;
-            originalIndex += original[originalIndex] == '\r'
-                && originalIndex + 1 < original.Length
-                && original[originalIndex + 1] == '\n'
-                ? 2
-                : 1;
+            if (text[index] == '\r')
+            {
+                if (index + 1 < text.Length && text[index + 1] == '\n')
+                {
+                    index++;
+                }
+
+                starts.Add(index + 1);
+            }
+            else if (text[index] == '\n')
+            {
+                starts.Add(index + 1);
+            }
         }
 
-        map[normalized.Length] = original.Length;
-
-        return map;
+        return [.. starts];
     }
 }

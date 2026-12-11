@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
-/// <summary>批量文本替换：范围展开、名称过滤、二进制跳过、预览、编码与换行保持。</summary>
+/// <summary>批量文本替换：范围展开、名称过滤、二进制跳过、预览、编码与原文换行保持。</summary>
 public sealed class FileReplacerTests
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -29,6 +29,18 @@ public sealed class FileReplacerTests
         Assert.Equal("x\nx", _files.ReadText(first));
         Assert.Equal("x", _files.ReadText(second));
         Assert.Equal([1, 2], result.Files.Single(file => Path.GetFileName(file.File) == "a.txt").Lines);
+    }
+
+    [Fact(DisplayName = "替换按原文换行匹配")]
+    public void Replace_matches_raw_newlines_in_patterns()
+    {
+        string file = Path.Combine(_root, "a.txt");
+        _files.AddFile(file, "one\r\ntwo");
+
+        TextReplaceResult result = Run(["."], Replacement("one\ntwo", "x"));
+
+        Assert.Empty(result.Files);
+        Assert.Equal("one\r\ntwo", _files.ReadText(file));
     }
 
     [Fact(DisplayName = "替换按名称过滤")]
@@ -107,8 +119,8 @@ public sealed class FileReplacerTests
         Assert.Equal("needle", _files.ReadText(file));
     }
 
-    [Fact(DisplayName = "替换保留编码与换行")]
-    public void Replace_preserves_encoding_and_newline()
+    [Fact(DisplayName = "替换保留编码与 replacement 原文换行")]
+    public void Replace_preserves_encoding_and_raw_replacement_newlines()
     {
         string file = Path.Combine(_root, "utf16.txt");
         _files.AddFile(file, "a\r\nb", Encoding.Unicode);
@@ -118,7 +130,7 @@ public sealed class FileReplacerTests
         byte[] bytes = _files.ReadBytes(file);
         Assert.Equal(1, result.ChangedFiles);
         Assert.Equal(new byte[] { 0xFF, 0xFE }, bytes[..2]);
-        Assert.Equal("x\r\ny\r\nb", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
+        Assert.Equal("x\ny\r\nb", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
     }
 
     [Fact(DisplayName = "替换遵循编码覆盖")]

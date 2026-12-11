@@ -28,9 +28,4 @@ public sealed record TextQuery
 
     /// <summary>按条件中的模式文本建立查找模式。</summary>
     public ErrorOr<ITextPattern> CreatePattern() => TextPatternFactory.Create(IsRegex, Pattern);
-
-    /// <summary>按条件中的模式种类为另一份模式文本建立查找模式。</summary>
-    /// <param name="source">模式文本。</param>
-    public ErrorOr<ITextPattern> CreatePattern(string source) =>
-        TextPatternFactory.Create(IsRegex, source);
 }

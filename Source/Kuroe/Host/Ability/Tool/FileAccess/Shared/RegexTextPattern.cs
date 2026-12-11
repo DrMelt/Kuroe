@@ -39,6 +39,16 @@ public sealed class RegexTextPattern : ITextPattern
         }
     }
 
+    /// <summary>按出现顺序枚举不重叠匹配，零宽匹配按单个字符推进。</summary>
+    /// <param name="text">被查找的文本。</param>
+    public IEnumerable<TextMatch> Enumerate(string text)
+    {
+        foreach (Match match in _regex.Matches(text))
+        {
+            yield return new TextMatch(match.Index, match.Length);
+        }
+    }
+
     /// <summary>统计文本中的不重叠匹配，零宽匹配按单个字符推进。</summary>
     /// <param name="text">被查找的文本。</param>
     /// <param name="limit">统计的出现次数上限。</param>
@@ -51,7 +61,7 @@ public sealed class RegexTextPattern : ITextPattern
 
         int first = -1;
         int count = 0;
-        foreach (ValueMatch match in _regex.EnumerateMatches(text))
+        foreach (TextMatch match in Enumerate(text))
         {
             if (count >= limit)
             {

@@ -411,7 +411,7 @@ public sealed class FileToolsTests
             string.Join('\n', Enumerable.Range(1, 12).Select(line => line is 3 or 12 ? "needle" : $"L{line}")));
         _files.AddFile(PathOf("sub/b.txt"), "one\ntwo\nneedle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle"));
         JsonElement[] matches = Matches(data);
 
         Assert.Equal(3, data.GetProperty("occurrences").GetInt32());
@@ -428,11 +428,13 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "needle needle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
-        JsonElement match = Assert.Single(Matches(data));
+        JsonElement data = SearchData(("pattern", "needle"));
+        JsonElement[] matches = Matches(data);
 
         Assert.Equal(2, data.GetProperty("occurrences").GetInt32());
-        Assert.Equal("needle needle", match.GetProperty("text").GetString());
+        Assert.Equal(2, matches.Length);
+        Assert.All(matches, match => Assert.Equal("needle", match.GetProperty("text").GetString()));
+        Assert.Equal([0, 7], matches.Select(match => match.GetProperty("offset").GetInt32()));
     }
 
     [Fact(DisplayName = "文件工具搜索按范围与名称过滤")]
@@ -443,8 +445,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/c.cs"), "needle");
         string[] paths = ["Source"];
 
-        JsonElement data = CallData(
-            "SearchText",
+        JsonElement data = SearchData(
             ("pattern", "needle"),
             ("paths", paths),
             ("include", CsNames));
@@ -458,7 +459,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Tests/a.cs"), "needle");
         _files.AddFile(PathOf("Source/b.cs"), "needle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("exclude", TestsDirectory));
+        JsonElement data = SearchData(("pattern", "needle"), ("exclude", TestsDirectory));
 
         Assert.Equal([PathOf(Path.Combine("Source", "b.cs"))], MatchPaths(data));
     }
@@ -469,7 +470,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
         _files.AddFile(PathOf("b.txt"), "needle\nneedle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("firstPerFile", true));
+        JsonElement data = SearchData(("pattern", "needle"), ("firstPerFile", true));
         JsonElement[] matches = Matches(data);
 
         Assert.Equal(2, data.GetProperty("occurrences").GetInt32());
@@ -490,8 +491,8 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "Needle");
 
-        JsonElement missing = CallData("SearchText", ("pattern", "needle"));
-        JsonElement matched = CallData("SearchText", ("pattern", "(?i)needle"), ("regex", true));
+        JsonElement missing = SearchData(("pattern", "needle"));
+        JsonElement matched = SearchData(("pattern", "(?i)needle"), ("regex", true));
 
         Assert.Equal(0, missing.GetProperty("matches").GetArrayLength());
         Assert.Equal(0, missing.GetProperty("occurrences").GetInt32());
@@ -510,11 +511,11 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "a b");
 
-        JsonElement data = CallData("SearchText", ("pattern", " "));
+        JsonElement data = SearchData(("pattern", " "));
         JsonElement match = Assert.Single(Matches(data));
 
         Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
-        Assert.Equal("a b", match.GetProperty("text").GetString());
+        Assert.Equal(" ", match.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "搜索接受正则模式")]
@@ -522,7 +523,7 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "L1\nL22");
 
-        JsonElement data = CallData("SearchText", ("pattern", "^L\\d+$"), ("regex", true));
+        JsonElement data = SearchData(("pattern", "(?m)^L\\d+$"), ("regex", true));
 
         Assert.Equal(2, data.GetProperty("occurrences").GetInt32());
         Assert.Equal([1, 2], MatchLines(data));
@@ -553,7 +554,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf(".kuroe/catalog.json"), "needle");
         _files.AddFile(PathOf("visible.txt"), "needle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle"));
 
         Assert.Equal([PathOf("visible.txt")], MatchPaths(data));
     }
@@ -563,7 +564,7 @@ public sealed class FileToolsTests
     {
         _files.AddDirectory(_root);
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle"));
 
         Assert.Equal(0, data.GetProperty("scannedFiles").GetInt32());
         Assert.Equal(0, data.GetProperty("matches").GetArrayLength());
@@ -576,7 +577,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.md"), "needle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("paths", stringArray));
+        JsonElement data = SearchData(("pattern", "needle"), ("paths", stringArray));
 
         Assert.Equal([PathOf(Path.Combine("Source", "a.txt"))], MatchPaths(data));
     }
@@ -590,35 +591,35 @@ public sealed class FileToolsTests
         Assert.Contains("不能为空", output);
     }
 
-    [Fact(DisplayName = "搜索按字符上限截断输出")]
-    public void SearchText_truncates_output_at_the_character_limit()
+    [Fact(DisplayName = "搜索按字符上限截断匹配内容")]
+    public void SearchText_truncates_match_text_at_the_character_limit()
     {
         _files.AddFile(
             PathOf("long.txt"),
             string.Join('\n', Enumerable.Range(1, 12).Select(_ => $"needle{new string('a', 995)}")));
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle.*"), ("regex", true));
         JsonElement match = Matches(data)[0];
 
         Assert.True(data.GetProperty("truncated").GetBoolean());
         Assert.Equal(1000, match.GetProperty("text").GetString()?.Length);
-        Assert.Equal(1001, match.GetProperty("contentLength").GetInt32());
+        Assert.Equal(1001, match.GetProperty("length").GetInt32());
         Assert.Equal(0, match.GetProperty("offset").GetInt32());
         Assert.True(match.GetProperty("truncated").GetBoolean());
     }
 
-    [Fact(DisplayName = "展示达到上限行时搜索不标记")]
-    public void SearchText_does_not_mark_a_line_at_the_display_limit()
+    [Fact(DisplayName = "匹配达到上限时搜索不标记截断")]
+    public void SearchText_does_not_mark_a_match_at_the_display_limit()
     {
         string line = $"needle{new string('a', 994)}";
         _files.AddFile(PathOf("a.txt"), line);
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle.*"), ("regex", true));
         JsonElement match = Assert.Single(Matches(data));
 
         Assert.False(data.GetProperty("truncated").GetBoolean());
         Assert.Equal(line, match.GetProperty("text").GetString());
-        Assert.Equal(1000, match.GetProperty("contentLength").GetInt32());
+        Assert.Equal(1000, match.GetProperty("length").GetInt32());
         Assert.False(match.GetProperty("truncated").GetBoolean());
     }
 
@@ -627,25 +628,58 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), $"{new string('a', 1000)}needle");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle"));
         JsonElement match = Assert.Single(Matches(data));
 
-        Assert.Contains("needle", match.GetProperty("text").GetString(), StringComparison.Ordinal);
-        Assert.Equal(1006, match.GetProperty("contentLength").GetInt32());
-        Assert.Equal(6, match.GetProperty("offset").GetInt32());
-        Assert.True(match.GetProperty("truncated").GetBoolean());
+        Assert.Equal("needle", match.GetProperty("text").GetString());
+        Assert.Equal(6, match.GetProperty("length").GetInt32());
+        Assert.Equal(1000, match.GetProperty("offset").GetInt32());
+        Assert.Equal(1006, match.GetProperty("endOffset").GetInt32());
+        Assert.False(match.GetProperty("truncated").GetBoolean());
     }
 
-    [Fact(DisplayName = "搜索保留匹配行的末尾空白")]
-    public void SearchText_keeps_trailing_whitespace_of_matched_lines()
+    [Fact(DisplayName = "搜索保留匹配模式中的末尾空白")]
+    public void SearchText_keeps_trailing_whitespace_in_the_match()
     {
         _files.AddFile(PathOf("a.txt"), "needle \n");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement data = SearchData(("pattern", "needle "));
         JsonElement match = Assert.Single(Matches(data));
 
         Assert.Equal("needle ", match.GetProperty("text").GetString());
-        Assert.Equal(1, match.GetProperty("terminatorLength").GetInt32());
+        Assert.Equal(7, match.GetProperty("length").GetInt32());
+    }
+
+    [Fact(DisplayName = "搜索跨行返回原文匹配内容")]
+    public void SearchText_returns_cross_line_match_text()
+    {
+        _files.AddFile(PathOf("a.txt"), "before\r\nfoo\r\nbar\r\nafter");
+
+        JsonElement data = SearchData(("pattern", "foo\r\nbar"));
+        JsonElement match = Assert.Single(Matches(data));
+
+        Assert.Equal("foo\r\nbar", match.GetProperty("text").GetString());
+        Assert.Equal(8, match.GetProperty("length").GetInt32());
+        Assert.Equal(2, match.GetProperty("line").GetInt32());
+        Assert.Equal(0, match.GetProperty("offset").GetInt32());
+        Assert.Equal(3, match.GetProperty("endLine").GetInt32());
+        Assert.Equal(3, match.GetProperty("endOffset").GetInt32());
+    }
+
+    [Fact(DisplayName = "搜索默认不返回匹配内容与长度")]
+    public void SearchText_omits_match_text_and_length_by_default()
+    {
+        _files.AddFile(PathOf("a.txt"), "needle");
+
+        JsonElement data = CallData("SearchText", ("pattern", "needle"));
+        JsonElement match = Assert.Single(Matches(data));
+
+        Assert.False(match.TryGetProperty("text", out _));
+        Assert.False(match.TryGetProperty("length", out _));
+        Assert.False(match.TryGetProperty("truncated", out _));
+        Assert.Equal(1, match.GetProperty("line").GetInt32());
+        Assert.Equal(0, match.GetProperty("offset").GetInt32());
+        Assert.Equal(6, match.GetProperty("endOffset").GetInt32());
     }
 
     [Fact(DisplayName = "唯一搜索返回唯一匹配")]
@@ -653,7 +687,7 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "before\nneedle\nafter");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("unique", true));
+        JsonElement data = SearchData(("pattern", "needle"), ("unique", true));
         JsonElement match = Assert.Single(Matches(data));
 
         Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
@@ -666,8 +700,7 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "before\nL22\nafter");
 
-        JsonElement data = CallData(
-            "SearchText",
+        JsonElement data = SearchData(
             ("pattern", @"L\d+"),
             ("regex", true),
             ("unique", true));
@@ -703,7 +736,7 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("unique", true));
+        string output = Call("SearchText", ("pattern", "needle"), ("unique", true), ("includeText", true));
 
         Assert.Contains("至少出现 2 处", output);
         Assert.Contains("不是唯一匹配", output);
@@ -727,13 +760,13 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), $"needle{new string('a', 9000)}");
 
-        JsonElement data = CallData("SearchText", ("pattern", "needle"), ("unique", true));
+        JsonElement data = SearchData(("pattern", "needle"), ("unique", true));
         JsonElement match = Assert.Single(Matches(data));
 
         Assert.Equal(1, data.GetProperty("occurrences").GetInt32());
-        Assert.Contains("needle", match.GetProperty("text").GetString(), StringComparison.Ordinal);
-        Assert.Equal(9006, match.GetProperty("contentLength").GetInt32());
-        Assert.True(match.GetProperty("truncated").GetBoolean());
+        Assert.Equal("needle", match.GetProperty("text").GetString());
+        Assert.Equal(6, match.GetProperty("length").GetInt32());
+        Assert.False(match.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "唯一搜索拒绝同一行的多个匹配")]
@@ -741,10 +774,10 @@ public sealed class FileToolsTests
     {
         _files.AddFile(PathOf("a.txt"), "needle needle");
 
-        string output = Call("SearchText", ("pattern", "needle"), ("unique", true));
+        string output = Call("SearchText", ("pattern", "needle"), ("unique", true), ("includeText", true));
 
         Assert.Contains("至少出现 2 处", output);
-        Assert.Contains("1 |needle needle", output);
+        Assert.Contains("1 |needle", output);
     }
 
     [Fact(DisplayName = "省略路径时列目录列出根")]
@@ -1726,6 +1759,11 @@ public sealed class FileToolsTests
         JsonElement firstPerFile = Parameter(definitions, "SearchText", "firstPerFile");
         Assert.True(IsFlag(firstPerFile));
         Assert.False(Required(definitions, "SearchText", "firstPerFile"));
+
+        JsonElement includeText = Parameter(definitions, "SearchText", "includeText");
+        Assert.True(IsFlag(includeText));
+        Assert.False(Required(definitions, "SearchText", "includeText"));
+        Assert.False(includeText.GetProperty("default").GetBoolean());
     }
 
     [Fact(DisplayName = "替换声明名称筛选")]
@@ -1927,6 +1965,13 @@ public sealed class FileToolsTests
         using JsonDocument document = JsonDocument.Parse(Render(name, args));
 
         return document.RootElement.GetProperty("data").Clone();
+    }
+
+    private JsonElement SearchData(params (string Key, object? Value)[] args)
+    {
+        (string Key, object? Value)[] parameters = [.. args, ("includeText", true)];
+
+        return CallData("SearchText", parameters);
     }
 
     private static JsonElement[] Lines(JsonElement data) =>

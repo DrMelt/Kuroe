@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 
-/// <summary>文本替换条件：缺参数、空 pattern、区分大小写时的相同文本与换行归一。</summary>
+/// <summary>文本替换条件：缺参数、空 pattern、区分大小写时的相同文本与原文换行保留。</summary>
 public sealed class TextReplacementTests
 {
     [Fact(DisplayName = "创建拒绝缺少替换文本")]
@@ -24,12 +24,13 @@ public sealed class TextReplacementTests
         Assert.Contains("相同", result.FirstError.Description);
     }
 
-    [Fact(DisplayName = "创建拒绝归一化后相同的文本")]
-    public void Create_rejects_identical_text_after_newline_normalization()
+    [Fact(DisplayName = "创建接受换行不同的原文文本")]
+    public void Create_accepts_different_raw_newlines()
     {
-        ErrorOr<TextReplacement> result = TextReplacement.Create(Query("a\r\nb"), "a\nb");
+        TextReplacement replacement = Success(TextReplacement.Create(Query("a\r\nb"), "a\nb"));
 
-        Assert.True(result.IsError);
+        Assert.Equal("a\r\nb", replacement.Pattern.Source);
+        Assert.Equal("a\nb", replacement.Replacement);
     }
 
     [Fact(DisplayName = "创建接受空替换")]
@@ -40,13 +41,13 @@ public sealed class TextReplacementTests
         Assert.Equal(string.Empty, replacement.Replacement);
     }
 
-    [Fact(DisplayName = "创建归一化模式与替换文本的换行")]
-    public void Create_normalizes_pattern_and_replacement_newlines()
+    [Fact(DisplayName = "创建保留模式与替换文本的原文换行")]
+    public void Create_keeps_raw_pattern_and_replacement_newlines()
     {
         TextReplacement replacement = Success(TextReplacement.Create(Query("a\r\nb\rc"), "x\r\ny\nz"));
 
-        Assert.Equal("a\nb\nc", replacement.Pattern.Source);
-        Assert.Equal("x\ny\nz", replacement.Replacement);
+        Assert.Equal("a\r\nb\rc", replacement.Pattern.Source);
+        Assert.Equal("x\r\ny\nz", replacement.Replacement);
     }
 
     [Fact(DisplayName = "正则匹配相同文本时创建仍接受")]

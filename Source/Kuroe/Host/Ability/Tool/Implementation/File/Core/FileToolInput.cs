@@ -30,9 +30,12 @@ internal sealed record SearchTextInput(
     [property: Description("要求 pattern 在范围内恰好出现 1 次，同一行多处按多次计，出现 0 次或多次时调用失败，多次时列出已定位的匹配行，布尔，缺省为假")]
     [property: ToolSchema("""{"type":"boolean","default":false}""")]
     bool Unique = false,
-    [property: Description("每个文件只返回首个匹配行，与 unique 互斥，布尔，缺省为假")]
+    [property: Description("每个文件只返回首个匹配，与 unique 互斥，布尔，缺省为假")]
     [property: ToolSchema("""{"type":"boolean","default":false}""")]
-    bool FirstPerFile = false) : IToolInput;
+    bool FirstPerFile = false,
+    [property: Description("是否返回匹配内容与完整长度，布尔，缺省为假")]
+    [property: ToolSchema("""{"type":"boolean","default":false}""")]
+    bool IncludeText = false) : IToolInput;
 
 /// <summary>列出目录的输入。</summary>
 internal sealed record ListDirectoryInput(

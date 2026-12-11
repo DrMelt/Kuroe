@@ -29,7 +29,7 @@ public sealed class SearchTextTool
     /// <summary>在路径范围内按字面文本或正则表达式搜索文件内容。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/SearchText"),
-        "在路径基准目录内按字面文本或正则表达式搜索文件内容，按文件分组返回相对路径与带行号的匹配行。正则逐行匹配，^ 与 $ 对应行首与行尾，模式中的换行不匹配，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件，匹配整行，同一行多处只展示一行，输出单行保留包含命中位置的 1000 字符窗口，被截断时在保留内容后标注包含终止符的完整行长与展示的行内容区间，输出超过 8000 字符时截断。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
+        "在路径基准目录内按字面文本或正则表达式搜索文件内容，返回匹配的起止行号与行内偏移。匹配在原文上进行，换行符按普通字符参与匹配，不归一模式或文件内容。正则使用 .NET 默认锚点与点号语义，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件。每个匹配单独返回，默认不返回匹配内容与长度；includeText 为真时返回原文匹配内容与完整长度，内容最多 1000 个字符，截断时不添加省略号。展示位置与内容累计超过 8000 字符时停止收集。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         ToolInputSchema.FromType(FileToolJson.Default.SearchTextInput),
         FileToolJson.Default.FileSearchData,
         variables: [PathVariables.RootName]);
@@ -91,15 +91,22 @@ public sealed class SearchTextTool
         IReadOnlyList<PathArgument> paths = selection.Value.Paths;
         string scope = Scope(paths);
 
-        ErrorOr<TextSearchResult> result = unique
-            ? _search.Search(selection.Value, query.Value, characterBudget: int.MaxValue, occurrenceLimit: DuplicateThreshold)
-            : _search.Search(selection.Value, query.Value, TextOutputLimit.Characters, firstPerFile: firstPerFile);
+        TextSearchOptions options = unique
+            ? new TextSearchOptions(
+                CharacterBudget: int.MaxValue,
+                OccurrenceLimit: DuplicateThreshold,
+                IncludeText: input.IncludeText)
+            : new TextSearchOptions(
+                CharacterBudget: TextOutputLimit.Characters,
+                OccurrenceLimit: int.MaxValue,
+                FirstPerFile: firstPerFile,
+                IncludeText: input.IncludeText);
+
+        ErrorOr<TextSearchResult> result = _search.Search(selection.Value, query.Value, options);
         if (result.IsError)
         {
             return result.ErrorsOrEmptyList;
         }
-
-
 
         if (unique)
         {
@@ -124,15 +131,16 @@ public sealed class SearchTextTool
                 .. result.Value.Matches.Select(match => new FileSearchMatchData(
                     match.File,
                     match.Line,
-                    match.Text,
-                    match.ContentLength,
-                    match.TerminatorLength,
                     match.Offset,
+                    match.EndLine,
+                    match.EndOffset,
+                    match.Text,
+                    match.Length,
                     match.Truncated)),
             ],
             result.Value.ScannedFiles,
             result.Value.Occurrences,
-            result.Value.Truncated || result.Value.Matches.Any(match => match.Truncated));
+            result.Value.Truncated || result.Value.Matches.Any(match => match.Truncated == true));
 
         return ToolDataJson.Payload(data, FileToolJson.Default.FileSearchData);
     }
@@ -146,7 +154,7 @@ public sealed class SearchTextTool
     /// <summary>范围内没有可搜索文件时的文本。</summary>
     private static string NoSearchableFiles(string scope) => $"在 {scope} 中没有可搜索的文件。";
 
-    /// <summary>唯一性校验失败的交回文本，列出已定位的匹配行。</summary>
+    /// <summary>唯一性校验失败的交回文本，列出已定位的匹配。</summary>
     private string Duplicate(TextSearchResult result, TextQuery query, string scope)
     {
         string header = $"在 {scope} 中 {query.Pattern} 至少出现 {result.Occurrences} 处，不是唯一匹配：";

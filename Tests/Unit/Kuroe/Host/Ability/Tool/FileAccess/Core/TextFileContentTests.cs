@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
-/// <summary>文本文件内容：编码与 BOM 保持、换行保持、归一匹配与原文索引映射。</summary>
+/// <summary>文本文件内容：编码与 BOM 保持、原文匹配、原文换行与行索引。</summary>
 public sealed class TextFileContentTests
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -79,17 +79,30 @@ public sealed class TextFileContentTests
         Assert.Equal("外容", Encoding.UTF32.GetString(bytes, 4, bytes.Length - 4));
     }
 
-    [Fact(DisplayName = "替换跨 CRLF 匹配多行文本")]
+    [Fact(DisplayName = "替换在 CRLF 原文上跨行匹配")]
     public void Replace_matches_multiline_text_across_crlf()
     {
         string file = Path.Combine(_root, "crlf.txt");
         _files.AddFile(file, "one\r\ntwo\r\nthree");
 
         TextFileContent content = Read(file);
-        TextFileReplacement change = content.Replace(Replacement("one\ntwo", "ONE\nTWO"));
+        TextFileReplacement change = content.Replace(Replacement("one\r\ntwo", "ONE\r\nTWO"));
 
         Assert.Equal(1, change.Replacements);
         Assert.Equal("ONE\r\nTWO\r\nthree", change.Text);
+    }
+
+    [Fact(DisplayName = "替换不把 LF 模式归一为 CRLF")]
+    public void Replace_does_not_normalize_line_endings()
+    {
+        string file = Path.Combine(_root, "crlf.txt");
+        _files.AddFile(file, "one\r\ntwo");
+
+        TextFileContent content = Read(file);
+        TextFileReplacement change = content.Replace(Replacement("one\ntwo", "ONE\nTWO"));
+
+        Assert.Equal(0, change.Replacements);
+        Assert.Equal("one\r\ntwo", change.Text);
     }
 
     [Fact(DisplayName = "替换保留未触及的混合换行")]
@@ -101,12 +114,11 @@ public sealed class TextFileContentTests
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("b", "B"));
 
-        Assert.Equal(NewLineStyle.CrLf, content.NewLine);
         Assert.Equal("a\r\nB\nc\r\n", change.Text);
     }
 
-    [Fact(DisplayName = "替换把替换文本的换行转为文件风格")]
-    public void Replace_converts_replacement_newlines_to_file_style()
+    [Fact(DisplayName = "替换保留 replacement 的原文换行")]
+    public void Replace_keeps_replacement_newlines()
     {
         string file = Path.Combine(_root, "style.txt");
         _files.AddFile(file, "a\r\nb");
@@ -114,11 +126,11 @@ public sealed class TextFileContentTests
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("a", "x\ny"));
 
-        Assert.Equal("x\r\ny\r\nb", change.Text);
+        Assert.Equal("x\ny\r\nb", change.Text);
     }
 
-    [Fact(DisplayName = "CR 文件中的替换换行转为回车")]
-    public void Replace_converts_replacement_newlines_to_cr_for_cr_files()
+    [Fact(DisplayName = "CR 文件中的 replacement 换行保持原文")]
+    public void Replace_keeps_replacement_newlines_in_cr_files()
     {
         string file = Path.Combine(_root, "cr.txt");
         _files.AddFile(file, "a\rb");
@@ -126,12 +138,11 @@ public sealed class TextFileContentTests
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("a", "x\ny"));
 
-        Assert.Equal(NewLineStyle.Cr, content.NewLine);
-        Assert.Equal("x\ry\rb", change.Text);
+        Assert.Equal("x\ny\rb", change.Text);
     }
 
-    [Fact(DisplayName = "没有换行的文件使用 LF")]
-    public void Replace_uses_lf_for_files_without_newlines()
+    [Fact(DisplayName = "没有换行的文件中的 replacement 换行保持原文")]
+    public void Replace_keeps_replacement_newlines_without_file_newlines()
     {
         string file = Path.Combine(_root, "flat.txt");
         _files.AddFile(file, "a");
@@ -139,7 +150,6 @@ public sealed class TextFileContentTests
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("a", "x\ny"));
 
-        Assert.Equal(NewLineStyle.Lf, content.NewLine);
         Assert.Equal("x\ny", change.Text);
     }
 
@@ -207,14 +217,14 @@ public sealed class TextFileContentTests
         Assert.Equal([1], change.Lines);
     }
 
-    [Fact(DisplayName = "替换转换展开匹配文本中的换行")]
-    public void Replace_converts_newlines_in_expanded_match_text()
+    [Fact(DisplayName = "替换展开匹配文本中的原文换行")]
+    public void Replace_expands_raw_newlines_in_match_text()
     {
         string file = Path.Combine(_root, "crlf-regex.txt");
         _files.AddFile(file, "one a\r\nb two");
 
         TextFileContent content = Read(file);
-        TextFileReplacement change = content.Replace(Replacement("a(\n)b", "X$1Y", regex: true));
+        TextFileReplacement change = content.Replace(Replacement("a(\r\n)b", "X$1Y", regex: true));
 
         Assert.Equal("one X\r\nY two", change.Text);
         Assert.Equal(1, change.Replacements);
@@ -235,8 +245,8 @@ public sealed class TextFileContentTests
         Assert.Equal([1], change.Lines);
     }
 
-    [Fact(DisplayName = "替换在末尾换行的两个美元位置插入")]
-    public void Replace_inserts_at_both_dollar_positions_of_a_trailing_newline()
+    [Fact(DisplayName = "替换在末尾换行的原文美元位置插入")]
+    public void Replace_inserts_at_raw_dollar_positions_of_a_trailing_newline()
     {
         string file = Path.Combine(_root, "trailing.txt");
         _files.AddFile(file, "a\r\n");
@@ -244,7 +254,7 @@ public sealed class TextFileContentTests
         TextFileContent content = Read(file);
         TextFileReplacement change = content.Replace(Replacement("$", "X", regex: true));
 
-        Assert.Equal("aX\r\nX", change.Text);
+        Assert.Equal("a\rX\nX", change.Text);
         Assert.Equal(2, change.Replacements);
         Assert.Equal([1, 2], change.Lines);
     }
@@ -260,6 +270,34 @@ public sealed class TextFileContentTests
 
         Assert.Equal("bb", change.Text);
         Assert.Equal(2, change.Replacements);
+    }
+
+    [Fact(DisplayName = "原文位置按 CRLF、CR 与 LF 给出行号")]
+    public void Position_reports_lines_from_original_newlines()
+    {
+        string file = Path.Combine(_root, "positions.txt");
+        _files.AddFile(file, "a\r\nbc\rd\ne");
+
+        TextFileContent content = Read(file);
+
+        Assert.Equal(new TextFilePosition(1, 0), content.Position(0));
+        Assert.Equal(new TextFilePosition(2, 0), content.Position(3));
+        Assert.Equal(new TextFilePosition(3, 0), content.Position(6));
+        Assert.Equal(new TextFilePosition(4, 0), content.Position(8));
+        Assert.Equal(new TextFilePosition(4, 1), content.Position(9));
+        Assert.Equal("bc", content.OriginalSlice(3, 2));
+    }
+
+    [Fact(DisplayName = "原文位置把末尾换行后的位置算作下一行")]
+    public void Position_reports_the_trailing_line_after_a_final_newline()
+    {
+        string file = Path.Combine(_root, "trailing.txt");
+        _files.AddFile(file, "a\r\n");
+
+        TextFileContent content = Read(file);
+
+        Assert.Equal(new TextFilePosition(2, 0), content.Position(3));
+        Assert.Equal(string.Empty, content.OriginalSlice(3, 0));
     }
 
     [Fact(DisplayName = "读取拒绝二进制文件")]

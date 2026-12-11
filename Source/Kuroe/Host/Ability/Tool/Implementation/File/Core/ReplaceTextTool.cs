@@ -13,7 +13,7 @@ using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;
 
-/// <summary>在路径基准目录内多个文本文件中按字面文本或正则表达式批量替换的工具。路径解析后必须落回工作路径内，逐文件保留编码、BOM 与换行风格。</summary>
+/// <summary>在路径基准目录内多个文本文件中按字面文本或正则表达式批量替换的工具。路径解析后必须落回工作路径内，逐文件保留编码与 BOM，未匹配内容保持原样。</summary>
 public sealed class ReplaceTextTool
 {
     private const string EncodingName = "encoding";
@@ -23,7 +23,7 @@ public sealed class ReplaceTextTool
     /// <summary>在多个文本文件中按字面文本或正则表达式批量替换。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/write/ReplaceText"),
-        $"在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${{name}} 分组引用，正则作用于归一换行后的整段文件内容，保留原文件的编码、BOM 与换行风格，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。逐文件结果最多返回 {ReplaceTextLimit.MaxFiles} 个文件，每个文件的匹配行号最多返回 {ReplaceTextLimit.MaxLinesPerFile} 个。",
+        $"在指定目录或文件内的文本文件中，按字面文本或正则表达式批量替换。每个文件替换全部不重叠匹配，正则模式的替换文本支持 $1 与 ${{name}} 分组引用，匹配在原文上进行，pattern 与 replacement 不归一换行，replacement 原样写入，未匹配内容保持原样，保留原文件的编码与 BOM，跳过二进制文件。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。逐文件结果最多返回 {ReplaceTextLimit.MaxFiles} 个文件，每个文件的匹配行号最多返回 {ReplaceTextLimit.MaxLinesPerFile} 个。",
         ToolInputSchema.FromType(FileToolJson.Default.ReplaceTextInput),
         FileToolJson.Default.FileReplaceData,
         variables: [PathVariables.RootName]);
