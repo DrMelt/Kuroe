@@ -64,7 +64,7 @@ public sealed class ToolCollection
         return result;
     }
 
-    /// <summary>按声明执行的函数，调用参数、耗时与结果写进过程记录，过程条目随后播发。
+    /// <summary>按声明执行的函数，调用参数与结果写进过程记录，过程条目随后播发。
     /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的是统一 JSON envelope。</summary>
     private sealed class DeclaredFunction(
         ToolFunction declaration,
@@ -101,7 +101,6 @@ public sealed class ToolCollection
                     Record(new ToolCallRecord(
                         declaration.Definition.Path.Value,
                         parameters,
-                        time.GetElapsedTime(started),
                         $"{ex.GetType().Name}: {ex.Message}",
                         true));
 
@@ -113,7 +112,6 @@ public sealed class ToolCollection
                 Record(new ToolCallRecord(
                     declaration.Definition.Path.Value,
                     parameters,
-                    elapsed,
                     result,
                     outcome.IsError));
 
