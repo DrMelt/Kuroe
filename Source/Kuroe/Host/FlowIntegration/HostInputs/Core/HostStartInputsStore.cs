@@ -1,9 +1,9 @@
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ErrorOr;
 using Files.Shared;
+using Kuroe.Kernel.Serialization.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Host.FlowIntegration.HostInputs;
@@ -13,6 +13,11 @@ namespace Kuroe.Host.FlowIntegration.HostInputs;
 public sealed class HostStartInputsStore(string file, IWorkspaceFiles files) : IHostStartInputsFile
 {
     private const string Section = "HostStartInputs";
+
+    private static readonly JsonSerializerOptions WriteOptions = new(JsonWriting.Create())
+    {
+        WriteIndented = true,
+    };
 
     private readonly string _file = Path.GetFullPath(file);
     private readonly IWorkspaceFiles _files = files;
@@ -81,11 +86,7 @@ public sealed class HostStartInputsStore(string file, IWorkspaceFiles files) : I
             },
         };
 
-        return root.ToJsonString(new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        return root.ToJsonString(WriteOptions);
     }
 
     private ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> Read(string text)

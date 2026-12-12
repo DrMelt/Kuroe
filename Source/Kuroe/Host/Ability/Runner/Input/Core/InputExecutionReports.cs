@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Serialization.Shared;
 
 namespace Kuroe.Host.Ability.Runner.Input;
 
@@ -40,7 +41,9 @@ internal static class InputReportCodec
         new(
             InputExecutionReports.Executor,
             InputExecutionReports.Format,
-            JsonSerializer.Serialize(payload, InputExecutionReportJson.Default.InputExecutionReportPayload));
+            JsonSerializer.Serialize(
+                payload,
+                InputExecutionReportJson.WriteOptions.GetTypeInfo(typeof(InputExecutionReportPayload))));
 
     /// <summary>从执行报告读回。</summary>
     internal static InputExecutionReportPayload Decode(ExecutionReport report)
@@ -63,4 +66,10 @@ internal static class InputReportCodec
     UseStringEnumConverter = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(InputExecutionReportPayload))]
-internal sealed partial class InputExecutionReportJson : JsonSerializerContext;
+internal sealed partial class InputExecutionReportJson : JsonSerializerContext
+{
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+
+    /// <summary>写侧选项。</summary>
+    internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;
+}

@@ -16,6 +16,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Kernel\Control\Shared\Kuroe.Kernel.Control.Shared.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Serialization\Shared\Kuroe.Kernel.Serialization.Shared.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Execution\Records\Shared\Kuroe.Kernel.Execution.Records.Shared.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />

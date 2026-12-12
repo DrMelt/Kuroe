@@ -135,15 +135,17 @@ public sealed class FlowDescriptionBoundaryTests
             "Kuroe.FlowDescription.Json.csproj");
         string jsonShared = Path.Combine(KuroeRoot, "FlowDescription", "Json", "Shared");
         string flow = Path.Combine(KuroeRoot, "Flow");
+        string serialization = Path.Combine(KernelRoot, "Serialization", "Shared");
         string definition = DefinitionShared;
 
         ReferencesStayUnder(
             project,
             "流程描述 JSON 层",
-            "描述共享层、格式契约与任务契约",
+            "描述共享层与内核契约",
             DescriptionShared,
             jsonShared,
-            Tasks);
+            Tasks,
+            serialization);
         ReferencesExclude(project, "流程描述 JSON 层", "定义共享层与流程区域", definition, flow);
     }
 

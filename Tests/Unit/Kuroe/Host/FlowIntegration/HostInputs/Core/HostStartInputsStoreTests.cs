@@ -115,6 +115,10 @@ public sealed class HostStartInputsStoreTests
         IReadOnlyDictionary<string, string> entry = Assert.Single(table).Value;
         Assert.Equal("TASK_WORK_PATH", entry["任务目录"]);
         Assert.Equal("MODEL", entry["模型"]);
+
+        string json = _files.ReadText(FilePath);
+        Assert.Contains("任务目录", json);
+        Assert.DoesNotContain("\\u", json);
     }
 
     [Fact(DisplayName = "表文件已存在时新建写入拒绝且不修改文件")]

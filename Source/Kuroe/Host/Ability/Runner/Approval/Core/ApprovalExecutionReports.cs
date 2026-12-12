@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Serialization.Shared;
 
 namespace Kuroe.Host.Ability.Runner.Approval;
 
@@ -40,7 +41,9 @@ internal static class ApprovalReportCodec
         new(
             ApprovalExecutionReports.Executor,
             ApprovalExecutionReports.Format,
-            JsonSerializer.Serialize(payload, ApprovalExecutionReportJson.Default.ApprovalExecutionReportPayload));
+            JsonSerializer.Serialize(
+                payload,
+                ApprovalExecutionReportJson.WriteOptions.GetTypeInfo(typeof(ApprovalExecutionReportPayload))));
 
     /// <summary>从执行报告读回。</summary>
     internal static ApprovalExecutionReportPayload Decode(ExecutionReport report)
@@ -63,4 +66,10 @@ internal static class ApprovalReportCodec
     UseStringEnumConverter = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ApprovalExecutionReportPayload))]
-internal sealed partial class ApprovalExecutionReportJson : JsonSerializerContext;
+internal sealed partial class ApprovalExecutionReportJson : JsonSerializerContext
+{
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+
+    /// <summary>写侧选项。</summary>
+    internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;
+}

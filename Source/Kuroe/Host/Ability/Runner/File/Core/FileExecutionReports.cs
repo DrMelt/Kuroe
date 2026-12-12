@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Serialization.Shared;
 
 namespace Kuroe.Host.Ability.Runner.File;
 
@@ -48,14 +49,18 @@ internal static class FileReportCodec
         new(
             FileExecutionReports.ReadExecutor,
             FileExecutionReports.ReadFormat,
-            JsonSerializer.Serialize(payload, FileExecutionReportJson.Default.FileExecutionReportPayload));
+            JsonSerializer.Serialize(
+                payload,
+                FileExecutionReportJson.WriteOptions.GetTypeInfo(typeof(FileExecutionReportPayload))));
 
     /// <summary>把写入报告写成执行报告。</summary>
     internal static ExecutionReport EncodeWrite(FileExecutionReportPayload payload) =>
         new(
             FileExecutionReports.WriteExecutor,
             FileExecutionReports.WriteFormat,
-            JsonSerializer.Serialize(payload, FileExecutionReportJson.Default.FileExecutionReportPayload));
+            JsonSerializer.Serialize(
+                payload,
+                FileExecutionReportJson.WriteOptions.GetTypeInfo(typeof(FileExecutionReportPayload))));
 
     /// <summary>从执行报告读回，格式不属于文件执行报告时失败。</summary>
     internal static FileExecutionReportPayload Decode(ExecutionReport report)
@@ -78,4 +83,10 @@ internal static class FileReportCodec
     UseStringEnumConverter = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(FileExecutionReportPayload))]
-internal sealed partial class FileExecutionReportJson : JsonSerializerContext;
+internal sealed partial class FileExecutionReportJson : JsonSerializerContext
+{
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+
+    /// <summary>写侧选项。</summary>
+    internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;
+}

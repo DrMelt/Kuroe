@@ -22,6 +22,7 @@ public sealed class MafBoundaryTests
         string presentation = Path.Combine(KernelRoot, "Presentation", "Shared");
         string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
         string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Shared");
+        string serialization = Path.Combine(KernelRoot, "Serialization", "Shared");
         string mafRecords = Path.Combine(KuroeRoot, "Maf", "Records", "Shared");
         string mafDefinition = Path.Combine(KuroeRoot, "Maf", "Definition", "Core");
 
@@ -35,6 +36,7 @@ public sealed class MafBoundaryTests
             presentation,
             tasks,
             taskRecords,
+            serialization,
             mafRecords,
             mafDefinition);
     }

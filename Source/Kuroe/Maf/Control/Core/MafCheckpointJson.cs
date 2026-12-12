@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kuroe.Kernel.Serialization.Shared;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;
@@ -17,4 +18,11 @@ namespace Kuroe.Maf.Control;
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(long))]
 [JsonSerializable(typeof(string))]
-internal sealed partial class MafCheckpointJson : JsonSerializerContext;
+[JsonSerializable(typeof(JsonElement))]
+internal sealed partial class MafCheckpointJson : JsonSerializerContext
+{
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+
+    /// <summary>写侧选项。</summary>
+    internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;
+}

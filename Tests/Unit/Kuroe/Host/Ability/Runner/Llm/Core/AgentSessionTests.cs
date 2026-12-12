@@ -38,6 +38,23 @@ public sealed class AgentSessionTests
         Assert.Equal("开始", Assert.Single(messages).Text);
     }
 
+    [Fact(DisplayName = "会话恢复负载保留非 ASCII 字符")]
+    public async Task The_restore_payload_keeps_non_ascii_characters()
+    {
+        FakeClient client = new(_ => Reply("回答"));
+        TestSession created = await CreateSession(client);
+        LlmAgentSessionPayload captured = await AgentSessionCodec.CaptureAsync(
+            created.Agent,
+            created.AgentSession,
+            "模型",
+            CancellationToken.None);
+
+        ExecutionRestoreState restore = AgentSessionCodec.Encode(captured);
+
+        Assert.Contains("开始", restore.Payload);
+        Assert.DoesNotContain("\\u", restore.Payload);
+    }
+
     [Fact(DisplayName = "带种子的会话把轮次输入追加到恢复历史")]
     public async Task A_seeded_session_appends_the_round_input_to_the_restored_history()
     {

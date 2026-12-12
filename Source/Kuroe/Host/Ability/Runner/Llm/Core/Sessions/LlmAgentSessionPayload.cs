@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Agents.AI;
 using Kuroe.Kernel.Execution.Shared.Restore;
+using Kuroe.Kernel.Serialization.Shared;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
 
@@ -18,7 +19,11 @@ internal static class AgentSessionCodec
 
     /// <summary>把会话写成执行记录中的恢复负载。</summary>
     internal static ExecutionRestoreState Encode(LlmAgentSessionPayload payload) =>
-        new(Format, JsonSerializer.Serialize(payload, LlmAgentSessionPayloadJson.Default.LlmAgentSessionPayload));
+        new(
+            Format,
+            JsonSerializer.Serialize(
+                payload,
+                LlmAgentSessionPayloadJson.WriteOptions.GetTypeInfo(typeof(LlmAgentSessionPayload))));
 
     /// <summary>生成项目控制的会话负载，会话快照由 MAF 负责。</summary>
     internal static async Task<LlmAgentSessionPayload> CaptureAsync(
@@ -75,4 +80,10 @@ internal static class AgentSessionCodec
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(LlmAgentSessionPayload))]
-internal sealed partial class LlmAgentSessionPayloadJson : JsonSerializerContext;
+internal sealed partial class LlmAgentSessionPayloadJson : JsonSerializerContext
+{
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+
+    /// <summary>写侧选项。</summary>
+    internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;
+}
