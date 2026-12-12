@@ -17,16 +17,15 @@ public sealed class ReadFileTool
 {
     private const string PathName = "path";
     private const string Tail = "tail";
-    private const string Raw = "raw";
 
     private readonly IFileScope _scope;
 
     /// <summary>读取单个文件指定行号范围。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/ReadFile"),
-        $"读取路径基准目录内文本文件指定行号范围的内容。data 的 lines 逐行给出 number、text、terminator 与 truncated，from、to 为请求范围，toBeyondEnd 表示结束行超出文件尾，truncated 表示内容因字符预算被截断。正文总字符缺省 {ReadLimits.DefaultCharacters}，最多 {ReadLimits.MaximumCharacters}；单行行长缺省 {ReadLimits.DefaultLineCharacters} 字符，超出时截断并丢弃终止符。起始行超出文件行数时拒绝。{Tail} 读取末尾行，{Raw} 按原文读取，二者与 {LineRange.FromName}、{LineRange.ToName} 互斥。",
+        $"读取路径基准目录内文本文件指定行号范围的内容。data 的 from 是文本起始行号，to 是 text 覆盖到的最后一行，字符预算截断时该行可能只有前缀，空文件时两者均为 1，text 给出范围内的原文，toBeyondEnd 表示结束行超出文件尾，字符预算先触发时为假，truncated 表示内容因字符预算被截断。正文总字符缺省 {ReadLimits.DefaultCharacters}，最多 {ReadLimits.MaximumCharacters}；起始行超出文件行数时拒绝。{Tail} 读取末尾行，与 {LineRange.FromName}、{LineRange.ToName} 互斥。",
         ToolInputSchema.FromType(FileToolJson.Default.ReadFileInput),
-        FileReadDataSchema.Read,
+        FileToolJson.Default.FileReadData,
         variables: [PathVariables.RootName]);
 
     /// <summary>本工具的函数。</summary>
@@ -51,7 +50,7 @@ public sealed class ReadFileTool
         Function = Definition.BindData(FileToolJson.Default.ReadFileInput, Read);
     }
 
-    /// <summary>读取指定文本文件指定行号范围的内容，保留行尾终止符，按字符上限截断；错误与拒绝以 ErrorOr 表达。行号从 1 起，结束行省略或超出文件长度时读到文件尾。</summary>
+    /// <summary>读取指定文本文件指定行号范围的内容，返回范围内原文，按字符上限截断；错误与拒绝以 ErrorOr 表达。行号从 1 起，结束行省略或超出文件长度时读到文件尾。</summary>
     private ErrorOr<ToolPayload> Read(ReadFileInput input)
     {
         if (string.IsNullOrEmpty(input.Path))
@@ -67,48 +66,22 @@ public sealed class ReadFileTool
 
         PathArgument path = created.Value;
 
-        ErrorOr<ReadLimits> limits = ReadLimits.Parse(input.MaxChars, input.MaxLineChars);
+        ErrorOr<ReadLimits> limits = ReadLimits.Parse(input.MaxChars);
         if (limits.IsError)
         {
             return limits.ErrorsOrEmptyList;
         }
 
-        bool raw = input.Raw;
         bool tailGiven = input.Tail is not null;
         bool fromGiven = input.From is not null;
         bool toGiven = input.To is not null;
 
         Error? conflict =
             ToolArgumentRules.Exclusive((Tail, tailGiven), (LineRange.FromName, fromGiven))
-            ?? ToolArgumentRules.Exclusive((Tail, tailGiven), (LineRange.ToName, toGiven))
-            ?? ToolArgumentRules.Exclusive((Raw, raw), (LineRange.FromName, fromGiven))
-            ?? ToolArgumentRules.Exclusive((Raw, raw), (LineRange.ToName, toGiven))
-            ?? ToolArgumentRules.Exclusive((Raw, raw), (Tail, tailGiven));
+            ?? ToolArgumentRules.Exclusive((Tail, tailGiven), (LineRange.ToName, toGiven));
         if (conflict is { } rejected)
         {
             return rejected;
-        }
-
-        if (raw)
-        {
-            ErrorOr<IResolvedFile> rawFile = _scope.File(path);
-            if (rawFile.IsError)
-            {
-                return rawFile.ErrorsOrEmptyList;
-            }
-
-            ErrorOr<string> rawText = rawFile.Value.ReadRaw(limits.Value.Characters);
-            if (rawText.IsError)
-            {
-                return rawText.ErrorsOrEmptyList;
-            }
-
-            bool truncated = rawText.Value.Length > limits.Value.Characters;
-            string text = truncated ? rawText.Value[..limits.Value.Characters] : rawText.Value;
-
-            return ToolDataJson.Payload(
-                new FileReadRawData(input.Path, text, truncated),
-                FileToolJson.Default.FileReadRawData);
         }
 
         ErrorOr<int?> tail = ParseTail(input.Tail);
@@ -117,34 +90,16 @@ public sealed class ReadFileTool
             return tail.ErrorsOrEmptyList;
         }
 
-        if (tail.Value is { } count)
+        LineRange? range = null;
+        if (tail.Value is null)
         {
-            ErrorOr<IResolvedFile> tailFile = _scope.File(path);
-            if (tailFile.IsError)
+            ErrorOr<LineRange> requested = LineRange.Parse(input.From, input.To, 1, null);
+            if (requested.IsError)
             {
-                return tailFile.ErrorsOrEmptyList;
+                return requested.ErrorsOrEmptyList;
             }
 
-            ErrorOr<SourceLineReadResult> readTail = tailFile.Value.ReadTail(
-                count,
-                limits.Value.Characters,
-                limits.Value.LineCharacters);
-            if (readTail.IsError)
-            {
-                return readTail.ErrorsOrEmptyList;
-            }
-
-            return Lines(
-                input.Path,
-                readTail.Value,
-                readTail.Value.Lines.Count > 0 ? readTail.Value.Lines[0].Number : 1,
-                readTail.Value.Lines.Count > 0 ? readTail.Value.Lines[^1].Number : null);
-        }
-
-        ErrorOr<LineRange> range = LineRange.Parse(input.From, input.To, 1, null);
-        if (range.IsError)
-        {
-            return range.ErrorsOrEmptyList;
+            range = requested.Value;
         }
 
         ErrorOr<IResolvedFile> file = _scope.File(path);
@@ -153,45 +108,44 @@ public sealed class ReadFileTool
             return file.ErrorsOrEmptyList;
         }
 
+        if (tail.Value is { } count)
+        {
+            ErrorOr<SourceLineReadResult> readTail = file.Value.ReadTail(
+                count,
+                limits.Value.Characters);
+            if (readTail.IsError)
+            {
+                return readTail.ErrorsOrEmptyList;
+            }
+
+            return Payload(input.Path, readTail.Value);
+        }
+
+        LineRange selected = range!.Value;
         ErrorOr<SourceLineReadResult> read = file.Value.ReadRange(
-            range.Value.From,
-            range.Value.To,
-            limits.Value.Characters,
-            limits.Value.LineCharacters);
+            selected.From,
+            selected.To,
+            limits.Value.Characters);
         if (read.IsError)
         {
             return read.ErrorsOrEmptyList;
         }
 
-        return Lines(
-            input.Path,
-            read.Value,
-            range.Value.From,
-            range.Value.To);
+        return Payload(input.Path, read.Value);
     }
 
-    /// <summary>把按行读取的结果写成结构化 data。</summary>
-    private static ToolPayload Lines(
-        string path,
-        SourceLineReadResult read,
-        int from,
-        int? to)
+    /// <summary>把读取结果写成原文 data。</summary>
+    private static ToolPayload Payload(string path, SourceLineReadResult read)
     {
-        FileReadLinesData data = new(
+        FileReadData data = new(
             path,
-            from,
-            to,
-            [
-                .. read.Lines.Select(line => new FileReadLineData(
-                    line.Number,
-                    line.Text,
-                    line.Terminator?.Value,
-                    line.Truncated)),
-            ],
+            read.FirstLine,
+            read.LastLine,
+            read.Text,
             read.ToBeyondEnd,
-            read.Truncated || read.Lines.Any(line => line.Truncated));
+            read.Truncated);
 
-        return ToolDataJson.Payload(data, FileToolJson.Default.FileReadLinesData);
+        return ToolDataJson.Payload(data, FileToolJson.Default.FileReadData);
     }
 
     /// <summary>解析尾部行数。省略时为空，非数字与非正数拒绝。</summary>

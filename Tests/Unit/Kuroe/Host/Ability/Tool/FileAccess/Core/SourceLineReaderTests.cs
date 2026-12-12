@@ -131,6 +131,7 @@ public sealed class SourceLineReaderTests
 
         Assert.True(result.ToBeyondEnd);
         Assert.Empty(result.Lines);
+        Assert.Null(result.EndLine);
     }
 
     [Fact(DisplayName = "起始行落在末尾空行时返回该行")]
@@ -160,15 +161,35 @@ public sealed class SourceLineReaderTests
         Assert.True(result.ToBeyondEnd);
     }
 
+    [Fact(DisplayName = "字符预算截断后报告文本结束行号")]
+    public void Character_budget_truncation_reports_the_end_line_of_the_text()
+    {
+        SourceLineReadResult result = Read("一\n二\n三", 1, 10, characterBudget: 2);
+
+        Assert.True(result.Truncated);
+        Assert.Equal(1, result.EndLine);
+        SourceLine line = Assert.Single(result.Lines);
+        Assert.Equal(new SourceLine(1, "一", NewLineStyle.Lf), line);
+    }
+
+    [Fact(DisplayName = "字符预算先触发时不判断结束行超出文件尾")]
+    public void Character_budget_truncation_does_not_report_to_beyond_end()
+    {
+        SourceLineReadResult result = Read("一\n二\n三", 1, 10, characterBudget: 2);
+
+        Assert.False(result.ToBeyondEnd);
+    }
+
     [Fact(DisplayName = "字符预算用尽后截断当前行")]
     public void Truncates_the_line_that_exceeds_the_character_budget()
     {
         SourceLineReadResult result = Read("一\r\n二\r\n", 1, 10, characterBudget: 1);
 
         SourceLine line = Assert.Single(result.Lines);
-        Assert.Equal(new SourceLine(1, "一", null) { OriginalLineLength = 3 }, line);
+        Assert.Equal(new SourceLine(1, "一", null), line);
         Assert.True(result.Truncated);
         Assert.False(result.ToBeyondEnd);
+        Assert.Equal(1, result.EndLine);
     }
 
     [Fact(DisplayName = "字符预算截断不切开代理对")]
@@ -179,7 +200,6 @@ public sealed class SourceLineReaderTests
         SourceLine line = Assert.Single(result.Lines);
         Assert.Equal("ab", line.Text);
         Assert.Null(line.Terminator);
-        Assert.Equal(5, line.LineLength);
         Assert.True(result.Truncated);
     }
 
@@ -219,74 +239,24 @@ public sealed class SourceLineReaderTests
         Assert.Equal(NewLineStyle.Lf, line.Terminator);
     }
 
-    [Fact(DisplayName = "读取空文件")]
-    public void Reads_an_empty_file()
+    [Fact(DisplayName = "读取空文件为一行空行")]
+    public void Reads_an_empty_file_as_one_empty_line()
     {
         SourceLineReadResult result = Read(string.Empty, 1, 10);
 
         Assert.True(result.ToBeyondEnd);
-        Assert.Empty(result.Lines);
+        Assert.Equal([new SourceLine(1, string.Empty, null)], result.Lines);
+        Assert.Equal(1, result.EndLine);
     }
 
-    [Fact(DisplayName = "达到上限的行保留终止符")]
-    public void Line_at_the_limit_keeps_the_terminator()
+    [Fact(DisplayName = "读取空文件的第一行时没有超出文件尾")]
+    public void Reads_the_empty_line_of_an_empty_file()
     {
-        SourceLineReadResult result = Read("abcd\n", 1, 1, lineCharacterBudget: 5);
+        SourceLineReadResult result = Read(string.Empty, 1, 1);
 
-        SourceLine line = Assert.Single(result.Lines);
-        Assert.Equal(new SourceLine(1, "abcd", NewLineStyle.Lf), line);
-        Assert.False(line.Truncated);
-        Assert.Equal(5, line.LineLength);
-    }
-
-    [Fact(DisplayName = "超过上限的行保留文本前缀并丢弃终止符")]
-    public void Line_over_the_limit_keeps_the_text_prefix_and_drops_the_terminator()
-    {
-        SourceLineReadResult result = Read("abcdef\n", 1, 1, lineCharacterBudget: 5);
-
-        SourceLine line = Assert.Single(result.Lines);
-        Assert.Equal("abcde", line.Text);
-        Assert.Null(line.Terminator);
-        Assert.True(line.Truncated);
-        Assert.Equal(7, line.LineLength);
-    }
-
-    [Fact(DisplayName = "仅终止符也可以超过行上限")]
-    public void Terminator_alone_can_exceed_the_line_limit()
-    {
-        SourceLineReadResult result = Read("abcd\r\n", 1, 1, lineCharacterBudget: 5);
-
-        SourceLine line = Assert.Single(result.Lines);
-        Assert.Equal("abcd", line.Text);
-        Assert.Null(line.Terminator);
-        Assert.True(line.Truncated);
-        Assert.Equal(6, line.LineLength);
-    }
-
-    [Fact(DisplayName = "行截断不拆分代理对")]
-    public void Line_truncation_does_not_split_a_surrogate_pair()
-    {
-        SourceLineReadResult result = Read("ab𠀀c", 1, 1, lineCharacterBudget: 3);
-
-        SourceLine line = Assert.Single(result.Lines);
-        Assert.Equal("ab", line.Text);
-        Assert.Equal(5, line.LineLength);
-        Assert.True(line.Truncated);
-    }
-
-    [Fact(DisplayName = "截断行不消耗字符预算")]
-    public void Truncated_line_does_not_consume_the_character_budget()
-    {
-        SourceLineReadResult result = Read(
-            $"{new string('a', 100)}\nnext",
-            1,
-            2,
-            characterBudget: 10,
-            lineCharacterBudget: 5);
-
-        Assert.Equal(2, result.Lines.Count);
-        Assert.Equal("aaaaa", result.Lines[0].Text);
-        Assert.Equal("next", result.Lines[1].Text);
+        Assert.False(result.ToBeyondEnd);
+        Assert.Equal([new SourceLine(1, string.Empty, null)], result.Lines);
+        Assert.Equal(1, result.EndLine);
     }
 
     [Fact(DisplayName = "尾部读取返回最后几行与真实行号")]
@@ -297,6 +267,7 @@ public sealed class SourceLineReaderTests
         Assert.True(result.ToBeyondEnd);
         SourceLine[] expected = [new(3, "三", NewLineStyle.Lf), new(4, "四", null)];
         Assert.Equal(expected, result.Lines);
+        Assert.Equal(4, result.EndLine);
     }
 
     [Fact(DisplayName = "尾部行数超过文件时读取全部")]
@@ -317,23 +288,14 @@ public sealed class SourceLineReaderTests
         Assert.Equal(expected, result.Lines);
     }
 
-    [Fact(DisplayName = "尾部读取按行上限截断")]
-    public void ReadTail_limits_each_line()
-    {
-        SourceLineReadResult result = ReadTail("长行\n短", 2, lineCharacterBudget: 2);
-
-        Assert.True(result.Lines[0].Truncated);
-        Assert.Equal("长行", result.Lines[0].Text);
-        Assert.Equal("短", result.Lines[1].Text);
-    }
-
-    [Fact(DisplayName = "尾部读取空文件")]
-    public void ReadTail_reads_an_empty_file()
+    [Fact(DisplayName = "尾部读取空文件为一行空行")]
+    public void ReadTail_reads_an_empty_file_as_one_empty_line()
     {
         SourceLineReadResult result = ReadTail(string.Empty, 3);
 
         Assert.True(result.ToBeyondEnd);
-        Assert.Empty(result.Lines);
+        Assert.Equal([new SourceLine(1, string.Empty, null)], result.Lines);
+        Assert.Equal(1, result.EndLine);
     }
 
     [Fact(DisplayName = "尾部读取超过字符预算时省略更早的行")]
@@ -356,21 +318,18 @@ public sealed class SourceLineReaderTests
         Assert.Equal(2, line.Number);
         Assert.Equal("二二二", line.Text);
         Assert.Null(line.Terminator);
-        Assert.Equal(4, line.LineLength);
     }
 
     private static SourceLineReadResult Read(
         string text,
         int from,
         int? to,
-        int characterBudget = TextOutputLimit.Characters,
-        int lineCharacterBudget = int.MaxValue) =>
-        SourceLineReader.Read(new StringReader(text), from, to, characterBudget, lineCharacterBudget);
+        int characterBudget = TextOutputLimit.Characters) =>
+        SourceLineReader.Read(new StringReader(text), from, to, characterBudget);
 
     private static SourceLineReadResult ReadTail(
         string text,
         int tail,
-        int characterBudget = TextOutputLimit.Characters,
-        int lineCharacterBudget = int.MaxValue) =>
-        SourceLineReader.ReadTail(new StringReader(text), tail, characterBudget, lineCharacterBudget);
+        int characterBudget = TextOutputLimit.Characters) =>
+        SourceLineReader.ReadTail(new StringReader(text), tail, characterBudget);
 }

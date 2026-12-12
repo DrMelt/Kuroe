@@ -6,7 +6,7 @@
 
 | 函数 | 参数 | 作用 |
 | --- | --- | --- |
-| `file/read/ReadFile` | `path` 必填，`from`、`to`、`tail`、`maxChars`、`maxLineChars` 可选，`raw` 开关 | 读取文本文件指定行号范围、末尾行或原文 |
+| `file/read/ReadFile` | `path` 必填，`from`、`to`、`tail`、`maxChars` 可选 | 读取文本文件指定行号范围或末尾行的原文 |
 | `file/read/SearchText` | `pattern` 必填，`paths`、`include`、`exclude` 可选，`regex`、`unique`、`firstPerFile`、`includeText` 开关 | 在路径范围内按字面文本或正则搜索，返回每个匹配的起止行号与行内偏移，可选返回匹配内容 |
 | `file/read/ListDirectory` | `path`、`include`、`exclude`、`depth`、`kind` 可选，`recursive` 开关 | 列出目录条目，可递归、按深度、按类型与名称筛选 |
 | `file/read/GetFileInfo` | `path` 必填 | 取文件的字节大小、创建、修改、访问时间与只读、隐藏、系统、归档属性 |
@@ -84,11 +84,9 @@
 
 ## 文本
 
-`ReadFile` 按 UTF-8 解码，带 BOM 时识别。`data` 的 `lines` 逐行给出 `number`、`text`、`terminator` 与 `truncated`；`from`、`to` 为请求范围，`toBeyondEnd` 表示结束行超出文件尾，`truncated` 表示内容因字符预算被截断。`maxChars` 是正文总字符上限，缺省 10000，取值 1 到 50000；`maxLineChars` 是单行字符上限，缺省 300，超限时保留行内容前缀并丢弃终止符。起始行超出文件长度时拒绝；`to` 省略或超出时读到文件尾。
+`ReadFile` 按 UTF-8 解码，带 BOM 时识别。`data` 的 `from` 是文本起始行号，`to` 是 `text` 覆盖到的最后一行，字符预算截断时该行可能只有前缀。空文件视为一行空行，`from` 与 `to` 均为 1。`text` 给出范围内的原文，`toBeyondEnd` 表示结束行超出文件尾，字符预算先触发时为假，`truncated` 表示内容因字符预算被截断。`maxChars` 是正文总字符上限，缺省 10000，取值 1 到 50000。起始行超出文件长度时拒绝；`to` 省略或超出时读到文件尾。
 
-`tail` 读取末尾指定行数，保留真实行号，与 `from`、`to` 互斥。尾部行超过 `maxChars` 时从最早的行开始省略，只剩一行时截断该行。
-
-`raw` 为真时按原文读取，不逐行处理，忽略 `maxLineChars`，正文仍受 `maxChars` 限制。`raw` 与 `from`、`to`、`tail` 互斥。
+`tail` 读取末尾指定行数，与 `from`、`to` 互斥。尾部行超过 `maxChars` 时从最早的行开始省略，只剩一行时截断该行。
 
 `WriteFile` 的写回编码由 `encoding` 指定，支持 `utf-8`、`utf-8-bom`、`utf-16`、`utf-16be`，缺省 `utf-8` 不带 BOM。`append` 为真时追加到文件末尾，空文件写入编码前导，非空文件不重复写前导。`ReplaceText` 的写回编码缺省保留各文件检测到的编码与 BOM。工具不限制写入内容、替换模式与替换文本的字符长度。
 

@@ -18,19 +18,14 @@ public interface IResolvedFile : IResolvedEntry
     /// <summary>读取文件全部字节。</summary>
     byte[] ReadBytes();
 
-    /// <summary>读取指定行号范围的内容，保留行尾终止符。</summary>
+    /// <summary>读取指定行号范围的内容，保留行尾终止符。空文件为一行空行。</summary>
     ErrorOr<SourceLineReadResult> ReadRange(
         int from,
         int? to,
-        int characterBudget,
-        int lineCharacterBudget);
+        int characterBudget);
 
-    /// <summary>读取文件末尾指定行数，保留行尾终止符与真实行号。</summary>
+    /// <summary>读取文件末尾指定行数，保留行尾终止符与真实行号。结果总是到达文件尾，空文件为一行空行。</summary>
     ErrorOr<SourceLineReadResult> ReadTail(
         int tail,
-        int characterBudget,
-        int lineCharacterBudget);
-
-    /// <summary>按原文读取文件，最多读取字符上限加一个字符。</summary>
-    ErrorOr<string> ReadRaw(int characterBudget);
+        int characterBudget);
 }

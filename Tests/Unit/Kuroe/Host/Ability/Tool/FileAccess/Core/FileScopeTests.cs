@@ -65,7 +65,6 @@ public sealed class FileScopeTests
             2,
             3,
             TextOutputLimit.Characters,
-            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -83,7 +82,6 @@ public sealed class FileScopeTests
             1,
             null,
             TextOutputLimit.Characters,
-            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -100,7 +98,6 @@ public sealed class FileScopeTests
             1,
             10,
             TextOutputLimit.Characters,
-            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -124,11 +121,27 @@ public sealed class FileScopeTests
             3,
             50,
             TextOutputLimit.Characters,
-            int.MaxValue,
             "ListDirectory");
 
         Assert.True(read.IsError);
         Assert.Contains("超出文件长度", read.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "读取范围把空文件视为一行空行")]
+    public void Read_range_reads_an_empty_file_as_one_empty_line()
+    {
+        _files.AddFile(Path.Combine(_root, "a.txt"), string.Empty);
+
+        ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
+            1,
+            1,
+            TextOutputLimit.Characters,
+            "ListDirectory");
+
+        Assert.False(read.IsError);
+        Assert.Equal([new SourceLine(1, string.Empty, null)], read.Value.Lines);
+        Assert.Equal(1, read.Value.EndLine);
+        Assert.False(read.Value.ToBeyondEnd);
     }
 
     [Fact(DisplayName = "读取范围拒绝空文件中的起始行")]
@@ -140,7 +153,6 @@ public sealed class FileScopeTests
             2,
             50,
             TextOutputLimit.Characters,
-            int.MaxValue,
             "ListDirectory");
 
         Assert.True(read.IsError);
@@ -156,27 +168,10 @@ public sealed class FileScopeTests
             1,
             1,
             0,
-            int.MaxValue,
             "ListDirectory");
 
         Assert.True(read.IsError);
         Assert.Contains("字符预算", read.FirstError.Description, StringComparison.Ordinal);
-    }
-
-    [Fact(DisplayName = "读取范围拒绝非正的行数预算")]
-    public void Read_range_rejects_a_non_positive_line_budget()
-    {
-        _files.AddFile(Path.Combine(_root, "a.txt"), "一\n");
-
-        ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
-            1,
-            1,
-            TextOutputLimit.Characters,
-            0,
-            "ListDirectory");
-
-        Assert.True(read.IsError);
-        Assert.Contains("单行字符预算", read.FirstError.Description, StringComparison.Ordinal);
     }
 
     private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);

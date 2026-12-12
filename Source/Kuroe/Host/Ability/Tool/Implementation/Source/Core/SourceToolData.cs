@@ -30,23 +30,15 @@ public sealed record SourceEntryData(
     [property: Description("条目名。")] string Name,
     [property: Description("条目类型。")] SourceEntryKind Type);
 
-/// <summary>导出资料按行读取结果。</summary>
+/// <summary>导出资料读取结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SourceReadData(
     [property: Description("文件路径。")] string Path,
-    [property: Description("起始行号。")] int From,
-    [property: Description("结束行号。")] int? To,
-    IReadOnlyList<SourceLineData> Lines,
-    [property: Description("请求的结束行是否超出文件尾。")] bool ToBeyondEnd,
-    [property: Description("读取内容是否被截断。")] bool Truncated) : IToolData;
-
-/// <summary>导出资料读取中的一行。</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SourceLineData(
-    [property: Description("行号，从 1 起。")] int Number,
-    [property: Description("行内容。")] string Text,
-    [property: Description("行尾终止符，没有时为空。")] string? Terminator,
-    [property: Description("该行是否被截断。")] bool Truncated);
+    [property: Description("文本的起始行号，空文件为 1。")] int From,
+    [property: Description("文本覆盖到的最后一行，截断时可能只有前缀，空文件为 1。")] int To,
+    [property: Description("范围内的原文。")] string Text,
+    [property: Description("请求的结束行是否超出文件尾。字符预算先触发时为假。")] bool ToBeyondEnd,
+    [property: Description("读取内容是否因字符预算被截断。")] bool Truncated) : IToolData;
 
 /// <summary>导出资料工具 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(

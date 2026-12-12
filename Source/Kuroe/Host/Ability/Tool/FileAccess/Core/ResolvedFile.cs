@@ -73,8 +73,7 @@ internal sealed class ResolvedFile(
     public ErrorOr<SourceLineReadResult> ReadRange(
         int from,
         int? to,
-        int characterBudget,
-        int lineCharacterBudget)
+        int characterBudget)
     {
         if (from < 1)
         {
@@ -91,11 +90,6 @@ internal sealed class ResolvedFile(
             return ToolErrors.Argument("字符预算必须大于 0。");
         }
 
-        if (lineCharacterBudget < 1)
-        {
-            return ToolErrors.Argument("单行字符预算必须大于 0。");
-        }
-
         try
         {
             using StreamReader reader = new(Files.OpenRead(Path.Value));
@@ -103,8 +97,7 @@ internal sealed class ResolvedFile(
                 reader,
                 from,
                 to,
-                characterBudget,
-                lineCharacterBudget);
+                characterBudget);
             if (read.Lines.Count == 0 && read.ToBeyondEnd && from > 1)
             {
                 return ToolErrors.Argument($"起始行 {from} 超出文件长度，该范围没有内容。");
@@ -120,8 +113,7 @@ internal sealed class ResolvedFile(
 
     public ErrorOr<SourceLineReadResult> ReadTail(
         int tail,
-        int characterBudget,
-        int lineCharacterBudget)
+        int characterBudget)
     {
         if (tail < 1)
         {
@@ -133,53 +125,11 @@ internal sealed class ResolvedFile(
             return ToolErrors.Argument("字符预算必须大于 0。");
         }
 
-        if (lineCharacterBudget < 1)
-        {
-            return ToolErrors.Argument("单行字符预算必须大于 0。");
-        }
-
         try
         {
             using StreamReader reader = new(Files.OpenRead(Path.Value));
 
-            return SourceLineReader.ReadTail(reader, tail, characterBudget, lineCharacterBudget);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return ToolErrors.ReadFailed($"读取 {Display} 失败：{ex.Message}");
-        }
-    }
-
-    public ErrorOr<string> ReadRaw(int characterBudget)
-    {
-        if (characterBudget < 1)
-        {
-            return ToolErrors.Argument("字符预算必须大于 0。");
-        }
-
-        try
-        {
-            using StreamReader reader = new(
-                Files.OpenRead(Path.Value),
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: true);
-            StringBuilder text = new();
-            char[] buffer = new char[4096];
-            int remaining = characterBudget + 1;
-
-            while (remaining > 0)
-            {
-                int read = reader.Read(buffer, 0, Math.Min(buffer.Length, remaining));
-                if (read == 0)
-                {
-                    break;
-                }
-
-                text.Append(buffer, 0, read);
-                remaining -= read;
-            }
-
-            return text.ToString();
+            return SourceLineReader.ReadTail(reader, tail, characterBudget);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
