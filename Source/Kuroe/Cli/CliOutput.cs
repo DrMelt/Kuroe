@@ -1,22 +1,20 @@
 using ErrorOr;
 using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 
 namespace Kuroe.Cli;
 
-/// <summary>stdout 与 stderr 的写出口。stdout 承载模型文本与结果，stderr 承载进度、工具调用与错误，全部写入串行。</summary>
+/// <summary>stdout 与 stderr 的写出口。stdout 承载主要结果，stderr 承载问题与用量，全部写入串行。</summary>
 internal sealed class CliOutput(TextWriter output, TextWriter error)
 {
+    private static readonly HashSet<string> MainFormats = new(StringComparer.Ordinal)
+    {
+        "kuroe.record.assistant.reply.v1",
+        "kuroe.record.command.output.v1",
+    };
+
     private readonly Lock _gate = new();
     private bool _lineOpen;
-
-    /// <summary>写出一段产出内容，回复写 stdout，思考不呈现。</summary>
-    public void Content(ProcessContent content)
-    {
-        if (content.Kind == ProcessContentKind.Reply)
-        {
-            Text(content.Delta);
-        }
-    }
 
     /// <summary>写出文本，不补换行。</summary>
     public void Text(string text)
@@ -74,13 +72,25 @@ internal sealed class CliOutput(TextWriter output, TextWriter error)
         }
     }
 
-    /// <summary>一条过程记录写 stderr，避免与 stdout 上的模型文本交错。</summary>
-    public void Entry(JournalEntry entry)
+    /// <summary>写出一条记录变化。主要结果写 stdout，问题条目写 stderr，其余不输出。</summary>
+    public void Record(ProcessRecordChange change)
     {
-        string[] lines = JournalText.Lines(entry.Text);
+        if (MainFormats.Contains(change.Entry.Format))
+        {
+            Text(change.Added ? change.Entry.Text : change.Delta);
+            return;
+        }
+
+        if (!change.Added
+            || change.Entry.Level is not (ProcessRecordLevel.Warning or ProcessRecordLevel.Error))
+        {
+            return;
+        }
+
+        string[] lines = RecordText.Lines(change.Entry.Text);
         lock (_gate)
         {
-            error.WriteLine($"{entry.Label} {lines[0]}");
+            error.WriteLine($"{change.Entry.Label} {lines[0]}");
             for (int index = 1; index < lines.Length; index++)
             {
                 error.WriteLine(lines[index]);

@@ -32,14 +32,14 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
     /// <summary>把一轮输入交给会话。会话正在执行时拒绝，不排队。</summary>
     internal async Task<ErrorOr<Success>> SendAsync(
         WorkTask task,
-        string input,
-        ProcessObserver? observer)
+        string input)
     {
         if (!TryStart(task.Id))
         {
             return [DialogueErrors.Busy(task.Id)];
         }
 
+        ErrorOr<Success> outcome;
         try
         {
             if (IsLive(task))
@@ -47,12 +47,7 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
                 return [DialogueErrors.Busy(task.Id)];
             }
 
-            ErrorOr<Success> outcome = await rounds.AskAsync(task.Id, input, observer).ConfigureAwait(false);
-            Completed?.Invoke(new DialogueTurnNotice(
-                task.Id,
-                outcome.IsError ? outcome.ErrorsOrEmptyList : []));
-
-            return outcome;
+            outcome = await rounds.AskAsync(task.Id, input).ConfigureAwait(false);
         }
         finally
         {
@@ -61,6 +56,12 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
                 _running.Remove(task.Id);
             }
         }
+
+        Completed?.Invoke(new DialogueTurnNotice(
+            task.Id,
+            outcome.IsError ? outcome.ErrorsOrEmptyList : []));
+
+        return outcome;
     }
 
     /// <summary>等会话既没有轮次也没有在跑的执行，超时视为仍未空闲。</summary>

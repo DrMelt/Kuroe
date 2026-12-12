@@ -44,7 +44,7 @@ public sealed class GraphExecutionSnapshotTests
         DateTimeOffset? finished = null) =>
         new(new ExecutionId(1), Input(), state, string.Empty,
             created ?? new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            started, finished, [], [], ExecutionUsage.None);
+            started, finished, [], ExecutionUsage.None);
 
     private static GraphExecutionInput Input() => new()
     {

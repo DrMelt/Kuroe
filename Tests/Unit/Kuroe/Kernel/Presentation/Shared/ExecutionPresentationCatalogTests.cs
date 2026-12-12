@@ -150,7 +150,6 @@ public sealed class ExecutionPresentationCatalogTests
             null,
             null,
             [],
-            [],
             ExecutionUsage.None,
             null,
             ExecutionOutputState.Empty,

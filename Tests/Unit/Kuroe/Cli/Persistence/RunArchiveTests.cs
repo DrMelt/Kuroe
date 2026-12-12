@@ -5,7 +5,6 @@ using Kuroe.Flow.Records.Shared;
 using Kuroe.Flow.Graph.Shared.Graph.Records;
 using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
 using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.Persistence;

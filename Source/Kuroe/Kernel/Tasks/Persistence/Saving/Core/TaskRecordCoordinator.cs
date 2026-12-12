@@ -5,73 +5,96 @@ using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Saving;
 
-/// <summary>存档写盘协调：合并状态变化，后台逐任务捕获并写入，刷新时等待全部或指定任务落盘。</summary>
-public sealed class TaskRecordCoordinator : ITaskRecordCoordinator
+/// <summary>存档写盘协调：记录变化先合并，延迟写盘，后台逐任务捕获并写入，刷新时等待全部或指定任务落盘。</summary>
+public sealed class TaskRecordCoordinator : ITaskRecordCoordinator, IDisposable
 {
+    private static readonly TimeSpan DefaultDelay = TimeSpan.FromSeconds(1);
+
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _write = new(1, 1);
     private readonly HashSet<TaskId> _dirty = [];
     private readonly HashSet<TaskId> _removed = [];
     private readonly ITaskRecordSource _source;
     private readonly ITaskRecordStore _store;
+    private readonly TimeSpan _delay;
+    private readonly Timer _timer;
     private bool _running;
+    private bool _disposed;
 
     /// <summary>按捕获源与存储建立协调器，任务状态变化在此接上存档写盘。</summary>
+    /// <param name="source">存档捕获源。</param>
+    /// <param name="store">存档存储。</param>
+    /// <param name="delay">合并延迟，未给出时为一秒。</param>
     public TaskRecordCoordinator(
         ITaskRecordSource source,
-        ITaskRecordStore store)
+        ITaskRecordStore store,
+        TimeSpan? delay = null)
     {
         _source = source;
         _store = store;
+        _delay = delay ?? DefaultDelay;
+        _timer = new Timer(OnTimer, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         source.Changed += MarkDirty;
     }
 
     /// <inheritdoc/>
     public void MarkDirty(TaskId id)
     {
-        bool start;
         lock (_gate)
         {
-            _dirty.Add(id);
-            start = !_running;
-            _running = true;
-        }
+            if (_disposed)
+            {
+                return;
+            }
 
-        if (start)
-        {
-            _ = Task.Run(FlushInBackgroundAsync);
+            _dirty.Add(id);
+            if (!_running)
+            {
+                _timer.Change(_delay, Timeout.InfiniteTimeSpan);
+            }
         }
     }
 
     /// <inheritdoc/>
     public async Task FlushAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         await _write.WaitAsync().ConfigureAwait(false);
         try
         {
+            StopSchedule();
             Drain();
         }
         catch
         {
-            // 写盘中断后保留待写标记，允许后续变化重新调度
             Halt();
-
             throw;
         }
         finally
         {
             _write.Release();
+            ResumeSchedule();
         }
     }
 
     /// <inheritdoc/>
     public async Task FlushAsync(TaskId id)
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         MarkDirty(id);
 
         await _write.WaitAsync().ConfigureAwait(false);
         try
         {
+            StopSchedule();
             bool pending;
             lock (_gate)
             {
@@ -86,12 +109,12 @@ public sealed class TaskRecordCoordinator : ITaskRecordCoordinator
         catch
         {
             Halt();
-
             throw;
         }
         finally
         {
             _write.Release();
+            ResumeSchedule();
         }
     }
 
@@ -115,12 +138,68 @@ public sealed class TaskRecordCoordinator : ITaskRecordCoordinator
         }
     }
 
-    /// <summary>写盘全部待写任务；写入期间的新变化留在下一轮。写失败保留待写标记并结束本轮，等下一次变化或刷新重试。</summary>
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _dirty.Clear();
+        }
+
+        _timer.Dispose();
+    }
+
+    private void OnTimer(object? state)
+    {
+        lock (_gate)
+        {
+            if (_disposed || _running)
+            {
+                return;
+            }
+        }
+
+        _ = FlushInBackgroundAsync();
+    }
+
+    /// <summary>写盘全部待写任务；写入期间的新变化留到下一轮。</summary>
     private void Drain()
     {
         while (true)
         {
-            TaskId next;
+            TaskId[] batch;
+            lock (_gate)
+            {
+                _running = true;
+                if (_dirty.Count == 0)
+                {
+                    _running = false;
+                    return;
+                }
+
+                batch = [.. _dirty];
+                _dirty.Clear();
+            }
+
+            foreach (TaskId id in batch)
+            {
+                if (IsRemoved(id))
+                {
+                    continue;
+                }
+
+                if (!Write(id))
+                {
+                    return;
+                }
+            }
+
             lock (_gate)
             {
                 if (_dirty.Count == 0)
@@ -129,19 +208,10 @@ public sealed class TaskRecordCoordinator : ITaskRecordCoordinator
                     return;
                 }
 
-                next = _dirty.First();
-                _dirty.Remove(next);
+                _running = false;
             }
 
-            if (IsRemoved(next))
-            {
-                continue;
-            }
-
-            if (!Write(next))
-            {
-                return;
-            }
+            Schedule();
         }
     }
 
@@ -192,7 +262,6 @@ public sealed class TaskRecordCoordinator : ITaskRecordCoordinator
         return true;
     }
 
-    /// <summary>后台写盘：异常已中断本轮并保留待写标记，这里只防止未观察异常。</summary>
     private async Task FlushInBackgroundAsync()
     {
         try
@@ -201,8 +270,46 @@ public sealed class TaskRecordCoordinator : ITaskRecordCoordinator
         }
         catch (Exception)
         {
-            // 写盘中断后保留待写标记，调度位复位以允许后续变化重新调度
             Halt();
+        }
+    }
+
+    private void StopSchedule()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void ResumeSchedule()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _running || _dirty.Count == 0)
+            {
+                return;
+            }
+
+            _timer.Change(_delay, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void Schedule()
+    {
+        lock (_gate)
+        {
+            if (_disposed || _running || _dirty.Count == 0)
+            {
+                return;
+            }
+
+            _timer.Change(_delay, Timeout.InfiniteTimeSpan);
         }
     }
 

@@ -34,12 +34,13 @@ internal sealed class TuiPageContent(
     ICatalogPort catalog,
     ISettingsPort settings,
     ExecutionPresentationCatalog presentations,
+    ProcessRecordPresentationCatalog recordPresentations,
     PageShapeRegistry shapes) : IPageContent
 {
     private readonly StartupBanner _banner = new(summary);
     private readonly DialoguePage _dialogue = new(assistant, shapes);
     private readonly TaskOverviewPage _overview = new(tasks, time);
-    private readonly ExecutionDetailPage _execution = new(tasks, time, presentations);
+    private readonly ExecutionDetailPage _execution = new(tasks, time, presentations, recordPresentations);
     private readonly FlowDetailPage _flowDetail = new(flows, shapes);
     private readonly CatalogPage _catalogPage = new(catalog);
     private readonly SettingsPage _settingsPage = new(settings);
@@ -269,8 +270,8 @@ internal sealed class TuiPageContent(
             return WithTask(treeKey, TreeNodePage);
         }
 
-        return PageKeys.TaskKeyOf(key, PageKeys.JournalPrefix) is { } journalKey
-            ? WithTask(journalKey, JournalPage)
+        return PageKeys.TaskKeyOf(key, PageKeys.RecordsPrefix) is { } recordsKey
+            ? WithTask(recordsKey, RecordsPage)
             : _overview.Read(key);
     }
 
@@ -282,8 +283,8 @@ internal sealed class TuiPageContent(
             return WithTask(treeKey, TreeNodePage);
         }
 
-        return PageKeys.TaskKeyOf(key, PageKeys.JournalPrefix) is { } journalKey
-            ? WithTask(journalKey, JournalPage)
+        return PageKeys.TaskKeyOf(key, PageKeys.RecordsPrefix) is { } recordsKey
+            ? WithTask(recordsKey, RecordsPage)
             : _execution.Read(taskKey, key);
     }
 
@@ -301,11 +302,12 @@ internal sealed class TuiPageContent(
             Context = new PageCommandContext { Task = task },
         };
 
-    /// <summary>过程记录只读页：显示全部条目，文本段以任务号为稳定标识，刷新时保持滚动位置。</summary>
-    private static PageDocument JournalPage(TaskSnapshot task) =>
-        PageDocument.Text(JournalLines.Of(task.Journal, task.DroppedJournal), PageKeys.Journal(task.Id)) with
+    /// <summary>过程记录只读页：显示全部条目，刷新时保持滚动位置。</summary>
+    private PageDocument RecordsPage(TaskSnapshot task) =>
+        new(new PageViewModel.BlockPage(
+            RecordSegments.Of(task.RecordEntries, recordPresentations, withExecution: true)))
         {
-            Name = PageNames.Journal,
+            Name = PageNames.Records,
             WatchesTaskChanges = true,
             Context = new PageCommandContext { Task = task },
         };

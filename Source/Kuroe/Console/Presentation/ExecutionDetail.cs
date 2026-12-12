@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Console.Ports;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
@@ -10,7 +11,10 @@ namespace Kuroe.Console.Presentation;
 /// 概要含任务、节点、轮次、状态与用量、起止与耗时。执行器自己的数据一律取自执行表现目录按执行器身份
 /// 给出的表现段，排在概要之后，不按节点种类判断，也没有未知执行器的回退表现。</summary>
 /// <param name="presentations">执行表现目录。</param>
-internal sealed class ExecutionDetail(ExecutionPresentationCatalog presentations)
+/// <param name="recordPresentations">过程记录展示目录。</param>
+internal sealed class ExecutionDetail(
+    ExecutionPresentationCatalog presentations,
+    ProcessRecordPresentationCatalog recordPresentations)
 {
     /// <summary>执行详情的基础段与执行器表现段，按段序。表现段解码失败时在执行器位置给出错误段，
     /// 通用概要、输入、输出、失败与过程记录照常给出。</summary>
@@ -40,7 +44,7 @@ internal sealed class ExecutionDetail(ExecutionPresentationCatalog presentations
         AddInputs(segments, execution);
         AddOutputs(segments, execution);
         AddFailures(segments, execution);
-        segments.Add(Journal(execution));
+        segments.AddRange(Records(task, execution));
 
         return segments;
     }
@@ -156,7 +160,7 @@ internal sealed class ExecutionDetail(ExecutionPresentationCatalog presentations
                 continue;
             }
 
-            string[] parts = JournalText.Lines(failure);
+            string[] parts = RecordText.Lines(failure);
             lines.Add(PageLine.Error($"  {parts[0]}"));
             lines.AddRange(parts.Skip(1).Select(line => PageLine.Error($"    {line}")));
         }
@@ -164,15 +168,23 @@ internal sealed class ExecutionDetail(ExecutionPresentationCatalog presentations
         segments.Add(new PageSegment.Text(lines) { Title = $"失败 {execution.Failures.Count} 条" });
     }
 
-    /// <summary>过程记录：按级别着色，未收口时没有记录提示只在运行中可见。</summary>
-    private static PageSegment.Text Journal(ExecutionSnapshot execution) =>
-        new(
-            execution.Journal.Count == 0 && !execution.State.IsLive()
-                ? [PageLine.Hint("过程记录只在运行中可见。")]
-                : JournalLines.Of(execution.Journal))
+    /// <summary>过程记录：按格式取展示段，没有记录时给出空提示。</summary>
+    private IReadOnlyList<PageSegment> Records(TaskSnapshot task, ExecutionSnapshot execution)
+    {
+        IReadOnlyList<ProcessRecordEntry> entries =
+        [
+            .. task.RecordEntries.Where(entry => entry.Execution == execution.Id),
+        ];
+
+        if (entries.Count == 0)
         {
-            Title = "过程记录",
-            Key = PageKeys.Execution(execution.Id),
-            Focusable = true,
-        };
+            return RecordSegments.Of(
+                entries,
+                recordPresentations,
+                title: "过程记录",
+                emptyHint: execution.State.IsLive() ? "还没有记录。" : "没有过程记录。");
+        }
+
+        return RecordSegments.Of(entries, recordPresentations, title: "过程记录", emptyHint: "没有过程记录。");
+    }
 }

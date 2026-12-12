@@ -1,6 +1,5 @@
 using Kuroe.Cli.Commands;
 using Kuroe.Cli.Tests.Support;
-using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.Commands;

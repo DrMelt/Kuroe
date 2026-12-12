@@ -10,11 +10,10 @@ namespace Kuroe.Host.Assistant.Dialogue;
 /// 回答的交付由等待型节点的宿主功能承担，这里只管一轮的挂载、观察与收口。</summary>
 internal sealed class DialogueRound(TaskRegistry registry, PendingService pendings)
 {
-    /// <summary>回答待输入的节点并等本轮产出执行收口，只报成败。过程事件经 <paramref name="observer"/> 送出。</summary>
+    /// <summary>回答待输入的节点并等本轮产出执行收口，只报成败。</summary>
     internal async Task<ErrorOr<Success>> AskAsync(
         TaskId id,
-        string input,
-        ProcessObserver? observer = null)
+        string input)
     {
         ErrorOr<WorkTask> found = registry.Find(id);
         if (found.IsError)
@@ -39,7 +38,7 @@ internal sealed class DialogueRound(TaskRegistry registry, PendingService pendin
         }
 
         // 观察者先于回答挂上：本轮执行可能紧接回答就收口，晚挂会漏掉通知。
-        using DialogueRoundWatch watch = DialogueRoundWatch.Attach(task, target, observer);
+        using DialogueRoundWatch watch = DialogueRoundWatch.Attach(task, target);
         ErrorOr<Success> answered = pendings.Answer(id, null, input);
         if (answered.IsError)
         {

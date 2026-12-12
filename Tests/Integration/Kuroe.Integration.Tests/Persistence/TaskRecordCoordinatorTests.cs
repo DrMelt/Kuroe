@@ -82,6 +82,19 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
         Assert.Empty(_store.ReadAll().Records);
     }
 
+    [Fact(DisplayName = "释放后不再写入")]
+    public async Task Dispose_stops_writes()
+    {
+        TaskId id = _environment.Submit("释放后");
+        TaskRecordCoordinator coordinator = CreateCoordinator();
+        coordinator.Dispose();
+
+        coordinator.MarkDirty(id);
+        await coordinator.FlushAsync(id);
+
+        Assert.Empty(_store.ReadAll().Records);
+    }
+
     [Fact(DisplayName = "移除任务删除存档")]
     public void Remove_deletes_record()
     {
@@ -113,7 +126,10 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
         TaskId id = _environment.Submit("失败重试");
         InMemoryTaskRecordStore inner = new();
         FailOnceStore store = new(inner);
-        TaskRecordCoordinator coordinator = new(new TaskRecordSource(_environment.Registry), store);
+        TaskRecordCoordinator coordinator = new(
+            new TaskRecordSource(_environment.Registry),
+            store,
+            TimeSpan.FromMilliseconds(10));
 
         coordinator.MarkDirty(id);
         await store.Failed;
@@ -129,7 +145,10 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
         TaskId id = _environment.Submit("写入期间变化");
         InMemoryTaskRecordStore inner = new();
         BlockingStore store = new(inner);
-        TaskRecordCoordinator coordinator = new(new TaskRecordSource(_environment.Registry), store);
+        TaskRecordCoordinator coordinator = new(
+            new TaskRecordSource(_environment.Registry),
+            store,
+            TimeSpan.FromMilliseconds(10));
 
         coordinator.MarkDirty(id);
         await store.Entered;
@@ -144,7 +163,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     private TaskRecordCoordinator CreateCoordinator() =>
-        new(new TaskRecordSource(_environment.Registry), _store);
+        new(new TaskRecordSource(_environment.Registry), _store, TimeSpan.FromMilliseconds(10));
 
     private sealed class FailOnceStore(ITaskRecordStore inner) : ITaskRecordStore
     {

@@ -1,4 +1,5 @@
 using Kuroe.Kernel.Tasks.Persistence.Saving.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Kernel.Tasks.Runtime.Persistence;
@@ -13,6 +14,7 @@ public sealed class TaskRecordSource : ITaskRecordSource
     {
         _registry = registry;
         registry.Changed += OnChanged;
+        registry.RecordChanged += OnRecordChanged;
     }
 
     /// <inheritdoc/>
@@ -36,4 +38,6 @@ public sealed class TaskRecordSource : ITaskRecordSource
     }
 
     private void OnChanged(TaskId id) => Changed?.Invoke(id);
+
+    private void OnRecordChanged(ProcessRecordChange change) => Changed?.Invoke(change.Task);
 }

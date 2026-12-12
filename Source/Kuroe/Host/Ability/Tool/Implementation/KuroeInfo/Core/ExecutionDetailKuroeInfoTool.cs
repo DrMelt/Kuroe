@@ -18,7 +18,7 @@ public sealed class ExecutionDetailKuroeInfoTool
     /// <summary>查看执行详情的函数定义。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("KuroeInfo/GetExecution"),
-        $"查看指定用户任务的执行详情：请求用量、输入取值与执行过程。过程记录最多 {KuroeInfoOutputLimit.JournalEntries} 条，单条文本、输入与失败说明按上限截断。",
+        $"查看指定用户任务的执行详情：请求用量、输入取值与执行过程。过程记录最多 {KuroeInfoOutputLimit.ProcessRecordEntries} 条，单条文本、输入与失败说明按上限截断。",
         ToolInputSchema.FromType(KuroeInfoToolJson.Default.GetExecutionInput),
         KuroeInfoToolJson.Default.ExecutionDetailData);
 

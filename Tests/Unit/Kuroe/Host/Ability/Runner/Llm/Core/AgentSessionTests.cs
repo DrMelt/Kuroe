@@ -67,7 +67,7 @@ public sealed class AgentSessionTests
             CancellationToken.None);
 
         (ChatClientAgent agent, InMemoryChatHistoryProvider provider, ExecutionChatClient executionClient) =
-            CreateAgent(client, new ProcessJournal(TimeProvider.System), tools: null);
+            CreateAgent(client, TestRecordEntry.Create(), tools: null);
         AgentSession restored = await AgentSessionCodec.RestoreAsync(
             agent,
             AgentSessionCodec.Decode(AgentSessionCodec.Encode(captured)),
@@ -95,7 +95,7 @@ public sealed class AgentSessionTests
             restored,
             provider,
             history,
-            new ProcessJournal(TimeProvider.System),
+            TestRecordEntry.Create(),
             executionClient,
             restored: false);
 
@@ -107,9 +107,9 @@ public sealed class AgentSessionTests
     [Fact(DisplayName = "已消费请求记录用量与内容")]
     public async Task A_consumed_request_records_usage_and_content()
     {
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         FakeClient client = new(_ => UsageReply("先想", "再答"));
-        TestSession created = await CreateSession(client, journal);
+        TestSession created = await CreateSession(client, recordWriter);
 
         await created.Session.AskAsync("问题", CancellationToken.None);
 
@@ -118,22 +118,40 @@ public sealed class AgentSessionTests
         Assert.Equal(10, created.Client.Usage.ContextTokens);
         Assert.Equal(
             ["输入", "思考", "回复"],
-            journal.Entries.Select(entry => entry.Label));
-        Assert.Equal(["问题", "先想", "再答"], journal.Entries.Select(entry => entry.Text));
+            recordWriter.Entries.Select(entry => entry.Label));
+        Assert.Equal(["问题", "先想", "再答"], recordWriter.Entries.Select(entry => entry.Text));
+    }
+
+    [Fact(DisplayName = "输入只记录并清空当前活动")]
+    public async Task Input_is_recorded_without_being_published_and_clears_progress()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        List<string> progress = [];
+        List<string> published = [];
+        recordWriter.ProgressReported += progress.Add;
+        recordWriter.EntryAppended += entry => published.Add(entry.Label);
+        FakeClient client = new(_ => Reply("回答"));
+        TestSession created = await CreateSession(client, recordWriter);
+
+        await created.Session.AskAsync("问题", CancellationToken.None);
+
+        Assert.Contains(recordWriter.Entries, entry => entry.Label == "输入" && entry.Text == "问题");
+        Assert.DoesNotContain("输入", published);
+        Assert.Contains(progress, text => text.Length == 0);
     }
 
     [Fact(DisplayName = "空回复丢弃该轮")]
     public async Task An_empty_reply_discards_the_round()
     {
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         FakeClient client = new(_ => new ChatResponse());
-        TestSession created = await CreateSession(client, journal);
+        TestSession created = await CreateSession(client, recordWriter);
 
         await created.Session.AskAsync("问题", CancellationToken.None);
 
         List<ChatMessage> messages = created.Provider.GetMessages(created.AgentSession);
         Assert.Equal("开始", Assert.Single(messages).Text);
-        Assert.Contains(journal.Entries, entry => entry.Label == "丢弃");
+        Assert.Contains(recordWriter.Entries, entry => entry.Label == "丢弃");
     }
 
     [Fact(DisplayName = "未知工具不停止该轮")]
@@ -156,13 +174,13 @@ public sealed class AgentSessionTests
     [Fact(DisplayName = "失败工具返回错误结果并继续")]
     public async Task A_failing_tool_returns_an_error_result_and_continues()
     {
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection collection = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        IReadOnlyList<AIFunction> functions = collection.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => Reply("完成"));
-        TestSession created = await CreateSession(client, journal, functions);
+        TestSession created = await CreateSession(client, recordWriter, functions);
 
         await created.Session.AskAsync("问题", CancellationToken.None);
 
@@ -201,13 +219,13 @@ public sealed class AgentSessionTests
     [Fact(DisplayName = "失败请求把工具结果留在历史与恢复数据中")]
     public async Task A_failed_request_keeps_the_tool_result_in_the_history_and_restore_data()
     {
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection collection = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = collection.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        IReadOnlyList<AIFunction> functions = collection.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => throw new InvalidOperationException("请求失败"));
-        TestSession created = await CreateSession(client, journal, functions);
+        TestSession created = await CreateSession(client, recordWriter, functions);
 
         ErrorOr<Success> outcome = await created.Session.AskAsync("问题", CancellationToken.None);
 
@@ -269,11 +287,11 @@ public sealed class AgentSessionTests
 
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
             ?? throw new InvalidOperationException("没有恢复数据。");
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         (ChatClientAgent agent, InMemoryChatHistoryProvider provider, ExecutionChatClient executionClient) =
-            CreateAgent(client, journal, tools: null);
+            CreateAgent(client, recordWriter, tools: null);
         AgentSession restored = await AgentSessionCodec.RestoreAsync(agent, payload, CancellationToken.None);
-        Session session = new(agent, restored, provider, new History(), journal, executionClient, restored: true);
+        Session session = new(agent, restored, provider, new History(), recordWriter, executionClient, restored: true);
 
         await session.AskAsync(null, CancellationToken.None);
 
@@ -294,7 +312,7 @@ public sealed class AgentSessionTests
             CancellationToken.None);
 
         (ChatClientAgent agent, InMemoryChatHistoryProvider provider, _) =
-            CreateAgent(client, new ProcessJournal(TimeProvider.System), tools: null);
+            CreateAgent(client, TestRecordEntry.Create(), tools: null);
         AgentSession restored = await AgentSessionCodec.RestoreAsync(
             agent,
             AgentSessionCodec.Decode(AgentSessionCodec.Encode(captured)),
@@ -363,10 +381,10 @@ public sealed class AgentSessionTests
 
     private static async Task<TestSession> CreateSession(
         FakeClient client,
-        ProcessJournal? journal = null,
+        TestRecordEntry? recordWriter = null,
         IReadOnlyList<AIFunction>? tools = null)
     {
-        ProcessJournal target = journal ?? new ProcessJournal(TimeProvider.System);
+        TestRecordEntry target = recordWriter ?? TestRecordEntry.Create();
         (ChatClientAgent agent, InMemoryChatHistoryProvider provider, ExecutionChatClient executionClient) =
             CreateAgent(client, target, tools);
         AgentSession agentSession = await agent.CreateSessionAsync();
@@ -383,11 +401,11 @@ public sealed class AgentSessionTests
 
     private static (ChatClientAgent Agent, InMemoryChatHistoryProvider Provider, ExecutionChatClient Client) CreateAgent(
         FakeClient client,
-        ProcessJournal journal,
+        TestRecordEntry recordWriter,
         IReadOnlyList<AIFunction>? tools)
     {
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
-        ExecutionChatClient executionClient = new(client, journal);
+        ExecutionChatClient executionClient = new(client, recordWriter);
         ChatClientAgent agent = SessionFactory.CreateAgent(
             executionClient,
             provider,

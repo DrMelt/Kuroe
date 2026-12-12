@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -211,16 +211,19 @@ public sealed record ExecutionInputData(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ExecutionProcessData(
     [property: Description("未返回的较早条目数。")] int Dropped,
-    [property: Description("最近的过程记录条目。")] IReadOnlyList<ExecutionJournalData> Entries);
+    [property: Description("最近的过程记录条目。")] IReadOnlyList<ExecutionProcessRecordData> Entries);
 
 /// <summary>执行过程条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ExecutionJournalData(
+public sealed record ExecutionProcessRecordData(
     string At,
-    JournalLevel Level,
+    ProcessRecordLevel Level,
+    [property: Description("记录格式。")] string Format,
     string Label,
     [property: Description("记录文本，超过上限时截断。")] string Text,
-    [property: Description("记录文本是否被截断。")] bool Truncated);
+    [property: Description("记录文本是否被截断。")] bool Truncated,
+    [property: Description("结构化载荷，超过上限时截断。")] string Payload,
+    [property: Description("载荷是否被截断。")] bool PayloadTruncated);
 
 /// <summary>KuroeInfo 工具 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(

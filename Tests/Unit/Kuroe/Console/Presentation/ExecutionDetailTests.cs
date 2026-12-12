@@ -58,7 +58,7 @@ public sealed class ExecutionDetailTests
     [Fact(DisplayName = "没有提供者时在执行器位置给出错误段且保留通用段")]
     public void A_missing_provider_reports_an_error_segment()
     {
-        ExecutionDetail detail = new(new ExecutionPresentationCatalog());
+        ExecutionDetail detail = new(new ExecutionPresentationCatalog(), new ProcessRecordPresentationCatalog());
 
         IReadOnlyList<PageSegment> segments =
             detail.Segments(Task(Step("节点甲")), TaskSnapshots.Snapshot(7), Now);
@@ -170,6 +170,20 @@ public sealed class ExecutionDetailTests
         Assert.Equal("没有产出。", Assert.Single(outputs.Values).Text);
     }
 
+    [Fact(DisplayName = "已收口执行没有过程记录时给出空提示")]
+    public void A_settled_execution_without_records_reports_an_empty_hint()
+    {
+        IReadOnlyList<PageSegment> segments = Detail().Segments(
+            Task(Step("节点甲")),
+            TaskSnapshots.Snapshot(7, ExecutionState.Succeeded),
+            Now);
+
+        PageSegment.Text records = Assert.Single(
+            segments.OfType<PageSegment.Text>(),
+            segment => segment.Title == "过程记录");
+        Assert.Equal("没有过程记录。", Assert.Single(records.Lines).Text);
+    }
+
     [Fact(DisplayName = "失败说明进入独立文本段并保留原始换行")]
     public void Failures_form_their_own_text_segment()
     {
@@ -190,7 +204,7 @@ public sealed class ExecutionDetailTests
     }
 
     /// <summary>登记了固定提供者的执行详情构建器。</summary>
-    private static ExecutionDetail Detail() => new(TestPresentations.Catalog());
+    private static ExecutionDetail Detail() => new(TestPresentations.Catalog(), new ProcessRecordPresentationCatalog());
 
     /// <summary>执行详情所属的任务快照，流程只有一个步骤。</summary>
     /// <param name="step">流程步骤。</param>

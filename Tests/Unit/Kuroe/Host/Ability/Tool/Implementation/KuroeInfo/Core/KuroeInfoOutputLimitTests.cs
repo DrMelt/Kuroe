@@ -3,7 +3,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
@@ -103,7 +103,6 @@ public sealed class KuroeInfoOutputLimitTests
             TaskState.Done,
             0,
             [],
-            0,
             at,
             at);
     }
@@ -111,19 +110,22 @@ public sealed class KuroeInfoOutputLimitTests
     [Fact(DisplayName = "执行详情截断过程记录、输入与失败说明")]
     public void GetExecution_truncates_process_inputs_and_failure()
     {
-        TaskSnapshot task = Task(1);
-        ExecutionSnapshot execution = Execution(task, 1) with
+        ExecutionSnapshot execution = Execution(Task(1), 1) with
         {
-            Journal =
-            [
-                .. Enumerable.Range(1, KuroeInfoOutputLimit.JournalEntries + 2)
-                    .Select(_ => new JournalEntry(
-                        DateTimeOffset.UtcNow,
-                        JournalLevel.Information,
-                        "记录",
-                        new string('j', KuroeInfoOutputLimit.JournalCharacters + 1))),
-            ],
             Failures = [new string('f', KuroeInfoOutputLimit.FailureCharacters + 1)],
+        };
+        TaskSnapshot task = Task(1) with
+        {
+            RecordEntries =
+            [
+                .. Enumerable.Range(1, KuroeInfoOutputLimit.ProcessRecordEntries + 2)
+                    .Select(_ => new ProcessRecordEntry(
+                        DateTimeOffset.UtcNow,
+                        ProcessRecordLevel.Information,
+                        "记录",
+                        new string('j', KuroeInfoOutputLimit.ProcessRecordCharacters + 1),
+                        execution.Id)),
+            ],
         };
         FakeTaskReader reader = new([task with { Executions = [execution] }]);
         ExecutionDetailKuroeInfoTool tool = new(reader, TimeProvider.System);
@@ -132,9 +134,9 @@ public sealed class KuroeInfoOutputLimitTests
 
         JsonElement process = data.GetProperty("process");
         Assert.Equal(2, process.GetProperty("dropped").GetInt32());
-        Assert.Equal(KuroeInfoOutputLimit.JournalEntries, process.GetProperty("entries").GetArrayLength());
+        Assert.Equal(KuroeInfoOutputLimit.ProcessRecordEntries, process.GetProperty("entries").GetArrayLength());
         Assert.Equal(
-            new string('j', KuroeInfoOutputLimit.JournalCharacters),
+            new string('j', KuroeInfoOutputLimit.ProcessRecordCharacters),
             process.GetProperty("entries").EnumerateArray().First().GetProperty("text").GetString());
         Assert.True(process.GetProperty("entries").EnumerateArray().First()
             .GetProperty("truncated").GetBoolean());
@@ -173,7 +175,6 @@ public sealed class KuroeInfoOutputLimitTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
-            [],
             [],
             ExecutionUsage.None,
             null,

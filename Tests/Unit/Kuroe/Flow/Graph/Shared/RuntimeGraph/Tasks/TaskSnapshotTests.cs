@@ -67,7 +67,6 @@ public sealed class TaskSnapshotTests
         TaskState.Running,
         0,
         [],
-        0,
         At,
         At);
 }

@@ -3,7 +3,6 @@ using ChangeWaiter = Kuroe.Flow.TestSupport.ChangeWaiter;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Composition.Configuration.Files;
@@ -38,7 +37,7 @@ public sealed class DialogueHostTests
         environment.Runner.CodeReply = _ => "回复你好";
         RecordingOutput observer = new();
 
-        ErrorOr<Success> reply = await environment.SayAsync("你好", new ProcessObserver(observer.Content, observer.Entry));
+        ErrorOr<Success> reply = await environment.SayAsync("你好", observer.Record);
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Equal(["回复你好"], observer.Texts);
@@ -52,8 +51,8 @@ public sealed class DialogueHostTests
         environment.Runner.CodeReply = _ => $"回复{++round}";
         RecordingOutput observer = new();
 
-        ErrorOr<Success> first = await environment.SayAsync("第一问", new ProcessObserver(observer.Content, observer.Entry));
-        ErrorOr<Success> second = await environment.SayAsync("第二问", new ProcessObserver(observer.Content, observer.Entry));
+        ErrorOr<Success> first = await environment.SayAsync("第一问", observer.Record);
+        ErrorOr<Success> second = await environment.SayAsync("第二问", observer.Record);
 
         Assert.False(first.IsError, first.ErrorsText());
         Assert.False(second.IsError, second.ErrorsText());
@@ -169,10 +168,10 @@ public sealed class DialogueHostTests
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
         DialogueSessionInfo first = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(first.Id, "第一问", null);
+        await environment.Dialogue.SendAsync(first.Id, "第一问");
         environment.Dialogue.SelectMode(first.Id, DialogueMode.Edit).ThrowIfError();
         DialogueSessionInfo second = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(second.Id, "第二问", null);
+        await environment.Dialogue.SendAsync(second.Id, "第二问");
 
         Assert.Equal(2, environment.Dialogue.Sessions.Count);
         Assert.Equal(DialogueMode.Edit, environment.Dialogue.Sessions.Single(session => session.Id == first.Id).Mode);
@@ -188,10 +187,10 @@ public sealed class DialogueHostTests
         environment.Runner.Gate.Hold(NodePath.Of("回话"));
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
 
-        Task<ErrorOr<Success>> running = environment.Dialogue.SendAsync(session.Id, "第一问", null);
+        Task<ErrorOr<Success>> running = environment.Dialogue.SendAsync(session.Id, "第一问");
         await environment.Runner.Gate.Entered(NodePath.Of("回话"));
 
-        ErrorOr<Success> second = await environment.Dialogue.SendAsync(session.Id, "第二问", null);
+        ErrorOr<Success> second = await environment.Dialogue.SendAsync(session.Id, "第二问");
 
         Assert.True(second.IsError, "第二问应被拒绝。");
         Assert.Contains("正在执行", second.ErrorsText());
@@ -208,7 +207,7 @@ public sealed class DialogueHostTests
         environment.Runner.CodeReply = _ => "回复";
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
 
-        await environment.Dialogue.SendAsync(session.Id, "帮我看看 README", null);
+        await environment.Dialogue.SendAsync(session.Id, "帮我看看 README");
 
         Assert.Equal(
             "帮我看看 README",
@@ -222,8 +221,8 @@ public sealed class DialogueHostTests
         environment.Runner.CodeReply = _ => "回复";
         DialogueSessionInfo first = environment.Dialogue.Create().ThrowIfError();
         DialogueSessionInfo second = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(first.Id, "第一问", null);
-        await environment.Dialogue.SendAsync(second.Id, "第二问", null);
+        await environment.Dialogue.SendAsync(first.Id, "第一问");
+        await environment.Dialogue.SendAsync(second.Id, "第二问");
 
         (await environment.Dialogue.DeleteAsync(first.Id, TestContext.Current.CancellationToken)).ThrowIfError();
 
@@ -237,9 +236,9 @@ public sealed class DialogueHostTests
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
         DialogueSessionInfo first = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(first.Id, "第一问", null);
+        await environment.Dialogue.SendAsync(first.Id, "第一问");
         DialogueSessionInfo second = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(second.Id, "第二问", null);
+        await environment.Dialogue.SendAsync(second.Id, "第二问");
 
         (await environment.Dialogue.DeleteAsync(second.Id, TestContext.Current.CancellationToken)).ThrowIfError();
 
@@ -266,7 +265,7 @@ public sealed class DialogueHostTests
         environment.Dialogue.TurnCompleted += notices.Add;
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
 
-        await environment.Dialogue.SendAsync(session.Id, "你好", null);
+        await environment.Dialogue.SendAsync(session.Id, "你好");
 
         DialogueTurnNotice notice = Assert.Single(notices);
         Assert.Equal(session.Id, notice.Session);
@@ -280,7 +279,7 @@ public sealed class DialogueHostTests
         environment.Runner.CodeReply = _ => "回复";
         environment.Runner.RestoreData = new ExecutionRestoreState("unknown", "{}");
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(session.Id, "第一问", null);
+        await environment.Dialogue.SendAsync(session.Id, "第一问");
 
         ErrorOr<DialogueHistory> history = await environment.Dialogue.ReadHistoryAsync(
             session.Id,
@@ -298,7 +297,7 @@ public sealed class DialogueHostTests
         using TestEnvironment environment = TestEnvironment.Create(persistTasks: true);
         environment.Runner.CodeReply = _ => "回复";
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
-        await environment.Dialogue.SendAsync(session.Id, "第一问", null);
+        await environment.Dialogue.SendAsync(session.Id, "第一问");
 
         await environment.Dialogue.CloseAsync();
 
@@ -332,7 +331,7 @@ public sealed class DialogueHostTests
         {
             first.Runner.CodeReply = _ => "回复";
             DialogueSessionInfo session = first.Dialogue.Create().ThrowIfError();
-            await first.Dialogue.SendAsync(session.Id, "第一问", null);
+            await first.Dialogue.SendAsync(session.Id, "第一问");
             await first.Tasks.ShutdownAsync();
             await first.Dialogue.CloseAsync();
 
@@ -382,7 +381,7 @@ public sealed class DialogueHostTests
 
         for (int index = 1; index <= 8; index++)
         {
-            ErrorOr<Success> reply = await environment.SayAsync($"第{index}问", new ProcessObserver(observer.Content, observer.Entry));
+            ErrorOr<Success> reply = await environment.SayAsync($"第{index}问", observer.Record);
 
             Assert.False(reply.IsError, reply.ErrorsText());
         }
@@ -398,14 +397,14 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
-        environment.Runner.CodeEmits = (_, journal) =>
-            journal.AppendToolCall("GetLocalTime", "{}", "2026-10-18 19:10:48", false);
+        environment.Runner.CodeEmits = (_, recordWriter) =>
+            recordWriter.AppendToolCall("GetLocalTime", "{}", "2026-10-18 19:10:48", false);
         RecordingOutput observer = new();
 
-        ErrorOr<Success> reply = await environment.SayAsync("你好", new ProcessObserver(observer.Content, observer.Entry));
+        ErrorOr<Success> reply = await environment.SayAsync("你好", observer.Record);
 
         Assert.False(reply.IsError, reply.ErrorsText());
-        JournalEntry entry = Assert.Single(observer.Entries);
+        ProcessRecordEntry entry = Assert.Single(observer.Entries);
         Assert.Equal("工具", entry.Label);
         Assert.Equal("GetLocalTime {}\n2026-10-18 19:10:48", entry.Text);
     }
@@ -415,20 +414,20 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
-        environment.Runner.CodeEmits = (_, journal) =>
+        environment.Runner.CodeEmits = (_, recordWriter) =>
         {
-            journal.AppendPrompt("问题");
-            journal.AppendContent(ProcessContentKind.Reply, "增量");
+            recordWriter.AppendPrompt("问题");
+            recordWriter.AppendContent(LlmRecordFormats.Reply, "回复", "增量");
         };
         RecordingOutput observer = new();
 
-        ErrorOr<Success> reply = await environment.SayAsync("你好", new ProcessObserver(observer.Content, observer.Entry));
+        ErrorOr<Success> reply = await environment.SayAsync("你好", observer.Record);
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Equal(["增量", "回复你好"], observer.Texts);
 
         IExecution round = Assert.Single(environment.Runner.StartedCode);
-        List<JournalEntry> entries = [.. round.Snapshot().Journal];
+        List<ProcessRecordEntry> entries = [.. environment.Dialogue.Snapshot(environment.Session.Id)?.RecordEntries ?? []];
         Assert.Contains(entries, entry => entry.Label == "输入" && entry.Text == "问题");
         Assert.Contains(entries, entry => entry.Text.Contains("增量", StringComparison.Ordinal));
     }
@@ -438,11 +437,11 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => string.Empty;
-        environment.Runner.CodeEmits = (_, journal) =>
-            journal.AppendContent(ProcessContentKind.Reasoning, "先想");
+        environment.Runner.CodeEmits = (_, recordWriter) =>
+            recordWriter.AppendContent(LlmRecordFormats.Reasoning, "思考", "先想");
         RecordingOutput observer = new();
 
-        ErrorOr<Success> reply = await environment.SayAsync("你好", new ProcessObserver(observer.Content, observer.Entry));
+        ErrorOr<Success> reply = await environment.SayAsync("你好", observer.Record);
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Equal(["先想"], observer.Reasonings);
@@ -531,19 +530,30 @@ public sealed class DialogueHostTests
 
         public List<string> Reasonings { get; } = [];
 
-        public List<JournalEntry> Entries { get; } = [];
+        public List<ProcessRecordEntry> Entries { get; } = [];
 
-        public void Content(ProcessContent content)
+        public void Record(ProcessRecordChange change)
         {
-            if (content.Kind == ProcessContentKind.Reasoning)
+            if (change.Entry.Format == LlmRecordFormats.Reasoning)
             {
-                Reasonings.Add(content.Delta);
+                Reasonings.Add(change.Delta);
                 return;
             }
 
-            Texts.Add(content.Delta);
-        }
+            if (change.Entry.Format == LlmRecordFormats.Reply)
+            {
+                if (change.Delta.Length > 0)
+                {
+                    Texts.Add(change.Delta);
+                }
 
-        public void Entry(JournalEntry entry) => Entries.Add(entry);
+                return;
+            }
+
+            if (change.Added && change.Entry.Format == LlmRecordFormats.Tool)
+            {
+                Entries.Add(change.Entry);
+            }
+        }
     }
 }

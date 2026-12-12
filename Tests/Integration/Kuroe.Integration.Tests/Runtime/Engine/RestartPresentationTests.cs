@@ -3,13 +3,11 @@ using Kuroe.Host.Ability.Runner.Approval;
 using Kuroe.Host.Ability.Runner.Command;
 using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
-using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.Execution.Shared.Usage;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Process;
 using Xunit;
@@ -94,6 +92,22 @@ public sealed class RestartPresentationTests : IDisposable
         Assert.Equal(LlmUsage, execution.Usage);
         ExecutionOutput output = execution.Output ?? throw new InvalidOperationException("Llm 执行没有产出。");
         Assert.Contains(output.Values, value => value.Port.Value == "结论" && value.Text == "结论产出");
+    }
+
+    [Fact(DisplayName = "重启后执行过程记录随任务存档保留")]
+    public void Execution_records_survive_a_restart()
+    {
+        TaskId id = Run();
+        using TestEnvironment restarted = Assemble();
+        TaskSnapshot restored = restarted.Snapshot(id);
+
+        Assert.Contains(restored.RecordEntries, entry =>
+            entry.Execution is null && entry.Text == "任务完成。");
+        NeutralExecutionSnapshot command = Assert.Single(
+            restored.Executions,
+            execution => execution.Request.Executor == CommandExecutionReports.Executor);
+        Assert.Contains(restored.RecordEntries, entry =>
+            entry.Execution == command.Id && entry.Text.Contains(Output, StringComparison.Ordinal));
     }
 
     /// <summary>第一次装配：跑到任务完成并写出存档，随后关停释放租约。</summary>

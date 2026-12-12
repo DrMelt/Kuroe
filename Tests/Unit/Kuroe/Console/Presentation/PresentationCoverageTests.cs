@@ -156,14 +156,14 @@ public sealed class PresentationCoverageTests
             .Append(PageKeys.Task(task.Id));
 
         PageDocument tree = content.Read(overview.Append(PageKeys.TreeNode(task.Id)));
-        PageDocument journal = content.Read(overview.Append(PageKeys.Journal(task.Id)));
+        PageDocument recordWriter = content.Read(overview.Append(PageKeys.Records(task.Id)));
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
-        Assert.Equal(PageNames.Journal, journal.Name);
+        Assert.Equal(PageNames.Records, recordWriter.Name);
         Assert.Contains(PageViews.TreeTexts(tree), text => text.StartsWith("开始端口：", StringComparison.Ordinal));
-        Assert.Contains(PageViews.Texts(journal), line => line.Text == "还没有记录。");
+        Assert.Contains(PageViews.Texts(recordWriter), line => line.Text == "还没有记录。");
         Assert.Empty(tree.Commands);
-        Assert.Empty(journal.Commands);
+        Assert.Empty(recordWriter.Commands);
     }
 
     /// <summary>助手页的层级路径。</summary>
@@ -181,5 +181,6 @@ public sealed class PresentationCoverageTests
         new StubCatalogPort(),
         new StubSettingsPort(),
         TestPresentations.Catalog(),
+        new ProcessRecordPresentationCatalog(),
         TestPageShapes.Registry());
 }

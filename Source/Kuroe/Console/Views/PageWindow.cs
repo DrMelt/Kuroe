@@ -9,6 +9,7 @@ using Kuroe.Console.Navigation;
 using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Views;
@@ -87,7 +88,7 @@ internal sealed class PageWindow : Window
             Height = PageTemplateView.PathRows,
             Visible = false,
         };
-        _template = new PageTemplateView
+        _template = new PageTemplateView(_application)
         {
             X = 0,
             Y = PageTemplateView.PathRows,
@@ -393,6 +394,7 @@ internal sealed class PageWindow : Window
                 .ConfigureAwait(true);
             if (!_disposed)
             {
+                _template.ClearAssistantComposer();
                 _template.FocusPrimary();
             }
         }
@@ -425,6 +427,27 @@ internal sealed class PageWindow : Window
         _taskRefreshTask = task;
         _taskRefreshPending = true;
         ScheduleTaskRefresh();
+    }
+
+    /// <summary>接收一条记录变化，只把当前会话的回复增量交给助手页。</summary>
+    public void RecordChanged(ProcessRecordChange change)
+    {
+        if (_disposed
+            || _controller.Navigator.View is not PageViewModel.ChatPage chat
+            || chat.Chat.ViewModel is not { } viewModel
+            || viewModel.Session?.Id != change.Task)
+        {
+            return;
+        }
+
+        viewModel.AppendStream(change);
+    }
+
+    /// <summary>一轮结束：结束流式消息并重读历史。</summary>
+    public void CompleteTurn()
+    {
+        _template.EndAssistantStream();
+        RefreshAssistant();
     }
 
     /// <summary>助手页可见时重读一次当前页；有页面动作在跑时留到该动作结束后再刷新。</summary>

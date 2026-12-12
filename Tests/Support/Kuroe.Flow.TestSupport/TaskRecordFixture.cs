@@ -7,7 +7,7 @@ using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Report;
 
 namespace Kuroe.Flow.TestSupport;
@@ -36,7 +36,7 @@ public static class TaskRecordFixture
             At(3, 5, 7),
             TaskLifecycle.Paused,
             Completed: false,
-            new TaskJournalRecord([new JournalEntry(At(3, 5), JournalLevel.Information, "信息", "已暂停。")], 0),
+            [new ProcessRecordEntry(At(3, 5), ProcessRecordLevel.Information, "信息", "已暂停。")],
             new FlowRecord(
                 new FlowIdentity(flow, GraphFlowKind.Value, "graph"),
                 new GraphFlowDefinitionRecord(flow, """{"Nodes":[]}""", """{"Flows":[]}"""),
@@ -111,7 +111,6 @@ public static class TaskRecordFixture
                     GraphRecordSteps.Format(plan),
                     TestNodeCapabilities.Executor,
                     Kernel.Execution.Shared.State.ExecutionState.Succeeded,
-                    "完成",
                     At(3, 4, 10),
                     At(3, 4, 11),
                     At(3, 4, 12),
@@ -132,7 +131,6 @@ public static class TaskRecordFixture
                     GraphRecordSteps.Format(read),
                     TestNodeCapabilities.Executor,
                     Kernel.Execution.Shared.State.ExecutionState.Failed,
-                    "失败",
                     At(3, 4, 20),
                     At(3, 4, 21),
                     At(3, 4, 22),
@@ -148,7 +146,6 @@ public static class TaskRecordFixture
                     GraphRecordSteps.Format(answer),
                     TestNodeCapabilities.Executor,
                     Kernel.Execution.Shared.State.ExecutionState.Interrupted,
-                    "已中断",
                     At(3, 4, 30),
                     At(3, 4, 31),
                     At(3, 4, 32),

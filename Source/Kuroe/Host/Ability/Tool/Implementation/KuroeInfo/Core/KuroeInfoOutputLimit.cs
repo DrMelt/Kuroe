@@ -19,10 +19,13 @@ public static class KuroeInfoOutputLimit
     public const int OneLineCharacters = 70;
 
     /// <summary>过程记录最多返回的条数。</summary>
-    public const int JournalEntries = 10;
+    public const int ProcessRecordEntries = 10;
 
     /// <summary>单条过程记录文本的字符上限。</summary>
-    public const int JournalCharacters = 2000;
+    public const int ProcessRecordCharacters = 2000;
+
+    /// <summary>单条过程记录载荷的字符上限。</summary>
+    public const int ProcessRecordPayloadCharacters = 4000;
 
     /// <summary>失败说明的字符上限。</summary>
     public const int FailureCharacters = 4000;

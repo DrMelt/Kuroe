@@ -1,7 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Input.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -16,13 +15,9 @@ internal sealed class InputExecutionRunner(
     IExecutionRequestEntry requests,
     TimeProvider time) : IExecutionRunner
 {
-    private readonly ExecutionJournal _journal = new(time);
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly TimeProvider _time = time;
     private readonly ExecutionReportSource _report = new(InputExecutionReports.Executor);
-
-    /// <inheritdoc/>
-    public IProcessJournal Journal => _journal;
 
     /// <inheritdoc/>
     public ExecutionReport Report => _report.Report;
@@ -52,7 +47,7 @@ internal sealed class InputExecutionRunner(
         {
             string answer = await received.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             TimeSpan waited = _time.GetUtcNow() - startedAt;
-            _journal.ReportProgress("已收到回答。");
+            _requests.ReportProgress("已收到回答。");
             Publish(ExecutionReportPhase.Succeeded, answered: true, answerChars: answer.Length, waited, detail: null);
 
             return ExecutionOutput.FromPorts(Outputs(request, answer));

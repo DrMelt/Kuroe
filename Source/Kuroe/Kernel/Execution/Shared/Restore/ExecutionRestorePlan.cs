@@ -13,7 +13,6 @@ public sealed record ExecutionRestorePlan(
     ExecutionRequest Request,
     DateTimeOffset CreatedAt,
     ExecutionState State,
-    string Progress,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     IReadOnlyList<string> Failures,

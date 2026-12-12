@@ -1,5 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Input.Shared;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Control.Runtime;
@@ -86,7 +88,7 @@ public sealed class WorkTaskTests
             provider.Provider,
             new TestState(inputs),
             null,
-            observer: null, time: TimeProvider.System);
+            time: TimeProvider.System);
 
         Assert.Equal(1, provider.Binder.Binds);
     }
@@ -122,7 +124,7 @@ public sealed class WorkTaskTests
             () => Assert.Equal(task.Inputs, snapshot.Inputs),
             () => Assert.Same(view, snapshot.View),
             () => Assert.Equal(task.State, snapshot.State),
-            () => Assert.Equal(task.JournalEntries, snapshot.Journal),
+            () => Assert.Equal(task.RecordEntries, snapshot.RecordEntries),
             () => Assert.Equal(task.CreatedAt, snapshot.CreatedAt),
             () => Assert.Equal(task.LastActivityAt, snapshot.LastActivityAt),
             () => Assert.Same(startTexts, snapshot.StartTexts));
@@ -132,6 +134,79 @@ public sealed class WorkTaskTests
             () => Assert.Equal("等待", step.Path),
             () => Assert.Equal(PendingStepKind.Approve, step.Kind),
             () => Assert.Equal("确认", step.Question));
+    }
+
+    [Fact(DisplayName = "执行记录写入任务记录并通知任务变化")]
+    public void Execution_record_writes_into_task_record_and_notifies_change()
+    {
+        TaskRegistry registry = new(new ExecutionIndex());
+        WorkTask task = CreateTask(registry);
+        int changed = 0;
+        registry.Changed += id =>
+        {
+            if (id == task.Id)
+            {
+                changed++;
+            }
+        };
+        IProcessRecordWriter writer = task.CreateRecordWriter(new ExecutionId(7));
+        List<string> published = [];
+        registry.RecordChanged += change =>
+        {
+            if (change.Task == task.Id)
+            {
+                published.Add(change.Entry.Label);
+            }
+        };
+
+        writer.AppendRecord("输入", "问题");
+        writer.AppendEntry("工具", "调用");
+
+        Assert.Equal(2, changed);
+        Assert.Equal(["工具"], published);
+        Assert.Equal("输入", task.RecordEntries[^2].Label);
+        Assert.Equal("工具", task.RecordEntries[^1].Label);
+        Assert.True(task.RecordEntries[^2].Execution == new ExecutionId(7));
+        Assert.True(task.RecordEntries[^1].Execution == new ExecutionId(7));
+    }
+
+    [Fact(DisplayName = "连续记录写入每次都通知任务变化")]
+    public void Consecutive_record_writes_each_notify_change()
+    {
+        TaskRegistry registry = new(new ExecutionIndex());
+        WorkTask task = CreateTask(registry);
+        int changed = 0;
+        registry.Changed += id =>
+        {
+            if (id == task.Id)
+            {
+                changed++;
+            }
+        };
+        IProcessRecordWriter writer = task.CreateRecordWriter(new ExecutionId(7));
+
+        writer.AppendRecord("输入", "一");
+        writer.AppendRecord("输入", "二");
+
+        Assert.Equal(2, changed);
+        Assert.Equal(2, task.RecordEntries.Count);
+    }
+
+    [Fact(DisplayName = "并行执行的流式增量按执行合并")]
+    public void Streaming_deltas_merge_by_execution()
+    {
+        WorkTask task = CreateTask();
+        IProcessRecordWriter first = task.CreateRecordWriter(new ExecutionId(7));
+        IProcessRecordWriter second = task.CreateRecordWriter(new ExecutionId(8));
+
+        first.AppendContent("test.reply.v1", "回复", "甲一");
+        second.AppendContent("test.reply.v1", "回复", "乙一");
+        first.AppendContent("test.reply.v1", "回复", "甲二");
+        second.AppendContent("test.reply.v1", "回复", "乙二");
+
+        Assert.Equal(2, task.RecordEntries.Count);
+        Assert.Equal("甲一甲二", task.RecordEntries[0].Text);
+        Assert.Equal("乙一乙二", task.RecordEntries[1].Text);
     }
 
     [Fact(DisplayName = "任务时间戳跟随注入时钟")]
@@ -149,7 +224,7 @@ public sealed class WorkTaskTests
             new TestProvider().Provider,
             new TestState(inputs),
             null,
-            observer: null, time: time);
+            time: time);
 
         Assert.Equal(TestTime.At, task.CreatedAt);
         Assert.Equal(TestTime.At, task.LastActivityAt);
@@ -160,7 +235,7 @@ public sealed class WorkTaskTests
 
         Assert.False(paused.IsError);
         Assert.Equal(later, task.LastActivityAt);
-        Assert.Equal(later, task.JournalEntries[^1].At);
+        Assert.Equal(later, task.RecordEntries[^1].At);
     }
 
     private static WorkTask CreateTask(TaskRegistry? registry = null)
@@ -178,7 +253,7 @@ public sealed class WorkTaskTests
             provider.Provider,
             new TestState(inputs),
             null,
-            observer: null, time: TimeProvider.System);
+            time: TimeProvider.System);
     }
 
     private static void MarkCompleted(WorkTask task) =>

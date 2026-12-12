@@ -34,12 +34,6 @@ public interface ITaskFlowContext : ITaskFlowView
     /// <summary>可恢复的中断收口时是否暂停任务。</summary>
     bool PauseOnRestore { get; }
 
-    /// <summary>追加一条过程记录。</summary>
-    void AppendJournal(JournalLevel level, string text);
-
-    /// <summary>用存档内容覆盖过程记录。</summary>
-    void RestoreJournal(IReadOnlyList<JournalEntry> entries, int dropped);
-
     /// <summary>通知任务状态已变。</summary>
     void NotifyChanged();
 

@@ -2,7 +2,6 @@ using Kuroe.Flow.Graph.Shared.StaticGraph;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Host.Composition.Pending;
 using Xunit;
@@ -263,23 +262,23 @@ public sealed class InputNodeTests
 
         environment.Pendings.Answer(id, null, "第一问").ThrowIfError();
         TaskSnapshot first = environment.Wait(id, snapshot =>
-            snapshot.Executions.Any(execution => execution.Journal.Any(entry => entry.Text == "回复第1轮")));
+            snapshot.RecordEntries.Any(entry => entry.Text == "回复第1轮"));
         Assert.Equal(TaskState.Running, first.State);
         ExecutionSnapshot firstExecution = environment.GraphExecutions(first, "回话")[^1];
         Assert.Contains(firstExecution.Input.Inputs.Select(value => value.Text), text => text.Contains("第一问"));
-        Assert.Contains(firstExecution.Journal, entry => entry.Text == "回复第1轮");
+        Assert.Contains(first.RecordEntries, entry => entry.Text == "回复第1轮");
         // 本轮回答已被回话消费并随反馈复位，等待下一次输入
         environment.Wait(id, _ => environment.Awaiting(id, PendingKind.Answer).Count == 1);
         Assert.Single(environment.Awaiting(id, PendingKind.Answer));
 
         environment.Pendings.Answer(id, null, "第二问").ThrowIfError();
         TaskSnapshot second = environment.Wait(id, snapshot =>
-            snapshot.Executions.Any(execution => execution.Journal.Any(entry => entry.Text == "回复第2轮")));
+            snapshot.RecordEntries.Any(entry => entry.Text == "回复第2轮"));
         Assert.Equal(TaskState.Running, second.State);
         Assert.Equal(2, second.View.Steps.Single(step => step.Label == "回话").Executions.Count);
         ExecutionSnapshot secondExecution = environment.GraphExecutions(second, "回话")[^1];
         Assert.Contains(secondExecution.Input.Inputs.Select(value => value.Text), text => text.Contains("第二问"));
-        Assert.Contains(secondExecution.Journal, entry => entry.Text == "回复第2轮");
+        Assert.Contains(second.RecordEntries, entry => entry.Text == "回复第2轮");
     }
 
     [Fact(DisplayName = "回话执行在跑时收话已回答，此时再回答按没有等待回答的输入节点拒绝，收口后回到挂起")]

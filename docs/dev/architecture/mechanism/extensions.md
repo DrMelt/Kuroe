@@ -31,6 +31,7 @@
 | 任务表现 | `IFlowPresentation`、`IFlowView`、`ITaskFlowView`、`TaskSnapshotFactory` |
 | 表现段与页面形态 | `FlowPresentationSection`、`FlowSectionElement`、`FlowPageShapes` |
 | 执行表现目录 | `IExecutionPresentationProvider`、`ExecutionPresentationCatalog` |
+| 过程记录展示 | `IProcessRecordPresenter`、`ProcessRecordPresentationCatalog` |
 | 报告负载读取与展示名 | `ExecutionReportPayload`、`ExecutionReportLabels` |
 | 流程记录 | `IFlowRecordSource`、`IFlowDefinitionRecord`、`IFlowStateRecord` |
 | 存档片段编解码 | `IFlowRecordCodec`、`FlowRecordData` |
@@ -44,7 +45,7 @@
 
 节点类型只提供类型名、静态形状与实例建立，参数段按字段声明读取，节点规则由模型层给出并在流程编译时校验。执行器绑定与图节点能力由节点项目按类型提供，图流程与 MAF 各自注册所需能力。
 
-新增执行器时在运行器项目声明执行器身份与报告格式，运行器实现报告来源并写出可解码的报告，节点项目的绑定填入该身份；装配结果与执行请求都带上身份，不留缺省值。同一项目另提供该身份的执行表现提供者，只认自己的报告格式与负载形状，随项目登记进执行表现目录。
+新增执行器时在运行器项目声明执行器身份与报告格式，运行器实现报告来源并写出可解码的报告，节点项目的绑定填入该身份；装配结果与执行请求都带上身份，不留缺省值。需要写入过程记录时再声明记录格式。同一项目另提供该身份的执行表现提供者，只认自己的报告格式与负载形状，随项目登记进执行表现目录；需要专用过程记录展示时同时登记记录展示提供者。
 
 报告格式名与负载的编解码归执行器项目，中央序列化只保存两者。存档读取要求执行器身份与报告都存在，恢复时按记录重建，见[执行与恢复](execution.md)与[存档与持久化](persistence.md)。
 

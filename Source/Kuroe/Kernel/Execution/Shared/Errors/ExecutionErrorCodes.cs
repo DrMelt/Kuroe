@@ -17,4 +17,7 @@ public static class ExecutionErrorCodes
 
     /// <summary>执行输出不完整：规则引用的端口尚未产出。</summary>
     public const string OutputIncomplete = "ExecutionOutputIncomplete";
+
+    /// <summary>执行未附加记录写入口。</summary>
+    public const string Records = "Execution.Records";
 }

@@ -1,5 +1,4 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Runner.Llm.Executions;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
 using Kuroe.Host.Ability.Runner.Shared;
 using Microsoft.Agents.AI;
@@ -28,7 +27,6 @@ public sealed class SessionFactory(
     internal async Task<ErrorOr<IConversation>> ForExecutionAsync(
         IExecutionRequestEntry requests,
         LlmExecutionParameters parameters,
-        ProcessJournal journal,
         LlmAgentSessionPayload? restored,
         LlmAgentSessionPayload? seeded,
         CancellationToken cancellationToken)
@@ -46,13 +44,13 @@ public sealed class SessionFactory(
         }
 
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
-        ExecutionChatClient executionClient = new(resolved.Value.Client, journal);
+        ExecutionChatClient executionClient = new(resolved.Value.Client, requests);
         ToolCollection collection = new(_tools.Create(requests, parameters), _json);
         ChatClientAgent agent = CreateAgent(
             executionClient,
             provider,
             history.SystemPrompt,
-            collection.Build(journal, history.ToolPaths, _time));
+            collection.Build(requests, history.ToolPaths, _time));
 
         if (restored is not null)
         {
@@ -60,7 +58,7 @@ public sealed class SessionFactory(
                 agent,
                 provider,
                 history,
-                journal,
+                requests,
                 executionClient,
                 restored,
                 continuesRound: true,
@@ -73,7 +71,7 @@ public sealed class SessionFactory(
                 agent,
                 provider,
                 history,
-                journal,
+                requests,
                 executionClient,
                 seeded,
                 continuesRound: false,
@@ -85,7 +83,7 @@ public sealed class SessionFactory(
         history.LayOut(initial);
         provider.SetMessages(created, initial);
 
-        return new Session(agent, created, provider, history, journal, executionClient, restored: false);
+        return new Session(agent, created, provider, history, requests, executionClient, restored: false);
     }
 
     /// <summary>读取恢复数据中的会话历史，使用不接模型的 Agent 完成反序列化。</summary>
@@ -229,7 +227,7 @@ public sealed class SessionFactory(
         ChatClientAgent agent,
         InMemoryChatHistoryProvider provider,
         ExecutionHistory history,
-        ProcessJournal journal,
+        IExecutionRequestEntry requests,
         ExecutionChatClient executionClient,
         LlmAgentSessionPayload restored,
         bool continuesRound,
@@ -258,7 +256,7 @@ public sealed class SessionFactory(
             provider.SetMessages(session, messages);
         }
 
-        return new Session(agent, session, provider, history, journal, executionClient, restored: continuesRound);
+        return new Session(agent, session, provider, history, requests, executionClient, restored: continuesRound);
     }
 
     /// <summary>释放缓存的模型客户端。</summary>

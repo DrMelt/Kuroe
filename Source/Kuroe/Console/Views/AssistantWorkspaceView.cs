@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Navigation;
@@ -25,8 +26,9 @@ internal sealed class AssistantWorkspaceView : View
     private IReadOnlyList<PageEntry> _entries = [];
     private IReadOnlyList<PageMenuItem> _menu = [];
     private string _shownKey = string.Empty;
+    private AssistantPageViewModel? _viewModel;
 
-    public AssistantWorkspaceView()
+    public AssistantWorkspaceView(IApplication? application = null)
     {
         _sessions = new ListView
         {
@@ -72,7 +74,7 @@ internal sealed class AssistantWorkspaceView : View
             Width = Dim.Fill(),
             Height = 1,
         };
-        _transcript = new ChatTranscriptView
+        _transcript = new ChatTranscriptView(application)
         {
             X = 0,
             Y = 1,
@@ -143,7 +145,14 @@ internal sealed class AssistantWorkspaceView : View
         _header.Show(chat.Header);
         _header.Height = Math.Max(1, chat.Header.Count);
         _transcript.Y = Pos.Bottom(_header);
-        _transcript.Show(chat.Messages);
+        if (!ReferenceEquals(_viewModel, chat.ViewModel) || !sameConversation)
+        {
+            DetachViewModel();
+            _viewModel = chat.ViewModel;
+            AttachViewModel();
+            _transcript.Show(chat.Messages);
+        }
+
         _mainFrame.Title = chat.Title;
 
         _composerFrame.Title = chat.Composer.Title;
@@ -200,6 +209,46 @@ internal sealed class AssistantWorkspaceView : View
 
     /// <summary>把焦点交给输入栏。</summary>
     public void FocusComposer() => FocusPrimary();
+
+    /// <summary>结束当前流式消息。</summary>
+    public void EndStream()
+    {
+        _viewModel?.EndStream();
+        _transcript.EndStream();
+    }
+
+    /// <summary>清空输入栏。</summary>
+    public void ClearComposer() => _composer.Text = string.Empty;
+
+    private void AttachViewModel()
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        viewModel.StreamStarted += OnStreamStarted;
+        viewModel.StreamAppended += OnStreamAppended;
+        viewModel.StreamEnded += OnStreamEnded;
+    }
+
+    private void DetachViewModel()
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        viewModel.StreamStarted -= OnStreamStarted;
+        viewModel.StreamAppended -= OnStreamAppended;
+        viewModel.StreamEnded -= OnStreamEnded;
+    }
+
+    private void OnStreamStarted(ChatMessage message) => _transcript.BeginStream(message);
+
+    private void OnStreamAppended(string delta) => _transcript.AppendStream(delta);
+
+    private void OnStreamEnded() => _transcript.EndStream();
 
     private void ActivateEntry()
     {

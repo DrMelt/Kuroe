@@ -16,7 +16,6 @@ public sealed record ExecutionRecord(
     ExecutionStepId Step,
     ExecutorIdentity Executor,
     ExecutionState State,
-    string Progress,
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,

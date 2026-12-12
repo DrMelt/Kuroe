@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Shared;
 
@@ -10,6 +11,7 @@ namespace Kuroe.Host.Assistant.Dialogue;
 public sealed class DialogueHost : IDisposable, IAsyncDisposable
 {
     private readonly TaskActions _actions;
+    private readonly TaskRegistry _registry;
     private readonly DialogueSessions _sessions;
     private readonly DialogueTurns _turns;
     private readonly DialogueHistoryReader _history;
@@ -19,12 +21,14 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
 
     internal DialogueHost(
         TaskActions actions,
+        TaskRegistry registry,
         DialogueSessions sessions,
         DialogueTurns turns,
         DialogueHistoryReader history,
         ITaskRestoreService? restore)
     {
         _actions = actions;
+        _registry = registry;
         _sessions = sessions;
         _turns = turns;
         _history = history;
@@ -36,6 +40,13 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
     {
         add => _turns.Completed += value;
         remove => _turns.Completed -= value;
+    }
+
+    /// <summary>会话任务记录条目变化触发。</summary>
+    public event Action<ProcessRecordChange>? RecordChanged
+    {
+        add => _registry.RecordChanged += value;
+        remove => _registry.RecordChanged -= value;
     }
 
     /// <summary>当前会话摘要，没有当前会话时为空。</summary>
@@ -82,8 +93,7 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
     /// <summary>向指定会话发送一轮输入。会话正在执行时拒绝，不排队。</summary>
     public async Task<ErrorOr<Success>> SendAsync(
         TaskId id,
-        string input,
-        ProcessObserver? observer = null)
+        string input)
     {
         ErrorOr<WorkTask> found = _sessions.Find(id);
         if (found.IsError)
@@ -98,12 +108,16 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
 
         _sessions.NameFromInput(found.Value, input);
 
-        return await _turns.SendAsync(found.Value, input, observer).ConfigureAwait(false);
+        return await _turns.SendAsync(found.Value, input).ConfigureAwait(false);
     }
 
     /// <summary>删除会话。运行中的任务先停止，等执行收口后移除任务、存档与租约。</summary>
     public Task<ErrorOr<Success>> DeleteAsync(TaskId id, CancellationToken cancellationToken = default) =>
         _sessions.DeleteAsync(id, cancellationToken);
+
+    /// <summary>读取指定会话的任务快照，任务不存在时为空。供宿主展示运行中的记录。</summary>
+    public TaskSnapshot? Snapshot(TaskId id) =>
+        _registry.Find(id) is { IsError: false } found ? found.Value.Snapshot() : null;
 
     /// <summary>读取会话历史。基础历史取最后一次可读的恢复数据，其后的执行作为尾部返回。</summary>
     public Task<ErrorOr<DialogueHistory>> ReadHistoryAsync(

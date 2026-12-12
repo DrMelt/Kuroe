@@ -74,6 +74,7 @@ internal sealed class TuiSession : ITuiSession
             Catalog,
             Settings,
             provider.GetRequiredService<ExecutionPresentationCatalog>(),
+            provider.GetRequiredService<ProcessRecordPresentationCatalog>(),
             provider.GetRequiredService<PageShapeRegistry>());
         Summary = summary;
         _dialogue.TurnCompleted += notice =>
@@ -126,6 +127,21 @@ internal sealed class TuiSession : ITuiSession
     {
         add => _taskChanges.Changed += value;
         remove => _taskChanges.Changed -= value;
+    }
+
+    /// <inheritdoc/>
+    public event Action<ProcessRecordChange>? RecordChanged
+    {
+        add
+        {
+            _registry.RecordChanged += value;
+            Assistant.RecordChanged += value;
+        }
+        remove
+        {
+            _registry.RecordChanged -= value;
+            Assistant.RecordChanged -= value;
+        }
     }
 
     /// <summary>取任务域与对话域两份恢复报告并合并。</summary>

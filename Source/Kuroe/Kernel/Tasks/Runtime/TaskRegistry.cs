@@ -46,6 +46,9 @@ public sealed class TaskRegistry : ITaskChangeSource
     /// <summary>任务状态已变，存档协调与观察方据此读取新状态。</summary>
     public event Action<TaskId>? Changed;
 
+    /// <summary>任务记录条目已变，订阅者只投递，不读任务快照。</summary>
+    public event Action<ProcessRecordChange>? RecordChanged;
+
     /// <summary>把已建立的任务加入本域。</summary>
     public void Adopt(WorkTask task)
     {
@@ -238,6 +241,9 @@ public sealed class TaskRegistry : ITaskChangeSource
 
     /// <summary>上报任务状态变化。</summary>
     public void ReportChanged(TaskId id) => Changed?.Invoke(id);
+
+    /// <summary>上报任务记录条目变化。</summary>
+    public void ReportRecordChanged(ProcessRecordChange change) => RecordChanged?.Invoke(change);
 
     /// <summary>把输入登记变化接到本任务域，等待步骤变化会刷新任务快照。</summary>
     private static bool BindInputChanges(IInputDelivery? delivery, Action<TaskId> handler)

@@ -24,7 +24,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(),
+            Record(),
             [new ToolPath("GetLocalTime"), new ToolPath("KuroeInfo"), new ToolPath("file")], TimeProvider.System);
 
         Assert.Equal(
@@ -43,7 +43,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(), [new ToolPath("KuroeInfo")], TimeProvider.System);
+            Record(), [new ToolPath("KuroeInfo")], TimeProvider.System);
 
         Assert.Equal(
             ["KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution"],
@@ -60,7 +60,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(), [new ToolPath("KuroeInfo/GetTask")], TimeProvider.System);
+            Record(), [new ToolPath("KuroeInfo/GetTask")], TimeProvider.System);
 
         Assert.Equal(["KuroeInfo_GetTask"], built.Select(tool => tool.Name));
     }
@@ -76,7 +76,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(),
+            Record(),
             [new ToolPath("KuroeInfo"), new ToolPath("file")], TimeProvider.System);
 
         Assert.Equal(
@@ -107,7 +107,7 @@ public sealed class ToolCollectionTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Journal(), [new ToolPath("KuroeInfoX")], TimeProvider.System);
+            Record(), [new ToolPath("KuroeInfoX")], TimeProvider.System);
 
         Assert.Empty(built);
     }
@@ -116,7 +116,7 @@ public sealed class ToolCollectionTests
     public void Built_functions_expose_the_return_schema()
     {
         ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
-        AIFunction function = tools.Build(Journal(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
+        AIFunction function = tools.Build(Record(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         Assert.NotNull(function.ReturnJsonSchema);
         JsonElement schema = function.ReturnJsonSchema.Value;
@@ -130,11 +130,11 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "工具调用只在运行时报告进度")]
     public async Task Tool_invocation_reports_progress_only_while_running()
     {
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         List<string> progress = [];
-        journal.ProgressReported += progress.Add;
+        recordWriter.ProgressReported += progress.Add;
         ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
+        AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
@@ -145,9 +145,9 @@ public sealed class ToolCollectionTests
     public async Task Tool_result_reports_elapsed()
     {
         SteppingTimeProvider time = new();
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection tools = new([TimedFunction(() => time.Advance(820), "结果")], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], time).Single();
+        AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
@@ -155,32 +155,32 @@ public sealed class ToolCollectionTests
         Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
         Assert.Equal(0.82, document.RootElement.GetProperty("elapsedSeconds").GetDouble());
         Assert.Equal("结果", document.RootElement.GetProperty("data").GetProperty("text").GetString());
-        Assert.Equal("GetLocalTime {}\n" + result, Assert.Single(journal.Entries).Text);
+        Assert.Equal("GetLocalTime {}\n" + result, Assert.Single(recordWriter.Entries).Text);
     }
 
     [Fact(DisplayName = "空工具结果只有空数据与耗时")]
     public async Task An_empty_tool_result_has_empty_data_and_elapsed()
     {
         SteppingTimeProvider time = new();
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("GetLocalTime")], time).Single();
+        AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
         using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
         Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
         Assert.Empty(document.RootElement.GetProperty("data").EnumerateObject());
-        Assert.Equal("GetLocalTime {}\n" + result, Assert.Single(journal.Entries).Text);
+        Assert.Equal("GetLocalTime {}\n" + result, Assert.Single(recordWriter.Entries).Text);
     }
 
     [Fact(DisplayName = "失败工具调用以 JSON 给出错误与耗时")]
     public async Task Failed_tool_call_reports_errors_and_elapsed()
     {
         SteppingTimeProvider time = new();
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection tools = new([FailingFunction(() => time.Advance(820))], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")], time).Single();
+        AIFunction function = tools.Build(recordWriter, [new ToolPath("cmd/Run")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
@@ -190,26 +190,26 @@ public sealed class ToolCollectionTests
         Assert.Equal("命令：cmd\n坏了",
             Assert.Single(document.RootElement.GetProperty("errors").EnumerateArray())
                 .GetProperty("message").GetString());
-        Assert.Equal("cmd/Run {}\n" + result, Assert.Single(journal.Entries).Text);
+        Assert.Equal("cmd/Run {}\n" + result, Assert.Single(recordWriter.Entries).Text);
     }
 
     [Fact(DisplayName = "异常工具记录后重新抛出")]
     public async Task A_throwing_tool_records_the_call_before_rethrowing()
     {
         SteppingTimeProvider time = new();
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection tools = new([ThrowingFunction(() => time.Advance(820))], new ToolJson());
-        AIFunction function = tools.Build(journal, [new ToolPath("cmd/Run")], time).Single();
+        AIFunction function = tools.Build(recordWriter, [new ToolPath("cmd/Run")], time).Single();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => function.InvokeAsync([], TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(
             "cmd/Run {}\nInvalidOperationException: 坏了",
-            Assert.Single(journal.Entries).Text);
+            Assert.Single(recordWriter.Entries).Text);
     }
 
-    private static ProcessJournal Journal() => new(TimeProvider.System);
+    private static TestRecordEntry Record() => TestRecordEntry.Create();
 
     private static ToolDefinition EmptyDefinition(string path) =>
         new(new ToolPath(path), "测试工具", ToolInputSchema.Empty)

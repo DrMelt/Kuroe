@@ -4,7 +4,6 @@ using Kuroe.Kernel.Execution;
 using Kuroe.Maf.Definition;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -122,7 +121,7 @@ internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRun
 }
 
 /// <summary>可控的测试运行器：可阻塞、可失败，成功时交回空端口。</summary>
-internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
+internal sealed class FakeRunner : IExecutionRunner
 {
     private readonly ExecutionReportSource _report = new(TestFlow.Executor);
 
@@ -161,28 +160,6 @@ internal sealed class FakeRunner : IExecutionRunner, IProcessJournal
     internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    public IProcessJournal Journal => this;
-
-    public IReadOnlyList<JournalEntry> Entries => [];
-
-    public event ProcessContentHandler? ContentAppended
-    {
-        add => _ = value;
-        remove => _ = value;
-    }
-
-    public event JournalEntryHandler? EntryAppended
-    {
-        add => _ = value;
-        remove => _ = value;
-    }
-
-    public event ProgressTextHandler? ProgressReported
-    {
-        add => _ = value;
-        remove => _ = value;
-    }
 
     public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
         CancellationToken cancellationToken)

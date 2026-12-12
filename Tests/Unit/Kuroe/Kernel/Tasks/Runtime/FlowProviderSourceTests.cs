@@ -125,7 +125,7 @@ public sealed class FlowProviderSourceTests
             at,
             TaskLifecycle.Active,
             Completed: false,
-            new TaskJournalRecord([], 0),
+            [],
             CodeRecord(implementation),
             []);
     }

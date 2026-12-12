@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Terminal.Gui.App;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Navigation;
@@ -30,7 +31,7 @@ internal sealed class PageTemplateView : View
     private string? _selectedOperation;
     private int _noticeRows;
 
-    public PageTemplateView()
+    public PageTemplateView(IApplication? application = null)
     {
         CanFocus = true;
         TabStop = TabBehavior.NoStop;
@@ -51,7 +52,7 @@ internal sealed class PageTemplateView : View
         };
         _body.ActionInvoked += action => ActionInvoked?.Invoke(action);
         _body.FormSubmitted += () => FormSubmitted?.Invoke();
-        _chat = new AssistantWorkspaceView
+        _chat = new AssistantWorkspaceView(application)
         {
             X = 0,
             Y = PathRows,
@@ -203,6 +204,25 @@ internal sealed class PageTemplateView : View
         ApplyRegionLayout();
         SetNeedsLayout();
         SetNeedsDraw();
+    }
+
+    /// <summary>结束助手页的流式消息。</summary>
+    public void EndAssistantStream()
+    {
+        if (_chat.Visible)
+        {
+            _chat.EndStream();
+            SetNeedsDraw();
+        }
+    }
+
+    /// <summary>清空助手输入栏。</summary>
+    public void ClearAssistantComposer()
+    {
+        if (_chat.Visible)
+        {
+            _chat.ClearComposer();
+        }
     }
 
     /// <summary>把焦点交给正文；正文没有内容时退到上下文操作。</summary>

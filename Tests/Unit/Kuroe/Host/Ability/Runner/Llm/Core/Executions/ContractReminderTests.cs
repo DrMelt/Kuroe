@@ -74,5 +74,27 @@ public sealed class ContractReminderTests
 
         public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
             throw new NotSupportedException();
+
+        public void AppendEntry(
+            string label,
+            string text,
+            ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendRecord(
+            string label,
+            string text,
+            ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendContent(string format, string label, string delta)
+        {
+        }
+
+        public void ReportProgress(string text)
+        {
+        }
     }
 }

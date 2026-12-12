@@ -130,7 +130,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     public Func<Kernel.Execution.Shared.State.IExecution, string>? CodeReply { get; set; }
 
     /// <summary>代码流程执行期间写进过程记录的内容。</summary>
-    internal Action<Kernel.Execution.Shared.State.IExecution, RecordingJournal>? CodeEmits { get; set; }
+    internal Action<Kernel.Execution.Shared.State.IExecution, RecordingRecordWriter>? CodeEmits { get; set; }
 
     /// <summary>代码流程的执行观察点，按进入顺序。</summary>
     public IReadOnlyList<Kernel.Execution.Shared.State.IExecution> StartedCode
@@ -147,7 +147,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     private readonly List<Kernel.Execution.Shared.State.IExecution> _startedCode = [];
 
     /// <summary>本次执行期间写进过程记录的内容，用于断言记录与过程事件。</summary>
-    internal Action<IGraphExecution, RecordingJournal>? Emits { get; set; }
+    internal Action<IGraphExecution, RecordingRecordWriter>? Emits { get; set; }
 
     /// <summary>提交类工具的返回文本，用于断言校验结果。</summary>
     public List<string> Submissions => [.. _submissions];
@@ -269,7 +269,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
 
     private async Task<ErrorOr<NeutralExecutionOutput>> ExecuteAsync(
         IExecutionRequestEntry requests,
-        RecordingJournal journal,
+        RecordingRecordWriter recordWriter,
         CancellationToken cancellationToken)
     {
         ExecutionId execution = requests.Id;
@@ -279,7 +279,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         IGraphExecution? started = FindGraphExecution(executions, execution);
         if (started is null)
         {
-            return await ExecuteCodeAsync(requests, journal, cancellationToken).ConfigureAwait(false);
+            return await ExecuteCodeAsync(requests, recordWriter, cancellationToken).ConfigureAwait(false);
         }
 
         NodePath node = GraphRecordSteps.Parse(request.Step);
@@ -292,7 +292,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         ExecutionHandle handle = Gate.Arrive(execution, node, NextRound(request.Step.Value));
         try
         {
-            Emits?.Invoke(started, journal);
+            Emits?.Invoke(started, recordWriter);
 
             Task opened = Gate.WaitOpen(handle);
             await (IgnoreCancellationWhileHeld ? opened : opened.WaitAsync(cancellationToken));
@@ -338,7 +338,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
             }
 
             string reply = Reply?.Invoke(started) ?? $"{node}产出";
-            journal.AppendContent(ProcessContentKind.Reply, reply);
+            recordWriter.AppendContent(LlmRecordFormats.Reply, "回复", reply);
 
             // 完整性语义要求执行请求声明的输出端口全部产出：执行器端口总产出，未交回的契约端口补交
             if (SubmitsPorts && !reports)
@@ -427,7 +427,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     /// <summary>代码流程执行：不依赖图侧执行对象，直接按中性执行记录收口。</summary>
     private async Task<ErrorOr<NeutralExecutionOutput>> ExecuteCodeAsync(
         IExecutionRequestEntry requests,
-        RecordingJournal journal,
+        RecordingRecordWriter recordWriter,
         CancellationToken cancellationToken)
     {
         ExecutionId execution = requests.Id;
@@ -456,9 +456,9 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         {
             await Gate.WaitOpen(handle).WaitAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            CodeEmits?.Invoke(started, journal);
+            CodeEmits?.Invoke(started, recordWriter);
             string reply = CodeReply?.Invoke(started) ?? "回复";
-            journal.AppendContent(ProcessContentKind.Reply, reply);
+            recordWriter.AppendContent(LlmRecordFormats.Reply, "回复", reply);
 
             return NeutralExecutionOutput.FromPorts([]);
         }
@@ -486,11 +486,8 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     private sealed class Run(FakeRunner owner, IExecutionRequestEntry requests)
         : NeutralExecutionRunner, NeutralExecutionUsageSource, NeutralExecutionRestoreDataSource
     {
-        private readonly RecordingJournal _journal = new();
         private readonly IExecutionRequestEntry _requests = requests;
         private readonly NeutralExecutionReportSource _report = new(new NeutralExecutorIdentity("integration.fake.runner"));
-
-        public IProcessJournal Journal => _journal;
 
         public NeutralExecutionReport Report =>
             owner.ReportFor?.Invoke(_requests.Request.Executor)
@@ -520,7 +517,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         {
             ErrorOr<NeutralExecutionOutput> outcome = await owner.ExecuteAsync(
                 _requests,
-                _journal,
+                new RecordingRecordWriter(_requests),
                 cancellationToken).ConfigureAwait(false);
 
             return outcome.IsError

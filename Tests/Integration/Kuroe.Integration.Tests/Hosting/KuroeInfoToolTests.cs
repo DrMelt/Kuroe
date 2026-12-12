@@ -4,7 +4,6 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
@@ -59,8 +58,8 @@ public sealed class KuroeInfoToolTests
         {
             ContextTokens = 12,
         };
-        environment.Runner.Emits = (_, journal) =>
-            journal.AppendToolCall("file/ReadFile", "{}", "完成", false);
+        environment.Runner.Emits = (_, recordWriter) =>
+            recordWriter.AppendToolCall("file/ReadFile", "{}", "完成", false);
         TaskId id = environment.Submit("做一个测试任务");
         await environment.SettleAsync(id);
 
@@ -86,10 +85,10 @@ public sealed class KuroeInfoToolTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
-        environment.Runner.Emits = (_, journal) =>
+        environment.Runner.Emits = (_, recordWriter) =>
         {
-            journal.ReportProgress("调用工具 file/ReadFile");
-            journal.AppendToolCall("file/ReadFile", "{}", "完成", false);
+            recordWriter.ReportProgress("调用工具 file/ReadFile");
+            recordWriter.AppendToolCall("file/ReadFile", "{}", "完成", false);
         };
 
         TaskId id = environment.Submit("做一个测试任务");
@@ -120,11 +119,11 @@ public sealed class KuroeInfoToolTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
-        environment.Runner.Emits = (_, journal) =>
+        environment.Runner.Emits = (_, recordWriter) =>
         {
-            journal.ReportProgress("调用工具 file/ReadFile");
-            journal.AppendToolCall("file/ReadFile", "{}", "完成", false);
-            journal.AppendContent(ProcessContentKind.Reply, "答复");
+            recordWriter.ReportProgress("调用工具 file/ReadFile");
+            recordWriter.AppendToolCall("file/ReadFile", "{}", "完成", false);
+            recordWriter.AppendContent(LlmRecordFormats.Reply, "回复", "答复");
         };
 
         TaskId id = environment.Submit("做一个测试任务");

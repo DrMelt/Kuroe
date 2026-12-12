@@ -194,7 +194,7 @@ internal static class FlowRuntimeTestDoubles
             provider,
             new TestState(inputs),
             null,
-            observer: null, time: TimeProvider.System);
+            time: TimeProvider.System);
         control.Owner = task;
 
         return task;

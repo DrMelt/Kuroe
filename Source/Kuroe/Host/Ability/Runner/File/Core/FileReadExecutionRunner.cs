@@ -10,9 +10,8 @@ namespace Kuroe.Host.Ability.Runner.File;
 internal sealed class FileReadExecutionRunner(
     FileExecutionParameters parameters,
     IWorkspaceFiles files,
-    IExecutionRequestEntry requests,
-    TimeProvider time)
-    : FileExecutionRunner(parameters, files, requests, FileExecutionReports.ReadExecutor, time)
+    IExecutionRequestEntry requests)
+    : FileExecutionRunner(parameters, files, requests, FileExecutionReports.ReadExecutor)
 {
     /// <inheritdoc/>
     public override Task<ErrorOr<ExecutionOutput>> ExecuteAsync(

@@ -46,16 +46,44 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
 
         var implementation = selected.Value.Implementation;
 
-        void report(ExecutionNotice notice) => output.Hint(notice.Text);
+        TaskId? currentTask = null;
+        List<ProcessRecordChange> pending = [];
+        Lock recordGate = new();
+        void record(ProcessRecordChange change)
+        {
+            lock (recordGate)
+            {
+                if (currentTask is { } id)
+                {
+                    if (change.Task == id)
+                    {
+                        output.Record(change);
+                    }
+
+                    return;
+                }
+
+                pending.Add(change);
+            }
+        }
+
+        void report(ExecutionNotice notice)
+        {
+            if (notice.Level is NoticeLevel.Warning or NoticeLevel.Error)
+            {
+                output.Hint(notice.Text);
+            }
+        }
+
         session.Registry.Notified += report;
+        session.Registry.RecordChanged += record;
         try
         {
             ErrorOr<TaskSnapshot> submitted = session.Tasks.Submit(
                 parsed.Value,
                 flow.Value,
                 implementation,
-                title,
-                new ProcessObserver(output.Content, output.Entry));
+                title);
             if (submitted.IsError)
             {
                 FlowFailure? failure =
@@ -67,11 +95,26 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
                 return ExitCodes.Failure;
             }
 
+            lock (recordGate)
+            {
+                currentTask = submitted.Value.Id;
+                foreach (ProcessRecordChange change in pending)
+                {
+                    if (change.Task == currentTask)
+                    {
+                        output.Record(change);
+                    }
+                }
+
+                pending.Clear();
+            }
+
             return await DriveAsync(submitted.Value);
         }
         finally
         {
             session.Registry.Notified -= report;
+            session.Registry.RecordChanged -= record;
         }
     }
 

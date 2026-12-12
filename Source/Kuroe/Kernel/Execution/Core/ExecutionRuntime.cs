@@ -13,10 +13,12 @@ public sealed class ExecutionRuntime(
     TimeProvider time) : IExecutionRuntime
 {
     /// <inheritdoc/>
-    public IExecution Create(ExecutionId id, ExecutionRequest request) => ExecutionFactory.Create(id, request, time);
+    public IExecution Create(ExecutionId id, ExecutionRequest request) =>
+        ExecutionFactory.Create(id, request, time);
 
     /// <inheritdoc/>
-    public IExecution Restore(ExecutionRestorePlan plan) => ExecutionFactory.Restore(plan, time);
+    public IExecution Restore(ExecutionRestorePlan plan) =>
+        ExecutionFactory.Restore(plan, time);
 
     /// <inheritdoc/>
     public Task<ErrorOr<Success>> RunAsync(

@@ -23,7 +23,6 @@ public static class ExecutionRecordCapture
             snapshot.Request.Step,
             snapshot.Request.Executor,
             snapshot.State,
-            snapshot.Progress,
             snapshot.CreatedAt,
             snapshot.StartedAt,
             snapshot.FinishedAt,

@@ -34,7 +34,6 @@ using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
 using Kuroe.Kernel.Tasks.Persistence.Saving.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Shared;
 using Microsoft.Extensions.DependencyInjection;
@@ -105,7 +104,7 @@ public sealed class TestEnvironment : IDisposable
         Dialogue.Active ?? throw new InvalidOperationException("没有当前会话。");
 
     /// <summary>把一轮输入交给当前会话，没有会话时按当前配置新建。</summary>
-    public async Task<ErrorOr<Success>> SayAsync(string input, ProcessObserver? observer = null)
+    public async Task<ErrorOr<Success>> SayAsync(string input, Action<ProcessRecordChange>? observer = null)
     {
         if (Dialogue.Active is not { } session)
         {
@@ -118,7 +117,30 @@ public sealed class TestEnvironment : IDisposable
             session = created.Value;
         }
 
-        return await Dialogue.SendAsync(session.Id, input, observer);
+        void record(ProcessRecordChange change)
+        {
+            if (change.Task == session.Id)
+            {
+                observer?.Invoke(change);
+            }
+        }
+
+        if (observer is not null)
+        {
+            Dialogue.RecordChanged += record;
+        }
+
+        try
+        {
+            return await Dialogue.SendAsync(session.Id, input);
+        }
+        finally
+        {
+            if (observer is not null)
+            {
+                Dialogue.RecordChanged -= record;
+            }
+        }
     }
 
     public SettingsProvider Settings => _provider.GetRequiredService<SettingsProvider>();
@@ -260,8 +282,8 @@ public sealed class TestEnvironment : IDisposable
         TimeProvider time) => new(
         llm,
         new CommandExecutionRunnerFactory(process, time),
-        new FileReadExecutionRunnerFactory(composition.Files, time),
-        new FileWriteExecutionRunnerFactory(composition.Files, time),
+        new FileReadExecutionRunnerFactory(composition.Files),
+        new FileWriteExecutionRunnerFactory(composition.Files),
         new InputExecutionRunnerFactory(composition.InputChannel, time),
         new ApprovalExecutionRunnerFactory(composition.InputChannel, time));
 

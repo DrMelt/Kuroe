@@ -19,8 +19,7 @@ public static class TaskSnapshotFactory
             view,
             task.State,
             task.Executions.Count(execution => execution.IsLive),
-            task.JournalEntries,
-            task.DroppedJournal,
+            task.RecordEntries,
             task.CreatedAt,
             task.LastActivityAt)
         {

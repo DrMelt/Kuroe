@@ -8,6 +8,9 @@ internal enum PageCommandDisposition
     /// <summary>停留在当前页并重读内容。</summary>
     Stay,
 
+    /// <summary>停留在当前页，不重读内容。</summary>
+    Keep,
+
     /// <summary>返回上级页面。</summary>
     Back,
 
@@ -26,6 +29,9 @@ internal sealed record PageCommandOutcome(
 {
     /// <summary>停留在当前页并重读。</summary>
     public static PageCommandOutcome Stay { get; } = new(PageCommandDisposition.Stay);
+
+    /// <summary>停留在当前页，不重读。</summary>
+    public static PageCommandOutcome Keep { get; } = new(PageCommandDisposition.Keep);
 
     /// <summary>回退指定层数后重读目标页，至少回退一层。</summary>
     /// <param name="levels">回退的层数。</param>

@@ -301,7 +301,7 @@ public sealed class MafFlowControlTests
         Assert.Equal(TaskLifecycle.Terminated, harness.Work.Lifecycle);
         Assert.Equal(["第二步"], harness.Pending());
         Assert.DoesNotContain(
-            harness.Work.JournalEntries,
+            harness.Work.RecordEntries,
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
@@ -327,7 +327,7 @@ public sealed class MafFlowControlTests
         Assert.Equal(2, harness.Work.Executions.Count(execution => execution.Request.Step.Value == "第一步"));
         Assert.Single(harness.Work.Executions, execution => execution.Request.Step.Value == "第二步");
         Assert.DoesNotContain(
-            harness.Work.JournalEntries,
+            harness.Work.RecordEntries,
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
@@ -673,7 +673,6 @@ public sealed class MafFlowControlTests
                 provider,
                 submission.State,
                 submission.Definition,
-                observer: null,
                 time: TimeProvider.System);
             Registry.Adopt(Work);
         }

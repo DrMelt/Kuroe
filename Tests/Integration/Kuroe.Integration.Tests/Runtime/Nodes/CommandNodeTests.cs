@@ -1,4 +1,3 @@
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
@@ -29,8 +28,8 @@ public sealed class CommandNodeTests
         TaskId id = environment.Submit("运行缺失命令");
         TaskSnapshot blocked = environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
 
-        Assert.Contains(blocked.Journal,
-            entry => entry.Level == JournalLevel.Error && entry.Text.Contains("无法启动"));
+        Assert.Contains(blocked.RecordEntries,
+            entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("无法启动"));
         Assert.False(File.Exists(Path.Combine(environment.Root, "out", "completed.txt")), $"{Path.Combine(environment.Root, "out", "completed.txt")} 不应存在。");
     }
 

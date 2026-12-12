@@ -65,6 +65,6 @@ internal static class DialogueHostFactory
             registry,
             services.GetRequiredService<IExecutionConversationReader>());
 
-        return new DialogueHost(domain.Actions, sessions, turns, history, domain.Restore);
+        return new DialogueHost(domain.Actions, registry, sessions, turns, history, domain.Restore);
     }
 }

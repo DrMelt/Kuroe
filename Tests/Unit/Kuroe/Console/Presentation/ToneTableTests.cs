@@ -1,5 +1,5 @@
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Notice;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
@@ -31,11 +31,11 @@ public sealed class ToneTableTests
         Assert.Equal(Tone.Warning, ToneTable.Of(TaskState.Paused));
         Assert.Equal(Tone.Warning, ToneTable.Of(FlowItemState.Blocked));
         Assert.Equal(Tone.Warning, ToneTable.Of(ExecutionState.Interrupted));
-        Assert.Equal(Tone.Warning, ToneTable.Of(JournalLevel.Warning));
+        Assert.Equal(Tone.Warning, ToneTable.Of(ProcessRecordLevel.Warning));
         Assert.Equal(Tone.Warning, ToneTable.Of(NoticeLevel.Warning));
 
         Assert.Equal(Tone.Error, ToneTable.Of(ExecutionState.Failed));
-        Assert.Equal(Tone.Error, ToneTable.Of(JournalLevel.Error));
+        Assert.Equal(Tone.Error, ToneTable.Of(ProcessRecordLevel.Error));
         Assert.Equal(Tone.Error, ToneTable.Of(NoticeLevel.Error));
     }
 

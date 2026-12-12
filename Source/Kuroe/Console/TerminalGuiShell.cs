@@ -6,6 +6,7 @@ using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
 using Kuroe.Kernel.Execution.Shared.Notice;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console;
@@ -68,6 +69,7 @@ internal sealed class TerminalGuiShell : ITuiShell
             session.Notified += OnNotice;
             session.TurnCompleted += OnTurnCompleted;
             session.TaskChanged += OnTaskChanged;
+            session.RecordChanged += OnRecordChanged;
         }
         catch
         {
@@ -94,6 +96,7 @@ internal sealed class TerminalGuiShell : ITuiShell
         _session.Notified -= OnNotice;
         _session.TurnCompleted -= OnTurnCompleted;
         _session.TaskChanged -= OnTaskChanged;
+        _session.RecordChanged -= OnRecordChanged;
         _output.Detach();
         _root.Dispose();
         _application.Dispose();
@@ -107,10 +110,14 @@ internal sealed class TerminalGuiShell : ITuiShell
     private void OnTaskChanged(TaskId task) =>
         _dispatcher.Post(() => _root.TaskChanged(task));
 
+    /// <summary>记录变化只交出投递动作，过滤与流式更新都发生在界面线程。</summary>
+    private void OnRecordChanged(ProcessRecordChange change) =>
+        _dispatcher.Post(() => _root.RecordChanged(change));
+
     /// <summary>后台轮次结束也只在界面线程入队一行，成功与失败各取展示层给出的一句与色调。</summary>
     private void OnTurnCompleted(DialogueTurnArrival arrival)
     {
         (string text, Tone tone) = AssistantResults.TurnNotice(arrival);
-        _inbox.Post(new Notice(text, tone), _root.RefreshAssistant);
+        _inbox.Post(new Notice(text, tone), () => _root.CompleteTurn());
     }
 }

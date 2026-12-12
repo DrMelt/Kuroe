@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Execution.Records.Shared;
+using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -17,7 +18,9 @@ public sealed class WorkTask : ITaskFlowHost
     private IExecution[] _executionsSnapshot = [];
     private readonly DateTimeOffset _createdAt;
     private readonly TimeProvider _time;
-    private readonly ProcessObserver? _observer;
+    private readonly List<ProcessRecordEntry> _recordEntries = [];
+    private readonly Lock _changeNotificationGate = new();
+    private DateTimeOffset _lastChangedNotification = DateTimeOffset.MinValue;
     private readonly FlowProvider _provider;
     private readonly IFlowState _state;
     private string _title;
@@ -39,11 +42,9 @@ public sealed class WorkTask : ITaskFlowHost
         FlowProvider provider,
         IFlowState state,
         IFlowDefinitionRecord? definition,
-        ProcessObserver? observer,
         TimeProvider time)
     {
         _time = time;
-        Journal = new(time);
         Registry = registry;
         _executionRuntime = executions;
         Id = id;
@@ -54,7 +55,6 @@ public sealed class WorkTask : ITaskFlowHost
         _flowSnapshot = definition;
         _createdAt = time.GetUtcNow();
         _lastActivityAt = _createdAt;
-        _observer = observer;
         _title = title;
         provider.StateBinder?.Bind(this);
     }
@@ -67,11 +67,9 @@ public sealed class WorkTask : ITaskFlowHost
         IFlowState state,
         FlowTexts startTexts,
         IReadOnlyList<IExecution> executionsFromRecord,
-        ProcessObserver? observer,
         TimeProvider time)
     {
         _time = time;
-        Journal = new(time);
         Registry = registry;
         _executionRuntime = executions;
         Id = record.Identity.Id;
@@ -82,11 +80,10 @@ public sealed class WorkTask : ITaskFlowHost
         _flowSnapshot = record.Flow.Definition;
         _createdAt = record.Identity.CreatedAt;
         _lastActivityAt = record.Identity.LastActivityAt;
-        _observer = observer;
         _title = record.Identity.Title;
         _lifecycle = record.Lifecycle;
         _completed = record.Completed;
-        Journal.Restore(record.Journal.Entries, record.Journal.DroppedEntries);
+        _recordEntries.AddRange(record.RecordEntries);
 
         foreach (IExecution execution in executionsFromRecord)
         {
@@ -94,7 +91,7 @@ public sealed class WorkTask : ITaskFlowHost
         }
 
         provider.StateBinder?.Bind(this);
-        Journal.AppendInfo("从存档恢复。");
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "从存档恢复。");
     }
 
     /// <summary>从存档恢复任务。执行列表由具体流程实现重建。</summary>
@@ -106,9 +103,8 @@ public sealed class WorkTask : ITaskFlowHost
         IFlowState state,
         FlowTexts startTexts,
         IReadOnlyList<IExecution> executionsFromRecord,
-        TimeProvider time,
-        ProcessObserver? observer = null) =>
-        new(registry, executions, record, provider, state, startTexts, executionsFromRecord, observer, time);
+        TimeProvider time) =>
+        new(registry, executions, record, provider, state, startTexts, executionsFromRecord, time);
 
     /// <summary>任务标识。</summary>
     public TaskId Id { get; }
@@ -152,7 +148,7 @@ public sealed class WorkTask : ITaskFlowHost
     void ITaskFlowContext.MarkCompleted()
     {
         _completed = true;
-        Journal.AppendInfo("任务完成。");
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "任务完成。");
     }
 
     /// <summary>通知任务状态已变，存档捕获与观察方据此读取新状态。</summary>
@@ -179,11 +175,97 @@ public sealed class WorkTask : ITaskFlowHost
         }
     }
 
-    /// <summary>任务的过程记录。</summary>
-    internal Journal Journal { get; }
-
     /// <summary>任务内状态改动的串行点。</summary>
     internal Lock Gate { get; } = new();
+
+    /// <summary>注入时钟。</summary>
+    internal TimeProvider Time => _time;
+
+    /// <summary>在任务锁下追加一条记录条目，返回它在任务记录中的位置。</summary>
+    internal int AppendRecordEntry(ProcessRecordEntry entry)
+    {
+        lock (Gate)
+        {
+            _recordEntries.Add(entry);
+
+            return _recordEntries.Count - 1;
+        }
+    }
+
+    /// <summary>在任务锁下追加一段连续文本，与末尾同执行同格式同标签条目合并。</summary>
+    internal ProcessRecordChange AppendContentEntry(
+        ExecutionId execution,
+        string format,
+        string label,
+        string delta)
+    {
+        lock (Gate)
+        {
+            for (int index = _recordEntries.Count - 1; index >= 0; index--)
+            {
+                ProcessRecordEntry existing = _recordEntries[index];
+                if (existing.Execution != execution)
+                {
+                    continue;
+                }
+
+                if (existing.Format != format
+                    || existing.Label != label
+                    || existing.Text.Length + delta.Length > 4096)
+                {
+                    break;
+                }
+
+                ProcessRecordEntry merged = existing with { Text = existing.Text + delta };
+                _recordEntries[index] = merged;
+
+                return new ProcessRecordChange(Id, index, merged, delta, false);
+            }
+
+            ProcessRecordEntry entry = new(
+                _time.GetUtcNow(),
+                ProcessRecordLevel.Information,
+                format,
+                label,
+                delta,
+                string.Empty,
+                execution);
+            _recordEntries.Add(entry);
+
+            return new ProcessRecordChange(Id, _recordEntries.Count - 1, entry, delta, true);
+        }
+    }
+
+    /// <summary>在任务锁下把指定位置的记录条目替换为合并后的条目。</summary>
+    internal ProcessRecordEntry UpdateRecordEntry(int index, ProcessRecordEntry entry)
+    {
+        lock (Gate)
+        {
+            _recordEntries[index] = entry;
+        }
+
+        return entry;
+    }
+
+    /// <summary>转交一条记录变化，订阅者只做投递。</summary>
+    internal void NotifyRecordChanged(ProcessRecordChange change) => Registry.ReportRecordChanged(change);
+
+    /// <summary>按最小间隔通知任务状态变化。</summary>
+    internal void NotifyChangedThrottled()
+    {
+        lock (_changeNotificationGate)
+        {
+            DateTimeOffset now = _time.GetUtcNow();
+            if (now - _lastChangedNotification < TimeSpan.FromMilliseconds(50))
+            {
+                return;
+            }
+
+            _lastChangedNotification = now;
+        }
+
+        NotifyChanged();
+    }
 
     /// <inheritdoc/>
     Lock ITaskFlowContext.Gate => Gate;
@@ -293,41 +375,48 @@ public sealed class WorkTask : ITaskFlowHost
     /// <summary>任务域是否在可恢复的中断收口时暂停任务。</summary>
     bool ITaskFlowContext.PauseOnRestore => PauseOnRestore;
 
-    /// <summary>任务的过程记录。</summary>
-    public IReadOnlyList<JournalEntry> JournalEntries => Journal.Entries;
+    /// <summary>任务的记录条目快照，按发生顺序。</summary>
+    public IReadOnlyList<ProcessRecordEntry> RecordEntries
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return [.. _recordEntries];
+            }
+        }
+    }
+
+    /// <summary>任务记录中属于指定执行的条目快照，按发生顺序。</summary>
+    internal IReadOnlyList<ProcessRecordEntry> RecordEntriesOf(ExecutionId execution)
+    {
+        lock (Gate)
+        {
+            return [.. _recordEntries.Where(entry => entry.Execution == execution)];
+        }
+    }
 
     /// <summary>此刻等待外部输入的步骤。等待由任务域的输入登记给出。</summary>
     IReadOnlyList<FlowPendingStep> ITaskFlowView.Pending =>
         Registry.Input?.Pending(Id) ?? [];
 
-    /// <summary>存档恢复时丢弃的过程记录条数。</summary>
-    public int DroppedJournal => Journal.DroppedEntries;
-
-    /// <summary>用存档内容覆盖过程记录。</summary>
-    internal void RestoreJournal(IReadOnlyList<JournalEntry> entries, int dropped) =>
-        Journal.Restore(entries, dropped);
-
-    /// <inheritdoc/>
-    void ITaskFlowContext.RestoreJournal(IReadOnlyList<JournalEntry> entries, int dropped) =>
-        RestoreJournal(entries, dropped);
+    /// <summary>建立绑定到一次执行的记录写入口。</summary>
+    internal IProcessRecordWriter CreateRecordWriter(ExecutionId id) =>
+        new TaskProcessRecordWriter(this, id);
 
     /// <summary>追加一条信息记录。</summary>
-    void ITaskFlowContext.AppendInfo(string text) => Journal.AppendInfo(text);
+    void ITaskFlowContext.AppendInfo(string text) =>
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", text);
 
     /// <summary>追加一条错误记录。</summary>
-    void ITaskFlowContext.AppendError(string text) => Journal.AppendError(text);
+    void ITaskFlowContext.AppendError(string text) =>
+        AppendRecord(ProcessRecordLevel.Error, TaskRecordFormats.Error, "错误", text);
 
-    /// <summary>追加一条过程记录。</summary>
-    void ITaskFlowContext.AppendJournal(JournalLevel level, string text)
+    /// <summary>追加一条任务级记录，只记录不即时呈现。</summary>
+    private void AppendRecord(ProcessRecordLevel level, string format, string label, string text)
     {
-        if (level == JournalLevel.Error)
-        {
-            Journal.AppendError(text);
-        }
-        else
-        {
-            Journal.AppendInfo(text);
-        }
+        AppendRecordEntry(new ProcessRecordEntry(_time.GetUtcNow(), level, format, label, text));
+        NotifyChanged();
     }
 
     /// <summary>上报一条执行事件。</summary>
@@ -344,7 +433,7 @@ public sealed class WorkTask : ITaskFlowHost
         _lifecycle = TaskLifecycle.Paused;
         _controlVersion++;
         _lastActivityAt = _time.GetUtcNow();
-        Journal.AppendInfo("可恢复的中断已收口，任务暂停等待恢复。");
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "可恢复的中断已收口，任务暂停等待恢复。");
         NotifyChanged();
     }
 
@@ -369,7 +458,7 @@ public sealed class WorkTask : ITaskFlowHost
         _lifecycle = TaskLifecycle.Paused;
         _controlVersion++;
         _lastActivityAt = _time.GetUtcNow();
-        Journal.AppendInfo("任务暂停。");
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "任务暂停。");
         NotifyChanged();
 
         return Result.Success;
@@ -394,7 +483,7 @@ public sealed class WorkTask : ITaskFlowHost
         _lifecycle = TaskLifecycle.Active;
         _controlVersion++;
         _lastActivityAt = _time.GetUtcNow();
-        Journal.AppendInfo("任务恢复推进。");
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "任务恢复推进。");
         NotifyChanged();
 
         return Result.Success;
@@ -417,7 +506,7 @@ public sealed class WorkTask : ITaskFlowHost
         }
 
         _lifecycle = TaskLifecycle.Terminated;
-        Journal.AppendInfo("任务终止。");
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "任务终止。");
 
         foreach (IExecution execution in _executions.Where(execution => execution.IsLive))
         {
@@ -440,17 +529,12 @@ public sealed class WorkTask : ITaskFlowHost
         _executionsSnapshot = [.. _executions];
         _lastActivityAt = _time.GetUtcNow();
         execution.Started += () => OnExecutionStarted(execution);
-        Journal.AppendInfo($"执行 {execution.Id.Value} 创建。");
-        if (_observer?.Content is { } onContent)
+        if (execution is IProcessRecordAttachable attachable)
         {
-            execution.ContentEmitted += onContent;
+            attachable.AttachRecordWriter(CreateRecordWriter(execution.Id));
         }
 
-        if (_observer?.Entry is { } onEntry)
-        {
-            execution.EntryEmitted += onEntry;
-        }
-
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", $"执行 {execution.Id.Value} 创建。");
         execution.Changed += NotifyChanged;
         ExecutionAttached?.Invoke(execution);
     }
@@ -464,7 +548,7 @@ public sealed class WorkTask : ITaskFlowHost
         lock (Gate)
         {
             _lastActivityAt = _time.GetUtcNow();
-            Journal.AppendInfo($"执行 {execution.Id.Value} 开始。");
+            AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", $"执行 {execution.Id.Value} 开始。");
             NotifyChanged();
         }
     }
@@ -504,7 +588,7 @@ public sealed class WorkTask : ITaskFlowHost
             _time.GetUtcNow(),
             _lifecycle,
             _completed,
-            new TaskJournalRecord(Journal.Entries, Journal.DroppedEntries),
+            [.. _recordEntries],
             flow,
             [.. Executions.Select(execution => execution.Snapshot().CaptureRecord())]);
     }

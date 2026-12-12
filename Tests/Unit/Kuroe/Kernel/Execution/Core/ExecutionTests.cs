@@ -4,7 +4,7 @@ using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Errors;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
@@ -437,28 +437,22 @@ public sealed class ExecutionTests
             [],
             ports);
 
-    [Fact(DisplayName = "过程记录条目内容与进度进入快照")]
-    public void Journal_entries_content_and_progress_reach_the_snapshot()
+    [Fact(DisplayName = "过程记录写入记录入口且进度进入快照")]
+    public void Record_entries_content_and_progress_reach_the_snapshot()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
-        TestJournal journal = new();
-        List<ProcessContent> contents = [];
-        List<JournalEntry> entries = [];
-        unit.ContentEmitted += contents.Add;
-        unit.EntryEmitted += entries.Add;
-        unit.AttachJournal(journal);
+        TestRecordWriter recordWriter = new();
+        unit.AttachRecordWriter(recordWriter);
         unit.MarkRunning();
 
-        journal.Content(ProcessContentKind.Reply, "增量");
-        JournalEntry entry = new(DateTimeOffset.UnixEpoch, JournalLevel.Information, "工具", "记录");
-        journal.Entry(entry);
-        journal.Progress("调用工具");
+        recordWriter.AppendContent("test.reply.v1", "回复", "增量");
+        ProcessRecordEntry entry = new(DateTimeOffset.UnixEpoch, ProcessRecordLevel.Information, "工具", "记录");
+        recordWriter.Entry(entry);
+        recordWriter.Progress("调用工具");
 
         ExecutionSnapshot snapshot = unit.Snapshot();
-        Assert.Equal([new ProcessContent(ProcessContentKind.Reply, "增量")], contents);
-        Assert.Equal([entry], entries);
+        Assert.Contains(entry, recordWriter.Entries);
         Assert.Equal("调用工具", snapshot.Progress);
-        Assert.Single(snapshot.Journal);
     }
 
     [Fact(DisplayName = "用量读取器跟随到收口")]
@@ -808,26 +802,34 @@ public sealed class ExecutionTests
             throw new InvalidOperationException("目标不一致时不应建立运行器。");
     }
 
-    private sealed class TestJournal : IProcessJournal
+    private sealed class TestRecordWriter : IProcessRecordWriter
     {
-        private readonly List<JournalEntry> _entries = [];
+        private readonly List<ProcessRecordEntry> _entries = [];
 
-        public IReadOnlyList<JournalEntry> Entries => _entries;
-
-        public event ProcessContentHandler? ContentAppended;
-
-        public event JournalEntryHandler? EntryAppended;
+        public IReadOnlyList<ProcessRecordEntry> Entries => _entries;
 
         public event ProgressTextHandler? ProgressReported;
 
-        public void Content(ProcessContentKind kind, string delta) =>
-            ContentAppended?.Invoke(new ProcessContent(kind, delta));
+        public void AppendEntry(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+            Entry(new ProcessRecordEntry(DateTimeOffset.UnixEpoch, level, label, text));
 
-        public void Entry(JournalEntry entry)
+        public void AppendRecord(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+            _entries.Add(new ProcessRecordEntry(DateTimeOffset.UnixEpoch, level, label, text));
+
+        public void AppendContent(string format, string label, string delta)
         {
-            _entries.Add(entry);
-            EntryAppended?.Invoke(entry);
+            if (_entries.Count > 0 && _entries[^1].Format == format && _entries[^1].Label == label)
+            {
+                _entries[^1] = _entries[^1] with { Text = _entries[^1].Text + delta };
+                return;
+            }
+
+            _entries.Add(new ProcessRecordEntry(DateTimeOffset.UnixEpoch, ProcessRecordLevel.Information, format, label, delta));
         }
+
+        public void ReportProgress(string text) => Progress(text);
+
+        public void Entry(ProcessRecordEntry entry) => _entries.Add(entry);
 
         public void Progress(string text) => ProgressReported?.Invoke(text);
     }

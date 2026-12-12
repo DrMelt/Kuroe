@@ -1,7 +1,7 @@
 namespace Kuroe.Kernel.Presentation.Shared;
 
 /// <summary>过程记录文本的展示处理：统一换行符并按逻辑行切分。</summary>
-public static class JournalText
+public static class RecordText
 {
     /// <summary>把 CRLF 与 CR 归一为 LF。</summary>
     public static string Normalize(string text) =>

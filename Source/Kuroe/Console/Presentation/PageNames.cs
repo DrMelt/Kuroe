@@ -37,7 +37,7 @@ internal static class PageNames
     public const string NodeTree = "节点树";
 
     /// <summary>过程记录只读页。</summary>
-    public const string Journal = "过程记录";
+    public const string Records = "过程记录";
 
     /// <summary>退出项。</summary>
     public const string Exit = "退出程序";

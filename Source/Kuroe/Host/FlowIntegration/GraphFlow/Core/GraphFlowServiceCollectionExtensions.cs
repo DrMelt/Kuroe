@@ -104,8 +104,8 @@ public static class GraphFlowServiceCollectionExtensions
         FlowNodeExecutionRunners runners = graphOptions.ExecutionRunners ?? new(
             llmRunner,
             new CommandExecutionRunnerFactory(process, time),
-            new FileReadExecutionRunnerFactory(composition.Files, time),
-            new FileWriteExecutionRunnerFactory(composition.Files, time),
+            new FileReadExecutionRunnerFactory(composition.Files),
+            new FileWriteExecutionRunnerFactory(composition.Files),
             new InputExecutionRunnerFactory(composition.InputChannel, time),
             new ApprovalExecutionRunnerFactory(composition.InputChannel, time));
         ErrorOr<Success> presentations = FlowExecutionPresentations.Register(composition.Presentations);

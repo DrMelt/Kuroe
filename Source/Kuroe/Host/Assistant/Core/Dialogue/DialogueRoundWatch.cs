@@ -25,13 +25,13 @@ internal sealed class DialogueRoundWatch : IDisposable
     internal Task<ErrorOr<Success>> Outcome => _outcome.Task;
 
     /// <summary>建立本轮观察：旧执行的通知一律忽略，观察者在接受本轮执行后挂上。</summary>
-    internal static DialogueRoundWatch Attach(WorkTask task, string step, ProcessObserver? observer)
+    internal static DialogueRoundWatch Attach(WorkTask task, string step)
     {
         DialogueRoundWatch watch = new(task);
 
         task.UnderLock(() =>
         {
-            watch.Subscribe(step, observer);
+            watch.Subscribe(step);
             return true;
         });
 
@@ -45,7 +45,7 @@ internal sealed class DialogueRoundWatch : IDisposable
         _unsubscribeSettled();
     }
 
-    private void Subscribe(string step, ProcessObserver? observer)
+    private void Subscribe(string step)
     {
         _boundary = _task.Executions.Count == 0
             ? 0
@@ -72,16 +72,6 @@ internal sealed class DialogueRoundWatch : IDisposable
             if (!accepted)
             {
                 return;
-            }
-
-            if (observer?.Content is { } contentObserver)
-            {
-                execution.ContentEmitted += contentObserver;
-            }
-
-            if (observer?.Entry is { } entryObserver)
-            {
-                execution.EntryEmitted += entryObserver;
             }
         });
 

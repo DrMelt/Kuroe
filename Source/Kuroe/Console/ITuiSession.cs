@@ -1,6 +1,7 @@
 using Kuroe.Console.Ports;
 using Kuroe.Kernel.Execution.Shared.Notice;
 using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console;
@@ -44,6 +45,9 @@ internal interface ITuiSession : IAsyncDisposable
 
     /// <summary>任务状态变化的到达事件。可能在后台线程与任务锁内触发，处理方只投递到界面线程。</summary>
     event Action<TaskId>? TaskChanged;
+
+    /// <summary>任务记录条目变化的到达事件。可能在后台线程触发，处理方只投递到界面线程。</summary>
+    event Action<ProcessRecordChange>? RecordChanged;
 
     /// <summary>取任务与对话两份恢复报告并合并。恢复失败是否阻断不在这一层判定。</summary>
     TaskLoadReport Restore();

@@ -1,7 +1,7 @@
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Assistant.Dialogue.Flow;
 using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -74,9 +74,7 @@ public sealed class DialogueFlowViewTests
 
         public IReadOnlyList<IExecution> Executions => [];
 
-        public IReadOnlyList<JournalEntry> JournalEntries => [];
-
-        public int DroppedJournal => 0;
+        public IReadOnlyList<ProcessRecordEntry> RecordEntries => [];
 
         public IReadOnlyList<FlowPendingStep> Pending => [];
     }

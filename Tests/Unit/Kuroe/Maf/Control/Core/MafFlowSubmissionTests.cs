@@ -197,7 +197,7 @@ public sealed class MafFlowSubmissionTests
             now,
             TaskLifecycle.Active,
             Completed: false,
-            new TaskJournalRecord([], 0),
+            [],
             new FlowRecord(
                 new FlowIdentity(flow.Name, MafFlowKind.Value, MafFlowIdentity.Implementation),
                 definition,
@@ -268,7 +268,7 @@ public sealed class MafFlowSubmissionTests
             now,
             TaskLifecycle.Active,
             Completed: false,
-            new TaskJournalRecord([], 0),
+            [],
             new FlowRecord(
                 new FlowIdentity(flow.Name, MafFlowKind.Value, MafFlowIdentity.Implementation),
                 new MafFlowDefinitionRecord("maf", flow.Name.Value, flow.Fingerprint),
@@ -286,7 +286,6 @@ public sealed class MafFlowSubmissionTests
                     flow.Steps[0].ExecutionStepId,
                     executor,
                     ExecutionState.Failed,
-                    "失败",
                     now,
                     now,
                     now,

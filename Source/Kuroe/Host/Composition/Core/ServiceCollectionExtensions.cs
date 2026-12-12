@@ -128,6 +128,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(flowTemplates);
         services.AddSingleton<IFlowTemplateCatalog>(flowTemplates);
         services.AddSingleton(presentations);
+        services.AddSingleton(new ProcessRecordPresentationCatalog());
 
         ModelService modelService = new(settings.Value, catalog.Value);
         services.AddSingleton(modelService);
@@ -152,7 +153,7 @@ public static class ServiceCollectionExtensions
         ToolJson toolJson = new();
         KuroeToolFactory toolFactory = new(composition.ToolSources);
         SessionFactory sessions = new(catalog.Value, toolFactory, toolJson, time);
-        LlmExecutionRunnerFactory llmRunner = new(sessions, time);
+        LlmExecutionRunnerFactory llmRunner = new(sessions);
         composition.AttachLlmRunner(llmRunner);
 
         services.AddSingleton<IToolJson>(toolJson);

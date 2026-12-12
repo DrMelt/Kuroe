@@ -102,10 +102,10 @@ public sealed class TuiPageContentTests
             [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
             view.Commands);
         Assert.Equal(
-            [PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Journal(task.Id)],
+            [PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Records(task.Id)],
             view.Children.Select(child => child.Key));
         Assert.Equal(PageNames.NodeTree, view.Children[1].Name);
-        Assert.Equal(PageNames.Journal, view.Children[2].Name);
+        Assert.Equal(PageNames.Records, view.Children[2].Name);
         Assert.True(view.Children[1].ReadOnly);
         Assert.True(view.Children[2].ReadOnly);
         Assert.False(view.Children[0].ReadOnly);
@@ -303,19 +303,19 @@ public sealed class TuiPageContentTests
         TuiPageContent content = Content(new StubTaskReader(task));
 
         PageDocument tree = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.TreeNode(task.Id)));
-        PageDocument journal = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Journal(task.Id)));
+        PageDocument recordWriter = content.Read(TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Records(task.Id)));
 
         Assert.Equal(PageNames.NodeTree, tree.Name);
         PageSegment.Tree treeSegment = Assert.Single(PageViews.Segments(tree).OfType<PageSegment.Tree>());
         Assert.Contains(treeSegment.Value.Roots, root => root.Text.StartsWith("开始端口：", StringComparison.Ordinal));
         Assert.Equal(task, tree.Context.Task);
         Assert.True(tree.WatchesTaskChanges);
-        Assert.Equal(PageNames.Journal, journal.Name);
-        Assert.Contains(PageViews.Texts(journal), line => line.Text == "还没有记录。");
-        Assert.Equal(task, journal.Context.Task);
-        Assert.True(journal.WatchesTaskChanges);
+        Assert.Equal(PageNames.Records, recordWriter.Name);
+        Assert.Contains(PageViews.Texts(recordWriter), line => line.Text == "还没有记录。");
+        Assert.Equal(task, recordWriter.Context.Task);
+        Assert.True(recordWriter.WatchesTaskChanges);
         Assert.Empty(tree.Commands);
-        Assert.Empty(journal.Commands);
+        Assert.Empty(recordWriter.Commands);
     }
 
     [Fact(DisplayName = "节点树与过程记录两个只读页的菜单只有刷新与返回")]
@@ -329,7 +329,7 @@ public sealed class TuiPageContentTests
         PageDocument overview = content.Read(TasksPath().Append(PageKeys.Task(task.Id)));
 
         // 只读标记落在内容给出的页面描述上，日后这两页给出命令也不会漏进菜单
-        foreach (string name in new[] { PageNames.NodeTree, PageNames.Journal })
+        foreach (string name in new[] { PageNames.NodeTree, PageNames.Records })
         {
             PageDescriptor page = overview.Children.First(child => child.Name == name);
             Assert.True(page.ReadOnly);
@@ -508,5 +508,6 @@ public sealed class TuiPageContentTests
         new StubCatalogPort(),
         new StubSettingsPort(),
         TestPresentations.Catalog(),
+        new ProcessRecordPresentationCatalog(),
         TestPageShapes.Registry());
 }

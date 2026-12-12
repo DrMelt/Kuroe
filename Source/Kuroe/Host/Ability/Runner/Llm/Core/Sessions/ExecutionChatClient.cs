@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
-using Kuroe.Host.Ability.Runner.Llm.Executions;
 using Microsoft.Extensions.AI;
+using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.Usage;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
 
 /// <summary>模型服务调用的观察层：统计请求用量，并把思考与回复写进过程记录。</summary>
-internal sealed class ExecutionChatClient(IChatClient inner, ProcessJournal journal) : DelegatingChatClient(inner)
+internal sealed class ExecutionChatClient(IChatClient inner, IExecutionRequestEntry requests) : DelegatingChatClient(inner)
 {
     private volatile ExecutionUsage _usage = ExecutionUsage.None;
 
@@ -24,7 +24,7 @@ internal sealed class ExecutionChatClient(IChatClient inner, ProcessJournal jour
         {
             ChatResponse response = await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
             usage = response.Usage is { } details ? TokenUsageOf(details) : null;
-            RecordContent(response, journal);
+            RecordContent(response, requests);
 
             return response;
         }
@@ -47,7 +47,7 @@ internal sealed class ExecutionChatClient(IChatClient inner, ProcessJournal jour
                 .GetStreamingResponseAsync(messages, options, cancellationToken)
                 .ConfigureAwait(false))
             {
-                usage = RecordContent(update, journal) ?? usage;
+                usage = RecordContent(update, requests) ?? usage;
                 yield return update;
             }
         }
@@ -58,16 +58,16 @@ internal sealed class ExecutionChatClient(IChatClient inner, ProcessJournal jour
     }
 
     /// <summary>把本轮回复中的思考与回复内容按种类写进过程记录，其余内容由会话历史承载。</summary>
-    private static void RecordContent(ChatResponse response, ProcessJournal journal)
+    private static void RecordContent(ChatResponse response, IExecutionRequestEntry requests)
     {
         foreach (AIContent content in response.Messages.SelectMany(message => message.Contents))
         {
-            RecordContent(content, journal);
+            RecordContent(content, requests);
         }
     }
 
     /// <summary>把一段流式更新中的用量与内容写入过程记录，返回该段给出的用量。</summary>
-    private static TokenUsage? RecordContent(ChatResponseUpdate update, ProcessJournal journal)
+    private static TokenUsage? RecordContent(ChatResponseUpdate update, IExecutionRequestEntry requests)
     {
         TokenUsage? usage = null;
         foreach (AIContent content in update.Contents)
@@ -78,23 +78,25 @@ internal sealed class ExecutionChatClient(IChatClient inner, ProcessJournal jour
                 continue;
             }
 
-            RecordContent(content, journal);
+            RecordContent(content, requests);
         }
 
         return usage;
     }
 
     /// <summary>把一段内容按种类写进过程记录。</summary>
-    private static void RecordContent(AIContent content, ProcessJournal journal)
+    private static void RecordContent(AIContent content, IExecutionRequestEntry requests)
     {
         switch (content)
         {
             case TextReasoningContent { Text.Length: > 0 } reasoning:
-                journal.AppendContent(ProcessContentKind.Reasoning, reasoning.Text);
+                requests.AppendContent(LlmRecordFormats.Reasoning, "思考", reasoning.Text);
+                requests.ReportProgress("思考");
                 break;
 
             case TextContent { Text.Length: > 0 } text:
-                journal.AppendContent(ProcessContentKind.Reply, text.Text);
+                requests.AppendContent(LlmRecordFormats.Reply, "回复", text.Text);
+                requests.ReportProgress("输出");
                 break;
         }
     }

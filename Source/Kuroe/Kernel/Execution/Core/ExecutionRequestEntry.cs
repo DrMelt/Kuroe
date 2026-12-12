@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -30,4 +31,38 @@ internal sealed class ExecutionRequestEntry(ExecutionInstance execution) : IExec
     /// <inheritdoc/>
     public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
         execution.WithdrawCannotComplete();
+
+    /// <inheritdoc/>
+    public void AppendEntry(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+        execution.AppendEntry(ProcessRecordFormats.Plain, label, text, string.Empty, level);
+
+    /// <inheritdoc/>
+    public void AppendEntry(
+        string format,
+        string label,
+        string text,
+        string payload,
+        ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+        execution.AppendEntry(format, label, text, payload, level);
+
+    /// <inheritdoc/>
+    public void AppendRecord(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+        execution.AppendRecord(ProcessRecordFormats.Plain, label, text, string.Empty, level);
+
+    /// <inheritdoc/>
+    public void AppendRecord(
+        string format,
+        string label,
+        string text,
+        string payload,
+        ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+        execution.AppendRecord(format, label, text, payload, level);
+
+    /// <inheritdoc/>
+    public void AppendContent(string format, string label, string delta) =>
+        execution.AppendContent(format, label, delta);
+
+    /// <inheritdoc/>
+    public void ReportProgress(string text) =>
+        execution.ReportProgress(text);
 }

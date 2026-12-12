@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
@@ -13,15 +13,14 @@ using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
 namespace Kuroe.Kernel.Execution;
 
-/// <summary>一次执行的状态机：排队、运行、收口、中断与过程记录。执行只使用执行请求与中性产出，不读取节点与图。
+/// <summary>一次执行的状态机：排队、运行、收口、中断与过程记录写入口转发。执行只使用执行请求与中性产出，不读取节点与图。
 /// 本轮以输出状态为准：已产出端口按产出方分段，无法完成上报与之同为一身。</summary>
-internal sealed class ExecutionInstance : IExecution
+internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable
 {
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _cancellation = new();
-    private readonly ProcessBroadcast _process = new();
     private readonly TimeProvider _time;
-    private IProcessJournal? _journal;
+    private IProcessRecordWriter? _writer;
     private ExecutionState _state = ExecutionState.Queued;
     private string _progress = string.Empty;
     private DateTimeOffset? _startedAt;
@@ -88,20 +87,6 @@ internal sealed class ExecutionInstance : IExecution
     public event Action? Started;
 
     /// <inheritdoc/>
-    public event ProcessContentHandler? ContentEmitted
-    {
-        add => _process.Content += value;
-        remove => _process.Content -= value;
-    }
-
-    /// <inheritdoc/>
-    public event JournalEntryHandler? EntryEmitted
-    {
-        add => _process.Entry += value;
-        remove => _process.Entry -= value;
-    }
-
-    /// <inheritdoc/>
     public event Action? RestoreDataChanged;
 
     /// <summary>本次执行的输出状态：已产出端口与无法完成上报。</summary>
@@ -141,17 +126,67 @@ internal sealed class ExecutionInstance : IExecution
         Changed?.Invoke();
     }
 
-    /// <summary>附加本次执行的过程记录，过程通知转给订阅者。</summary>
-    internal void AttachJournal(IProcessJournal journal)
+    /// <summary>本次执行是否已附加记录写入口。</summary>
+    internal bool HasRecordWriter
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _writer is not null;
+            }
+        }
+    }
+
+    /// <summary>附加本次执行的记录写入口，过程通知转给订阅者。</summary>
+    public void AttachRecordWriter(IProcessRecordWriter writer)
     {
         lock (_gate)
         {
-            _journal = journal;
+            _writer = writer;
         }
 
-        journal.ContentAppended += PublishContent;
-        journal.EntryAppended += PublishEntry;
-        journal.ProgressReported += UpdateProgress;
+        writer.ProgressReported += UpdateProgress;
+    }
+
+    /// <summary>追加一条执行记录，并作为过程条目即时呈现。收口后写入被拒绝。</summary>
+    internal void AppendEntry(
+        string format,
+        string label,
+        string text,
+        string payload,
+        ProcessRecordLevel level) =>
+        RecordWriter()?.AppendEntry(format, label, text, payload, level);
+
+    /// <summary>追加一条执行记录，只进入任务记录。收口后写入被拒绝。</summary>
+    internal void AppendRecord(
+        string format,
+        string label,
+        string text,
+        string payload,
+        ProcessRecordLevel level) =>
+        RecordWriter()?.AppendRecord(format, label, text, payload, level);
+
+    /// <summary>追加一段连续文本。收口后写入被拒绝。</summary>
+    internal void AppendContent(string format, string label, string delta) =>
+        RecordWriter()?.AppendContent(format, label, delta);
+
+    /// <summary>报告当前活动。收口后写入被拒绝。</summary>
+    internal void ReportProgress(string text) =>
+        RecordWriter()?.ReportProgress(text);
+
+    /// <summary>取本轮的记录写入口：未附加时报错，收口后不再接受写入。</summary>
+    private IProcessRecordWriter? RecordWriter()
+    {
+        lock (_gate)
+        {
+            if (_state.IsSettled())
+            {
+                return null;
+            }
+
+            return _writer ?? throw new InvalidOperationException("执行未附加记录写入口。");
+        }
     }
 
     /// <summary>附加本次执行的用量来源，快照读取其当前累计。</summary>
@@ -643,7 +678,6 @@ internal sealed class ExecutionInstance : IExecution
         DateTimeOffset? startedAt;
         DateTimeOffset? finishedAt;
         string[] failures;
-        IProcessJournal? journal;
         ExecutionUsage usage;
         IExecutionUsageSource? usageReader;
         ExecutionRestoreState? restoreData;
@@ -657,7 +691,6 @@ internal sealed class ExecutionInstance : IExecution
             startedAt = _startedAt;
             finishedAt = _finishedAt;
             failures = [.. _failures];
-            journal = _journal;
             usage = _usage;
             usageReader = _usageReader;
             restoreData = _restoreData;
@@ -670,7 +703,7 @@ internal sealed class ExecutionInstance : IExecution
 
         return new ExecutionSnapshot(
             Id, Request, state, progress, CreatedAt, startedAt, finishedAt, failures,
-            journal?.Entries ?? [], usage, restoreData, outputs, report, continuedFrom);
+            usage, restoreData, outputs, report, continuedFrom);
     }
 
     /// <summary>按存档状态建立已收口的执行，未收口的执行记为已中断。</summary>
@@ -712,20 +745,6 @@ internal sealed class ExecutionInstance : IExecution
         return unit;
     }
 
-    /// <summary>转给订阅者一段流式内容。</summary>
-    private void PublishContent(ProcessContent content)
-    {
-        lock (_gate)
-        {
-            if (_state.IsSettled())
-            {
-                return;
-            }
-        }
-
-        _process.PublishContent(content);
-    }
-
     /// <summary>更新进度。</summary>
     private void UpdateProgress(string text)
     {
@@ -742,25 +761,10 @@ internal sealed class ExecutionInstance : IExecution
         Changed?.Invoke();
     }
 
-    /// <summary>转给订阅者一条需要即时呈现的过程记录。</summary>
-    private void PublishEntry(JournalEntry entry)
-    {
-        lock (_gate)
-        {
-            if (_state.IsSettled())
-            {
-                return;
-            }
-        }
-
-        _process.PublishEntry(entry);
-        Changed?.Invoke();
-    }
-
     /// <summary>进入终态并记下失败原因，只认第一次。</summary>
     private void Settle(ExecutionState state, string[] failures)
     {
-        IProcessJournal? journal;
+        IProcessRecordWriter? writer;
         lock (_gate)
         {
             if (_state.IsSettled())
@@ -771,102 +775,12 @@ internal sealed class ExecutionInstance : IExecution
             _state = state;
             _failures.AddRange(failures);
             _finishedAt = _time.GetUtcNow();
-            journal = _journal;
+            writer = _writer;
         }
 
-        _process.Close();
-
-        if (journal is not null)
-        {
-            journal.ContentAppended -= PublishContent;
-            journal.EntryAppended -= PublishEntry;
-            journal.ProgressReported -= UpdateProgress;
-        }
+        writer?.ProgressReported -= UpdateProgress;
 
         _cancellation.Dispose();
         Changed?.Invoke();
-    }
-
-    /// <summary>过程事件的广播：收口后不再接受订阅，也不再转发。</summary>
-    private sealed class ProcessBroadcast
-    {
-        private readonly Lock _gate = new();
-        private ProcessContentHandler? _content;
-        private JournalEntryHandler? _entry;
-        private bool _closed;
-
-        public event ProcessContentHandler? Content
-        {
-            add
-            {
-                lock (_gate)
-                {
-                    if (!_closed)
-                    {
-                        _content += value;
-                    }
-                }
-            }
-            remove
-            {
-                lock (_gate)
-                {
-                    _content -= value;
-                }
-            }
-        }
-
-        public event JournalEntryHandler? Entry
-        {
-            add
-            {
-                lock (_gate)
-                {
-                    if (!_closed)
-                    {
-                        _entry += value;
-                    }
-                }
-            }
-            remove
-            {
-                lock (_gate)
-                {
-                    _entry -= value;
-                }
-            }
-        }
-
-        public void PublishContent(ProcessContent content)
-        {
-            ProcessContentHandler? handler;
-            lock (_gate)
-            {
-                handler = _content;
-            }
-
-            handler?.Invoke(content);
-        }
-
-        public void PublishEntry(JournalEntry entry)
-        {
-            JournalEntryHandler? handler;
-            lock (_gate)
-            {
-                handler = _entry;
-            }
-
-            handler?.Invoke(entry);
-        }
-
-        public void Close()
-        {
-            lock (_gate)
-            {
-                _closed = true;
-                _content = null;
-                _entry = null;
-            }
-        }
     }
 }

@@ -1,3 +1,5 @@
+using System.Text;
+using Terminal.Gui.App;
 using Terminal.Gui.Input;
 using Terminal.Gui.Text;
 using Terminal.Gui.ViewBase;
@@ -11,14 +13,20 @@ namespace Kuroe.Console.Views;
 /// 文本与色调取自消息的内容行，这里只按角色归属决定对齐。</summary>
 internal sealed class ChatTranscriptView : View
 {
+    private readonly IApplication? _application;
+    private readonly StringBuilder _pendingText = new();
     private IReadOnlyList<ChatMessage> _messages = [];
     private List<TranscriptRow> _rows = [];
     private int _builtWidth = -1;
     private int _contentHeight = -1;
     private bool _stickToBottom;
+    private ChatMessage? _streamingMessage;
+    private string _streamingText = string.Empty;
+    private object? _typewriterToken;
 
-    public ChatTranscriptView()
+    public ChatTranscriptView(IApplication? application = null)
     {
+        _application = application;
         CanFocus = true;
         ViewportSettings |= ViewportSettingsFlags.HasVerticalScrollBar;
     }
@@ -28,9 +36,103 @@ internal sealed class ChatTranscriptView : View
     public void Show(IReadOnlyList<ChatMessage> messages)
     {
         _messages = messages;
+        _streamingMessage = null;
+        _streamingText = string.Empty;
+        _pendingText.Clear();
+        StopTypewriter();
         _builtWidth = -1;
         _stickToBottom = true;
         SetNeedsDraw();
+    }
+
+    /// <summary>开始一条流式消息。</summary>
+    public void BeginStream(ChatMessage message)
+    {
+        _streamingMessage = message;
+        _streamingText = string.Empty;
+        _pendingText.Clear();
+        StopTypewriter();
+        _builtWidth = -1;
+        _stickToBottom = true;
+        SetNeedsDraw();
+    }
+
+    /// <summary>追加一段流式文本，按帧逐字显示。</summary>
+    public void AppendStream(string delta)
+    {
+        if (delta.Length == 0)
+        {
+            return;
+        }
+
+        _pendingText.Append(delta);
+        StartTypewriter();
+    }
+
+    /// <summary>结束流式消息，把剩余文本一次显示。</summary>
+    public void EndStream()
+    {
+        FlushPending();
+        StopTypewriter();
+    }
+
+    private void StartTypewriter()
+    {
+        if (_application is null)
+        {
+            FlushPending();
+            return;
+        }
+
+        _typewriterToken ??= _application.AddTimeout(
+            TimeSpan.FromMilliseconds(16),
+            TypewriterTick);
+    }
+
+    private bool TypewriterTick()
+    {
+        if (_pendingText.Length == 0)
+        {
+            _typewriterToken = null;
+            return false;
+        }
+
+        int count = Math.Min(4, _pendingText.Length);
+        _streamingText += _pendingText.ToString(0, count);
+        _pendingText.Remove(0, count);
+        _builtWidth = -1;
+        SetNeedsDraw();
+
+        if (_pendingText.Length > 0)
+        {
+            return true;
+        }
+
+        _typewriterToken = null;
+        return false;
+    }
+
+    private void FlushPending()
+    {
+        if (_pendingText.Length == 0)
+        {
+            return;
+        }
+
+        _streamingText += _pendingText.ToString();
+        _pendingText.Clear();
+        _builtWidth = -1;
+        SetNeedsDraw();
+    }
+
+    private void StopTypewriter()
+    {
+        if (_typewriterToken is { } token && _application is not null)
+        {
+            _application.RemoveTimeout(token);
+        }
+
+        _typewriterToken = null;
     }
 
     /// <inheritdoc/>
@@ -158,6 +260,40 @@ internal sealed class ChatTranscriptView : View
             }
         }
 
+        if (_streamingMessage is { } streaming)
+        {
+            if (rows.Count > 0)
+            {
+                rows.Add(new TranscriptRow(string.Empty, Tone.Normal));
+            }
+
+            foreach (PageLine line in streaming.Lines)
+            {
+                foreach (string wrapped in TextFormatter.Format(
+                    line.Text,
+                    width,
+                    Alignment.Start,
+                    wordWrap: true,
+                    multiLine: true))
+                {
+                    rows.Add(new TranscriptRow(wrapped, line.Tone));
+                }
+            }
+
+            if (_streamingText.Length > 0)
+            {
+                foreach (string wrapped in TextFormatter.Format(
+                    _streamingText,
+                    width,
+                    Alignment.Start,
+                    wordWrap: true,
+                    multiLine: true))
+                {
+                    rows.Add(new TranscriptRow(wrapped, Tone.Normal));
+                }
+            }
+        }
+
         _rows = rows;
         if (_contentHeight != rows.Count)
         {
@@ -183,6 +319,7 @@ internal sealed class ChatTranscriptView : View
         }
 
         Viewport = Viewport with { Y = next };
+        _stickToBottom = next >= max;
         SetNeedsDraw();
     }
 
@@ -192,6 +329,17 @@ internal sealed class ChatTranscriptView : View
         int columns = text.GetColumns();
 
         return columns >= width ? text : text + new string(' ', width - columns);
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            StopTypewriter();
+        }
+
+        base.Dispose(disposing);
     }
 
     private readonly record struct TranscriptRow(string Text, Tone Tone);

@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Tasks.Shared;
 using System.Text.Json;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
@@ -14,7 +14,7 @@ public sealed record TaskRecordData(
     DateTimeOffset? SavedAt,
     TaskLifecycle Lifecycle,
     bool Completed,
-    TaskJournalData? Journal,
+    List<ProcessRecordEntryData>? RecordEntries,
     FlowData? Flow,
     List<ExecutionData>? Executions);
 
@@ -25,15 +25,15 @@ public sealed record TaskIdentityData(
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt);
 
-/// <summary>任务过程记录的形状。</summary>
-public sealed record TaskJournalData(List<JournalEntryData>? Entries, int DroppedEntries);
-
-/// <summary>一条过程记录的形状。</summary>
-public sealed record JournalEntryData(
+/// <summary>一条记录条目的形状。</summary>
+public sealed record ProcessRecordEntryData(
     DateTimeOffset At,
-    JournalLevel Level,
+    ProcessRecordLevel Level,
+    string? Format,
     string? Label,
-    string? Text);
+    string? Text,
+    string? Payload,
+    int? Execution);
 
 /// <summary>流程记录的形状。定义与状态由流程实现自己的编解码器解释。</summary>
 public sealed record FlowData(
@@ -49,7 +49,6 @@ public sealed record ExecutionData(
     string? Step,
     string? Executor,
     ExecutionState State,
-    string? Progress,
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,

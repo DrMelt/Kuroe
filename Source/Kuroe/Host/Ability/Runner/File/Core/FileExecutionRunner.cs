@@ -14,10 +14,8 @@ internal abstract class FileExecutionRunner(
     FileExecutionParameters parameters,
     IWorkspaceFiles files,
     IExecutionRequestEntry requests,
-    ExecutorIdentity executor,
-    TimeProvider time) : IExecutionRunner
+    ExecutorIdentity executor) : IExecutionRunner
 {
-    private readonly ExecutionJournal _journal = new(time);
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly ExecutionReportSource _report = new(executor);
     private readonly ExecutorIdentity _executor = executor;
@@ -30,9 +28,6 @@ internal abstract class FileExecutionRunner(
 
     /// <summary>本次执行的请求入口。</summary>
     protected ExecutionRequest Requests => _requests.Request;
-
-    /// <summary>本次执行的过程记录。</summary>
-    public IProcessJournal Journal => _journal;
 
     /// <summary>本次执行的报告。</summary>
     public ExecutionReport Report => _report.Report;
@@ -79,7 +74,8 @@ internal abstract class FileExecutionRunner(
     }
 
     /// <summary>记下执行进展。</summary>
-    protected void ReportProgress(string text) => _journal.Append("文件", text);
+    protected void ReportProgress(string text) =>
+        _requests.AppendEntry(FileRecordFormats.Progress, "文件", text, string.Empty);
 
     /// <summary>按动作与结果写出报告，字节数取自目标文件的文件系统事实，取不到时为空。</summary>
     protected void Publish(
@@ -109,7 +105,7 @@ internal abstract class FileExecutionRunner(
     /// <summary>记下失败原因并给出失败的执行结果，路径未解析或文件不可读时字节数为空。</summary>
     protected ErrorOr<ExecutionOutput> Failure(string action, string message, string? rejection = null)
     {
-        _journal.Append("文件", message, JournalLevel.Warning);
+        _requests.AppendEntry(FileRecordFormats.Problem, "文件", message, string.Empty, ProcessRecordLevel.Warning);
         Publish(ExecutionReportPhase.Failed, action, string.Empty, 0, false, rejection, message);
 
         return Error.Failure("File.Failed", message);

@@ -15,7 +15,7 @@ public sealed class TaskRecordTests
             DateTimeOffset.UnixEpoch,
             TaskLifecycle.Paused,
             Completed: false,
-            new TaskJournalRecord([], 0),
+            [],
             new FlowRecord(
                 new FlowIdentity(new FlowName("默认"), "test", "test"),
                 new Definition(),

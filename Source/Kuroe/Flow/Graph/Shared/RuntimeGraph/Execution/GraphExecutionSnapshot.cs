@@ -1,5 +1,4 @@
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Execution.Shared.Usage;
@@ -16,7 +15,6 @@ public sealed record GraphExecutionSnapshot(
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     IReadOnlyList<string> Failures,
-    IReadOnlyList<JournalEntry> Journal,
     ExecutionUsage Usage,
     bool HasRestoreData = false,
     ExecutionId? ContinuedFrom = null)

@@ -96,7 +96,7 @@ public sealed class PageMenuCoverageTests
         Assert.Equal(
             [
                 PageNames.NodeTree,
-                PageNames.Journal,
+                PageNames.Records,
                 PageNames.Refresh,
                 CommandLabels.Answer,
                 CommandLabels.Pause,
@@ -116,7 +116,7 @@ public sealed class PageMenuCoverageTests
         Enter(navigator, Labels.TaskPage(done.Id, done.Title));
 
         Assert.Equal(
-            [PageNames.NodeTree, PageNames.Journal, PageNames.Refresh, CommandLabels.Rename, PageNames.Back],
+            [PageNames.NodeTree, PageNames.Records, PageNames.Refresh, CommandLabels.Rename, PageNames.Back],
             navigator.Menu.Select(item => item.Label));
     }
 
@@ -285,6 +285,7 @@ public sealed class PageMenuCoverageTests
             catalog ?? new StubCatalogPort(),
             settings ?? new StubSettingsPort(),
             TestPresentations.Catalog(),
+            new ProcessRecordPresentationCatalog(),
             TestPageShapes.Registry());
         PageNavigator navigator = new(content, PageCatalog.Root());
         navigator.Start();

@@ -30,12 +30,11 @@ public sealed class TaskActions(
     private readonly ITaskRecordCoordinator? _records = records;
     private readonly ITaskLeaseStore? _leases = leases;
 
-    /// <summary>按流程名提交：取负责的流程实现，再按实现提交。<paramref name="observer"/> 收到该任务全部执行的过程事件。</summary>
+    /// <summary>按流程名提交：取负责的流程实现，再按实现提交。</summary>
     public ErrorOr<TaskSnapshot> Submit(
         FlowName flowName,
         StartInputs inputs,
-        string? title,
-        ProcessObserver? observer = null)
+        string? title)
     {
         ErrorOr<FlowProvider> resolved = _providers.Resolve(flowName);
         if (resolved.IsError)
@@ -43,7 +42,7 @@ public sealed class TaskActions(
             return resolved.ErrorsOrEmptyList;
         }
 
-        return Submit(resolved.Value, flowName, inputs, title, observer);
+        return Submit(resolved.Value, flowName, inputs, title);
     }
 
     /// <summary>按流程名与实现提交：取该实现的提供者，再按实现提交。</summary>
@@ -51,8 +50,7 @@ public sealed class TaskActions(
         FlowName flowName,
         FlowImplementation implementation,
         StartInputs inputs,
-        string? title,
-        ProcessObserver? observer = null)
+        string? title)
     {
         ErrorOr<FlowProvider> resolved = _providers.Resolve(flowName, implementation);
         if (resolved.IsError)
@@ -60,7 +58,7 @@ public sealed class TaskActions(
             return resolved.ErrorsOrEmptyList;
         }
 
-        return Submit(resolved.Value, flowName, inputs, title, observer);
+        return Submit(resolved.Value, flowName, inputs, title);
     }
 
     /// <summary>按已选定的流程实现提交：分配任务号、由实现准备状态、占用任务键，再建任务并启动推进。</summary>
@@ -68,8 +66,7 @@ public sealed class TaskActions(
         FlowProvider provider,
         FlowName flowName,
         StartInputs inputs,
-        string? title,
-        ProcessObserver? observer = null)
+        string? title)
     {
         TaskId id = _ids.Next();
         ErrorOr<FlowSubmission> prepared = provider.Submission.Prepare(id, flowName, inputs, title);
@@ -99,7 +96,6 @@ public sealed class TaskActions(
             provider,
             submission.State,
             submission.Definition,
-            observer,
             _time);
         _registry.Adopt(task);
 
@@ -369,7 +365,17 @@ public sealed class TaskActions(
                 coordinator.MarkDirty(id);
             }
 
-            await coordinator.FlushAsync().ConfigureAwait(false);
+            try
+            {
+                await coordinator.FlushAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                if (coordinator is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
         }
 
         _leases?.ReleaseAll();

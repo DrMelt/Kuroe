@@ -50,6 +50,6 @@ internal sealed class TaskOverviewPage(ITaskReader tasks, TimeProvider time)
                 Labels.ExecutionPage(execution.Id, execution.Request.Step.Value),
                 [])),
         new PageDescriptor(PageKeys.TreeNode(task.Id), PageNames.NodeTree, []) { ReadOnly = true },
-        new PageDescriptor(PageKeys.Journal(task.Id), PageNames.Journal, []) { ReadOnly = true },
+        new PageDescriptor(PageKeys.Records(task.Id), PageNames.Records, []) { ReadOnly = true },
     ];
 }

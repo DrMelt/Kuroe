@@ -7,14 +7,9 @@ namespace Kuroe.Cli.Views;
 /// <summary>任务与执行的纯文本呈现：阻塞失败说明与执行用量。</summary>
 internal static class PlainTaskView
 {
-    /// <summary>列出任务级与执行级的失败说明，写到 stderr。</summary>
+    /// <summary>列出执行级的失败说明，写到 stderr。</summary>
     public static void Failures(CliOutput output, TaskSnapshot task)
     {
-        foreach (JournalEntry entry in task.Journal.Where(entry => entry.Level == JournalLevel.Error))
-        {
-            output.ErrorLine($"任务记录：{JournalText.Normalize(entry.Text)}");
-        }
-
         foreach (ExecutionSnapshot execution in task.Executions)
         {
             foreach (string failure in execution.Failures)

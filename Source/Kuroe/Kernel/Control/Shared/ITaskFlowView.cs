@@ -33,11 +33,8 @@ public interface ITaskFlowView
     /// <summary>任务的全部执行，按提交顺序。</summary>
     IReadOnlyList<IExecution> Executions { get; }
 
-    /// <summary>任务的过程记录。</summary>
-    IReadOnlyList<JournalEntry> JournalEntries { get; }
-
-    /// <summary>存档恢复时丢弃的过程记录条数。</summary>
-    int DroppedJournal { get; }
+    /// <summary>任务的记录条目。</summary>
+    IReadOnlyList<ProcessRecordEntry> RecordEntries { get; }
 
     /// <summary>此刻等待外部输入的步骤。</summary>
     IReadOnlyList<FlowPendingStep> Pending { get; }

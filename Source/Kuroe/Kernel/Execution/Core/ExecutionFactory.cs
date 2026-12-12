@@ -21,7 +21,7 @@ internal static class ExecutionFactory
             plan.Request,
             plan.CreatedAt,
             plan.State,
-            plan.Progress,
+            string.Empty,
             plan.StartedAt,
             plan.FinishedAt,
             plan.Failures,

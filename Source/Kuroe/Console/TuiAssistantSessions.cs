@@ -3,6 +3,7 @@ using Kuroe.Console.Ports;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Kernel.Execution.Shared.Conversation;
 using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console;
@@ -55,6 +56,13 @@ internal sealed class TuiAssistantSessions(DialogueHost dialogue) : IAssistantSe
 
     /// <inheritdoc/>
     public ErrorOr<Success> Delete(TaskId id) => Blocking(() => dialogue.DeleteAsync(id));
+
+    /// <inheritdoc/>
+    public event Action<ProcessRecordChange>? RecordChanged
+    {
+        add => dialogue.RecordChanged += value;
+        remove => dialogue.RecordChanged -= value;
+    }
 
     /// <summary>在线程池上等宿主完成一件异步动作，界面线程的同步上下文不参与等待；异常折成错误集合。</summary>
     /// <typeparam name="T">动作成功时的结果类型。</typeparam>

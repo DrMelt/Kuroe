@@ -1,5 +1,4 @@
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
@@ -44,8 +43,8 @@ public sealed class FileNodeTests
         TaskId id = environment.Submit("复制文件");
         TaskSnapshot blocked = environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
 
-        Assert.Contains(blocked.Journal,
-            entry => entry.Level == JournalLevel.Error && entry.Text.Contains("读取 {root}/in.txt 失败"));
+        Assert.Contains(blocked.RecordEntries,
+            entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("读取 {root}/in.txt 失败"));
 
         File.WriteAllText(Path.Combine(environment.Root, "in.txt"), "恢复内容");
         environment.Tasks.Rerun(id).ThrowIfError();
@@ -75,8 +74,8 @@ public sealed class FileNodeTests
         TaskId id = environment.Submit("逃逸路径");
         TaskSnapshot blocked = environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
 
-        Assert.Contains(blocked.Journal,
-            entry => entry.Level == JournalLevel.Error && entry.Text.Contains("不是工作区内的合法路径"));
+        Assert.Contains(blocked.RecordEntries,
+            entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("不是工作区内的合法路径"));
     }
 
     /// <summary>读入后写出：文件内容直接落到另一个文件。</summary>

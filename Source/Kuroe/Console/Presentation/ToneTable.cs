@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Notice;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
@@ -38,10 +38,10 @@ internal static class ToneTable
     };
 
     /// <summary>过程记录级别的色调。</summary>
-    public static Tone Of(JournalLevel level) => level switch
+    public static Tone Of(ProcessRecordLevel level) => level switch
     {
-        JournalLevel.Error => Tone.Error,
-        JournalLevel.Warning => Tone.Warning,
+        ProcessRecordLevel.Error => Tone.Error,
+        ProcessRecordLevel.Warning => Tone.Warning,
         _ => Tone.Normal,
     };
 

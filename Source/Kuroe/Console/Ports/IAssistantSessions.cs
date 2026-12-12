@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 
 namespace Kuroe.Console.Ports;
@@ -83,4 +84,7 @@ internal interface IAssistantSessions
     /// <summary>删除会话，运行中的会话先停止。</summary>
     /// <param name="id">会话标识。</param>
     ErrorOr<Success> Delete(TaskId id);
+
+    /// <summary>会话任务记录条目变化。可能在后台线程触发，处理方只投递到界面线程。</summary>
+    event Action<ProcessRecordChange>? RecordChanged;
 }

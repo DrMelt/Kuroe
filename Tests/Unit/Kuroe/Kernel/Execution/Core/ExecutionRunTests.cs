@@ -3,7 +3,7 @@ using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -28,18 +28,19 @@ public sealed class ExecutionRunTests
         };
         runner.OnExecute = _ =>
         {
-            runner.Log.Append("测试", "运行");
+            runner.Log.AppendEntry("测试", "运行");
 
             return Task.FromResult<ErrorOr<ExecutionOutput>>(ExecutionOutput.FromPorts([]));
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
         await run.ExecuteAsync();
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Succeeded, snapshot.State);
-        Assert.Equal("运行", Assert.Single(snapshot.Journal).Text);
+        Assert.Equal("运行", Assert.Single(runner.Log.Entries).Text);
         Assert.Equal(runner.Usage, snapshot.Usage);
         Assert.Equal(runner.RestoreData, snapshot.RestoreData);
         Assert.Equal(runner.Report, snapshot.Report);
@@ -55,6 +56,7 @@ public sealed class ExecutionRunTests
                 Error.Failure("Test.Failure", "失败。")),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
         await run.ExecuteAsync();
@@ -75,6 +77,7 @@ public sealed class ExecutionRunTests
             OnExecute = _ => throw new InvalidOperationException("坏了"),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
         await run.ExecuteAsync();
@@ -95,6 +98,7 @@ public sealed class ExecutionRunTests
             OnExecute = token => throw new OperationCanceledException(token),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        execution.AttachRecordWriter(runner.Log);
         execution.Interrupt("测试中断。");
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
@@ -112,6 +116,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new();
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
         await run.ExecuteAsync();
@@ -130,6 +135,7 @@ public sealed class ExecutionRunTests
             Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"succeeded\"}"),
         };
         NeutralExecution execution = new(new ExecutionId(2), Request(), TimeProvider.System);
+        execution.AttachRecordWriter(runner.Log);
         ExecutionRestoreContext context = new(
             execution.Id,
             execution.Request,
@@ -151,6 +157,20 @@ public sealed class ExecutionRunTests
         Assert.True(snapshot.Report.IsRecorded);
         Assert.Equal("test.report.v1", snapshot.Report.Format);
         Assert.Equal(Executor, snapshot.Report.Executor);
+    }
+
+    [Fact(DisplayName = "运行要求执行已附加记录写入口")]
+    public async Task Run_requires_a_record_writer()
+    {
+        TestRunner runner = new();
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+
+        ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
+        await run.ExecuteAsync();
+
+        ExecutionSnapshot snapshot = execution.Snapshot();
+        Assert.Equal(ExecutionState.Failed, snapshot.State);
+        Assert.Contains("执行 #1 未附加记录写入口。", snapshot.Failures);
     }
 
     private static ExecutionRequest Request() =>
@@ -199,12 +219,10 @@ public sealed class ExecutionRunTests
 
     private sealed class TestRunner : IExecutionRunner, IExecutionUsageSource, IExecutionRestoreDataSource
     {
-        private readonly ExecutionJournal _journal = new(TimeProvider.System);
+        private readonly TestProcessRecordWriter _recordWriter = new();
 
         /// <summary>本次执行的过程记录，测试写入条目后读取快照。</summary>
-        public ExecutionJournal Log => _journal;
-
-        public IProcessJournal Journal => _journal;
+        public TestProcessRecordWriter Log => _recordWriter;
 
         /// <summary>测试给出的报告，缺省为未记录，收口前的快照即为此值。</summary>
         public ExecutionReport Report { get; set; } = ExecutionReport.NotRecorded(Executor);
@@ -232,5 +250,46 @@ public sealed class ExecutionRunTests
         public Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
             CancellationToken cancellationToken) =>
             OnExecute(cancellationToken);
+    }
+
+    private sealed class TestProcessRecordWriter : IProcessRecordWriter
+    {
+        private const int SegmentLimit = 4096;
+        private readonly List<ProcessRecordEntry> _entries = [];
+
+        public IReadOnlyList<ProcessRecordEntry> Entries => _entries;
+
+        public event ProgressTextHandler? ProgressReported;
+
+        public void AppendEntry(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+            _ = Append(ProcessRecordFormats.Plain, label, text, level);
+
+        public void AppendRecord(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information) =>
+            _ = Append(ProcessRecordFormats.Plain, label, text, level);
+
+        public void AppendContent(string format, string label, string delta)
+        {
+            if (_entries.Count > 0
+                && _entries[^1].Format == format
+                && _entries[^1].Label == label
+                && _entries[^1].Text.Length + delta.Length <= SegmentLimit)
+            {
+                _entries[^1] = _entries[^1] with { Text = _entries[^1].Text + delta };
+            }
+            else
+            {
+                _entries.Add(new ProcessRecordEntry(DateTimeOffset.UnixEpoch, ProcessRecordLevel.Information, format, label, delta));
+            }
+        }
+
+        public void ReportProgress(string text) => ProgressReported?.Invoke(text);
+
+        private ProcessRecordEntry Append(string format, string label, string text, ProcessRecordLevel level)
+        {
+            ProcessRecordEntry entry = new(DateTimeOffset.UnixEpoch, level, format, label, text);
+            _entries.Add(entry);
+
+            return entry;
+        }
     }
 }

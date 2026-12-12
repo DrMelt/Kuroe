@@ -1,11 +1,11 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Host.Ability.Runner.Llm.Executions;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Records;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Kernel.Execution.Shared.Runtime;
 using Microsoft.Extensions.AI;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tools;
@@ -48,7 +48,7 @@ public sealed class ToolCollection
     /// <summary>模型可调用的工具函数，请求选项与工具执行共用这一份。没有声明时为空。
     /// 工具面按本轮的能力路径给出：只给路径落在名单里的函数及其子树。每次调用按时间源记录耗时。</summary>
     internal IReadOnlyList<AIFunction> Build(
-        ProcessJournal journal,
+        IExecutionRequestEntry requests,
         IReadOnlyList<ToolPath> tools,
         TimeProvider time)
     {
@@ -57,7 +57,7 @@ public sealed class ToolCollection
         {
             if (tools.Any(entry => entry.Allows(function.Definition.Path.Value)))
             {
-                result.Add(new DeclaredFunction(function, journal, _json, time));
+                result.Add(new DeclaredFunction(function, requests, _json, time));
             }
         }
 
@@ -68,7 +68,7 @@ public sealed class ToolCollection
     /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的是统一 JSON envelope。</summary>
     private sealed class DeclaredFunction(
         ToolFunction declaration,
-        ProcessJournal journal,
+        IExecutionRequestEntry requests,
         IToolJson json,
         TimeProvider time) : AIFunction
     {
@@ -83,7 +83,7 @@ public sealed class ToolCollection
         protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
         {
             string parameters = json.Describe(arguments);
-            journal.ReportProgress($"调用工具 {declaration.Definition.Path.Value}");
+            requests.ReportProgress($"调用工具 {declaration.Definition.Path.Value}");
             long started = time.GetTimestamp();
             try
             {
@@ -119,12 +119,25 @@ public sealed class ToolCollection
             }
             finally
             {
-                journal.ReportProgress(string.Empty);
+                requests.ReportProgress(string.Empty);
             }
         }
 
-        /// <summary>一次调用落进过程记录，过程条目由执行器播发。</summary>
-        private void Record(ToolCallRecord call) =>
-            journal.AppendToolCall(call);
+        /// <summary>一次调用写入执行记录。</summary>
+        private void Record(ToolCallRecord call)
+        {
+            string invocation = call.Arguments.Length == 0
+                ? call.Name
+                : $"{call.Name} {call.Arguments}";
+            string text = call.Outcome.Length == 0
+                ? invocation
+                : $"{invocation}\n{call.Outcome}";
+            requests.AppendEntry(
+                LlmRecordFormats.Tool,
+                "工具",
+                text,
+                string.Empty,
+                call.Failed ? ProcessRecordLevel.Warning : ProcessRecordLevel.Information);
+        }
     }
 }

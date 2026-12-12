@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Runner.Llm.Executions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.Usage;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
@@ -12,7 +12,7 @@ internal sealed class Session(
     AgentSession session,
     InMemoryChatHistoryProvider history,
     ISessionHistory source,
-    ProcessJournal journal,
+    IExecutionRequestEntry requests,
     ExecutionChatClient client,
     bool restored) : IConversation
 {
@@ -20,7 +20,7 @@ internal sealed class Session(
     private readonly AgentSession _session = session;
     private readonly InMemoryChatHistoryProvider _history = history;
     private readonly ISessionHistory _source = source;
-    private readonly ProcessJournal _journal = journal;
+    private readonly IExecutionRequestEntry _requests = requests;
     private readonly ExecutionChatClient _client = client;
     private readonly bool _isRestored = restored;
     private int _roundStart;
@@ -40,7 +40,12 @@ internal sealed class Session(
 
         if (input is not null)
         {
-            _journal.AppendPrompt(input);
+            if (!string.IsNullOrWhiteSpace(input))
+            {
+                _requests.AppendRecord(LlmRecordFormats.Input, "输入", input, string.Empty);
+            }
+
+            _requests.ReportProgress(string.Empty);
             messages.Add(new ChatMessage(ChatRole.User, input));
         }
 
@@ -137,7 +142,7 @@ internal sealed class Session(
                 normalized.RemoveRange(roundStart, normalized.Count - roundStart);
             }
 
-            _journal.AppendDiscarded();
+            _requests.AppendRecord(LlmRecordFormats.Discard, "丢弃", "本轮未计入上下文。", string.Empty, ProcessRecordLevel.Warning);
         }
 
         _history.SetMessages(_session, normalized);

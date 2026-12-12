@@ -132,7 +132,7 @@ public sealed class CodeFlowExecutionTests
                 provider,
                 new CodeState(inputs),
                 definition: null,
-                observer: null, time: TimeProvider.System);
+                time: TimeProvider.System);
 
             return new Harness(task, index, runtime);
         }
@@ -263,7 +263,7 @@ internal sealed class PortRunnerFactory(
     {
         private readonly ExecutionReportSource _report = new(requests.Request.Executor);
 
-        public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
 
         public ExecutionReport Report => _report.Report;
 
@@ -309,7 +309,7 @@ internal sealed class CannotCompleteRunnerFactory : IExecutionRunnerFactory
     {
         private readonly ExecutionReportSource _report = new(requests.Request.Executor);
 
-        public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
 
         public ExecutionReport Report => _report.Report;
 

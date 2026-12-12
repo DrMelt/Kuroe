@@ -11,7 +11,7 @@ internal static class PageKeys
     public const string SubmitTask = "提交任务";
 
     /// <summary>过程记录只读页的标识前缀。</summary>
-    public const string JournalPrefix = "journal:";
+    public const string RecordsPrefix = "records:";
 
     /// <summary>节点树只读页的标识前缀。</summary>
     public const string TreeNodePrefix = "tree:";
@@ -45,7 +45,7 @@ internal static class PageKeys
 
     /// <summary>过程记录只读页的标识。</summary>
     /// <param name="task">任务号。</param>
-    public static string Journal(TaskId task) => $"{JournalPrefix}{task.Value}";
+    public static string Records(TaskId task) => $"{RecordsPrefix}{task.Value}";
 
     /// <summary>流程详情页的标识：流程名与实现标识，实现标识为空时留空段。</summary>
     /// <param name="name">流程名。</param>

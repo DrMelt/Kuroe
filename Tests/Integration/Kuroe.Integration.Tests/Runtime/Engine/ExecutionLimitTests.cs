@@ -9,7 +9,6 @@ using Kuroe.Flow.Graph.Shared.StaticGraph;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
 using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
@@ -48,8 +47,8 @@ public sealed class ExecutionLimitTests
 
         if (reason == "failed")
         {
-            Assert.Contains(blocked.Journal,
-                entry => entry.Level == JournalLevel.Error && entry.Text.Contains("已达上限"));
+            Assert.Contains(blocked.RecordEntries,
+                entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("已达上限"));
         }
     }
 

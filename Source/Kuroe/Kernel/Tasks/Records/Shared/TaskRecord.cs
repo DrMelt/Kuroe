@@ -1,16 +1,16 @@
 using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 
 namespace Kuroe.Kernel.Tasks.Records.Shared;
 
-/// <summary>任务的完整存档：身份、保存时刻、生命周期、完成事实、过程记录、流程记录与执行记录。</summary>
+/// <summary>任务的完整存档：身份、保存时刻、生命周期、完成事实、记录条目、流程记录与执行记录。</summary>
 public sealed record TaskRecord(
     TaskIdentity Identity,
     DateTimeOffset SavedAt,
     TaskLifecycle Lifecycle,
     bool Completed,
-    TaskJournalRecord Journal,
+    IReadOnlyList<ProcessRecordEntry> RecordEntries,
     FlowRecord Flow,
     IReadOnlyList<ExecutionRecord> Executions);
 
@@ -20,11 +20,6 @@ public sealed record TaskIdentity(
     string Title,
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt);
-
-/// <summary>任务级过程记录。</summary>
-public sealed record TaskJournalRecord(
-    IReadOnlyList<JournalEntry> Entries,
-    int DroppedEntries);
 
 /// <summary>任务锁定的流程记录：身份、定义与状态。</summary>
 public sealed record FlowRecord(

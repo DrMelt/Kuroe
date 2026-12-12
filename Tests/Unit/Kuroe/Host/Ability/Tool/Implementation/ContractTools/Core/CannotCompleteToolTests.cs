@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
 using Kuroe.Kernel.Execution.Shared.State;
@@ -76,5 +77,27 @@ public sealed class CannotCompleteToolTests
 
         public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
             throw new NotSupportedException();
+
+        public void AppendEntry(
+            string label,
+            string text,
+            ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendRecord(
+            string label,
+            string text,
+            ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendContent(string format, string label, string delta)
+        {
+        }
+
+        public void ReportProgress(string text)
+        {
+        }
     }
 }

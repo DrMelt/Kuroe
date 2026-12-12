@@ -14,13 +14,9 @@ internal sealed class CommandExecutionRunner(
     IExecutionRequestEntry requests,
     TimeProvider time) : IExecutionRunner
 {
-    private readonly ExecutionJournal _journal = new(time);
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly ExecutionReportSource _report = new(CommandExecutionReports.Executor);
     private readonly TimeProvider _time = time;
-
-    /// <summary>本次执行的过程记录。</summary>
-    public IProcessJournal Journal => _journal;
 
     /// <summary>本次执行的报告。</summary>
     public ExecutionReport Report => _report.Report;
@@ -69,7 +65,7 @@ internal sealed class CommandExecutionRunner(
             return Failure(arguments.FirstError.Description, [], workingDirectory);
         }
 
-        _journal.ReportProgress($"执行 {parameters.Program}");
+        _requests.ReportProgress($"执行 {parameters.Program}");
         Publish(ExecutionReportPhase.Started, arguments.Value, workingDirectory, null, null, false, 0, null);
 
         DateTimeOffset startedAt = _time.GetUtcNow();
@@ -127,11 +123,12 @@ internal sealed class CommandExecutionRunner(
         string content = Limit(output);
         if (content.Length > 0)
         {
-            _journal.AppendContent(ProcessContentKind.Reply, content);
+            _requests.AppendContent(CommandRecordFormats.Output, "输出", content);
+            _requests.ReportProgress("输出");
         }
         else
         {
-            _journal.Append("输出", "无输出。");
+            _requests.AppendEntry(CommandRecordFormats.Output, "输出", "无输出。", string.Empty);
         }
 
         Publish(
@@ -166,7 +163,7 @@ internal sealed class CommandExecutionRunner(
         bool timedOut = false,
         int outputChars = 0)
     {
-        _journal.Append("命令", message, JournalLevel.Warning);
+        _requests.AppendEntry(CommandRecordFormats.Problem, "命令", message, string.Empty, ProcessRecordLevel.Warning);
         Publish(
             ExecutionReportPhase.Failed,
             arguments,

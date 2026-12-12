@@ -146,7 +146,8 @@ internal static class AssistantLines
             header,
             Sessions(sessions),
             messages,
-            composer);
+            composer,
+            new AssistantPageViewModel(session, Assistant));
     }
 
     /// <summary>会话页前五行：会话标题、模型、回复语言、模式与状态。</summary>

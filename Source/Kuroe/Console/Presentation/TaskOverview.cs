@@ -62,7 +62,7 @@ internal static class TaskOverview
                 continue;
             }
 
-            lines.AddRange(JournalText.Lines(input.Text).Select(line => PageLine.Plain($"    {line}")));
+            lines.AddRange(RecordText.Lines(input.Text).Select(line => PageLine.Plain($"    {line}")));
         }
 
         segments.Add(new PageSegment.Text(lines) { Title = $"任务输入 {task.Inputs.Values.Count} 项" });

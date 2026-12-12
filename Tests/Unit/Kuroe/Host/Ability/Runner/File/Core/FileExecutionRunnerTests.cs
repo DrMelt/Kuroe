@@ -11,6 +11,7 @@ using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
 using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -278,10 +279,10 @@ public sealed class FileExecutionRunnerTests
     }
 
     private FileReadExecutionRunner Reader(FileExecutionParameters parameters) =>
-        new(parameters, _files, _entry, TimeProvider.System);
+        new(parameters, _files, _entry);
 
     private FileWriteExecutionRunner Writer(FileExecutionParameters parameters) =>
-        new(parameters, _files, _entry, TimeProvider.System);
+        new(parameters, _files, _entry);
 
     private ExecutableNode ReadNode(
         string relative,
@@ -364,6 +365,22 @@ public sealed class FileExecutionRunnerTests
 
         public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
             throw new NotSupportedException();
+
+        public void AppendEntry(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendRecord(string label, string text, ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendContent(string format, string label, string delta)
+        {
+        }
+
+        public void ReportProgress(string text)
+        {
+        }
     }
 
 

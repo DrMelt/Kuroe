@@ -1,5 +1,7 @@
 using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Tasks.Records.Shared;
 using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
 using Kuroe.Kernel.Tasks.Shared;
@@ -13,13 +15,13 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 {
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
-    [Fact(DisplayName = "当前版本是执行器报告与输出状态并存的 25，前一版按版本不符拒绝")]
-    public void The_current_version_is_the_executor_report_and_output_state_25()
+    [Fact(DisplayName = "当前版本是记录条目与执行器报告并存的 26，前一版按版本不符拒绝")]
+    public void The_current_version_is_the_record_entries_and_executor_report_26()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        Assert.Equal(25, TaskRecordSerializationVersion.Current);
+        Assert.Equal(26, TaskRecordSerializationVersion.Current);
         Assert.Contains($"\"Version\": {TaskRecordSerializationVersion.Current}", json);
         Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":23,"Task":{}}""").FirstError.Code);
     }
@@ -122,6 +124,28 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.True(restored.Report.IsRecorded);
     }
 
+    [Fact(DisplayName = "写入与读取保留执行记录条目")]
+    public void Write_and_read_preserve_execution_record_entries()
+    {
+        TaskRecordCodec codec = TaskRecordCodecs.Codec();
+        TaskRecord original = TaskRecordFixture.Create();
+        ExecutionId execution = original.Executions[0].Id;
+        TaskRecord record = original with
+        {
+            RecordEntries =
+            [
+                .. original.RecordEntries,
+                new ProcessRecordEntry(DateTimeOffset.UnixEpoch, ProcessRecordLevel.Information, "工具", "调用", execution),
+            ],
+        };
+
+        TaskRecord loaded = codec.Read(codec.Write(record).ThrowIfError()).ThrowIfError();
+
+        ProcessRecordEntry entry = Assert.Single(loaded.RecordEntries, item => item.Execution == execution);
+        Assert.Equal("工具", entry.Label);
+        Assert.Equal("调用", entry.Text);
+    }
+
     [Fact(DisplayName = "读取保留未记录报告")]
     public void Read_keeps_the_not_recorded_report()
     {
@@ -197,7 +221,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         ExecutionRecord first = record.Executions[0] with
         {
             RestoreData = new ExecutionRestoreRecord("test", """{"payload":true}"""),
-            ContinuedFrom = new Execution.Shared.Identity.ExecutionId(6),
+            ContinuedFrom = new ExecutionId(6),
         };
         TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
         TaskRecordCodec codec = TaskRecordCodecs.Codec();

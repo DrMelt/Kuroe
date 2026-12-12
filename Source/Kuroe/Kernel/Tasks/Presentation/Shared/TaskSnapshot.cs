@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.State;
 
 namespace Kuroe.Kernel.Tasks.Presentation.Shared;
@@ -13,8 +13,7 @@ public sealed record TaskSnapshot(
     IFlowView View,
     TaskState State,
     int LiveExecutions,
-    IReadOnlyList<JournalEntry> Journal,
-    int DroppedJournal,
+    IReadOnlyList<ProcessRecordEntry> RecordEntries,
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt)
 {

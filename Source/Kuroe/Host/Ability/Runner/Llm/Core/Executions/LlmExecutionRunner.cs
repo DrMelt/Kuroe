@@ -16,7 +16,6 @@ internal sealed class LlmExecutionRunner(
     SessionFactory sessions,
     IExecutionRequestEntry requests,
     LlmExecutionParameters parameters,
-    TimeProvider time,
     LlmAgentSessionPayload? restored = null) : IExecutionRunner, IExecutionUsageSource, IExecutionRestoreDataSource
 {
     /// <summary>补发要求的上限，用尽仍未交回按收口失败处理。</summary>
@@ -24,16 +23,12 @@ internal sealed class LlmExecutionRunner(
 
     private readonly SessionFactory _sessions = sessions;
     private readonly ContractReminder _reminder = new(requests);
-    private readonly ProcessJournal _journal = new(time);
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly LlmExecutionParameters _parameters = parameters;
     private readonly LlmAgentSessionPayload? _restored = restored;
     private readonly ExecutionReportSource _report = new(LlmExecutionReports.Executor);
     private volatile IConversation? _session;
     private volatile ExecutionRestoreState? _restoreData;
-
-    /// <summary>本次执行的过程记录。</summary>
-    public IProcessJournal Journal => _journal;
 
     /// <summary>本次执行的会话用量与最近一次请求的上下文，运行中可读，执行结束后为最终值。</summary>
     public ExecutionUsage Usage => _session?.Usage ?? ExecutionUsage.None;
@@ -80,7 +75,6 @@ internal sealed class LlmExecutionRunner(
         ErrorOr<IConversation> created = await _sessions.ForExecutionAsync(
             _requests,
             _parameters,
-            _journal,
             _restored,
             seeded,
             cancellationToken).ConfigureAwait(false);
@@ -94,7 +88,7 @@ internal sealed class LlmExecutionRunner(
         _session = session;
         if (_restored is not null)
         {
-            _journal.AppendRestored();
+            _requests.AppendEntry(LlmRecordFormats.Restore, "恢复", "从上次中断处恢复。", string.Empty);
         }
 
         Publish(ExecutionReportPhase.Started, resumable: false, detail: null);

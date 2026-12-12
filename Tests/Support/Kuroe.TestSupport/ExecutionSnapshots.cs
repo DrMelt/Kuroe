@@ -29,7 +29,6 @@ public static class ExecutionSnapshots
             null,
             null,
             [],
-            [],
             ExecutionUsage.None,
             null,
             ExecutionOutputState.Empty,

@@ -73,7 +73,6 @@ public sealed class GraphExecution : IGraphExecution
                 request,
                 record.CreatedAt,
                 record.State,
-                record.Progress,
                 record.StartedAt,
                 record.FinishedAt,
                 record.Failures,
@@ -109,20 +108,6 @@ public sealed class GraphExecution : IGraphExecution
 
     /// <inheritdoc/>
     public bool IsLive => _unit.IsLive;
-
-    /// <summary>模型输出的一段流式内容，按到达顺序给出。</summary>
-    public event ProcessContentHandler? ContentEmitted
-    {
-        add => _unit.ContentEmitted += value;
-        remove => _unit.ContentEmitted -= value;
-    }
-
-    /// <summary>一条需要即时呈现的过程记录。</summary>
-    public event JournalEntryHandler? EntryEmitted
-    {
-        add => _unit.EntryEmitted += value;
-        remove => _unit.EntryEmitted -= value;
-    }
 
     /// <summary>执行进入运行态后触发一次，任务侧据此记录一次执行尝试。</summary>
     internal event Action? Started
@@ -164,7 +149,6 @@ public sealed class GraphExecution : IGraphExecution
             unit.StartedAt,
             unit.FinishedAt,
             unit.Failures,
-            unit.Journal,
             unit.Usage,
             unit.RestoreData is not null,
             unit.ContinuedFrom)

@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Shared.Errors;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Restore;
 using Kuroe.Kernel.Execution.Shared.Runtime;
@@ -42,7 +43,13 @@ internal sealed class ExecutionRun(
     {
         try
         {
-            Execution.AttachJournal(runner.Journal);
+            if (!Execution.HasRecordWriter)
+            {
+                Execution.MarkFailed([ExecutionErrors.RecordWriterMissing(Execution.Id)]);
+
+                return;
+            }
+
             Execution.AttachReportSource(runner);
             if (runner is IExecutionUsageSource usageReader)
             {

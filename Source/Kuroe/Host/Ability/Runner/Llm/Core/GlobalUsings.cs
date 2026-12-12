@@ -1,9 +1,1 @@
-global using IProcessJournal = Kuroe.Kernel.Execution.Shared.Journal.IProcessJournal;
-global using ProcessContent = Kuroe.Kernel.Execution.Shared.Journal.ProcessContent;
-global using ProcessContentKind = Kuroe.Kernel.Execution.Shared.Journal.ProcessContentKind;
-global using ProcessContentHandler = Kuroe.Kernel.Execution.Shared.Journal.ProcessContentHandler;
-global using JournalEntryHandler = Kuroe.Kernel.Execution.Shared.Journal.JournalEntryHandler;
-global using ProgressTextHandler = Kuroe.Kernel.Execution.Shared.Journal.ProgressTextHandler;
-global using ProcessJournalStore = Kuroe.Kernel.Execution.Shared.Journal.ProcessJournalStore;
-global using JournalEntry = Kuroe.Kernel.Execution.Shared.Journal.JournalEntry;
-global using JournalLevel = Kuroe.Kernel.Execution.Shared.Journal.JournalLevel;
+global using ProcessRecordLevel = Kuroe.Kernel.Execution.Shared.Records.ProcessRecordLevel;

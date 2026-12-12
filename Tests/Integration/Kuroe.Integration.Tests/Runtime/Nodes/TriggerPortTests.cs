@@ -1,6 +1,5 @@
 using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
@@ -36,8 +35,8 @@ public sealed class TriggerPortTests
         Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
         Assert.Contains(environment.Runner.Submissions, text =>
             text.Contains("\"nextAction\":\"complete\"", StringComparison.Ordinal));
-        Assert.Contains(snapshot.Journal, entry =>
-            entry.Level == JournalLevel.Information
+        Assert.Contains(snapshot.RecordEntries, entry =>
+            entry.Level == ProcessRecordLevel.Information
             && entry.Text.Contains("下游", StringComparison.Ordinal)
             && entry.Text.Contains("来源@结论", StringComparison.Ordinal));
     }
@@ -62,8 +61,8 @@ public sealed class TriggerPortTests
         if (trigger)
         {
             Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
-            Assert.Contains(snapshot.Journal, entry =>
-                entry.Level == JournalLevel.Information
+            Assert.Contains(snapshot.RecordEntries, entry =>
+                entry.Level == ProcessRecordLevel.Information
                 && entry.Text.Contains("翻转条件要求 false", StringComparison.Ordinal));
             return;
         }
@@ -162,8 +161,8 @@ public sealed class TriggerPortTests
             current.State == TaskState.Done && HasTriggerInfo(current));
 
         Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
-        Assert.Contains(snapshot.Journal, entry =>
-            entry.Level == JournalLevel.Information
+        Assert.Contains(snapshot.RecordEntries, entry =>
+            entry.Level == ProcessRecordLevel.Information
             && entry.Text.Contains("箱@结论", StringComparison.Ordinal));
     }
 
@@ -277,8 +276,8 @@ public sealed class TriggerPortTests
         }
 
         Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
-        Assert.Contains(snapshot.Journal, entry =>
-            entry.Level == JournalLevel.Information
+        Assert.Contains(snapshot.RecordEntries, entry =>
+            entry.Level == ProcessRecordLevel.Information
             && entry.Text.Contains("整体", StringComparison.Ordinal)
             && entry.Text.Contains("来源@结论", StringComparison.Ordinal));
     }
@@ -329,8 +328,8 @@ public sealed class TriggerPortTests
         if (trigger)
         {
             Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
-            Assert.Contains(snapshot.Journal, entry =>
-                entry.Level == JournalLevel.Information
+            Assert.Contains(snapshot.RecordEntries, entry =>
+                entry.Level == ProcessRecordLevel.Information
                 && entry.Text.Contains("翻转条件要求 false", StringComparison.Ordinal));
             return;
         }
@@ -368,8 +367,8 @@ public sealed class TriggerPortTests
 
     /// <summary>本轮过程记录里是否已有触发抑制的信息条目。</summary>
     private static bool HasTriggerInfo(TaskSnapshot snapshot) =>
-        snapshot.Journal.Any(entry =>
-            entry.Level == JournalLevel.Information
+        snapshot.RecordEntries.Any(entry =>
+            entry.Level == ProcessRecordLevel.Information
             && entry.Text.Contains("未满足触发条件", StringComparison.Ordinal));
 
     /// <summary>是否为来源节点，用于区分交回值。</summary>

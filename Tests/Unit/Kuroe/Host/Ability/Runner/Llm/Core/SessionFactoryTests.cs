@@ -24,7 +24,6 @@ public sealed class SessionFactoryTests
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
             Parameters(null),
-            new ProcessJournal(TimeProvider.System),
             null,
             null,
             CancellationToken.None);
@@ -41,7 +40,6 @@ public sealed class SessionFactoryTests
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
             Parameters("fake"),
-            new ProcessJournal(TimeProvider.System),
             null,
             null,
             CancellationToken.None);
@@ -55,7 +53,7 @@ public sealed class SessionFactoryTests
     {
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
         ChatClientAgent agent = SessionFactory.CreateAgent(
-            new ExecutionChatClient(new StubClient(), new ProcessJournal(TimeProvider.System)),
+            new ExecutionChatClient(new StubClient(), TestRecordEntry.Create()),
             provider,
             systemPrompt: null,
             functions: []);
@@ -67,10 +65,10 @@ public sealed class SessionFactoryTests
     [Fact(DisplayName = "恢复未回填工具调用的上下文")]
     public async Task Restore_accepts_a_context_with_a_pending_tool_call()
     {
-        ProcessJournal journal = new(TimeProvider.System);
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
         ChatClientAgent agent = SessionFactory.CreateAgent(
-            new ExecutionChatClient(new StubClient(), journal),
+            new ExecutionChatClient(new StubClient(), recordWriter),
             provider,
             systemPrompt: null,
             functions: []);
@@ -90,7 +88,6 @@ public sealed class SessionFactoryTests
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
             Parameters("fake"),
-            journal,
             payload,
             null,
             CancellationToken.None);
@@ -151,6 +148,28 @@ public sealed class SessionFactoryTests
 
         public ErrorOr<ExecutionStatus> WithdrawCannotComplete() =>
             throw new NotSupportedException();
+
+        public void AppendEntry(
+            string label,
+            string text,
+            ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendRecord(
+            string label,
+            string text,
+            ProcessRecordLevel level = ProcessRecordLevel.Information)
+        {
+        }
+
+        public void AppendContent(string format, string label, string delta)
+        {
+        }
+
+        public void ReportProgress(string text)
+        {
+        }
     }
 
     private sealed class ToolFactory : IToolFactory

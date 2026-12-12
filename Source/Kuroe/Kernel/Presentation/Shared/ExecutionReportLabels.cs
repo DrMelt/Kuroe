@@ -32,6 +32,6 @@ public static class ExecutionReportLabels
 
     /// <summary>报告给出的失败说明表现元素，逐条按逻辑行呈现；没有说明时为空。</summary>
     public static FlowSectionElement? Detail(string? detail) => detail is { Length: > 0 }
-        ? new FlowSectionElement.Text(JournalText.Lines(detail)) { Tone = FlowTone.Error }
+        ? new FlowSectionElement.Text(RecordText.Lines(detail)) { Tone = FlowTone.Error }
         : null;
 }

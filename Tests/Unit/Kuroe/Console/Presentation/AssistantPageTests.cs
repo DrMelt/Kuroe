@@ -3,6 +3,7 @@ using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Xunit;
 
@@ -426,5 +427,6 @@ public sealed class AssistantPageTests
         new StubCatalogPort(),
         new StubSettingsPort(),
         TestPresentations.Catalog(),
+        new ProcessRecordPresentationCatalog(),
         TestPageShapes.Registry());
 }

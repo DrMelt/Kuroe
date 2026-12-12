@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
@@ -61,6 +62,7 @@ public sealed class BannerLinesTests
             new StubCatalogPort(),
             new StubSettingsPort(),
             TestPresentations.Catalog(),
+            new ProcessRecordPresentationCatalog(),
             TestPageShapes.Registry());
 
         PageDocument first = content.Read(PagePath.Empty.Append(PageNames.Root));

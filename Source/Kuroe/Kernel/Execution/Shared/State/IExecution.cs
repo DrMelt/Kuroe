@@ -1,6 +1,5 @@
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -49,12 +48,6 @@ public interface IExecution
 
     /// <summary>执行进入运行态后触发一次。</summary>
     event Action? Started;
-
-    /// <summary>流式内容到达。</summary>
-    event ProcessContentHandler? ContentEmitted;
-
-    /// <summary>需要即时呈现的过程记录写入。</summary>
-    event JournalEntryHandler? EntryEmitted;
 
     /// <summary>恢复数据变化。</summary>
     event Action? RestoreDataChanged;

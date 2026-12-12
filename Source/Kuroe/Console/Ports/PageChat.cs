@@ -14,7 +14,8 @@ internal sealed record PageChat(
     IReadOnlyList<PageLine> Header,
     IReadOnlyList<PageEntry> Sessions,
     IReadOnlyList<ChatMessage> Messages,
-    ChatComposer Composer);
+    ChatComposer Composer,
+    AssistantPageViewModel? ViewModel = null);
 
 /// <summary>消息流的一条：内容行与角色归属。角色标题与正文各为其一行，文本与色调随行给出，
 /// 界面只按角色归属决定左右对齐，不另持一套文本与色调组合。</summary>

@@ -64,7 +64,7 @@ internal sealed class TaskInfoView(TimeProvider time)
             [
                 .. execution.Request.Inputs.Select(Input),
             ],
-            Process(execution.Journal),
+            Process(task, execution),
             failureText,
             failureTruncated);
     }
@@ -100,19 +100,26 @@ internal sealed class TaskInfoView(TimeProvider time)
             usage.ContextTokens);
 
     /// <summary>过程记录数据，只取最近条目，单条文本按上限截断。</summary>
-    private static ExecutionProcessData Process(IReadOnlyList<JournalEntry> entries)
+    private static ExecutionProcessData Process(TaskSnapshot task, ExecutionSnapshot execution)
     {
-        IReadOnlyList<JournalEntry> kept = [.. entries.TakeLast(KuroeInfoOutputLimit.JournalEntries)];
+        IReadOnlyList<ProcessRecordEntry> entries =
+        [
+            .. task.RecordEntries.Where(entry => entry.Execution == execution.Id),
+        ];
+        IReadOnlyList<ProcessRecordEntry> kept = [.. entries.TakeLast(KuroeInfoOutputLimit.ProcessRecordEntries)];
 
         return new(
             entries.Count - kept.Count,
             [
-                .. kept.Select(entry => new ExecutionJournalData(
+                .. kept.Select(entry => new ExecutionProcessRecordData(
                     InfoLabels.Clock(entry.At),
                     entry.Level,
+                    entry.Format,
                     entry.Label,
-                    Limit(entry.Text, KuroeInfoOutputLimit.JournalCharacters),
-                    entry.Text.Length > KuroeInfoOutputLimit.JournalCharacters)),
+                    Limit(entry.Text, KuroeInfoOutputLimit.ProcessRecordCharacters),
+                    entry.Text.Length > KuroeInfoOutputLimit.ProcessRecordCharacters,
+                    Limit(entry.Payload, KuroeInfoOutputLimit.ProcessRecordPayloadCharacters),
+                    entry.Payload.Length > KuroeInfoOutputLimit.ProcessRecordPayloadCharacters)),
             ]);
     }
 

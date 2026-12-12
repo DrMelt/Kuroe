@@ -1,5 +1,4 @@
 using ErrorOr;
-using ProcessObserver = Kuroe.Kernel.Execution.Shared.Journal.ProcessObserver;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Identity;
@@ -9,20 +8,18 @@ namespace Kuroe.Kernel.Control.Shared;
 /// <summary>宿主对用户任务域的动作端口。实现负责提交策略与任务生命周期，宿主只经此提交与操作任务。</summary>
 public interface ITaskControl
 {
-    /// <summary>按流程名提交任务。<paramref name="observer"/> 收到该任务全部执行的过程事件。</summary>
+    /// <summary>按流程名提交任务。</summary>
     ErrorOr<TaskSnapshot> Submit(
         StartInputs inputs,
         FlowName flowName,
-        string? title,
-        ProcessObserver? observer = null);
+        string? title);
 
-    /// <summary>按流程名与实现提交任务。<paramref name="observer"/> 收到该任务全部执行的过程事件。</summary>
+    /// <summary>按流程名与实现提交任务。</summary>
     ErrorOr<TaskSnapshot> Submit(
         StartInputs inputs,
         FlowName flowName,
         FlowImplementation implementation,
-        string? title,
-        ProcessObserver? observer = null);
+        string? title);
 
     /// <summary>暂停任务。</summary>
     ErrorOr<Success> Pause(TaskId id);

@@ -250,7 +250,6 @@ public sealed class MafFlowSubmission(
                 request,
                 record.CreatedAt,
                 record.State,
-                record.Progress,
                 record.StartedAt,
                 record.FinishedAt,
                 record.Failures,

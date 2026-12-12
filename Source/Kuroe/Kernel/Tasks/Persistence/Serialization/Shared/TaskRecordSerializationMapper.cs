@@ -7,7 +7,7 @@ using RecordExecutionOutputValue = Kuroe.Kernel.Execution.Shared.Ports.Execution
 using Kuroe.Kernel.Tasks.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 
@@ -47,7 +47,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
                 record.SavedAt,
                 record.Lifecycle,
                 record.Completed,
-                new TaskJournalData([.. record.Journal.Entries.Select(ToData)], record.Journal.DroppedEntries),
+                [.. record.RecordEntries.Select(ToData)],
                 flow.Value,
                 [.. record.Executions.Select(ToData)]));
     }
@@ -103,8 +103,8 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
         }
     }
 
-    private static JournalEntryData ToData(JournalEntry entry) =>
-        new(entry.At, entry.Level, entry.Label, entry.Text);
+    private static ProcessRecordEntryData ToData(ProcessRecordEntry entry) =>
+        new(entry.At, entry.Level, entry.Format, entry.Label, entry.Text, entry.Payload, entry.Execution?.Value);
 
     private static ExecutionData ToData(ExecutionRecord execution) =>
         new(
@@ -112,7 +112,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             execution.Step.Value,
             execution.Executor.Value,
             execution.State,
-            execution.Progress,
             execution.CreatedAt,
             execution.StartedAt,
             execution.FinishedAt,
@@ -185,7 +184,8 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
         TaskIdentityData identity = dto.Identity
             ?? throw new FormatException("存档缺少任务身份。");
         FlowData flow = dto.Flow ?? throw new FormatException("存档缺少流程记录。");
-        TaskJournalData journal = dto.Journal ?? throw new FormatException("存档缺少任务过程记录。");
+        List<ProcessRecordEntryData> entries = dto.RecordEntries
+            ?? throw new FormatException("存档缺少任务记录条目。");
         DateTimeOffset savedAt = dto.SavedAt ?? identity.LastActivityAt;
 
         ErrorOr<FlowRecord> flowRecord = ReadFlow(flow);
@@ -203,7 +203,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             savedAt,
             dto.Lifecycle,
             dto.Completed,
-            new TaskJournalRecord(ReadJournal(journal.Entries), journal.DroppedEntries),
+            ReadRecords(entries),
             flowRecord.Value,
             [.. (dto.Executions ?? []).Select(ReadExecution)]);
     }
@@ -249,7 +249,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             new ExecutionStepId(RequiredText(dto.Step, "执行步骤")),
             executor,
             dto.State,
-            dto.Progress ?? string.Empty,
             dto.CreatedAt,
             dto.StartedAt,
             dto.FinishedAt,
@@ -363,14 +362,15 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
     private static TokenUsageRecord ReadTokenUsage(TokenUsageData dto) =>
         new(dto.Input, dto.Output, dto.Total, dto.CachedInput, dto.Reasoning);
 
-    private static IReadOnlyList<JournalEntry> ReadJournal(List<JournalEntryData>? entries) =>
-        entries is null
-            ? []
-            : [.. entries.Select(entry => new JournalEntry(
-                entry.At,
-                entry.Level,
-                RequiredText(entry.Label, "过程记录标签"),
-                RequiredText(entry.Text, "过程记录文本")))];
+    private static IReadOnlyList<ProcessRecordEntry> ReadRecords(List<ProcessRecordEntryData> entries) =>
+        [.. entries.Select(entry => new ProcessRecordEntry(
+            entry.At,
+            entry.Level,
+            RequiredText(entry.Format, "记录格式"),
+            RequiredText(entry.Label, "记录标签"),
+            entry.Text ?? throw new FormatException("存档缺少记录文本。"),
+            entry.Payload ?? string.Empty,
+            entry.Execution is { } execution ? new RecordExecutionId(execution) : null))];
 
     private IFlowRecordCodec? Find(FlowIdentity identity, bool writing)
     {

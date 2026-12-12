@@ -121,7 +121,6 @@ internal sealed class DialogueFlowSubmission(
                 request,
                 record.CreatedAt,
                 record.State,
-                record.Progress,
                 record.StartedAt,
                 record.FinishedAt,
                 record.Failures,

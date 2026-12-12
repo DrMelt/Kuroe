@@ -6,7 +6,6 @@ using Kuroe.FlowDescription.Definition.Shared.Model;
 using Kuroe.FlowDescription.Definition.Shared.Nodes;
 using Kuroe.FlowDescription.Definition.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -81,6 +80,7 @@ public sealed class RuntimeExecutablePublicationTests
         Kernel.Execution.Shared.State.IExecution unit = runtime.Create(
             new Kernel.Execution.Shared.Identity.ExecutionId(1),
             RuntimeExecution.BuildRequest(input, TestNodeCapabilities.Build()));
+        ((IProcessRecordAttachable)unit).AttachRecordWriter(new NullRecordWriter());
         RuntimeExecution execution = new(input, unit, 0, TestNodeCapabilities.Build());
 
         return (new RuntimeExecutable(executable, TimeProvider.System), execution);
@@ -108,7 +108,7 @@ public sealed class RuntimeExecutablePublicationTests
             IExecutionRequestEntry requests,
             IReadOnlyList<ExecutionOutputValue> values) : IExecutionRunner
         {
-            public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
 
             public ExecutionReport Report => ExecutionReport.NotRecorded(requests.Request.Executor);
 

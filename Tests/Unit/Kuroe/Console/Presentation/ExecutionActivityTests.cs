@@ -100,7 +100,7 @@ public sealed class ExecutionActivityTests
     /// <param name="task">任务快照。</param>
     /// <param name="execution">执行快照。</param>
     private static IReadOnlyList<PageField> Summary(TaskSnapshot task, ExecutionSnapshot execution) =>
-        PageViews.Fields(new ExecutionDetail(TestPresentations.Catalog()).Segments(task, execution, Now));
+        PageViews.Fields(new ExecutionDetail(TestPresentations.Catalog(), new ProcessRecordPresentationCatalog()).Segments(task, execution, Now));
 
     /// <summary>概览里的执行表，按分区标题定位。</summary>
     /// <param name="task">任务快照。</param>

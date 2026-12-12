@@ -15,12 +15,14 @@ namespace Kuroe.Console.Presentation;
 /// <param name="tasks">任务快照的只读查询面。</param>
 /// <param name="time">取当前时刻以算未收口执行的耗时。</param>
 /// <param name="presentations">执行表现目录。</param>
+/// <param name="recordPresentations">过程记录展示目录。</param>
 internal sealed class ExecutionDetailPage(
     ITaskReader tasks,
     TimeProvider time,
-    ExecutionPresentationCatalog presentations)
+    ExecutionPresentationCatalog presentations,
+    ProcessRecordPresentationCatalog recordPresentations)
 {
-    private readonly ExecutionDetail _detail = new(presentations);
+    private readonly ExecutionDetail _detail = new(presentations, recordPresentations);
 
     /// <summary>按任务键与末级执行标识取一页执行详情，标识无法定位时给未接入提示。</summary>
     /// <param name="taskKey">任务键。</param>

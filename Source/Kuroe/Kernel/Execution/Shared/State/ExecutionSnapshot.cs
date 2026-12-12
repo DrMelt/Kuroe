@@ -1,6 +1,5 @@
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Output;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
@@ -10,8 +9,8 @@ using Kuroe.Kernel.Execution.Shared.Usage;
 
 namespace Kuroe.Kernel.Execution.Shared.State;
 
-/// <summary>一次执行的只读形状：请求、状态、过程记录、用量、恢复数据、输出状态与执行器报告。
-/// 契约与最终产出都不单独携带，按输出状态与执行请求的输出端口派生。</summary>
+/// <summary>一次执行的只读形状：请求、状态、用量、恢复数据、输出状态与执行器报告。
+/// 契约与最终产出都不单独携带，按输出状态与执行请求的输出端口派生。过程记录由任务记录承载。</summary>
 public sealed record ExecutionSnapshot(
     ExecutionId Id,
     ExecutionRequest Request,
@@ -21,7 +20,6 @@ public sealed record ExecutionSnapshot(
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     IReadOnlyList<string> Failures,
-    IReadOnlyList<JournalEntry> Journal,
     ExecutionUsage Usage,
     ExecutionRestoreState? RestoreData,
     ExecutionOutputState Outputs,

@@ -25,57 +25,60 @@ public sealed class CliOutputTests
         Assert.Equal($"提示{Environment.NewLine}错误：Test.Code：失败说明{Environment.NewLine}", error.ToString());
     }
 
-    [Fact(DisplayName = "内容把回复写入标准输出并丢弃推理")]
-    public void Content_writes_reply_to_stdout_and_drops_reasoning()
+    [Fact(DisplayName = "主要结果写标准输出并丢弃推理")]
+    public void Record_writes_reply_to_stdout_and_drops_reasoning()
     {
         StringWriter output = new();
         StringWriter error = new();
         CliOutput cli = new(output, error);
 
-        cli.Content(new ProcessContent(ProcessContentKind.Reasoning, "思考"));
-        cli.Content(new ProcessContent(ProcessContentKind.Reply, "回答"));
+        cli.Record(Change("kuroe.record.assistant.reasoning.v1", "思考"));
+        cli.Record(Change("kuroe.record.assistant.reply.v1", "回答"));
 
         Assert.Equal("回答", output.ToString());
         Assert.Empty(error.ToString());
     }
 
-    [Fact(DisplayName = "条目把标签与文本写入标准错误")]
-    public void Entry_writes_label_and_text_to_stderr()
+    [Fact(DisplayName = "主要结果新增条目写条目文本")]
+    public void Record_writes_added_main_entry_text_to_stdout()
     {
         StringWriter output = new();
         StringWriter error = new();
         CliOutput cli = new(output, error);
 
-        cli.Entry(new JournalEntry(
-            At,
-            JournalLevel.Information,
-            "工具",
-            "file/read {\"path\":\"a\"}\n内容"));
-        cli.Entry(new JournalEntry(
-            At,
-            JournalLevel.Warning,
-            "工具",
-            "file/read {}\n失败原因"));
+        cli.Record(Change("kuroe.record.command.output.v1", "无输出。", delta: string.Empty));
+
+        Assert.Equal("无输出。", output.ToString());
+        Assert.Empty(error.ToString());
+    }
+
+    [Fact(DisplayName = "问题条目写标准错误并忽略信息条目")]
+    public void Record_writes_problem_to_stderr_and_ignores_information()
+    {
+        StringWriter output = new();
+        StringWriter error = new();
+        CliOutput cli = new(output, error);
+
+        cli.Record(Change("kuroe.record.tool.call.v1", "工具 file/read", ProcessRecordLevel.Information));
+        cli.Record(Change("kuroe.record.tool.call.v1", "file/read {}" + Environment.NewLine + "失败原因", ProcessRecordLevel.Warning));
 
         Assert.Empty(output.ToString());
         Assert.Equal(
-            $"工具 file/read {{\"path\":\"a\"}}{Environment.NewLine}内容{Environment.NewLine}" +
             $"工具 file/read {{}}{Environment.NewLine}失败原因{Environment.NewLine}",
             error.ToString());
     }
 
-    [Fact(DisplayName = "条目切分 CRLF 与 CR 文本")]
-    public void Entry_splits_crlf_and_cr_text()
+    [Fact(DisplayName = "问题条目切分 CRLF 与 CR 文本")]
+    public void Record_splits_crlf_and_cr_text()
     {
         StringWriter output = new();
         StringWriter error = new();
         CliOutput cli = new(output, error);
 
-        cli.Entry(new JournalEntry(
-            At,
-            JournalLevel.Information,
-            "工具",
-            "file/read {}\n1 |一\r\n2 |二\r3 |三"));
+        cli.Record(Change(
+            "kuroe.record.tool.call.v1",
+            "file/read {}" + Environment.NewLine + "1 |一\r\n2 |二\r3 |三",
+            ProcessRecordLevel.Warning));
 
         Assert.Empty(output.ToString());
         Assert.Equal(
@@ -83,4 +86,18 @@ public sealed class CliOutputTests
             $"2 |二{Environment.NewLine}3 |三{Environment.NewLine}",
             error.ToString());
     }
+
+    private static ProcessRecordChange Change(
+        string format,
+        string text,
+        ProcessRecordLevel level = ProcessRecordLevel.Information,
+        string? delta = null) =>
+        new(
+            new TaskId(1),
+            0,
+            new ProcessRecordEntry(At, level, format, "工具", text),
+            delta ?? (format == "kuroe.record.assistant.reply.v1" || format == "kuroe.record.command.output.v1"
+                ? text
+                : string.Empty),
+            true);
 }

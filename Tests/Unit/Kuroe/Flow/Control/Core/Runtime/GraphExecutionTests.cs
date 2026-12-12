@@ -8,7 +8,6 @@ using Kuroe.Kernel.Control.Shared;
 using Kuroe.Kernel.Execution.Records.Shared;
 using Kuroe.Kernel.Execution.Shared.Contract;
 using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Journal;
 using Kuroe.Kernel.Execution.Shared.Ports;
 using Kuroe.Kernel.Execution.Shared.Report;
 using Kuroe.Kernel.Execution.Shared.Request;
@@ -28,14 +27,13 @@ public sealed class GraphExecutionTests
         new(new Kernel.Execution.ExecutionDispatcher(), TimeProvider.System);
 
     [Fact(DisplayName = "没有过程记录的快照没有条目")]
-    public void Snapshot_without_journal_has_no_entries()
+    public void Snapshot_without_recordWriter_has_no_entries()
     {
         GraphExecution execution = NewExecution();
 
         GraphExecutionSnapshot snapshot = execution.Snapshot();
 
         Assert.Equal(ExecutionState.Queued, snapshot.State);
-        Assert.Empty(snapshot.Journal);
         Assert.False(snapshot.HasRestoreData);
     }
 
@@ -123,7 +121,6 @@ public sealed class GraphExecutionTests
             GraphExecution.BuildRequest(input, TestNodeCapabilities.Build()).Step,
             executor,
             ExecutionState.Failed,
-            "失败",
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
@@ -194,7 +191,7 @@ public sealed class GraphExecutionTests
             IExecutionRequestEntry requests,
             IReadOnlyList<ExecutionOutputValue> values) : IExecutionRunner
         {
-            public IProcessJournal Journal { get; } = new ExecutionJournal(TimeProvider.System);
+
 
             public ExecutionReport Report => ExecutionReport.NotRecorded(requests.Request.Executor);
 
@@ -224,6 +221,7 @@ public sealed class GraphExecutionTests
         IExecution unit = Runtime().Create(
             new ExecutionId(1),
             request);
+        ((IProcessRecordAttachable)unit).AttachRecordWriter(new NullRecordWriter());
 
         return new GraphExecution(input, unit, 0, TestNodeCapabilities.Build());
     }
