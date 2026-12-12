@@ -277,4 +277,25 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 
         Assert.Contains("计划结果", json);
     }
+
+    [Fact(DisplayName = "写入保留报告与恢复负载中的非 ASCII 字符")]
+    public void Write_keeps_non_ascii_characters_in_payloads()
+    {
+        TaskRecord record = TaskRecordFixture.Create();
+        ExecutionRecord first = record.Executions[0] with
+        {
+            Report = record.Executions[0].Report with
+            {
+                Format = "test.report.v1",
+                Payload = "{\"detail\":\"计划结果\"}",
+            },
+            RestoreData = new ExecutionRestoreRecord("test", "{\"text\":\"计划结果\"}"),
+        };
+        TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
+
+        string json = TaskRecordCodecs.Codec().Write(changed).ThrowIfError();
+
+        Assert.Contains("计划结果", json);
+        Assert.DoesNotContain("\\u", json);
+    }
 }

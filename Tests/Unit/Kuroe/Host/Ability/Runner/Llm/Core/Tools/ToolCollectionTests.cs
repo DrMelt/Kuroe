@@ -141,8 +141,8 @@ public sealed class ToolCollectionTests
         Assert.Equal(["调用工具 GetLocalTime", string.Empty], progress);
     }
 
-    [Fact(DisplayName = "工具结果以 JSON 给出执行耗时并记录同一耗时")]
-    public async Task Tool_result_reports_elapsed_and_records_the_same_elapsed()
+    [Fact(DisplayName = "工具结果以 JSON 给出执行耗时")]
+    public async Task Tool_result_reports_elapsed()
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
@@ -155,7 +155,7 @@ public sealed class ToolCollectionTests
         Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
         Assert.Equal(0.82, document.RootElement.GetProperty("elapsedSeconds").GetDouble());
         Assert.Equal("结果", document.RootElement.GetProperty("data").GetProperty("text").GetString());
-        Assert.Contains("GetLocalTime {}\n执行耗时：0.82 秒", Assert.Single(journal.Entries).Text);
+        Assert.Equal("GetLocalTime {}\n" + result, Assert.Single(journal.Entries).Text);
     }
 
     [Fact(DisplayName = "空工具结果只有空数据与耗时")]
@@ -171,11 +171,11 @@ public sealed class ToolCollectionTests
         using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
         Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
         Assert.Empty(document.RootElement.GetProperty("data").EnumerateObject());
-        Assert.Contains("GetLocalTime {}\n执行耗时：<0.01 秒", Assert.Single(journal.Entries).Text);
+        Assert.Equal("GetLocalTime {}\n" + result, Assert.Single(journal.Entries).Text);
     }
 
-    [Fact(DisplayName = "失败工具调用以 JSON 给出错误与耗时并记录同一耗时")]
-    public async Task Failed_tool_call_reports_errors_and_elapsed_and_records_the_same_elapsed()
+    [Fact(DisplayName = "失败工具调用以 JSON 给出错误与耗时")]
+    public async Task Failed_tool_call_reports_errors_and_elapsed()
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
@@ -190,11 +190,11 @@ public sealed class ToolCollectionTests
         Assert.Equal("命令：cmd\n坏了",
             Assert.Single(document.RootElement.GetProperty("errors").EnumerateArray())
                 .GetProperty("message").GetString());
-        Assert.Contains("cmd/Run {}\n执行耗时：0.82 秒", Assert.Single(journal.Entries).Text);
+        Assert.Equal("cmd/Run {}\n" + result, Assert.Single(journal.Entries).Text);
     }
 
-    [Fact(DisplayName = "异常工具记录耗时后重新抛出")]
-    public async Task A_throwing_tool_records_elapsed_before_rethrowing()
+    [Fact(DisplayName = "异常工具记录后重新抛出")]
+    public async Task A_throwing_tool_records_the_call_before_rethrowing()
     {
         SteppingTimeProvider time = new();
         ProcessJournal journal = new(TimeProvider.System);
@@ -205,7 +205,7 @@ public sealed class ToolCollectionTests
             () => function.InvokeAsync([], TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(
-            "cmd/Run {}\n执行耗时：0.82 秒\nInvalidOperationException: 坏了",
+            "cmd/Run {}\nInvalidOperationException: 坏了",
             Assert.Single(journal.Entries).Text);
     }
 

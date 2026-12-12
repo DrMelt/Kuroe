@@ -1,6 +1,6 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Kuroe.Kernel.Serialization.Shared;
 using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Json;
@@ -17,14 +17,8 @@ namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Json;
 [JsonSerializable(typeof(TaskRecordDocument))]
 internal sealed partial class TaskRecordJson : JsonSerializerContext
 {
-    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => new JsonSerializerOptions
-    {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        TypeInfoResolver = Default,
-    });
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
 
-    /// <summary>写侧选项：与源生成选项同口径省略 null 字段，额外缩进输出与不转义非 ASCII 字符，元数据取自本上下文。</summary>
+    /// <summary>写侧选项：沿用源生成声明，输出缩进与不转义非 ASCII 字符。</summary>
     internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;
 }

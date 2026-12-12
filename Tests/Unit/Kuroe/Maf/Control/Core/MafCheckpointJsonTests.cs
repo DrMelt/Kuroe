@@ -89,4 +89,20 @@ public sealed class MafCheckpointJsonTests
         Assert.Equal(instance.Container, roundTripped.Container);
         Assert.Equal(instance.Version, roundTripped.Version);
     }
+
+    [Fact(DisplayName = "检查点写侧选项保留非 ASCII 字符")]
+    public void Write_options_keep_non_ascii_characters()
+    {
+        MafNodeId source = new("来源");
+        MafStepMessage message = new(
+            source,
+            [new MafStepOutput(source, new PortName("输出"), "文本")]);
+        JsonTypeInfo<MafStepMessage> info =
+            (JsonTypeInfo<MafStepMessage>)MafCheckpointJson.WriteOptions.GetTypeInfo(typeof(MafStepMessage));
+
+        string json = JsonSerializer.Serialize(message, info);
+
+        Assert.Contains("文本", json);
+        Assert.DoesNotContain("\\u", json);
+    }
 }

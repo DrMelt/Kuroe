@@ -40,6 +40,7 @@ public sealed class MafWorkflowRunnerTests
         MafWorkflowCheckpoint? saved = checkpoints.Load();
         Assert.NotNull(saved);
         Assert.Equal(ids.Issued[^1], saved.Id);
+        Assert.DoesNotContain("\\u", saved.Data);
     }
 
     [Fact(DisplayName = "检查点存储只保留最新检查点")]

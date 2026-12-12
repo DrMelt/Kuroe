@@ -17,7 +17,7 @@ internal sealed class MafWorkflowCheckpointStore : ICheckpointStore<JsonElement>
     {
         _checkpoints = checkpoints;
         _ids = ids;
-        Manager = CheckpointManager.CreateJson(this, MafCheckpointJson.Default.Options);
+        Manager = CheckpointManager.CreateJson(this, MafCheckpointJson.WriteOptions);
 
         if (checkpoints.Load() is not { } checkpoint)
         {
@@ -60,10 +60,15 @@ internal sealed class MafWorkflowCheckpointStore : ICheckpointStore<JsonElement>
             }
         }
 
-        _checkpoints.Save(new MafWorkflowCheckpoint(sessionId, info.CheckpointId, value.GetRawText()));
+        _checkpoints.Save(new MafWorkflowCheckpoint(sessionId, info.CheckpointId, Serialize(value)));
 
         return new ValueTask<CheckpointInfo>(info);
     }
+
+    private static string Serialize(JsonElement value) =>
+        JsonSerializer.Serialize(
+            value,
+            MafCheckpointJson.WriteOptions.GetTypeInfo(typeof(JsonElement)));
 
     /// <inheritdoc/>
     public ValueTask<JsonElement> RetrieveCheckpointAsync(string sessionId, CheckpointInfo key)

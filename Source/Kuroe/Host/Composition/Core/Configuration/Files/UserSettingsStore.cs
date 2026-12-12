@@ -1,18 +1,17 @@
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Files.Shared;
+using Kuroe.Kernel.Serialization.Shared;
 
 namespace Kuroe.Host.Composition.Configuration.Files;
 
 /// <summary>用户层配置文件，内容是用户设置过的项构成的节点树。</summary>
 sealed class UserSettingsStore
 {
-    private static readonly JsonSerializerOptions WriteOptions = new()
+    private static readonly JsonSerializerOptions WriteOptions = new(JsonWriting.Create())
     {
         WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
     private static readonly JsonDocumentOptions ReadOptions = new()
