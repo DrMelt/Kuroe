@@ -10,6 +10,7 @@ flowchart TD
     Implementation["工具实现<br>Kuroe/Host/Ability/Tool/Implementation/{ContractTools,File,KuroeInfo,Source,Time}"]
     FileAccess --> Contract
     CommandTools --> Contract
+    CommandTools --> FileAccess
     Implementation --> Contract
     Implementation --> FileAccess
 ```

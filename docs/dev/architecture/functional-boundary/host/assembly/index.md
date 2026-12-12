@@ -11,6 +11,7 @@ flowchart TD
     Examples["内置流程示例<br>Kuroe/Host/FlowIntegration/Examples"]
     HostInputs["宿主开始输入<br>Kuroe/Host/FlowIntegration/HostInputs"]
     Assistant["内置助手<br>Kuroe/Host/Assistant"]
+    Flows --> Composition
     Flows --> GraphFlow
     Flows --> Maf
     Examples --> Composition

@@ -16,7 +16,7 @@
 
 容器的外部接线与执行节点一致：Constant 传入端口写在 `Bindings`，Signal 传入端口写在 `From`，`Bindings` 的写法见[端口与模式](../flow-definition.md#端口与模式)。内联容器连接自身声明的 `Inputs`，引用容器连接库定义声明的 `Inputs`。值写 `来源@端口` 或 `@更外层端口`，容器自身的接线在父作用域求值，来源必须在容器外部。根容器的 `From` 与 `Bindings` 可以取 `@端口`。容器输入不支持 `Default`，每个输入必须由 `Bindings` 或 `From` 提供来源。
 
-`Forwarding: Constant` 的输入在容器实例建立时取定文本，成员经 `Bindings` 读取 `@端口`，不参与版本与门控。`Forwarding: Signal` 的输入保留来源版本与触发位，成员经 `From` 读取 `@端口`，参与启动组；Signal 输入只能接 `From`，Constant 输入只能接 `Bindings` 或容器自身接线。未写 `Forwarding` 时，Flow 描述按容器自身的绑定与成员读取推断；新文件建议显式写全。
+`Forwarding: Constant` 的输入在容器实例建立时取定文本，成员经 `Bindings` 读取 `@端口`，不参与版本与门控。`Forwarding: Signal` 的输入保留来源版本与触发位，成员经 `From` 读取 `@端口`，参与启动组；Signal 输入只能接 `From`，Constant 输入只能接 `Bindings` 或容器自身接线。未写 `Forwarding` 时，按容器自身的绑定与成员读取推断。
 
 容器只写一组 `From`，组内覆盖全部输入。成员经 `@端口` 读取的 Signal 来源必须唯一，多组会让同一个 `@端口` 对应多个来源。`Optional` 标记的输入与带 `Negative` 条件的 Signal 转发输入门控容器发布，来源端口必须是触发端口；条件只门控本次发布，不改变成员读取到的内容。
 

@@ -14,7 +14,7 @@
 
 同一提供商模型可以注册到多个提供商下，只要各条记录的本地模型名不同。注册时提供商模型名可以省略，省略时取本地模型名。`Runtime:Model` 选中的模型与流程里固定的模型名都必须是已注册的本地模型名。两个入口的模型目录操作作用一致，完整菜单见[操作指南](../console/operation-guide.md)，完整命令见[命令行接口](../cli/command-line-interface.md)。
 
-目录文件中的模型条目以 `modelName` 保存本地模型名，以 `providerModelName` 保存提供商模型名，`providerName` 是归属的提供商。旧文件没有 `providerModelName` 时按 `modelName` 读取。`contextLength` 表示模型上下文窗口，读取、导入与导出都保留原值，两个入口不提供设置。
+目录文件中的模型条目以 `modelName` 保存本地模型名，以 `providerModelName` 保存提供商模型名，`providerName` 是归属的提供商。`contextLength` 表示模型上下文窗口，读取、导入与导出都保留原值，两个入口不提供设置。
 
 ## 模型来源
 

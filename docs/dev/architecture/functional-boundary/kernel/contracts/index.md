@@ -11,7 +11,6 @@ flowchart TD
     Presentation["流程表现<br>Kuroe/Kernel/Presentation/Shared"]
     Serialization["序列化<br>Kuroe/Kernel/Serialization/Shared"]
     Tasks --> Execution
-    Tasks --> Serialization
     Control --> Tasks
     Control --> Execution
     Control --> Presentation
