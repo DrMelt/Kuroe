@@ -3,23 +3,27 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests;
 
-/// <summary>读取文件的两类 data 各自生成分支 schema，搜索 data 的匹配内容字段为可选。</summary>
+/// <summary>读取文件 schema 为单一原文结构，搜索 data 的匹配内容字段为可选。</summary>
 public sealed class FileToolSchemaTests
 {
-    [Fact(DisplayName = "读取文件 schema 区分原文与按行分支")]
-    public void Read_schema_has_raw_and_lines_branches()
+    [Fact(DisplayName = "读取文件 schema 只包含原文结构")]
+    public void Read_schema_has_raw_fields()
     {
         JsonElement data = ReadFileTool.Definition.ReturnSchema.Json
             .GetProperty("anyOf")[0]
             .GetProperty("properties")
             .GetProperty("data");
-        JsonElement branches = data.GetProperty("anyOf");
+        JsonElement properties = data.GetProperty("properties");
 
-        Assert.Equal(2, branches.GetArrayLength());
-        Assert.True(branches[0].GetProperty("properties").TryGetProperty("text", out _));
-        Assert.True(branches[1].GetProperty("properties").TryGetProperty("lines", out _));
-        Assert.Contains("text", Strings(branches[0].GetProperty("required")));
-        Assert.Contains("lines", Strings(branches[1].GetProperty("required")));
+        Assert.True(properties.TryGetProperty("from", out _));
+        Assert.True(properties.TryGetProperty("to", out _));
+        Assert.True(properties.TryGetProperty("toBeyondEnd", out _));
+        Assert.True(properties.TryGetProperty("text", out _));
+        Assert.False(properties.TryGetProperty("lines", out _));
+        string?[] required = Strings(data.GetProperty("required"));
+
+        Assert.Contains("to", required);
+        Assert.Contains("text", required);
     }
 
     [Fact(DisplayName = "搜索 schema 把匹配内容字段生成为可选")]

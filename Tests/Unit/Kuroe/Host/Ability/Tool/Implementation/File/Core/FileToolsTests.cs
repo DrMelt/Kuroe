@@ -34,7 +34,6 @@ public sealed class FileToolsTests
     private static readonly string[] stringArray1 = ["Source"];
     private static readonly string[] stringArray0 = [" "];
     private static readonly string[] stringArray = ["Source"];
-
     [Fact(DisplayName = "读取默认读取整个文件并标注文件末尾")]
     public void ReadFile_defaults_to_the_whole_file_and_notes_file_end()
     {
@@ -43,8 +42,9 @@ public sealed class FileToolsTests
         JsonElement data = CallData("ReadFile", ("path", "hello.txt"));
 
         Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
-        Assert.Equal([1, 2], LineNumbers(data));
-        Assert.Equal(["你好，工作目录！", "第二行"], LineTexts(data));
+        Assert.Equal(1, data.GetProperty("from").GetInt32());
+        Assert.Equal(2, data.GetProperty("to").GetInt32());
+        Assert.Equal("你好，工作目录！\n第二行", data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取保留 CRLF 行终止符")]
@@ -53,23 +53,20 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("crlf.txt"), "一\r\n二\r\n");
 
         JsonElement data = CallData("ReadFile", ("path", "crlf.txt"), ("from", "1"), ("to", "2"));
-        JsonElement[] lines = Lines(data);
 
-        Assert.Equal(["一", "二"], LineTexts(data));
-        Assert.All(lines, line => Assert.Equal("\r\n", line.GetProperty("terminator").GetString()));
+        Assert.Equal("一\r\n二\r\n", data.GetProperty("text").GetString());
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
     }
 
-    [Fact(DisplayName = "读取按行保留混合行终止符")]
+    [Fact(DisplayName = "读取保留混合行终止符")]
     public void ReadFile_keeps_mixed_line_terminators()
     {
         _files.AddFile(PathOf("raw.txt"), "一\r\n二\r三\n四");
 
         JsonElement data = CallData("ReadFile", ("path", "raw.txt"));
-        JsonElement[] lines = Lines(data);
 
         Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
-        Assert.Equal(["一", "二", "三", "四"], LineTexts(data));
-        Assert.Equal(["\r\n", "\r", "\n", null], lines.Select(line => line.GetProperty("terminator").GetString()));
+        Assert.Equal("一\r\n二\r三\n四", data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取拒绝缺少路径参数")]
@@ -158,102 +155,51 @@ public sealed class FileToolsTests
             string.Concat(Enumerable.Repeat($"{new string('a', 200)}\n", 60)));
 
         JsonElement data = CallData("ReadFile", ("path", "long.txt"), ("to", "60"));
-        JsonElement[] lines = Lines(data);
 
         Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
         Assert.True(data.GetProperty("truncated").GetBoolean());
-        Assert.Equal(50, lines.Length);
-        Assert.All(lines[..^1], line => Assert.Equal(200, line.GetProperty("text").GetString()?.Length));
-        Assert.Equal(
-            ReadLimits.DefaultCharacters - 49 * 201,
-            lines[^1].GetProperty("text").GetString()?.Length);
-        Assert.True(lines[^1].GetProperty("truncated").GetBoolean());
+        Assert.Equal(50, data.GetProperty("to").GetInt32());
+        Assert.Equal(ReadLimits.DefaultCharacters, data.GetProperty("text").GetString()?.Length);
     }
 
-    [Fact(DisplayName = "读取按默认行上限截断单行")]
-    public void ReadFile_truncates_a_line_at_the_default_line_limit()
-    {
-        _files.AddFile(PathOf("line.txt"), new string('a', 400));
-
-        JsonElement data = CallData("ReadFile", ("path", "line.txt"), ("to", "1"));
-        JsonElement line = Assert.Single(Lines(data));
-
-        Assert.True(data.GetProperty("truncated").GetBoolean());
-        Assert.Equal(ReadLimits.DefaultLineCharacters, line.GetProperty("text").GetString()?.Length);
-        Assert.Null(line.GetProperty("terminator").GetString());
-        Assert.True(line.GetProperty("truncated").GetBoolean());
-    }
-
-    [Fact(DisplayName = "读取把终止符计入行上限")]
-    public void ReadFile_counts_the_terminator_in_the_line_limit()
-    {
-        _files.AddFile(PathOf("line.txt"), $"{new string('a', 300)}\nnext");
-
-        JsonElement data = CallData("ReadFile", ("path", "line.txt"), ("to", "2"));
-        JsonElement[] lines = Lines(data);
-
-        Assert.Equal(2, lines.Length);
-        Assert.Equal(300, lines[0].GetProperty("text").GetString()?.Length);
-        Assert.Null(lines[0].GetProperty("terminator").GetString());
-        Assert.True(lines[0].GetProperty("truncated").GetBoolean());
-        Assert.Equal("next", lines[1].GetProperty("text").GetString());
-    }
-
-    [Fact(DisplayName = "读取使用总字符与单行字符上限")]
-    public void ReadFile_uses_max_chars_and_max_line_chars()
+    [Fact(DisplayName = "读取使用总字符上限")]
+    public void ReadFile_uses_max_chars()
     {
         _files.AddFile(PathOf("line.txt"), "abcdef");
 
-        JsonElement total = CallData(
+        JsonElement data = CallData(
             "ReadFile",
             ("path", "line.txt"),
             ("to", "1"),
-            ("maxChars", "5"),
-            ("maxLineChars", "100"));
-        JsonElement line = CallData(
-            "ReadFile",
-            ("path", "line.txt"),
-            ("to", "1"),
-            ("maxLineChars", "3"));
+            ("maxChars", "5"));
 
-        JsonElement totalLine = Assert.Single(Lines(total));
-        Assert.Equal("abcde", totalLine.GetProperty("text").GetString());
-        Assert.Null(totalLine.GetProperty("terminator").GetString());
-        Assert.True(totalLine.GetProperty("truncated").GetBoolean());
-
-        JsonElement shortLine = Assert.Single(Lines(line));
-        Assert.Equal("abc", shortLine.GetProperty("text").GetString());
-        Assert.Null(shortLine.GetProperty("terminator").GetString());
-        Assert.True(shortLine.GetProperty("truncated").GetBoolean());
+        Assert.Equal("abcde", data.GetProperty("text").GetString());
+        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
     }
 
-    [Fact(DisplayName = "读取接受最大总上限与更大的行上限")]
-    public void ReadFile_accepts_the_maximum_total_limit_and_a_larger_line_limit()
+    [Fact(DisplayName = "读取接受最大总上限")]
+    public void ReadFile_accepts_the_maximum_total_limit()
     {
         _files.AddFile(PathOf("short.txt"), "内容");
 
         JsonElement data = CallData(
             "ReadFile",
             ("path", "short.txt"),
-            ("maxChars", "50000"),
-            ("maxLineChars", "50001"));
-        JsonElement line = Assert.Single(Lines(data));
+            ("maxChars", "50000"));
 
-        Assert.Equal("内容", line.GetProperty("text").GetString());
-        Assert.Null(line.GetProperty("terminator").GetString());
+        Assert.Equal("内容", data.GetProperty("text").GetString());
         Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
         Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
     [Theory]
-    [InlineData("maxChars", "x", "要写成数字", Label = "最大字符非数字")]
-    [InlineData("maxChars", "0", "maxChars", Label = "最大字符为零")]
-    [InlineData("maxChars", "50001", "maxChars", Label = "最大字符超上限")]
-    [InlineData("maxLineChars", "x", "要写成数字", Label = "单行最大字符非数字")]
-    [InlineData("maxLineChars", "0", "maxLineChars", Label = "单行最大字符为零")]
-    public void ReadFile_rejects_invalid_limits(string name, string value, string expected)
+    [InlineData("x", "要写成数字", Label = "最大字符非数字")]
+    [InlineData("0", "maxChars", Label = "最大字符为零")]
+    [InlineData("50001", "maxChars", Label = "最大字符超上限")]
+    public void ReadFile_rejects_invalid_limits(string value, string expected)
     {
-        string output = Call("ReadFile", ("path", "a.txt"), (name, value));
+        string output = Call("ReadFile", ("path", "a.txt"), ("maxChars", value));
 
         Assert.Contains(expected, output, StringComparison.Ordinal);
     }
@@ -264,33 +210,27 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("lines.txt"), "一\n二\n三\n四\n五\n");
 
         JsonElement data = CallData("ReadFile", ("path", "lines.txt"), ("from", "2"), ("to", "4"));
-        JsonElement[] lines = Lines(data);
 
         Assert.Equal(2, data.GetProperty("from").GetInt32());
         Assert.Equal(4, data.GetProperty("to").GetInt32());
         Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
         Assert.False(data.GetProperty("truncated").GetBoolean());
-        Assert.Equal([2, 3, 4], LineNumbers(data));
-        Assert.Equal(["二", "三", "四"], LineTexts(data));
-        Assert.All(lines, line => Assert.Equal("\n", line.GetProperty("terminator").GetString()));
+        Assert.Equal("二\n三\n四\n", data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取默认读取整个文件")]
     public void ReadFile_defaults_to_the_whole_file()
     {
-        _files.AddFile(
-            PathOf("many.txt"),
-            string.Concat(Enumerable.Range(1, 60).Select(line => $"L{line}\n")));
+        string content = string.Concat(Enumerable.Range(1, 60).Select(line => $"L{line}\n"));
+        _files.AddFile(PathOf("many.txt"), content);
 
         JsonElement data = CallData("ReadFile", ("path", "many.txt"));
-        JsonElement[] lines = Lines(data);
 
         Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
         Assert.False(data.GetProperty("truncated").GetBoolean());
-        Assert.Equal(61, lines.Length);
-        Assert.Equal("L1", lines[0].GetProperty("text").GetString());
-        Assert.Equal(61, lines[^1].GetProperty("number").GetInt32());
-        Assert.Equal(string.Empty, lines[^1].GetProperty("text").GetString());
+        Assert.Equal(1, data.GetProperty("from").GetInt32());
+        Assert.Equal(61, data.GetProperty("to").GetInt32());
+        Assert.Equal(content, data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取容忍超出文件末尾的结束行")]
@@ -301,9 +241,8 @@ public sealed class FileToolsTests
         JsonElement data = CallData("ReadFile", ("path", "few.txt"), ("to", "100"));
 
         Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
-        Assert.Equal(100, data.GetProperty("to").GetInt32());
-        Assert.Equal([1, 2, 3], LineNumbers(data));
-        Assert.Equal(["一", "二", ""], LineTexts(data));
+        Assert.Equal(3, data.GetProperty("to").GetInt32());
+        Assert.Equal("一\n二\n", data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取拒绝超出文件末尾的起始行")]
@@ -345,16 +284,12 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("a.txt"), "一\n二\n三\n四");
 
         JsonElement data = CallData("ReadFile", ("path", "a.txt"), ("tail", "2"));
-        JsonElement[] lines = Lines(data);
 
         Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
         Assert.False(data.GetProperty("truncated").GetBoolean());
         Assert.Equal(3, data.GetProperty("from").GetInt32());
         Assert.Equal(4, data.GetProperty("to").GetInt32());
-        Assert.Equal([3, 4], LineNumbers(data));
-        Assert.Equal(["三", "四"], LineTexts(data));
-        Assert.Equal("\n", lines[0].GetProperty("terminator").GetString());
-        Assert.Null(lines[1].GetProperty("terminator").GetString());
+        Assert.Equal("三\n四", data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取尾部超过字符上限时省略更早的行")]
@@ -366,32 +301,13 @@ public sealed class FileToolsTests
         JsonElement omitted = CallData("ReadFile", ("path", "a.txt"), ("tail", "3"), ("maxChars", "2"));
 
         Assert.False(fits.GetProperty("truncated").GetBoolean());
-        Assert.Equal([1, 2, 3], LineNumbers(fits));
+        Assert.Equal(1, fits.GetProperty("from").GetInt32());
+        Assert.Equal(3, fits.GetProperty("to").GetInt32());
+        Assert.Equal("一\n二\n三", fits.GetProperty("text").GetString());
         Assert.True(omitted.GetProperty("truncated").GetBoolean());
-        Assert.Equal([3], LineNumbers(omitted));
-        Assert.Equal(["三"], LineTexts(omitted));
-    }
-
-    [Fact(DisplayName = "读取原文不做逐行处理")]
-    public void ReadFile_raw_reads_the_original_text()
-    {
-        _files.AddFile(PathOf("a.txt"), "一\n二");
-
-        JsonElement data = CallData("ReadFile", ("path", "a.txt"), ("raw", true));
-
-        Assert.Equal("一\n二", data.GetProperty("text").GetString());
-        Assert.False(data.GetProperty("truncated").GetBoolean());
-    }
-
-    [Fact(DisplayName = "读取原文超过字符上限时截断")]
-    public void ReadFile_raw_truncates_at_the_character_limit()
-    {
-        _files.AddFile(PathOf("a.txt"), "abcdef");
-
-        JsonElement data = CallData("ReadFile", ("path", "a.txt"), ("raw", true), ("maxChars", "5"));
-
-        Assert.Equal("abcde", data.GetProperty("text").GetString());
-        Assert.True(data.GetProperty("truncated").GetBoolean());
+        Assert.Equal(3, omitted.GetProperty("from").GetInt32());
+        Assert.Equal(3, omitted.GetProperty("to").GetInt32());
+        Assert.Equal("三", omitted.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取尾部与起始行互斥")]
@@ -402,6 +318,34 @@ public sealed class FileToolsTests
         string output = Call("ReadFile", ("path", "a.txt"), ("from", "1"), ("tail", "1"));
 
         Assert.Contains("只能给出一个", output);
+    }
+
+    [Fact(DisplayName = "读取空文件时范围为 1")]
+    public void ReadFile_reports_the_default_range_for_an_empty_file()
+    {
+        _files.AddFile(PathOf("empty.txt"), string.Empty);
+
+        JsonElement data = CallData("ReadFile", ("path", "empty.txt"));
+
+        Assert.Equal(1, data.GetProperty("from").GetInt32());
+        Assert.Equal(1, data.GetProperty("to").GetInt32());
+        Assert.Equal(string.Empty, data.GetProperty("text").GetString());
+        Assert.True(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
+    }
+
+    [Fact(DisplayName = "读取空文件的第一行时没有超出文件尾")]
+    public void ReadFile_reads_the_empty_line_of_an_empty_file()
+    {
+        _files.AddFile(PathOf("empty.txt"), string.Empty);
+
+        JsonElement data = CallData("ReadFile", ("path", "empty.txt"), ("to", "1"));
+
+        Assert.Equal(1, data.GetProperty("from").GetInt32());
+        Assert.Equal(1, data.GetProperty("to").GetInt32());
+        Assert.Equal(string.Empty, data.GetProperty("text").GetString());
+        Assert.False(data.GetProperty("toBeyondEnd").GetBoolean());
+        Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "搜索按文件分组匹配并给出行号")]
@@ -1706,15 +1650,6 @@ public sealed class FileToolsTests
         }
     }
 
-    [Fact(DisplayName = "读取按行给出原始行号且不声明行号开关")]
-    public void ReadFile_declares_line_numbers_through_the_data_shape()
-    {
-        IReadOnlyList<ToolDefinition> definitions =
-            [.. Face().Select(function => function.Definition)];
-
-        ToolDefinition readDefinition = definitions.Single(definition => definition.Path.Name.Value == "ReadFile");
-        Assert.DoesNotContain("lineNumbers", PropertyNames(readDefinition));
-    }
 
     [Fact(DisplayName = "读取声明可选读取上限")]
     public void ReadFile_declares_optional_read_limits()
@@ -1722,13 +1657,10 @@ public sealed class FileToolsTests
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
 
-        foreach (string name in new[] { "maxChars", "maxLineChars" })
-        {
-            JsonElement limit = Parameter(definitions, "ReadFile", name);
+        JsonElement limit = Parameter(definitions, "ReadFile", "maxChars");
 
-            Assert.False(Required(definitions, "ReadFile", name));
-            Assert.False(IsFlag(limit));
-        }
+        Assert.False(Required(definitions, "ReadFile", "maxChars"));
+        Assert.False(IsFlag(limit));
     }
 
     [Fact(DisplayName = "搜索把唯一匹配声明为可选开关")]
@@ -1795,14 +1727,14 @@ public sealed class FileToolsTests
         Assert.True(IsTextList(Parameter(definitions, "ListDirectory", "exclude")));
     }
 
-    [Fact(DisplayName = "读取声明尾部与原文开关")]
-    public void ReadFile_declares_tail_and_raw()
+    [Fact(DisplayName = "读取声明尾部")]
+    public void ReadFile_declares_tail()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
 
         Assert.False(IsFlag(Parameter(definitions, "ReadFile", "tail")));
-        Assert.True(IsFlag(Parameter(definitions, "ReadFile", "raw")));
+        Assert.False(Required(definitions, "ReadFile", "tail"));
     }
 
     [Fact(DisplayName = "写文件声明追加开关")]
@@ -1906,11 +1838,11 @@ public sealed class FileToolsTests
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "mapped.txt" }));
 
         JsonElement data = result.Value.Data;
-        JsonElement line = Assert.Single(data.GetProperty("lines").EnumerateArray());
 
         Assert.Equal("mapped.txt", data.GetProperty("path").GetString());
-        Assert.Equal(1, line.GetProperty("number").GetInt32());
-        Assert.Equal("映射内容", line.GetProperty("text").GetString());
+        Assert.Equal(1, data.GetProperty("from").GetInt32());
+        Assert.Equal(1, data.GetProperty("to").GetInt32());
+        Assert.Equal("映射内容", data.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "没有映射的上下文拒绝工具调用")]
@@ -1975,14 +1907,7 @@ public sealed class FileToolsTests
         return CallData("SearchText", parameters);
     }
 
-    private static JsonElement[] Lines(JsonElement data) =>
-        [.. data.GetProperty("lines").EnumerateArray()];
 
-    private static int[] LineNumbers(JsonElement data) =>
-        [.. Lines(data).Select(line => line.GetProperty("number").GetInt32())];
-
-    private static string?[] LineTexts(JsonElement data) =>
-        [.. Lines(data).Select(line => line.GetProperty("text").GetString())];
 
     private static JsonElement[] Matches(JsonElement data) =>
         [.. data.GetProperty("matches").EnumerateArray()];

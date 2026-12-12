@@ -16,32 +16,16 @@ public enum FileEntryKind
     Directory,
 }
 
-/// <summary>按原文读取文件的结果。</summary>
+/// <summary>读取文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FileReadRawData(
+public sealed record FileReadData(
     [property: Description("相对路径基准目录的文件路径。")] string Path,
-    [property: Description("按原文读取时的文本。")] string Text,
-    [property: Description("读取内容是否被截断。")] bool Truncated) : IToolData;
+    [property: Description("文本的起始行号，空文件为 1。")] int From,
+    [property: Description("文本覆盖到的最后一行，截断时可能只有前缀，空文件为 1。")] int To,
+    [property: Description("范围内的原文。")] string Text,
+    [property: Description("请求的结束行是否超出文件尾。字符预算先触发时为假。")] bool ToBeyondEnd,
+    [property: Description("读取内容是否因字符预算被截断。")] bool Truncated) : IToolData;
 
-/// <summary>按行读取文件的结果。</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FileReadLinesData(
-    [property: Description("相对路径基准目录的文件路径。")] string Path,
-    [property: Description("实际起始行号。")] int From,
-    [property: Description("实际结束行号。")]
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    int? To,
-    [property: Description("按行读取到的内容。")] IReadOnlyList<FileReadLineData> Lines,
-    [property: Description("请求的结束行是否超出文件尾。")] bool ToBeyondEnd,
-    [property: Description("读取内容是否被截断。")] bool Truncated) : IToolData;
-
-/// <summary>按行读取中的一行。</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record FileReadLineData(
-    [property: Description("行号，从 1 起。")] int Number,
-    [property: Description("行内容。")] string Text,
-    [property: Description("行尾终止符，没有时为空。")] string? Terminator,
-    [property: Description("该行是否被截断。")] bool Truncated);
 
 /// <summary>写入文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -147,8 +131,7 @@ public sealed record FileReplaceFileData(
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true)]
-[JsonSerializable(typeof(FileReadRawData))]
-[JsonSerializable(typeof(FileReadLinesData))]
+[JsonSerializable(typeof(FileReadData))]
 [JsonSerializable(typeof(FileWriteData))]
 [JsonSerializable(typeof(FileListData))]
 [JsonSerializable(typeof(FileInfoData))]

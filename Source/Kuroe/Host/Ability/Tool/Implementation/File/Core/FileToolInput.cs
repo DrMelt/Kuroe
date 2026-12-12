@@ -12,11 +12,7 @@ internal sealed record ReadFileInput(
     [property: Description("起始行号，数字，缺省 1")] string? From = null,
     [property: Description("结束行号，数字，缺省读到文件尾")] string? To = null,
     [property: Description($"读取末尾行数，数字，与 {LineRange.FromName}、{LineRange.ToName} 互斥")] string? Tail = null,
-    [property: Description($"按原文读取，不逐行处理，忽略 {ReadLimits.MaxLineCharsName}，与 {LineRange.FromName}、{LineRange.ToName}、Tail 互斥")]
-    [property: ToolSchema("""{"type":"boolean","default":false}""")]
-    bool Raw = false,
-    [property: Description("正文总字符上限，数字，缺省 10000，最大 50000")] string? MaxChars = null,
-    [property: Description("单行行长上限，含终止符，数字，缺省 300")] string? MaxLineChars = null) : IToolInput;
+    [property: Description("正文总字符上限，数字，缺省 10000，最大 50000")] string? MaxChars = null) : IToolInput;
 
 /// <summary>搜索文本的输入。</summary>
 internal sealed record SearchTextInput(

@@ -3,7 +3,7 @@ using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
-/// <summary>按行读取文本的游标，保留每行在原文中的终止符。CRLF、CR 与 LF 都识别为行终止符。</summary>
+/// <summary>按行读取文本的游标，保留每行在原文中的终止符。CRLF、CR 与 LF 都识别为行终止符，空流视为一行空行。</summary>
 /// <param name="reader">文本来源。</param>
 internal sealed class SourceLineCursor(TextReader reader)
 {
@@ -14,6 +14,7 @@ internal sealed class SourceLineCursor(TextReader reader)
     private readonly char[] _buffer = new char[BufferSize];
     private int _index;
     private int _count;
+    private bool _anyLineRead;
     private bool _endedWithTerminator;
     private bool _trailingLineRead;
 
@@ -23,6 +24,7 @@ internal sealed class SourceLineCursor(TextReader reader)
         if (AtTrailingLine())
         {
             _trailingLineRead = true;
+            _anyLineRead = true;
             text = string.Empty;
             terminator = null;
             return true;
@@ -52,6 +54,7 @@ internal sealed class SourceLineCursor(TextReader reader)
                     terminator = NewLineStyle.Cr;
                 }
 
+                _anyLineRead = true;
                 _endedWithTerminator = true;
                 text = content.ToString();
                 return true;
@@ -60,6 +63,7 @@ internal sealed class SourceLineCursor(TextReader reader)
             if (current == '\n')
             {
                 Consume();
+                _anyLineRead = true;
                 _endedWithTerminator = true;
                 text = content.ToString();
                 terminator = NewLineStyle.Lf;
@@ -67,6 +71,7 @@ internal sealed class SourceLineCursor(TextReader reader)
             }
 
             content.Append((char)Consume());
+            _anyLineRead = true;
             _endedWithTerminator = false;
         }
     }
@@ -77,6 +82,7 @@ internal sealed class SourceLineCursor(TextReader reader)
         if (AtTrailingLine())
         {
             _trailingLineRead = true;
+            _anyLineRead = true;
             return true;
         }
 
@@ -90,6 +96,7 @@ internal sealed class SourceLineCursor(TextReader reader)
             }
 
             any = true;
+            _anyLineRead = true;
             Consume();
             if (current == '\r')
             {
@@ -112,9 +119,11 @@ internal sealed class SourceLineCursor(TextReader reader)
         }
     }
 
-    /// <summary>当前位置是否还有终止符之后的空行。</summary>
+    /// <summary>当前位置是否还有终止符之后的空行，或空流的第一行空行。</summary>
     private bool AtTrailingLine() =>
-        !_trailingLineRead && _endedWithTerminator && Peek() < 0;
+        !_trailingLineRead
+        && Peek() < 0
+        && (_endedWithTerminator || !_anyLineRead);
 
     /// <summary>查看下一个字符，不移动读取位置。到达结尾时返回 -1。</summary>
     private int Peek()

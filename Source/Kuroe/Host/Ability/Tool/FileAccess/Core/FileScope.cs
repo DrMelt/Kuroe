@@ -180,14 +180,12 @@ public sealed class FileScope(
 
     /// <summary>读取根目录内文件指定行号范围的内容，保留行尾终止符。
     /// 行号从 1 起，结束行省略或超出文件长度时读到文件尾，起始行超出文件长度时给出拒绝错误。
-    /// characterBudget 是保留内容与终止符的字符预算，lineCharacterBudget 是含终止符的单行行长上限。
-    /// listFunction 是提示里指出的列目录函数名。</summary>
+    /// characterBudget 是保留内容与终止符的字符预算。listFunction 是提示里指出的列目录函数名。</summary>
     public ErrorOr<SourceLineReadResult> ReadRange(
         PathArgument path,
         int from,
         int? to,
         int characterBudget,
-        int lineCharacterBudget,
         string listFunction)
     {
         if (from < 1)
@@ -205,15 +203,10 @@ public sealed class FileScope(
             return ToolErrors.Argument("字符预算必须大于 0。");
         }
 
-        if (lineCharacterBudget < 1)
-        {
-            return ToolErrors.Argument("单行字符预算必须大于 0。");
-        }
-
         ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
         return file.IsError
             ? file.ErrorsOrEmptyList
-            : ReadLines(file.Value, path, from, to, characterBudget, lineCharacterBudget);
+            : ReadLines(file.Value, path, from, to, characterBudget);
     }
 
     /// <summary>读取根目录内文件末尾指定行数，保留行尾终止符与真实行号。结果总是到达文件尾。</summary>
@@ -221,7 +214,6 @@ public sealed class FileScope(
         PathArgument path,
         int tail,
         int characterBudget,
-        int lineCharacterBudget,
         string listFunction)
     {
         if (tail < 1)
@@ -234,11 +226,6 @@ public sealed class FileScope(
             return ToolErrors.Argument("字符预算必须大于 0。");
         }
 
-        if (lineCharacterBudget < 1)
-        {
-            return ToolErrors.Argument("单行字符预算必须大于 0。");
-        }
-
         ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
         if (file.IsError)
         {
@@ -248,51 +235,7 @@ public sealed class FileScope(
         try
         {
             using StreamReader reader = new(_files.OpenRead(file.Value.Value));
-            return SourceLineReader.ReadTail(reader, tail, characterBudget, lineCharacterBudget);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return ToolErrors.ReadFailed($"读取 {path.Value} 失败：{ex.Message}");
-        }
-    }
-
-    /// <summary>按原文读取根目录内文件，最多读取字符上限加一个字符，用于判断是否截断。</summary>
-    public ErrorOr<string> ReadRaw(PathArgument path, int characterBudget, string listFunction)
-    {
-        if (characterBudget < 1)
-        {
-            return ToolErrors.Argument("字符预算必须大于 0。");
-        }
-
-        ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
-        if (file.IsError)
-        {
-            return file.ErrorsOrEmptyList;
-        }
-
-        try
-        {
-            using StreamReader reader = new(
-                _files.OpenRead(file.Value.Value),
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: true);
-            StringBuilder text = new();
-            char[] buffer = new char[4096];
-            int remaining = characterBudget + 1;
-
-            while (remaining > 0)
-            {
-                int read = reader.Read(buffer, 0, Math.Min(buffer.Length, remaining));
-                if (read == 0)
-                {
-                    break;
-                }
-
-                text.Append(buffer, 0, read);
-                remaining -= read;
-            }
-
-            return text.ToString();
+            return SourceLineReader.ReadTail(reader, tail, characterBudget);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -386,8 +329,7 @@ public sealed class FileScope(
         PathArgument path,
         int from,
         int? to,
-        int characterBudget,
-        int lineCharacterBudget)
+        int characterBudget)
     {
         try
         {
@@ -397,8 +339,7 @@ public sealed class FileScope(
                 reader,
                 from,
                 to,
-                characterBudget,
-                lineCharacterBudget);
+                characterBudget);
             if (read.Lines.Count == 0 && read.ToBeyondEnd && from > 1)
             {
                 return ToolErrors.Argument($"起始行 {from} 超出文件长度，该范围没有内容。");
