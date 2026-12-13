@@ -4,38 +4,11 @@ MAF 流程把步骤推进交给 Microsoft Agent Framework 运行期，步骤的�
 
 ## 宿主装配
 
-宿主在 `Kuroe.Host.Composition` 装配之后注册流程定义。`composition` 是 `AddKuroeComposition` 的返回值，`FlowTemplates` 用于登记流程模板，`LlmRunner` 是由 `Kuroe.Host.Composition` 预建的 Llm 执行运行器工厂：
+宿主在 `Kuroe.Host.Composition` 装配之后注册流程定义。装配入口 `AddKuroeMafFlows` 接收流程模板登记面与流程定义，登记面由核心装配预建后交出，执行运行器工厂同样取自核心装配，宿主不自建这两者。
 
-```csharp
-services.AddKuroeMafFlows(
-    composition.FlowTemplates,
-    new MafFlowDefinition(
-        new FlowName("计划执行"),
-        [
-            new MafStartPort(new PortName("目标")),
-            new MafStartPort(MafFlowDefinition.ModelPort),
-        ],
-        [
-            new MafStep(
-                new MafNodeId("计划"),
-                "计划",
-                [new PortName("计划")],
-                new MafStepInvocationFactory(LlmExecutionReports.Executor, composition.LlmRunner, context => CreateParameters(context))),
-            new MafStep(
-                new MafNodeId("执行"),
-                "执行",
-                [new PortName("结论")],
-                new MafStepInvocationFactory(LlmExecutionReports.Executor, composition.LlmRunner, context => CreateParameters(context))),
-        ],
-        [
-            new MafEdge(new MafNodeId("计划"), new MafNodeId("执行")),
-        ])
-    {
-        Description = "先计划再执行",
-    });
-```
+定义以代码给出时，宿主按步骤给出执行装配声明，声明同时决定该步骤的执行器身份与执行参数来源。执行参数在步骤运行时按模型与当前轮次构造一次，构造失败按错误返回，不进入执行。执行装配声明由 `IMafStepInvocationFactory` 表达，MAF 控制在每个步骤运行时调用它建立执行装配结果，装配结果使用步骤标识与该执行器身份。需要自定义执行装配时实现该接口并给出步骤的执行器身份，提交时校验装配结果的步骤标识必须与步骤标识一致，执行核派发时另校验执行器身份与请求一致。
 
-`CreateParameters` 是宿主给出的参数构造入口，按模型与当前轮次构造执行参数，构造失败按错误返回。步骤的每次运行建立一次参数。`MafStepInvocationFactory` 持有执行器身份与执行运行器工厂实例，由框架建立执行装配结果，装配结果使用步骤标识与该执行器身份。需要自定义执行装配时实现 `IMafStepInvocationFactory` 并给出步骤的执行器身份，提交时校验装配结果的步骤标识必须与步骤标识一致，执行核派发时另校验执行器身份与请求一致。`AddKuroeMafFlows` 同时注册流程实现、存档编解码与流程模板，流程进入流程目录，可以从 Console 与 CLI 按名字提交。传入 `IMafFlowSource` 时按该来源取定义。
+`AddKuroeMafFlows` 同时注册流程实现、存档编解码与流程模板，流程进入流程目录，可以从 Console 与 CLI 按名字提交。传入 `IMafFlowSource` 时按该来源取定义。
 
 ## 定义
 
