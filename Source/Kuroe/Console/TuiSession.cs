@@ -74,7 +74,6 @@ internal sealed class TuiSession : ITuiSession
             Catalog,
             Settings,
             provider.GetRequiredService<ExecutionPresentationCatalog>(),
-            provider.GetRequiredService<ProcessRecordPresentationCatalog>(),
             provider.GetRequiredService<PageShapeRegistry>());
         Summary = summary;
         _dialogue.TurnCompleted += notice =>

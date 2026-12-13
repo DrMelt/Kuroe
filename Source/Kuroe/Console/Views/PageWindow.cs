@@ -283,7 +283,6 @@ internal sealed class PageWindow : Window
         List<PageHint> hints =
         [
             new("F10", "菜单"),
-            new("Enter", "打开"),
             new("Esc", navigator.Current.IsRoot ? "退出" : "返回"),
             new(_preferences.RefreshKey.ToString(), "刷新"),
         ];
@@ -296,6 +295,16 @@ internal sealed class PageWindow : Window
         else
         {
             hints.Add(new(_preferences.OperationsKey.ToString(), "操作"));
+            if (TimelineShown(navigator.View))
+            {
+                hints.Add(new("Enter", "展开或折叠"));
+                hints.Add(new("←/→", "折叠或展开"));
+            }
+            else
+            {
+                hints.Add(new("Enter", "打开"));
+            }
+
             if (navigator.View is PageViewModel.FormPage)
             {
                 hints.Add(new("Tab", "切换字段"));
@@ -308,6 +317,15 @@ internal sealed class PageWindow : Window
 
         return hints;
     }
+
+    /// <summary>页面正文是否含时间线段。</summary>
+    /// <param name="view">页面 ViewModel。</param>
+    private static bool TimelineShown(PageViewModel? view) => view switch
+    {
+        PageViewModel.BlockPage block => block.Segments.Any(segment => segment is PageSegment.Timeline),
+        PageViewModel.FormPage form => form.Segments.Any(segment => segment is PageSegment.Timeline),
+        _ => false,
+    };
 
     /// <summary>通知区位于正文与操作提示之间，显示时占用自身行数，隐藏时让出这些行。</summary>
     private void LayoutNotice()

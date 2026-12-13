@@ -244,6 +244,5 @@ public sealed class FlowAndToolPageTests
             new StubCatalogPort(),
             new StubSettingsPort(),
             TestPresentations.Catalog(),
-            new ProcessRecordPresentationCatalog(),
             TestPageShapes.Registry());
 }

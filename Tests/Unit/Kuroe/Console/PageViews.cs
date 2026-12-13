@@ -4,9 +4,9 @@ using Kuroe.Console.Presentation;
 
 namespace Kuroe.Console.Tests;
 
-/// <summary>测试用的一页读法：按段序把页面段的条目、字段、文案与树节点取出，供用例按段断言，
+/// <summary>测试用的一页读法：按段序把页面段的条目、字段、文案、树节点与时间线项取出，供用例按段断言，
 /// 不改断言语义。条目只取自条目段，字段只取自字段段，文案取自文本段、条目与字段自身的文本，
-/// 树节点按层展开成一串文本。表单页面的表单另行读取。</summary>
+/// 树节点按层展开成一串文本，时间线按项给出头部与完整正文。表单页面的表单另行读取。</summary>
 internal static class PageViews
 {
     /// <summary>一页的段，对话页面与表单页面取其段序列。</summary>
@@ -60,6 +60,15 @@ internal static class PageViews
     /// <summary>一条消息的正文行：角色标题先行时为末行，没有角色标题时即唯一的一行。</summary>
     /// <param name="message">消息。</param>
     public static PageLine Body(ChatMessage message) => message.Lines[^1];
+
+    /// <summary>一页的时间线项，按段序。</summary>
+    /// <param name="document">一页文档。</param>
+    public static IReadOnlyList<PageTimelineItem> TimelineItems(PageDocument document) => TimelineItems(Segments(document));
+
+    /// <summary>一组段按段序取出的时间线项。</summary>
+    /// <param name="segments">段序列。</param>
+    public static IReadOnlyList<PageTimelineItem> TimelineItems(IEnumerable<PageSegment> segments) =>
+        [.. segments.OfType<PageSegment.Timeline>().SelectMany(segment => segment.Items)];
 
     /// <summary>一页的树节点文本，按树的次序逐层展开。</summary>
     /// <param name="document">一页文档。</param>
@@ -116,8 +125,18 @@ internal static class PageViews
             entries.Values.Select(entry => new PageLine(entry.Text, entry.Tone))),
         PageSegment.Fields fields => fields.Values.Select(field => new PageLine(field.Text, field.Tone)),
         PageSegment.Tree tree => Flatten(tree.Value.Roots).Select(node => new PageLine(node, Tone.Normal)),
+        PageSegment.Timeline timeline => timeline.Items.SelectMany(item =>
+            new[] { new PageLine(item.Header, item.HeaderTone) }
+                .Concat(BodyLines(item.Body).Select(line => new PageLine(line, item.BodyTone)))),
         _ => [],
     };
+
+    private static string[] BodyLines(string body)
+    {
+        string[] lines = body.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n');
+
+        return lines.Length > 1 && lines[^1].Length == 0 ? lines[..^1] : lines;
+    }
 
     /// <summary>段的内容行：有段标题时标题先行。</summary>
     private static IEnumerable<PageLine> WithTitle(string? title, IEnumerable<PageLine> lines) =>

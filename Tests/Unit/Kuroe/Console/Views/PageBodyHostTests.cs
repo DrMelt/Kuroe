@@ -240,6 +240,8 @@ public sealed class PageBodyHostTests
             new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])])),
             new PageSegment.Tree(new PageTree([new PageTreeNode("根", [])])),
             new PageSegment.Text([new PageLine("只读", Tone.Normal)]),
+            new PageSegment.Timeline(
+                [new PageTimelineItem("一", "头部", "正文", Tone.Normal, Tone.Normal, Expanded: false)]),
         ];
         Type[] expected =
         [
@@ -248,6 +250,7 @@ public sealed class PageBodyHostTests
             typeof(PageTableView),
             typeof(PageTreeView),
             typeof(ToneLinesView),
+            typeof(ProcessTimelineView),
         ];
 
         for (int index = 0; index < segments.Length; index++)
@@ -255,6 +258,23 @@ public sealed class PageBodyHostTests
             host.Show(segments[index]);
             Assert.Equal(expected[index], host.CurrentView.GetType());
         }
+    }
+
+    [Fact(DisplayName = "时间线交自滚动视图，内容行数取视口高度并可以获得焦点")]
+    public void Timeline_goes_to_the_timeline_view()
+    {
+        PageBodyHost host = new() { Width = 40, Height = 10 };
+        host.Show(new PageSegment.Timeline(
+            [new PageTimelineItem("一", "头部", "正文", Tone.Normal, Tone.Normal, Expanded: false)]));
+        host.Layout(new System.Drawing.Size(40, 10));
+
+        ProcessTimelineView timeline = Assert.IsType<ProcessTimelineView>(host.CurrentView);
+        Assert.Equal(10, host.ContentRows);
+        Assert.True(host.CanFocusBody);
+
+        host.FocusBody();
+
+        Assert.True(timeline.HasFocus);
     }
 
     [Fact(DisplayName = "表格列宽随可见宽度分配并写入列样式")]

@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Execution.Shared.Usage;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.TestSupport;
 using Xunit;
@@ -15,8 +16,8 @@ public sealed class LlmExecutionPresentationProviderTests
     public void The_provider_owns_the_llm_executor_identity() =>
         Assert.Equal(LlmExecutionReports.Executor, Provider.Executor);
 
-    [Fact(DisplayName = "按报告解出各字段与端口")]
-    public void The_section_carries_the_report_fields_and_ports()
+    [Fact(DisplayName = "按报告与用量解出各字段")]
+    public void The_section_carries_the_report_and_usage_fields()
     {
         LlmExecutionReportPayload payload = new(
             ExecutionReportPhase.Failed,
@@ -31,28 +32,34 @@ public sealed class LlmExecutionPresentationProviderTests
             OutstandingPorts: ["问题"],
             Resumable: true,
             Detail: "模型调用失败。");
+        ExecutionUsage usage = new(2, 1, new TokenUsage(30, 8, 38, null, null))
+        {
+            ContextTokens = 12,
+        };
 
-        FlowPresentationSection section = Section(payload);
+        FlowPresentationSection section = Section(payload, usage);
 
-        Assert.Equal("Llm 执行", section.Title);
+        Assert.Equal("LLM 执行信息", section.Title);
+        Assert.Equal(FlowInputPresentation.Messages, section.InputPresentation);
         Assert.Equal("失败", Field(section, "阶段"));
         Assert.Equal("fake", Field(section, "模型"));
         Assert.Equal("3", Field(section, "工具"));
         Assert.Equal("是", Field(section, "系统指令"));
-        Assert.Equal("2", Field(section, "请求次数"));
-        Assert.Equal("30", Field(section, "输入 token"));
-        Assert.Equal("8", Field(section, "输出 token"));
-        Assert.Equal("12", Field(section, "上下文 token"));
+        Assert.Equal(InfoLabels.Requests(usage), Field(section, "请求次数"));
+        foreach ((string label, string value) in InfoLabels.TokenEntries(usage))
+        {
+            Assert.Equal(value, Field(section, label));
+        }
+
+        Assert.Equal(InfoLabels.Context(usage), Field(section, "上下文"));
         Assert.Equal("是", Field(section, "恢复数据"));
-        Assert.Equal("结论、问题", Field(section, "契约端口"));
-        Assert.Equal("问题", Field(section, "未交回端口"));
 
         FlowSectionElement.Text detail = Assert.IsType<FlowSectionElement.Text>(section.Elements[^1]);
         Assert.Equal(["模型调用失败。"], detail.Lines);
         Assert.Equal(FlowTone.Error, detail.Tone);
     }
 
-    [Fact(DisplayName = "没有端口与失败说明时只留字段")]
+    [Fact(DisplayName = "没有失败说明时只留字段")]
     public void An_empty_report_keeps_the_fields_alone()
     {
         LlmExecutionReportPayload payload = new(
@@ -73,9 +80,10 @@ public sealed class LlmExecutionPresentationProviderTests
 
         Assert.Equal("开始", Field(section, "阶段"));
         Assert.Equal("—", Field(section, "模型"));
-        Assert.Equal("—", Field(section, "输入 token"));
+        Assert.Equal(InfoLabels.Requests(ExecutionUsage.None), Field(section, "请求次数"));
+        Assert.Equal("未提供", Field(section, "用量"));
+        Assert.Equal("未提供", Field(section, "上下文"));
         Assert.DoesNotContain(section.Elements, element => element is FlowSectionElement.Text);
-        Assert.Null(FieldOrNull(section, "契约端口"));
     }
 
     [Fact(DisplayName = "报告未记录按格式错误报出")]
@@ -124,10 +132,15 @@ public sealed class LlmExecutionPresentationProviderTests
         Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
     }
 
-    private static FlowPresentationSection Section(LlmExecutionReportPayload payload)
+    private static FlowPresentationSection Section(
+        LlmExecutionReportPayload payload,
+        ExecutionUsage? usage = null)
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(LlmExecutionReports.Executor, LlmExecutionReportCodec.Encode(payload)));
+            ExecutionSnapshots.With(
+                LlmExecutionReports.Executor,
+                LlmExecutionReportCodec.Encode(payload),
+                usage));
 
         Assert.False(section.IsError, section.FirstError.Description);
 

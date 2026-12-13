@@ -20,7 +20,7 @@ internal sealed record PageRegionSlot(
     int Bottom);
 
 /// <summary>一个区域的排布：段按段序纵向排列，段之间留一行间隔；表单页面的表单排在段之后并取满剩余高度。
-/// 保留自身视口的表格中，最后一个取满剩余高度；随正文滚动的表格与只读树按内容行数取高。
+/// 保留自身视口的表格与时间线中，最后一个取满剩余高度；随正文滚动的表格与只读树按内容行数取高。
 /// 没有保留视口的段时，全部段按内容行数取高并由区域整体滚动；排在取满高度之后的自区域底部起算。
 /// 判定是纯函数，界面只在布局期取用结果，不在绘制期按常量假设。</summary>
 internal static class PageRegionLayout
@@ -86,14 +86,16 @@ internal static class PageRegionLayout
         return plan;
     }
 
-    /// <summary>该段是否保留自身视口并争取取满剩余高度。随正文滚动的表格按内容行数取高，表单必定取满。</summary>
+    /// <summary>该段是否保留自身视口并争取取满剩余高度。随正文滚动的表格按内容行数取高，
+    /// 时间线保留自身视口并滚动，表单必定取满。</summary>
     /// <param name="segments">区域的段序列。</param>
     /// <param name="index">段序里的位置。</param>
     /// <param name="fillsTail">段之后是否有取满高度的表单。</param>
     private static bool Fills(IReadOnlyList<PageSegment> segments, int index, bool fillsTail) =>
         index >= segments.Count
             ? fillsTail
-            : segments[index] is PageSegment.Table table && !table.ScrollsWithRegion;
+            : segments[index] is PageSegment.Timeline
+                || segments[index] is PageSegment.Table table && !table.ScrollsWithRegion;
 
     /// <summary>该区域是否有可获得焦点的内容：有段或表单即可聚焦区域整体滚动，段内的条目、表格与树再按各自能力获得焦点。</summary>
     /// <param name="segments">区域的段序列。</param>

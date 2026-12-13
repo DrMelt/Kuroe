@@ -285,7 +285,6 @@ public sealed class PageMenuCoverageTests
             catalog ?? new StubCatalogPort(),
             settings ?? new StubSettingsPort(),
             TestPresentations.Catalog(),
-            new ProcessRecordPresentationCatalog(),
             TestPageShapes.Registry());
         PageNavigator navigator = new(content, PageCatalog.Root());
         navigator.Start();

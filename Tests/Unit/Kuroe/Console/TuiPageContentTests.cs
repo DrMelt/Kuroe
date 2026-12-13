@@ -2,6 +2,8 @@ using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Shared.Records;
 using Kuroe.Kernel.Execution.Shared.State;
 using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Kernel.Tasks.Presentation.Shared;
@@ -102,7 +104,7 @@ public sealed class TuiPageContentTests
             [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
             view.Commands);
         Assert.Equal(
-            [PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Records(task.Id)],
+            [PageKeys.Execution(new ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Records(task.Id)],
             view.Children.Select(child => child.Key));
         Assert.Equal(PageNames.NodeTree, view.Children[1].Name);
         Assert.Equal(PageNames.Records, view.Children[2].Name);
@@ -157,17 +159,19 @@ public sealed class TuiPageContentTests
         TuiPageContent content = Content(new StubTaskReader(task));
 
         PageDocument view = content.Read(
-            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7))));
+            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new ExecutionId(7))));
 
-        IReadOnlyList<PageField> fields = PageViews.Fields(view);
-        Assert.Contains(fields, field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
-        Assert.Contains(fields, field => field.Text.StartsWith("轮次：", StringComparison.Ordinal));
+        IReadOnlyList<PageTimelineItem> items = PageViews.TimelineItems(view);
+        PageTimelineItem summary = Assert.Single(items, item => item.Key == "summary");
+        Assert.Contains("节点甲", summary.Body, StringComparison.Ordinal);
+        Assert.Contains("轮次", summary.Body, StringComparison.Ordinal);
 
-        // 执行器数据一律来自执行表现目录给出的表现段，基础段不按节点种类分支
-        Assert.Contains(PageViews.Texts(view), line => line.Text == "样例执行信息。");
-        Assert.Contains(PageViews.Fields(view), field => field.Text == "阶段：成功");
-        Assert.Contains(PageViews.Texts(view), line => line.Text == "输入取值 0 条");
-        Assert.Contains(PageViews.Texts(view), line => line.Text == "过程记录");
+        // 执行器数据一律来自执行表现目录给出的表现段，基础项不按节点种类分支
+        PageTimelineItem executor = Assert.Single(items, item => item.Key == "executor");
+        Assert.Contains("样例执行信息。", executor.Body, StringComparison.Ordinal);
+        Assert.Contains("阶段：成功", executor.Body, StringComparison.Ordinal);
+        Assert.Equal("输入取值 0 条", Assert.Single(items, item => item.Key == "inputs").Header);
+        Assert.Equal("过程记录 0 条", Assert.Single(items, item => item.Key == "records-empty").Header);
         Assert.Equal([PageCommand.StopExecution], view.Commands);
         Assert.Equal(7, view.Context.Execution?.Id.Value);
         Assert.Equal(task, view.Context.Task);
@@ -213,7 +217,9 @@ public sealed class TuiPageContentTests
                 .Append(PageKeys.Execution(grand.Id)));
 
         Assert.DoesNotContain(PageViews.Texts(first), line => line.Text == PageNames.Missing);
-        Assert.Contains(PageViews.Fields(first), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(
+            PageViews.TimelineItems(first),
+            item => item.Key == "summary" && item.Body.Contains("节点甲", StringComparison.Ordinal));
         Assert.Contains(PageViews.Texts(first), line => line.Text == "样例执行信息。");
         Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), first.Name);
         Assert.Equal([PageCommand.StopExecution], first.Commands);
@@ -223,7 +229,9 @@ public sealed class TuiPageContentTests
 
         // 再进一层上游仍按末级执行标识定位，已收口的执行不给停止命令
         Assert.DoesNotContain(PageViews.Texts(second), line => line.Text == PageNames.Missing);
-        Assert.Contains(PageViews.Fields(second), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(
+            PageViews.TimelineItems(second),
+            item => item.Key == "summary" && item.Body.Contains("节点甲", StringComparison.Ordinal));
         Assert.Equal(Labels.ExecutionPage(grand.Id, "节点甲"), second.Name);
         Assert.Empty(second.Commands);
         Assert.Equal(grand.Id, second.Context.Execution?.Id);
@@ -273,15 +281,17 @@ public sealed class TuiPageContentTests
         Assert.Equal(Labels.ExecutionPage(upstream.Id, "节点甲"), navigator.Path.Leaf);
         Assert.Contains(taskName, navigator.Path.Title, StringComparison.Ordinal);
         Assert.Contains(
-            PageViews.Fields(navigator.Document!),
-            field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+            PageViews.TimelineItems(navigator.Document!),
+            item => item.Key == "summary" && item.Body.Contains("节点甲", StringComparison.Ordinal));
 
         navigator.Back();
         Assert.Equal(
             [PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id), PageKeys.Execution(current.Id)],
             navigator.Path.Keys);
         Assert.Equal(Labels.ExecutionPage(current.Id, "节点甲"), navigator.Path.Leaf);
-        Assert.Contains(PageViews.Fields(navigator.Document!), field => field.Text.StartsWith("节点：节点甲", StringComparison.Ordinal));
+        Assert.Contains(
+            PageViews.TimelineItems(navigator.Document!),
+            item => item.Key == "summary" && item.Body.Contains("节点甲", StringComparison.Ordinal));
 
         navigator.Back();
         Assert.Equal([PageNames.Root, PageNames.Tasks, PageKeys.Task(task.Id)], navigator.Path.Keys);
@@ -316,6 +326,45 @@ public sealed class TuiPageContentTests
         Assert.True(recordWriter.WatchesTaskChanges);
         Assert.Empty(tree.Commands);
         Assert.Empty(recordWriter.Commands);
+    }
+
+    [Fact(DisplayName = "过程记录页用时间线按发生顺序给出全部记录，头部带执行号")]
+    public void Records_page_lists_records_in_order()
+    {
+        TaskSnapshot task = TaskSnapshots.With(
+            1,
+            TaskState.Running,
+            [TaskSnapshots.Step("节点甲", FlowItemState.Running)]) with
+        {
+            RecordEntries =
+            [
+                new ProcessRecordEntry(
+                    TaskSnapshots.Created,
+                    ProcessRecordLevel.Information,
+                    "思考",
+                    "第一段",
+                    new ExecutionId(7)),
+                new ProcessRecordEntry(
+                    TaskSnapshots.Created.AddSeconds(1),
+                    ProcessRecordLevel.Warning,
+                    "工具",
+                    "第二段",
+                    new ExecutionId(8)),
+            ],
+        };
+        TuiPageContent content = Content(new StubTaskReader(task));
+
+        PageDocument view = content.Read(
+            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Records(task.Id)));
+
+        IReadOnlyList<PageTimelineItem> items = PageViews.TimelineItems(view);
+        Assert.Equal(2, items.Count);
+        Assert.Contains("#0", items[0].Header, StringComparison.Ordinal);
+        Assert.Contains("执行 #7", items[0].Header, StringComparison.Ordinal);
+        Assert.Equal("第一段", items[0].Body);
+        Assert.Contains("#1", items[1].Header, StringComparison.Ordinal);
+        Assert.Contains("警告", items[1].Header, StringComparison.Ordinal);
+        Assert.Equal(Tone.Warning, items[1].HeaderTone);
     }
 
     [Fact(DisplayName = "节点树与过程记录两个只读页的菜单只有刷新与返回")]
@@ -384,7 +433,7 @@ public sealed class TuiPageContentTests
             Assert.Single(PageViews.Texts(content.Read(
                 TasksPath()
                     .Append(PageKeys.Task(new TaskId(1)))
-                    .Append(PageKeys.Execution(new Kernel.Execution.Shared.Identity.ExecutionId(7)))
+                    .Append(PageKeys.Execution(new ExecutionId(7)))
                     .Append("不是执行键")))).Text);
     }
 
@@ -508,6 +557,5 @@ public sealed class TuiPageContentTests
         new StubCatalogPort(),
         new StubSettingsPort(),
         TestPresentations.Catalog(),
-        new ProcessRecordPresentationCatalog(),
         TestPageShapes.Registry());
 }

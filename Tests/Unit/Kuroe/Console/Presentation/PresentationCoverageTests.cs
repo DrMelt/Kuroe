@@ -181,6 +181,5 @@ public sealed class PresentationCoverageTests
         new StubCatalogPort(),
         new StubSettingsPort(),
         TestPresentations.Catalog(),
-        new ProcessRecordPresentationCatalog(),
         TestPageShapes.Registry());
 }

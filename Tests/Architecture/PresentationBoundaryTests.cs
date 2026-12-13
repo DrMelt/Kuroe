@@ -166,14 +166,16 @@ public sealed class PresentationBoundaryTests
         Assert.DoesNotContain("FlowImplementation?", template, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "执行详情给出输出段并在表现段失败时保留通用段")]
-    public void Execution_detail_owns_output_and_error_segments()
+    [Fact(DisplayName = "执行详情给出输出项并在表现段失败时保留通用项")]
+    public void Execution_detail_owns_output_and_error_items()
     {
-        string text = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "ExecutionDetail.cs"));
+        string detail = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "ExecutionDetail.cs"));
+        string timeline = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "ProcessTimeline.cs"));
 
-        Assert.Contains("AddOutputs(segments, execution)", text, StringComparison.Ordinal);
-        Assert.Contains("\"输出 0 个\"", text, StringComparison.Ordinal);
-        Assert.Contains("\"执行器表现\"", text, StringComparison.Ordinal);
+        Assert.Contains("ProcessTimeline.ForExecution", detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("Truncation", detail, StringComparison.Ordinal);
+        Assert.Contains("\"输出 0 个\"", timeline, StringComparison.Ordinal);
+        Assert.Contains("\"执行器表现\"", timeline, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "执行报告来源与记录捕获核对执行器身份")]
@@ -218,6 +220,7 @@ public sealed class PresentationBoundaryTests
             Path.Combine(directory, "Ports", "PageDocument.cs"),
             Path.Combine(directory, "Ports", "PageViewModel.cs"),
             Path.Combine(directory, "Ports", "PageSegment.cs"),
+            Path.Combine(directory, "Ports", "PageTimeline.cs"),
             Path.Combine(directory, "Ports", "IPageContent.cs"),
             Path.Combine(directory, "Ports", "PageCommandContext.cs"),
         ];

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>区域的构成：段按段序纵向排列并留出一行间隔。保留自身视口的表格与表单取满剩余高度，
+/// <summary>区域的构成：段按段序纵向排列并留出一行间隔。保留自身视口的表格、时间线与表单取满剩余高度，
 /// 其余段按内容行数取高，没有保留视口的段时由区域整体滚动。判定是纯函数。</summary>
 public sealed class PageRegionLayoutTests
 {
@@ -67,6 +67,19 @@ public sealed class PageRegionLayoutTests
         Assert.False(slot.Fills);
         Assert.Equal(table.RowCount, slot.Rows);
         Assert.Equal(table.RowCount, PageRegionLayout.RowsOf([table]));
+    }
+
+    [Fact(DisplayName = "时间线保留自身视口并取满剩余高度")]
+    public void A_timeline_keeps_its_own_viewport()
+    {
+        PageSegment.Timeline timeline = new(
+            [new PageTimelineItem("一", "头部", "正文", Tone.Normal, Tone.Normal, Expanded: false)]);
+
+        PageRegionSlot slot = Assert.Single(PageRegionLayout.Plan([timeline]));
+
+        Assert.True(slot.Fills);
+        Assert.Equal(timeline.RowCount, slot.Rows);
+        Assert.Equal(PageRegionLayout.MinimumFillRows, PageRegionLayout.RowsOf([timeline]));
     }
 
     [Fact(DisplayName = "只读树按内容行数取高，表单取满剩余高度")]

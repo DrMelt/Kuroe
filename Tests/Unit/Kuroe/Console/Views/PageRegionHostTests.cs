@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Views;
 
-/// <summary>区域落位与滚动：段之间留一行间隔。保留自身视口的表格与表单取满剩余高度，
+/// <summary>区域落位与滚动：段之间留一行间隔。保留自身视口的表格、时间线与表单取满剩余高度，
 /// 后续段自底部起算；没有保留视口的段时由区域整体滚动，进入新页可回到开头，刷新同一页保留偏移并跟随末尾。</summary>
 public sealed class PageRegionHostTests
 {
@@ -99,6 +99,25 @@ public sealed class PageRegionHostTests
         Assert.Equal(0, host.Frame.Y);
         Assert.Equal(4, host.Frame.Height);
         Assert.Equal(4, region.ContentRows);
+    }
+
+    [Fact(DisplayName = "时间线保留自身视口，正文区域不滚动")]
+    public void A_timeline_keeps_its_own_viewport()
+    {
+        PageRegionHost region = new() { Width = 20, Height = 10 };
+        region.Show(
+        [
+            new PageSegment.Timeline(
+                [new PageTimelineItem("一", "头部", "正文", Tone.Normal, Tone.Normal, Expanded: false)]),
+        ]);
+
+        region.Layout();
+
+        PageBodyHost host = Assert.IsType<PageBodyHost>(Assert.Single(region.SubViews));
+        Assert.False(region.ScrollsContent);
+        Assert.Equal(0, host.Frame.Y);
+        Assert.Equal(10, host.Frame.Height);
+        Assert.IsType<ProcessTimelineView>(host.CurrentView);
     }
 
     [Fact(DisplayName = "只读树随正文滚动时不显示树自身滚动条")]

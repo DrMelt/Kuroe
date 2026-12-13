@@ -1,4 +1,3 @@
-using Kuroe.Kernel.Presentation.Shared;
 using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
@@ -306,6 +305,5 @@ public sealed class CatalogAndSettingPageTests
             catalog ?? new StubCatalogPort(),
             settings ?? new StubSettingsPort(),
             TestPresentations.Catalog(),
-            new ProcessRecordPresentationCatalog(),
             TestPageShapes.Registry());
 }

@@ -72,11 +72,13 @@ public sealed class RestartPresentationTests : IDisposable
         Section(restarted, restored, LlmExecutionReports.Executor, section =>
         {
             Assert.Equal("fake", Field(section, "模型"));
-            Assert.Equal("1", Field(section, "请求次数"));
-            Assert.Equal("10", Field(section, "输入 token"));
-            Assert.Equal("5", Field(section, "输出 token"));
-            Assert.Equal("10", Field(section, "上下文 token"));
-            Assert.Equal("结论", Field(section, "契约端口"));
+            Assert.Equal(InfoLabels.Requests(LlmUsage), Field(section, "请求次数"));
+            foreach ((string label, string value) in InfoLabels.TokenEntries(LlmUsage))
+            {
+                Assert.Equal(value, Field(section, label));
+            }
+
+            Assert.Equal(InfoLabels.Context(LlmUsage), Field(section, "上下文"));
         });
     }
 

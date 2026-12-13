@@ -34,13 +34,12 @@ internal sealed class TuiPageContent(
     ICatalogPort catalog,
     ISettingsPort settings,
     ExecutionPresentationCatalog presentations,
-    ProcessRecordPresentationCatalog recordPresentations,
     PageShapeRegistry shapes) : IPageContent
 {
     private readonly StartupBanner _banner = new(summary);
     private readonly DialoguePage _dialogue = new(assistant, shapes);
     private readonly TaskOverviewPage _overview = new(tasks, time);
-    private readonly ExecutionDetailPage _execution = new(tasks, time, presentations, recordPresentations);
+    private readonly ExecutionDetailPage _execution = new(tasks, time, presentations);
     private readonly FlowDetailPage _flowDetail = new(flows, shapes);
     private readonly CatalogPage _catalogPage = new(catalog);
     private readonly SettingsPage _settingsPage = new(settings);
@@ -302,10 +301,9 @@ internal sealed class TuiPageContent(
             Context = new PageCommandContext { Task = task },
         };
 
-    /// <summary>过程记录只读页：显示全部条目，刷新时保持滚动位置。</summary>
+    /// <summary>过程记录只读页：按发生顺序给出全部条目的时间线，刷新时保持展开与滚动状态。</summary>
     private PageDocument RecordsPage(TaskSnapshot task) =>
-        new(new PageViewModel.BlockPage(
-            RecordSegments.Of(task.RecordEntries, recordPresentations, withExecution: true)))
+        new(new PageViewModel.BlockPage([ProcessTimeline.ForTask(task)]))
         {
             Name = PageNames.Records,
             WatchesTaskChanges = true,

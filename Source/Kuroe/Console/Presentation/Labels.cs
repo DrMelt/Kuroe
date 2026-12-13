@@ -38,18 +38,6 @@ internal static class Labels
     /// <summary>耗时的展示名。</summary>
     public static string Elapsed(TimeSpan span) => InfoLabels.Elapsed(span);
 
-    /// <summary>请求次数的展示名。</summary>
-    public static string Requests(Kernel.Execution.Shared.Usage.ExecutionUsage usage) =>
-        InfoLabels.Requests(usage);
-
-    /// <summary>token 用量的展示条目。</summary>
-    public static IReadOnlyList<(string Label, string Value)> TokenEntries(
-        Kernel.Execution.Shared.Usage.ExecutionUsage usage) => InfoLabels.TokenEntries(usage);
-
-    /// <summary>上下文的展示名。</summary>
-    public static string Context(Kernel.Execution.Shared.Usage.ExecutionUsage usage) =>
-        InfoLabels.Context(usage);
-
     /// <summary>任务页面的段名：任务短键与标题。</summary>
     /// <param name="task">任务号。</param>
     /// <param name="title">任务标题。</param>

@@ -5,11 +5,11 @@ using Kuroe.Kernel.Presentation.Shared;
 
 namespace Kuroe.Host.Ability.Runner.Llm;
 
-/// <summary>Llm 执行的表现提供者：按快照上的执行器身份把 Llm 执行报告解码为表现段。
+/// <summary>Llm 执行的表现提供者：按快照上的执行器身份把 Llm 执行报告与执行用量解码为表现段。
 /// 报告未记录、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
 public sealed class LlmExecutionPresentationProvider : IExecutionPresentationProvider
 {
-    private const string Title = "Llm 执行";
+    private const string Title = "LLM 执行信息";
 
     /// <inheritdoc/>
     public ExecutorIdentity Executor => LlmExecutionReports.Executor;
@@ -34,21 +34,19 @@ public sealed class LlmExecutionPresentationProvider : IExecutionPresentationPro
             new FlowSectionElement.Field("模型", ExecutionReportLabels.Text(report.Model)),
             new FlowSectionElement.Field("工具", ExecutionReportLabels.Count(report.Tools)),
             new FlowSectionElement.Field("系统指令", ExecutionReportLabels.Flag(report.HasSystemPrompt)),
-            new FlowSectionElement.Field("请求次数", ExecutionReportLabels.Count(report.Requests)),
-            new FlowSectionElement.Field("输入 token", ExecutionReportLabels.Count(report.InputTokens)),
-            new FlowSectionElement.Field("输出 token", ExecutionReportLabels.Count(report.OutputTokens)),
-            new FlowSectionElement.Field("上下文 token", ExecutionReportLabels.Count(report.ContextTokens)),
+            new FlowSectionElement.Field("请求次数", InfoLabels.Requests(snapshot.Usage)),
+            .. InfoLabels.TokenEntries(snapshot.Usage)
+                .Select(entry => new FlowSectionElement.Field(entry.Label, entry.Value)),
+            new FlowSectionElement.Field("上下文", InfoLabels.Context(snapshot.Usage)),
             new FlowSectionElement.Field("恢复数据", ExecutionReportLabels.Flag(report.Resumable)),
-            .. Ports("契约端口", report.ContractPorts),
-            .. Ports("未交回端口", report.OutstandingPorts),
             .. Detail(report.Detail),
         ];
 
-        return new FlowPresentationSection(Title, elements);
+        return new FlowPresentationSection(Title, elements)
+        {
+            InputPresentation = FlowInputPresentation.Messages,
+        };
     }
-
-    private static IEnumerable<FlowSectionElement> Ports(string label, IReadOnlyList<string> ports) =>
-        ports.Count == 0 ? [] : [new FlowSectionElement.Field(label, string.Join('、', ports))];
 
     private static IEnumerable<FlowSectionElement> Detail(string? detail) =>
         ExecutionReportLabels.Detail(detail) is { } element ? [element] : [];

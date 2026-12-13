@@ -10,7 +10,7 @@ using Kuroe.Console.Presentation;
 namespace Kuroe.Console.Views;
 
 /// <summary>页面内一块区域的托管视图：段按段序纵向排列，段之间留一行间隔，每段按形状交给色调文本、标准表格、
-/// 标准树、表单或条目视图；表单页面的表单排在段之后并保留自身视口。未声明随正文滚动的表格与表单保留自身视口，
+/// 标准树、时间线、表单或条目视图；表单页面的表单排在段之后并保留自身视口。未声明随正文滚动的表格、时间线与表单保留自身视口，
 /// 最后一个这样的项取满剩余高度；其余区域由自身承载整体滚动，段按内容行数取高，选择与焦点把目标行带入可见范围。
 /// 动作只经条目、表格行与树节点交出，表单只交出提交请求，区域本身不解释动作含义。</summary>
 internal sealed class PageRegionHost : View
@@ -341,7 +341,7 @@ internal sealed class PageRegionHost : View
 
 /// <summary>页面正文的一段或表单：表格段交给标准 TableView，段标题交给文本视图并与表格同时可见，
 /// 带动作的树段交给标准树视图，只读树按内容行数随区域滚动；文本段交给按行着色的 ToneLinesView，
-/// 表单交给 FormPane，字段段与条目段交给逐行渲染的 PageBodyView。
+/// 时间线段交给自滚动的 ProcessTimelineView，表单交给 FormPane，字段段与条目段交给逐行渲染的 PageBodyView。
 /// 随正文滚动时页码键与滚轮交给所在区域，保留自身视口时由控件自身滚动。</summary>
 internal sealed class PageBodyHost : View
 {
@@ -350,6 +350,7 @@ internal sealed class PageBodyHost : View
     private readonly ToneLinesView _sectionTitle;
     private readonly PageTableView _table;
     private readonly PageTreeView _tree;
+    private readonly ProcessTimelineView _timeline;
     private readonly Dictionary<(Tone Tone, bool Selectable), Scheme> _rowSchemes = [];
     private IReadOnlyList<PageTableRow> _tableRows = [];
     private IReadOnlyList<int> _tableDesiredWidths = [];
@@ -451,8 +452,23 @@ internal sealed class PageBodyHost : View
                 FocusEntered?.Invoke();
             }
         };
+        _timeline = new ProcessTimelineView
+        {
+            X = 0,
+            Y = 0,
+            Width = Dim.Fill(),
+            Height = Dim.Fill(),
+            Visible = false,
+        };
+        _timeline.HasFocusChanged += (_, e) =>
+        {
+            if (e.NewValue)
+            {
+                FocusEntered?.Invoke();
+            }
+        };
         _current = _entries;
-        Add(_entries, _sectionTitle, _text, _table, _tree);
+        Add(_entries, _sectionTitle, _text, _table, _tree, _timeline);
     }
 
     /// <summary>段携带的动作被请求，界面据此交给页面控制器。</summary>
@@ -486,6 +502,7 @@ internal sealed class PageBodyHost : View
         ToneLinesView text => text.ContentRows,
         PageTableView => _tableRows.Count + PageTable.HeaderRows + (_tableTitleShown ? 1 : 0),
         PageTreeView => _treeRows,
+        ProcessTimelineView => Math.Max(1, Viewport.Height),
         FormPane form => form.ContentRows,
         _ => Math.Max(1, _current.Frame.Height),
     };
@@ -540,7 +557,12 @@ internal sealed class PageBodyHost : View
                 return TableSelectedRow();
             }
 
-            return ReferenceEquals(_current, _tree) ? TreeSelectedRow() : null;
+            if (ReferenceEquals(_current, _tree))
+            {
+                return TreeSelectedRow();
+            }
+
+            return ReferenceEquals(_current, _timeline) ? _timeline.SelectedRow : null;
         }
     }
 
@@ -590,7 +612,7 @@ internal sealed class PageBodyHost : View
     public IReadOnlyList<string>? FormValues =>
         ReferenceEquals(_current, _form) && _form is not null ? _form.Values : null;
 
-    /// <summary>换一段内容，按段的形状选择标准树、标准表格、标准文本、表单或条目视图。</summary>
+    /// <summary>换一段内容，按段的形状选择标准树、标准表格、标准文本、时间线、表单或条目视图。</summary>
     /// <param name="segment">段。</param>
     public void Show(PageSegment segment)
     {
@@ -601,6 +623,7 @@ internal sealed class PageBodyHost : View
             PageSegment.Tree tree => ShowTree(tree),
             PageSegment.Fields fields => ShowEntries([.. fields.Values.Select(field => field.ToEntry())], fields.Title),
             PageSegment.Entries entries => ShowEntries(entries.Values, entries.Title),
+            PageSegment.Timeline timeline => ShowTimeline(timeline),
             _ => _entries,
         };
 
@@ -643,6 +666,7 @@ internal sealed class PageBodyHost : View
         _text.Visible = ReferenceEquals(_text, next);
         _table.Visible = ReferenceEquals(_table, next);
         _tree.Visible = ReferenceEquals(_tree, next);
+        _timeline.Visible = ReferenceEquals(_timeline, next);
         _form?.Visible = ReferenceEquals(_form, next);
 
         _current = next;
@@ -964,6 +988,14 @@ internal sealed class PageBodyHost : View
             : segment.Lines);
 
         return _text;
+    }
+
+    /// <summary>时间线段交自滚动时间线视图，展开与折叠状态由该视图保存。</summary>
+    private ProcessTimelineView ShowTimeline(PageSegment.Timeline segment)
+    {
+        _timeline.Show(segment);
+
+        return _timeline;
     }
 
     /// <summary>字段段与条目段交条目视图，只含只读条目的段不可聚焦，由区域承担滚动。

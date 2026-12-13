@@ -26,6 +26,15 @@ internal static class TestPresentations
         return catalog;
     }
 
+    /// <summary>登记了消息输入呈现提供者的执行表现目录。</summary>
+    public static ExecutionPresentationCatalog MessageCatalog()
+    {
+        ExecutionPresentationCatalog catalog = new();
+        catalog.Register(new MessageExecutionPresentationProvider());
+
+        return catalog;
+    }
+
     /// <summary>按执行器身份给出固定表现段的提供者。</summary>
     private sealed class StubExecutionPresentationProvider : IExecutionPresentationProvider
     {
@@ -34,5 +43,16 @@ internal static class TestPresentations
 
         /// <inheritdoc/>
         public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot) => SectionOfPage;
+    }
+
+    /// <summary>按执行器身份给出消息输入呈现方式的提供者。</summary>
+    private sealed class MessageExecutionPresentationProvider : IExecutionPresentationProvider
+    {
+        /// <inheritdoc/>
+        public ExecutorIdentity Executor => TaskSnapshots.Executor;
+
+        /// <inheritdoc/>
+        public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot) =>
+            SectionOfPage with { InputPresentation = FlowInputPresentation.Messages };
     }
 }

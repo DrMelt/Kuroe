@@ -1,6 +1,6 @@
 namespace Kuroe.Console.Ports;
 
-/// <summary>页面的一段：字段、文本、表格、树或条目，按段序纵向排列并留一行间隔。
+/// <summary>页面的一段：字段、文本、表格、树、条目或时间线，按段序纵向排列并留一行间隔。
 /// 段只承载已经备好的内容，不含界面库类型、焦点、布局与命令含义；动作只挂在条目、表格行与树节点上。</summary>
 internal abstract record PageSegment
 {
@@ -71,6 +71,21 @@ internal abstract record PageSegment
 
         private static IEnumerable<PageTreeNode> Walk(IReadOnlyList<PageTreeNode> nodes) =>
             nodes.SelectMany(node => Walk(node.Children).Prepend(node));
+    }
+
+    /// <summary>时间线段：顺序排列的可折叠项保留自身视口并滚动，实际高度由承载视图给出。
+    /// 项只承载头部与完整正文，展开与折叠状态由界面保存。</summary>
+    /// <param name="Items">时间线项，按展示顺序。</param>
+    public sealed record Timeline(IReadOnlyList<PageTimelineItem> Items) : PageSegment
+    {
+        /// <summary>时间线段的稳定标识，切换页面时据此重置展开与选中状态。</summary>
+        public string? Key { get; init; }
+
+        /// <inheritdoc/>
+        public override int RowCount => Math.Max(1, Items.Count);
+
+        /// <inheritdoc/>
+        public override IEnumerable<PageRowAction> Actions => [];
     }
 
     /// <summary>条目段：可带段标题的一组条目，条目可以携带动作，交可聚焦的条目视图。</summary>

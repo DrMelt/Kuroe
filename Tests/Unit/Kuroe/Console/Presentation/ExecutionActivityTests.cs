@@ -8,35 +8,38 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;
 
-/// <summary>未收口执行在状态后附当前活动：执行详情、任务概览的执行清单与节点树三处同一拼法，
-/// 已收口的执行不带活动，活动为空时只给状态。拼法与文案都取自展示层的同一处。</summary>
+/// <summary>当前活动在任务概览的执行清单与节点树中与状态分列或附在状态后，执行详情用独立的活动项。
+/// 已收口的执行不给活动，活动为空时给占位。拼法与文案都取自展示层的同一处。</summary>
 public sealed class ExecutionActivityTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 10, 0, TimeSpan.Zero);
 
-    [Fact(DisplayName = "执行详情的状态字段在未收口时附上当前活动")]
-    public void Execution_detail_appends_the_activity_while_it_is_live()
+    [Fact(DisplayName = "执行详情的时间线概要分开给出状态与当前活动，活动完整")]
+    public void Execution_detail_shows_state_and_the_full_activity()
     {
-        Assert.Contains(
-            Summary(Task("调用工具 file/read"), Snapshot("调用工具 file/read")),
-            field => field.Text == $"状态：{Labels.Of(ExecutionState.Running)}（调用工具 file/read）");
-        Assert.Contains(
-            Summary(Task("思考"), Snapshot("思考")),
-            field => field.Text == $"状态：{Labels.Of(ExecutionState.Running)}（思考）");
+        PageTimelineItem summary = Summary(Task("调用工具 file/read"), Snapshot("调用工具 file/read"));
+
+        Assert.Contains(Labels.Of(ExecutionState.Running), summary.Body, StringComparison.Ordinal);
+        Assert.Contains("活动", summary.Body, StringComparison.Ordinal);
+        Assert.Contains("调用工具 file/read", summary.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain(Truncation.Mark, summary.Body, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "已收口的执行即使留有活动也只给状态")]
+    [Fact(DisplayName = "已收口的执行不给活动")]
     public void Settled_executions_drop_the_activity()
     {
-        ExecutionSnapshot settled = Snapshot("输出") with
+        ExecutionSnapshot settled = Snapshot("活动甲") with
         {
             State = ExecutionState.Succeeded,
             FinishedAt = Now,
         };
 
-        Assert.Contains(
-            Summary(Task("输出"), settled),
-            field => field.Text == $"状态：{Labels.Of(ExecutionState.Succeeded)}");
+        PageTimelineItem summary = Summary(Task("活动甲"), settled);
+
+        Assert.Contains(Labels.Of(ExecutionState.Succeeded), summary.Body, StringComparison.Ordinal);
+        Assert.Contains("活动", summary.Body, StringComparison.Ordinal);
+        Assert.Contains("—", summary.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("活动甲", summary.Body, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "任务概览的执行表把状态与当前活动分列")]
@@ -87,6 +90,9 @@ public sealed class ExecutionActivityTests
 
         Assert.Equal(Labels.Of(ExecutionState.Running), Labels.Activity(ExecutionState.Running, null));
         Assert.Equal(Labels.Of(ExecutionState.Running), Labels.Activity(ExecutionState.Running, string.Empty));
+        PageTimelineItem summary = Summary(Task(string.Empty), Snapshot(string.Empty));
+        Assert.Contains("活动", summary.Body, StringComparison.Ordinal);
+        Assert.Contains("—", summary.Body, StringComparison.Ordinal);
         PageTableRow row = Assert.Single(Executions(overview, Now).Value.Rows);
         Assert.Equal(Labels.Of(ExecutionState.Running), row.Cells[3]);
         Assert.Equal("—", row.Cells[4]);
@@ -96,11 +102,13 @@ public sealed class ExecutionActivityTests
             text => text.Contains($"第 1 轮 · {Labels.Of(ExecutionState.Running)} ·", StringComparison.Ordinal));
     }
 
-    /// <summary>执行详情概要段的字段。</summary>
+    /// <summary>执行详情时间线的概要项。</summary>
     /// <param name="task">任务快照。</param>
     /// <param name="execution">执行快照。</param>
-    private static IReadOnlyList<PageField> Summary(TaskSnapshot task, ExecutionSnapshot execution) =>
-        PageViews.Fields(new ExecutionDetail(TestPresentations.Catalog(), new ProcessRecordPresentationCatalog()).Segments(task, execution, Now));
+    private static PageTimelineItem Summary(TaskSnapshot task, ExecutionSnapshot execution) =>
+        Assert.Single(
+            PageViews.TimelineItems(new ExecutionDetail(TestPresentations.Catalog()).Segments(task, execution, Now)),
+            item => item.Key == "summary");
 
     /// <summary>概览里的执行表，按分区标题定位。</summary>
     /// <param name="task">任务快照。</param>
