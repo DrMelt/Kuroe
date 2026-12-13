@@ -53,7 +53,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 3. 等待任务进入完成、阻塞、暂停或终止。暂停时给出失败说明、用量与恢复提示。
 4. 给出退出码。
 
-`run` 不接受 `--answer` 与 `--approve`；流程包含 `Input` 或 `Approval` 节点时返回 1 并输出原因。
+`run` 不接受 `--answer` 与 `--approve`，这两个选项只用于给出明确错误。
 
 | 码  | 含义                             |
 | --- | -------------------------------- |
@@ -66,7 +66,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 
 ## 流程支持范围
 
-CLI 注册的图流程节点为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`。包含 `Input` 或 `Approval` 的流程由图流程与 MAF 各装配一次，图流程变体不可用，MAF 变体可用；`flow list` 显示 MAF 变体，`flow show` 与 `run` 必须选择 `--engine maf`。CLI 不提供回答等待的命令，`run` 提交后进程退出，等待步骤在 Console 中回答。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/` 下任意层级的 `.node.json` 文件。
+CLI 注册的节点类型为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`，图流程与 MAF 共用这一份注册。包含 `Input` 或 `Approval` 的流程两个实现都装配失败，`flow list` 把它列入不可用流程并给出原因，`run` 与 `flow show` 无论选哪个引擎都返回 1。CLI 不提供回答与批准，含停驻的流程只能在 Console 中运行，见[任务与执行](../usage/tasks-and-execution.md#停驻)。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/` 下任意层级的 `.node.json` 文件。
 
 流程有多个变体时，`run` 与 `flow show` 用 `--engine graph` 或 `--engine maf` 选择实现。只有一个变体时可以省略。存在多个变体且未给 `--engine` 时命令返回可用实现列表。
 
