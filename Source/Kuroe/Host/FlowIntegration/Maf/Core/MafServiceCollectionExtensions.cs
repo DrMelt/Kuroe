@@ -7,7 +7,7 @@ using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;
 using Kuroe.Maf.Control;
 using Kuroe.Maf.Persistence;
-using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuroe.Host.FlowIntegration.Maf;

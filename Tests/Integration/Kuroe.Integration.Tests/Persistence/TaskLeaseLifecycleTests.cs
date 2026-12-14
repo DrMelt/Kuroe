@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Kernel.Tasks.Persistence.Files;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Kernel.TaskModel.Persistence.FileSystem;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Persistence;

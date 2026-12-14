@@ -1,6 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Tests.Validation;

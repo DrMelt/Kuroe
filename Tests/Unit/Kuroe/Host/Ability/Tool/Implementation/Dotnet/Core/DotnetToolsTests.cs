@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Ability.Tool.Implementation.Command;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 using Xunit;

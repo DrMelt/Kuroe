@@ -1,6 +1,6 @@
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

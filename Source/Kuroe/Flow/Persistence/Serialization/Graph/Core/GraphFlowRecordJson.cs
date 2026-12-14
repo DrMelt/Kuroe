@@ -1,4 +1,4 @@
-using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

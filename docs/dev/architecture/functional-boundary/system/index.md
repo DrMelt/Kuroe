@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart TD
-    Files["工作区文件<br>Files"]
+    FileSystem["工作区文件<br>FileSystem"]
     Process["进程执行<br>Process"]
 ```
 
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
-| 工作区文件 | `Files.Contract` | [files-contract](files/files-contract.md) |
-| 工作区文件 | `Files` | [files](files/files.md) |
+| 工作区文件 | `FileSystem.Contract` | [file-system-contract](file-system/file-system-contract.md) |
+| 工作区文件 | `FileSystem` | [file-system](file-system/file-system.md) |
 | 进程执行 | `Process` | [process](process/process.md) |

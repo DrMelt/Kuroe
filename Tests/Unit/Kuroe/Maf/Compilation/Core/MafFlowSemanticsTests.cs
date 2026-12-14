@@ -8,7 +8,7 @@ using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Maf.Definition;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

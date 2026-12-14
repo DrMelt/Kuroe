@@ -1,18 +1,18 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;

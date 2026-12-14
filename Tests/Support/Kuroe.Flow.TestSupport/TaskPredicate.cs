@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
 
 namespace Kuroe.Flow.TestSupport;
 

@@ -1,6 +1,6 @@
 using ErrorOr;
-using Files.Contract;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Errors;
+using FileSystem.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Platform;
 

@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Kernel.Control.Contract;

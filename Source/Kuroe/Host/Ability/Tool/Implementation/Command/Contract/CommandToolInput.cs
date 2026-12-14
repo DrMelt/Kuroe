@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 

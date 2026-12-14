@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Catalog.Contract;
 

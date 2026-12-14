@@ -17,7 +17,7 @@ public sealed class PresentationBoundaryTests
             "Kuroe.Kernel.Presentation.Contract.csproj");
 
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
 
         ReferencesStayUnder(project, "Kuroe.Kernel.Presentation.Contract", "执行共享层与任务共享层", execution, tasks);
         ReferencesExclude(
@@ -29,8 +29,8 @@ public sealed class PresentationBoundaryTests
             Path.Combine(KuroeRoot, "Host"),
             Path.Combine(KernelRoot, "Control"),
             Path.Combine(KernelRoot, "Input"),
-            Path.Combine(KernelRoot, "Tasks", "Runtime"),
-            Path.Combine(KernelRoot, "Tasks", "Presentation"));
+            Path.Combine(KernelRoot, "TaskModel", "Runtime"),
+            Path.Combine(KernelRoot, "TaskModel", "Presentation"));
     }
 
     [Fact(DisplayName = "任务表现层只引用中性契约")]
@@ -38,17 +38,17 @@ public sealed class PresentationBoundaryTests
     {
         string project = Path.Combine(
             KernelRoot,
-            "Tasks",
+            "TaskModel",
             "Presentation",
             "Contract",
-            "Kuroe.Kernel.Tasks.Presentation.Contract.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+            "Kuroe.Kernel.TaskModel.Presentation.Contract.csproj");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
         string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
 
         ReferencesStayUnder(
             project,
-            "Kuroe.Kernel.Tasks.Presentation.Contract",
+            "Kuroe.Kernel.TaskModel.Presentation.Contract",
             "中性契约",
             tasks,
             execution,
@@ -184,7 +184,7 @@ public sealed class PresentationBoundaryTests
         string source = File.ReadAllText(Path.Combine(
             KernelRoot, "Execution", "Contract", "Report", "ExecutionReportSource.cs"));
         string capture = File.ReadAllText(Path.Combine(
-            KernelRoot, "Execution", "Records", "Contract", "ExecutionRecordCapture.cs"));
+            KernelRoot, "Execution", "Record", "Contract", "ExecutionRecordCapture.cs"));
 
         Assert.Contains("report.Executor != _executor", source, StringComparison.Ordinal);
         Assert.Contains("snapshot.Report.Executor != snapshot.Request.Executor", capture, StringComparison.Ordinal);
@@ -193,7 +193,7 @@ public sealed class PresentationBoundaryTests
     [Fact(DisplayName = "树节点携带并映射语义色调")]
     public void TreeNodesCarryAndMapSemanticTones()
     {
-        string node = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Ports", "PageTree.cs"));
+        string node = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "PortContract", "PageTree.cs"));
         string mapping = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "PageSegments.cs"));
 
         Assert.Contains("Tone Tone = Tone.Normal", node, StringComparison.Ordinal);
@@ -217,12 +217,12 @@ public sealed class PresentationBoundaryTests
         string directory = Path.Combine(KuroeRoot, "Console");
         string[] contracts =
         [
-            Path.Combine(directory, "Ports", "PageDocument.cs"),
-            Path.Combine(directory, "Ports", "PageViewModel.cs"),
-            Path.Combine(directory, "Ports", "PageSegment.cs"),
-            Path.Combine(directory, "Ports", "PageTimeline.cs"),
-            Path.Combine(directory, "Ports", "IPageContent.cs"),
-            Path.Combine(directory, "Ports", "PageCommandContext.cs"),
+            Path.Combine(directory, "PortContract", "PageDocument.cs"),
+            Path.Combine(directory, "PortContract", "PageViewModel.cs"),
+            Path.Combine(directory, "PortContract", "PageSegment.cs"),
+            Path.Combine(directory, "PortContract", "PageTimeline.cs"),
+            Path.Combine(directory, "PortContract", "IPageContent.cs"),
+            Path.Combine(directory, "PortContract", "PageCommandContext.cs"),
         ];
 
         foreach (string file in contracts)

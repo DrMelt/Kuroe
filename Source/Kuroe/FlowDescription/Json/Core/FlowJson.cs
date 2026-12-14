@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.FlowDescription.Json.Files;
+using Kuroe.FlowDescription.Json.FileSystem;
 using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.FlowDescription.Json;

@@ -1,7 +1,7 @@
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Definition;
 using Xunit;
 

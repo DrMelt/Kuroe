@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 
 namespace Kuroe.Kernel.Execution.Contract.Runtime;
 

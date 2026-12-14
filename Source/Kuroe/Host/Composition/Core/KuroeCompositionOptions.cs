@@ -1,5 +1,5 @@
-using Files.Contract;
-using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
+using FileSystem.Contract;
+using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
 
 namespace Kuroe.Host.Composition;
 

@@ -19,7 +19,7 @@
         <ProjectReference Include="..\Host\Assistant\Core\Kuroe.Host.Assistant.csproj" />
         <ProjectReference Include="..\Host\FlowIntegration\GraphFlow\Core\Kuroe.Host.FlowIntegration.GraphFlow.csproj" />
         <ProjectReference Include="..\Host\FlowIntegration\Maf\Core\Kuroe.Host.FlowIntegration.Maf.csproj" />
-        <ProjectReference Include="..\Host\FlowIntegration\Flows\Core\Kuroe.Host.FlowIntegration.Flows.csproj" />
+        <ProjectReference Include="..\Host\FlowIntegration\Flow\Core\Kuroe.Host.FlowIntegration.Flow.csproj" />
         <ProjectReference Include="..\Host\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
         <ProjectReference Include="..\Host\Ability\Node\Approval\Core\Kuroe.Host.Ability.Node.Approval.csproj" />
         <ProjectReference Include="..\Host\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
@@ -32,11 +32,11 @@
         <ProjectReference Include="..\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
         <ProjectReference Include="..\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
         <ProjectReference Include="..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
-        <ProjectReference Include="..\Kernel\Tasks\Runtime\Kuroe.Kernel.Tasks.Runtime.csproj" />
-        <ProjectReference Include="..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
-        <ProjectReference Include="..\Kernel\Tasks\Presentation\Contract\Kuroe.Kernel.Tasks.Presentation.Contract.csproj" />
-        <ProjectReference Include="..\Kernel\Tasks\Persistence\Restoring\Contract\Kuroe.Kernel.Tasks.Persistence.Restoring.Contract.csproj" />
-        <ProjectReference Include="..\Kernel\Tasks\Persistence\Files\Contract\Kuroe.Kernel.Tasks.Persistence.Files.Contract.csproj" />
+        <ProjectReference Include="..\Kernel\TaskModel\Runtime\Kuroe.Kernel.TaskModel.Runtime.csproj" />
+        <ProjectReference Include="..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\Kernel\TaskModel\Persistence\Restoring\Contract\Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract.csproj" />
+        <ProjectReference Include="..\Kernel\TaskModel\Persistence\FileSystem\Contract\Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -46,7 +46,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Files\Contract\Files.Contract.csproj" />
+        <ProjectReference Include="..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
     </ItemGroup>
 
     <ItemGroup>

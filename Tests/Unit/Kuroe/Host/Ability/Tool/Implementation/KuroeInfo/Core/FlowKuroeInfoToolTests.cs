@@ -1,11 +1,11 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;

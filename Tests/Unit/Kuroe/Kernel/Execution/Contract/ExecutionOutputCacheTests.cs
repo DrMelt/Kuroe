@@ -1,5 +1,5 @@
 using Kuroe.Kernel.Execution.Contract.Output;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;

@@ -6,7 +6,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Node\Command\Core\Kuroe.Host.Ability.Node.Command.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Runtime\Kuroe.Kernel.Tasks.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Runtime\Kuroe.Kernel.TaskModel.Runtime.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Core\Kuroe.Kernel.Execution.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
@@ -16,7 +16,7 @@
     </ItemGroup>
 
 <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
     </ItemGroup>
 
 <ItemGroup>

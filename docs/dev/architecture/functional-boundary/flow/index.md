@@ -4,8 +4,8 @@
 
 ```mermaid
 flowchart TD
-    GraphFlow["图流程<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Library,Persistence,Records}"]
-    MafFlow["MAF 流程<br>Kuroe/Maf/{Compilation,Control,Definition,Persistence,Records}"]
+    GraphFlow["图流程<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Library,Persistence,Record}"]
+    MafFlow["MAF 流程<br>Kuroe/Maf/{Compilation,Control,Definition,Persistence,Record}"]
     CodeFlow["代码流程存档<br>Kuroe/CodeFlow"]
 ```
 
@@ -13,5 +13,5 @@ flowchart TD
 | --- | --- | --- |
 | 图流程 |  | [graph](graph/index.md) |
 | MAF 流程 |  | [maf](maf/index.md) |
-| 代码流程存档 | `Kuroe.CodeFlow.Records.Contract` | [kuroe-code-flow-records-contract](code/kuroe-code-flow-records-contract.md) |
+| 代码流程存档 | `Kuroe.CodeFlow.Record.Contract` | [kuroe-code-flow-record-contract](code/kuroe-code-flow-record-contract.md) |
 | 代码流程存档 | `Kuroe.CodeFlow.Persistence` | [kuroe-code-flow-persistence](code/kuroe-code-flow-persistence.md) |

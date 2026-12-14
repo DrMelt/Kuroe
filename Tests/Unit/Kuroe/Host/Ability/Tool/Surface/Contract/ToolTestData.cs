@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Contract.Tests;
 

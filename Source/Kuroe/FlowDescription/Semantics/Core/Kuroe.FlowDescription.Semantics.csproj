@@ -7,6 +7,6 @@
     <ItemGroup>
         <ProjectReference Include="..\Contract\Kuroe.FlowDescription.Semantics.Contract.csproj" />
         <ProjectReference Include="..\..\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
     </ItemGroup>
 </Project>

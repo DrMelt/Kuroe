@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Errors;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
-using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePaths;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
 using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;

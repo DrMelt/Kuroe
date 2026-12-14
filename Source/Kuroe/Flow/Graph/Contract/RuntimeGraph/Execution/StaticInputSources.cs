@@ -1,6 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 

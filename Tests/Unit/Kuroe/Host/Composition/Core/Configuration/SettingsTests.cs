@@ -2,7 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Kuroe.Host.Composition.Configuration;
-using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Platform.Configuration;
 using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.TestSupport;

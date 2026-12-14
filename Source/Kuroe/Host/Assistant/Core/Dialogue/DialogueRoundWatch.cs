@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Pending;
-using Kuroe.Kernel.Tasks.Runtime;
+using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Host.Assistant.Dialogue;

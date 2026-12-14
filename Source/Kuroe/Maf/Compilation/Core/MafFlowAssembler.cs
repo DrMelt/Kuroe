@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Semantics.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Compilation.Projection;
 using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;

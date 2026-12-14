@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Console.Ports;
+using Kuroe.Console.PortContract;
 using Kuroe.Flow.Library;
 
 namespace Kuroe.Console;

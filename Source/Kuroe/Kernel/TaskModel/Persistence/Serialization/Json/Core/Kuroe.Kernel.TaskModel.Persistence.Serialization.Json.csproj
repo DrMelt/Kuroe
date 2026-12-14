@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Contract\Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
+    </ItemGroup>
+</Project>

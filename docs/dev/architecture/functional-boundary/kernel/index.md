@@ -4,9 +4,9 @@
 
 ```mermaid
 flowchart TD
-    Runtime["运行期<br>Kuroe/Kernel/{Control,Input}/Runtime<br>Kuroe/Kernel/Execution/Core<br>Kuroe/Kernel/Tasks/Runtime"]
-    Archive["任务存档<br>Kuroe/Kernel/Tasks/Persistence"]
-    Contracts["契约<br>Kuroe/Kernel/{Control,Input}/Contract<br>Kuroe/Kernel/Execution/{Contract,Records}<br>Kuroe/Kernel/Presentation/Contract<br>Kuroe/Kernel/Serialization/Contract<br>Kuroe/Kernel/Tasks/{Contract,Records,Presentation}"]
+    Runtime["运行期<br>Kuroe/Kernel/{Control,Input}/Runtime<br>Kuroe/Kernel/Execution/Core<br>Kuroe/Kernel/TaskModel/Runtime"]
+    Archive["任务存档<br>Kuroe/Kernel/TaskModel/Persistence"]
+    Contracts["契约<br>Kuroe/Kernel/{Control,Input}/Contract<br>Kuroe/Kernel/Execution/{Contract,Record}<br>Kuroe/Kernel/Presentation/Contract<br>Kuroe/Kernel/Serialization/Contract<br>Kuroe/Kernel/TaskModel/{Contract,Record,Presentation}"]
     Runtime --> Contracts
     Runtime --> Archive
     Archive --> Contracts
@@ -17,6 +17,6 @@ flowchart TD
 | 运行期 | `Kuroe.Kernel.Execution` | [kuroe-kernel-execution](runtime/kuroe-kernel-execution.md) |
 | 运行期 | `Kuroe.Kernel.Control.Runtime` | [kuroe-kernel-control-runtime](runtime/kuroe-kernel-control-runtime.md) |
 | 运行期 | `Kuroe.Kernel.Input.Runtime` | [kuroe-kernel-input-runtime](runtime/kuroe-kernel-input-runtime.md) |
-| 运行期 | `Kuroe.Kernel.Tasks.Runtime` | [kuroe-kernel-tasks-runtime](runtime/kuroe-kernel-tasks-runtime.md) |
+| 运行期 | `Kuroe.Kernel.TaskModel.Runtime` | [kuroe-kernel-task-model-runtime](runtime/kuroe-kernel-task-model-runtime.md) |
 | 任务存档 |  | [archive](archive/index.md) |
 | 契约 |  | [contracts](contracts/index.md) |

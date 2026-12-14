@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using ErrorOr;
-using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Platform.Configuration;
 
 namespace Kuroe.Host.Composition.Configuration.Model;

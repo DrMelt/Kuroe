@@ -1,6 +1,6 @@
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Json;
-using Kuroe.Kernel.Tasks.Persistence.Files;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Persistence.Serialization.Json;
+using Kuroe.Kernel.TaskModel.Persistence.FileSystem;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Persistence;
@@ -17,7 +17,7 @@ public sealed class TaskRecordCleanupTests : IDisposable
         TaskId id = _environment.Submit("清理任务");
         await _environment.SettleAsync(id);
         string directory = Path.Combine(_environment.Root, ".kuroe_tasks", ".records");
-        FileTaskRecordStore store = new(directory, Codec, new Files.SystemWorkspaceFiles());
+        FileTaskRecordStore store = new(directory, Codec, new FileSystem.SystemWorkspaceFiles());
         await _environment.Records.FlushAsync(id);
         Assert.Contains(store.ReadAll().Records, record => record.Identity.Id == id);
 

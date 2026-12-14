@@ -1,8 +1,8 @@
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Console.Ports;
-using Kuroe.Host.Composition.Catalogs;
-using Kuroe.Host.Platform.Catalogs;
+using Kuroe.Console.PortContract;
+using Kuroe.Host.Composition.CatalogModel;
+using Kuroe.Host.Platform.CatalogModel;
 using Kuroe.Host.Platform.Configuration;
 
 namespace Kuroe.Console;

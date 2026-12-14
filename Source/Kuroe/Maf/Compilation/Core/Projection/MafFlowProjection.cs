@@ -3,13 +3,13 @@ using System.Text;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Semantics.Contract;
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;
 

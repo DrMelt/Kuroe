@@ -7,7 +7,7 @@ using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
-using NeutralExecutionOutput = Kuroe.Kernel.Execution.Contract.Ports.ExecutionOutput;
+using NeutralExecutionOutput = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionOutput;
 using NeutralExecutionReport = Kuroe.Kernel.Execution.Contract.Report.ExecutionReport;
 using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Contract.Report.ExecutionReportSource;
 using NeutralExecutionRunner = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunner;

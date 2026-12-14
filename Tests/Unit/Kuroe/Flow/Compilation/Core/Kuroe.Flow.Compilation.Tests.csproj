@@ -13,7 +13,7 @@
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Semantics\Contract\Kuroe.FlowDescription.Semantics.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Semantics\Core\Kuroe.FlowDescription.Semantics.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
     </ItemGroup>
 </Project>

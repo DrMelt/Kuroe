@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Contract.Tests;

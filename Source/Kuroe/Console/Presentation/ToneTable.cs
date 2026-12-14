@@ -1,8 +1,8 @@
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Notice;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.Presentation;
 

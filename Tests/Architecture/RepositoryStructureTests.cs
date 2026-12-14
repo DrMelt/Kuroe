@@ -126,7 +126,7 @@ public sealed class RepositoryStructureTests
 
         // 执行、任务与表现的共享契约是中性基础层，任何共享层都可引用
         // 流程描述与图模型的共享层是跨流程的中性契约，共享测试可直接使用
-        foreach (string neutral in new[] { "Execution", "Tasks", "Presentation" })
+        foreach (string neutral in new[] { "Execution", "TaskModel", "Presentation" })
         {
             string contracts = Path.Combine(KernelRoot, neutral);
             if (Directory.Exists(contracts))
@@ -156,7 +156,7 @@ public sealed class RepositoryStructureTests
         {
             Path.Combine("Catalog", "Contract"),
             Path.Combine("Graph", "Contract"),
-            Path.Combine("Records", "Contract"),
+            Path.Combine("Record", "Contract"),
         })
         {
             string directory = Path.Combine(KuroeRoot, "Flow", relative);

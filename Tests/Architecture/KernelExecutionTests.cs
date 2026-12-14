@@ -41,9 +41,9 @@ public sealed class KernelExecutionTests
         string project = Path.Combine(
             KernelRoot,
             "Execution",
-            "Records",
+            "Record",
             "Contract",
-            "Kuroe.Kernel.Execution.Records.Contract.csproj");
+            "Kuroe.Kernel.Execution.Record.Contract.csproj");
 
         IReadOnlyList<string> references = ProjectReferences(project);
 
@@ -57,7 +57,7 @@ public sealed class KernelExecutionTests
     public void ExecutionRecordsCaptureTheSourceKey()
     {
         string capture = Path.Combine(
-            KernelRoot, "Execution", "Records", "Contract", "ExecutionRecordCapture.cs");
+            KernelRoot, "Execution", "Record", "Contract", "ExecutionRecordCapture.cs");
 
         Assert.Contains("SourceKey", File.ReadAllText(capture), StringComparison.Ordinal);
     }

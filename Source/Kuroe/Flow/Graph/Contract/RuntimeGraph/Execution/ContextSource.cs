@@ -1,5 +1,5 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;

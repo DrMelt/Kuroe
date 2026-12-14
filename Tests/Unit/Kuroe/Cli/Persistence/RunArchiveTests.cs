@@ -1,10 +1,10 @@
-using Kuroe.Cli.Commands;
+using Kuroe.Cli.CommandGroup;
 using Kuroe.Cli.Tests.Support;
-using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Flow.Records.Contract;
-using Kuroe.Flow.Graph.Contract.Graph.Records;
-using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
-using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Flow.Record.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
+using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.Persistence;

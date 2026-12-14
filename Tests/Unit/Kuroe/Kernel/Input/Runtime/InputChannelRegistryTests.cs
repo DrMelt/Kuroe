@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Input.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Kernel.Input.Runtime.Tests;

@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
-using Kuroe.Kernel.Execution.Contract.Errors;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;

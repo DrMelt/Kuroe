@@ -1,6 +1,6 @@
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Flow;
 

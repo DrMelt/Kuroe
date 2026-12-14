@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.FlowDescription.Compilation.NodeTypes;
+using Kuroe.FlowDescription.Compilation.NodeType;
 using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Definition.Contract.Flow;

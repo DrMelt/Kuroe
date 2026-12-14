@@ -7,12 +7,12 @@ flowchart TD
     Definition["定义<br>Kuroe/Maf/Definition"]
     Compilation["编译<br>Kuroe/Maf/Compilation"]
     Control["控制<br>Kuroe/Maf/Control"]
-    Records["记录<br>Kuroe/Maf/Records"]
+    Record["记录<br>Kuroe/Maf/Record"]
     Persistence["持久化<br>Kuroe/Maf/Persistence"]
     Compilation --> Definition
-    Control --> Records
+    Control --> Record
     Control --> Definition
-    Persistence --> Records
+    Persistence --> Record
 ```
 
 | 子域 | 项目 | 文件 |
@@ -21,5 +21,5 @@ flowchart TD
 | 编译 | `Kuroe.Maf.Compilation.Contract` | [kuroe-maf-compilation-contract](kuroe-maf-compilation-contract.md) |
 | 编译 | `Kuroe.Maf.Compilation` | [kuroe-maf-compilation](kuroe-maf-compilation.md) |
 | 控制 | `Kuroe.Maf.Control` | [kuroe-maf-control](kuroe-maf-control.md) |
-| 记录 | `Kuroe.Maf.Records.Contract` | [kuroe-maf-records-contract](kuroe-maf-records-contract.md) |
+| 记录 | `Kuroe.Maf.Record.Contract` | [kuroe-maf-record-contract](kuroe-maf-record-contract.md) |
 | 持久化 | `Kuroe.Maf.Persistence` | [kuroe-maf-persistence](kuroe-maf-persistence.md) |

@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Kernel.Control.Contract;

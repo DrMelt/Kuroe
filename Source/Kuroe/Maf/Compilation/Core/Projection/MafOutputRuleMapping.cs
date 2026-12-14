@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Execution.Contract.Rules;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Rule;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Maf.Compilation.Projection;
 

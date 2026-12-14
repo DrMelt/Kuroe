@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Contract\Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
+        <ProjectReference Include="..\..\FileSystem\Contract\Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
+    </ItemGroup>
+</Project>

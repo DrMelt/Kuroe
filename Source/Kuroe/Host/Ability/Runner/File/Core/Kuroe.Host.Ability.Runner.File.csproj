@@ -11,7 +11,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\Files\Contract\Files.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\..\..\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
     </ItemGroup>

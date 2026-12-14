@@ -1,8 +1,8 @@
 using ExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 

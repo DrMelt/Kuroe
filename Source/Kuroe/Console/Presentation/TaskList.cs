@@ -1,5 +1,5 @@
-using Kuroe.Console.Ports;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Console.PortContract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
 
 namespace Kuroe.Console.Presentation;
 

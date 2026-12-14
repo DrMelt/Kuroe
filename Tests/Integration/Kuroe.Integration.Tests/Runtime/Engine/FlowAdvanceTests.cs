@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Runtime;
+using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Composition.Pending;
 using Xunit;
 

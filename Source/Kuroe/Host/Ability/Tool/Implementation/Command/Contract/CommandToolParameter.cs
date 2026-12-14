@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePaths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kuroe.FlowDescription.Json.Files;
+using Kuroe.FlowDescription.Json.FileSystem;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Json.Tests;

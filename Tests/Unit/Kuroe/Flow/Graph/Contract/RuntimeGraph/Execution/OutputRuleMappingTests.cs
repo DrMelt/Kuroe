@@ -1,7 +1,7 @@
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Kernel.Execution.Contract.Rules;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Rule;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Flow.Graph.Contract.Tests.RuntimeGraph.Execution;

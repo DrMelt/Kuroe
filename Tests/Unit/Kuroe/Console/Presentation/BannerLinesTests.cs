@@ -1,5 +1,5 @@
 using Kuroe.Console.Navigation;
-using Kuroe.Console.Ports;
+using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
 using Xunit;
 

@@ -1,13 +1,13 @@
 using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Maf.Definition;
-using Kuroe.Maf.Records.Contract;
+using Kuroe.Maf.Record.Contract;
 using Kuroe.Maf.Persistence;
-using Kuroe.Kernel.Tasks.Records.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
 using Xunit;
-using Kuroe.Kernel.Execution.Records.Contract;
+using Kuroe.Kernel.Execution.Record.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;

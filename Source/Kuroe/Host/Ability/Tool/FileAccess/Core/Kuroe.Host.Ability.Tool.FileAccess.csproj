@@ -12,7 +12,7 @@
         <ProjectReference Include="..\Contract\Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
         <ProjectReference Include="..\..\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\Files\Contract\Files.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
     </ItemGroup>
 
 </Project>

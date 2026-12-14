@@ -1,6 +1,6 @@
-using Files.Contract;
+using FileSystem.Contract;
 using Kuroe.Host.Ability.Tool.Surface;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Ability.Tool.FileAccess;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;

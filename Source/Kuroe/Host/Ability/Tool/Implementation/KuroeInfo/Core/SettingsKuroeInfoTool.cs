@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Platform.Configuration;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;

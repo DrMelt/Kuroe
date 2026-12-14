@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePaths;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract;
 

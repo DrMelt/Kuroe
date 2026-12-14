@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Definition;
 using Xunit;
 

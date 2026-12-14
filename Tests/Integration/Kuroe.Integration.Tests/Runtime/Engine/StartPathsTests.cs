@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Platform;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Xunit;

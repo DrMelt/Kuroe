@@ -1,7 +1,7 @@
 using ExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
 using TokenUsage = Kuroe.Kernel.Execution.Contract.Usage.TokenUsage;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Kernel.Presentation.Contract;
 

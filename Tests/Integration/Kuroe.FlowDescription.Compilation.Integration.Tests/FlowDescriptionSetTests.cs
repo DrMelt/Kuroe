@@ -1,14 +1,14 @@
 using Kuroe.FlowDescription.Description.Contract.Reporting;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using ErrorOr;
-using Kuroe.FlowDescription.Compilation.NodeTypes;
-using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Compilation.NodeType;
+using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

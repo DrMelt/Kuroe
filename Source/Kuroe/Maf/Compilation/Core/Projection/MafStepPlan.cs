@@ -1,6 +1,6 @@
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Maf.Definition;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Maf.Compilation.Projection;
 

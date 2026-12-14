@@ -1,7 +1,7 @@
-using Kuroe.Flow.Records.Contract;
-using Kuroe.Flow.Graph.Contract.Graph.Records;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
-using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Flow.Record.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
+using Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Xunit;
 

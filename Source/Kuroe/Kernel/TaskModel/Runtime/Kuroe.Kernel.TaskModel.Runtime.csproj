@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\Execution\Record\Contract\Kuroe.Kernel.Execution.Record.Contract.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
+        <ProjectReference Include="..\..\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
+        <ProjectReference Include="..\..\Input\Contract\Kuroe.Kernel.Input.Contract.csproj" />
+        <ProjectReference Include="..\Persistence\FileSystem\Contract\Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\Persistence\Saving\Contract\Kuroe.Kernel.TaskModel.Persistence.Saving.Contract.csproj" />
+        <ProjectReference Include="..\Persistence\Restoring\Contract\Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Kernel.TaskModel.Runtime.Tests" />
+    </ItemGroup>
+</Project>

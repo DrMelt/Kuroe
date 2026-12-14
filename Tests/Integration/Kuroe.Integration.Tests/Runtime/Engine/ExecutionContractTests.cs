@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;

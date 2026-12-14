@@ -1,4 +1,4 @@
-using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 
 namespace Kuroe.Host.Ability.Node.Input;
 

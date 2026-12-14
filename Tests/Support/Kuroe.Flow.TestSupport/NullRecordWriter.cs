@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Flow.TestSupport;

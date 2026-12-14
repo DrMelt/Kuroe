@@ -1,6 +1,6 @@
-using Kuroe.Kernel.Tasks.Runtime;
+using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Composition.Pending;
 using Xunit;
 

@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Validation;
 

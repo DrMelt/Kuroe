@@ -1,6 +1,6 @@
 using ErrorOr;
 using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 

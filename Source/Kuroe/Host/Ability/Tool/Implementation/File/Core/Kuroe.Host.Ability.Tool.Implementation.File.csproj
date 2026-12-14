@@ -14,7 +14,7 @@
         <ProjectReference Include="..\..\..\FileAccess\Contract\Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
         <ProjectReference Include="..\..\..\FileAccess\Core\Kuroe.Host.Ability.Tool.FileAccess.csproj" />
         <ProjectReference Include="..\..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\Files\Contract\Files.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
     </ItemGroup>
 
 </Project>

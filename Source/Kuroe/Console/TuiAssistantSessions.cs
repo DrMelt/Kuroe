@@ -1,10 +1,10 @@
 using ErrorOr;
-using Kuroe.Console.Ports;
+using Kuroe.Console.PortContract;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Kernel.Execution.Contract.Conversation;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console;
 

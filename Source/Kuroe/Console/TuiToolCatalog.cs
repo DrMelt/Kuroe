@@ -1,6 +1,6 @@
-using Kuroe.Console.Ports;
-using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Console.PortContract;
+using Kuroe.Host.Ability.Runner.Llm.Tool;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Json;
 
 namespace Kuroe.Console;

@@ -1,10 +1,10 @@
-using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

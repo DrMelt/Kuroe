@@ -1,13 +1,13 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
-using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Execution.Contract.Usage;

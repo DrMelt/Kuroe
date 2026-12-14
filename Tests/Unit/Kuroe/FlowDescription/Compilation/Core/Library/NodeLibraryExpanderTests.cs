@@ -3,8 +3,8 @@ using Kuroe.Host.Ability.Node.Container;
 using Kuroe.FlowDescription.Compilation.Library;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.Library;

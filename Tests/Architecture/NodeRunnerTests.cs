@@ -79,7 +79,7 @@ public sealed class NodeRunnerTests
             Path.Combine(AbilityRoot, "Node"),
             Path.Combine(KuroeRoot, "Flow"),
             Path.Combine(KernelRoot, "Control"),
-            Path.Combine(KernelRoot, "Tasks", "Runtime"),
+            Path.Combine(KernelRoot, "TaskModel", "Runtime"),
         ];
 
         Assert.NotEmpty(ProjectFiles(runner));

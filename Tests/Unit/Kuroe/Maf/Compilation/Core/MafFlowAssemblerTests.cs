@@ -4,7 +4,7 @@ using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.FlowDescription.Compilation;
@@ -13,7 +13,7 @@ using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Maf.Definition;
 using Kuroe.TestSupport;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Maf.Compilation.Tests;

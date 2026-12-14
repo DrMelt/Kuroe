@@ -1,18 +1,18 @@
 using Kuroe.Host.Assistant.Dialogue.Flow;
-using Kuroe.Host.Composition.Catalogs;
+using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration;
-using Kuroe.Host.Composition.Configuration.Files;
-using Files.Contract;
+using Kuroe.Host.Composition.Configuration.FileSystem;
+using FileSystem.Contract;
 using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Input.Contract;
-using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
-using Kuroe.Kernel.Tasks.Runtime;
+using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
+using Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
+using Kuroe.Kernel.TaskModel.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Kuroe.Kernel.Execution.Contract.Conversation;
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.Host.Composition.Tasks;
+using Kuroe.Host.Composition.TaskModel;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 

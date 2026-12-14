@@ -1,7 +1,7 @@
 using ApiHub.Shared.Models;
-using Kuroe.Console.Ports;
-using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Composition.Catalogs;
+using Kuroe.Console.PortContract;
+using Kuroe.Host.Ability.Runner.Llm.Tool;
+using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Presentation.Contract;
 

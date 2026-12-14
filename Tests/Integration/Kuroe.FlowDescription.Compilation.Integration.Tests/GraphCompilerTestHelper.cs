@@ -4,7 +4,7 @@ using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Compilation.Library;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Compilation.Contract;
-using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.FlowDescription.Semantics.Contract;

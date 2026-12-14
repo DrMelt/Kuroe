@@ -1,4 +1,4 @@
-using Kuroe.Console.Ports;
+using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Presentation.Contract;
 using Xunit;

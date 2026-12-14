@@ -1,9 +1,9 @@
 using Kuroe.Flow.Control.Runtime.Graph;
-using Kuroe.Flow.Control.Runtime.Nodes;
+using Kuroe.Flow.Control.Runtime.Node;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;

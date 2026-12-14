@@ -1,8 +1,8 @@
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Tasks.Records.Contract;
-using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
+using Kuroe.Kernel.TaskModel.Runtime;
+using Kuroe.Kernel.TaskModel.Runtime.Persistence;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using KernelExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;
 

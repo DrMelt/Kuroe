@@ -1,5 +1,5 @@
 using Kuroe.Kernel.Input.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.TestSupport;
 

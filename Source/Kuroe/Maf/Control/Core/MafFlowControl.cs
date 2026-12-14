@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Maf.Definition;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Maf.Control;

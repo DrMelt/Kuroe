@@ -1,9 +1,9 @@
 using ErrorOr;
-using Kuroe.CodeFlow.Records.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.CodeFlow.Record.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
 
 namespace Kuroe.CodeFlow.Persistence;
 

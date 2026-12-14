@@ -1,6 +1,6 @@
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 
 namespace Kuroe.Host.Ability.Tool.Surface;
 

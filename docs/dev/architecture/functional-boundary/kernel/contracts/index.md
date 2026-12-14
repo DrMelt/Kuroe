@@ -4,29 +4,29 @@
 
 ```mermaid
 flowchart TD
-    Tasks["任务<br>Kuroe/Kernel/Tasks/{Contract,Records,Presentation}"]
-    Execution["执行<br>Kuroe/Kernel/Execution/{Contract,Records}"]
+    TaskModel["任务<br>Kuroe/Kernel/TaskModel/{Contract,Record,Presentation}"]
+    Execution["执行<br>Kuroe/Kernel/Execution/{Contract,Record}"]
     Control["控制<br>Kuroe/Kernel/Control/Contract"]
     Input["输入<br>Kuroe/Kernel/Input/Contract"]
     Presentation["流程表现<br>Kuroe/Kernel/Presentation/Contract"]
     Serialization["序列化<br>Kuroe/Kernel/Serialization/Contract"]
-    Tasks --> Execution
-    Control --> Tasks
+    TaskModel --> Execution
+    Control --> TaskModel
     Control --> Execution
     Control --> Presentation
-    Input --> Tasks
+    Input --> TaskModel
     Presentation --> Execution
-    Presentation --> Tasks
-    Tasks --> Presentation
+    Presentation --> TaskModel
+    TaskModel --> Presentation
 ```
 
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
-| 任务 | `Kuroe.Kernel.Tasks.Contract` | [kuroe-kernel-tasks-contract](kuroe-kernel-tasks-contract.md) |
-| 任务 | `Kuroe.Kernel.Tasks.Records.Contract` | [kuroe-kernel-tasks-records-contract](kuroe-kernel-tasks-records-contract.md) |
-| 任务 | `Kuroe.Kernel.Tasks.Presentation.Contract` | [kuroe-kernel-tasks-presentation-contract](kuroe-kernel-tasks-presentation-contract.md) |
+| 任务 | `Kuroe.Kernel.TaskModel.Contract` | [kuroe-kernel-task-model-contract](kuroe-kernel-task-model-contract.md) |
+| 任务 | `Kuroe.Kernel.TaskModel.Record.Contract` | [kuroe-kernel-task-model-record-contract](kuroe-kernel-task-model-record-contract.md) |
+| 任务 | `Kuroe.Kernel.TaskModel.Presentation.Contract` | [kuroe-kernel-task-model-presentation-contract](kuroe-kernel-task-model-presentation-contract.md) |
 | 执行 | `Kuroe.Kernel.Execution.Contract` | [kuroe-kernel-execution-contract](kuroe-kernel-execution-contract.md) |
-| 执行 | `Kuroe.Kernel.Execution.Records.Contract` | [kuroe-kernel-execution-records-contract](kuroe-kernel-execution-records-contract.md) |
+| 执行 | `Kuroe.Kernel.Execution.Record.Contract` | [kuroe-kernel-execution-record-contract](kuroe-kernel-execution-record-contract.md) |
 | 序列化 | `Kuroe.Kernel.Serialization.Contract` | [kuroe-kernel-serialization-contract](kuroe-kernel-serialization-contract.md) |
 | 控制 | `Kuroe.Kernel.Control.Contract` | [kuroe-kernel-control-contract](kuroe-kernel-control-contract.md) |
 | 输入 | `Kuroe.Kernel.Input.Contract` | [kuroe-kernel-input-contract](kuroe-kernel-input-contract.md) |

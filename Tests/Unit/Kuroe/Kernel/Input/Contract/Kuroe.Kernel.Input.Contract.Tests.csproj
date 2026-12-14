@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Input\Contract\Kuroe.Kernel.Input.Contract.csproj" />
-    <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+    <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
   </ItemGroup>
 
 </Project>

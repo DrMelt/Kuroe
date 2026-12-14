@@ -1,5 +1,5 @@
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.Maf.Compilation.Contract;
 

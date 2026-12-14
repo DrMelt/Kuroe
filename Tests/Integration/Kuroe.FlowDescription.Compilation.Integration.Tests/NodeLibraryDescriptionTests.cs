@@ -3,11 +3,11 @@ using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.TestSupport;
 using Xunit;
@@ -79,7 +79,7 @@ public sealed class NodeLibraryDescriptionTests
 
     /// <summary>按编译视图取执行节点静态端口的值，没有开始端口值。</summary>
     private static string? StaticText(FlowGraph flow, ExecutableNode node, PortName port) =>
-        new StaticPortValues(flow.Graph, PortTexts.Empty).For(node, Flow.Graph.Contract.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
+        new StaticPortValues(flow.Graph, PortTexts.Empty).For(node, Flow.Graph.Contract.RuntimeGraph.Node.InstanceId.Root).Text(port);
 
     private static INodeType LlmType() =>
         LlmNodeTypes.Create(new LlmParameters

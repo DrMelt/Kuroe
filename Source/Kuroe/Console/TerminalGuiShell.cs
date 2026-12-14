@@ -1,13 +1,13 @@
 using ErrorOr;
 using Terminal.Gui.App;
-using Kuroe.Console.Diagnostics;
-using Kuroe.Console.Notices;
-using Kuroe.Console.Ports;
+using Kuroe.Console.Diagnostic;
+using Kuroe.Console.Notification;
+using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
-using Kuroe.Console.Views;
+using Kuroe.Console.ViewComponent;
 using Kuroe.Kernel.Execution.Contract.Notice;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console;
 

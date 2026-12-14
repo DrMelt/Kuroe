@@ -1,7 +1,7 @@
-using Kuroe.CodeFlow.Records.Contract;
+using Kuroe.CodeFlow.Record.Contract;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 

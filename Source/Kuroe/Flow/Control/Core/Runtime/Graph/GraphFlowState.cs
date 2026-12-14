@@ -1,10 +1,10 @@
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Kernel.Control.Contract;
-using Kuroe.Flow.Records.Contract;
-using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Record.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.State;
 

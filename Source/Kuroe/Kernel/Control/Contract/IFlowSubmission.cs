@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Records.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Kernel.Control.Contract;
 

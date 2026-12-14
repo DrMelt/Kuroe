@@ -1,6 +1,6 @@
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Rule;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 

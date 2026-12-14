@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Errors;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 
 namespace Kuroe.Kernel.Execution.Contract;
 

@@ -1,4 +1,4 @@
-using Kuroe.Console.Ports;
+using Kuroe.Console.PortContract;
 
 namespace Kuroe.Console.Presentation;
 

@@ -4,7 +4,7 @@ using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
 using Kuroe.Host.Ability.Runner.Contract;
 using ModelErrors = Kuroe.Host.Ability.Node.Llm.ModelErrors;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 

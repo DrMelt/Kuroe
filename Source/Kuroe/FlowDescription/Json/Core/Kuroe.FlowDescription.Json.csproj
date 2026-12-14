@@ -18,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
     </ItemGroup>
 </Project>

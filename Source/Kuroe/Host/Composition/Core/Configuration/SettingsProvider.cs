@@ -2,14 +2,14 @@ using ApiHub.Shared.Models;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ErrorOr;
-using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Configuration.Model;
-using Files.Contract;
+using FileSystem.Contract;
 using Kuroe.Host.Platform.Configuration;
 
 namespace Kuroe.Host.Composition.Configuration;
 
-/// <summary>偏好配置的唯一生效点：绑定用户层节点树、校验改动、替换当前快照。凭据不在这里，见 <see cref="Catalogs.CatalogService"/>。</summary>
+/// <summary>偏好配置的唯一生效点：绑定用户层节点树、校验改动、替换当前快照。凭据不在这里，见 <see cref="CatalogModel.CatalogService"/>。</summary>
 public sealed class SettingsProvider : ISettingsView
 {
     private readonly KuroePaths _paths;
@@ -84,7 +84,7 @@ public sealed class SettingsProvider : ISettingsView
     public string? TryGetUserValue(string path) => _store.TryGetValue(path);
 
     /// <summary>把用户输入的路径解析为规范路径，读写与查询共用同一套路径规则。未定义的路径返回错误；
-    /// 模型选择归 <see cref="Catalogs.ModelService"/>，按路径写入一律拒绝。</summary>
+    /// 模型选择归 <see cref="CatalogModel.ModelService"/>，按路径写入一律拒绝。</summary>
     public static ErrorOr<string> ResolvePath(string path)
     {
         ErrorOr<string> resolved = KuroeSettings.ResolvePath(path);
@@ -98,7 +98,7 @@ public sealed class SettingsProvider : ISettingsView
             : resolved.Value;
     }
 
-    /// <summary>写入或清除模型选择，注册状态的校验由 <see cref="Catalogs.ModelService"/> 负责，因此不经 <see cref="ResolvePath"/>。</summary>
+    /// <summary>写入或清除模型选择，注册状态的校验由 <see cref="CatalogModel.ModelService"/> 负责，因此不经 <see cref="ResolvePath"/>。</summary>
     internal ErrorOr<SettingsEffect> SetModel(ModelName? model) => model is null
         ? Apply(root => UserSettingsStore.RemoveValue(root, RuntimeSettings.ModelPath))
         : Apply(root => UserSettingsStore.SetValue(root, RuntimeSettings.ModelPath, JsonValue.Create(model.Value)));

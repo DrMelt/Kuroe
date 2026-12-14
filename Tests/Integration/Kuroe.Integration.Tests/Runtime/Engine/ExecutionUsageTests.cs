@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
 using NeutralTokenUsage = Kuroe.Kernel.Execution.Contract.Usage.TokenUsage;

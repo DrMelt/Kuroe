@@ -5,8 +5,8 @@ using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.Tests;
 
@@ -101,8 +101,8 @@ internal static class TaskSnapshots
     public static ExecutionSnapshot Snapshot(
         int id,
         ExecutionState state = ExecutionState.Running,
-        IReadOnlyList<Kernel.Execution.Contract.Ports.ExecutionInputValue>? inputs = null,
-        IReadOnlyList<Kernel.Execution.Contract.Ports.ExecutionOutputPort>? outputs = null) =>
+        IReadOnlyList<Kernel.Execution.Contract.PortContract.ExecutionInputValue>? inputs = null,
+        IReadOnlyList<Kernel.Execution.Contract.PortContract.ExecutionOutputPort>? outputs = null) =>
         new(
             new ExecutionId(id),
             new ExecutionRequest(

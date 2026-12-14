@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Flow.Records.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Flow.Record.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
-using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
 
 namespace Kuroe.Flow.Persistence.Serialization.Graph;
 

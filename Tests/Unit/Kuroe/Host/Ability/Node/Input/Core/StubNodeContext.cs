@@ -1,11 +1,11 @@
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.Ability.Node.Input.Tests;
 

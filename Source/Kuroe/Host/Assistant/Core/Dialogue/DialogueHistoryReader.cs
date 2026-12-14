@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Runtime;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Conversation;
 using Kuroe.Kernel.Execution.Contract.State;
 

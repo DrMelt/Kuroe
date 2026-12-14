@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Composition\Core\Kuroe.Host.Composition.csproj" />
+        <ProjectReference Include="..\..\GraphFlow\Core\Kuroe.Host.FlowIntegration.GraphFlow.csproj" />
+        <ProjectReference Include="..\..\Maf\Core\Kuroe.Host.FlowIntegration.Maf.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\File\Core\Kuroe.Host.Ability.Node.File.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\Command\Core\Kuroe.Host.Ability.Node.Command.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\Approval\Core\Kuroe.Host.Ability.Node.Approval.csproj" />
+        <ProjectReference Include="..\..\..\..\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\..\..\..\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Kernel\Control\Runtime\Kuroe.Kernel.Control.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Maf\Compilation\Core\Kuroe.Maf.Compilation.csproj" />
+        <ProjectReference Include="..\..\..\..\Maf\Compilation\Contract\Kuroe.Maf.Compilation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Maf\Definition\Core\Kuroe.Maf.Definition.csproj" />
+    </ItemGroup>
+</Project>

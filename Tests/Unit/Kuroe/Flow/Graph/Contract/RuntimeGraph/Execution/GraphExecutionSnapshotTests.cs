@@ -1,8 +1,8 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using ExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.State;

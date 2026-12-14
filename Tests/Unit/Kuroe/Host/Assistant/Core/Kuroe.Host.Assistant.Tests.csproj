@@ -18,7 +18,7 @@
     </ItemGroup>
 
 <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />

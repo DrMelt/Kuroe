@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Composition;
-using Kuroe.Host.Assistant.Tools;
+using Kuroe.Host.Assistant.Tool;
 using Kuroe.CodeFlow.Persistence;
 using Kuroe.Host.Ability.Tool.Implementation.Source;
 using Microsoft.Extensions.DependencyInjection;

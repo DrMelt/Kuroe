@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-    <ItemGroup>
-        <ProjectReference Include="..\..\..\..\Source\Files\Core\Files.csproj" />
-        <ProjectReference Include="..\..\..\..\Source\Files\Contract\Files.Contract.csproj" />
-    </ItemGroup>
-
-</Project>

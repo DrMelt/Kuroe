@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract.Request;
-using Kuroe.Kernel.Execution.Contract.Rules;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Rule;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;

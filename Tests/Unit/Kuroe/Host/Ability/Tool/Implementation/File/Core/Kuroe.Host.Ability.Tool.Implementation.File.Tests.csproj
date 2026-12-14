@@ -7,12 +7,12 @@
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\FileAccess\Contract\Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\FileAccess\Core\Kuroe.Host.Ability.Tool.FileAccess.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Files\Contract\Files.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
 
 <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
     </ItemGroup>
 

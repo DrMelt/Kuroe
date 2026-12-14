@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Description.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Library;
 

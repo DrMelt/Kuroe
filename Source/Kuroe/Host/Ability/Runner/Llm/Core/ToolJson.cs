@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
+using Kuroe.Host.Ability.Runner.Llm.Tool;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Microsoft.Extensions.AI;
 
 namespace Kuroe.Host.Ability.Runner.Llm;

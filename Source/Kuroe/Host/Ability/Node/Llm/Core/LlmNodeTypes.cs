@@ -1,6 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 
 namespace Kuroe.Host.Ability.Node.Llm;

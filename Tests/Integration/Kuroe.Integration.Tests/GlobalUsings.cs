@@ -1,10 +1,10 @@
 global using Kuroe.Kernel.Presentation.Contract;
-global using Kuroe.Kernel.Tasks.Presentation.Contract;
+global using Kuroe.Kernel.TaskModel.Presentation.Contract;
 global using Kuroe.Host.Ability.Runner.Llm;
 global using ExecutionId = Kuroe.Kernel.Execution.Contract.Identity.ExecutionId;
 global using ExecutionState = Kuroe.Kernel.Execution.Contract.State.ExecutionState;
 global using Kuroe.Integration.Tests.Support;
 global using Kuroe.TestSupport;
 global using ExecutionSnapshot = Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution.GraphExecutionSnapshot;
-global using ProcessRecordEntry = Kuroe.Kernel.Execution.Contract.Records.ProcessRecordEntry;
-global using ProcessRecordLevel = Kuroe.Kernel.Execution.Contract.Records.ProcessRecordLevel;
+global using ProcessRecordEntry = Kuroe.Kernel.Execution.Contract.Record.ProcessRecordEntry;
+global using ProcessRecordLevel = Kuroe.Kernel.Execution.Contract.Record.ProcessRecordLevel;

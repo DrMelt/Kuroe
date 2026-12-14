@@ -1,5 +1,5 @@
-global using ProcessRecordEntry = Kuroe.Kernel.Execution.Contract.Records.ProcessRecordEntry;
-global using ProcessRecordLevel = Kuroe.Kernel.Execution.Contract.Records.ProcessRecordLevel;
-global using Kuroe.Host.Ability.Runner.Llm.Executions;
-global using Kuroe.Host.Ability.Runner.Llm.Sessions;
-global using Kuroe.Host.Ability.Runner.Llm.Tools;
+global using ProcessRecordEntry = Kuroe.Kernel.Execution.Contract.Record.ProcessRecordEntry;
+global using ProcessRecordLevel = Kuroe.Kernel.Execution.Contract.Record.ProcessRecordLevel;
+global using Kuroe.Host.Ability.Runner.Llm.Execution;
+global using Kuroe.Host.Ability.Runner.Llm.SessionState;
+global using Kuroe.Host.Ability.Runner.Llm.Tool;

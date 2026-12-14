@@ -1,5 +1,5 @@
-using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeType;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Node.Llm.Tests;

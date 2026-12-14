@@ -1,7 +1,7 @@
 using Kuroe.FlowDescription.Definition.Contract.Validation;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Platform;
 

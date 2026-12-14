@@ -5,13 +5,13 @@ using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Semantics;
 
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
 
@@ -490,7 +490,7 @@ public sealed class StaticPortTests
         ExecutableNode node,
         PortName port,
         IPortTexts? startTexts = null) =>
-        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Flow.Graph.Contract.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
+        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Flow.Graph.Contract.RuntimeGraph.Node.InstanceId.Root).Text(port);
 
     private sealed class StaticContainerType : INodeType, INodeTypeValidation
     {

@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Runtime;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;

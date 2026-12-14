@@ -1,11 +1,11 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Description.Contract.Reporting;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Node.Llm.Tests;

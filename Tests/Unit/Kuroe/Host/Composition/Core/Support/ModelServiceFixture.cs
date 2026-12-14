@@ -1,9 +1,9 @@
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Host.Composition.Catalogs;
-using Kuroe.Host.Composition.Catalogs.Files;
+using Kuroe.Host.Composition.CatalogModel;
+using Kuroe.Host.Composition.CatalogModel.FileSystem;
 using Kuroe.Host.Composition.Configuration;
-using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.TestSupport;
 using Xunit;
 

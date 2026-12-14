@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Platform.Configuration;
 using Xunit;
 

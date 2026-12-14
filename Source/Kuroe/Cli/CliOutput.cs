@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
 
 namespace Kuroe.Cli;
 

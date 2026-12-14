@@ -16,11 +16,11 @@ public sealed partial class GlobalStateTests
     [
         "Kuroe/Host/Composition/Core/ServiceCollectionExtensions.cs",
         "Kuroe/Host/FlowIntegration/GraphFlow/Core/GraphFlowServiceCollectionExtensions.cs",
-        "Kuroe/Host/Composition/Core/Configuration/Files/KuroePaths.cs",
+        "Kuroe/Host/Composition/Core/Configuration/FileSystem/KuroePaths.cs",
         "Kuroe/Cli/CliCommandLine.cs",
         "Kuroe/Console/TuiPreferences.cs",
-        "Files/Core/SystemWorkspaceFiles.cs",
-        "Kuroe/Kernel/Tasks/Contract/TaskId.cs",
+        "FileSystem/Core/SystemWorkspaceFiles.cs",
+        "Kuroe/Kernel/TaskModel/Contract/TaskId.cs",
         "Kuroe/Maf/Control/Core/GuidCheckpointIdSource.cs",
     ];
 

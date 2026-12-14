@@ -2,7 +2,7 @@ using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
 using Kuroe.FlowDescription.Compilation.Contract.Flow;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.FlowDescription.Compilation.Library;
 

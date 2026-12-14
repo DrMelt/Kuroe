@@ -12,29 +12,29 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Execution\Records\Contract\Kuroe.Kernel.Execution.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Execution\Record\Contract\Kuroe.Kernel.Execution.Record.Contract.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Records\Contract\Kuroe.Flow.Records.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Records\Contract\Kuroe.Kernel.Tasks.Records.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Persistence\Serialization\Json\Core\Kuroe.Kernel.Tasks.Persistence.Serialization.Json.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Record\Contract\Kuroe.Flow.Record.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Persistence\Serialization\Json\Core\Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Persistence\Serialization\Graph\Core\Kuroe.Flow.Persistence.Serialization.Graph.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\CodeFlow\Persistence\Core\Kuroe.CodeFlow.Persistence.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Persistence\Serialization\Contract\Kuroe.Kernel.Tasks.Persistence.Serialization.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Persistence\Files\Contract\Kuroe.Kernel.Tasks.Persistence.Files.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Persistence\Serialization\Contract\Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Persistence\FileSystem\Contract\Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Runtime\Kuroe.Kernel.Tasks.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Runtime\Kuroe.Kernel.TaskModel.Runtime.csproj" />
     <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Control\Core\Kuroe.Flow.Control.csproj" />
     </ItemGroup>
 
 <ItemGroup>
-        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
     </ItemGroup>
 
 <ItemGroup>
         <ProjectReference Include="..\..\..\Source\Kuroe\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
     <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
-    <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\Tasks\Presentation\Contract\Kuroe.Kernel.Tasks.Presentation.Contract.csproj" />
+    <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
     </ItemGroup>
     <ItemGroup>
     </ItemGroup>

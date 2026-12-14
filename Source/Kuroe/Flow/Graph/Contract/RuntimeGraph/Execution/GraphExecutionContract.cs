@@ -1,6 +1,6 @@
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 using Kuroe.Kernel.Execution.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 

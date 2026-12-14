@@ -1,24 +1,24 @@
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
-using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 
-using Kuroe.Flow.Control.Runtime.Nodes;
+using Kuroe.Flow.Control.Runtime.Node;
 using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Notice;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.State;

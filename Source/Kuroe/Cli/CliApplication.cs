@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Cli.Commands;
+using Kuroe.Cli.CommandGroup;
 using Kuroe.Host.Platform;
 
 namespace Kuroe.Cli;

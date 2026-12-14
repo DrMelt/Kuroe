@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
-using Kuroe.Kernel.Tasks.Records.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.TestSupport;
 

@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 
 namespace Kuroe.Kernel.Presentation.Contract;
 

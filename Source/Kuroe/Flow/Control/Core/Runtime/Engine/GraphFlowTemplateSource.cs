@@ -1,10 +1,10 @@
 using ErrorOr;
 using Kuroe.Flow.Catalog.Contract;
-using Kuroe.Flow.Control.Runtime.Templates;
+using Kuroe.Flow.Control.Runtime.Template;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 

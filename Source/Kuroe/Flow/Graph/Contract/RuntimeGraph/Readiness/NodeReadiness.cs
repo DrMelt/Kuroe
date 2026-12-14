@@ -1,7 +1,7 @@
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 

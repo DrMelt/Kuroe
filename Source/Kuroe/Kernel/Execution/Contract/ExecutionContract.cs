@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 
 namespace Kuroe.Kernel.Execution.Contract;
 

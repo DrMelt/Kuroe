@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.FlowIntegration.Maf;
 

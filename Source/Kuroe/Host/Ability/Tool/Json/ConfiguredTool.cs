@@ -1,5 +1,5 @@
 using Kuroe.Host.Ability.Tool.Surface;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Tool.Json;
 

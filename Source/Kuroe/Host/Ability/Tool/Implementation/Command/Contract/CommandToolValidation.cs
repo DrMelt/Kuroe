@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Contract;

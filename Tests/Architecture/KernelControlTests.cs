@@ -49,13 +49,13 @@ public sealed class KernelControlTests
         string source = Path.Combine(
             KuroeRoot,
             "Kernel",
-            "Tasks",
+            "TaskModel",
             "Runtime",
             "FlowProviderSource.cs");
         string restore = Path.Combine(
             KuroeRoot,
             "Kernel",
-            "Tasks",
+            "TaskModel",
             "Runtime",
             "Persistence",
             "TaskRestoreRuntime.cs");
@@ -74,9 +74,9 @@ public sealed class KernelControlTests
             "Control",
             "Contract",
             "Kuroe.Kernel.Control.Contract.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
-        string tasksPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Contract");
-        string tasksRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
+        string tasksPresentation = Path.Combine(KernelRoot, "TaskModel", "Presentation", "Contract");
+        string tasksRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
         string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
 
@@ -114,8 +114,8 @@ public sealed class KernelControlTests
             "Kuroe.Kernel.Control.Runtime.csproj");
         string control = Path.Combine(KernelRoot, "Control", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
-        string taskPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
+        string taskPresentation = Path.Combine(KernelRoot, "TaskModel", "Presentation", "Contract");
         string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
 
         ReferencesStayUnder(

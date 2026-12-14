@@ -4,11 +4,11 @@
 
 ```mermaid
 flowchart TD
-    NodeTypes["节点类型<br>Kuroe/Host/Ability/Node"]
+    NodeType["节点类型<br>Kuroe/Host/Ability/Node"]
     Runners["运行器<br>Kuroe/Host/Ability/Runner"]
     ToolDomain["工具<br>Kuroe/Host/Ability/Tool"]
-    NodeTypes --> Runners
-    NodeTypes --> ToolDomain
+    NodeType --> Runners
+    NodeType --> ToolDomain
     Runners --> ToolDomain
 ```
 

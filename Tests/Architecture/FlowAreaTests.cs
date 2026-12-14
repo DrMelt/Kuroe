@@ -29,8 +29,8 @@ public sealed class FlowAreaTests
     {
         string nodes = Path.Combine(AbilityRoot, "Node");
         string execution = Path.Combine(KernelRoot, "Execution", "Core");
-        string flow = Path.Combine(KuroeRoot, "Kernel", "Tasks", "Runtime");
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Records");
+        string flow = Path.Combine(KuroeRoot, "Kernel", "TaskModel", "Runtime");
+        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Record");
 
         Assert.NotEmpty(ProjectFiles(nodes));
         foreach (string project in ProjectFiles(nodes))
@@ -72,7 +72,7 @@ public sealed class FlowAreaTests
             "Graph",
             "Contract",
             "Kuroe.Flow.Graph.Contract.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
         string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
 
@@ -93,7 +93,7 @@ public sealed class FlowAreaTests
         string compilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Core");
         string semantics = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
         string graph = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
 
         ReferencesStayUnder(
             project,
@@ -169,7 +169,7 @@ public sealed class FlowAreaTests
     [Fact(DisplayName = "流程区域不含任务与表现项目")]
     public void FlowAreaStaysFreeOfTaskAndPresentationProjects()
     {
-        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "Tasks")), $"{Path.Combine(KuroeRoot, "Flow", "Tasks")} 不应存在。");
+        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "TaskModel")), $"{Path.Combine(KuroeRoot, "Flow", "TaskModel")} 不应存在。");
         Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "Presentation")), $"{Path.Combine(KuroeRoot, "Flow", "Presentation")} 不应存在。");
     }
 
@@ -235,7 +235,7 @@ public sealed class FlowAreaTests
             "Control",
             "Core",
             "Runtime",
-            "Nodes",
+            "Node",
             "RuntimeExecutable.cs");
         string text = File.ReadAllText(file);
 
@@ -301,13 +301,13 @@ public sealed class FlowAreaTests
             "Kuroe.Flow.Control.csproj");
         string control = Path.Combine(KernelRoot, "Control", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
-        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Contract");
+        string executionRecords = Path.Combine(KernelRoot, "Execution", "Record", "Contract");
         string catalog = Path.Combine(KuroeRoot, "Flow", "Catalog", "Contract");
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Records", "Contract");
+        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Record", "Contract");
         string nodes = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
         string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
-        string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
+        string taskRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
         string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
 
         ReferencesStayUnder(

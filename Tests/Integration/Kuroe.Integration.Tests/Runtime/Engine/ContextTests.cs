@@ -1,6 +1,6 @@
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using ApiHub.Shared.Models;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Flow.TestSupport;

@@ -112,7 +112,7 @@ public sealed partial class ProjectLayoutTests
     [Fact(DisplayName = "源项目按产品与通用分组")]
     public void SourceProjectsAreGroupedIntoProductAndGenericDirectories()
     {
-        string[] generic = ["Files", "Process"];
+        string[] generic = ["FileSystem", "Process"];
 
         foreach (string project in ProjectFiles(SourceRoot))
         {
@@ -122,17 +122,17 @@ public sealed partial class ProjectLayoutTests
 
             Assert.True(
                 product || genericRoot,
-                $"{project} 不在产品目录 Kuroe 或通用目录 Files、Process 下。");
+                $"{project} 不在产品目录 Kuroe 或通用目录 FileSystem、Process 下。");
         }
     }
 
     [Fact(DisplayName = "域目录与结构文档一致")]
     public void DomainSubdirectoriesMatchTheStructuralMap()
     {
-        AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Library", "Persistence", "Records");
+        AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Library", "Persistence", "Record");
         AssertDomain("Kuroe/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
         AssertDomain("Kuroe/Host/Ability", "Node", "Runner", "Tool");
-        AssertDomain("Kuroe/Host/FlowIntegration", "Examples", "Flows", "GraphFlow", "HostInputs", "Maf");
+        AssertDomain("Kuroe/Host/FlowIntegration", "Example", "Flow", "GraphFlow", "HostInput", "Maf");
     }
 
     [Fact(DisplayName = "通用项目不引用产品项目")]

@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Console.Notices;
-using Kuroe.Console.Ports;
+using Kuroe.Console.Notification;
+using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;

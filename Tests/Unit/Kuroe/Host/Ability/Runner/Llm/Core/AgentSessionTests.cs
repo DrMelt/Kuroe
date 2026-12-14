@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract.Conversation;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Usage;

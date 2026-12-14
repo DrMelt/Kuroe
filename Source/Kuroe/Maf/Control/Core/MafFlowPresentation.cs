@@ -1,8 +1,8 @@
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Maf.Definition;
-using Kuroe.Maf.Records.Contract;
+using Kuroe.Maf.Record.Contract;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Maf.Control;

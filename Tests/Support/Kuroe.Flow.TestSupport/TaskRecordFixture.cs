@@ -1,13 +1,13 @@
-using Kuroe.Flow.Records.Contract;
-using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Record.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Kernel.Execution.Records.Contract;
-using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Execution.Record.Contract;
+using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Report;
 
 namespace Kuroe.Flow.TestSupport;
@@ -118,7 +118,7 @@ public static class TaskRecordFixture
                     new ExecutionUsageRecord(2, 0, new TokenUsageRecord(120, 30, 150, 80, 5), 90),
                     [
                         new ExecutionInputRecord(
-                            new Kernel.Execution.Contract.Ports.ExecutionPortName(target.Value),
+                            new Kernel.Execution.Contract.PortContract.ExecutionPortName(target.Value),
                             GraphRecordSources.Write(new StartSource(target)),
                             "目标内容"),
                     ],

@@ -1,5 +1,5 @@
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Tests;

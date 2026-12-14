@@ -28,7 +28,7 @@
 `ProjectLayoutTests` 固定项目布局。
 
 - 源项目名由 `Source` 下的目录段以点连接得到，末级目录为 `Core` 时省略该段，其他层目录保留。
-- `Source/Kuroe` 放产品项目，`Source` 根的 `Files` 与 `Process` 放通用库；通用库不引用 `Source/Kuroe` 下的项目。
+- `Source/Kuroe` 放产品项目，`Source` 根的 `FileSystem` 与 `Process` 放通用库；通用库不引用 `Source/Kuroe` 下的项目。
 - 镜像单元测试位于 `Tests/Unit`，目录按源项目目录镜像，项目名为源项目名加 `.Tests`。
 - 集成测试位于 `Tests/Integration`，架构测试位于 `Tests/Architecture`。
 - 测试支持项目位于 `Tests/Support`，项目名以 `.TestSupport` 结尾，目录名为项目名。

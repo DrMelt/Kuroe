@@ -13,12 +13,12 @@ public sealed class RecordPersistenceTests
         string project = Path.Combine(
             KuroeRoot,
             "Flow",
-            "Records",
+            "Record",
             "Contract",
-            "Kuroe.Flow.Records.Contract.csproj");
+            "Kuroe.Flow.Record.Contract.csproj");
         string nodes = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
-        string tasksRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
+        string tasksRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
         string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
 
@@ -36,14 +36,14 @@ public sealed class RecordPersistenceTests
     [Fact(DisplayName = "持久化项目只引用共享边界")]
     public void PersistenceProjectsReferenceOnlySharedBoundaries()
     {
-        string persistence = Path.Combine(KernelRoot, "Tasks", "Persistence");
-        string taskContracts = Path.Combine(KernelRoot, "Tasks", "Contract");
-        string taskPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Contract");
+        string persistence = Path.Combine(KernelRoot, "TaskModel", "Persistence");
+        string taskContracts = Path.Combine(KernelRoot, "TaskModel", "Contract");
+        string taskPresentation = Path.Combine(KernelRoot, "TaskModel", "Presentation", "Contract");
         string executionContracts = Path.Combine(KernelRoot, "Execution", "Contract");
-        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Contract");
-        string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string executionRecords = Path.Combine(KernelRoot, "Execution", "Record", "Contract");
+        string taskRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
         string serialization = Path.Combine(KernelRoot, "Serialization", "Contract");
-        string filesShared = Path.Combine(SourceRoot, "Files", "Contract");
+        string filesShared = Path.Combine(SourceRoot, "FileSystem", "Contract");
 
         foreach (string project in ProjectFiles(persistence))
         {
@@ -67,28 +67,28 @@ public sealed class RecordPersistenceTests
     [Fact(DisplayName = "任务持久化项目不含流程模型")]
     public void TaskPersistenceProjectsStayFreeOfFlowModels()
     {
-        string persistence = Path.Combine(KernelRoot, "Tasks", "Persistence");
+        string persistence = Path.Combine(KernelRoot, "TaskModel", "Persistence");
         string[] projects =
         [
-            Path.Combine(persistence, "Files", "Contract", "Kuroe.Kernel.Tasks.Persistence.Files.Contract.csproj"),
-            Path.Combine(persistence, "Files", "Core", "Kuroe.Kernel.Tasks.Persistence.Files.csproj"),
-            Path.Combine(persistence, "Restoring", "Contract", "Kuroe.Kernel.Tasks.Persistence.Restoring.Contract.csproj"),
-            Path.Combine(persistence, "Restoring", "Core", "Kuroe.Kernel.Tasks.Persistence.Restoring.csproj"),
-            Path.Combine(persistence, "Saving", "Contract", "Kuroe.Kernel.Tasks.Persistence.Saving.Contract.csproj"),
-            Path.Combine(persistence, "Saving", "Core", "Kuroe.Kernel.Tasks.Persistence.Saving.csproj"),
+            Path.Combine(persistence, "FileSystem", "Contract", "Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj"),
+            Path.Combine(persistence, "FileSystem", "Core", "Kuroe.Kernel.TaskModel.Persistence.FileSystem.csproj"),
+            Path.Combine(persistence, "Restoring", "Contract", "Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract.csproj"),
+            Path.Combine(persistence, "Restoring", "Core", "Kuroe.Kernel.TaskModel.Persistence.Restoring.csproj"),
+            Path.Combine(persistence, "Saving", "Contract", "Kuroe.Kernel.TaskModel.Persistence.Saving.Contract.csproj"),
+            Path.Combine(persistence, "Saving", "Core", "Kuroe.Kernel.TaskModel.Persistence.Saving.csproj"),
             Path.Combine(
                 persistence,
                 "Serialization",
                 "Contract",
-                "Kuroe.Kernel.Tasks.Persistence.Serialization.Contract.csproj"),
+                "Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract.csproj"),
             Path.Combine(
                 persistence,
                 "Serialization",
                 "Json",
                 "Core",
-                "Kuroe.Kernel.Tasks.Persistence.Serialization.Json.csproj"),
+                "Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.csproj"),
         ];
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Records", "Contract");
+        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Record", "Contract");
         string nodeContracts = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
 
         foreach (string project in projects)
@@ -105,7 +105,7 @@ public sealed class RecordPersistenceTests
     [Fact(DisplayName = "流程记录编解码器位于集中序列化之外")]
     public void FlowRecordCodecsLiveOutsideCentralSerialization()
     {
-        string persistence = Path.Combine(KernelRoot, "Tasks", "Persistence", "Serialization");
+        string persistence = Path.Combine(KernelRoot, "TaskModel", "Persistence", "Serialization");
         string graphCodec = Path.Combine(KuroeRoot, "Flow", "Persistence", "Serialization", "Graph", "Core");
         string code = Path.Combine(KuroeRoot, "CodeFlow", "Persistence", "Core");
 
@@ -120,13 +120,13 @@ public sealed class RecordPersistenceTests
         string graph = Path.Combine(
             KuroeRoot,
             "Flow",
-            "Records",
+            "Record",
             "Contract",
             "GraphFlowKind.cs");
         string code = Path.Combine(
             KuroeRoot,
             "CodeFlow",
-            "Records",
+            "Record",
             "Contract",
             "CodeFlowKind.cs");
         Assert.True(File.Exists(graph), $"{graph} 不存在。");
@@ -139,7 +139,7 @@ public sealed class RecordPersistenceTests
         string kind = Path.Combine(
             KuroeRoot,
             "Maf",
-            "Records",
+            "Record",
             "Contract",
             "MafFlowKind.cs");
         Assert.True(File.Exists(kind), $"{kind} 不存在。");
@@ -148,7 +148,7 @@ public sealed class RecordPersistenceTests
     [Fact(DisplayName = "流程记录编解码端口位于 Kernel")]
     public void FlowRecordCodecPortLivesInKernel()
     {
-        string port = Path.Combine(KernelRoot, "Tasks", "Records", "Contract", "FlowRecordCodec.cs");
+        string port = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract", "FlowRecordCodec.cs");
 
         Assert.True(File.Exists(port), $"{port} 不存在。");
         Assert.Contains("interface IFlowRecordCodec", File.ReadAllText(port), StringComparison.Ordinal);

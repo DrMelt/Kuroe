@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
-using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Tasks.Presentation.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 

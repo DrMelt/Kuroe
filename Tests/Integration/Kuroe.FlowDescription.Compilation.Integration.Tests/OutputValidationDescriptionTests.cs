@@ -1,8 +1,8 @@
 using ErrorOr;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Description.Contract;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

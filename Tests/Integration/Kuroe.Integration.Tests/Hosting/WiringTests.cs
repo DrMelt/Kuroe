@@ -1,18 +1,18 @@
 using ErrorOr;
 using Kuroe.Flow.Library;
-using Kuroe.Host.Ability.Runner.Llm.Sessions;
-using Kuroe.Host.Ability.Runner.Llm.Tools;
+using Kuroe.Host.Ability.Runner.Llm.SessionState;
+using Kuroe.Host.Ability.Runner.Llm.Tool;
 using Kuroe.Host.Ability.Tool.Surface;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Composition;
-using Kuroe.Host.Composition.Catalogs;
+using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration;
-using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.Kernel.Tasks.Runtime;
+using Kuroe.Kernel.TaskModel.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

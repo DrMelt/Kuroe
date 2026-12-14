@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Host.Ability.Node.Input;
 using NodeInputExecution = Kuroe.Host.Ability.Node.Input.InputExecutionBinding;
 

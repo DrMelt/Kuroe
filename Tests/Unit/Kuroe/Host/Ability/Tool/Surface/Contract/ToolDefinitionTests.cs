@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Contract.Tests;

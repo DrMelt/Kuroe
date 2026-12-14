@@ -1,9 +1,9 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Runner.Llm.Tool;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Composition;
-using Kuroe.Host.Composition.Configuration.Files;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

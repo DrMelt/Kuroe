@@ -2,10 +2,10 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Errors;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 

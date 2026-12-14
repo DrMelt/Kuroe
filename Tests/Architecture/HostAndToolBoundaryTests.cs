@@ -17,7 +17,7 @@ public sealed class HostAndToolBoundaryTests
 
         Assert.DoesNotContain(sharedReferences, reference => IsUnder(reference, Path.Combine(fileAccess, "Core")));
         Assert.DoesNotContain(sharedReferences, reference =>
-            IsUnder(reference, Path.Combine(SourceRoot, "Files")));
+            IsUnder(reference, Path.Combine(SourceRoot, "FileSystem")));
         Assert.Contains(shared, ProjectReferences(core));
     }
 
@@ -88,13 +88,13 @@ public sealed class HostAndToolBoundaryTests
             KuroeRoot,
             "Host",
             "FlowIntegration",
-            "HostInputs",
+            "HostInput",
             "Core",
-            "Kuroe.Host.FlowIntegration.HostInputs.csproj");
+            "Kuroe.Host.FlowIntegration.HostInput.csproj");
         string host = Path.Combine(KuroeRoot, "Host");
         string platform = Path.Combine(host, "Platform");
         string runnerShared = Path.Combine(AbilityRoot, "Runner", "Contract");
-        string files = Path.Combine(SourceRoot, "Files");
+        string files = Path.Combine(SourceRoot, "FileSystem");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.NotEmpty(references);
@@ -125,12 +125,12 @@ public sealed class HostAndToolBoundaryTests
             KuroeRoot,
             "Host",
             "FlowIntegration",
-            "Examples",
+            "Example",
             "Core",
-            "Kuroe.Host.FlowIntegration.Examples.csproj");
+            "Kuroe.Host.FlowIntegration.Example.csproj");
         string host = Path.Combine(KuroeRoot, "Host");
         string composition = Path.Combine(host, "Composition");
-        string hostInputs = Path.Combine(host, "FlowIntegration", "HostInputs");
+        string hostInputs = Path.Combine(host, "FlowIntegration", "HostInput");
         string flowLibrary = Path.Combine(KuroeRoot, "Flow", "Library");
         IReadOnlyList<string> references = ProjectReferences(project);
 
@@ -141,7 +141,7 @@ public sealed class HostAndToolBoundaryTests
                 IsUnder(reference, composition)
                     || IsUnder(reference, hostInputs)
                     || IsUnder(reference, flowLibrary)
-                    || IsUnder(reference, Path.Combine(SourceRoot, "Files"))
+                    || IsUnder(reference, Path.Combine(SourceRoot, "FileSystem"))
                     || IsUnder(reference, KernelRoot),
                 $"{project} 引用了 {reference}。"));
         Assert.DoesNotContain(references, reference =>
@@ -149,7 +149,7 @@ public sealed class HostAndToolBoundaryTests
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(host, "FlowIntegration", "Maf")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(host, "FlowIntegration", "Flows")));
+            IsUnder(reference, Path.Combine(host, "FlowIntegration", "Flow")));
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control")));
         Assert.DoesNotContain(references, reference =>
@@ -193,7 +193,7 @@ public sealed class HostAndToolBoundaryTests
         string flow = Path.Combine(KuroeRoot, "Flow");
         string graphShared = Path.Combine(flow, "Graph", "Contract", "Kuroe.Flow.Graph.Contract.csproj");
         string control = Path.Combine(flow, "Control", "Core", "Kuroe.Flow.Control.csproj");
-        string records = Path.Combine(flow, "Records", "Contract", "Kuroe.Flow.Records.Contract.csproj");
+        string records = Path.Combine(flow, "Record", "Contract", "Kuroe.Flow.Record.Contract.csproj");
         string library = Path.Combine(flow, "Library", "Core", "Kuroe.Flow.Library.csproj");
         string graphFlow = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
 
@@ -222,7 +222,7 @@ public sealed class HostAndToolBoundaryTests
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.NotEmpty(references);
-        Assert.DoesNotContain(references, reference => IsUnder(reference, Path.Combine(SourceRoot, "Files")));
+        Assert.DoesNotContain(references, reference => IsUnder(reference, Path.Combine(SourceRoot, "FileSystem")));
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(AbilityRoot, "Tool", "Implementation")));
         Assert.DoesNotContain(references, reference =>

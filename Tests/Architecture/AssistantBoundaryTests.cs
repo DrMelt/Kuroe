@@ -34,7 +34,7 @@ public sealed class AssistantBoundaryTests
         Assert.True(File.Exists(Path.Combine(flow, "DialogueFlowControl.cs")), $"{Path.Combine(flow, "DialogueFlowControl.cs")} 不存在。");
         Assert.True(File.Exists(Path.Combine(flow, "DialogueFlowView.cs")), $"{Path.Combine(flow, "DialogueFlowView.cs")} 不存在。");
         Assert.False(File.Exists(Path.Combine(flow, "DialogueFlowTarget.cs")), $"{Path.Combine(flow, "DialogueFlowTarget.cs")} 不应存在。");
-        Assert.False(Directory.Exists(Path.Combine(core, "Flows")), $"{Path.Combine(core, "Flows")} 不应存在。");
+        Assert.False(Directory.Exists(Path.Combine(core, "Flow")), $"{Path.Combine(core, "Flow")} 不应存在。");
     }
 
 }

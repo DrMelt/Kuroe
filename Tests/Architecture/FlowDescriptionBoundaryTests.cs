@@ -22,7 +22,7 @@ public sealed class FlowDescriptionBoundaryTests
     private static readonly string Semantics =
         Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Core");
 
-    private static readonly string Tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+    private static readonly string Tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
 
     [Fact(DisplayName = "流程描述共享层只引用任务契约")]
     public void DescriptionSharedReferencesOnlyTaskContracts()

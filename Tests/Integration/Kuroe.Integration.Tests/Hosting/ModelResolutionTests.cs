@@ -3,11 +3,11 @@ using Kuroe.Flow.Graph.Contract.StaticGraph;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
 using Xunit;
 
@@ -76,7 +76,7 @@ public sealed class ModelResolutionTests
         ExecutableNode executable = (ExecutableNode)graph[NodePath.Of("干活")];
 
         return new NodeModelResolver(environment.Catalog)
-            .Resolve(executable, new StaticPortValues(graph, startTexts).For(executable, Flow.Graph.Contract.RuntimeGraph.Nodes.InstanceId.Root));
+            .Resolve(executable, new StaticPortValues(graph, startTexts).For(executable, Flow.Graph.Contract.RuntimeGraph.Node.InstanceId.Root));
     }
 
     private static KuroeNodeDeclaration Declaration(ErrorOr<INodeDeclaration> resolved) =>

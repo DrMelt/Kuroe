@@ -1,5 +1,5 @@
 using System.CommandLine;
-using Kuroe.Cli.Commands;
+using Kuroe.Cli.CommandGroup;
 
 namespace Kuroe.Cli;
 

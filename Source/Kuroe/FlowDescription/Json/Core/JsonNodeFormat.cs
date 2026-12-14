@@ -1,8 +1,8 @@
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
-using Kuroe.FlowDescription.Json.Files;
+using Kuroe.FlowDescription.Json.FileSystem;
 using Kuroe.FlowDescription.Json.Contract;
 
 namespace Kuroe.FlowDescription.Json;

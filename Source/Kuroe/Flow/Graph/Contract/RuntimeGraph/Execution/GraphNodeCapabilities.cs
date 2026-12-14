@@ -1,7 +1,7 @@
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 

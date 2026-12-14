@@ -4,11 +4,11 @@ using Kuroe.Host.Ability.Node.Container;
 using Kuroe.FlowDescription.Compilation.Library;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
-using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Flow.Compilation.Tests;

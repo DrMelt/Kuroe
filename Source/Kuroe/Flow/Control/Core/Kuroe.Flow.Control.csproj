@@ -14,13 +14,13 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Execution\Records\Contract\Kuroe.Kernel.Execution.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Execution\Record\Contract\Kuroe.Kernel.Execution.Record.Contract.csproj" />
         <ProjectReference Include="..\..\Catalog\Contract\Kuroe.Flow.Catalog.Contract.csproj" />
-        <ProjectReference Include="..\..\Records\Contract\Kuroe.Flow.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\Record\Contract\Kuroe.Flow.Record.Contract.csproj" />
         <ProjectReference Include="..\..\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
         <ProjectReference Include="..\..\..\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Records\Contract\Kuroe.Kernel.Tasks.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\..\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />

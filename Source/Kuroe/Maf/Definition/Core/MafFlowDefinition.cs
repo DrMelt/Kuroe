@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Ports;
-using Kuroe.Kernel.Execution.Contract.Rules;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Rule;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Maf.Definition;

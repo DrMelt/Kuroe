@@ -1,6 +1,6 @@
 using ErrorOr;
-using Files.Contract;
-using Kuroe.Kernel.Execution.Contract.Ports;
+using FileSystem.Contract;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 

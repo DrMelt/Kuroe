@@ -46,7 +46,7 @@ MAF 文档装配消费流程描述编译与流程语义。流程描述编译保�
 
 文档装配为流程定义计算指纹并写入定义记录，指纹涵盖每步的执行结构、展示结构与输出校验规则，规则名、提示文本或表达式形状变化都改变指纹。恢复时当前定义指纹与记录不一致即拒绝恢复，避免把检查点应用到已变化的流程。MAF 运行期检查点只保留最新，任务存档保存最新检查点。检查点 JSON 使用源生成类型信息，消息与工作流状态中的类型必须登记在 `MafCheckpointJson`，不依赖反射解析。
 
-装配入口位于 `Kuroe.Host.FlowIntegration.Maf`，文档装配实现在 `Kuroe.Maf.Compilation`，语言规则与来源解析不在 MAF 侧。图流程与 MAF 的共同装配由 `Kuroe.Host.FlowIntegration.Flows` 的入口完成：先建立图流程装配结果，再把同一份文档交给 MAF 逐流程装配，两个实现各自登记流程模板。
+装配入口位于 `Kuroe.Host.FlowIntegration.Maf`，文档装配实现在 `Kuroe.Maf.Compilation`，语言规则与来源解析不在 MAF 侧。图流程与 MAF 的共同装配由 `Kuroe.Host.FlowIntegration.Flow` 的入口完成：先建立图流程装配结果，再把同一份文档交给 MAF 逐流程装配，两个实现各自登记流程模板。
 
 ## 宿主开始输入
 
@@ -80,4 +80,4 @@ MAF 目标消费流程描述语义给出的启动计划，并承载以下构造�
 
 ## 区域约束
 
-MAF 流程实现位于 `Source/Kuroe/Maf`，装配入口位于 `Source/Kuroe/Host/FlowIntegration/Maf`，不属于 `Kuroe.Flow` 区域，对 `Kuroe.Flow` 没有项目引用。图流程与 MAF 的共同装配入口位于 `Kuroe.Host.FlowIntegration.Flows`，它引用两个实现并为每条流程登记变体。文档装配位于 `Kuroe.Maf.Compilation`，引用流程描述的定义、编译与语义契约，不引用图流程实现。语言规则与来源解析由流程描述承担，MAF 只做目标适配与可表达性判定。Workflows 包只出现在 `Kuroe.Maf.Control`，`Kuroe.Host.Composition` 不引用 MAF 运行期。
+MAF 流程实现位于 `Source/Kuroe/Maf`，装配入口位于 `Source/Kuroe/Host/FlowIntegration/Maf`，不属于 `Kuroe.Flow` 区域，对 `Kuroe.Flow` 没有项目引用。图流程与 MAF 的共同装配入口位于 `Kuroe.Host.FlowIntegration.Flow`，它引用两个实现并为每条流程登记变体。文档装配位于 `Kuroe.Maf.Compilation`，引用流程描述的定义、编译与语义契约，不引用图流程实现。语言规则与来源解析由流程描述承担，MAF 只做目标适配与可表达性判定。Workflows 包只出现在 `Kuroe.Maf.Control`，`Kuroe.Host.Composition` 不引用 MAF 运行期。

@@ -1,8 +1,8 @@
-using Kuroe.Flow.Records.Contract;
-using Kuroe.Flow.Graph.Contract.Graph.Records;
-using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Record.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Record;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Flow.Persistence.Serialization.Graph;

@@ -1,5 +1,5 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;

@@ -1,6 +1,6 @@
 using System.Globalization;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Errors;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract;
 

@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Console.Ports;
+using Kuroe.Console.PortContract;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Platform.Configuration;
 

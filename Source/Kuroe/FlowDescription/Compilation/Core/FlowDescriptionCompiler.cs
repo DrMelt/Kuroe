@@ -3,13 +3,13 @@ using Kuroe.FlowDescription.Compilation.Description;
 using Kuroe.FlowDescription.Compilation.Validation;
 using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.FlowDescription.Compilation.Contract.Flow;
-using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Description.Contract.Reporting;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
-using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Semantics.Contract;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.FlowDescription.Compilation;
 

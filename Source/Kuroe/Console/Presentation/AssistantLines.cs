@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Console.Ports;
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Console.PortContract;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.Presentation;
 

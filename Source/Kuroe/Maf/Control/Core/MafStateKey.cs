@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;
