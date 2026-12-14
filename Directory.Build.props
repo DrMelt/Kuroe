@@ -4,8 +4,11 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <EnablePlatformAnalyzer>true</EnablePlatformAnalyzer>
-        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+
+        <WarningsAsErrors>nullable</WarningsAsErrors>
+        <AnalysisLevel>latest-recommended</AnalysisLevel>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
         <InvariantGlobalization>true</InvariantGlobalization>
 
