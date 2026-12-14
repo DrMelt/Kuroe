@@ -1,7 +1,7 @@
-using Kuroe.Flow.Catalog.Shared;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Catalog.Contract;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 

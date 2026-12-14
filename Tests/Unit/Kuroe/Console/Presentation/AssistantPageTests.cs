@@ -2,8 +2,8 @@ using ErrorOr;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;

@@ -1,8 +1,8 @@
 using ApiHub.Shared.Models;
-using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Host.Ability.Tool.Surface;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Request;
 using Microsoft.Extensions.AI;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;

@@ -1,9 +1,9 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Rules;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Rules;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 

@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Time;
 

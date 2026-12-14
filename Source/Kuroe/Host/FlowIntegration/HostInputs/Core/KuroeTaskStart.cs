@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Runner.Shared;
+using Kuroe.Host.Ability.Runner.Contract;
 using Kuroe.Host.Platform;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.FlowIntegration.HostInputs;
 

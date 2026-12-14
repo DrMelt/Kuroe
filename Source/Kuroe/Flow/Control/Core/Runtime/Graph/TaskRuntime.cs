@@ -1,27 +1,27 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Readiness;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
 
 using Kuroe.Flow.Control.Runtime.Nodes;
-using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.State;
+using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Flow.Control.Runtime.Graph;
 

@@ -1,14 +1,14 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Compilation;
 using Kuroe.FlowDescription.Compilation.Library;
-using Kuroe.FlowDescription.Description.Shared;
+using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
-using Kuroe.Kernel.Execution.Shared.Rules;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Maf.Definition;
 using Kuroe.TestSupport;
 using Xunit;

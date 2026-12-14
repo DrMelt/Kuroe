@@ -20,7 +20,7 @@ public sealed partial class GlobalStateTests
         "Kuroe/Cli/CliCommandLine.cs",
         "Kuroe/Console/TuiPreferences.cs",
         "Files/Core/SystemWorkspaceFiles.cs",
-        "Kuroe/Kernel/Tasks/Shared/TaskId.cs",
+        "Kuroe/Kernel/Tasks/Contract/TaskId.cs",
         "Kuroe/Maf/Control/Core/GuidCheckpointIdSource.cs",
     ];
 

@@ -1,10 +1,10 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;
@@ -51,10 +51,10 @@ public sealed class KuroeInfoToolTests
     public async Task GetExecutionRendersExecutionProcessAndToolEntry()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
+        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
             1,
             0,
-            new Kernel.Execution.Shared.Usage.TokenUsage(12, 3, 15, null, null))
+            new Kernel.Execution.Contract.Usage.TokenUsage(12, 3, 15, null, null))
         {
             ContextTokens = 12,
         };

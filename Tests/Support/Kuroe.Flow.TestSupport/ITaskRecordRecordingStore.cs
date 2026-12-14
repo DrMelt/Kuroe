@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
 
 namespace Kuroe.Flow.TestSupport;
 

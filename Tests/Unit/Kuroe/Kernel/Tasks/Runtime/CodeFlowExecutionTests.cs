@@ -1,21 +1,21 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution;
-using Kuroe.CodeFlow.Records.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.CodeFlow.Records.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.Control.Runtime;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
-using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Kernel.Tasks.Runtime.Tests;
 

@@ -1,9 +1,9 @@
 using ErrorOr;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using Kuroe.Maf.Records.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Maf.Records.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Maf.Persistence;
 

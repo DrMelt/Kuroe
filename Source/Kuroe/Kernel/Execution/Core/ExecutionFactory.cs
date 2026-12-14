@@ -1,7 +1,7 @@
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.State;
 
 
 

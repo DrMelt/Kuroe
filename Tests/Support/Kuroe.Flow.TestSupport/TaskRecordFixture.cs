@@ -1,14 +1,14 @@
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Kernel.Execution.Records.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Kernel.Execution.Records.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Report;
 
 namespace Kuroe.Flow.TestSupport;
 
@@ -110,7 +110,7 @@ public static class TaskRecordFixture
                     new ExecutionId(taskId * 10 + 1),
                     GraphRecordSteps.Format(plan),
                     TestNodeCapabilities.Executor,
-                    Kernel.Execution.Shared.State.ExecutionState.Succeeded,
+                    Kernel.Execution.Contract.State.ExecutionState.Succeeded,
                     At(3, 4, 10),
                     At(3, 4, 11),
                     At(3, 4, 12),
@@ -118,7 +118,7 @@ public static class TaskRecordFixture
                     new ExecutionUsageRecord(2, 0, new TokenUsageRecord(120, 30, 150, 80, 5), 90),
                     [
                         new ExecutionInputRecord(
-                            new Kernel.Execution.Shared.Ports.ExecutionPortName(target.Value),
+                            new Kernel.Execution.Contract.Ports.ExecutionPortName(target.Value),
                             GraphRecordSources.Write(new StartSource(target)),
                             "目标内容"),
                     ],
@@ -130,7 +130,7 @@ public static class TaskRecordFixture
                     new ExecutionId(taskId * 10 + 2),
                     GraphRecordSteps.Format(read),
                     TestNodeCapabilities.Executor,
-                    Kernel.Execution.Shared.State.ExecutionState.Failed,
+                    Kernel.Execution.Contract.State.ExecutionState.Failed,
                     At(3, 4, 20),
                     At(3, 4, 21),
                     At(3, 4, 22),
@@ -145,7 +145,7 @@ public static class TaskRecordFixture
                     new ExecutionId(taskId * 10 + 3),
                     GraphRecordSteps.Format(answer),
                     TestNodeCapabilities.Executor,
-                    Kernel.Execution.Shared.State.ExecutionState.Interrupted,
+                    Kernel.Execution.Contract.State.ExecutionState.Interrupted,
                     At(3, 4, 30),
                     At(3, 4, 31),
                     At(3, 4, 32),

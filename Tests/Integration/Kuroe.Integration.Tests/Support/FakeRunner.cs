@@ -1,38 +1,38 @@
 using ErrorOr;
 using Kuroe.Flow.Control.Runtime;
 using Kuroe.Flow.Control.Runtime.Graph;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Records.Shared;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Records.Contract;
 using Kuroe.Flow.TestSupport;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
 using Kuroe.Kernel.Control.Runtime;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using NeutralExecutionInputValue = Kuroe.Kernel.Execution.Shared.Ports.ExecutionInputValue;
-using NeutralExecutionOrigin = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputOrigin;
-using NeutralExecutionOutput = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutput;
-using NeutralExecutionOutputPort = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputPort;
-using NeutralExecutionOutputValue = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutputValue;
-using NeutralExecutionParameters = Kuroe.Kernel.Execution.Shared.Request.IExecutionParameters;
-using NeutralExecutionPortName = Kuroe.Kernel.Execution.Shared.Ports.ExecutionPortName;
-using NeutralExecutionReport = Kuroe.Kernel.Execution.Shared.Report.ExecutionReport;
-using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Shared.Report.ExecutionReportSource;
-using NeutralExecutionRequest = Kuroe.Kernel.Execution.Shared.Request.ExecutionRequest;
-using NeutralExecutionRestoreContext = Kuroe.Kernel.Execution.Shared.Restore.ExecutionRestoreContext;
-using NeutralExecutionRestoreData = Kuroe.Kernel.Execution.Shared.Restore.IExecutionRestoreData;
-using NeutralExecutionRestoreDataSource = Kuroe.Kernel.Execution.Shared.Restore.IExecutionRestoreDataSource;
-using NeutralExecutionRestorer = Kuroe.Kernel.Execution.Shared.Restore.IExecutionRestorer;
-using NeutralExecutionRestoreState = Kuroe.Kernel.Execution.Shared.Restore.ExecutionRestoreState;
-using NeutralExecutionRunner = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunner;
-using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunnerFactory;
-using NeutralExecutionUsage = Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage;
-using NeutralExecutionUsageSource = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionUsageSource;
-using NeutralExecutionValuePart = Kuroe.Kernel.Execution.Shared.Ports.ExecutionValuePart;
-using NeutralExecutorIdentity = Kuroe.Kernel.Execution.Shared.Identity.ExecutorIdentity;
-using NeutralPortKind = Kuroe.Kernel.Execution.Shared.Ports.ExecutionPortKind;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using NeutralExecutionInputValue = Kuroe.Kernel.Execution.Contract.Ports.ExecutionInputValue;
+using NeutralExecutionOrigin = Kuroe.Kernel.Execution.Contract.Ports.ExecutionOutputOrigin;
+using NeutralExecutionOutput = Kuroe.Kernel.Execution.Contract.Ports.ExecutionOutput;
+using NeutralExecutionOutputPort = Kuroe.Kernel.Execution.Contract.Ports.ExecutionOutputPort;
+using NeutralExecutionOutputValue = Kuroe.Kernel.Execution.Contract.Ports.ExecutionOutputValue;
+using NeutralExecutionParameters = Kuroe.Kernel.Execution.Contract.Request.IExecutionParameters;
+using NeutralExecutionPortName = Kuroe.Kernel.Execution.Contract.Ports.ExecutionPortName;
+using NeutralExecutionReport = Kuroe.Kernel.Execution.Contract.Report.ExecutionReport;
+using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Contract.Report.ExecutionReportSource;
+using NeutralExecutionRequest = Kuroe.Kernel.Execution.Contract.Request.ExecutionRequest;
+using NeutralExecutionRestoreContext = Kuroe.Kernel.Execution.Contract.Restore.ExecutionRestoreContext;
+using NeutralExecutionRestoreData = Kuroe.Kernel.Execution.Contract.Restore.IExecutionRestoreData;
+using NeutralExecutionRestoreDataSource = Kuroe.Kernel.Execution.Contract.Restore.IExecutionRestoreDataSource;
+using NeutralExecutionRestorer = Kuroe.Kernel.Execution.Contract.Restore.IExecutionRestorer;
+using NeutralExecutionRestoreState = Kuroe.Kernel.Execution.Contract.Restore.ExecutionRestoreState;
+using NeutralExecutionRunner = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunner;
+using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunnerFactory;
+using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
+using NeutralExecutionUsageSource = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionUsageSource;
+using NeutralExecutionValuePart = Kuroe.Kernel.Execution.Contract.Ports.ExecutionValuePart;
+using NeutralExecutorIdentity = Kuroe.Kernel.Execution.Contract.Identity.ExecutorIdentity;
+using NeutralPortKind = Kuroe.Kernel.Execution.Contract.Ports.ExecutionPortKind;
 
 namespace Kuroe.Integration.Tests.Support;
 
@@ -127,13 +127,13 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     public Func<IGraphExecution, string>? Reply { get; set; }
 
     /// <summary>代码流程执行的回复文本，按中性执行给出。</summary>
-    public Func<Kernel.Execution.Shared.State.IExecution, string>? CodeReply { get; set; }
+    public Func<Kernel.Execution.Contract.State.IExecution, string>? CodeReply { get; set; }
 
     /// <summary>代码流程执行期间写进过程记录的内容。</summary>
-    internal Action<Kernel.Execution.Shared.State.IExecution, RecordingRecordWriter>? CodeEmits { get; set; }
+    internal Action<Kernel.Execution.Contract.State.IExecution, RecordingRecordWriter>? CodeEmits { get; set; }
 
     /// <summary>代码流程的执行观察点，按进入顺序。</summary>
-    public IReadOnlyList<Kernel.Execution.Shared.State.IExecution> StartedCode
+    public IReadOnlyList<Kernel.Execution.Contract.State.IExecution> StartedCode
     {
         get
         {
@@ -144,7 +144,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         }
     }
 
-    private readonly List<Kernel.Execution.Shared.State.IExecution> _startedCode = [];
+    private readonly List<Kernel.Execution.Contract.State.IExecution> _startedCode = [];
 
     /// <summary>本次执行期间写进过程记录的内容，用于断言记录与过程事件。</summary>
     internal Action<IGraphExecution, RecordingRecordWriter>? Emits { get; set; }
@@ -414,7 +414,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     /// <summary>按执行号取图侧执行；不是图流程执行时为空。</summary>
     private static GraphExecution? FindGraphExecution(ExecutionIndex executions, ExecutionId execution)
     {
-        ErrorOr<(Kernel.Execution.Shared.State.IExecution Execution, Kernel.Control.Shared.ITaskFlowContext Owner)> found =
+        ErrorOr<(Kernel.Execution.Contract.State.IExecution Execution, Kernel.Control.Contract.ITaskFlowContext Owner)> found =
             executions.FindOwned(new ExecutionId(execution.Value));
         if (found.IsError || found.Value.Owner.FlowState is not IGraphFlowState state)
         {
@@ -434,14 +434,14 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         NeutralExecutionRequest request = requests.Request;
         ExecutionIndex executions = Executions
             ?? throw new InvalidOperationException("测试环境没有提供执行索引。");
-        ErrorOr<(Kernel.Execution.Shared.State.IExecution Execution, Kernel.Control.Shared.ITaskFlowContext Owner)> found =
+        ErrorOr<(Kernel.Execution.Contract.State.IExecution Execution, Kernel.Control.Contract.ITaskFlowContext Owner)> found =
             executions.FindOwned(requests.Id);
         if (found.IsError)
         {
             return found.ErrorsOrEmptyList;
         }
 
-        Kernel.Execution.Shared.State.IExecution started = found.Value.Execution;
+        Kernel.Execution.Contract.State.IExecution started = found.Value.Execution;
         lock (_gate)
         {
             _startedCode.Add(started);

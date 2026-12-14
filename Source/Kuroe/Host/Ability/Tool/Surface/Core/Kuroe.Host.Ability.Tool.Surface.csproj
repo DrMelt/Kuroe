@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+    </ItemGroup>
+
+</Project>

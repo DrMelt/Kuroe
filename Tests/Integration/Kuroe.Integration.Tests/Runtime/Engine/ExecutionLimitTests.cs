@@ -1,15 +1,15 @@
 using Kuroe.Flow.Persistence.Serialization.Graph;
-using Kuroe.Flow.Records.Shared;
+using Kuroe.Flow.Records.Contract;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;

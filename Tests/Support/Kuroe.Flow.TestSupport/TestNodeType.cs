@@ -1,5 +1,5 @@
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 
 namespace Kuroe.Flow.TestSupport;
 

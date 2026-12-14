@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+    </ItemGroup>
+</Project>

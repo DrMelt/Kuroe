@@ -5,6 +5,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Files.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Files.Contract.csproj" />
     </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Ports;
@@ -136,7 +136,7 @@ public sealed class PageDocumentTests
             TaskCommands.OfExecution(TaskSnapshots.Snapshot(7)));
 
         Assert.Empty(TaskCommands.OfExecution(
-            TaskSnapshots.Snapshot(7, Kernel.Execution.Shared.State.ExecutionState.Succeeded)));
+            TaskSnapshots.Snapshot(7, Kernel.Execution.Contract.State.ExecutionState.Succeeded)));
     }
 
     [Fact(DisplayName = "命令文案取自同一文案表")]

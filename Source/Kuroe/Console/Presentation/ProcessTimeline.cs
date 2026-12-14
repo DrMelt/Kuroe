@@ -1,12 +1,12 @@
 using ErrorOr;
 using Kuroe.Console.Ports;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Output;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Output;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
 
 namespace Kuroe.Console.Presentation;
 

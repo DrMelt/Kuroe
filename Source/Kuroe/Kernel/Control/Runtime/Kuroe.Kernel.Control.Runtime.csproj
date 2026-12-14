@@ -9,10 +9,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Kuroe.Kernel.Control.Shared.csproj" />
-        <ProjectReference Include="..\..\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
-        <ProjectReference Include="..\..\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
-        <ProjectReference Include="..\..\Tasks\Presentation\Shared\Kuroe.Kernel.Tasks.Presentation.Shared.csproj" />
-        <ProjectReference Include="..\..\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.Kernel.Control.Contract.csproj" />
+        <ProjectReference Include="..\..\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\Tasks\Presentation\Contract\Kuroe.Kernel.Tasks.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
     </ItemGroup>
 </Project>

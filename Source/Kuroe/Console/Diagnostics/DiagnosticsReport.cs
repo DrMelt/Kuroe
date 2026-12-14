@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Ports;
 using Kuroe.Host.Platform;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Diagnostics;
 

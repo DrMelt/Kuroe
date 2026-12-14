@@ -39,12 +39,12 @@ public sealed class KernelControlTests
         string framework = Path.Combine(
             KernelRoot,
             "Control",
-            "Shared",
+            "Contract",
             "IFlowIdentity.cs");
         string contract = Path.Combine(
             KernelRoot,
             "Control",
-            "Shared",
+            "Contract",
             "IFlowProviderSource.cs");
         string source = Path.Combine(
             KuroeRoot,
@@ -72,17 +72,17 @@ public sealed class KernelControlTests
         string project = Path.Combine(
             KernelRoot,
             "Control",
-            "Shared",
-            "Kuroe.Kernel.Control.Shared.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string tasksPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Shared");
-        string tasksRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string presentation = Path.Combine(KernelRoot, "Presentation", "Shared");
+            "Contract",
+            "Kuroe.Kernel.Control.Contract.csproj");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string tasksPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Contract");
+        string tasksRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
 
         ReferencesStayUnder(
             project,
-            "Kuroe.Kernel.Control.Shared",
+            "Kuroe.Kernel.Control.Contract",
             "中性契约",
             tasks,
             tasksPresentation,
@@ -98,7 +98,7 @@ public sealed class KernelControlTests
     [Fact(DisplayName = "任务流程视图暴露待处理步骤")]
     public void TaskFlowViewExposesPendingSteps()
     {
-        string file = Path.Combine(KernelRoot, "Control", "Shared", "ITaskFlowView.cs");
+        string file = Path.Combine(KernelRoot, "Control", "Contract", "ITaskFlowView.cs");
 
         Assert.Contains("Pending", File.ReadAllText(file), StringComparison.Ordinal);
     }
@@ -112,11 +112,11 @@ public sealed class KernelControlTests
             "Control",
             "Runtime",
             "Kuroe.Kernel.Control.Runtime.csproj");
-        string control = Path.Combine(KernelRoot, "Control", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string taskPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Shared");
-        string presentation = Path.Combine(KernelRoot, "Presentation", "Shared");
+        string control = Path.Combine(KernelRoot, "Control", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string taskPresentation = Path.Combine(KernelRoot, "Tasks", "Presentation", "Contract");
+        string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
 
         ReferencesStayUnder(
             project,
@@ -132,22 +132,22 @@ public sealed class KernelControlTests
     [Fact(DisplayName = "输入端口承载接受、拒绝、待处理与交付")]
     public void InputPortsOwnAcceptDeclinePendingAndDeliver()
     {
-        string channel = Path.Combine(KernelRoot, "Input", "Shared", "IInputChannel.cs");
-        string delivery = Path.Combine(KernelRoot, "Input", "Shared", "IInputDelivery.cs");
+        string channel = Path.Combine(KernelRoot, "Input", "Contract", "IInputChannel.cs");
+        string delivery = Path.Combine(KernelRoot, "Input", "Contract", "IInputDelivery.cs");
 
-        Assert.False(File.Exists(Path.Combine(KernelRoot, "Control", "Shared", "IFlowAdvance.cs")), $"{Path.Combine(KernelRoot, "Control", "Shared", "IFlowAdvance.cs")} 不应存在。");
+        Assert.False(File.Exists(Path.Combine(KernelRoot, "Control", "Contract", "IFlowAdvance.cs")), $"{Path.Combine(KernelRoot, "Control", "Contract", "IFlowAdvance.cs")} 不应存在。");
         Assert.Contains("Accept", File.ReadAllText(channel), StringComparison.Ordinal);
         Assert.Contains("Decline", File.ReadAllText(channel), StringComparison.Ordinal);
         Assert.Contains("Pending", File.ReadAllText(delivery), StringComparison.Ordinal);
         Assert.Contains("Deliver", File.ReadAllText(delivery), StringComparison.Ordinal);
         Assert.False(
-            File.Exists(Path.Combine(KernelRoot, "Control", "Shared", "IFlowInputControl.cs")));
+            File.Exists(Path.Combine(KernelRoot, "Control", "Contract", "IFlowInputControl.cs")));
     }
 
     [Fact(DisplayName = "流程重跑位于独立契约")]
     public void FlowRerunLivesInItsOwnContract()
     {
-        string file = Path.Combine(KernelRoot, "Control", "Shared", "IFlowRerun.cs");
+        string file = Path.Combine(KernelRoot, "Control", "Contract", "IFlowRerun.cs");
 
         Assert.Contains("Rerun", File.ReadAllText(file), StringComparison.Ordinal);
     }
@@ -164,7 +164,7 @@ public sealed class KernelControlTests
     [Fact(DisplayName = "流程控制通过网关运行与恢复")]
     public void FlowControlUsesRunAndRestoreOnTheGateway()
     {
-        string gateway = Path.Combine(KernelRoot, "Control", "Shared", "IFlowExecutionGateway.cs");
+        string gateway = Path.Combine(KernelRoot, "Control", "Contract", "IFlowExecutionGateway.cs");
         string gatewayText = File.ReadAllText(gateway);
 
         Assert.Contains("RunAsync", gatewayText, StringComparison.Ordinal);

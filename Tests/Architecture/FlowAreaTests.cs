@@ -57,8 +57,8 @@ public sealed class FlowAreaTests
             KuroeRoot,
             "Flow",
             "Graph",
-            "Shared",
-            "Kuroe.Flow.Graph.Shared.csproj");
+            "Contract",
+            "Kuroe.Flow.Graph.Contract.csproj");
 
         Assert.Contains(graphShared, ProjectReferences(project));
     }
@@ -70,13 +70,13 @@ public sealed class FlowAreaTests
             KuroeRoot,
             "Flow",
             "Graph",
-            "Shared",
-            "Kuroe.Flow.Graph.Shared.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Shared");
+            "Contract",
+            "Kuroe.Flow.Graph.Contract.csproj");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
 
-        ReferencesStayUnder(project, "Kuroe.Flow.Graph.Shared", "描述、契约层与执行共享层", tasks, execution, description);
+        ReferencesStayUnder(project, "Kuroe.Flow.Graph.Contract", "描述、契约层与执行共享层", tasks, execution, description);
     }
 
     [Fact(DisplayName = "图编译引用语义层与描述契约")]
@@ -88,12 +88,12 @@ public sealed class FlowAreaTests
             "Compilation",
             "Core",
             "Kuroe.Flow.Compilation.csproj");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Shared");
-        string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Shared");
+        string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
+        string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
         string compilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Core");
-        string semantics = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Shared");
-        string graph = Path.Combine(KuroeRoot, "Flow", "Graph", "Shared");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
+        string semantics = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
+        string graph = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
 
         ReferencesStayUnder(
             project,
@@ -222,8 +222,8 @@ public sealed class FlowAreaTests
         Assert.Contains("=> _unit.Output;", execution, StringComparison.Ordinal);
         Assert.Contains("execution.Contract.CannotComplete", settling, StringComparison.Ordinal);
         Assert.Contains("execution.Output", settling, StringComparison.Ordinal);
-        Assert.DoesNotContain(".Contract", binder, StringComparison.Ordinal);
-        Assert.DoesNotContain(".Output", binder, StringComparison.Ordinal);
+        Assert.DoesNotContain("execution.Contract", binder, StringComparison.Ordinal);
+        Assert.DoesNotContain("execution.Output", binder, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "节点发布只携带执行结果中的已产出端口")]
@@ -250,7 +250,7 @@ public sealed class FlowAreaTests
             KuroeRoot,
             "Flow",
             "Graph",
-            "Shared",
+            "Contract",
             "RuntimeGraph",
             "Execution");
 
@@ -269,7 +269,7 @@ public sealed class FlowAreaTests
             KuroeRoot,
             "Flow",
             "Graph",
-            "Shared",
+            "Contract",
             "RuntimeGraph",
             "Execution");
         string[] duplicateFiles =
@@ -299,16 +299,16 @@ public sealed class FlowAreaTests
             "Control",
             "Core",
             "Kuroe.Flow.Control.csproj");
-        string control = Path.Combine(KernelRoot, "Control", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Shared");
-        string catalog = Path.Combine(KuroeRoot, "Flow", "Catalog", "Shared");
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Records", "Shared");
-        string nodes = Path.Combine(KuroeRoot, "Flow", "Graph", "Shared");
-        string presentation = Path.Combine(KernelRoot, "Presentation", "Shared");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Shared");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Shared");
+        string control = Path.Combine(KernelRoot, "Control", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Contract");
+        string catalog = Path.Combine(KuroeRoot, "Flow", "Catalog", "Contract");
+        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Records", "Contract");
+        string nodes = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
+        string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
 
         ReferencesStayUnder(
             project,

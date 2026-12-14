@@ -1,19 +1,19 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Catalogs;
-using Kuroe.CodeFlow.Records.Shared;
+using Kuroe.CodeFlow.Records.Contract;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Execution.Records.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Output;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Execution.Shared.Usage;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Execution.Records.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Output;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 
@@ -37,7 +37,7 @@ internal sealed class DialogueFlowSubmission(
         {
             if (models.Current is not { } current)
             {
-                return Ability.Runner.Shared.ModelErrors.ModelNotSelected();
+                return Ability.Runner.Contract.ModelErrors.ModelNotSelected();
             }
 
             model = current.Value;

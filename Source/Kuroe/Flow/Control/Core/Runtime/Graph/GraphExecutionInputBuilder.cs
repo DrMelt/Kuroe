@@ -1,9 +1,9 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
 using Kuroe.Flow.Control.Runtime.Nodes;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Graph;
 

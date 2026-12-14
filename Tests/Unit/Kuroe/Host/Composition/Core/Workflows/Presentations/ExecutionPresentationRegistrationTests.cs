@@ -5,7 +5,7 @@ using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Composition.Tests.Workflows.Presentations;

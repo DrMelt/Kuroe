@@ -3,18 +3,18 @@ using System.Text.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Host.Composition;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
-using NeutralExecutionOutput = Kuroe.Kernel.Execution.Shared.Ports.ExecutionOutput;
-using NeutralExecutionReport = Kuroe.Kernel.Execution.Shared.Report.ExecutionReport;
-using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Shared.Report.ExecutionReportSource;
-using NeutralExecutionRunner = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunner;
-using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionRunnerFactory;
-using NeutralExecutionParameters = Kuroe.Kernel.Execution.Shared.Request.IExecutionParameters;
-using NeutralExecutionUsage = Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage;
-using NeutralExecutionUsageSource = Kuroe.Kernel.Execution.Shared.Runtime.IExecutionUsageSource;
+using NeutralExecutionOutput = Kuroe.Kernel.Execution.Contract.Ports.ExecutionOutput;
+using NeutralExecutionReport = Kuroe.Kernel.Execution.Contract.Report.ExecutionReport;
+using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Contract.Report.ExecutionReportSource;
+using NeutralExecutionRunner = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunner;
+using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunnerFactory;
+using NeutralExecutionParameters = Kuroe.Kernel.Execution.Contract.Request.IExecutionParameters;
+using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
+using NeutralExecutionUsageSource = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionUsageSource;
 
 namespace Kuroe.Cli.Tests.Support;
 

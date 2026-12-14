@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Execution.Shared.Rules;
+using Kuroe.Kernel.Execution.Contract.Rules;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 

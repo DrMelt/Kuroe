@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Json\Shared\Kuroe.FlowDescription.Json.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Json\Contract\Kuroe.FlowDescription.Json.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Json\Core\Kuroe.FlowDescription.Json.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Description\Shared\Kuroe.FlowDescription.Description.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
     </ItemGroup>
 <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
     </ItemGroup>
 </Project>

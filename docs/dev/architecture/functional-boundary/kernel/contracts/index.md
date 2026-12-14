@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart TD
-    Tasks["任务<br>Kuroe/Kernel/Tasks/{Shared,Records,Presentation}"]
-    Execution["执行<br>Kuroe/Kernel/Execution/{Shared,Records}"]
-    Control["控制<br>Kuroe/Kernel/Control/Shared"]
-    Input["输入<br>Kuroe/Kernel/Input/Shared"]
-    Presentation["流程表现<br>Kuroe/Kernel/Presentation/Shared"]
-    Serialization["序列化<br>Kuroe/Kernel/Serialization/Shared"]
+    Tasks["任务<br>Kuroe/Kernel/Tasks/{Contract,Records,Presentation}"]
+    Execution["执行<br>Kuroe/Kernel/Execution/{Contract,Records}"]
+    Control["控制<br>Kuroe/Kernel/Control/Contract"]
+    Input["输入<br>Kuroe/Kernel/Input/Contract"]
+    Presentation["流程表现<br>Kuroe/Kernel/Presentation/Contract"]
+    Serialization["序列化<br>Kuroe/Kernel/Serialization/Contract"]
     Tasks --> Execution
     Control --> Tasks
     Control --> Execution
@@ -22,12 +22,12 @@ flowchart TD
 
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
-| 任务 | `Kuroe.Kernel.Tasks.Shared` | [kuroe-kernel-tasks-shared](kuroe-kernel-tasks-shared.md) |
-| 任务 | `Kuroe.Kernel.Tasks.Records.Shared` | [kuroe-kernel-tasks-records-shared](kuroe-kernel-tasks-records-shared.md) |
-| 任务 | `Kuroe.Kernel.Tasks.Presentation.Shared` | [kuroe-kernel-tasks-presentation-shared](kuroe-kernel-tasks-presentation-shared.md) |
-| 执行 | `Kuroe.Kernel.Execution.Shared` | [kuroe-kernel-execution-shared](kuroe-kernel-execution-shared.md) |
-| 执行 | `Kuroe.Kernel.Execution.Records.Shared` | [kuroe-kernel-execution-records-shared](kuroe-kernel-execution-records-shared.md) |
-| 序列化 | `Kuroe.Kernel.Serialization.Shared` | [kuroe-kernel-serialization-shared](kuroe-kernel-serialization-shared.md) |
-| 控制 | `Kuroe.Kernel.Control.Shared` | [kuroe-kernel-control-shared](kuroe-kernel-control-shared.md) |
-| 输入 | `Kuroe.Kernel.Input.Shared` | [kuroe-kernel-input-shared](kuroe-kernel-input-shared.md) |
-| 流程表现 | `Kuroe.Kernel.Presentation.Shared` | [kuroe-kernel-presentation-shared](kuroe-kernel-presentation-shared.md) |
+| 任务 | `Kuroe.Kernel.Tasks.Contract` | [kuroe-kernel-tasks-contract](kuroe-kernel-tasks-contract.md) |
+| 任务 | `Kuroe.Kernel.Tasks.Records.Contract` | [kuroe-kernel-tasks-records-contract](kuroe-kernel-tasks-records-contract.md) |
+| 任务 | `Kuroe.Kernel.Tasks.Presentation.Contract` | [kuroe-kernel-tasks-presentation-contract](kuroe-kernel-tasks-presentation-contract.md) |
+| 执行 | `Kuroe.Kernel.Execution.Contract` | [kuroe-kernel-execution-contract](kuroe-kernel-execution-contract.md) |
+| 执行 | `Kuroe.Kernel.Execution.Records.Contract` | [kuroe-kernel-execution-records-contract](kuroe-kernel-execution-records-contract.md) |
+| 序列化 | `Kuroe.Kernel.Serialization.Contract` | [kuroe-kernel-serialization-contract](kuroe-kernel-serialization-contract.md) |
+| 控制 | `Kuroe.Kernel.Control.Contract` | [kuroe-kernel-control-contract](kuroe-kernel-control-contract.md) |
+| 输入 | `Kuroe.Kernel.Input.Contract` | [kuroe-kernel-input-contract](kuroe-kernel-input-contract.md) |
+| 流程表现 | `Kuroe.Kernel.Presentation.Contract` | [kuroe-kernel-presentation-contract](kuroe-kernel-presentation-contract.md) |

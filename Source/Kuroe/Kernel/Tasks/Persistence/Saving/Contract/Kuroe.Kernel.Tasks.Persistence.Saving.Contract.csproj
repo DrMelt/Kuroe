@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Records\Contract\Kuroe.Kernel.Tasks.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Presentation\Contract\Kuroe.Kernel.Tasks.Presentation.Contract.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+    </ItemGroup>
+</Project>

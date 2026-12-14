@@ -1,10 +1,10 @@
-using Kuroe.Kernel.Execution.Records.Shared;
-using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Records.Contract;
+using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Flow.TestSupport;
 using Xunit;
 
@@ -238,16 +238,16 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     public void WriteAndReadPreserveBothOutputSections()
     {
         TaskRecord record = TaskRecordFixture.Create();
-        Execution.Shared.Ports.ExecutionPortName contractPort = new("结论");
-        Execution.Shared.Ports.ExecutionPortName executorPort = new("固定");
-        Execution.Shared.Ports.ExecutionOutputValue contractValue = new(contractPort, "内容", false);
-        Execution.Shared.Ports.ExecutionOutputValue executorValue = new(executorPort, "执行器内容");
+        Execution.Contract.Ports.ExecutionPortName contractPort = new("结论");
+        Execution.Contract.Ports.ExecutionPortName executorPort = new("固定");
+        Execution.Contract.Ports.ExecutionOutputValue contractValue = new(contractPort, "内容", false);
+        Execution.Contract.Ports.ExecutionOutputValue executorValue = new(executorPort, "执行器内容");
         ExecutionOutputStateRecord outputs = new(
-            new Dictionary<Execution.Shared.Ports.ExecutionPortName, Execution.Shared.Ports.ExecutionOutputValue>
+            new Dictionary<Execution.Contract.Ports.ExecutionPortName, Execution.Contract.Ports.ExecutionOutputValue>
             {
                 [contractPort] = contractValue,
             },
-            new Dictionary<Execution.Shared.Ports.ExecutionPortName, Execution.Shared.Ports.ExecutionOutputValue>
+            new Dictionary<Execution.Contract.Ports.ExecutionPortName, Execution.Contract.Ports.ExecutionOutputValue>
             {
                 [executorPort] = executorValue,
             });

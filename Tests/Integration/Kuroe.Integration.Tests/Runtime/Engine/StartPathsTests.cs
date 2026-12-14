@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Host.Platform;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;

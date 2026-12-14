@@ -1,8 +1,8 @@
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Model;
 using Xunit;
 
 namespace Kuroe.Flow.TestSupport;

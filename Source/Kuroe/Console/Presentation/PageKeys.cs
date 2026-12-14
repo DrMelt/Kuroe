@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Presentation;
 

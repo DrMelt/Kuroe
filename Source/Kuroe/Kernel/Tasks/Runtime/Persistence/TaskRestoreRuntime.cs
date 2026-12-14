@@ -1,11 +1,11 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Kernel.Tasks.Runtime.Persistence;
 

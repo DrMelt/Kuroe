@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Request;
 
 namespace Kuroe.Host.Ability.Runner.Approval;
 

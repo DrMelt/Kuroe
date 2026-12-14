@@ -11,7 +11,7 @@ public sealed class HostAndToolBoundaryTests
     public void FileAccessSharedProjectStaysFreeOfCoreAndFileIo()
     {
         string fileAccess = Path.Combine(AbilityRoot, "Tool", "FileAccess");
-        string shared = Path.Combine(fileAccess, "Shared", "Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj");
+        string shared = Path.Combine(fileAccess, "Contract", "Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj");
         string core = Path.Combine(fileAccess, "Core", "Kuroe.Host.Ability.Tool.FileAccess.csproj");
         IReadOnlyList<string> sharedReferences = ProjectReferences(shared);
 
@@ -27,20 +27,20 @@ public sealed class HostAndToolBoundaryTests
         string tool = Path.Combine(AbilityRoot, "Tool");
         string contractShared = Path.Combine(
             tool,
+            "Surface",
             "Contract",
-            "Shared",
-            "Kuroe.Host.Ability.Tool.Contract.Shared.csproj");
+            "Kuroe.Host.Ability.Tool.Surface.Contract.csproj");
         string contractCore = Path.Combine(
             tool,
-            "Contract",
+            "Surface",
             "Core",
-            "Kuroe.Host.Ability.Tool.Contract.csproj");
+            "Kuroe.Host.Ability.Tool.Surface.csproj");
         string implementation = Path.Combine(tool, "Implementation");
         string fileAccessCore = Path.Combine(tool, "FileAccess", "Core");
         List<string> projects =
         [
             .. Directory
-                .EnumerateDirectories(tool, "Shared", SearchOption.AllDirectories)
+                .EnumerateDirectories(tool, "Contract", SearchOption.AllDirectories)
                 .Where(directory => !IsBuildOutput(directory))
                 .SelectMany(directory => Directory.EnumerateFiles(directory, "*.csproj"))
                 .Where(project => !string.Equals(project, contractShared, StringComparison.OrdinalIgnoreCase)),
@@ -69,8 +69,8 @@ public sealed class HostAndToolBoundaryTests
         string platform = Path.Combine(KuroeRoot, "Host", "Platform");
         string[] projects =
         [
-            Path.Combine(tool, "Contract", "Core", "Kuroe.Host.Ability.Tool.Contract.csproj"),
-            Path.Combine(tool, "Contract", "Shared", "Kuroe.Host.Ability.Tool.Contract.Shared.csproj"),
+            Path.Combine(tool, "Surface", "Core", "Kuroe.Host.Ability.Tool.Surface.csproj"),
+            Path.Combine(tool, "Surface", "Contract", "Kuroe.Host.Ability.Tool.Surface.Contract.csproj"),
         ];
 
         Assert.All(projects, project =>
@@ -93,7 +93,7 @@ public sealed class HostAndToolBoundaryTests
             "Kuroe.Host.FlowIntegration.HostInputs.csproj");
         string host = Path.Combine(KuroeRoot, "Host");
         string platform = Path.Combine(host, "Platform");
-        string runnerShared = Path.Combine(AbilityRoot, "Runner", "Shared");
+        string runnerShared = Path.Combine(AbilityRoot, "Runner", "Contract");
         string files = Path.Combine(SourceRoot, "Files");
         IReadOnlyList<string> references = ProjectReferences(project);
 
@@ -179,7 +179,7 @@ public sealed class HostAndToolBoundaryTests
             Assert.DoesNotContain(references, reference =>
                 IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control", "Core")));
             Assert.DoesNotContain(references, reference =>
-                IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Graph", "Shared")));
+                IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Graph", "Contract")));
         }
     }
 
@@ -191,9 +191,9 @@ public sealed class HostAndToolBoundaryTests
             Path.Combine(KuroeRoot, "Console", "Kuroe.Console.csproj"),
         ];
         string flow = Path.Combine(KuroeRoot, "Flow");
-        string graphShared = Path.Combine(flow, "Graph", "Shared", "Kuroe.Flow.Graph.Shared.csproj");
+        string graphShared = Path.Combine(flow, "Graph", "Contract", "Kuroe.Flow.Graph.Contract.csproj");
         string control = Path.Combine(flow, "Control", "Core", "Kuroe.Flow.Control.csproj");
-        string records = Path.Combine(flow, "Records", "Shared", "Kuroe.Flow.Records.Shared.csproj");
+        string records = Path.Combine(flow, "Records", "Contract", "Kuroe.Flow.Records.Contract.csproj");
         string library = Path.Combine(flow, "Library", "Core", "Kuroe.Flow.Library.csproj");
         string graphFlow = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
 

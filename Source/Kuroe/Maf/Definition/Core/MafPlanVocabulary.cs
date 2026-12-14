@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Maf.Definition;
 

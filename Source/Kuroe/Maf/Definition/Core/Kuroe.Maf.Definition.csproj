@@ -9,7 +9,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
     </ItemGroup>
 </Project>

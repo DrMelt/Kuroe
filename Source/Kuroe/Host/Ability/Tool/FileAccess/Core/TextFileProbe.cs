@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 

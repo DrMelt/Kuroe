@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Flow.Catalog.Shared;
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Catalog.Contract;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Library;
 

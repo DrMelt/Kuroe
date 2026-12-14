@@ -1,5 +1,5 @@
 using Kuroe.Host.Platform;
-using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 using Kuroe.Host.Ability.Tool.Implementation.Git.Branch;
 using Kuroe.Host.Ability.Tool.Implementation.Git.Read;
 using Kuroe.Host.Ability.Tool.Implementation.Git.Write;

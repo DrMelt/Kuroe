@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Kernel.Tasks.Runtime.Persistence;
 

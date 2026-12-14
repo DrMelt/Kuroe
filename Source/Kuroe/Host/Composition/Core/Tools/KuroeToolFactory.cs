@@ -1,9 +1,9 @@
 using Kuroe.Host.Ability.Runner.Llm;
-using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Host.Ability.Tool.Surface;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Composition.Tools;
 

@@ -102,7 +102,7 @@ public sealed class RepositoryStructureTests
     private static bool IsSharedTestProject(string project) =>
         Path.GetRelativePath(TestsRoot, DirectoryOf(project))
             .Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries)
-            .Contains("Shared", StringComparer.Ordinal);
+            .Contains("Contract", StringComparer.Ordinal);
 
     private static List<string> SharedDirectories(string project)
     {
@@ -116,7 +116,7 @@ public sealed class RepositoryStructureTests
         List<string> directories = [];
         string[] area = segments[0] == "Kuroe" ? segments[..2] : segments[..1];
         string component = Path.Combine([SourceRoot, .. area]);
-        foreach (string directory in Directory.EnumerateDirectories(component, "Shared", SearchOption.AllDirectories))
+        foreach (string directory in Directory.EnumerateDirectories(component, "Contract", SearchOption.AllDirectories))
         {
             if (!IsBuildOutput(directory))
             {
@@ -132,7 +132,7 @@ public sealed class RepositoryStructureTests
             if (Directory.Exists(contracts))
             {
                 directories.AddRange(Directory
-                    .EnumerateDirectories(contracts, "Shared", SearchOption.AllDirectories)
+                    .EnumerateDirectories(contracts, "Contract", SearchOption.AllDirectories)
                     .Where(directory => !IsBuildOutput(directory)));
             }
         }
@@ -148,15 +148,15 @@ public sealed class RepositoryStructureTests
         if (Directory.Exists(description))
         {
             directories.AddRange(Directory
-                .EnumerateDirectories(description, "Shared", SearchOption.AllDirectories)
+                .EnumerateDirectories(description, "Contract", SearchOption.AllDirectories)
                 .Where(directory => !IsBuildOutput(directory)));
         }
 
         foreach (string relative in new[]
         {
-            Path.Combine("Catalog", "Shared"),
-            Path.Combine("Graph", "Shared"),
-            Path.Combine("Records", "Shared"),
+            Path.Combine("Catalog", "Contract"),
+            Path.Combine("Graph", "Contract"),
+            Path.Combine("Records", "Contract"),
         })
         {
             string directory = Path.Combine(KuroeRoot, "Flow", relative);

@@ -1,12 +1,12 @@
 using Kuroe.Flow.Control.Runtime.Tasks;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Tasks;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Tasks;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Templates;
 

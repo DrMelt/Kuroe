@@ -99,10 +99,10 @@ public sealed class RunCommandTests
     public async Task DoneFlowReportsRequestsTokensAndContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
+        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
             2,
             0,
-            new Kernel.Execution.Shared.Usage.TokenUsage(100, 20, 120, 80, 5))
+            new Kernel.Execution.Contract.Usage.TokenUsage(100, 20, 120, 80, 5))
         {
             ContextTokens = 75,
         };
@@ -122,10 +122,10 @@ public sealed class RunCommandTests
     public async Task DoneFlowReportsUnknownContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
+        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
             1,
             1,
-            Kernel.Execution.Shared.Usage.TokenUsage.None);
+            Kernel.Execution.Contract.Usage.TokenUsage.None);
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);

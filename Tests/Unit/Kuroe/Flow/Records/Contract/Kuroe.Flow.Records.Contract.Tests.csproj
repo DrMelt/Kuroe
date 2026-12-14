@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Flow\Records\Contract\Kuroe.Flow.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+    </ItemGroup>
+<ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+    </ItemGroup>
+</Project>

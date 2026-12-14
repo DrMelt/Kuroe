@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
+using Kuroe.Kernel.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Json;
 

@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Saving.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Saving.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Saving;
 

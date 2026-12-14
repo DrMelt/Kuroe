@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Tasks.Records.Contract;
 
 namespace Kuroe.Flow.TestSupport;
 

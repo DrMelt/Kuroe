@@ -4,25 +4,25 @@
 
 ```mermaid
 flowchart TD
-    Contract["工具契约与工具配置<br>Kuroe/Host/Ability/Tool/{Contract,Json}"]
+    Surface["工具面与工具配置<br>Kuroe/Host/Ability/Tool/{Surface,Json}"]
     FileAccess["文件访问<br>Kuroe/Host/Ability/Tool/FileAccess"]
     CommandTools["命令工具<br>Kuroe/Host/Ability/Tool/Implementation/{Command,Dotnet,Git}"]
     Implementation["工具实现<br>Kuroe/Host/Ability/Tool/Implementation/{ContractTools,File,KuroeInfo,Source,Time}"]
-    FileAccess --> Contract
-    CommandTools --> Contract
+    FileAccess --> Surface
+    CommandTools --> Surface
     CommandTools --> FileAccess
-    Implementation --> Contract
+    Implementation --> Surface
     Implementation --> FileAccess
 ```
 
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
-| 工具契约 | `Kuroe.Host.Ability.Tool.Contract.Shared` | [kuroe-host-ability-tool-contract-shared](kuroe-host-ability-tool-contract-shared.md) |
-| 工具契约 | `Kuroe.Host.Ability.Tool.Contract` | [kuroe-host-ability-tool-contract](kuroe-host-ability-tool-contract.md) |
+| 工具面契约 | `Kuroe.Host.Ability.Tool.Surface.Contract` | [kuroe-host-ability-tool-surface-contract](kuroe-host-ability-tool-surface-contract.md) |
+| 工具面装配 | `Kuroe.Host.Ability.Tool.Surface` | [kuroe-host-ability-tool-surface](kuroe-host-ability-tool-surface.md) |
 | 工具配置 | `Kuroe.Host.Ability.Tool.Json` | [kuroe-host-ability-tool-json](kuroe-host-ability-tool-json.md) |
-| 文件访问 | `Kuroe.Host.Ability.Tool.FileAccess.Shared` | [kuroe-host-ability-tool-file-access-shared](kuroe-host-ability-tool-file-access-shared.md) |
+| 文件访问 | `Kuroe.Host.Ability.Tool.FileAccess.Contract` | [kuroe-host-ability-tool-file-access-contract](kuroe-host-ability-tool-file-access-contract.md) |
 | 文件访问 | `Kuroe.Host.Ability.Tool.FileAccess` | [kuroe-host-ability-tool-file-access](kuroe-host-ability-tool-file-access.md) |
-| 命令工具 | `Kuroe.Host.Ability.Tool.Implementation.Command.Shared` | [kuroe-host-ability-tool-implementation-command-shared](kuroe-host-ability-tool-implementation-command-shared.md) |
+| 命令工具 | `Kuroe.Host.Ability.Tool.Implementation.Command.Contract` | [kuroe-host-ability-tool-implementation-command-contract](kuroe-host-ability-tool-implementation-command-contract.md) |
 | 命令工具 | `Kuroe.Host.Ability.Tool.Implementation.Command` | [kuroe-host-ability-tool-implementation-command](kuroe-host-ability-tool-implementation-command.md) |
 | 命令工具 | `Kuroe.Host.Ability.Tool.Implementation.Command.Json` | [kuroe-host-ability-tool-implementation-command-json](kuroe-host-ability-tool-implementation-command-json.md) |
 | 命令工具 | `Kuroe.Host.Ability.Tool.Implementation.Dotnet` | [kuroe-host-ability-tool-implementation-dotnet](kuroe-host-ability-tool-implementation-dotnet.md) |

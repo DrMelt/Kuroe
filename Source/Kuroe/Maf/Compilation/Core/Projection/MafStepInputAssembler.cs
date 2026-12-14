@@ -1,6 +1,6 @@
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Compilation.Projection;

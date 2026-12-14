@@ -9,8 +9,8 @@ using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Host.FlowIntegration.Maf;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Maf.Compilation;
 using Microsoft.Extensions.DependencyInjection;
 

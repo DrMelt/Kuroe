@@ -1,8 +1,8 @@
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Presentation;
 

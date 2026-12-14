@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Host.FlowIntegration.HostInputs.Tests;

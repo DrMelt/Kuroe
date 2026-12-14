@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Source;
 

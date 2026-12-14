@@ -1,10 +1,10 @@
 using ErrorOr;
-using Kuroe.Flow.Catalog.Shared;
+using Kuroe.Flow.Catalog.Contract;
 using Kuroe.Flow.Control.Runtime.Templates;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 

@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Files.Shared;
-using Kuroe.Kernel.Serialization.Shared;
+using Files.Contract;
+using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Composition.Configuration.Files;
 

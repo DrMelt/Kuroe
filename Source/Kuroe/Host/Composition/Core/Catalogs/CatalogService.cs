@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Runner.Shared;
+using Kuroe.Host.Ability.Runner.Contract;
 using ApiHub.Catalogs;
 using ApiHub.Shared.Catalogs;
 using ApiHub.Shared.Models;

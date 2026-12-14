@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 

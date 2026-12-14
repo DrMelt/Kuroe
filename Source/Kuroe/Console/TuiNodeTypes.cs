@@ -1,5 +1,5 @@
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
 using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;

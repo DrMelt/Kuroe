@@ -1,10 +1,10 @@
-using Kuroe.FlowDescription.Description.Shared.Reporting;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.TestSupport;
 

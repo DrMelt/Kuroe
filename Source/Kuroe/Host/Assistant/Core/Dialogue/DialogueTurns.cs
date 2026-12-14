@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 

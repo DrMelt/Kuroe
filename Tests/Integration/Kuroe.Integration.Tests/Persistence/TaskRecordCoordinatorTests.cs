@@ -1,12 +1,12 @@
 using ErrorOr;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
 using Kuroe.Kernel.Tasks.Persistence.Saving;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Flow.TestSupport;
 using Xunit;
 

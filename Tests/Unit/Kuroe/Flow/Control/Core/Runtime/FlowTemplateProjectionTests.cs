@@ -1,10 +1,10 @@
 using Kuroe.Flow.Control.Runtime.Templates;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Flow.Control.Tests.Runtime;

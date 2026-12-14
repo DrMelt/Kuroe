@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Host.Platform;
 using Xunit;
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Serialization.Shared;
+using Kuroe.Kernel.Serialization.Contract;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;

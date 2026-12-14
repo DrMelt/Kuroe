@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Shared.Errors;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Contract.Errors;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Kernel.Execution;
 

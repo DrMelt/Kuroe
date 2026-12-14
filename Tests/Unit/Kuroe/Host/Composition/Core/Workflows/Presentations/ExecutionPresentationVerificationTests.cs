@@ -1,11 +1,11 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

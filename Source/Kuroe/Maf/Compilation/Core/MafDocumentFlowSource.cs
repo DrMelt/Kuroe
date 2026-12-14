@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.Maf.Compilation.Shared;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Maf.Compilation;
 

@@ -1,1 +1,1 @@
-global using ProcessRecordLevel = Kuroe.Kernel.Execution.Shared.Records.ProcessRecordLevel;
+global using ProcessRecordLevel = Kuroe.Kernel.Execution.Contract.Records.ProcessRecordLevel;

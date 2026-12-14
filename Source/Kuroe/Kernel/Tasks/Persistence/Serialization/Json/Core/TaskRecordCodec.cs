@@ -1,8 +1,8 @@
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Json;
 

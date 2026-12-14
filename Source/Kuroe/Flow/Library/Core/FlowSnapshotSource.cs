@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Json.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Json.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Library;
 

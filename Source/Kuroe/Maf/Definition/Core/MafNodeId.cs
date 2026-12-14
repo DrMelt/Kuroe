@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Maf.Definition;
 

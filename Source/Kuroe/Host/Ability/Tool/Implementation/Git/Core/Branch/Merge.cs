@@ -1,5 +1,5 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Git.Branch;
 

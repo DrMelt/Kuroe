@@ -1,5 +1,5 @@
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

@@ -2,9 +2,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ErrorOr;
-using Files.Shared;
-using Kuroe.Kernel.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Files.Contract;
+using Kuroe.Kernel.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.FlowIntegration.HostInputs;
 

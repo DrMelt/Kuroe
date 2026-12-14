@@ -1,7 +1,7 @@
-using Kuroe.FlowDescription.Description.Shared.Reporting;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 
 namespace Kuroe.Host.Ability.Node.Container;
 

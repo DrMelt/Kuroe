@@ -4,7 +4,7 @@ using Terminal.Gui.Text;
 using Terminal.Gui.ViewBase;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 using TuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace Kuroe.Console.Views;

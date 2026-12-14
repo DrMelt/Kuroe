@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Presentation;
 

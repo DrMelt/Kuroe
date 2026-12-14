@@ -1,10 +1,10 @@
-using Files.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Files.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using System.Text;
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
 
 namespace Kuroe.Kernel.Tasks.Persistence.Files;
 

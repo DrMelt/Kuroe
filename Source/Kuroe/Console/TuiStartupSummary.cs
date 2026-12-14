@@ -2,8 +2,8 @@ using ApiHub.Shared.Models;
 using Kuroe.Console.Ports;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
 using Kuroe.Host.Composition.Catalogs;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Console;
 

@@ -1,10 +1,10 @@
 using System.Text;
 using ErrorOr;
-using Files.Shared;
-using Kuroe.Host.Ability.Tool.Contract;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Errors;
+using Files.Contract;
+using Kuroe.Host.Ability.Tool.Surface;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Errors;
 using Kuroe.Host.Ability.Tool.FileAccess;
-using Kuroe.Host.Ability.Tool.FileAccess.Shared.FilePaths;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePaths;
 using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File;

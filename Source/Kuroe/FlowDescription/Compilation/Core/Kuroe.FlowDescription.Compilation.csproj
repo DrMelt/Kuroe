@@ -13,10 +13,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Kuroe.FlowDescription.Compilation.Shared.csproj" />
-        <ProjectReference Include="..\..\Description\Shared\Kuroe.FlowDescription.Description.Shared.csproj" />
-        <ProjectReference Include="..\..\Definition\Shared\Kuroe.FlowDescription.Definition.Shared.csproj" />
-        <ProjectReference Include="..\..\Semantics\Shared\Kuroe.FlowDescription.Semantics.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
+        <ProjectReference Include="..\..\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
+        <ProjectReference Include="..\..\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+        <ProjectReference Include="..\..\Semantics\Contract\Kuroe.FlowDescription.Semantics.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
     </ItemGroup>
 </Project>

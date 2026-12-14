@@ -1,9 +1,9 @@
-using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 using Kuroe.Host.Platform.Catalogs;
 using Kuroe.Host.Platform.Configuration;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
 
 namespace Kuroe.Host.Composition.Tools;
 

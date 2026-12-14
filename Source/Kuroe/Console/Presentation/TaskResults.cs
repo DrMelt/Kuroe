@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Presentation;
 

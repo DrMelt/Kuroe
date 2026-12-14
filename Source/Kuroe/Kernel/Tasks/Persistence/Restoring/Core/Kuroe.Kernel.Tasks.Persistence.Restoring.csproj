@@ -9,16 +9,16 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Kuroe.Kernel.Tasks.Persistence.Restoring.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Records\Shared\Kuroe.Kernel.Tasks.Records.Shared.csproj" />
-        <ProjectReference Include="..\..\Files\Shared\Kuroe.Kernel.Tasks.Persistence.Files.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.Kernel.Tasks.Persistence.Restoring.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Records\Contract\Kuroe.Kernel.Tasks.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\Files\Contract\Kuroe.Kernel.Tasks.Persistence.Files.Contract.csproj" />
     </ItemGroup>
 
 <ItemGroup>
-        <ProjectReference Include="..\..\..\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
     </ItemGroup>
 
 <ItemGroup>
-        <ProjectReference Include="..\..\..\Presentation\Shared\Kuroe.Kernel.Tasks.Presentation.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Presentation\Contract\Kuroe.Kernel.Tasks.Presentation.Contract.csproj" />
     </ItemGroup>
 </Project>

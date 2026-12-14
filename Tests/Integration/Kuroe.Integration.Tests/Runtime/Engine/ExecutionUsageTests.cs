@@ -1,7 +1,7 @@
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
-using NeutralExecutionUsage = Kuroe.Kernel.Execution.Shared.Usage.ExecutionUsage;
-using NeutralTokenUsage = Kuroe.Kernel.Execution.Shared.Usage.TokenUsage;
+using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
+using NeutralTokenUsage = Kuroe.Kernel.Execution.Contract.Usage.TokenUsage;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 

@@ -1,15 +1,15 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution;
 using Kuroe.Maf.Definition;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Maf.Control.Tests;
 

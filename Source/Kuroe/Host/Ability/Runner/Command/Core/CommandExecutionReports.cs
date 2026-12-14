@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Serialization.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Command;
 

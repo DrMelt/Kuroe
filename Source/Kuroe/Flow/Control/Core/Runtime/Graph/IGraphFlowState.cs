@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Control.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Graph;
 

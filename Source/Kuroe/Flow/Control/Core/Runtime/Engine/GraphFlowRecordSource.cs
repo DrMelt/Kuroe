@@ -1,9 +1,9 @@
 using Kuroe.Flow.Control.Runtime.Graph;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 

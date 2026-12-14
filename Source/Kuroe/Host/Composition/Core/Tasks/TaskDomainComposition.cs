@@ -1,17 +1,17 @@
-using Files.Shared;
-using Kuroe.Kernel.Control.Shared;
+using Files.Contract;
+using Kuroe.Kernel.Control.Contract;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.Tasks.Persistence.Files;
-using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
 using Kuroe.Kernel.Tasks.Persistence.Restoring;
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Contract;
 using Kuroe.Kernel.Tasks.Persistence.Saving;
-using Kuroe.Kernel.Tasks.Persistence.Saving.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Saving.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Composition.Tasks;
 

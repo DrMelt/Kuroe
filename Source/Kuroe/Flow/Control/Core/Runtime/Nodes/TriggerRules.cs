@@ -1,5 +1,5 @@
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
 
 namespace Kuroe.Flow.Control.Runtime.Nodes;
 

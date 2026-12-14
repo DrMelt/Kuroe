@@ -1,6 +1,6 @@
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Input.Shared;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Input.Contract;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 

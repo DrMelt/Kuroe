@@ -9,8 +9,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Kuroe.FlowDescription.Json.Shared.csproj" />
-        <ProjectReference Include="..\..\Description\Shared\Kuroe.FlowDescription.Description.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.FlowDescription.Json.Contract.csproj" />
+        <ProjectReference Include="..\..\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -18,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Serialization\Shared\Kuroe.Kernel.Serialization.Shared.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
     </ItemGroup>
 </Project>

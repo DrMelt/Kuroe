@@ -13,5 +13,5 @@ flowchart TD
 | --- | --- | --- |
 | 图流程 |  | [graph](graph/index.md) |
 | MAF 流程 |  | [maf](maf/index.md) |
-| 代码流程存档 | `Kuroe.CodeFlow.Records.Shared` | [kuroe-code-flow-records-shared](code/kuroe-code-flow-records-shared.md) |
+| 代码流程存档 | `Kuroe.CodeFlow.Records.Contract` | [kuroe-code-flow-records-contract](code/kuroe-code-flow-records-contract.md) |
 | 代码流程存档 | `Kuroe.CodeFlow.Persistence` | [kuroe-code-flow-persistence](code/kuroe-code-flow-persistence.md) |

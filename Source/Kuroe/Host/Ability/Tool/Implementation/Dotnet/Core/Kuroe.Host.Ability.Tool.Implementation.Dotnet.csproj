@@ -6,10 +6,10 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\Command\Core\Kuroe.Host.Ability.Tool.Implementation.Command.csproj" />
-        <ProjectReference Include="..\..\Command\Shared\Kuroe.Host.Ability.Tool.Implementation.Command.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Contract\Shared\Kuroe.Host.Ability.Tool.Contract.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Contract\Core\Kuroe.Host.Ability.Tool.Contract.csproj" />
-<ProjectReference Include="..\..\..\FileAccess\Shared\Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj" />
+        <ProjectReference Include="..\..\Command\Contract\Kuroe.Host.Ability.Tool.Implementation.Command.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+<ProjectReference Include="..\..\..\FileAccess\Contract\Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
 <ProjectReference Include="..\..\..\..\..\..\..\Process\Core\Process.csproj" />
     </ItemGroup>

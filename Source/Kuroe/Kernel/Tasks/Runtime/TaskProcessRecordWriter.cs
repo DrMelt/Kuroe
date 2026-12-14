@@ -1,7 +1,7 @@
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
 
 namespace Kuroe.Kernel.Tasks.Runtime;
 

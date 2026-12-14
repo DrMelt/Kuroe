@@ -2,12 +2,12 @@ using ErrorOr;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Tests;
 
@@ -198,7 +198,7 @@ internal sealed class StubTaskActions : ITaskActionPort
     }
 
     /// <inheritdoc/>
-    public ErrorOr<Success> StopExecution(Kernel.Execution.Shared.Identity.ExecutionId execution) =>
+    public ErrorOr<Success> StopExecution(Kernel.Execution.Contract.Identity.ExecutionId execution) =>
         Record("stopExecution");
 
     /// <summary>记下一次动作，按用例给出的结果返回。</summary>

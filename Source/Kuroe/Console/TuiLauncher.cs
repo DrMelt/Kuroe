@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Contract;
 
 namespace Kuroe.Console;
 

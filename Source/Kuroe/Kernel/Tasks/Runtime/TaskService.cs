@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Kernel.Tasks.Runtime;
 

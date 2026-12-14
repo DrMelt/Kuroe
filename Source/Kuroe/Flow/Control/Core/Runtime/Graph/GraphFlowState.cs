@@ -1,12 +1,12 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Flow.Control.Runtime.Graph;
 

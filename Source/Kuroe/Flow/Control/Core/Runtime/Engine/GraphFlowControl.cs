@@ -1,15 +1,15 @@
 using ErrorOr;
 using Kuroe.Flow.Control.Runtime.Graph;
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Control.Contract;
 
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
 using Kuroe.Flow.Control.Runtime.Nodes;
-using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Execution.Shared.State;
+using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 

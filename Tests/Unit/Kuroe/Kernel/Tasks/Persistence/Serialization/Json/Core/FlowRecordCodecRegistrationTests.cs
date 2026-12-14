@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using System.Text.Json;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
 using Kuroe.Flow.TestSupport;
 using Xunit;
 

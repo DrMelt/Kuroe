@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.Implementation.File.Output;
 using Kuroe.Host.Platform;
 using Xunit;

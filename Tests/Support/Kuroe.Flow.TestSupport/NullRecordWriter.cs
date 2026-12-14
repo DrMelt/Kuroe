@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Flow.TestSupport;
 

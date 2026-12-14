@@ -1,8 +1,8 @@
-using Kuroe.CodeFlow.Records.Shared;
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.CodeFlow.Records.Contract;
+using Kuroe.Kernel.Control.Contract;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 

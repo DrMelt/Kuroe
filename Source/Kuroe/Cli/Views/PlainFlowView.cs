@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Flow.Library;
 
 namespace Kuroe.Cli.Views;

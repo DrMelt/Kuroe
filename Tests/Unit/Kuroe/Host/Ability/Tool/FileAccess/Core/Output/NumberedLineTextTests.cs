@@ -1,5 +1,5 @@
 using Kuroe.Host.Ability.Tool.FileAccess.Output;
-using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests.Output;

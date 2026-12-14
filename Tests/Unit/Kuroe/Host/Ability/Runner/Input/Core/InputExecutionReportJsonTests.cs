@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Runner.Input.Tests;

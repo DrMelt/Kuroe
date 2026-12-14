@@ -1,6 +1,6 @@
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Node.File.Tests;

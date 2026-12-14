@@ -1,10 +1,10 @@
 using ErrorOr;
-using Kuroe.FlowDescription.Compilation.Shared;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Semantics.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Compilation.Contract;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Semantics.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Maf.Compilation.Projection;
-using Kuroe.Maf.Compilation.Shared;
+using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Compilation;

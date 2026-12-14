@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

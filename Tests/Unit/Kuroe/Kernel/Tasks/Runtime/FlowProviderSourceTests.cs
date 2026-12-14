@@ -1,12 +1,12 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.CodeFlow.Records.Shared;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.CodeFlow.Records.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Kernel.Tasks.Runtime.Tests;
@@ -188,7 +188,7 @@ public sealed class FlowProviderSourceTests
 
         public void Pause(ITaskFlowContext task) => throw new NotSupportedException();
 
-        public ErrorOr<Success> StopExecution(ITaskFlowContext task, Execution.Shared.Identity.ExecutionId id) =>
+        public ErrorOr<Success> StopExecution(ITaskFlowContext task, Execution.Contract.Identity.ExecutionId id) =>
             throw new NotSupportedException();
 
         public void ResumeTask(ITaskFlowContext task, bool continueRestores = true) =>

@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Agents.AI;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Serialization.Shared;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
 

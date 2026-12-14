@@ -1,12 +1,12 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Runner.Shared;
+using Kuroe.Host.Ability.Runner.Contract;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
-using Kuroe.Kernel.Execution.Shared.Conversation;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Contract.Conversation;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
 

@@ -1,13 +1,13 @@
 using ErrorOr;
 using Kuroe.Flow.Compilation;
-using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Compilation.Library;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Compilation.Shared;
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Compilation.Contract;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Semantics;
-using Kuroe.FlowDescription.Semantics.Shared;
+using Kuroe.FlowDescription.Semantics.Contract;
 using Kuroe.TestSupport;
 
 namespace Kuroe.FlowDescription.Compilation.Integration.Tests;

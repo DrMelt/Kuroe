@@ -5,9 +5,9 @@ using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
 using Kuroe.Console.Views;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console;
 

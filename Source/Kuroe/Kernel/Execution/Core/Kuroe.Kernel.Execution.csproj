@@ -12,7 +12,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
     </ItemGroup>
 
 </Project>

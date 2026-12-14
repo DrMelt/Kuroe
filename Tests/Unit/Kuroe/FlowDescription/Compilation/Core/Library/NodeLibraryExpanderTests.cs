@@ -1,10 +1,10 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.FlowDescription.Compilation.Library;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.Library;

@@ -13,16 +13,16 @@ public sealed class PresentationBoundaryTests
         string project = Path.Combine(
             KernelRoot,
             "Presentation",
-            "Shared",
-            "Kuroe.Kernel.Presentation.Shared.csproj");
+            "Contract",
+            "Kuroe.Kernel.Presentation.Contract.csproj");
 
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
 
-        ReferencesStayUnder(project, "Kuroe.Kernel.Presentation.Shared", "执行共享层与任务共享层", execution, tasks);
+        ReferencesStayUnder(project, "Kuroe.Kernel.Presentation.Contract", "执行共享层与任务共享层", execution, tasks);
         ReferencesExclude(
             project,
-            "Kuroe.Kernel.Presentation.Shared",
+            "Kuroe.Kernel.Presentation.Contract",
             "图、控制与输入区域",
             Path.Combine(KuroeRoot, "Flow"),
             Path.Combine(KuroeRoot, "Maf"),
@@ -40,15 +40,15 @@ public sealed class PresentationBoundaryTests
             KernelRoot,
             "Tasks",
             "Presentation",
-            "Shared",
-            "Kuroe.Kernel.Tasks.Presentation.Shared.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string presentation = Path.Combine(KernelRoot, "Presentation", "Shared");
+            "Contract",
+            "Kuroe.Kernel.Tasks.Presentation.Contract.csproj");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
 
         ReferencesStayUnder(
             project,
-            "Kuroe.Kernel.Tasks.Presentation.Shared",
+            "Kuroe.Kernel.Tasks.Presentation.Contract",
             "中性契约",
             tasks,
             execution,
@@ -58,7 +58,7 @@ public sealed class PresentationBoundaryTests
     [Fact(DisplayName = "表现共享层持有表现段、页面形态与表现目录")]
     public void PresentationSharedOwnsSectionsPageShapesAndCatalog()
     {
-        string directory = Path.Combine(KernelRoot, "Presentation", "Shared");
+        string directory = Path.Combine(KernelRoot, "Presentation", "Contract");
 
         Assert.True(File.Exists(Path.Combine(directory, "FlowPresentationSection.cs")), "表现段类型不存在。");
         Assert.True(File.Exists(Path.Combine(directory, "FlowSectionElement.cs")), "表现元素类型不存在。");
@@ -70,7 +70,7 @@ public sealed class PresentationBoundaryTests
     [Fact(DisplayName = "表现共享层收拢报告负载读取与展示名")]
     public void PresentationSharedOwnsTheReportPayloadReaderAndTheLabels()
     {
-        string directory = Path.Combine(KernelRoot, "Presentation", "Shared");
+        string directory = Path.Combine(KernelRoot, "Presentation", "Contract");
         string payload = Path.Combine(directory, "ExecutionReportPayload.cs");
         string labels = Path.Combine(directory, "ExecutionReportLabels.cs");
 
@@ -154,14 +154,14 @@ public sealed class PresentationBoundaryTests
     [Fact(DisplayName = "流程视图契约要求实现标识、页面形态与表现段")]
     public void FlowViewContractRequiresImplementationPageAndSections()
     {
-        string file = Path.Combine(KernelRoot, "Presentation", "Shared", "IFlowView.cs");
+        string file = Path.Combine(KernelRoot, "Presentation", "Contract", "IFlowView.cs");
         string text = File.ReadAllText(file);
 
         Assert.Contains("FlowImplementation Implementation", text, StringComparison.Ordinal);
         Assert.Contains("FlowPageShape Page", text, StringComparison.Ordinal);
         Assert.Contains("IReadOnlyList<FlowPresentationSection> Sections", text, StringComparison.Ordinal);
 
-        string template = File.ReadAllText(Path.Combine(KernelRoot, "Presentation", "Shared", "FlowTemplateView.cs"));
+        string template = File.ReadAllText(Path.Combine(KernelRoot, "Presentation", "Contract", "FlowTemplateView.cs"));
         Assert.Contains("FlowImplementation Implementation", template, StringComparison.Ordinal);
         Assert.DoesNotContain("FlowImplementation?", template, StringComparison.Ordinal);
     }
@@ -182,9 +182,9 @@ public sealed class PresentationBoundaryTests
     public void ReportIdentityIsCheckedAtTheSourceAndTheRecord()
     {
         string source = File.ReadAllText(Path.Combine(
-            KernelRoot, "Execution", "Shared", "Report", "ExecutionReportSource.cs"));
+            KernelRoot, "Execution", "Contract", "Report", "ExecutionReportSource.cs"));
         string capture = File.ReadAllText(Path.Combine(
-            KernelRoot, "Execution", "Records", "Shared", "ExecutionRecordCapture.cs"));
+            KernelRoot, "Execution", "Records", "Contract", "ExecutionRecordCapture.cs"));
 
         Assert.Contains("report.Executor != _executor", source, StringComparison.Ordinal);
         Assert.Contains("snapshot.Report.Executor != snapshot.Request.Executor", capture, StringComparison.Ordinal);
@@ -203,7 +203,7 @@ public sealed class PresentationBoundaryTests
     [Fact(DisplayName = "表现目录按执行器身份登记并在启动期校验")]
     public void CatalogRegistersByExecutorIdentityAndVerifiesAtStartup()
     {
-        string file = Path.Combine(KernelRoot, "Presentation", "Shared", "ExecutionPresentationCatalog.cs");
+        string file = Path.Combine(KernelRoot, "Presentation", "Contract", "ExecutionPresentationCatalog.cs");
         string text = File.ReadAllText(file);
 
         Assert.Contains("Register(IExecutionPresentationProvider provider)", text, StringComparison.Ordinal);

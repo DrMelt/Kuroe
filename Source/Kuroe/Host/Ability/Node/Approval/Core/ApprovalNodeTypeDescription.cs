@@ -1,7 +1,7 @@
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 
 namespace Kuroe.Host.Ability.Node.Approval;
 

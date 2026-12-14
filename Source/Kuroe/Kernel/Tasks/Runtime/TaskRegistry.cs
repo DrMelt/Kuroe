@@ -1,12 +1,12 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Input.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Errors;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Input.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Errors;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Kernel.Tasks.Runtime;
 

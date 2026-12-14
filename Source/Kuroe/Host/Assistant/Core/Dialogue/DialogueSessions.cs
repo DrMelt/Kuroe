@@ -2,12 +2,12 @@ using ErrorOr;
 using Kuroe.Host.Assistant.Dialogue.Flow;
 using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.Composition.Configuration;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Host.Ability.Runner.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Host.Ability.Runner.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
 using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 

@@ -1,9 +1,9 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.FlowDescription.Semantics.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Semantics.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Compilation;
 

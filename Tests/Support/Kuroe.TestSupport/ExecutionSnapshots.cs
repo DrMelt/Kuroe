@@ -1,9 +1,9 @@
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Output;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Execution.Shared.Usage;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Output;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.TestSupport;
 

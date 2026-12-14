@@ -1,5 +1,5 @@
 using Kuroe.Console.Input;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Console.Presentation;
 

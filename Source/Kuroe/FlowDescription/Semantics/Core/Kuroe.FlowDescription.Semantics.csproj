@@ -5,8 +5,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Shared\Kuroe.FlowDescription.Semantics.Shared.csproj" />
-        <ProjectReference Include="..\..\Definition\Shared\Kuroe.FlowDescription.Definition.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.FlowDescription.Semantics.Contract.csproj" />
+        <ProjectReference Include="..\..\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
     </ItemGroup>
 </Project>

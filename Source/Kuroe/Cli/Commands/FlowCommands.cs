@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Cli.Views;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Flow.Library;
 
 namespace Kuroe.Cli.Commands;

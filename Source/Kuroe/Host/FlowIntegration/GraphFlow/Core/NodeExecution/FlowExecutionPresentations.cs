@@ -4,7 +4,7 @@ using Kuroe.Host.Ability.Runner.Command;
 using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Host.Ability.Runner.Llm;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 

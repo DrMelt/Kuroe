@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tools;
 using Kuroe.Host.Ability.Tool.Implementation.Command;
-using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Dotnet.Tests;

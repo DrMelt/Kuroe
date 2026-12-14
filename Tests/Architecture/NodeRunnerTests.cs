@@ -10,7 +10,7 @@ public sealed class NodeRunnerTests
     public void NodeProjectsReferenceTheirRunnerImplementation()
     {
         string runnerShared = Path.Combine(
-            AbilityRoot, "Runner", "Shared", "Kuroe.Host.Ability.Runner.Shared.csproj");
+            AbilityRoot, "Runner", "Contract", "Kuroe.Host.Ability.Runner.Contract.csproj");
         string runnerRoot = Path.Combine(AbilityRoot, "Runner");
         (string Project, string Runner, bool AllowsRunnerShared)[] projects =
         [
@@ -104,7 +104,7 @@ public sealed class NodeRunnerTests
     [Fact(DisplayName = "运行器共享层只引用中性契约")]
     public void RunnerSharedReferencesOnlyNeutralContracts()
     {
-        string project = Path.Combine(AbilityRoot, "Runner", "Shared", "Kuroe.Host.Ability.Runner.Shared.csproj");
+        string project = Path.Combine(AbilityRoot, "Runner", "Contract", "Kuroe.Host.Ability.Runner.Contract.csproj");
 
         Assert.Empty(ProjectReferences(project));
     }

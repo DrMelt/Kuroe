@@ -1,6 +1,6 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Flow.Library.Files;
-using Kuroe.FlowDescription.Description.Shared;
+using Kuroe.FlowDescription.Description.Contract;
 
 namespace Kuroe.Flow.Library;
 

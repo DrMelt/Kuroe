@@ -1,16 +1,16 @@
 using ErrorOr;
 using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
-using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Execution.Shared.Usage;
+using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.Kernel.Execution.Tests;
 

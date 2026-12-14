@@ -4,9 +4,9 @@ using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;
@@ -273,7 +273,7 @@ public sealed class TaskCommandRouterTests
         StubTaskActions actions = new();
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
-        Kernel.Execution.Shared.State.ExecutionSnapshot execution = TaskSnapshots.Snapshot(7);
+        Kernel.Execution.Contract.State.ExecutionSnapshot execution = TaskSnapshots.Snapshot(7);
 
         router.Execute(PageCommandKind.StopExecution, new PageCommandContext { Page = TasksPage, Execution = execution });
 

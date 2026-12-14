@@ -1,5 +1,5 @@
 using ApiHub.Shared.Models;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 

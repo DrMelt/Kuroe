@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Microsoft.Agents.AI.Workflows;
-using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Maf.Definition;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Maf.Control.Tests;

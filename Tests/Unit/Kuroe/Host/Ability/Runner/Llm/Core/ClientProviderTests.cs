@@ -1,6 +1,6 @@
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Host.Ability.Runner.Shared;
+using Kuroe.Host.Ability.Runner.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tests;

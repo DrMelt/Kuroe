@@ -1,6 +1,6 @@
 using ErrorOr;
-using Files.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Files.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.FlowIntegration.HostInputs;

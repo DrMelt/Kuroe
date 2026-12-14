@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Rules;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Rules;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 

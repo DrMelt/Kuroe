@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Flow.Library.Files;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Flow.Library;
 

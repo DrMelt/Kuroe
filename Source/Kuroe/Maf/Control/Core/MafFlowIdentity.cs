@@ -1,7 +1,7 @@
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Control.Contract;
 using Kuroe.Maf.Definition;
-using Kuroe.Maf.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Maf.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Maf.Control;
 

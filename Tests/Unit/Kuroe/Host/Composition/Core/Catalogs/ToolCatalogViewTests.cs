@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
 using Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.Composition.Tests.Support;

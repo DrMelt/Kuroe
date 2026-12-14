@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kuroe.FlowDescription.Description.Shared;
+using Kuroe.FlowDescription.Description.Contract;
 
 namespace Kuroe.FlowDescription.Json.Files;
 

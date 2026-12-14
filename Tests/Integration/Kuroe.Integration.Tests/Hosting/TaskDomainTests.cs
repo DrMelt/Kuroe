@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
-using Kuroe.Kernel.Execution.Shared.State;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Integration.Tests.Hosting;
 
@@ -82,7 +82,7 @@ public sealed class TaskDomainTests
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Equal(1, dialogue.Id.Value);
-        IReadOnlyList<Kernel.Execution.Shared.State.ExecutionSnapshot> executions = [.. done.Executions];
+        IReadOnlyList<Kernel.Execution.Contract.State.ExecutionSnapshot> executions = [.. done.Executions];
         Assert.NotEmpty(executions);
         Assert.All(executions, execution => Assert.True(execution.Id.Value > dialogue.Id.Value));
         Assert.All(executions, execution =>

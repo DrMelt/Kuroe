@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Records;
+using Kuroe.Kernel.Execution.Contract.Records;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Tests;

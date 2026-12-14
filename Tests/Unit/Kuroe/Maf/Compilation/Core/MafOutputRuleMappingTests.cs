@@ -1,7 +1,7 @@
 using ErrorOr;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.Kernel.Execution.Shared.Rules;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Maf.Compilation.Projection;
 using Xunit;
 

@@ -1,5 +1,5 @@
-using Files.Shared;
-using Kuroe.Host.Ability.Tool.Contract;
+using Files.Contract;
+using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.FileAccess;
 using Kuroe.Host.Platform;
 

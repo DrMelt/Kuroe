@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Console.Notices;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;

@@ -1,5 +1,5 @@
 using System.Globalization;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Flow.Control.Runtime.Tasks;
 

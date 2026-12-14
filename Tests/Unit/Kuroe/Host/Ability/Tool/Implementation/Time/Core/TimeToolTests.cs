@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Arguments;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Arguments;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Time.Tests;

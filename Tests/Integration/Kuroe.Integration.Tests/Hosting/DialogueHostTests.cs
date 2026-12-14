@@ -1,17 +1,17 @@
 using ApiHub.Shared.Models;
 using ChangeWaiter = Kuroe.Flow.TestSupport.ChangeWaiter;
 using ErrorOr;
-using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Host.Composition.Pending;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Execution.Shared.Notice;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Execution.Contract.Notice;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;

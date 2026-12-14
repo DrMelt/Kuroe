@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
-using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;

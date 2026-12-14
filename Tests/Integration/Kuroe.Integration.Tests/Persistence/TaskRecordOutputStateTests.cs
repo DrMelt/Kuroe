@@ -1,10 +1,10 @@
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Tasks.Records.Contract;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
-using KernelExecutionSnapshot = Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot;
+using KernelExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;
 
 namespace Kuroe.Integration.Tests.Persistence;
 

@@ -12,8 +12,8 @@ public sealed class KernelExecutionTests
         string project = Path.Combine(
             KernelRoot,
             "Execution",
-            "Shared",
-            "Kuroe.Kernel.Execution.Shared.csproj");
+            "Contract",
+            "Kuroe.Kernel.Execution.Contract.csproj");
 
         Assert.Empty(ProjectReferences(project));
     }
@@ -24,8 +24,8 @@ public sealed class KernelExecutionTests
         string shared = Path.Combine(
             KernelRoot,
             "Execution",
-            "Shared",
-            "Kuroe.Kernel.Execution.Shared.csproj");
+            "Contract",
+            "Kuroe.Kernel.Execution.Contract.csproj");
         string core = Path.Combine(
             KernelRoot,
             "Execution",
@@ -42,14 +42,14 @@ public sealed class KernelExecutionTests
             KernelRoot,
             "Execution",
             "Records",
-            "Shared",
-            "Kuroe.Kernel.Execution.Records.Shared.csproj");
+            "Contract",
+            "Kuroe.Kernel.Execution.Records.Contract.csproj");
 
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.Single(references);
         Assert.Contains(
-            Path.Combine(KernelRoot, "Execution", "Shared", "Kuroe.Kernel.Execution.Shared.csproj"),
+            Path.Combine(KernelRoot, "Execution", "Contract", "Kuroe.Kernel.Execution.Contract.csproj"),
             references);
     }
 
@@ -57,7 +57,7 @@ public sealed class KernelExecutionTests
     public void ExecutionRecordsCaptureTheSourceKey()
     {
         string capture = Path.Combine(
-            KernelRoot, "Execution", "Records", "Shared", "ExecutionRecordCapture.cs");
+            KernelRoot, "Execution", "Records", "Contract", "ExecutionRecordCapture.cs");
 
         Assert.Contains("SourceKey", File.ReadAllText(capture), StringComparison.Ordinal);
     }
@@ -65,7 +65,7 @@ public sealed class KernelExecutionTests
     [Fact(DisplayName = "执行状态机位于执行核")]
     public void ExecutionStateMachineLivesInCore()
     {
-        string shared = Path.Combine(KernelRoot, "Execution", "Shared");
+        string shared = Path.Combine(KernelRoot, "Execution", "Contract");
         string core = Path.Combine(KernelRoot, "Execution", "Core");
 
         Assert.False(File.Exists(Path.Combine(shared, "ExecutionInstance.cs")), $"{Path.Combine(shared, "ExecutionInstance.cs")} 不应存在。");

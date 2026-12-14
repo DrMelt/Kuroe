@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Console.Ports;
 using Kuroe.Host.Composition.Pending;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console;
 

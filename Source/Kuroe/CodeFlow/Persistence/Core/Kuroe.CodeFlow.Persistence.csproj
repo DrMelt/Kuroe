@@ -10,8 +10,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Records\Shared\Kuroe.CodeFlow.Records.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
-        <ProjectReference Include="..\..\..\Kernel\Tasks\Records\Shared\Kuroe.Kernel.Tasks.Records.Shared.csproj" />
+        <ProjectReference Include="..\..\Records\Contract\Kuroe.CodeFlow.Records.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Tasks\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Tasks\Records\Contract\Kuroe.Kernel.Tasks.Records.Contract.csproj" />
     </ItemGroup>
 </Project>

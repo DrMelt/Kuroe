@@ -1,10 +1,10 @@
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
-using Kuroe.Host.Ability.Runner.Shared;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
+using Kuroe.Host.Ability.Runner.Contract;
 using ModelErrors = Kuroe.Host.Ability.Node.Llm.ModelErrors;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 

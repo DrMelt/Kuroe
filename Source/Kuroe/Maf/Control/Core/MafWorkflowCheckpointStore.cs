@@ -25,7 +25,7 @@ internal sealed class MafWorkflowCheckpointStore : ICheckpointStore<JsonElement>
         }
 
         Current = checkpoint;
-        JsonElement value = JsonDocument.Parse(checkpoint.Data).RootElement.Clone();
+        JsonElement value = JsonElement.Parse(checkpoint.Data, default);
         _values[checkpoint.Id] = new Entry(checkpoint.Session, value, null);
         _index[checkpoint.Session] = [new CheckpointInfo(checkpoint.Session, checkpoint.Id)];
     }

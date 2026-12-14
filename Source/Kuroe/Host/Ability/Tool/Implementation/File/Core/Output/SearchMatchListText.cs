@@ -1,6 +1,6 @@
 using System.Text;
 using Kuroe.Host.Ability.Tool.FileAccess.Output;
-using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File.Output;

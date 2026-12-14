@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

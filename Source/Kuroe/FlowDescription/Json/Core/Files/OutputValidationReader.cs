@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Description.Shared.Reporting;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
 
 namespace Kuroe.FlowDescription.Json.Files;
 

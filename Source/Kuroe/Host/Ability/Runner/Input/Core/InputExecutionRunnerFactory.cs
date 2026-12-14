@@ -1,6 +1,6 @@
-using Kuroe.Kernel.Input.Shared;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Input.Contract;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.Input;
 

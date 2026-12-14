@@ -1,8 +1,8 @@
 using System.Text;
 using ErrorOr;
-using Files.Shared;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Json.Shared;
+using Files.Contract;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Json.Contract;
 
 namespace Kuroe.Flow.Library.Files;
 

@@ -9,10 +9,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Shared\Kuroe.Kernel.Tasks.Persistence.Serialization.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\Serialization\Shared\Kuroe.Kernel.Serialization.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\Shared\Kuroe.Kernel.Tasks.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\Records\Shared\Kuroe.Kernel.Tasks.Records.Shared.csproj" />
+        <ProjectReference Include="..\..\Contract\Kuroe.Kernel.Tasks.Persistence.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Contract\Kuroe.Kernel.Tasks.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Records\Contract\Kuroe.Kernel.Tasks.Records.Contract.csproj" />
     </ItemGroup>
 </Project>

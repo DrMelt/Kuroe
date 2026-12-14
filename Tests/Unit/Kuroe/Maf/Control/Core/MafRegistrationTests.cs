@@ -1,7 +1,7 @@
 using Kuroe.Host.FlowIntegration.Maf;
 using Kuroe.Kernel.Control.Runtime;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 

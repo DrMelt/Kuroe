@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Request;
+using Kuroe.Kernel.Execution.Contract.Request;
 
 
 

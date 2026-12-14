@@ -1,7 +1,7 @@
 using Kuroe.Console.Ports;
-using Kuroe.Kernel.Execution.Shared.Records;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Records;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;

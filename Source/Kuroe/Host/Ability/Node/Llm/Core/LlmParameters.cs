@@ -1,8 +1,8 @@
 using Kuroe.Host.Ability.Runner.Llm;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Restore;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

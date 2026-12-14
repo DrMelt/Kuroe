@@ -9,11 +9,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\Kernel\Execution\Shared\Kuroe.Kernel.Execution.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\Kernel\Serialization\Shared\Kuroe.Kernel.Serialization.Shared.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\Files\Shared\Files.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Files\Contract\Files.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
-        <ProjectReference Include="..\..\..\..\..\Kernel\Presentation\Shared\Kuroe.Kernel.Presentation.Shared.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
     </ItemGroup>
 
     <ItemGroup>

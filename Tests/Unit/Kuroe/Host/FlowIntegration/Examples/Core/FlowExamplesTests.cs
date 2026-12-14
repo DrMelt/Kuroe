@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Flow.Library;
 using Kuroe.Host.FlowIntegration.HostInputs;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

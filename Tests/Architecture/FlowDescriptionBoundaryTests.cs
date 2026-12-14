@@ -8,38 +8,38 @@ namespace Kuroe.Architecture.Tests;
 public sealed class FlowDescriptionBoundaryTests
 {
     private static readonly string DescriptionShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Description", "Shared");
+        Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
 
     private static readonly string DefinitionShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Shared");
+        Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
 
     private static readonly string CompilationShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Shared");
+        Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Contract");
 
     private static readonly string SemanticsShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Shared");
+        Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
 
     private static readonly string Semantics =
         Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Core");
 
-    private static readonly string Tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
+    private static readonly string Tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
 
     [Fact(DisplayName = "流程描述共享层只引用任务契约")]
     public void DescriptionSharedReferencesOnlyTaskContracts()
     {
-        string project = Project(DescriptionShared, "Kuroe.FlowDescription.Description.Shared.csproj");
+        string project = Project(DescriptionShared, "Kuroe.FlowDescription.Description.Contract.csproj");
 
-        ReferencesStayUnder(project, "Kuroe.FlowDescription.Description.Shared", "任务契约", Tasks);
+        ReferencesStayUnder(project, "Kuroe.FlowDescription.Description.Contract", "任务契约", Tasks);
     }
 
     [Fact(DisplayName = "流程定义共享层只引用描述共享层与任务契约")]
     public void DefinitionSharedReferencesOnlyDescriptionSharedAndTaskContracts()
     {
-        string project = Project(DefinitionShared, "Kuroe.FlowDescription.Definition.Shared.csproj");
+        string project = Project(DefinitionShared, "Kuroe.FlowDescription.Definition.Contract.csproj");
 
         ReferencesStayUnder(
             project,
-            "Kuroe.FlowDescription.Definition.Shared",
+            "Kuroe.FlowDescription.Definition.Contract",
             "描述共享层与任务契约",
             DescriptionShared,
             Tasks);
@@ -48,11 +48,11 @@ public sealed class FlowDescriptionBoundaryTests
     [Fact(DisplayName = "流程描述编译共享层只引用描述与定义共享层")]
     public void CompilationSharedReferencesOnlyDescriptionAndDefinitionShared()
     {
-        string project = Project(CompilationShared, "Kuroe.FlowDescription.Compilation.Shared.csproj");
+        string project = Project(CompilationShared, "Kuroe.FlowDescription.Compilation.Contract.csproj");
 
         ReferencesStayUnder(
             project,
-            "Kuroe.FlowDescription.Compilation.Shared",
+            "Kuroe.FlowDescription.Compilation.Contract",
             "描述、定义、语义共享层与任务契约",
             DescriptionShared,
             DefinitionShared,
@@ -87,11 +87,11 @@ public sealed class FlowDescriptionBoundaryTests
     [Fact(DisplayName = "流程语义共享层只引用定义共享层与任务契约")]
     public void SemanticsSharedReferencesOnlyDefinitionSharedAndTaskContracts()
     {
-        string project = Project(SemanticsShared, "Kuroe.FlowDescription.Semantics.Shared.csproj");
+        string project = Project(SemanticsShared, "Kuroe.FlowDescription.Semantics.Contract.csproj");
 
         ReferencesStayUnder(
             project,
-            "Kuroe.FlowDescription.Semantics.Shared",
+            "Kuroe.FlowDescription.Semantics.Contract",
             "定义共享层与任务契约",
             DefinitionShared,
             Tasks);
@@ -118,8 +118,8 @@ public sealed class FlowDescriptionBoundaryTests
             KuroeRoot,
             "FlowDescription",
             "Json",
-            "Shared",
-            "Kuroe.FlowDescription.Json.Shared.csproj");
+            "Contract",
+            "Kuroe.FlowDescription.Json.Contract.csproj");
 
         ReferencesStayUnder(project, "流程描述 JSON 共享层", "描述共享层", DescriptionShared);
     }
@@ -133,9 +133,9 @@ public sealed class FlowDescriptionBoundaryTests
             "Json",
             "Core",
             "Kuroe.FlowDescription.Json.csproj");
-        string jsonShared = Path.Combine(KuroeRoot, "FlowDescription", "Json", "Shared");
+        string jsonShared = Path.Combine(KuroeRoot, "FlowDescription", "Json", "Contract");
         string flow = Path.Combine(KuroeRoot, "Flow");
-        string serialization = Path.Combine(KernelRoot, "Serialization", "Shared");
+        string serialization = Path.Combine(KernelRoot, "Serialization", "Contract");
         string definition = DefinitionShared;
 
         ReferencesStayUnder(

@@ -1,10 +1,10 @@
 using Kuroe.Cli.Commands;
 using Kuroe.Cli.Tests.Support;
 using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Kernel.Tasks.Persistence.Files.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Kernel.Tasks.Persistence.Files.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.Persistence;

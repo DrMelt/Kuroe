@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Input.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Input.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.TestSupport;
 

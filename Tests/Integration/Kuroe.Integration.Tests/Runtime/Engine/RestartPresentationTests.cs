@@ -3,15 +3,15 @@ using Kuroe.Host.Ability.Runner.Approval;
 using Kuroe.Host.Ability.Runner.Command;
 using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Report;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Host.Composition.Pending;
-using Kuroe.Kernel.Execution.Shared.Usage;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Kernel.Tasks.Contract;
 using Process;
 using Xunit;
-using NeutralExecutionSnapshot = Kuroe.Kernel.Execution.Shared.State.ExecutionSnapshot;
+using NeutralExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 

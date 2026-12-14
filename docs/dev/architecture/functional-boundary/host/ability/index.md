@@ -20,7 +20,7 @@ flowchart TD
 | 节点类型 | `Kuroe.Host.Ability.Node.Input` | [kuroe-host-ability-node-input](node/kuroe-host-ability-node-input.md) |
 | 节点类型 | `Kuroe.Host.Ability.Node.Approval` | [kuroe-host-ability-node-approval](node/kuroe-host-ability-node-approval.md) |
 | 节点类型 | `Kuroe.Host.Ability.Node.Container` | [kuroe-host-ability-node-container](node/kuroe-host-ability-node-container.md) |
-| 运行器 | `Kuroe.Host.Ability.Runner.Shared` | [kuroe-host-ability-runner-shared](runner/kuroe-host-ability-runner-shared.md) |
+| 运行器 | `Kuroe.Host.Ability.Runner.Contract` | [kuroe-host-ability-runner-contract](runner/kuroe-host-ability-runner-contract.md) |
 | 运行器 | `Kuroe.Host.Ability.Runner.Llm` | [kuroe-host-ability-runner-llm](runner/kuroe-host-ability-runner-llm.md) |
 | 运行器 | `Kuroe.Host.Ability.Runner.Command` | [kuroe-host-ability-runner-command](runner/kuroe-host-ability-runner-command.md) |
 | 运行器 | `Kuroe.Host.Ability.Runner.File` | [kuroe-host-ability-runner-file](runner/kuroe-host-ability-runner-file.md) |

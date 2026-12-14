@@ -1,7 +1,7 @@
 using Kuroe.Flow.Control.Runtime.Nodes;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Flow.Control.Tests.Runtime.Nodes;

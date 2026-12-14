@@ -1,6 +1,6 @@
 using System.Text;
 using ErrorOr;
-using Files.Shared;
+using Files.Contract;
 using Kuroe.Host.Ability.Tool.Json;
 
 namespace Kuroe.Host.Composition.Tools;

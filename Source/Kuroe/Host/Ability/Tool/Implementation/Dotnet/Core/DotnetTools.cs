@@ -1,5 +1,5 @@
 using Kuroe.Host.Platform;
-using Kuroe.Host.Ability.Tool.Implementation.Command.Shared;
+using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
 using Kuroe.Host.Ability.Tool.Implementation.Dotnet.Read;
 using Kuroe.Host.Ability.Tool.Implementation.Dotnet.Write;
 

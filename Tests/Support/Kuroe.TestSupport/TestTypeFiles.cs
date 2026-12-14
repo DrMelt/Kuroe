@@ -1,18 +1,18 @@
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.FlowDescription.Compilation.NodeTypes;
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
 using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Ability.Tool.Implementation.Dotnet;
 using Kuroe.Host.Ability.Tool.Implementation.File;
 using Kuroe.Host.Ability.Tool.Implementation.Git;
 using Kuroe.Host.Ability.Tool.Implementation.Time;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.TestSupport;
 

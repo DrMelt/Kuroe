@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Rules;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Maf.Definition;
 

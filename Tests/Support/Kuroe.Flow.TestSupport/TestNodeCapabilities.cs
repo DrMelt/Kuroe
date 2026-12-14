@@ -1,7 +1,7 @@
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 
 namespace Kuroe.Flow.TestSupport;
 

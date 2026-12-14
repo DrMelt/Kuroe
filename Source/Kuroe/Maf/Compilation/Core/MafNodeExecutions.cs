@@ -1,7 +1,7 @@
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.Maf.Compilation.Shared;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.Maf.Compilation.Contract;
 
 namespace Kuroe.Maf.Compilation;
 

@@ -1,6 +1,6 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
-using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
+using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Executions;
 

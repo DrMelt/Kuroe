@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Rules;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Results;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Rules;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 

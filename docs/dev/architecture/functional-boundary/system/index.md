@@ -10,6 +10,6 @@ flowchart TD
 
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
-| 工作区文件 | `Files.Shared` | [files-shared](files/files-shared.md) |
+| 工作区文件 | `Files.Contract` | [files-contract](files/files-contract.md) |
 | 工作区文件 | `Files` | [files](files/files.md) |
 | 进程执行 | `Process` | [process](process/process.md) |

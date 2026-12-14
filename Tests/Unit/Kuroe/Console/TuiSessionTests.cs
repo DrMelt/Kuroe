@@ -1,5 +1,5 @@
 using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 

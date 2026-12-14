@@ -1,6 +1,6 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Shared.Conversation;
-using Kuroe.Kernel.Execution.Shared.Restore;
+using Kuroe.Kernel.Execution.Contract.Conversation;
+using Kuroe.Kernel.Execution.Contract.Restore;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Sessions;
 

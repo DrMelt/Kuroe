@@ -1,17 +1,17 @@
-using Kuroe.FlowDescription.Description.Shared.Reporting;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
 using Kuroe.Flow.Compilation;
-using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
 using ErrorOr;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.Host.Ability.Node.Container;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Semantics;
 
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
 
@@ -490,7 +490,7 @@ public sealed class StaticPortTests
         ExecutableNode node,
         PortName port,
         IPortTexts? startTexts = null) =>
-        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
+        new StaticPortValues(graph, startTexts ?? PortTexts.Empty).For(node, Flow.Graph.Contract.RuntimeGraph.Nodes.InstanceId.Root).Text(port);
 
     private sealed class StaticContainerType : INodeType, INodeTypeValidation
     {

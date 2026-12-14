@@ -1,7 +1,7 @@
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 
 namespace Kuroe.Host.Ability.Node.Llm;
 

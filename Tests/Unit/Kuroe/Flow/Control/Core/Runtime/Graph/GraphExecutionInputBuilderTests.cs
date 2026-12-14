@@ -1,14 +1,14 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Flow.Control.Runtime.Graph;
 using Kuroe.Flow.Control.Runtime.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Ports;
 
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Flow.Control.Tests.Runtime.Graph;
@@ -70,13 +70,13 @@ public sealed class GraphExecutionInputBuilderTests
             null,
             new NodeGraph([], [executable], []));
 
-        Kernel.Execution.Shared.Rules.ExecutionRule rule =
+        Kernel.Execution.Contract.Rules.ExecutionRule rule =
             Assert.Single(input.Rules?.Rules ?? throw new InvalidOperationException("规则表不应为空。"));
         Assert.Equal("成稿", rule.Name.Value);
         Assert.Equal("必须交回结论", rule.Message);
         Assert.Equal(
             conclusion.Value,
-            Assert.IsType<Kernel.Execution.Shared.Rules.ExecutionExpression.Port>(rule.Expression).Name.Value);
+            Assert.IsType<Kernel.Execution.Contract.Rules.ExecutionExpression.Port>(rule.Expression).Name.Value);
     }
 
     [Fact(DisplayName = "节点未声明规则时执行输入没有规则")]

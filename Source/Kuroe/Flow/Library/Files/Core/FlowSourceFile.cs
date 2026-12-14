@@ -1,4 +1,4 @@
-using Kuroe.FlowDescription.Description.Shared;
+using Kuroe.FlowDescription.Description.Contract;
 
 namespace Kuroe.Flow.Library.Files;
 

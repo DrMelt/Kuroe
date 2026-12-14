@@ -1,9 +1,9 @@
 using System.Text.Json;
 using ErrorOr;
 using Kuroe.FlowDescription.Compilation.NodeTypes;
-using Kuroe.FlowDescription.Compilation.Shared;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
+using Kuroe.FlowDescription.Compilation.Contract;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Host.Ability.Node.Approval;

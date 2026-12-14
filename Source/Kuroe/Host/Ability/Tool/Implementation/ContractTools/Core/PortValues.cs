@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ErrorOr;
-using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Contract.Ports;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools;
 

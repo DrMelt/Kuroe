@@ -16,14 +16,14 @@ public sealed class MafBoundaryTests
             "Control",
             "Core",
             "Kuroe.Maf.Control.csproj");
-        string control = Path.Combine(KernelRoot, "Control", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Shared");
-        string presentation = Path.Combine(KernelRoot, "Presentation", "Shared");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Shared");
-        string serialization = Path.Combine(KernelRoot, "Serialization", "Shared");
-        string mafRecords = Path.Combine(KuroeRoot, "Maf", "Records", "Shared");
+        string control = Path.Combine(KernelRoot, "Control", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Contract");
+        string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string taskRecords = Path.Combine(KernelRoot, "Tasks", "Records", "Contract");
+        string serialization = Path.Combine(KernelRoot, "Serialization", "Contract");
+        string mafRecords = Path.Combine(KuroeRoot, "Maf", "Records", "Contract");
         string mafDefinition = Path.Combine(KuroeRoot, "Maf", "Definition", "Core");
 
         ReferencesStayUnder(
@@ -50,8 +50,8 @@ public sealed class MafBoundaryTests
             "Definition",
             "Core",
             "Kuroe.Maf.Definition.csproj");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
 
         ReferencesStayUnder(project, "Kuroe.Maf.Definition", "执行共享与任务共享", execution, tasks);
     }
@@ -65,7 +65,7 @@ public sealed class MafBoundaryTests
             Path.Combine(KuroeRoot, "Maf", "Control", "Core"),
             Path.Combine(KuroeRoot, "Maf", "Definition", "Core"),
             Path.Combine(KuroeRoot, "Maf", "Persistence", "Core"),
-            Path.Combine(KuroeRoot, "Maf", "Records", "Shared"),
+            Path.Combine(KuroeRoot, "Maf", "Records", "Contract"),
         ];
         string flow = Path.Combine(KuroeRoot, "Flow");
 
@@ -86,22 +86,22 @@ public sealed class MafBoundaryTests
     [Fact(DisplayName = "Maf 文档装配只引用流程描述")]
     public void MafCompilationReferencesOnlyFlowDescription()
     {
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Shared");
-        string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Shared");
-        string descriptionCompilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Shared");
-        string semanticsShared = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Shared");
-        string mafCompilationShared = Path.Combine(KuroeRoot, "Maf", "Compilation", "Shared");
+        string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
+        string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
+        string descriptionCompilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Contract");
+        string semanticsShared = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
+        string mafCompilationShared = Path.Combine(KuroeRoot, "Maf", "Compilation", "Contract");
         string mafDefinition = Path.Combine(KuroeRoot, "Maf", "Definition", "Core");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
         string flow = Path.Combine(KuroeRoot, "Flow");
 
         string shared = Path.Combine(
             KuroeRoot,
             "Maf",
             "Compilation",
-            "Shared",
-            "Kuroe.Maf.Compilation.Shared.csproj");
+            "Contract",
+            "Kuroe.Maf.Compilation.Contract.csproj");
         string compilation = Path.Combine(
             KuroeRoot,
             "Maf",
@@ -111,7 +111,7 @@ public sealed class MafBoundaryTests
 
         ReferencesStayUnder(
             shared,
-            "Kuroe.Maf.Compilation.Shared",
+            "Kuroe.Maf.Compilation.Contract",
             "流程描述、MAF 定义与执行契约",
             description,
             definition,

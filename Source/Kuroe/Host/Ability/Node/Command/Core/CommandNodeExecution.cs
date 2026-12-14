@@ -1,9 +1,9 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Command;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.Ability.Node.Command;
 

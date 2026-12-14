@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Tools;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Configuration.Files;

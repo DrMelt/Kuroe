@@ -10,7 +10,7 @@ public sealed class KernelAreaTests
     public void KernelProjectsReferenceOnlyKernelAndFileContracts()
     {
         IReadOnlyList<string> projects = [.. ProjectFiles(KernelRoot)];
-        string filesShared = Path.Combine(SourceRoot, "Files", "Shared");
+        string filesShared = Path.Combine(SourceRoot, "Files", "Contract");
 
         Assert.NotEmpty(projects);
         foreach (string project in projects)
@@ -28,14 +28,14 @@ public sealed class KernelAreaTests
     public void InputProjectsReferenceOnlyKernelContracts()
     {
         string input = Path.Combine(KernelRoot, "Input");
-        string shared = Path.Combine(input, "Shared", "Kuroe.Kernel.Input.Shared.csproj");
+        string shared = Path.Combine(input, "Contract", "Kuroe.Kernel.Input.Contract.csproj");
         string runtime = Path.Combine(input, "Runtime", "Kuroe.Kernel.Input.Runtime.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string sharedProject = Path.Combine(input, "Shared");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string sharedProject = Path.Combine(input, "Contract");
 
-        Assert.Equal([Path.Combine(tasks, "Kuroe.Kernel.Tasks.Shared.csproj")], ProjectReferences(shared));
+        Assert.Equal([Path.Combine(tasks, "Kuroe.Kernel.Tasks.Contract.csproj")], ProjectReferences(shared));
         Assert.Equal(
-            [Path.Combine(sharedProject, "Kuroe.Kernel.Input.Shared.csproj"), Path.Combine(tasks, "Kuroe.Kernel.Tasks.Shared.csproj")],
+            [Path.Combine(sharedProject, "Kuroe.Kernel.Input.Contract.csproj"), Path.Combine(tasks, "Kuroe.Kernel.Tasks.Contract.csproj")],
             ProjectReferences(runtime));
     }
 

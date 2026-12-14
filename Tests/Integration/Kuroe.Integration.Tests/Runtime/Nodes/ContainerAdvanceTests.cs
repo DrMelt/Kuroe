@@ -1,5 +1,5 @@
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Host.Composition.Pending;
 using Xunit;
 

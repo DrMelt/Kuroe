@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Host.Composition.Pending;
 using Xunit;
 
@@ -13,7 +13,7 @@ public sealed class RestoreTests
     public void ARestorableFailurePausesTheTaskAndResumeRestores()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -39,7 +39,7 @@ public sealed class RestoreTests
     public void RerunOnAPausedTaskStartsWithoutRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -63,7 +63,7 @@ public sealed class RestoreTests
     public void ASuccessfulExecutionKeepsRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
 
         TaskId id = environment.Submit("目标");
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
@@ -80,7 +80,7 @@ public sealed class RestoreTests
     public void AFailedRestoreCanRetryFromTheSourceData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -117,7 +117,7 @@ public sealed class RestoreTests
     public void StoppingAnExecutionInterruptsItAndKeepsTheRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("目标");
@@ -133,7 +133,7 @@ public sealed class RestoreTests
                 .All(entry => entry.State == ExecutionState.Interrupted));
 
         var task = environment.Registry.Find(id).ThrowIfError();
-        Kernel.Execution.Shared.State.ExecutionSnapshot stopped = task.Executions.Single(candidate => candidate.Id == execution).Snapshot();
+        Kernel.Execution.Contract.State.ExecutionSnapshot stopped = task.Executions.Single(candidate => candidate.Id == execution).Snapshot();
         Assert.Equal(ExecutionState.Interrupted, stopped.State);
         Assert.NotNull(stopped.RestoreData);
         Assert.True(Assert.Single(paused.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
@@ -148,7 +148,7 @@ public sealed class RestoreTests
     public void AQueuedExecutionRestartsAfterPauseAndResume()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ManyRootsFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("目标");
@@ -181,17 +181,17 @@ public sealed class RestoreTests
     public void AFailedRestoreThatConsumedRequestsDoesNotFallBack()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
         Assert.Equal(TaskState.Paused, environment.Wait(id, snapshot => snapshot.State == TaskState.Paused).State);
 
         environment.Runner.RestoreData = null;
-        environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
+        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
             1,
             0,
-            Kernel.Execution.Shared.Usage.TokenUsage.None);
+            Kernel.Execution.Contract.Usage.TokenUsage.None);
         environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot blocked = environment.Wait(id, snapshot =>
             snapshot.State == TaskState.Blocked
@@ -200,7 +200,7 @@ public sealed class RestoreTests
 
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
         Assert.Equal(2, task.Executions.Count);
-        Kernel.Execution.Shared.State.ExecutionSnapshot second = task.Executions[^1].Snapshot();
+        Kernel.Execution.Contract.State.ExecutionSnapshot second = task.Executions[^1].Snapshot();
         Assert.NotNull(second.ContinuedFrom);
         Assert.Equal(1, environment.Runner.Usage.RequestCount);
         Assert.Equal(1, second.Usage.RequestCount);
@@ -214,7 +214,7 @@ public sealed class RestoreTests
     public void APendingTargetSurvivesResumeAlongsideARestore()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ParallelRootFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "先失败";
         environment.Runner.Gate.Hold(NodePath.Of("后完成"));
 
@@ -247,7 +247,7 @@ public sealed class RestoreTests
     public void TerminatingARunningRestoreKeepsRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -272,7 +272,7 @@ public sealed class RestoreTests
 
         var task = environment.Registry.Find(id).ThrowIfError();
         Assert.Contains(task.Executions, execution => execution.Snapshot().RestoreData is not null);
-        Kernel.Execution.Shared.State.ExecutionSnapshot terminatedExecution = task
+        Kernel.Execution.Contract.State.ExecutionSnapshot terminatedExecution = task
             .Executions
             .Single(execution => execution.Id == running)
             .Snapshot();
@@ -288,7 +288,7 @@ public sealed class RestoreTests
     public void RestorePreparationRunsOnceForSnapshotsAndDispatch()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -315,7 +315,7 @@ public sealed class RestoreTests
     public void RestoreInheritsSubmittedPorts()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -336,7 +336,7 @@ public sealed class RestoreTests
     public void ResumeDuringAHeldExecutionDoesNotPauseAgain()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = _ => true;
         environment.Runner.Gate.HoldAll();
         environment.Runner.IgnoreCancellationWhileHeld = true;

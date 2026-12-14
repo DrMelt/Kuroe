@@ -1,5 +1,5 @@
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Paths;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Assistant.Dialogue.Flow;
 using Kuroe.Host.Platform;

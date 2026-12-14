@@ -1,5 +1,5 @@
 using System.Text;
-using Files.Shared;
+using Files.Contract;
 using Xunit;
 
 namespace Files.Tests;

@@ -83,9 +83,9 @@ public sealed class PortContractTests
     [Fact(DisplayName = "轮次到达事件按失败原因是否为空判定成败")]
     public void TurnArrivalsJudgeSuccessByTheReasons()
     {
-        Assert.True(new DialogueTurnArrival(new Kernel.Tasks.Shared.TaskId(1), []).Succeeded);
+        Assert.True(new DialogueTurnArrival(new Kernel.Tasks.Contract.TaskId(1), []).Succeeded);
         Assert.False(new DialogueTurnArrival(
-            new Kernel.Tasks.Shared.TaskId(1),
+            new Kernel.Tasks.Contract.TaskId(1),
             [Error.Failure("Dialogue.Round", "失败。")]).Succeeded);
     }
 }

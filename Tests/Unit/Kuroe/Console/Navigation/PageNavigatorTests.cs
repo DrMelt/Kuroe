@@ -1,7 +1,7 @@
 using Kuroe.Console.Navigation;
 using Kuroe.Console.Ports;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Navigation;
@@ -267,7 +267,7 @@ public sealed class PageNavigatorTests
         public TaskSnapshot? Task { get; set; }
 
         /// <summary>各页都给出的执行快照。</summary>
-        public Kernel.Execution.Shared.State.ExecutionSnapshot? Execution { get; set; }
+        public Kernel.Execution.Contract.State.ExecutionSnapshot? Execution { get; set; }
 
         /// <summary>各页都给出的动态下级页。</summary>
         public IReadOnlyList<PageDescriptor> Children { get; set; } = [];

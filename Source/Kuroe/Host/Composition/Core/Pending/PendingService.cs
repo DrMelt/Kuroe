@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Input.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Input.Contract;
 using Kuroe.Kernel.Tasks.Runtime;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.Composition.Pending;
 

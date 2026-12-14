@@ -1,12 +1,12 @@
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Output;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.State;
-using Kuroe.Kernel.Execution.Shared.Usage;
-using Kuroe.Kernel.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Output;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Console.Tests;
 
@@ -101,8 +101,8 @@ internal static class TaskSnapshots
     public static ExecutionSnapshot Snapshot(
         int id,
         ExecutionState state = ExecutionState.Running,
-        IReadOnlyList<Kernel.Execution.Shared.Ports.ExecutionInputValue>? inputs = null,
-        IReadOnlyList<Kernel.Execution.Shared.Ports.ExecutionOutputPort>? outputs = null) =>
+        IReadOnlyList<Kernel.Execution.Contract.Ports.ExecutionInputValue>? inputs = null,
+        IReadOnlyList<Kernel.Execution.Contract.Ports.ExecutionOutputPort>? outputs = null) =>
         new(
             new ExecutionId(id),
             new ExecutionRequest(

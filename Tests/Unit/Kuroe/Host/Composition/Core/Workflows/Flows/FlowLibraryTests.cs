@@ -5,7 +5,7 @@ using Kuroe.FlowDescription.Json;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Container;
 
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Contract;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.Flow.Library;

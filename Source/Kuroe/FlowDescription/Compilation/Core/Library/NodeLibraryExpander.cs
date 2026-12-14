@@ -1,8 +1,8 @@
-using Kuroe.FlowDescription.Description.Shared.Reporting;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
-using Kuroe.FlowDescription.Compilation.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Compilation.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 
 namespace Kuroe.FlowDescription.Compilation.Library;
 

@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Host.Ability.Node.Command;
 using Kuroe.Host.Ability.Node.File;
 using Kuroe.Host.Ability.Node.Llm;

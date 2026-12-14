@@ -2,7 +2,7 @@ using System.Text;
 using ApiHub.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
-using Files.Shared;
+using Files.Contract;
 
 namespace Kuroe.Host.Composition.Catalogs.Files;
 

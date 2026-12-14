@@ -3,7 +3,7 @@ using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Catalogs;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.Files;
-using Kuroe.Kernel.Control.Shared;
+using Kuroe.Kernel.Control.Contract;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Host.FlowIntegration.Flows;
 using Kuroe.Host.FlowIntegration.Examples;

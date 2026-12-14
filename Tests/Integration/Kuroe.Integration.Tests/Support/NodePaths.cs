@@ -1,5 +1,5 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.FlowDescription.Definition.Contract.Model;
 
 namespace Kuroe.Integration.Tests.Support;
 

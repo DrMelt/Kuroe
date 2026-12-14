@@ -1,6 +1,6 @@
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 using Kuroe.Host.Ability.Node.Approval;
 using NodeApprovalExecution = Kuroe.Host.Ability.Node.Approval.ApprovalExecutionBinding;
 

@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.Contract;
+using Kuroe.Host.Ability.Tool.Surface;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Time;
 

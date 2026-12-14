@@ -1,5 +1,5 @@
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Definition.Shared.Model;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Definition.Contract.Model;
 
 namespace Kuroe.FlowDescription.Compilation.NodeTypes;
 

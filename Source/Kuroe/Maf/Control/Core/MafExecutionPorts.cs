@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Kernel.Execution.Contract.Ports;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;

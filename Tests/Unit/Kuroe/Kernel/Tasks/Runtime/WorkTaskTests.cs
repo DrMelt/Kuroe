@@ -1,13 +1,13 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Input.Shared;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Input.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.Control.Runtime;
-using Kuroe.Kernel.Tasks.Presentation.Shared;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Presentation.Contract;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Kernel.Tasks.Runtime.Tests;

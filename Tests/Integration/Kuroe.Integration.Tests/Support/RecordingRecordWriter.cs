@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Execution.Shared.Runtime;
+using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Integration.Tests.Support;
 

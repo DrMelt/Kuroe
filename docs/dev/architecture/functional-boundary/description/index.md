@@ -19,11 +19,11 @@ flowchart TD
 
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
-| 描述 | `Kuroe.FlowDescription.Description.Shared` | [kuroe-flow-description-description-shared](flow-description/kuroe-flow-description-description-shared.md) |
-| 定义 | `Kuroe.FlowDescription.Definition.Shared` | [kuroe-flow-description-definition-shared](flow-description/kuroe-flow-description-definition-shared.md) |
-| 语义 | `Kuroe.FlowDescription.Semantics.Shared` | [kuroe-flow-description-semantics-shared](semantics/kuroe-flow-description-semantics-shared.md) |
+| 描述 | `Kuroe.FlowDescription.Description.Contract` | [kuroe-flow-description-description-contract](flow-description/kuroe-flow-description-description-contract.md) |
+| 定义 | `Kuroe.FlowDescription.Definition.Contract` | [kuroe-flow-description-definition-contract](flow-description/kuroe-flow-description-definition-contract.md) |
+| 语义 | `Kuroe.FlowDescription.Semantics.Contract` | [kuroe-flow-description-semantics-contract](semantics/kuroe-flow-description-semantics-contract.md) |
 | 语义 | `Kuroe.FlowDescription.Semantics` | [kuroe-flow-description-semantics](semantics/kuroe-flow-description-semantics.md) |
-| 编译 | `Kuroe.FlowDescription.Compilation.Shared` | [kuroe-flow-description-compilation-shared](flow-description/kuroe-flow-description-compilation-shared.md) |
+| 编译 | `Kuroe.FlowDescription.Compilation.Contract` | [kuroe-flow-description-compilation-contract](flow-description/kuroe-flow-description-compilation-contract.md) |
 | 编译 | `Kuroe.FlowDescription.Compilation` | [kuroe-flow-description-compilation](flow-description/kuroe-flow-description-compilation.md) |
-| 文件格式 | `Kuroe.FlowDescription.Json.Shared` | [kuroe-flow-description-json-shared](flow-description/kuroe-flow-description-json-shared.md) |
+| 文件格式 | `Kuroe.FlowDescription.Json.Contract` | [kuroe-flow-description-json-contract](flow-description/kuroe-flow-description-json-contract.md) |
 | 文件格式 | `Kuroe.FlowDescription.Json` | [kuroe-flow-description-json](flow-description/kuroe-flow-description-json.md) |

@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Control;

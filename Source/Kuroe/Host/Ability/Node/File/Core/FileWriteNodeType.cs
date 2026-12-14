@@ -1,10 +1,10 @@
-using Kuroe.FlowDescription.Description.Shared.Reporting;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
 using Kuroe.Host.Ability.Runner.File;
-using Kuroe.Kernel.Execution.Shared.Identity;
+using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Host.Ability.Node.File;
 

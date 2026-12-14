@@ -1,5 +1,5 @@
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.Host.Ability.Runner.File;
 
 namespace Kuroe.Host.Ability.Node.File;

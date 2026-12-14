@@ -15,7 +15,7 @@ public sealed class AssistantBoundaryTests
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control", "Core")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Compilation", "Shared")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Compilation", "Contract")));
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(KuroeRoot, "FlowDescription")));
     }

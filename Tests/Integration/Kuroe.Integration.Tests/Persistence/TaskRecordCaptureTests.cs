@@ -1,9 +1,9 @@
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
 using Kuroe.Kernel.Tasks.Runtime;
 using Kuroe.Kernel.Tasks.Runtime.Persistence;
-using Kuroe.Kernel.Tasks.Records.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Tasks.Records.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Persistence;
@@ -51,7 +51,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
     public void CaptureRetainsRestoreDataOfASuccessfulExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
-        environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "data");
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "data");
         TaskId id = environment.Submit("保留恢复数据");
         environment.Settle(id);
         WorkTask task = environment.Registry.Find(id).ThrowIfError();

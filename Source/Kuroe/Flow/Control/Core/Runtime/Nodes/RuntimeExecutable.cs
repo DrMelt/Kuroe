@@ -1,18 +1,18 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Records.Shared;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Readiness;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Records.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 
-using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
+using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
 
-using Kuroe.Flow.Graph.Shared.Runtime.Nodes;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Kernel.Execution.Shared.Ports;
+using Kuroe.Flow.Graph.Contract.Runtime.Nodes;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Kernel.Execution.Contract.Ports;
 namespace Kuroe.Flow.Control.Runtime.Nodes;
 
 /// <summary>一个执行节点在任务内的运行时对象：执行节点定义与节点自身状态的合体，交回与产出也记在它上面。

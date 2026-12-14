@@ -1,6 +1,6 @@
 using Kuroe.Flow.Control.Runtime.Graph;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 

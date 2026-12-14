@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.FlowDescription.Description.Shared;
+using Kuroe.FlowDescription.Description.Contract;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Json.Tests;

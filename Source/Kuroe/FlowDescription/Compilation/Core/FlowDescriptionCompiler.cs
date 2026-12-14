@@ -1,15 +1,15 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Compilation.Description;
 using Kuroe.FlowDescription.Compilation.Validation;
-using Kuroe.FlowDescription.Compilation.Shared;
-using Kuroe.FlowDescription.Compilation.Shared.Flow;
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Description.Shared.Reporting;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Semantics.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Compilation.Contract;
+using Kuroe.FlowDescription.Compilation.Contract.Flow;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Semantics.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.FlowDescription.Compilation;
 

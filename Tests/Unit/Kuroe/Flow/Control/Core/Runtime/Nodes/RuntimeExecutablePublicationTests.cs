@@ -1,18 +1,18 @@
 using ErrorOr;
 using Kuroe.Flow.Control.Runtime.Nodes;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Contract;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Report;
-using Kuroe.Kernel.Execution.Shared.Request;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Tasks.Contract;
 using Xunit;
-using ExecutableNode = Kuroe.Flow.Graph.Shared.StaticGraph.ExecutableNode;
+using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
 using RuntimeExecution = Kuroe.Flow.Control.Runtime.GraphExecution;
 
 namespace Kuroe.Flow.Control.Tests.Runtime.Nodes;
@@ -77,8 +77,8 @@ public sealed class RuntimeExecutablePublicationTests
             OutputPorts = executable.SubmittablePorts,
         };
         Kernel.Execution.ExecutionRuntime runtime = new(new Kernel.Execution.ExecutionDispatcher(), TimeProvider.System);
-        Kernel.Execution.Shared.State.IExecution unit = runtime.Create(
-            new Kernel.Execution.Shared.Identity.ExecutionId(1),
+        Kernel.Execution.Contract.State.IExecution unit = runtime.Create(
+            new Kernel.Execution.Contract.Identity.ExecutionId(1),
             RuntimeExecution.BuildRequest(input, TestNodeCapabilities.Build()));
         ((IProcessRecordAttachable)unit).AttachRecordWriter(new NullRecordWriter());
         RuntimeExecution execution = new(input, unit, 0, TestNodeCapabilities.Build());

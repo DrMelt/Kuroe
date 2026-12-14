@@ -1,16 +1,16 @@
 using System.Security.Cryptography;
 using System.Text;
 using ErrorOr;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.FlowDescription.Semantics.Shared;
-using Kuroe.Kernel.Execution.Shared.Ports;
-using Kuroe.Kernel.Execution.Shared.Rules;
-using Kuroe.Kernel.Execution.Shared.Runtime;
-using Kuroe.Kernel.Tasks.Shared;
-using Kuroe.Maf.Compilation.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Semantics.Contract;
+using Kuroe.Kernel.Execution.Contract.Ports;
+using Kuroe.Kernel.Execution.Contract.Rules;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Tasks.Contract;
+using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;
 
 namespace Kuroe.Maf.Compilation.Projection;

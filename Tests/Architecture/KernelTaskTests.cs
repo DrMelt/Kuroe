@@ -52,8 +52,8 @@ public sealed class KernelTaskTests
         string project = Path.Combine(
             KernelRoot,
             "Tasks",
-            "Shared",
-            "Kuroe.Kernel.Tasks.Shared.csproj");
+            "Contract",
+            "Kuroe.Kernel.Tasks.Contract.csproj");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.DoesNotContain(references, reference =>
@@ -71,11 +71,11 @@ public sealed class KernelTaskTests
             KernelRoot,
             "Tasks",
             "Records",
-            "Shared",
-            "Kuroe.Kernel.Tasks.Records.Shared.csproj");
-        string tasks = Path.Combine(KernelRoot, "Tasks", "Shared");
-        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Shared");
-        string execution = Path.Combine(KernelRoot, "Execution", "Shared");
+            "Contract",
+            "Kuroe.Kernel.Tasks.Records.Contract.csproj");
+        string tasks = Path.Combine(KernelRoot, "Tasks", "Contract");
+        string executionRecords = Path.Combine(KernelRoot, "Execution", "Records", "Contract");
+        string execution = Path.Combine(KernelRoot, "Execution", "Contract");
 
         ReferencesStayUnder(
             project,
@@ -89,7 +89,7 @@ public sealed class KernelTaskTests
     [Fact(DisplayName = "任务快照由任务域装配")]
     public void TaskSnapshotsAreAssembledByTheTaskDomain()
     {
-        string control = Path.Combine(KernelRoot, "Control", "Shared");
+        string control = Path.Combine(KernelRoot, "Control", "Contract");
         string factory = Path.Combine(control, "TaskSnapshotFactory.cs");
         string workTask = Path.Combine(
             KuroeRoot, "Kernel", "Tasks", "Runtime", "WorkTask.cs");
@@ -101,8 +101,8 @@ public sealed class KernelTaskTests
     [Fact(DisplayName = "流程名位于中性任务层")]
     public void FlowNameLivesInNeutralTasks()
     {
-        string file = Path.Combine(KernelRoot, "Tasks", "Shared", "FlowName.cs");
+        string file = Path.Combine(KernelRoot, "Tasks", "Contract", "FlowName.cs");
 
-        Assert.Contains("namespace Kuroe.Kernel.Tasks.Shared;", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Contains("namespace Kuroe.Kernel.Tasks.Contract;", File.ReadAllText(file), StringComparison.Ordinal);
     }
 }

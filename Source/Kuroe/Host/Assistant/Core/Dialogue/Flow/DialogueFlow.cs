@@ -1,8 +1,8 @@
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Platform;
-using Kuroe.Kernel.Execution.Shared.Identity;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Tasks.Contract;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 

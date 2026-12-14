@@ -1,7 +1,7 @@
 using Kuroe.CodeFlow.Persistence;
 using Kuroe.Flow.Persistence.Serialization.Graph;
 using Kuroe.Kernel.Tasks.Persistence.Serialization.Json;
-using Kuroe.Kernel.Tasks.Persistence.Serialization.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Serialization.Contract;
 
 namespace Kuroe.Flow.TestSupport;
 

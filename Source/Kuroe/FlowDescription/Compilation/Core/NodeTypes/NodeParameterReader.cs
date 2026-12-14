@@ -1,11 +1,11 @@
-using Kuroe.FlowDescription.Description.Shared.Reporting;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
 using System.Globalization;
 using ErrorOr;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Compilation.Shared.NodeTypes;
-using Kuroe.FlowDescription.Definition.Shared.Validation;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.FlowDescription.Definition.Shared.Nodes;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Compilation.Contract.NodeTypes;
+using Kuroe.FlowDescription.Definition.Contract.Validation;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.FlowDescription.Definition.Contract.Nodes;
 
 namespace Kuroe.FlowDescription.Compilation.NodeTypes;
 

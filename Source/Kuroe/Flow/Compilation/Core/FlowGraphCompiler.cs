@@ -1,9 +1,9 @@
 using ErrorOr;
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.FlowDescription.Definition.Shared.Flow;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Compilation.Validation;
-using Kuroe.FlowDescription.Description.Shared.Reporting;
-using Kuroe.FlowDescription.Semantics.Shared;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
+using Kuroe.FlowDescription.Semantics.Contract;
 
 namespace Kuroe.Flow.Compilation;
 

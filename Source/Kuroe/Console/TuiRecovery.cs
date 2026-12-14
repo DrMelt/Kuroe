@@ -1,4 +1,4 @@
-using Kuroe.Kernel.Tasks.Persistence.Restoring.Shared;
+using Kuroe.Kernel.Tasks.Persistence.Restoring.Contract;
 
 namespace Kuroe.Console;
 

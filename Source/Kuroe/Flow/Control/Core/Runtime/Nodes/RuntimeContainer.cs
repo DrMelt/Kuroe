@@ -1,14 +1,14 @@
-using Kuroe.Flow.Graph.Shared.StaticGraph;
-using Kuroe.Flow.Graph.Shared.Graph.Records;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
-using Kuroe.Flow.Graph.Shared.RuntimeGraph.Nodes;
+using Kuroe.Flow.Graph.Contract.StaticGraph;
+using Kuroe.Flow.Graph.Contract.Graph.Records;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
+using Kuroe.Flow.Graph.Contract.RuntimeGraph.Nodes;
 
-using Kuroe.FlowDescription.Definition.Shared.Ports;
-using Kuroe.FlowDescription.Definition.Shared.Model;
-using Kuroe.Flow.Graph.Shared.Runtime.Nodes;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Tasks.Shared;
+using Kuroe.FlowDescription.Definition.Contract.Ports;
+using Kuroe.FlowDescription.Definition.Contract.Model;
+using Kuroe.Flow.Graph.Contract.Runtime.Nodes;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Tasks.Contract;
 namespace Kuroe.Flow.Control.Runtime.Nodes;
 /// <summary>一个容器在任务内的运行时对象：容器定义与最近一次发布。容器不派发执行器，按统一节点方案随发布来源、发布触发与门控输入推进，每次发布计一次执行。
 /// 状态查询只读已实例化节点，不创建节点：未实例化的成员视为没有产出。

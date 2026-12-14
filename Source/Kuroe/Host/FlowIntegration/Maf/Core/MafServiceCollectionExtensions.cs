@@ -1,13 +1,13 @@
 using ErrorOr;
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.FlowDescription.Description.Shared;
-using Kuroe.FlowDescription.Compilation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.Maf.Compilation;
-using Kuroe.Maf.Compilation.Shared;
+using Kuroe.Maf.Compilation.Contract;
 using Kuroe.Maf.Definition;
 using Kuroe.Maf.Control;
 using Kuroe.Maf.Persistence;
-using Kuroe.Kernel.Tasks.Records.Shared;
+using Kuroe.Kernel.Tasks.Records.Contract;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuroe.Host.FlowIntegration.Maf;

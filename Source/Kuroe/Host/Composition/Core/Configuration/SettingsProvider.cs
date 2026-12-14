@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using ErrorOr;
 using Kuroe.Host.Composition.Configuration.Files;
 using Kuroe.Host.Composition.Configuration.Model;
-using Files.Shared;
+using Files.Contract;
 using Kuroe.Host.Platform.Configuration;
 
 namespace Kuroe.Host.Composition.Configuration;

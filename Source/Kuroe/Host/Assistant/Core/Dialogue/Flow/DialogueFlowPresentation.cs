@@ -1,5 +1,5 @@
-using Kuroe.Kernel.Control.Shared;
-using Kuroe.Kernel.Presentation.Shared;
+using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 

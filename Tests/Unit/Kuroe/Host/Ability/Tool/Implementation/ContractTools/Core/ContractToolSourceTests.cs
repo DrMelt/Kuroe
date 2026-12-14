@@ -1,4 +1,4 @@
-using Kuroe.Host.Ability.Tool.Contract.Shared.Contracts;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
