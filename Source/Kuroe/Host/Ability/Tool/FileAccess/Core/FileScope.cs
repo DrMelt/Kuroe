@@ -9,9 +9,10 @@ using Kuroe.Host.Platform;
 namespace Kuroe.Host.Ability.Tool.FileAccess;
 
 /// <summary>根目录内的文件访问：路径解析与越界拒绝，按行号范围读取并保留每行终止符。
+/// 边界目录在根目录内，解析结果都在根目录内，相对路径展示以根目录为基准。
 /// 不解析链接，根目录内指向外部的符号链接、目录联接点与硬链接不被拦截。</summary>
 /// <param name="root">路径参数的解析基准目录，绝对路径。</param>
-/// <param name="boundary">允许的边界目录，绝对路径。</param>
+/// <param name="boundary">允许的边界目录，绝对路径，必须在根目录内。</param>
 /// <param name="rootName">基准目录名，空路径的展示名由它拼出。</param>
 /// <param name="boundaryName">边界目录名，越界拒绝文案由它拼出。</param>
 /// <param name="files">文件访问实现。</param>
@@ -41,9 +42,20 @@ public sealed class FileScope(
     public Error? BindingError { get; init; }
 
     /// <summary>路径参数的解析范围，解析基准是根目录，边界是边界目录。</summary>
-    public ToolFilePathScope PathScope { get; } = new(root, boundary, boundaryName);
+    public ToolFilePathScope PathScope { get; } = new(root, WithinRoot(root, boundary), boundaryName);
 
-    /// <summary>把相对路径解析为根目录内的绝对路径，越界、命中准入拒绝或不可解析时给出拒绝错误。</summary>
+    /// <summary>边界目录在根目录内时返回它，否则抛出 ArgumentException。</summary>
+    private static ResolvedPath WithinRoot(ResolvedPath root, ResolvedPath boundary)
+    {
+        if (!WorkspacePath.IsUnder(root, boundary))
+        {
+            throw new ArgumentException($"边界目录 {boundary.Value} 不在根目录 {root.Value} 内。", nameof(boundary));
+        }
+
+        return boundary;
+    }
+
+    /// <summary>把相对路径解析为根目录内的绝对路径，绑定错误、越界、命中准入拒绝或不可解析时给出拒绝错误。</summary>
     public ErrorOr<ResolvedPath> Resolve(PathArgument path) =>
         BindingError is { } error ? error : PathScope.Resolve(path, _access);
 
@@ -355,4 +367,7 @@ public sealed class FileScope(
 
     /// <summary>路径的展示。空路径即路径基准目录。</summary>
     public string Display(PathArgument path) => path == PathArgument.Root ? $"{_rootName}根" : path.Value;
+
+    /// <summary>已解析路径相对根目录的路径，根目录本身写成 .。路径不在根目录内时抛出 ArgumentException。</summary>
+    public string RelativePath(ResolvedPath path) => WorkspacePath.Relative(_root, path);
 }

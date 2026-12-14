@@ -18,6 +18,7 @@ public sealed class ReplaceTextTool
 {
     private const string EncodingName = "encoding";
 
+    private readonly IFileScope _scope;
     private readonly IFileReplacer _replacer;
 
     /// <summary>在多个文本文件中按字面文本或正则表达式批量替换。</summary>
@@ -45,13 +46,14 @@ public sealed class ReplaceTextTool
 
     /// <summary>用已建立的文件访问作用域建立工具，替换使用该作用域内的批量文本替换。</summary>
     private ReplaceTextTool(FileScope scope)
-        : this(new FileReplacer(scope, FileTools.PathAccess))
+        : this(scope, new FileReplacer(scope, FileTools.PathAccess))
     {
     }
 
     /// <summary>用已建立的文件访问作用域与批量文本替换建立工具。</summary>
-    public ReplaceTextTool(IFileReplacer replacer)
+    public ReplaceTextTool(IFileScope scope, IFileReplacer replacer)
     {
+        _scope = scope;
         _replacer = replacer;
         Function = Definition.BindData(FileToolJson.Default.ReplaceTextInput, Replace);
     }
@@ -109,6 +111,7 @@ public sealed class ReplaceTextTool
 
         int totalFiles = result.Value.Files.Count;
         FileReplaceData data = new(
+            _scope.Root.Value,
             [
                 .. result.Value.Files
                     .Take(ReplaceTextLimit.MaxFiles)
@@ -125,12 +128,12 @@ public sealed class ReplaceTextTool
     }
 
     /// <summary>一个文件的替换结果，匹配行号按单文件上限截断。</summary>
-    private static FileReplaceFileData FileResult(TextReplaceFile file)
+    private FileReplaceFileData FileResult(TextReplaceFile file)
     {
         bool linesTruncated = file.Lines.Count > ReplaceTextLimit.MaxLinesPerFile;
 
         return new FileReplaceFileData(
-            file.File,
+            _scope.RelativePath(file.File),
             file.Replacements,
             linesTruncated
                 ? [.. file.Lines.Take(ReplaceTextLimit.MaxLinesPerFile)]

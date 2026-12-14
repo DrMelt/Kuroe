@@ -1,6 +1,7 @@
 using System.Text;
 using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
+using Kuroe.Host.Platform;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File.Output;
 
@@ -11,7 +12,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File.Output;
 public readonly record struct SearchMatchListText(
     IReadOnlyList<TextSearchMatch> Matches,
     string Header,
-    string Root)
+    ResolvedPath Root)
 {
     /// <summary>按文件分组的匹配文本，末尾不含换行。</summary>
     public override string ToString()
@@ -19,9 +20,9 @@ public readonly record struct SearchMatchListText(
         var text = new StringBuilder();
         text.Append(Header);
         text.Append('\n');
-        foreach (IGrouping<string, TextSearchMatch> group in Matches.GroupBy(match => match.File))
+        foreach (IGrouping<ResolvedPath, TextSearchMatch> group in Matches.GroupBy(match => match.File))
         {
-            text.Append(Path.GetRelativePath(Root, group.Key));
+            text.Append(WorkspacePath.Relative(Root, group.Key));
             text.Append('\n');
             text.Append(new NumberedLineText(
                 [.. group.Select(match => new NumberedLine(match.Line, DisplayText(match)))]).ToString());

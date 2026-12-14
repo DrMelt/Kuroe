@@ -85,7 +85,11 @@ public sealed class WriteFileTool
         }
 
         return ToolDataJson.Payload(
-            new FileWriteData(input.Path, input.Content.Length, input.Append),
+            new FileWriteData(
+                _scope.Root.Value,
+                _scope.RelativePath(file.Value.Path),
+                input.Content.Length,
+                input.Append),
             FileToolJson.Default.FileWriteData);
     }
 }

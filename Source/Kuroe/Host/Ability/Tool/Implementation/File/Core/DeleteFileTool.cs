@@ -78,7 +78,8 @@ public sealed class DeleteFileTool
 
         return ToolDataJson.Payload(
             new FileDeleteData(
-                input.Path,
+                _scope.Root.Value,
+                _scope.RelativePath(entry.Value.Path),
                 entry.Value.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File),
             FileToolJson.Default.FileDeleteData);
     }

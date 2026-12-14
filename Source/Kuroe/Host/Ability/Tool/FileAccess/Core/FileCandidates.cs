@@ -71,7 +71,7 @@ public sealed class FileCandidates(IFileScope scope, ToolFilePathAccess? access 
             return false;
         }
 
-        string relative = Path.GetRelativePath(_scope.Root.Value, file.Value);
+        string relative = WorkspacePath.Relative(_scope.Root, file);
 
         return !relative
             .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)

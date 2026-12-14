@@ -127,9 +127,10 @@ public sealed class SearchTextTool
         }
 
         FileSearchData data = new(
+            _scope.Root.Value,
             [
                 .. result.Value.Matches.Select(match => new FileSearchMatchData(
-                    match.File,
+                    _scope.RelativePath(match.File),
                     match.Line,
                     match.Offset,
                     match.EndLine,
@@ -158,7 +159,7 @@ public sealed class SearchTextTool
     private string Duplicate(TextSearchResult result, TextQuery query, string scope)
     {
         string header = $"在 {scope} 中 {query.Pattern} 至少出现 {result.Occurrences} 处，不是唯一匹配：";
-        return new SearchMatchListText(result.Matches, header, _scope.Root.Value).ToString();
+        return new SearchMatchListText(result.Matches, header, _scope.Root).ToString();
     }
 
     /// <summary>唯一匹配要求出现 1 次但没有出现时的交回文本。</summary>

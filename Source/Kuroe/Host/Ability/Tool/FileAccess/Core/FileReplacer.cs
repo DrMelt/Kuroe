@@ -43,7 +43,7 @@ public sealed class FileReplacer(IFileScope scope, ToolFilePathAccess? access = 
                 ErrorOr<IResolvedFile> opened = _scope.File(PathArgument.FromResolved(candidate));
                 if (opened.IsError)
                 {
-                    results.Add(Failed(candidate.Value, opened.FirstError.Description));
+                    results.Add(Failed(candidate, opened.FirstError.Description));
                     continue;
                 }
 
@@ -55,7 +55,7 @@ public sealed class FileReplacer(IFileScope scope, ToolFilePathAccess? access = 
                 ErrorOr<TextFileContent> content = TextFileContent.Read(opened.Value, format);
                 if (content.IsError)
                 {
-                    results.Add(Failed(candidate.Value, content.FirstError.Description));
+                    results.Add(Failed(candidate, content.FirstError.Description));
                     continue;
                 }
 
@@ -70,16 +70,16 @@ public sealed class FileReplacer(IFileScope scope, ToolFilePathAccess? access = 
                     ErrorOr<Success> written = content.Value.Write(opened.Value, change.Text, encodingOverride);
                     if (written.IsError)
                     {
-                        results.Add(Failed(candidate.Value, written.FirstError.Description));
+                        results.Add(Failed(candidate, written.FirstError.Description));
                         continue;
                     }
                 }
 
-                results.Add(new TextReplaceFile(candidate.Value, change.Replacements, change.Lines, null));
+                results.Add(new TextReplaceFile(candidate, change.Replacements, change.Lines, null));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                results.Add(Failed(candidate.Value, $"读取失败：{ex.Message}"));
+                results.Add(Failed(candidate, $"读取失败：{ex.Message}"));
             }
         }
 
@@ -87,5 +87,5 @@ public sealed class FileReplacer(IFileScope scope, ToolFilePathAccess? access = 
     }
 
     /// <summary>失败文件的结果，替换处数为 0，没有匹配行。</summary>
-    private static TextReplaceFile Failed(string file, string error) => new(file, 0, [], error);
+    private static TextReplaceFile Failed(ResolvedPath file, string error) => new(file, 0, [], error);
 }

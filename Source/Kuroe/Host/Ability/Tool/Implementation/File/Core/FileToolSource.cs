@@ -44,6 +44,6 @@ public sealed class FileToolSource(IWorkspaceFiles files, string workspaceRoot) 
     {
         FileScope scope = FileTools.Scope(binding, workspaceRoot, files);
 
-        return new ReplaceTextTool(new FileReplacer(scope, FileTools.PathAccess)).Function;
+        return new ReplaceTextTool(scope, new FileReplacer(scope, FileTools.PathAccess)).Function;
     }
 }

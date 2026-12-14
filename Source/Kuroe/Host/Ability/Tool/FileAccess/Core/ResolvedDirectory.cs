@@ -99,6 +99,5 @@ internal sealed class ResolvedDirectory(
         return entries.OrderBy(entry => entry.RelativePath, StringComparer.Ordinal).ToArray();
     }
 
-    private string RelativePath(ResolvedPath path) =>
-        System.IO.Path.GetRelativePath(Path.Value, path.Value);
+    private string RelativePath(ResolvedPath path) => WorkspacePath.Relative(Path, path);
 }

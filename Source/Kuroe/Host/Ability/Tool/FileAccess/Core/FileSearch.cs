@@ -131,7 +131,7 @@ public sealed class FileSearch(IFileScope scope, ToolFilePathAccess? access = nu
         if (!includeText)
         {
             return new TextSearchMatch(
-                file.Value,
+                file,
                 start.Line,
                 start.Offset,
                 end.Line,
@@ -149,7 +149,7 @@ public sealed class FileSearch(IFileScope scope, ToolFilePathAccess? access = nu
         string text = truncated ? TextPrefix.Take(raw, TextSearchMatch.DisplayLimit) : raw;
 
         return new TextSearchMatch(
-            file.Value,
+            file,
             start.Line,
             start.Offset,
             end.Line,

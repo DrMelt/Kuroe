@@ -28,7 +28,7 @@ public sealed class FileReplacerTests
         Assert.Equal(3, result.Replacements);
         Assert.Equal("x\nx", _files.ReadText(first));
         Assert.Equal("x", _files.ReadText(second));
-        Assert.Equal([1, 2], result.Files.Single(file => Path.GetFileName(file.File) == "a.txt").Lines);
+        Assert.Equal([1, 2], result.Files.Single(file => Path.GetFileName(file.File.Value) == "a.txt").Lines);
     }
 
     [Fact(DisplayName = "替换按原文换行匹配")]

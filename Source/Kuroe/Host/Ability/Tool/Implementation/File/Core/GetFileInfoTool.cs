@@ -77,7 +77,8 @@ public sealed class GetFileInfoTool
 
         return ToolDataJson.Payload(
             new FileInfoData(
-                input.Path,
+                _scope.Root.Value,
+                _scope.RelativePath(file.Value.Path),
                 facts.Value.Size,
                 facts.Value.Created.ToString("yyyy-MM-dd HH:mm:ss"),
                 facts.Value.LastWrite.ToString("yyyy-MM-dd HH:mm:ss"),

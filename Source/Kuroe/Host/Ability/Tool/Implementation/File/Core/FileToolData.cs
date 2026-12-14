@@ -19,7 +19,8 @@ public enum FileEntryKind
 /// <summary>读取文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileReadData(
-    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
+    [property: Description("相对 basePath 的文件路径。")] string Path,
     [property: Description("文本的起始行号，空文件为 1。")] int From,
     [property: Description("文本覆盖到的最后一行，截断时可能只有前缀，空文件为 1。")] int To,
     [property: Description("范围内的原文。")] string Text,
@@ -30,14 +31,16 @@ public sealed record FileReadData(
 /// <summary>写入文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileWriteData(
-    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
+    [property: Description("相对 basePath 的文件路径。")] string Path,
     [property: Description("写入的字符数。")] int Characters,
     [property: Description("是否追加写入。")] bool Append) : IToolData;
 
 /// <summary>目录列表结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileListData(
-    [property: Description("相对路径基准目录的目录路径。")] string Path,
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
+    [property: Description("相对 basePath 的目录路径。")] string Path,
     [property: Description("返回的目录条目，不超过条目上限。")] IReadOnlyList<FileEntryData> Entries,
     [property: Description("截断前的条目总数。")] int TotalEntries,
     [property: Description("条目是否被截断。")] bool Truncated) : IToolData;
@@ -45,13 +48,14 @@ public sealed record FileListData(
 /// <summary>目录中的一个条目。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileEntryData(
-    [property: Description("相对路径。")] string Path,
+    [property: Description("相对 basePath 的路径。")] string Path,
     [property: Description("条目的类型。")] FileEntryKind Type);
 
 /// <summary>文件信息结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileInfoData(
-    [property: Description("相对路径基准目录的文件路径。")] string Path,
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
+    [property: Description("相对 basePath 的文件路径。")] string Path,
     [property: Description("文件字节数。")] long Size,
     [property: Description("创建时间。")] string Created,
     [property: Description("最后修改时间。")] string Modified,
@@ -69,18 +73,21 @@ public sealed record FileAttributesData(
 /// <summary>移动文件或目录的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileMoveData(
-    [property: Description("源路径。")] string Source,
-    [property: Description("目标路径。")] string Target) : IToolData;
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
+    [property: Description("相对 basePath 的源路径。")] string Source,
+    [property: Description("相对 basePath 的目标路径。")] string Target) : IToolData;
 
 /// <summary>删除文件或目录的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileDeleteData(
-    [property: Description("被删除的路径。")] string Path,
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
+    [property: Description("相对 basePath 的路径。")] string Path,
     [property: Description("被删除条目的类型。")] FileEntryKind Kind) : IToolData;
 
 /// <summary>文本搜索结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileSearchData(
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
     [property: Description("匹配集合，每个匹配一项。")] IReadOnlyList<FileSearchMatchData> Matches,
     [property: Description("扫描的文件数。")] int ScannedFiles,
     [property: Description("匹配总数。")] int Occurrences,
@@ -89,7 +96,7 @@ public sealed record FileSearchData(
 /// <summary>文本搜索中的一处匹配。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileSearchMatchData(
-    [property: Description("匹配文件的完整路径。")] string Path,
+    [property: Description("相对 basePath 的匹配文件路径。")] string Path,
     [property: Description("匹配起始行号，从 1 起。")] int Line,
     [property: Description("匹配起始位置在起始行内的偏移，从 0 起。")] int Offset,
     [property: Description("匹配结束行号，从 1 起。")] int EndLine,
@@ -107,6 +114,7 @@ public sealed record FileSearchMatchData(
 /// <summary>批量替换结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileReplaceData(
+    [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
     [property: Description("逐文件结果，不超过明细上限，每个文件的匹配行号不超过行号上限。")] IReadOnlyList<FileReplaceFileData> Files,
     [property: Description("扫描的文件数。")] int ScannedFiles,
     [property: Description("成功修改的文件数。")] int ChangedFiles,
@@ -118,7 +126,7 @@ public sealed record FileReplaceData(
 /// <summary>批量替换中一个文件的结果。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FileReplaceFileData(
-    [property: Description("文件的完整路径。")] string Path,
+    [property: Description("相对 basePath 的文件路径。")] string Path,
     [property: Description("替换处数。")] int Replacements,
     [property: Description("匹配起始行号，按上限截断。")] IReadOnlyList<int> Lines,
     [property: Description("截断前的匹配行总数。")] int TotalLines,

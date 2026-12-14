@@ -23,11 +23,12 @@ public sealed class SourceToolTests
         JsonElement data = CallData("ListSourceDirectory");
         JsonElement[] entries = [.. data.GetProperty("entries").EnumerateArray()];
 
-        Assert.Equal("导出目录根", data.GetProperty("path").GetString());
+        Assert.Equal(Path.GetFullPath(_root), data.GetProperty("basePath").GetString());
+        Assert.Equal(".", data.GetProperty("path").GetString());
         Assert.Equal(2, entries.Length);
-        Assert.Equal("Kuroe", entries[0].GetProperty("name").GetString());
+        Assert.Equal("Kuroe", entries[0].GetProperty("path").GetString());
         Assert.Equal("directory", entries[0].GetProperty("type").GetString());
-        Assert.Equal("docs", entries[1].GetProperty("name").GetString());
+        Assert.Equal("docs", entries[1].GetProperty("path").GetString());
     }
 
     [Fact(DisplayName = "列源码目录列出子目录条目")]
@@ -37,10 +38,16 @@ public sealed class SourceToolTests
         _files.AddFile(Path.Combine(_root, "Kuroe", "Core", "Kuroe.cs"), "class A");
 
         JsonElement data = CallData("ListSourceDirectory", ("path", "Kuroe/Core"));
-        string?[] names = [.. data.GetProperty("entries").EnumerateArray()
-            .Select(entry => entry.GetProperty("name").GetString())];
+        string?[] paths = [.. data.GetProperty("entries").EnumerateArray()
+            .Select(entry => entry.GetProperty("path").GetString())];
 
-        Assert.Equal(["Kuroe.cs", "Kuroe.csproj"], names);
+        Assert.Equal(Path.Combine("Kuroe", "Core"), data.GetProperty("path").GetString());
+        Assert.Equal(
+            [
+                Path.Combine("Kuroe", "Core", "Kuroe.cs"),
+                Path.Combine("Kuroe", "Core", "Kuroe.csproj"),
+            ],
+            paths);
     }
 
     [Fact(DisplayName = "列源码目录报告空目录")]
@@ -144,6 +151,8 @@ public sealed class SourceToolTests
 
         Assert.Equal("二\n", data.GetProperty("text").GetString());
         Assert.Equal(2, data.GetProperty("to").GetInt32());
+        Assert.Equal(Path.GetFullPath(_root), data.GetProperty("basePath").GetString());
+        Assert.Equal("Kuroe.cs", data.GetProperty("path").GetString());
     }
 
     [Fact(DisplayName = "读取源码文件接受以点开头的名称")]
@@ -282,6 +291,29 @@ public sealed class SourceToolTests
 
         Assert.Contains("to", data.GetProperty("required").EnumerateArray().Select(value => value.GetString()));
     }
+
+    [Fact(DisplayName = "导出资料返回 schema 都要求基准路径")]
+    public void Source_data_schemas_require_the_base_path()
+    {
+        ToolDefinition[] definitions =
+        [
+            ListSourceDirectoryTool.Definition,
+            ReadSourceFileTool.Definition,
+        ];
+
+        foreach (ToolDefinition definition in definitions)
+        {
+            JsonElement data = definition.ReturnSchema.Json
+                .GetProperty("anyOf")[0]
+                .GetProperty("properties")
+                .GetProperty("data");
+
+            Assert.Contains(
+                "basePath",
+                data.GetProperty("required").EnumerateArray().Select(value => value.GetString()));
+        }
+    }
+
     private ToolFunction Function(string name) => name switch
     {
         "ListSourceDirectory" => new ListSourceDirectoryTool(_root, _files).Function,

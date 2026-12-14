@@ -27,6 +27,7 @@ public sealed class FileToolsTests
     private static readonly string[] CsNames = ["*.cs"];
     private static readonly string[] TxtNames = ["*.txt"];
     private static readonly string[] TestsDirectory = ["Tests"];
+    private static readonly string[] Subdirectory = ["sub"];
     private static readonly string[] ParentPath = [".."];
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -34,6 +35,7 @@ public sealed class FileToolsTests
     private static readonly string[] stringArray1 = ["Source"];
     private static readonly string[] stringArray0 = [" "];
     private static readonly string[] stringArray = ["Source"];
+
     [Fact(DisplayName = "读取默认读取整个文件并标注文件末尾")]
     public void ReadFile_defaults_to_the_whole_file_and_notes_file_end()
     {
@@ -362,7 +364,7 @@ public sealed class FileToolsTests
         Assert.Equal(3, data.GetProperty("occurrences").GetInt32());
         Assert.Equal(3, matches.Length);
         Assert.Equal(
-            [PathOf("a.txt"), PathOf("a.txt"), PathOf("sub/b.txt")],
+            ["a.txt", "a.txt", Path.Combine("sub", "b.txt")],
             MatchPaths(data));
         Assert.Equal([3, 12, 3], MatchLines(data));
         Assert.All(matches, match => Assert.Equal("needle", match.GetProperty("text").GetString()));
@@ -395,7 +397,7 @@ public sealed class FileToolsTests
             ("paths", paths),
             ("include", CsNames));
 
-        Assert.Equal([PathOf(Path.Combine("Source", "a.cs"))], MatchPaths(data));
+        Assert.Equal([Path.Combine("Source", "a.cs")], MatchPaths(data));
     }
 
     [Fact(DisplayName = "搜索排除名称命中的目录子树")]
@@ -406,7 +408,7 @@ public sealed class FileToolsTests
 
         JsonElement data = SearchData(("pattern", "needle"), ("exclude", TestsDirectory));
 
-        Assert.Equal([PathOf(Path.Combine("Source", "b.cs"))], MatchPaths(data));
+        Assert.Equal([Path.Combine("Source", "b.cs")], MatchPaths(data));
     }
 
     [Fact(DisplayName = "搜索每个文件只返回首个匹配行")]
@@ -501,7 +503,7 @@ public sealed class FileToolsTests
 
         JsonElement data = SearchData(("pattern", "needle"));
 
-        Assert.Equal([PathOf("visible.txt")], MatchPaths(data));
+        Assert.Equal(["visible.txt"], MatchPaths(data));
     }
 
     [Fact(DisplayName = "范围为空时搜索报告没有文件")]
@@ -524,7 +526,7 @@ public sealed class FileToolsTests
 
         JsonElement data = SearchData(("pattern", "needle"), ("paths", stringArray));
 
-        Assert.Equal([PathOf(Path.Combine("Source", "a.txt"))], MatchPaths(data));
+        Assert.Equal([Path.Combine("Source", "a.txt")], MatchPaths(data));
     }
 
     [Fact(DisplayName = "搜索拒绝空白路径")]
@@ -733,7 +735,7 @@ public sealed class FileToolsTests
 
         JsonElement data = CallData("ListDirectory");
 
-        Assert.Equal("路径基准根", data.GetProperty("path").GetString());
+        Assert.Equal(".", data.GetProperty("path").GetString());
         Assert.Equal(["a.txt", "b"], EntryPaths(data));
         Assert.Equal(["file", "directory"], EntryKinds(data));
     }
@@ -746,7 +748,21 @@ public sealed class FileToolsTests
         JsonElement data = CallData("ListDirectory", ("path", "sub"));
 
         Assert.Equal("sub", data.GetProperty("path").GetString());
-        Assert.Equal(["a.txt"], EntryPaths(data));
+        Assert.Equal([Path.Combine("sub", "a.txt")], EntryPaths(data));
+    }
+
+    [Fact(DisplayName = "列目录递归子目录输出根相对路径")]
+    public void ListDirectory_recursive_from_subdirectory_uses_the_base_path()
+    {
+        _files.AddFile(PathOf("sub/a.txt"), "x");
+        _files.AddFile(PathOf("sub/nested/b.txt"), "x");
+
+        JsonElement data = CallData("ListDirectory", ("path", "sub"), ("recursive", true));
+        string?[] paths = EntryPaths(data);
+
+        Assert.Equal("sub", data.GetProperty("path").GetString());
+        Assert.Contains(Path.Combine("sub", "a.txt"), paths);
+        Assert.Contains(Path.Combine("sub", "nested", "b.txt"), paths);
     }
 
     [Fact(DisplayName = "列目录拒绝缺失目录")]
@@ -933,7 +949,7 @@ public sealed class FileToolsTests
     {
         JsonElement data = CallData("WriteFile", ("path", "a/b/c.txt"), ("content", "x"));
 
-        Assert.Equal("a/b/c.txt", data.GetProperty("path").GetString());
+        Assert.Equal(Path.Combine("a", "b", "c.txt"), data.GetProperty("path").GetString());
         Assert.Equal(1, data.GetProperty("characters").GetInt32());
         Assert.True(_files.FileExists(PathOf("a/b/c.txt")));
     }
@@ -1115,7 +1131,7 @@ public sealed class FileToolsTests
         JsonElement data = CallData("MoveFile", ("source", "a.txt"), ("target", "nested/dir/b.txt"));
 
         Assert.Equal("a.txt", data.GetProperty("source").GetString());
-        Assert.Equal("nested/dir/b.txt", data.GetProperty("target").GetString());
+        Assert.Equal(Path.Combine("nested", "dir", "b.txt"), data.GetProperty("target").GetString());
         Assert.Equal("A内容", ReadText("nested/dir/b.txt"));
     }
 
@@ -1329,7 +1345,7 @@ public sealed class FileToolsTests
 
         Assert.Equal(2, data.GetProperty("changedFiles").GetInt32());
         Assert.Equal(3, data.GetProperty("totalReplacements").GetInt32());
-        Assert.Equal([PathOf("a.txt"), PathOf("sub/b.txt")], FilePaths(data));
+        Assert.Equal(["a.txt", Path.Combine("sub", "b.txt")], FilePaths(data));
         Assert.Equal([2, 1], files.Select(file => file.GetProperty("replacements").GetInt32()));
         Assert.Equal([1, 2], files[0].GetProperty("lines").EnumerateArray().Select(line => line.GetInt32()));
         Assert.Equal([1], files[1].GetProperty("lines").EnumerateArray().Select(line => line.GetInt32()));
@@ -1413,7 +1429,7 @@ public sealed class FileToolsTests
             ("replacement", "x"));
 
         Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
-        Assert.Equal([PathOf(Path.Combine("Source", "a.txt"))], FilePaths(data));
+        Assert.Equal([Path.Combine("Source", "a.txt")], FilePaths(data));
         Assert.Equal("x", ReadText("Source/a.txt"));
         Assert.Equal("needle", ReadText("b.txt"));
     }
@@ -1563,7 +1579,7 @@ public sealed class FileToolsTests
             ("exclude", TestsDirectory));
 
         Assert.Equal(1, data.GetProperty("changedFiles").GetInt32());
-        Assert.Equal([PathOf(Path.Combine("Source", "b.txt"))], FilePaths(data));
+        Assert.Equal([Path.Combine("Source", "b.txt")], FilePaths(data));
         Assert.Equal("needle", ReadText("Tests/a.txt"));
         Assert.Equal("x", ReadText("Source/b.txt"));
     }
@@ -1861,6 +1877,49 @@ public sealed class FileToolsTests
             .Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["path"] = "a.txt" })));
 
         Assert.Contains("路径变量 root 未连接或为空", output);
+    }
+
+    [Fact(DisplayName = "文件工具返回基准路径与相对路径")]
+    public void FileTools_report_the_base_path_and_relative_paths()
+    {
+        _files.AddFile(PathOf("sub/a.txt"), "needle");
+
+        JsonElement read = CallData("ReadFile", ("path", PathOf("sub/a.txt")));
+        JsonElement normalized = CallData("ReadFile", ("path", Path.Combine("sub", "..", "sub", "a.txt")));
+        JsonElement list = CallData("ListDirectory", ("path", "sub"));
+        JsonElement info = CallData("GetFileInfo", ("path", PathOf("sub/a.txt")));
+        JsonElement search = SearchData(("pattern", "needle"));
+        JsonElement replace = CallData(
+            "ReplaceText",
+            ("paths", Subdirectory),
+            ("pattern", "needle"),
+            ("replacement", "x"));
+        JsonElement write = CallData("WriteFile", ("path", PathOf("sub/new.txt")), ("content", "x"));
+        JsonElement move = CallData(
+            "MoveFile",
+            ("source", PathOf("sub/new.txt")),
+            ("target", PathOf("sub/moved.txt")));
+        JsonElement delete = CallData("DeleteFile", ("path", PathOf("sub/moved.txt")));
+
+        string basePath = Path.GetFullPath(_root);
+        string file = Path.Combine("sub", "a.txt");
+
+        foreach (JsonElement data in new[] { read, normalized, list, info, search, replace, write, move, delete })
+        {
+            Assert.Equal(basePath, data.GetProperty("basePath").GetString());
+        }
+
+        Assert.Equal(file, read.GetProperty("path").GetString());
+        Assert.Equal(file, normalized.GetProperty("path").GetString());
+        Assert.Equal("sub", list.GetProperty("path").GetString());
+        Assert.Equal([file], EntryPaths(list));
+        Assert.Equal(file, info.GetProperty("path").GetString());
+        Assert.Equal([file], MatchPaths(search));
+        Assert.Equal([file], FilePaths(replace));
+        Assert.Equal(Path.Combine("sub", "new.txt"), write.GetProperty("path").GetString());
+        Assert.Equal(Path.Combine("sub", "new.txt"), move.GetProperty("source").GetString());
+        Assert.Equal(Path.Combine("sub", "moved.txt"), move.GetProperty("target").GetString());
+        Assert.Equal(Path.Combine("sub", "moved.txt"), delete.GetProperty("path").GetString());
     }
 
     private string PathOf(string relative) => Path.GetFullPath(Path.Combine(_root, relative));

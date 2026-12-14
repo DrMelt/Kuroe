@@ -84,14 +84,17 @@ public sealed class MoveFileTool
             return entry.ErrorsOrEmptyList;
         }
 
-        ErrorOr<Success> moved = entry.Value.MoveTo(target);
+        ErrorOr<ResolvedPath> moved = entry.Value.MoveTo(target);
         if (moved.IsError)
         {
             return moved.ErrorsOrEmptyList;
         }
 
         return ToolDataJson.Payload(
-            new FileMoveData(input.Source, input.Target),
+            new FileMoveData(
+                _scope.Root.Value,
+                _scope.RelativePath(entry.Value.Path),
+                _scope.RelativePath(moved.Value)),
             FileToolJson.Default.FileMoveData);
     }
 }

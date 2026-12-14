@@ -118,7 +118,7 @@ public sealed class ReadFileTool
                 return readTail.ErrorsOrEmptyList;
             }
 
-            return Payload(input.Path, readTail.Value);
+            return Payload(file.Value.Path, readTail.Value);
         }
 
         LineRange selected = range!.Value;
@@ -131,14 +131,15 @@ public sealed class ReadFileTool
             return read.ErrorsOrEmptyList;
         }
 
-        return Payload(input.Path, read.Value);
+        return Payload(file.Value.Path, read.Value);
     }
 
     /// <summary>把读取结果写成原文 data。</summary>
-    private static ToolPayload Payload(string path, SourceLineReadResult read)
+    private ToolPayload Payload(ResolvedPath path, SourceLineReadResult read)
     {
         FileReadData data = new(
-            path,
+            _scope.Root.Value,
+            _scope.RelativePath(path),
             read.FirstLine,
             read.LastLine,
             read.Text,

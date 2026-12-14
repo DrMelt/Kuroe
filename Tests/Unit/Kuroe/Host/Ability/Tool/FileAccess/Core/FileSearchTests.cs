@@ -26,7 +26,7 @@ public sealed class FileSearchTests
 
         Assert.Equal(
             ["a.txt", "b.txt", Path.Combine("sub", "c.txt")],
-            result.Matches.Select(match => Path.GetRelativePath(_root, match.File)));
+            result.Matches.Select(match => Path.GetRelativePath(_root, match.File.Value)));
         Assert.Equal([2, 1, 1], result.Matches.Select(match => match.Line));
         Assert.Equal(3, result.ScannedFiles);
     }
@@ -41,7 +41,7 @@ public sealed class FileSearchTests
         TextSearchResult result = Run(["Source"], Query("needle"), include: ["*.cs"]);
 
         TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.EndsWith(Path.Combine("Source", "a.cs"), match.File, StringComparison.Ordinal);
+        Assert.EndsWith(Path.Combine("Source", "a.cs"), match.File.Value, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "搜索限制到显式文件并去重重叠")]
@@ -53,7 +53,7 @@ public sealed class FileSearchTests
         TextSearchResult result = Run(["a.txt", "."], Query("needle"));
 
         Assert.Equal(2, result.Matches.Count);
-        Assert.Single(result.Matches, match => Path.GetFileName(match.File) == "a.txt");
+        Assert.Single(result.Matches, match => Path.GetFileName(match.File.Value) == "a.txt");
     }
 
     [Fact(DisplayName = "搜索按名称过滤显式文件")]
@@ -77,7 +77,7 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query("needle"), new ToolFilePathAccess([], [".kuroe", ".git"]));
 
         TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.Equal("visible.txt", Path.GetFileName(match.File));
+        Assert.Equal("visible.txt", Path.GetFileName(match.File.Value));
     }
 
     [Fact(DisplayName = "搜索跳过二进制文件")]
@@ -89,7 +89,7 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query("needle"));
 
         TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.Equal("text.txt", Path.GetFileName(match.File));
+        Assert.Equal("text.txt", Path.GetFileName(match.File.Value));
         Assert.Equal(2, result.ScannedFiles);
     }
 
@@ -435,7 +435,7 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query("needle"), exclude: ["Tests"]);
 
         TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.EndsWith(Path.Combine("Source", "b.cs"), match.File, StringComparison.Ordinal);
+        Assert.EndsWith(Path.Combine("Source", "b.cs"), match.File.Value, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "名称包含区分大小写")]
@@ -447,7 +447,7 @@ public sealed class FileSearchTests
         TextSearchResult result = Run([], Query("needle"), include: ["*.cs"]);
 
         TextSearchMatch match = Assert.Single(result.Matches);
-        Assert.EndsWith("b.cs", match.File, StringComparison.Ordinal);
+        Assert.EndsWith("b.cs", match.File.Value, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "每个文件只收集首个匹配")]

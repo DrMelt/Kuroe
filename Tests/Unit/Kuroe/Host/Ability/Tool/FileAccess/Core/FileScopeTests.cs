@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
-/// <summary>根目录内的文件访问：路径解析、越界拒绝、列目录排序与按范围读取。</summary>
+/// <summary>根目录内的文件访问：路径解析、越界拒绝、相对路径、列目录排序与按范围读取。</summary>
 public sealed class FileScopeTests
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -172,6 +172,37 @@ public sealed class FileScopeTests
 
         Assert.True(read.IsError);
         Assert.Contains("字符预算", read.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "相对路径以根目录为基准")]
+    public void Relative_path_display_uses_the_root()
+    {
+        FileScope scope = Scope();
+
+        Assert.Equal(".", scope.RelativePath(scope.Root));
+
+        ResolvedPath file = ResolvedPath.FromAbsolute(Path.Combine(_root, "notes", "today.txt"));
+        Assert.Equal(Path.Combine("notes", "today.txt"), scope.RelativePath(file));
+    }
+
+    [Fact(DisplayName = "边界目录在根目录之外时拒绝构造")]
+    public void Scope_rejects_a_boundary_outside_the_root()
+    {
+        ResolvedPath root = ResolvedPath.FromAbsolute(_root);
+        ResolvedPath wider = ResolvedPath.FromAbsolute(Path.GetDirectoryName(_root)!);
+
+        Assert.Throws<ArgumentException>(() => new FileScope(root, wider, "工作目录", "工作目录", _files));
+    }
+
+    [Fact(DisplayName = "边界目录在根目录之内时按边界限制解析")]
+    public void Scope_accepts_a_boundary_inside_the_root()
+    {
+        ResolvedPath root = ResolvedPath.FromAbsolute(_root);
+        ResolvedPath inside = ResolvedPath.FromAbsolute(Path.Combine(_root, "sub"));
+        FileScope scope = new(root, inside, "工作目录", "工作目录", _files);
+
+        Assert.Equal("sub", scope.RelativePath(inside));
+        Assert.True(scope.Resolve(P(Path.Combine("..", "outside.txt"))).IsError);
     }
 
     private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);

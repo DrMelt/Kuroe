@@ -59,12 +59,14 @@ public sealed class ListSourceDirectoryTool(IFileScope scope)
 
         int totalEntries = entries.Value.Count;
         SourceListData data = new(
-            scope.Display(path),
+            scope.Root.Value,
+            scope.RelativePath(directory.Value.Path),
             [
                 .. entries.Value
                     .Take(DirectoryListingLimit.MaxEntries)
                     .Select(entry => new SourceEntryData(
-                        entry.Name,
+                        scope.RelativePath(ResolvedPath.FromAbsolute(
+                            Path.Combine(directory.Value.Path.Value, entry.Name))),
                         entry.IsDirectory ? SourceEntryKind.Directory : SourceEntryKind.File)),
             ],
             totalEntries,

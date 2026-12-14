@@ -113,4 +113,19 @@ public static class WorkspacePath
     /// <summary>目标路径是否严格位于目录之内，按给定比较规则。两个参数都是绝对路径。</summary>
     public static bool IsWithin(string directory, string path, StringComparison comparison) =>
         IsUnder(directory, path, comparison) && !IsSame(directory, path, comparison);
+
+    /// <summary>路径相对基准目录的路径，基准目录本身写成 .。路径不在基准目录内时抛出 ArgumentException。</summary>
+    public static string Relative(ResolvedPath directory, ResolvedPath path) =>
+        Relative(directory.Value, path.Value);
+
+    /// <summary>路径相对基准目录的路径，基准目录本身写成 .。路径不在基准目录内时抛出 ArgumentException。</summary>
+    public static string Relative(string directory, string path)
+    {
+        if (!IsUnder(directory, path))
+        {
+            throw new ArgumentException($"路径 {path} 不在 {directory} 内。", nameof(path));
+        }
+
+        return Path.GetRelativePath(directory, path);
+    }
 }

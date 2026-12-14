@@ -76,7 +76,8 @@ public sealed class ReadSourceFileTool(IFileScope scope)
         }
 
         SourceReadData data = new(
-            input.Path,
+            scope.Root.Value,
+            scope.RelativePath(file.Value.Path),
             read.Value.FirstLine,
             read.Value.LastLine,
             read.Value.Text,

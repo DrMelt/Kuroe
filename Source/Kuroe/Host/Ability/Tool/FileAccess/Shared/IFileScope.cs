@@ -12,6 +12,9 @@ public interface IFileScope
     /// <summary>路径的展示。空路径即路径基准目录。</summary>
     string Display(PathArgument path);
 
+    /// <summary>已解析路径相对根目录的路径，根目录本身写成 .。解析结果都在根目录内，路径在根目录之外时抛出 ArgumentException。</summary>
+    string RelativePath(ResolvedPath path);
+
     /// <summary>解析路径并返回存在的文件或目录条目。</summary>
     ErrorOr<IResolvedEntry> Entry(PathArgument path);
 

@@ -1,9 +1,10 @@
 using System.Text.Json;
+using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests;
 
-/// <summary>读取文件 schema 为单一原文结构，搜索 data 的匹配内容字段为可选。</summary>
+/// <summary>文件工具 schema：读取为单一原文结构，搜索匹配内容为可选，全部 data 要求基准路径。</summary>
 public sealed class FileToolSchemaTests
 {
     [Fact(DisplayName = "读取文件 schema 只包含原文结构")]
@@ -49,6 +50,33 @@ public sealed class FileToolSchemaTests
         Assert.Contains("offset", required);
         Assert.Contains("endLine", required);
         Assert.Contains("endOffset", required);
+    }
+
+    [Fact(DisplayName = "文件工具返回 schema 都要求基准路径")]
+    public void File_data_schemas_require_the_base_path()
+    {
+        ToolDefinition[] definitions =
+        [
+            ReadFileTool.Definition,
+            SearchTextTool.Definition,
+            ListDirectoryTool.Definition,
+            GetFileInfoTool.Definition,
+            WriteFileTool.Definition,
+            ReplaceTextTool.Definition,
+            MoveFileTool.Definition,
+            DeleteFileTool.Definition,
+        ];
+
+        foreach (ToolDefinition definition in definitions)
+        {
+            JsonElement data = definition.ReturnSchema.Json
+                .GetProperty("anyOf")[0]
+                .GetProperty("properties")
+                .GetProperty("data");
+
+            Assert.True(data.GetProperty("properties").TryGetProperty("basePath", out _));
+            Assert.Contains("basePath", Strings(data.GetProperty("required")));
+        }
     }
 
     private static string?[] Strings(JsonElement array) =>

@@ -18,6 +18,6 @@ public interface IResolvedEntry
     /// <summary>删除条目。目录非空且 recursive 为假时拒绝。</summary>
     ErrorOr<Success> Delete(bool recursive);
 
-    /// <summary>把条目移动到目标路径。目标已存在或目录移入自身子树时拒绝。</summary>
-    ErrorOr<Success> MoveTo(PathArgument target);
+    /// <summary>把条目移动到目标路径，返回目标路径。目标已存在或目录移入自身子树时拒绝。</summary>
+    ErrorOr<ResolvedPath> MoveTo(PathArgument target);
 }

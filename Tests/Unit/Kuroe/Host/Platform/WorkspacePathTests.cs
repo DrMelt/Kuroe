@@ -45,4 +45,19 @@ public sealed class WorkspacePathTests
         Assert.True(WorkspacePath.IsWithin(Root + Path.DirectorySeparatorChar, child));
         Assert.False(WorkspacePath.IsWithin(Root, Root + "2"));
     }
+
+    [Fact(DisplayName = "相对路径以基准目录为根")]
+    public void Relative_uses_the_base_directory()
+    {
+        Assert.Equal(".", WorkspacePath.Relative(Root, Root));
+        Assert.Equal("child", WorkspacePath.Relative(Root, Path.Combine(Root, "child")));
+    }
+
+    [Fact(DisplayName = "相对路径拒绝基准目录之外的路径")]
+    public void Relative_rejects_a_path_outside_the_base_directory()
+    {
+        string outside = Path.Combine(Path.GetTempPath(), "kuroe-workspace-other");
+
+        Assert.Throws<ArgumentException>(() => WorkspacePath.Relative(Root, outside));
+    }
 }

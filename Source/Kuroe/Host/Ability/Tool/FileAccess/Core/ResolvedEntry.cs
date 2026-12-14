@@ -51,7 +51,7 @@ internal abstract class ResolvedEntry(
         }
     }
 
-    public ErrorOr<Success> MoveTo(PathArgument target)
+    public ErrorOr<ResolvedPath> MoveTo(PathArgument target)
     {
         ErrorOr<ResolvedPath> resolved = Scope.Resolve(target);
         if (resolved.IsError)
@@ -79,7 +79,7 @@ internal abstract class ResolvedEntry(
 
             MoveCore(resolved.Value);
 
-            return Result.Success;
+            return resolved.Value;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

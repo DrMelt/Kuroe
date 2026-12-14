@@ -108,12 +108,14 @@ public sealed class ListDirectoryTool
 
         int totalEntries = entries.Value.Count;
         FileListData data = new(
-            _scope.Display(path),
+            _scope.Root.Value,
+            _scope.RelativePath(directory.Value.Path),
             [
                 .. entries.Value
                     .Take(DirectoryListingLimit.MaxEntries)
                     .Select(entry => new FileEntryData(
-                        entry.RelativePath,
+                        _scope.RelativePath(ResolvedPath.FromAbsolute(
+                            Path.Combine(directory.Value.Path.Value, entry.RelativePath))),
                         entry.IsDirectory ? FileEntryKind.Directory : FileEntryKind.File)),
             ],
             totalEntries,
