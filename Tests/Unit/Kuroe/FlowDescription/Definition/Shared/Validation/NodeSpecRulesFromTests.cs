@@ -14,7 +14,7 @@ public sealed class NodeSpecRulesFromTests
     private static readonly PortName Output = new("输出");
 
     [Fact(DisplayName = "容器动态输入要求来源")]
-    public void Container_dynamic_input_requires_from()
+    public void ContainerDynamicInputRequiresFrom()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -28,7 +28,7 @@ public sealed class NodeSpecRulesFromTests
     }
 
     [Fact(DisplayName = "容器动态输入接受一个来源组")]
-    public void Container_accepts_one_from_group_for_dynamic_inputs()
+    public void ContainerAcceptsOneFromGroupForDynamicInputs()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -41,7 +41,7 @@ public sealed class NodeSpecRulesFromTests
     }
 
     [Fact(DisplayName = "容器拒绝多个来源组")]
-    public void Container_rejects_multiple_from_groups()
+    public void ContainerRejectsMultipleFromGroups()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -60,7 +60,7 @@ public sealed class NodeSpecRulesFromTests
     }
 
     [Fact(DisplayName = "执行组可以省略控制输入")]
-    public void Executable_group_may_omit_control_input()
+    public void ExecutableGroupMayOmitControlInput()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -73,7 +73,7 @@ public sealed class NodeSpecRulesFromTests
     }
 
     [Fact(DisplayName = "执行动态控制输入仍要求来源")]
-    public void Executable_dynamic_control_input_still_requires_from()
+    public void ExecutableDynamicControlInputStillRequiresFrom()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {

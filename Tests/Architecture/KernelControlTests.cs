@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class KernelControlTests
 {
     [Fact(DisplayName = "流程运行期独立成项目")]
-    public void Flow_runtime_lives_in_its_own_project()
+    public void FlowRuntimeLivesInItsOwnProject()
     {
         string runtime = Path.Combine(KuroeRoot, "Kernel", "Control", "Runtime", "FlowRuntime.cs");
         string project = Path.Combine(KuroeRoot, "Kernel", "Control", "Runtime", "Kuroe.Kernel.Control.Runtime.csproj");
@@ -34,7 +34,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "流程恢复按身份解析")]
-    public void Flow_restore_resolves_by_identity()
+    public void FlowRestoreResolvesByIdentity()
     {
         string framework = Path.Combine(
             KernelRoot,
@@ -67,7 +67,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "控制共享层只引用中性契约")]
-    public void Control_shared_project_references_only_neutral_contracts()
+    public void ControlSharedProjectReferencesOnlyNeutralContracts()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -96,7 +96,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "任务流程视图暴露待处理步骤")]
-    public void Task_flow_view_exposes_pending_steps()
+    public void TaskFlowViewExposesPendingSteps()
     {
         string file = Path.Combine(KernelRoot, "Control", "Shared", "ITaskFlowView.cs");
 
@@ -104,7 +104,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "流程运行期只引用中性契约")]
-    public void Flow_runtime_references_only_neutral_contracts()
+    public void FlowRuntimeReferencesOnlyNeutralContracts()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -130,7 +130,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "输入端口承载接受、拒绝、待处理与交付")]
-    public void Input_ports_own_accept_decline_pending_and_deliver()
+    public void InputPortsOwnAcceptDeclinePendingAndDeliver()
     {
         string channel = Path.Combine(KernelRoot, "Input", "Shared", "IInputChannel.cs");
         string delivery = Path.Combine(KernelRoot, "Input", "Shared", "IInputDelivery.cs");
@@ -145,7 +145,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "流程重跑位于独立契约")]
-    public void Flow_rerun_lives_in_its_own_contract()
+    public void FlowRerunLivesInItsOwnContract()
     {
         string file = Path.Combine(KernelRoot, "Control", "Shared", "IFlowRerun.cs");
 
@@ -153,7 +153,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "流程模板目录使用提供方来源")]
-    public void Flow_template_catalog_uses_provider_sources()
+    public void FlowTemplateCatalogUsesProviderSources()
     {
         string catalog = Path.Combine(KuroeRoot, "Kernel", "Control", "Runtime", "FlowTemplateCatalog.cs");
         string catalogText = File.ReadAllText(catalog);
@@ -162,7 +162,7 @@ public sealed class KernelControlTests
     }
 
     [Fact(DisplayName = "流程控制通过网关运行与恢复")]
-    public void Flow_control_uses_run_and_restore_on_the_gateway()
+    public void FlowControlUsesRunAndRestoreOnTheGateway()
     {
         string gateway = Path.Combine(KernelRoot, "Control", "Shared", "IFlowExecutionGateway.cs");
         string gatewayText = File.ReadAllText(gateway);

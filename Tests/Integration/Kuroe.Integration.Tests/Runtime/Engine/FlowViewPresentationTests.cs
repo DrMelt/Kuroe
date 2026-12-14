@@ -7,7 +7,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class FlowViewPresentationTests
 {
     [Fact(DisplayName = "运行视图带实现标识与块页面形态")]
-    public void Runtime_view_carries_implementation_and_block_page()
+    public void RuntimeViewCarriesImplementationAndBlockPage()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -19,7 +19,7 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "模板视图带实现标识与块页面形态")]
-    public void Template_view_carries_implementation_and_block_page()
+    public void TemplateViewCarriesImplementationAndBlockPage()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -31,7 +31,7 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "运行视图与模板视图的步骤执行器身份一致")]
-    public void Runtime_and_template_views_share_the_step_executor()
+    public void RuntimeAndTemplateViewsShareTheStepExecutor()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -47,7 +47,7 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "运行视图的步骤执行器身份来自节点类型绑定")]
-    public void Runtime_step_executor_comes_from_the_node_type_binding()
+    public void RuntimeStepExecutorComesFromTheNodeTypeBinding()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -58,7 +58,7 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "执行视图的输出端口来自执行产出")]
-    public void Execution_outputs_come_from_the_execution_output()
+    public void ExecutionOutputsComeFromTheExecutionOutput()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -70,7 +70,7 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "运行视图的节点属性与来源绑定取自节点声明")]
-    public void Runtime_sections_carry_the_node_attributes_and_source_bindings()
+    public void RuntimeSectionsCarryTheNodeAttributesAndSourceBindings()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SystemPromptFlow);
 
@@ -88,7 +88,7 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "表现段覆盖节点属性、容器发布、实例、端口绑定与恢复标记")]
-    public void Sections_cover_attributes_publications_instances_bindings_and_restore_marks()
+    public void SectionsCoverAttributesPublicationsInstancesBindingsAndRestoreMarks()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 

@@ -14,7 +14,7 @@ namespace Kuroe.Integration.Tests.Hosting;
 public sealed class FlowImportTests
 {
     [Fact(DisplayName = "加载并导入自定义流程定义")]
-    public void Flow_loads_and_imports_a_custom_definition()
+    public void FlowLoadsAndImportsACustomDefinition()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleFunnelFlow);
         Assert.Contains(environment.FlowCatalog.All(), flow => flow.Name == new FlowName("默认"));
@@ -39,7 +39,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "输入节点挂点的环：回复回边两侧都声明 Signal，载入后类型保持，写回文件仍写 Signal")]
-    public void Loop_with_input_node_loads()
+    public void LoopWithInputNodeLoads()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "flows.flow.json"), LoopWithInputNode);
@@ -58,7 +58,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "流程名两侧空白在加载时去掉，按去空白后的名字可查到")]
-    public void Flow_name_with_surrounding_spaces_is_trimmed_on_load()
+    public void FlowNameWithSurroundingSpacesIsTrimmedOnLoad()
     {
         using TestEnvironment environment = TestEnvironment.Create(SurroundingSpacesFlowName);
 
@@ -68,7 +68,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入按工作目录解析相对路径")]
-    public void Import_resolves_a_relative_path_against_the_work_directory()
+    public void ImportResolvesARelativePathAgainstTheWorkDirectory()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
@@ -80,7 +80,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入报告新增流程")]
-    public void Import_reports_new_flow()
+    public void ImportReportsNewFlow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
@@ -92,7 +92,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入报告覆盖流程")]
-    public void Import_reports_overwritten_flow()
+    public void ImportReportsOverwrittenFlow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "flows.flow.json"), OverwritingFlow);
@@ -104,7 +104,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入拒绝同时含节点与流程的文件")]
-    public void Import_rejects_a_file_with_both_sections()
+    public void ImportRejectsAFileWithBothSections()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "both.flow.json"), """{ "Nodes": [], "Flows": [] }""");
@@ -117,7 +117,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入拒绝重复的流程名")]
-    public void Import_rejects_duplicated_flow_names()
+    public void ImportRejectsDuplicatedFlowNames()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "duplicated.flow.json"), DuplicateImportedFlows);
@@ -129,7 +129,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入保存后保持库与引用形状")]
-    public void Import_keeps_library_and_reference_shape_on_save()
+    public void ImportKeepsLibraryAndReferenceShapeOnSave()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         Write(Path.Combine(environment.Root, "library.node.json"), LibraryNodes);
@@ -177,7 +177,7 @@ public sealed class FlowImportTests
     }
 
     [Fact(DisplayName = "导入拒绝引用文件外库节点的流程")]
-    public void Import_rejects_flow_referencing_library_node_outside_the_file()
+    public void ImportRejectsFlowReferencingLibraryNodeOutsideTheFile()
     {
         using TestEnvironment environment = TestEnvironment.Create(LibraryNodes);
         Write(Path.Combine(environment.Root, "reuse.flow.json"), LibraryReferenceOnlyFlow);

@@ -13,7 +13,7 @@ public sealed class FileScopeTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "相对路径解析到根目录内")]
-    public void Relative_path_resolves_inside_the_root()
+    public void RelativePathResolvesInsideTheRoot()
     {
         ErrorOr<ResolvedPath> resolved = Scope().Resolve(P("notes/today.txt"));
 
@@ -22,7 +22,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "根目录之外的路径被拒绝")]
-    public void Path_outside_the_root_is_rejected()
+    public void PathOutsideTheRootIsRejected()
     {
         ErrorOr<ResolvedPath> resolved = Scope().Resolve(P(Path.Combine("..", "escape.txt")));
 
@@ -31,7 +31,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "列条目按序数名排序")]
-    public void List_entries_sorts_by_ordinal_name()
+    public void ListEntriesSortsByOrdinalName()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "内容");
         _files.AddDirectory(Path.Combine(_root, "b"));
@@ -45,7 +45,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "把文件当作目录读取被拒绝")]
-    public void Reading_a_file_as_a_directory_is_rejected()
+    public void ReadingAFileAsADirectoryIsRejected()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "内容");
 
@@ -56,7 +56,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "读取范围返回请求的行")]
-    public void Read_range_returns_the_requested_lines()
+    public void ReadRangeReturnsTheRequestedLines()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "一\n二\n三\n四\n");
 
@@ -73,7 +73,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "没有结束行的读取范围返回全部行")]
-    public void Read_range_without_an_end_returns_every_line()
+    public void ReadRangeWithoutAnEndReturnsEveryLine()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "一\n二\n三\n");
 
@@ -89,7 +89,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "读取范围保留每行终止符")]
-    public void Read_range_preserves_each_line_terminator()
+    public void ReadRangePreservesEachLineTerminator()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "一\r\n二\r三\n四");
 
@@ -112,7 +112,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "读取范围拒绝超出末尾的起始行")]
-    public void Read_range_rejects_a_start_line_past_the_end()
+    public void ReadRangeRejectsAStartLinePastTheEnd()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "一\n");
 
@@ -127,7 +127,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "读取范围把空文件视为一行空行")]
-    public void Read_range_reads_an_empty_file_as_one_empty_line()
+    public void ReadRangeReadsAnEmptyFileAsOneEmptyLine()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), string.Empty);
 
@@ -144,7 +144,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "读取范围拒绝空文件中的起始行")]
-    public void Read_range_rejects_a_start_line_in_an_empty_file()
+    public void ReadRangeRejectsAStartLineInAnEmptyFile()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), string.Empty);
 
@@ -159,7 +159,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "读取范围拒绝非正的字符预算")]
-    public void Read_range_rejects_a_non_positive_character_budget()
+    public void ReadRangeRejectsANonPositiveCharacterBudget()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "一\n");
 
@@ -174,7 +174,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "相对路径以根目录为基准")]
-    public void Relative_path_display_uses_the_root()
+    public void RelativePathDisplayUsesTheRoot()
     {
         FileScope scope = Scope();
 
@@ -185,7 +185,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "边界目录在根目录之外时拒绝构造")]
-    public void Scope_rejects_a_boundary_outside_the_root()
+    public void ScopeRejectsABoundaryOutsideTheRoot()
     {
         ResolvedPath root = ResolvedPath.FromAbsolute(_root);
         ResolvedPath wider = ResolvedPath.FromAbsolute(Path.GetDirectoryName(_root)!);
@@ -194,7 +194,7 @@ public sealed class FileScopeTests
     }
 
     [Fact(DisplayName = "边界目录在根目录之内时按边界限制解析")]
-    public void Scope_accepts_a_boundary_inside_the_root()
+    public void ScopeAcceptsABoundaryInsideTheRoot()
     {
         ResolvedPath root = ResolvedPath.FromAbsolute(_root);
         ResolvedPath inside = ResolvedPath.FromAbsolute(Path.Combine(_root, "sub"));

@@ -9,7 +9,7 @@ namespace Kuroe.FlowDescription.Definition.Shared.Tests.Nodes;
 public sealed class NodeSpecTests
 {
     [Fact(DisplayName = "生效种类返回声明的种类")]
-    public void Effective_kind_returns_the_declared_kind()
+    public void EffectiveKindReturnsTheDeclaredKind()
     {
         NodeSpec node = new() { Label = new NodeLabel("实施"), Type = Typed("Executable") };
 
@@ -17,7 +17,7 @@ public sealed class NodeSpecTests
     }
 
     [Fact(DisplayName = "引用节点取生效种类失败并带节点标签")]
-    public void Effective_kind_on_a_reference_node_fails_with_the_node_label()
+    public void EffectiveKindOnAReferenceNodeFailsWithTheNodeLabel()
     {
         NodeSpec reference = new() { Label = new NodeLabel("复用"), Use = new NodeName("实施") };
 
@@ -27,7 +27,7 @@ public sealed class NodeSpecTests
     }
 
     [Fact(DisplayName = "节点默认值为空")]
-    public void Node_defaults_stay_empty()
+    public void NodeDefaultsStayEmpty()
     {
         NodeSpec node = new() { Label = new NodeLabel("实施"), Type = Typed("Executable") };
 
@@ -40,11 +40,11 @@ public sealed class NodeSpecTests
     }
 
     [Fact(DisplayName = "种类来自类型实例")]
-    public void Kind_comes_from_the_type_instance() =>
+    public void KindComesFromTheTypeInstance() =>
         Assert.Equal(new NodeKind("Executable"), new NodeSpec { Label = new NodeLabel("实施"), Type = Typed("Executable") }.Kind);
 
     [Fact(DisplayName = "执行节点默认没有执行上限")]
-    public void Executable_defaults_without_limit()
+    public void ExecutableDefaultsWithoutLimit()
     {
         ExecutableSpec execution = new();
 

@@ -28,7 +28,7 @@ public sealed class GitToolsTests
     private static readonly string[] MagicPaths = [":(exclude)docs"];
 
     [Fact(DisplayName = "定义覆盖读取写入与分支三组")]
-    public void Definitions_cover_read_write_and_branch_groups()
+    public void DefinitionsCoverReadWriteAndBranchGroups()
     {
         Assert.Equal(
             [
@@ -54,7 +54,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "git 模板声明预期的命令行")]
-    public void Templates_declare_the_expected_command_lines()
+    public void TemplatesDeclareTheExpectedCommandLines()
     {
         Assert.Equal(
             [
@@ -266,14 +266,14 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "git 读取在无参数时展开为固定命令行")]
-    public void Read_without_arguments_expands_to_fixed_command_lines()
+    public void ReadWithoutArgumentsExpandsToFixedCommandLines()
     {
         Assert.Equal(["git", "status", "--short", "--branch"], Argv("git/read/Status", Given()));
         Assert.Equal(["git", "branch", "--all", "--verbose", "--list"], Argv("git/read/Branches", Given()));
     }
 
     [Fact(DisplayName = "状态携带未跟踪与路径")]
-    public void Status_carries_untracked_and_paths()
+    public void StatusCarriesUntrackedAndPaths()
     {
         Assert.Equal(
             ["git", "status", "--short", "--branch", "--untracked-files=all", "--", "a.txt"],
@@ -281,7 +281,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "差异携带过滤修订与排除路径")]
-    public void Diff_carries_filters_revision_and_excluded_paths()
+    public void DiffCarriesFiltersRevisionAndExcludedPaths()
     {
         Assert.Equal(["git", "diff", "--"], Argv("git/read/Diff", Given()));
         Assert.Equal(["git", "diff", "--", "a.txt", "b.txt"], Argv("git/read/Diff", Given(("paths", TwoPaths))));
@@ -304,7 +304,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "差异拒绝名称模式与状态模式同时使用")]
-    public void Diff_rejects_name_only_and_name_status_together()
+    public void DiffRejectsNameOnlyAndNameStatusTogether()
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
@@ -315,7 +315,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "日志携带过滤修订与排除路径")]
-    public void Log_carries_filters_revision_and_excluded_paths()
+    public void LogCarriesFiltersRevisionAndExcludedPaths()
     {
         Assert.Equal(
             ["git", "log", "--oneline", "--decorate", "--max-count=20", "--"],
@@ -344,7 +344,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "查看携带修订统计与路径")]
-    public void Show_carries_revision_stat_and_paths()
+    public void ShowCarriesRevisionStatAndPaths()
     {
         Assert.Equal(["git", "show", "HEAD"], Argv("git/read/Show", Given(("revision", "HEAD"))));
         Assert.Equal(
@@ -354,7 +354,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "分支携带模式")]
-    public void Branches_carries_pattern()
+    public void BranchesCarriesPattern()
     {
         Assert.Equal(
             ["git", "branch", "--all", "--verbose", "--list", "main*"],
@@ -362,7 +362,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "预览函数固定标志并携带路径")]
-    public void Preview_functions_fix_the_flag_and_carry_paths()
+    public void PreviewFunctionsFixTheFlagAndCarryPaths()
     {
         Assert.All(
             ["git/read/PreviewAdd", "git/read/PreviewCommit", "git/read/PreviewRemove"],
@@ -408,7 +408,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "添加与恢复携带必填路径与排除路径")]
-    public void Add_and_restore_carry_required_paths_and_excluded_paths()
+    public void AddAndRestoreCarryRequiredPathsAndExcludedPaths()
     {
         Assert.Equal(["git", "add", "--", "a.txt"], Argv("git/write/Add", Given(("paths", OnePath))));
         Assert.Equal(
@@ -427,7 +427,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "提交携带消息可选路径与排除路径")]
-    public void Commit_carries_message_optional_paths_and_excluded_paths()
+    public void CommitCarriesMessageOptionalPathsAndExcludedPaths()
     {
         // excludePaths 只在给出 paths 时生效，单独给出时排除项不进入命令
         Assert.Equal(
@@ -449,7 +449,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "移除携带缓存路径与排除路径")]
-    public void Remove_carries_cached_paths_and_excluded_paths()
+    public void RemoveCarriesCachedPathsAndExcludedPaths()
     {
         Assert.Equal(["git", "rm", "-r", "--", "a.txt"], Argv("git/write/Remove", Given(("paths", OnePath))));
         Assert.Equal(
@@ -462,7 +462,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "清理携带试运行强制与路径")]
-    public void Clean_carries_dry_run_force_and_paths()
+    public void CleanCarriesDryRunForceAndPaths()
     {
         Assert.Equal(["git", "clean", "-d", "--", "a.txt"], Argv("git/write/Clean", Given(("paths", OnePath))));
         Assert.Equal(
@@ -475,7 +475,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "应用补四携带检查统计反向与补四")]
-    public void Apply_carries_check_stat_reverse_and_patch()
+    public void ApplyCarriesCheckStatReverseAndPatch()
     {
         Assert.Equal(["git", "apply", "fix.patch"], Argv("git/write/Apply", Given(("patch", "fix.patch"))));
         Assert.Equal(
@@ -488,7 +488,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "合并携带修订快进标志与模式")]
-    public void Merge_carries_revision_fast_forward_flags_and_modes()
+    public void MergeCarriesRevisionFastForwardFlagsAndModes()
     {
         Assert.Equal(
             ["git", "-c", "core.editor=:", "merge", "topic"],
@@ -508,7 +508,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "变基携带上游自动暂存与模式")]
-    public void Rebase_carries_upstream_autostash_and_modes()
+    public void RebaseCarriesUpstreamAutostashAndModes()
     {
         Assert.Equal(
             ["git", "-c", "core.editor=:", "rebase", "main"],
@@ -528,7 +528,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "合并与变基拒绝冲突的模式参数")]
-    public void Merge_and_rebase_reject_conflicting_mode_arguments()
+    public void MergeAndRebaseRejectConflictingModeArguments()
     {
         CommandTool merge = new(Definition("git/branch/Merge"), Path.GetTempPath());
         CommandTool rebase = new(Definition("git/branch/Rebase"), Path.GetTempPath());
@@ -560,7 +560,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "裸值拒绝前导短横线")]
-    public void Bare_values_reject_leading_dash()
+    public void BareValuesRejectLeadingDash()
     {
         Assert.Equal(
             "参数 revision 的值不能以 - 开头。",
@@ -583,7 +583,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "声明允许前导短横线的参数接受该值")]
-    public void Parameters_declaring_leading_dash_accept_it()
+    public void ParametersDeclaringLeadingDashAcceptIt()
     {
         Assert.Equal(
             ["git", "commit", "-m", "--amend"],
@@ -599,7 +599,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "路径魔法在展开前被拒绝")]
-    public void Path_magic_is_rejected_before_expanding()
+    public void PathMagicIsRejectedBeforeExpanding()
     {
         CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
 
@@ -610,7 +610,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "切换携带分支与可选创建")]
-    public void Switch_carries_branch_and_optional_create()
+    public void SwitchCarriesBranchAndOptionalCreate()
     {
         Assert.Equal(["git", "switch", "topic"], Argv("git/branch/Switch", Given(("branch", "topic"))));
         Assert.Equal(["git", "switch", "topic"], Argv("git/branch/Switch", Given(("branch", "topic"), ("create", false))));
@@ -619,7 +619,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "git 参数声明开关列表与必填值")]
-    public void Parameters_declare_switches_lists_and_required_values()
+    public void ParametersDeclareSwitchesListsAndRequiredValues()
     {
         CommandToolDefinition diff = Definition("git/read/Diff");
 
@@ -724,7 +724,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "路径值声明为路径参数")]
-    public void Path_values_are_declared_as_path_parameters()
+    public void PathValuesAreDeclaredAsPathParameters()
     {
         Assert.All(
             [
@@ -762,7 +762,7 @@ public sealed class GitToolsTests
     }
 
     [Fact(DisplayName = "git 工具携带全部定义")]
-    public void Tools_carry_every_definition()
+    public void ToolsCarryEveryDefinition()
     {
         IReadOnlyList<ToolFunction> functions =
         [

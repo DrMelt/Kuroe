@@ -10,7 +10,7 @@ namespace Kuroe.Maf.Control.Tests;
 public sealed class MafCheckpointJsonTests
 {
     [Fact(DisplayName = "检查点上下文覆盖消息与状态类型")]
-    public void Context_covers_checkpoint_types()
+    public void ContextCoversCheckpointTypes()
     {
         JsonSerializerOptions options = MafCheckpointJson.Default.Options;
         Type[] types =
@@ -35,7 +35,7 @@ public sealed class MafCheckpointJsonTests
     }
 
     [Fact(DisplayName = "检查点上下文往返步骤消息")]
-    public void Context_round_trips_step_message()
+    public void ContextRoundTripsStepMessage()
     {
         MafNodeId source = new("来源");
         MafStepMessage message = new(
@@ -72,7 +72,7 @@ public sealed class MafCheckpointJsonTests
     }
 
     [Fact(DisplayName = "检查点上下文往返实例标识")]
-    public void Context_round_trips_instance_id()
+    public void ContextRoundTripsInstanceId()
     {
         MafNodeId parent = new("父容器");
         MafNodeId child = new("子容器");
@@ -91,7 +91,7 @@ public sealed class MafCheckpointJsonTests
     }
 
     [Fact(DisplayName = "检查点写侧选项保留非 ASCII 字符")]
-    public void Write_options_keep_non_ascii_characters()
+    public void WriteOptionsKeepNonAsciiCharacters()
     {
         MafNodeId source = new("来源");
         MafStepMessage message = new(

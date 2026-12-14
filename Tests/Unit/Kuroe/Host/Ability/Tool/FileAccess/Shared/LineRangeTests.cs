@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class LineRangeTests
 {
     [Fact(DisplayName = "缺少结束行时保持开放")]
-    public void Missing_to_leaves_the_end_open()
+    public void MissingToLeavesTheEndOpen()
     {
         LineRange range = Ok(LineRange.Parse(null, null, 1, null));
 
@@ -15,7 +15,7 @@ public sealed class LineRangeTests
     }
 
     [Fact(DisplayName = "行范围显式值覆盖默认值")]
-    public void Explicit_values_override_the_defaults()
+    public void ExplicitValuesOverrideTheDefaults()
     {
         LineRange range = Ok(LineRange.Parse("3", "9", 1, 200));
 
@@ -27,7 +27,7 @@ public sealed class LineRangeTests
     [InlineData("0", null, "起始行号", Label = "起始行为零")]
     [InlineData(null, "x", "要写成数字", Label = "结束行非数字")]
     [InlineData(null, "0", "结束行号", Label = "结束行为零")]
-    public void Invalid_number_is_rejected(string? from, string? to, string expected)
+    public void InvalidNumberIsRejected(string? from, string? to, string expected)
     {
         ErrorOr<LineRange> range = LineRange.Parse(from, to, 1, 200);
 
@@ -36,7 +36,7 @@ public sealed class LineRangeTests
     }
 
     [Fact(DisplayName = "反向范围被拒绝")]
-    public void Reversed_range_is_rejected()
+    public void ReversedRangeIsRejected()
     {
         ErrorOr<LineRange> range = LineRange.Parse("9", "3", 1, 200);
 

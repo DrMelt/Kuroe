@@ -11,7 +11,7 @@ public sealed class JsonOutputValidationTests
     private static readonly JsonFlowFormat Flows = new();
 
     [Fact(DisplayName = "规则表按五类表达式往返读写")]
-    public void Rules_round_trip_all_expression_shapes()
+    public void RulesRoundTripAllExpressionShapes()
     {
         const string nodes = """
             {
@@ -70,7 +70,7 @@ public sealed class JsonOutputValidationTests
     }
 
     [Fact(DisplayName = "没有规则时不写出规则字段")]
-    public void Nodes_without_rules_write_no_validation_field()
+    public void NodesWithoutRulesWriteNoValidationField()
     {
         IReadOnlyList<NodeDefinitionDescription> parsed = Ok(Nodes.Read("""
             { "Nodes": [ { "Name": "计划", "Kind": "Llm", "OutputValidation": [] } ] }
@@ -81,7 +81,7 @@ public sealed class JsonOutputValidationTests
     }
 
     [Fact(DisplayName = "流程文件的节点同样读写规则")]
-    public void Flow_nodes_round_trip_rules()
+    public void FlowNodesRoundTripRules()
     {
         const string flow = """
             {
@@ -105,7 +105,7 @@ public sealed class JsonOutputValidationTests
     }
 
     [Fact(DisplayName = "引用节点写空规则表按没有规则处理")]
-    public void Reference_nodes_accept_an_empty_rule_list()
+    public void ReferenceNodesAcceptAnEmptyRuleList()
     {
         IReadOnlyList<FlowEntry> parsed = Ok(Flows.Read("""
             {
@@ -120,7 +120,7 @@ public sealed class JsonOutputValidationTests
     }
 
     [Fact(DisplayName = "引用节点不能写规则表")]
-    public void Reference_nodes_reject_the_field()
+    public void ReferenceNodesRejectTheField()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Flows.Read("""
             {
@@ -136,7 +136,7 @@ public sealed class JsonOutputValidationTests
     }
 
     [Fact(DisplayName = "流程文件里的形状错误按流程作用域报出")]
-    public void Flow_scope_errors_keep_the_existing_style()
+    public void FlowScopeErrorsKeepTheExistingStyle()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Flows.Read("""
             {
@@ -169,7 +169,7 @@ public sealed class JsonOutputValidationTests
     [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "AtLeast" } } } ] } ] }""", "Count 必须写 Value 键")]
     [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" } }, { "Name": "成稿", "Expression": { "Port": "正文" } } ] } ] }""", "规则名 成稿 重复")]
     [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" }, "Message": 1 } ] } ] }""", "Message 键必须是提示文本")]
-    public void Read_reports_shape_errors_in_the_node_scope(string file, string expected)
+    public void ReadReportsShapeErrorsInTheNodeScope(string file, string expected)
     {
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> document = Nodes.Read(file);
 

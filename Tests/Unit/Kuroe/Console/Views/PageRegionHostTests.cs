@@ -14,7 +14,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageRegionHostTests
 {
     [Fact(DisplayName = "各段按内容高度排列并留出一行间隔")]
-    public void Segments_stack_at_their_content_height_with_a_gap()
+    public void SegmentsStackAtTheirContentHeightWithAGap()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
@@ -42,7 +42,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "表格保留自身视口并取满剩余高度")]
-    public void A_table_fills_the_region()
+    public void ATableFillsTheRegion()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show([new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])]))]);
@@ -58,7 +58,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "表格保留自身视口时后续段自区域底部起算")]
-    public void A_titled_table_leaves_the_following_segment_at_the_bottom()
+    public void ATitledTableLeavesTheFollowingSegmentAtTheBottom()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
@@ -81,7 +81,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "表格声明随正文滚动时按内容高度排布，区域整体滚动")]
-    public void A_scrolling_table_keeps_the_region_scrollable()
+    public void AScrollingTableKeepsTheRegionScrollable()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
@@ -102,7 +102,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "时间线保留自身视口，正文区域不滚动")]
-    public void A_timeline_keeps_its_own_viewport()
+    public void ATimelineKeepsItsOwnViewport()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show(
@@ -121,7 +121,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "只读树随正文滚动时不显示树自身滚动条")]
-    public void A_read_only_tree_in_a_scrolling_region_hides_its_own_scrollbars()
+    public void AReadOnlyTreeInAScrollingRegionHidesItsOwnScrollbars()
     {
         PageRegionHost region = new() { Width = 20, Height = 10 };
         region.Show([new PageSegment.Tree(new PageTree([new PageTreeNode("根", [])]))]);
@@ -135,7 +135,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "表单页面把表单排在段之后并取满剩余高度")]
-    public void A_form_page_puts_the_form_after_the_segments()
+    public void AFormPagePutsTheFormAfterTheSegments()
     {
         PageRegionHost region = new() { Width = 40, Height = 10 };
         region.Show(
@@ -154,7 +154,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "区域按内容总高滚动，偏移不越过首尾")]
-    public void The_region_scrolls_the_whole_content()
+    public void TheRegionScrollsTheWholeContent()
     {
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show(
@@ -190,7 +190,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "刷新同一页时位于末尾则跟到新的末尾")]
-    public void The_region_follows_the_tail_when_it_was_at_the_end()
+    public void TheRegionFollowsTheTailWhenItWasAtTheEnd()
     {
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show(
@@ -211,7 +211,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "进入新页回到开头，刷新同一页保留滚动位置")]
-    public void A_new_page_resets_the_offset()
+    public void ANewPageResetsTheOffset()
     {
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show(
@@ -239,7 +239,7 @@ public sealed class PageRegionHostTests
     }
 
     [Fact(DisplayName = "空区域不滚动")]
-    public void An_empty_region_does_not_scroll()
+    public void AnEmptyRegionDoesNotScroll()
     {
         PageRegionHost region = new() { Width = 20, Height = 5 };
         region.Show([]);

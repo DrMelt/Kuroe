@@ -22,7 +22,7 @@ public sealed class FlowSemanticsAnalyzerTests
     });
 
     [Fact(DisplayName = "静态输入解析到装配期常量")]
-    public void Static_input_resolves_to_literal_output()
+    public void StaticInputResolvesToLiteralOutput()
     {
         NodeSpec first = Executable("成员", [ConstantOutput("常量", "固定")], []);
         NodeSpec second = Executable("目标", [], [StaticInput("输入")], Binding("输入", "成员", "常量"));
@@ -36,7 +36,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "容器输出解析到成员端口")]
-    public void Container_output_resolves_to_member_port()
+    public void ContainerOutputResolvesToMemberPort()
     {
         NodeSpec member = Executable("成员", [DynamicOutput("结果")], []);
         NodeSpec wrapper = new()
@@ -61,7 +61,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "作用域内重复标签给出诊断")]
-    public void Ambiguous_label_reports_diagnostic()
+    public void AmbiguousLabelReportsDiagnostic()
     {
         NodeSpec left = LabeledContainer("左", Executable("同名", [DynamicOutput("结果")], []));
         NodeSpec right = LabeledContainer("右", Executable("同名", [DynamicOutput("结果")], []));
@@ -74,7 +74,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "静态输入取动态来源给出诊断")]
-    public void Static_input_from_dynamic_port_reports_diagnostic()
+    public void StaticInputFromDynamicPortReportsDiagnostic()
     {
         NodeSpec first = Executable("成员", [DynamicOutput("结果")], []);
         NodeSpec second = Executable("目标", [], [StaticInput("输入")], Binding("输入", "成员", "结果"));
@@ -86,7 +86,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "唯一一次执行的常量输出解析为运行期常量")]
-    public void Once_emission_constant_resolves_to_runtime_constant()
+    public void OnceEmissionConstantResolvesToRuntimeConstant()
     {
         NodeSpec first = Executable("成员", [ConstantOutput("常量")], [], emission: NodeEmission.Once);
         NodeSpec second = Executable("目标", [], [StaticInput("输入")], Binding("输入", "成员", "常量"));
@@ -99,7 +99,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "开始端口固定值解析为装配常量")]
-    public void Fixed_start_port_resolves_to_constant()
+    public void FixedStartPortResolvesToConstant()
     {
         NodeSpec node = Executable("成员", [], [StaticInput("输入")], StartBinding("输入", "目标"));
         FlowSemantics semantics = Analyze(
@@ -114,7 +114,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "容器输出缺少来源映射给出诊断")]
-    public void Container_output_without_mapping_reports_diagnostic()
+    public void ContainerOutputWithoutMappingReportsDiagnostic()
     {
         NodeSpec wrapper = new()
         {
@@ -131,7 +131,7 @@ public sealed class FlowSemanticsAnalyzerTests
     }
 
     [Fact(DisplayName = "容器发布触发解析到成员触发端口")]
-    public void Container_publish_trigger_resolves_to_member_trigger_port()
+    public void ContainerPublishTriggerResolvesToMemberTriggerPort()
     {
         PortName signal = new("信号");
         NodeSpec member = Executable(

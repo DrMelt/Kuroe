@@ -18,7 +18,7 @@ public sealed class MafOutputPortRulesTests
     private static readonly PortName Fixed = new("固定");
 
     [Fact(DisplayName = "可执行端口排除固定常量端口")]
-    public void Executable_ports_exclude_fixed_constants()
+    public void ExecutablePortsExcludeFixedConstants()
     {
         IReadOnlyList<MafOutputPort> ports = Ports();
 
@@ -29,7 +29,7 @@ public sealed class MafOutputPortRulesTests
     }
 
     [Fact(DisplayName = "运行期常量端口仍由执行产出")]
-    public void A_runtime_constant_is_still_executable()
+    public void ARuntimeConstantIsStillExecutable()
     {
         MafOutputPort runtime = new(Runtime, ExecutionPortKind.Text) { Constant = true };
 
@@ -38,7 +38,7 @@ public sealed class MafOutputPortRulesTests
     }
 
     [Fact(DisplayName = "规则引用的端口都落在可执行端口集合内")]
-    public void Rule_ports_stay_inside_executable_ports()
+    public void RulePortsStayInsideExecutablePorts()
     {
         ExecutionRuleTable rules = Rules(
             new ExecutionExpression.All([
@@ -51,7 +51,7 @@ public sealed class MafOutputPortRulesTests
     }
 
     [Fact(DisplayName = "规则引用固定常量端口时报告不可产出")]
-    public void A_rule_referencing_a_fixed_constant_is_reported()
+    public void ARuleReferencingAFixedConstantIsReported()
     {
         ExecutionRuleTable rules = Rules(new ExecutionExpression.Port(new ExecutionPortName(Fixed.Value)));
 
@@ -59,14 +59,14 @@ public sealed class MafOutputPortRulesTests
     }
 
     [Fact(DisplayName = "没有规则时不报告端口")]
-    public void Without_rules_no_port_is_reported()
+    public void WithoutRulesNoPortIsReported()
     {
         Assert.Empty(Ports().UnproducedPorts(null));
         Assert.Empty(MafOutputPortRules.ReferencedPorts(null));
     }
 
     [Fact(DisplayName = "定义校验拒绝引用固定常量端口的规则")]
-    public void Definition_validation_rejects_a_rule_on_a_fixed_constant()
+    public void DefinitionValidationRejectsARuleOnAFixedConstant()
     {
         MafStep step = Step(Rules(new ExecutionExpression.Port(new ExecutionPortName(Fixed.Value))));
         MafFlowDefinition flow = new(new FlowName("流程"), [], [step], []);
@@ -77,7 +77,7 @@ public sealed class MafOutputPortRulesTests
     }
 
     [Fact(DisplayName = "定义校验接受只引用可执行端口的规则")]
-    public void Definition_validation_accepts_rules_on_executable_ports()
+    public void DefinitionValidationAcceptsRulesOnExecutablePorts()
     {
         MafStep step = Step(Rules(new ExecutionExpression.All([
             new ExecutionExpression.Port(new ExecutionPortName(Dynamic.Value)),

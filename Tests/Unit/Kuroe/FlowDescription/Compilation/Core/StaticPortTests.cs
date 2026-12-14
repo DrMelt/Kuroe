@@ -26,7 +26,7 @@ public sealed class StaticPortTests
     private static readonly FlowGraphCompiler Compiler = new(new FlowSemanticsAnalyzer());
 
     [Fact(DisplayName = "From 连接静态输入端口报出专用错误")]
-    public void From_cannot_connect_a_static_input()
+    public void FromCannotConnectAStaticInput()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, value: "fake", mode: PortMode.Constant)],
@@ -59,7 +59,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "静态来源指向执行节点的动态输出时报错")]
-    public void Static_source_cannot_be_an_execution_output()
+    public void StaticSourceCannotBeAnExecutionOutput()
     {
         NodeSpec source = NodeSpec.Define(new NodeName("来源")) with
         {
@@ -99,7 +99,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "常量开始端口没有 Value 时保留为开始端口的来源绑定，值在任务启动后由注入的开始端口文本给出")]
-    public void Static_start_port_without_value_keeps_the_start_binding()
+    public void StaticStartPortWithoutValueKeepsTheStartBinding()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, mode: PortMode.Constant)],
@@ -149,7 +149,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "常量开始端口不能进入 From，只能作为 Bindings 绑定的来源")]
-    public void Constant_start_port_cannot_feed_from()
+    public void ConstantStartPortCannotFeedFrom()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, value: "fake", mode: PortMode.Constant)],
@@ -165,7 +165,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "常量转发输入可以读取没有常量模式的开始端口，并在实例建立时取定")]
-    public void Constant_forwarded_input_can_read_a_dynamic_start_port()
+    public void ConstantForwardedInputCanReadADynamicStartPort()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, null, "fake")],
@@ -207,7 +207,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "静态绑定形成环时编译报错")]
-    public void Static_binding_cycle_is_rejected()
+    public void StaticBindingCycleIsRejected()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -248,7 +248,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "容器常量输出绑定执行节点的动态输出时报错")]
-    public void Container_static_output_must_bind_a_static_output()
+    public void ContainerStaticOutputMustBindAStaticOutput()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -289,7 +289,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "容器类型声明的静态输入必须由引用处绑定")]
-    public void Container_static_input_requires_an_in_binding()
+    public void ContainerStaticInputRequiresAnInBinding()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -322,7 +322,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "执行节点静态输入的默认值在读取端口时解析")]
-    public void Static_input_default_resolves_at_access()
+    public void StaticInputDefaultResolvesAtAccess()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -349,7 +349,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "运行期常量输出要求节点没有动态输入，带 From 的执行节点声明常量输出时报错")]
-    public void Runtime_constant_output_requires_a_static_only_node()
+    public void RuntimeConstantOutputRequiresAStaticOnlyNode()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text), new Port(Model, PortTypes.Text, value: "fake", mode: PortMode.Constant)],
@@ -378,7 +378,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "两个节点互相绑定对方的运行期常量时报出常量依赖环")]
-    public void Runtime_constant_dependency_cycle_is_rejected()
+    public void RuntimeConstantDependencyCycleIsRejected()
     {
         PortName source = new("来源");
         NodeSpec Node(string name, string other) => NodeSpec.Define(new NodeName(name)) with
@@ -404,7 +404,7 @@ public sealed class StaticPortTests
         Assert.Contains(Errors(flow), error => error.Contains("常量依赖形成环"));
     }
     [Fact(DisplayName = "Once 节点可以声明多个运行期常量输出，一次执行全部交回")]
-    public void Runtime_constant_node_can_declare_multiple_outputs()
+    public void RuntimeConstantNodeCanDeclareMultipleOutputs()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -434,7 +434,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "逐次发布的节点不能声明没有来源的常量输出")]
-    public void Repeated_node_cannot_produce_a_runtime_constant()
+    public void RepeatedNodeCannotProduceARuntimeConstant()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -456,7 +456,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "运行期常量节点没有输入时仍按静态就绪启动，执行上限保持配置值")]
-    public void Runtime_constant_node_can_have_no_inputs()
+    public void RuntimeConstantNodeCanHaveNoInputs()
     {
         FlowDefinition flow = new(new FlowName("默认"), null,
             [new Port(Goal, PortTypes.Text)],
@@ -508,7 +508,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "容器绑定的参与方式由目标端口模式推导：常量端口静态、触发端口门控、其余端口只作值通道")]
-    public void Container_binding_role_follows_the_target_port_mode()
+    public void ContainerBindingRoleFollowsTheTargetPortMode()
     {
         PortName gate = new("放行");
         PortName signal = new("信号");
@@ -585,7 +585,7 @@ public sealed class StaticPortTests
     }
 
     [Fact(DisplayName = "容器触发绑定的来源端口必须是触发端口")]
-    public void Container_binding_condition_requires_a_trigger_source()
+    public void ContainerBindingConditionRequiresATriggerSource()
     {
         PortName gate = new("放行");
         FlowDefinition flow = new(

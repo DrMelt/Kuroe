@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class NamePatternTests
 {
     [Fact(DisplayName = "名称模式拒绝非法条目")]
-    public void Create_rejects_invalid_entries()
+    public void CreateRejectsInvalidEntries()
     {
         foreach (string? pattern in new[] { null, string.Empty, " ", "a/b", "a\\b", ".", ".." })
         {
@@ -16,7 +16,7 @@ public sealed class NamePatternTests
     }
 
     [Fact(DisplayName = "名称模式按字面匹配")]
-    public void Matches_literally()
+    public void MatchesLiterally()
     {
         NamePattern pattern = Pattern("Makefile");
 
@@ -26,7 +26,7 @@ public sealed class NamePatternTests
     }
 
     [Fact(DisplayName = "星号匹配零个或多个字符")]
-    public void Star_matches_zero_or_more_characters()
+    public void StarMatchesZeroOrMoreCharacters()
     {
         NamePattern pattern = Pattern("*.cs");
 
@@ -36,7 +36,7 @@ public sealed class NamePatternTests
     }
 
     [Fact(DisplayName = "问号匹配一个字符")]
-    public void Question_matches_one_character()
+    public void QuestionMatchesOneCharacter()
     {
         NamePattern pattern = Pattern("a?.txt");
 
@@ -46,7 +46,7 @@ public sealed class NamePatternTests
     }
 
     [Fact(DisplayName = "多个星号按序数匹配")]
-    public void Multiple_stars_match_in_order()
+    public void MultipleStarsMatchInOrder()
     {
         NamePattern pattern = Pattern("*Tests*.cs");
 
@@ -55,7 +55,7 @@ public sealed class NamePatternTests
     }
 
     [Fact(DisplayName = "名称匹配区分大小写")]
-    public void Matches_is_case_sensitive()
+    public void MatchesIsCaseSensitive()
     {
         NamePattern pattern = Pattern("bin");
 

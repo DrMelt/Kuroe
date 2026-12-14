@@ -17,7 +17,7 @@ public sealed partial class ProjectLayoutTests
     private static partial Regex NamespaceDeclaration();
 
     [Fact(DisplayName = "源项目名与目录一致")]
-    public void Source_project_names_match_directories()
+    public void SourceProjectNamesMatchDirectories()
     {
         foreach (string project in ProjectFiles(SourceRoot))
         {
@@ -26,7 +26,7 @@ public sealed partial class ProjectLayoutTests
     }
 
     [Fact(DisplayName = "测试项目目录与命名镜像源项目")]
-    public void Test_projects_mirror_source_projects()
+    public void TestProjectsMirrorSourceProjects()
     {
         Dictionary<string, string> sources = ProjectFiles(SourceRoot)
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project), project => project);
@@ -68,7 +68,7 @@ public sealed partial class ProjectLayoutTests
     }
 
     [Fact(DisplayName = "解决方案包含全部项目且不重复")]
-    public void Solution_lists_every_project_once()
+    public void SolutionListsEveryProjectOnce()
     {
         string[] listed = [.. XDocument.Load(Path.Combine(Root, "Kuroe.slnx"))
             .Descendants("Project")
@@ -86,7 +86,7 @@ public sealed partial class ProjectLayoutTests
     }
 
     [Fact(DisplayName = "命名空间根与项目名一致")]
-    public void Namespace_roots_match_project_names()
+    public void NamespaceRootsMatchProjectNames()
     {
         foreach (string project in ProjectFiles(SourceRoot).Concat(ProjectFiles(TestsRoot)))
         {
@@ -110,7 +110,7 @@ public sealed partial class ProjectLayoutTests
     }
 
     [Fact(DisplayName = "源项目按产品与通用分组")]
-    public void Source_projects_are_grouped_into_product_and_generic_directories()
+    public void SourceProjectsAreGroupedIntoProductAndGenericDirectories()
     {
         string[] generic = ["Files", "Process"];
 
@@ -127,7 +127,7 @@ public sealed partial class ProjectLayoutTests
     }
 
     [Fact(DisplayName = "域目录与结构文档一致")]
-    public void Domain_subdirectories_match_the_structural_map()
+    public void DomainSubdirectoriesMatchTheStructuralMap()
     {
         AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Library", "Persistence", "Records");
         AssertDomain("Kuroe/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
@@ -136,7 +136,7 @@ public sealed partial class ProjectLayoutTests
     }
 
     [Fact(DisplayName = "通用项目不引用产品项目")]
-    public void Generic_projects_do_not_reference_product_projects()
+    public void GenericProjectsDoNotReferenceProductProjects()
     {
         foreach (string project in ProjectFiles(SourceRoot).Where(project => Segments(project)[0] != "Kuroe"))
         {

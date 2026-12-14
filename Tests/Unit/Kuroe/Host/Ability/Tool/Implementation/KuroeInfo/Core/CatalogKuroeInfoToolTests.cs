@@ -9,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 public sealed class CatalogKuroeInfoToolTests
 {
     [Fact(DisplayName = "空目录打印注册提示")]
-    public void Empty_catalog_prints_the_registration_hints()
+    public void EmptyCatalogPrintsTheRegistrationHints()
     {
         CatalogKuroeInfoTool tool = new(new FakeCatalog(new CatalogSummary([], [], null)));
 
@@ -21,7 +21,7 @@ public sealed class CatalogKuroeInfoToolTests
     }
 
     [Fact(DisplayName = "目录列出提供方模型与当前选择")]
-    public void Catalog_lists_providers_models_and_the_current_selection()
+    public void CatalogListsProvidersModelsAndTheCurrentSelection()
     {
         CatalogKuroeInfoTool tool = new(new FakeCatalog(new CatalogSummary(
             [new ProviderInfo("test", "https://example.invalid/v1", true)],

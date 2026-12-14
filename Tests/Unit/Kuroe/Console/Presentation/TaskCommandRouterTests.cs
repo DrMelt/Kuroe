@@ -18,7 +18,7 @@ public sealed class TaskCommandRouterTests
     private static readonly PagePath TasksPage = PagePath.Empty.Append(PageNames.Root).Append(PageNames.Tasks);
 
     [Fact(DisplayName = "只有一个待输入节点时直接读入回答并经交付端口交付")]
-    public void Single_input_node_is_answered_without_picking()
+    public void SingleInputNodeIsAnsweredWithoutPicking()
     {
         StubPendingDelivery delivery = new();
         ScriptedInteraction interaction = new([], ["目标内容"]);
@@ -38,7 +38,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "多个待输入节点先点名，点名项给出节点路径与提问")]
-    public void Multiple_input_nodes_are_picked_first()
+    public void MultipleInputNodesArePickedFirst()
     {
         StubPendingDelivery delivery = new();
         ScriptedInteraction interaction = new([1], ["回答乙"]);
@@ -57,7 +57,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "点名项同时给出节点路径与提问")]
-    public void Pick_items_carry_the_node_path_and_the_question()
+    public void PickItemsCarryTheNodePathAndTheQuestion()
     {
         string labeled = CommandLabels.PickItem("节点甲", "要什么");
         string bare = CommandLabels.PickItem("节点乙", null);
@@ -68,7 +68,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "点名取消即直接返回，不调用交付端口")]
-    public void Canceling_the_pick_delivers_nothing()
+    public void CancelingThePickDeliversNothing()
     {
         StubPendingDelivery delivery = new();
         RecordingOutput output = new();
@@ -85,7 +85,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "读入回答取消即直接返回，不调用交付端口")]
-    public void Canceling_the_answer_delivers_nothing()
+    public void CancelingTheAnswerDeliversNothing()
     {
         StubPendingDelivery delivery = new();
         RecordingOutput output = new();
@@ -99,7 +99,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "空白回答原样交出，由端口的错误承担，且不计成功")]
-    public void Blank_answer_goes_to_the_port_and_its_error_is_reported()
+    public void BlankAnswerGoesToThePortAndItsErrorIsReported()
     {
         StubPendingDelivery delivery = new();
         delivery.Results.Enqueue([Error.Validation("Task.Answer", "回答内容不能为空。")]);
@@ -120,7 +120,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "审批不点名，一次批准全部待批准节点")]
-    public void Approve_releases_every_pending_node_at_once()
+    public void ApproveReleasesEveryPendingNodeAtOnce()
     {
         StubPendingDelivery delivery = new();
         ScriptedInteraction interaction = new();
@@ -142,7 +142,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "交付失败写错误行与指引，不写成功结果")]
-    public void Failure_writes_the_error_and_the_guidance_only()
+    public void FailureWritesTheErrorAndTheGuidanceOnly()
     {
         StubPendingDelivery delivery = new();
         delivery.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskPaused, "任务 任务 00000001 已暂停，无法批准。")]);
@@ -160,7 +160,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "该页没有正在展示的任务时交付类命令什么都不做")]
-    public void Without_a_task_the_delivery_commands_do_nothing()
+    public void WithoutATaskTheDeliveryCommandsDoNothing()
     {
         StubPendingDelivery delivery = new();
         RecordingOutput output = new();
@@ -174,7 +174,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "暂停、恢复与重新执行各委托动作端口，成功只写一行结果")]
-    public void Task_actions_delegate_and_write_one_result_line()
+    public void TaskActionsDelegateAndWriteOneResultLine()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -193,7 +193,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "动作失败写错误行与指引，不写成功结果")]
-    public void Action_failure_writes_the_error_and_the_guidance()
+    public void ActionFailureWritesTheErrorAndTheGuidance()
     {
         StubTaskActions actions = new();
         actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskTerminated, "任务已终止。")]);
@@ -209,7 +209,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "改标题读入新标题后交给动作端口")]
-    public void Rename_reads_the_new_title()
+    public void RenameReadsTheNewTitle()
     {
         StubTaskActions actions = new();
         ScriptedInteraction interaction = new([], ["新标题"]);
@@ -223,7 +223,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "改标题取消即不调用动作端口")]
-    public void Canceling_the_rename_calls_nothing()
+    public void CancelingTheRenameCallsNothing()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -236,7 +236,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "终止任务再次确认，确认后委托动作端口")]
-    public void Stopping_a_task_requires_a_second_confirmation()
+    public void StoppingATaskRequiresASecondConfirmation()
     {
         StubTaskActions actions = new();
         ScriptedInteraction accepted = new([], [], [true]);
@@ -251,7 +251,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "终止任务的确认默认停在保留任务的选项，拒绝后不调用动作端口")]
-    public void Rejecting_the_confirmation_keeps_the_task()
+    public void RejectingTheConfirmationKeepsTheTask()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -268,7 +268,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "停止单个执行按执行号委托动作端口")]
-    public void Stopping_an_execution_uses_the_execution_id()
+    public void StoppingAnExecutionUsesTheExecutionId()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -282,7 +282,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "清理已完成与已终止的任务，成功写出一行清理条数")]
-    public void Clearing_reports_the_number_of_tasks()
+    public void ClearingReportsTheNumberOfTasks()
     {
         StubTaskActions actions = new() { ClearedCount = 3 };
         RecordingOutput output = new();
@@ -295,7 +295,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "清理失败写错误行与指引，不写清理条数")]
-    public void Clearing_failure_writes_the_error_and_the_guidance()
+    public void ClearingFailureWritesTheErrorAndTheGuidance()
     {
         StubTaskActions actions = new();
         actions.Results.Enqueue([Error.Validation(FlowErrorCodes.FlowName, "任务数据不可删。")]);
@@ -311,7 +311,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "暂停、恢复与重新执行失败各写错误行与指引，不写成功结果")]
-    public void Task_action_failures_are_reported_per_action()
+    public void TaskActionFailuresAreReportedPerAction()
     {
         StubTaskActions actions = new();
         actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskTerminated, "任务已终止。")]);
@@ -335,7 +335,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "提交任务只进入流程选择页，不读交互也不调用动作端口")]
-    public void Submit_opens_the_flow_picker()
+    public void SubmitOpensTheFlowPicker()
     {
         StubTaskActions actions = new();
         ScriptedInteraction interaction = new();
@@ -359,7 +359,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "开始输入提交成功后回到任务列表并覆盖全部可填端口")]
-    public void Submit_draft_succeeds_and_returns_to_the_task_list()
+    public void SubmitDraftSucceedsAndReturnsToTheTaskList()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -386,7 +386,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "没有可填开始端口时表单值可为空，提交直接成功")]
-    public void Without_content_ports_the_form_values_are_empty()
+    public void WithoutContentPortsTheFormValuesAreEmpty()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -408,7 +408,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "任一可填开始端口为空时停留并给错误，不调用动作端口")]
-    public void An_empty_content_port_stays_on_the_form()
+    public void AnEmptyContentPortStaysOnTheForm()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -432,7 +432,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "表单值与开始端口数量不一致时停留并给错误")]
-    public void A_value_count_mismatch_stays_on_the_form()
+    public void AValueCountMismatchStaysOnTheForm()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -454,7 +454,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "流程实现标识不匹配时停留并给错误")]
-    public void A_mismatched_implementation_stays()
+    public void AMismatchedImplementationStays()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -483,7 +483,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "流程标识匹配不到流程时停留并给错误")]
-    public void An_unknown_flow_stays()
+    public void AnUnknownFlowStays()
     {
         StubTaskActions actions = new();
         RecordingOutput output = new();
@@ -498,7 +498,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "动作端口拒绝提交时停留并写错误行")]
-    public void A_rejected_submission_stays()
+    public void ARejectedSubmissionStays()
     {
         StubTaskActions actions = new();
         actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskInput, "输入不成立。")]);
@@ -519,7 +519,7 @@ public sealed class TaskCommandRouterTests
     }
 
     [Fact(DisplayName = "流程库为空时提交任务仍进入流程选择页，不写通知")]
-    public void An_empty_flow_library_still_opens_the_picker()
+    public void AnEmptyFlowLibraryStillOpensThePicker()
     {
         StubTaskActions actions = new();
         ScriptedInteraction interaction = new();

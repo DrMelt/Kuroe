@@ -11,7 +11,7 @@ namespace Kuroe.Console.Tests.Navigation;
 public sealed class PageNavigatorTests
 {
     [Fact(DisplayName = "进入页面触发内容来源并压栈")]
-    public void Enter_reads_content_and_pushes_the_path()
+    public void EnterReadsContentAndPushesThePath()
     {
         CountingContent content = new();
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -28,7 +28,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "异步读取页面内容并更新路径")]
-    public async Task StartAsync_reads_content_without_blocking_the_caller()
+    public async Task StartAsyncReadsContentWithoutBlockingTheCaller()
     {
         AsyncContent content = new();
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -40,7 +40,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "内容读取抛异常时给出错误行并保持页面")]
-    public void Content_read_failures_become_an_error_line()
+    public void ContentReadFailuresBecomeAnErrorLine()
     {
         PageNavigator navigator = new(new ThrowingContent(), PageCatalog.Root());
 
@@ -51,7 +51,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "刷新重读内容并增加重绘计数")]
-    public void Refresh_reads_content_again()
+    public void RefreshReadsContentAgain()
     {
         CountingContent content = new();
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -65,7 +65,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "返回回到上级路径并重读上级内容")]
-    public void Back_returns_to_the_parent_path()
+    public void BackReturnsToTheParentPath()
     {
         CountingContent content = new();
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -79,7 +79,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "一次返回指定层数并只重读目标页")]
-    public async Task Back_with_levels_moves_up_and_reads_once()
+    public async Task BackWithLevelsMovesUpAndReadsOnce()
     {
         CountingContent content = new();
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -99,7 +99,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "只读页只有刷新与返回两项")]
-    public void Read_only_page_has_only_refresh_and_back()
+    public void ReadOnlyPageHasOnlyRefreshAndBack()
     {
         PageNavigator navigator = new(new CountingContent(), PageCatalog.Root());
         navigator.Start();
@@ -109,7 +109,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "内容给出的只读页同样只有刷新与返回两项")]
-    public void Content_supplied_read_only_pages_have_only_refresh_and_back()
+    public void ContentSuppliedReadOnlyPagesHaveOnlyRefreshAndBack()
     {
         CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -121,7 +121,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "主菜单列出七个入口并以退出收尾，不给刷新")]
-    public void Root_menu_lists_children_and_ends_with_exit()
+    public void RootMenuListsChildrenAndEndsWithExit()
     {
         PageNavigator navigator = new(new CountingContent(), PageCatalog.Root());
         navigator.Start();
@@ -133,7 +133,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "选择退出返回真")]
-    public void Exit_item_ends_the_interface()
+    public void ExitItemEndsTheInterface()
     {
         PageNavigator navigator = new(new CountingContent(), PageCatalog.Root());
         navigator.Start();
@@ -142,7 +142,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "重载重读内容且不改动层级路径")]
-    public void Reload_reads_again_without_moving_the_path()
+    public void ReloadReadsAgainWithoutMovingThePath()
     {
         CountingContent content = new();
         PageNavigator navigator = new(content, PageCatalog.Root());
@@ -157,7 +157,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "内容来源给出的命令、快照与内容块一起换新")]
-    public void Content_replaces_lines_commands_and_the_snapshots()
+    public void ContentReplacesLinesCommandsAndTheSnapshots()
     {
         CountingContent content = new()
         {
@@ -183,7 +183,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "内容给出的动态下级页排在静态下级页之后并可进入")]
-    public void Dynamic_children_follow_the_static_ones_and_can_be_entered()
+    public void DynamicChildrenFollowTheStaticOnesAndCanBeEntered()
     {
         CountingContent content = new()
         {
@@ -206,7 +206,7 @@ public sealed class PageNavigatorTests
     }
 
     [Fact(DisplayName = "内容给出的页名刷新本帧标题，返回上级时上级标题照样还原")]
-    public void Content_names_refresh_the_frame_title_and_survive_going_back()
+    public void ContentNamesRefreshTheFrameTitleAndSurviveGoingBack()
     {
         CountingContent content = new();
         content.Names[PageNames.Tasks] = "任务列表";

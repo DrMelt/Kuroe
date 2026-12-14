@@ -10,7 +10,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 public sealed class ClientProviderTests
 {
     [Fact(DisplayName = "解析为已注册模型返回客户端")]
-    public void Resolve_returns_a_client_for_a_registered_model()
+    public void ResolveReturnsAClientForARegisteredModel()
     {
         using ClientProvider provider = new(new Access());
 
@@ -21,7 +21,7 @@ public sealed class ClientProviderTests
     }
 
     [Fact(DisplayName = "解析报告访问错误")]
-    public void Resolve_reports_the_access_error()
+    public void ResolveReportsTheAccessError()
     {
         using ClientProvider provider = new(new Access());
 
@@ -32,7 +32,7 @@ public sealed class ClientProviderTests
     }
 
     [Fact(DisplayName = "连接未变时解析复用客户端")]
-    public void Resolve_reuses_the_client_for_an_unchanged_connection()
+    public void ResolveReusesTheClientForAnUnchangedConnection()
     {
         using ClientProvider provider = new(new Access());
         ModelName model = ModelName.Create("fake").Value;
@@ -46,7 +46,7 @@ public sealed class ClientProviderTests
     }
 
     [Fact(DisplayName = "连接变化时解析重建客户端")]
-    public void Resolve_rebuilds_the_client_when_the_connection_changes()
+    public void ResolveRebuildsTheClientWhenTheConnectionChanges()
     {
         Access access = new();
         using ClientProvider provider = new(access);

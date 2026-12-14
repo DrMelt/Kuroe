@@ -15,7 +15,7 @@ public sealed class ExecutionActivityTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 10, 0, TimeSpan.Zero);
 
     [Fact(DisplayName = "执行详情的时间线概要分开给出状态与当前活动，活动完整")]
-    public void Execution_detail_shows_state_and_the_full_activity()
+    public void ExecutionDetailShowsStateAndTheFullActivity()
     {
         PageTimelineItem summary = Summary(Task("调用工具 file/read"), Snapshot("调用工具 file/read"));
 
@@ -26,7 +26,7 @@ public sealed class ExecutionActivityTests
     }
 
     [Fact(DisplayName = "已收口的执行不给活动")]
-    public void Settled_executions_drop_the_activity()
+    public void SettledExecutionsDropTheActivity()
     {
         ExecutionSnapshot settled = Snapshot("活动甲") with
         {
@@ -43,7 +43,7 @@ public sealed class ExecutionActivityTests
     }
 
     [Fact(DisplayName = "任务概览的执行表把状态与当前活动分列")]
-    public void Overview_execution_list_appends_the_activity()
+    public void OverviewExecutionListAppendsTheActivity()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -59,7 +59,7 @@ public sealed class ExecutionActivityTests
     }
 
     [Fact(DisplayName = "节点树的执行节点在未收口时附上当前活动")]
-    public void Node_tree_execution_rows_append_the_activity()
+    public void NodeTreeExecutionRowsAppendTheActivity()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -75,7 +75,7 @@ public sealed class ExecutionActivityTests
     }
 
     [Fact(DisplayName = "活动为空时三处都只给状态")]
-    public void Empty_activity_leaves_the_state_alone()
+    public void EmptyActivityLeavesTheStateAlone()
     {
         TaskSnapshot overview = TaskSnapshots.With(
             1,

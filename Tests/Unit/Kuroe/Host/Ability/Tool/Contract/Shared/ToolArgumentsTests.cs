@@ -14,7 +14,7 @@ namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;
 public sealed class ToolDefinitionBindingTests
 {
     [Fact(DisplayName = "绑定按输入模型接收实参")]
-    public void BindData_reads_the_typed_input_model()
+    public void BindDataReadsTheTypedInputModel()
     {
         BindingSampleInput? captured = null;
         ToolFunction function = Definition.BindData(BindingSampleJson.Default.BindingSampleInput, input =>
@@ -39,7 +39,7 @@ public sealed class ToolDefinitionBindingTests
     }
 
     [Fact(DisplayName = "绑定拒绝缺失必填属性")]
-    public void BindData_rejects_a_missing_required_property()
+    public void BindDataRejectsAMissingRequiredProperty()
     {
         ToolFunction function = Definition.BindData(BindingSampleJson.Default.BindingSampleInput, _ => ToolPayload.Empty);
 
@@ -50,7 +50,7 @@ public sealed class ToolDefinitionBindingTests
     }
 
     [Fact(DisplayName = "输入 schema 由输入模型生成")]
-    public void Input_schema_is_generated_from_the_input_model()
+    public void InputSchemaIsGeneratedFromTheInputModel()
     {
         JsonElement schema = ToolInputSchema.FromType(BindingSampleJson.Default.BindingSampleInput).Json;
         JsonElement properties = schema.GetProperty("properties");

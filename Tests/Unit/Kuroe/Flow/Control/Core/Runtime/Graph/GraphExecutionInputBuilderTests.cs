@@ -21,7 +21,7 @@ public sealed class GraphExecutionInputBuilderTests
     private static readonly PortName Static = TestExecutableNodeType.StaticPort;
 
     [Fact(DisplayName = "文本与完整输入一致")]
-    public void Texts_match_the_full_inputs()
+    public void TextsMatchTheFullInputs()
     {
         string longText = new('一', 2100);
         string longDefault = new('二', 2100);
@@ -45,7 +45,7 @@ public sealed class GraphExecutionInputBuilderTests
     }
 
     [Fact(DisplayName = "执行输入携带节点声明的规则")]
-    public void Input_carries_the_rules_declared_by_the_node()
+    public void InputCarriesTheRulesDeclaredByTheNode()
     {
         PortName conclusion = new("结论");
         ExecutableNode executable = new()
@@ -80,7 +80,7 @@ public sealed class GraphExecutionInputBuilderTests
     }
 
     [Fact(DisplayName = "节点未声明规则时执行输入没有规则")]
-    public void Input_has_no_rules_when_the_node_declares_none()
+    public void InputHasNoRulesWhenTheNodeDeclaresNone()
     {
         RuntimeExecutable node = Executable("兜底");
         NodeInputValues inputs = new([], new HashSet<PortName>());
@@ -96,7 +96,7 @@ public sealed class GraphExecutionInputBuilderTests
     }
 
     [Fact(DisplayName = "静态内容输入报告其开始端口")]
-    public void Static_content_input_reports_its_start_port()
+    public void StaticContentInputReportsItsStartPort()
     {
         PortName start = new("来源");
         PortName target = new("目标");
@@ -123,7 +123,7 @@ public sealed class GraphExecutionInputBuilderTests
     }
 
     [Fact(DisplayName = "静态内容输入报告其常量来源")]
-    public void Static_content_input_reports_its_constant_source()
+    public void StaticContentInputReportsItsConstantSource()
     {
         PortName output = new("要求");
         PortName target = new("目标");
@@ -158,7 +158,7 @@ public sealed class GraphExecutionInputBuilderTests
     }
 
     [Fact(DisplayName = "静态内容输入报告其默认值")]
-    public void Static_content_input_reports_its_default()
+    public void StaticContentInputReportsItsDefault()
     {
         PortName target = new("目标");
         ExecutableNode executable = StaticExecutable(

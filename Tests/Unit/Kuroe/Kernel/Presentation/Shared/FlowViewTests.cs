@@ -8,7 +8,7 @@ namespace Kuroe.Kernel.Presentation.Shared.Tests;
 public sealed class FlowViewTests
 {
     [Fact(DisplayName = "顺位查询返回步骤位置")]
-    public void IndexOf_returns_step_position()
+    public void IndexOfReturnsStepPosition()
     {
         FlowView view = new(
             "demo",

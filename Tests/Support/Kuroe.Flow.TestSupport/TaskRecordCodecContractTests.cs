@@ -13,7 +13,7 @@ public abstract class TaskRecordCodecContractTests
     protected abstract ITaskRecordCodec CreateCodec();
 
     [Fact(DisplayName = "编解码契约往返保留任务存档")]
-    public void Round_trip_preserves_task_record()
+    public void RoundTripPreservesTaskRecord()
     {
         ITaskRecordCodec codec = CreateCodec();
         TaskRecord record = TaskRecordFixture.Create();
@@ -35,7 +35,7 @@ public abstract class TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "往返保留全部节点记录种类")]
-    public void Round_trip_preserves_all_node_record_kinds()
+    public void RoundTripPreservesAllNodeRecordKinds()
     {
         ITaskRecordCodec codec = CreateCodec();
         TaskRecord record = TaskRecordFixture.Create();
@@ -48,7 +48,7 @@ public abstract class TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "往返保留可空字段")]
-    public void Round_trip_preserves_nullable_fields()
+    public void RoundTripPreservesNullableFields()
     {
         ITaskRecordCodec codec = CreateCodec();
         TaskRecord record = TaskRecordFixture.Create();
@@ -66,7 +66,7 @@ public abstract class TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "往返保留执行输入来源")]
-    public void Round_trip_preserves_execution_input_sources()
+    public void RoundTripPreservesExecutionInputSources()
     {
         ITaskRecordCodec codec = CreateCodec();
         TaskRecord record = TaskRecordFixture.Create();
@@ -79,7 +79,7 @@ public abstract class TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "往返保留端口历史触发与内容")]
-    public void Round_trip_preserves_port_history_triggers_and_content()
+    public void RoundTripPreservesPortHistoryTriggersAndContent()
     {
         ITaskRecordCodec codec = CreateCodec();
         TaskRecord record = TaskRecordFixture.Create();
@@ -96,7 +96,7 @@ public abstract class TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入结果确定")]
-    public void Write_is_deterministic()
+    public void WriteIsDeterministic()
     {
         ITaskRecordCodec codec = CreateCodec();
         TaskRecord record = TaskRecordFixture.Create();

@@ -15,7 +15,7 @@ public sealed class ExecutionResultRulesTests
     private static readonly ExecutionPortName ContextPort = new("上下文");
 
     [Fact(DisplayName = "没有输出端口时装配出空结果")]
-    public void A_request_without_output_ports_assembles_an_empty_result()
+    public void ARequestWithoutOutputPortsAssemblesAnEmptyResult()
     {
         var result = ExecutionResultRules.Assemble(Request(), ExecutionContract.Empty, ExecutionOutput.FromPorts([]));
 
@@ -24,7 +24,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "执行器端口缺失按输出不完整报错")]
-    public void A_missing_executor_port_reports_incomplete_output()
+    public void AMissingExecutorPortReportsIncompleteOutput()
     {
         ExecutionRequest request = Request(
             Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor),
@@ -41,7 +41,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "全部执行器端口齐备时装配成功")]
-    public void A_complete_executor_result_assembles()
+    public void ACompleteExecutorResultAssembles()
     {
         ExecutionRequest request = Request(
             Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor),
@@ -57,7 +57,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "内容展开到执行器文本与信号端口，无法覆盖的 Context 端口按缺失报错")]
-    public void Content_expands_to_text_and_signal_ports_and_leaves_context_missing()
+    public void ContentExpandsToTextAndSignalPortsAndLeavesContextMissing()
     {
         ExecutionRequest request = Request(
             Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor),
@@ -75,7 +75,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "内容展开覆盖全部承载内容的执行器端口")]
-    public void Content_expands_to_every_content_bearing_executor_port()
+    public void ContentExpandsToEveryContentBearingExecutorPort()
     {
         ExecutionRequest request = Request(
             Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor),
@@ -92,7 +92,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "执行器不能产出契约端口")]
-    public void Executor_cannot_produce_contract_port()
+    public void ExecutorCannotProduceContractPort()
     {
         ExecutionRequest request = Request(Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Contract));
 
@@ -106,7 +106,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "契约不能交回执行器端口")]
-    public void Contract_cannot_submit_executor_port()
+    public void ContractCannotSubmitExecutorPort()
     {
         ExecutionRequest request = Request(Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor));
         ExecutionContract contract = new(new Dictionary<ExecutionPortName, ExecutionOutputValue>
@@ -121,7 +121,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "拒绝重复与未声明端口")]
-    public void Duplicate_and_undeclared_ports_are_illegal()
+    public void DuplicateAndUndeclaredPortsAreIllegal()
     {
         ExecutionRequest request = Request(Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor));
 
@@ -136,7 +136,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "契约端口缺失同样按输出不完整报错，不区分必填与否")]
-    public void A_missing_contract_port_reports_incomplete_output_regardless_of_required()
+    public void AMissingContractPortReportsIncompleteOutputRegardlessOfRequired()
     {
         ExecutionRequest request = Request(
             Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Contract, required: false));
@@ -149,7 +149,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "无法完成跳过端口齐备校验")]
-    public void Cannot_complete_skips_the_completeness_check()
+    public void CannotCompleteSkipsTheCompletenessCheck()
     {
         ExecutionRequest request = Request(Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Contract));
         ExecutionContract contract = new(CannotComplete: new CannotCompleteReport("无法完成"));
@@ -161,7 +161,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "Context 文本需要内容段与来源")]
-    public void Context_text_requires_parts_with_source()
+    public void ContextTextRequiresPartsWithSource()
     {
         ExecutionRequest request = Request(Port(ContextPort, ExecutionPortKind.Context, ExecutionOutputOrigin.Executor));
 
@@ -188,7 +188,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "非触发端口不能静默")]
-    public void Non_trigger_port_cannot_be_silent()
+    public void NonTriggerPortCannotBeSilent()
     {
         ExecutionRequest request = Request(Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor));
 
@@ -202,7 +202,7 @@ public sealed class ExecutionResultRulesTests
     }
 
     [Fact(DisplayName = "执行器产出展开只接受执行器端口并校验值形状")]
-    public void Expanding_executor_outputs_validates_values()
+    public void ExpandingExecutorOutputsValidatesValues()
     {
         ExecutionRequest request = Request(
             Port(TextPort, ExecutionPortKind.Text, ExecutionOutputOrigin.Executor),

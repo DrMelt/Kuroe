@@ -12,7 +12,7 @@ public sealed class ExecutionOutputCacheTests
     private static readonly ExecutionPortName Executor = new("固定");
 
     [Fact(DisplayName = "空缓存没有已产出端口")]
-    public void Empty_cache_has_no_produced_ports()
+    public void EmptyCacheHasNoProducedPorts()
     {
         Assert.Empty(ExecutionOutputCache.Empty.Produced);
         Assert.Empty(ExecutionOutputCache.Empty.OutputsOf(ExecutionOutputOrigin.Contract));
@@ -20,7 +20,7 @@ public sealed class ExecutionOutputCacheTests
     }
 
     [Fact(DisplayName = "两段按段写入并按段取用")]
-    public void Sections_are_written_and_read_separately()
+    public void SectionsAreWrittenAndReadSeparately()
     {
         ExecutionOutputCache cache = ExecutionOutputCache.Empty
             .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(Contract, "完成", false)])
@@ -37,7 +37,7 @@ public sealed class ExecutionOutputCacheTests
     }
 
     [Fact(DisplayName = "合并视图给出全部已产出端口")]
-    public void Produced_view_merges_both_sections()
+    public void ProducedViewMergesBothSections()
     {
         ExecutionOutputCache cache = ExecutionOutputCache.Empty
             .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(Contract, "完成")])
@@ -49,7 +49,7 @@ public sealed class ExecutionOutputCacheTests
     }
 
     [Fact(DisplayName = "同一端口再次写入由后写入的值覆盖")]
-    public void Writing_the_same_port_overwrites()
+    public void WritingTheSamePortOverwrites()
     {
         ExecutionOutputCache cache = ExecutionOutputCache.Empty
             .WriteTo(ExecutionOutputOrigin.Contract, [new ExecutionOutputValue(Contract, "旧值")])
@@ -61,7 +61,7 @@ public sealed class ExecutionOutputCacheTests
     }
 
     [Fact(DisplayName = "写入返回新的缓存且不改动原缓存")]
-    public void Writing_returns_a_new_cache()
+    public void WritingReturnsANewCache()
     {
         ExecutionOutputCache empty = ExecutionOutputCache.Empty;
 
@@ -75,7 +75,7 @@ public sealed class ExecutionOutputCacheTests
     }
 
     [Fact(DisplayName = "合并视图在两段同名时取契约段的值")]
-    public void Produced_view_prefers_the_contract_section()
+    public void ProducedViewPrefersTheContractSection()
     {
         ExecutionOutputCache cache = ExecutionOutputCache.Empty
             .WriteTo(ExecutionOutputOrigin.Executor, [new ExecutionOutputValue(Shared, "执行器", false)])

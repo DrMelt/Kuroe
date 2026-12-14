@@ -24,7 +24,7 @@ public sealed class FileNodeTypeTests
     private static readonly FileWriteNodeType WriteType = new(Parameters);
 
     [Fact(DisplayName = "文件节点名称是文件书写的种类")]
-    public void Names_are_the_kinds_written_in_files()
+    public void NamesAreTheKindsWrittenInFiles()
     {
         Assert.Equal("FileRead", FileReadNodeTypes.Name.Value);
         Assert.Equal("FileWrite", FileWriteNodeTypes.Name.Value);
@@ -33,7 +33,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "文件类型创建把声明保留在实例上")]
-    public void Create_keeps_the_declaration_on_the_instance()
+    public void CreateKeepsTheDeclarationOnTheInstance()
     {
         INodeType read = FileReadNodeTypes.Create(Parameters);
         INodeType write = FileWriteNodeTypes.Create(Parameters);
@@ -43,14 +43,14 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "读取默认八千字符写入默认无上限")]
-    public void Default_limits_are_8000_for_read_and_unlimited_for_write()
+    public void DefaultLimitsAre8000ForReadAndUnlimitedForWrite()
     {
         Assert.Equal(8000, FileReadNodeTypes.DefaultMaxChars);
         Assert.Equal(0, FileWriteNodeTypes.DefaultMaxChars);
     }
 
     [Fact(DisplayName = "读取形状接受文本与信号输入并产出文本")]
-    public void Read_shape_takes_text_and_signal_inputs_and_produces_text()
+    public void ReadShapeTakesTextAndSignalInputsAndProducesText()
     {
         NodeTypeShape shape = ReadType.Shape;
 
@@ -62,7 +62,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "写入形状接受文本与信号输入并可产出文本或信号")]
-    public void Write_shape_takes_text_and_signal_inputs_and_may_produce_text_or_signal()
+    public void WriteShapeTakesTextAndSignalInputsAndMayProduceTextOrSignal()
     {
         NodeTypeShape shape = WriteType.Shape;
 
@@ -74,13 +74,13 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "普通读取节点通过")]
-    public void Plain_read_node_passes() => Assert.Empty(Failures(ReadType, ReadNode()));
+    public void PlainReadNodePasses() => Assert.Empty(Failures(ReadType, ReadNode()));
 
     [Fact(DisplayName = "普通写入节点通过")]
-    public void Plain_write_node_passes() => Assert.Empty(Failures(WriteType, WriteNode()));
+    public void PlainWriteNodePasses() => Assert.Empty(Failures(WriteType, WriteNode()));
 
     [Fact(DisplayName = "读取拒绝非正的执行上限")]
-    public void Read_rejects_non_positive_max_executions()
+    public void ReadRejectsNonPositiveMaxExecutions()
     {
         NodeSpec node = ReadNode() with
         {
@@ -94,7 +94,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "写入拒绝非正的执行上限")]
-    public void Write_rejects_non_positive_max_executions()
+    public void WriteRejectsNonPositiveMaxExecutions()
     {
         NodeSpec node = WriteNode() with
         {
@@ -108,7 +108,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "读取要求一个触发输入与恰好一个输出")]
-    public void Read_requires_one_trigger_input_and_exactly_one_output()
+    public void ReadRequiresOneTriggerInputAndExactlyOneOutput()
     {
         string[] errors = [.. Failures(ReadType, ReadNode() with { Inputs = [], Outputs = [] })];
 
@@ -118,7 +118,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "读取拒绝路径变量之外的文本输入")]
-    public void Read_rejects_text_inputs_outside_path_variables()
+    public void ReadRejectsTextInputsOutsidePathVariables()
     {
         InputPort[] inputs =
         [
@@ -132,7 +132,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "读取拒绝信号变量端口")]
-    public void Read_rejects_a_signal_variable_port()
+    public void ReadRejectsASignalVariablePort()
     {
         InputPort[] inputs =
         [
@@ -145,7 +145,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "读取拒绝多于一个输出")]
-    public void Read_rejects_more_than_one_output()
+    public void ReadRejectsMoreThanOneOutput()
     {
         Port[] outputs =
         [
@@ -158,7 +158,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "写入要求恰好一个文本输入")]
-    public void Write_requires_exactly_one_text_input()
+    public void WriteRequiresExactlyOneTextInput()
     {
         InputPort[] inputs =
         [
@@ -172,7 +172,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "写入要求变量端口")]
-    public void Write_requires_the_variable_port()
+    public void WriteRequiresTheVariablePort()
     {
         InputPort[] inputs = [new(new PortName("正文"), PortTypes.Text)];
 
@@ -181,7 +181,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "写入接受文本输入旁的信号输入")]
-    public void Write_accepts_signal_inputs_alongside_the_text_input()
+    public void WriteAcceptsSignalInputsAlongsideTheTextInput()
     {
         InputPort[] inputs =
         [
@@ -194,7 +194,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "写入拒绝多于一个输出")]
-    public void Write_rejects_more_than_one_output()
+    public void WriteRejectsMoreThanOneOutput()
     {
         Port[] outputs =
         [
@@ -207,7 +207,7 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "文件节点执行上限必须为正")]
-    public void MaxExecutions_must_be_positive()
+    public void MaxExecutionsMustBePositive()
     {
         NodeSpec read = ReadNode() with { Spec = new ExecutableSpec { MaxExecutions = 0 } };
         NodeSpec write = WriteNode() with { Spec = new ExecutableSpec { MaxExecutions = 0 } };

@@ -27,7 +27,7 @@ public sealed class CodeFlowExecutionTests
     private static readonly ExecutorIdentity Executor = new("code.test.runner");
 
     [Fact(DisplayName = "代码流程提交输出端口并读取其契约")]
-    public async Task A_code_flow_submits_output_ports_and_reads_its_contract()
+    public async Task ACodeFlowSubmitsOutputPortsAndReadsItsContract()
     {
         Harness harness = Harness.Create();
         IExecution execution = harness.Open();
@@ -48,7 +48,7 @@ public sealed class CodeFlowExecutionTests
     }
 
     [Fact(DisplayName = "缺少运行器把执行标记为失败")]
-    public async Task A_missing_runner_marks_the_execution_failed()
+    public async Task AMissingRunnerMarksTheExecutionFailed()
     {
         Harness harness = Harness.Create();
         IExecution execution = harness.Open();
@@ -60,7 +60,7 @@ public sealed class CodeFlowExecutionTests
     }
 
     [Fact(DisplayName = "代码流程报告无法完成并保留原因")]
-    public async Task A_code_flow_reports_cannot_complete_and_keeps_the_reason()
+    public async Task ACodeFlowReportsCannotCompleteAndKeepsTheReason()
     {
         Harness harness = Harness.Create();
         IExecution execution = harness.Open();
@@ -76,7 +76,7 @@ public sealed class CodeFlowExecutionTests
     }
 
     [Fact(DisplayName = "代码流程捕获并恢复自己的记录")]
-    public void A_code_flow_captures_and_restores_its_own_records()
+    public void ACodeFlowCapturesAndRestoresItsOwnRecords()
     {
         Harness harness = Harness.Create();
         _ = harness.Open();

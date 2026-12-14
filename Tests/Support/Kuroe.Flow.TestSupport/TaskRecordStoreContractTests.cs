@@ -15,7 +15,7 @@ public abstract class TaskRecordStoreContractTests
     protected abstract void InjectReadFailure(ITaskRecordStore store, TaskStoreFailure failure);
 
     [Fact(DisplayName = "读取空存储不返回记录")]
-    public void Read_empty_store_returns_no_records()
+    public void ReadEmptyStoreReturnsNoRecords()
     {
         TaskStoreReadResult result = CreateStore().ReadAll();
 
@@ -24,7 +24,7 @@ public abstract class TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "写入后读取记录往返")]
-    public void Write_then_read_round_trips_record()
+    public void WriteThenReadRoundTripsRecord()
     {
         ITaskRecordStore store = CreateStore();
         TaskRecord record = TaskRecordFixture.Create();
@@ -46,7 +46,7 @@ public abstract class TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "写入同一任务替换记录")]
-    public void Write_same_task_replaces_record()
+    public void WriteSameTaskReplacesRecord()
     {
         ITaskRecordStore store = CreateStore();
         TaskRecord original = TaskRecordFixture.Create();
@@ -63,7 +63,7 @@ public abstract class TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "删除移除记录")]
-    public void Delete_removes_record()
+    public void DeleteRemovesRecord()
     {
         ITaskRecordStore store = CreateStore();
         TaskRecord record = TaskRecordFixture.Create();
@@ -75,7 +75,7 @@ public abstract class TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "删除未知任务幂等")]
-    public void Delete_unknown_task_is_idempotent()
+    public void DeleteUnknownTaskIsIdempotent()
     {
         ITaskRecordStore store = CreateStore();
 
@@ -85,7 +85,7 @@ public abstract class TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "全部读取按任务顺序返回记录")]
-    public void Read_all_returns_records_in_task_order()
+    public void ReadAllReturnsRecordsInTaskOrder()
     {
         ITaskRecordStore store = CreateStore();
         store.Write(TaskRecordFixture.Create(3)).ThrowIfError();
@@ -100,7 +100,7 @@ public abstract class TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "全部读取报告失败但不丢弃成功项")]
-    public void Read_all_reports_failure_without_dropping_successes()
+    public void ReadAllReportsFailureWithoutDroppingSuccesses()
     {
         ITaskRecordStore store = CreateStore();
         store.Write(TaskRecordFixture.Create()).ThrowIfError();

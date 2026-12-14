@@ -20,7 +20,7 @@ public sealed class PageMenuCoverageTests
     private const string TemplateName = "默认 · 图流程";
 
     [Fact(DisplayName = "主菜单正文列出入口，菜单只以退出收尾且不给刷新")]
-    public void Root_page_lists_the_entries_in_the_body_and_ends_with_exit()
+    public void RootPageListsTheEntriesInTheBodyAndEndsWithExit()
     {
         PageNavigator navigator = Navigator();
 
@@ -32,7 +32,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "会话列表菜单为刷新、新建会话、选择会话与返回")]
-    public void Session_list_menu_lists_its_two_commands()
+    public void SessionListMenuListsItsTwoCommands()
     {
         PageNavigator navigator = Navigator();
         Enter(navigator, PageNames.Assistant);
@@ -49,7 +49,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "任务列表菜单先列任务，随后刷新、提交与清理")]
-    public void Task_list_menu_lists_submit_and_clear()
+    public void TaskListMenuListsSubmitAndClear()
     {
         TaskSnapshot task = TaskSnapshots.Settled(1);
         PageNavigator navigator = Navigator(task);
@@ -66,7 +66,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "提交任务的流程选择页只有刷新与返回，开始输入页给提交命令")]
-    public void Submit_pages_offer_their_commands()
+    public void SubmitPagesOfferTheirCommands()
     {
         PageNavigator navigator = Navigator(flows: new StubFlowTemplates(Template()));
         Enter(navigator, PageNames.Tasks);
@@ -86,7 +86,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "等待输入的概览给出回答命令，没有获批节点时不给批准")]
-    public void Overview_commands_follow_the_pending_state()
+    public void OverviewCommandsFollowThePendingState()
     {
         TaskSnapshot waiting = TaskSnapshots.Waiting(1, new PendingStepView("节点甲", PendingStepKind.Input, "要什么"));
         PageNavigator navigator = Navigator(waiting);
@@ -108,7 +108,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "已完成的任务概览只给改标题，没有推进类命令")]
-    public void Settled_overviews_keep_only_the_rename()
+    public void SettledOverviewsKeepOnlyTheRename()
     {
         TaskSnapshot done = TaskSnapshots.With(1, TaskState.Done);
         PageNavigator navigator = Navigator(done);
@@ -121,7 +121,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "执行详情只在执行尚未结束时给停止命令，收口后不再出现")]
-    public void Execution_detail_only_offers_stop_while_running()
+    public void ExecutionDetailOnlyOffersStopWhileRunning()
     {
         ExecutionSnapshot running = TaskSnapshots.Snapshot(7);
         ExecutionSnapshot settled = TaskSnapshots.Snapshot(8, ExecutionState.Succeeded);
@@ -141,7 +141,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "流程列表给导入命令，流程详情与工具页都只有刷新与返回")]
-    public void Flow_and_tool_pages_keep_only_refresh_and_back_where_read_only()
+    public void FlowAndToolPagesKeepOnlyRefreshAndBackWhereReadOnly()
     {
         PageNavigator navigator = Navigator(flows: new StubFlowTemplates(Template()));
         Enter(navigator, PageNames.Flows);
@@ -160,7 +160,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "目录页给全局维护命令，提供商详情给该提供商的维护命令")]
-    public void Catalog_pages_offer_their_commands()
+    public void CatalogPagesOfferTheirCommands()
     {
         PageNavigator navigator = Navigator(catalog: Catalog());
         Enter(navigator, PageNames.Catalog);
@@ -197,7 +197,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "设置页按可写项列下级页，编辑页按用户层是否设置给删除命令")]
-    public void Setting_pages_offer_their_commands()
+    public void SettingPagesOfferTheirCommands()
     {
         PageNavigator navigator = Navigator(settings: Settings());
         Enter(navigator, PageNames.Settings);
@@ -219,7 +219,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "条目、表格行与树节点携带的打开目标都不再重复进入菜单")]
-    public void Segment_targets_are_not_repeated_in_the_menu()
+    public void SegmentTargetsAreNotRepeatedInTheMenu()
     {
         PageDescriptor fromEntry = new("动态:条目", "条目里的页", []);
         PageDescriptor fromRow = new("动态:行", "行里的页", []);
@@ -247,7 +247,7 @@ public sealed class PageMenuCoverageTests
     }
 
     [Fact(DisplayName = "条目段承担的下级页同样不再进入菜单")]
-    public void Entry_segment_targets_are_not_repeated_in_the_menu()
+    public void EntrySegmentTargetsAreNotRepeatedInTheMenu()
     {
         PageDescriptor fromDetail = new("动态:详情条目", "详情里的页", []);
         StubSegments content = new([new PageSegment.Entries([PageEntry.Open("详情条目", Tone.Normal, fromDetail)])])

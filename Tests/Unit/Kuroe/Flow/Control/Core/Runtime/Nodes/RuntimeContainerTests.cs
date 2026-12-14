@@ -16,7 +16,7 @@ namespace Kuroe.Flow.Control.Tests.Runtime.Nodes;
 public sealed class RuntimeContainerTests
 {
     [Fact(DisplayName = "门控释放不改变已发布内容的就绪")]
-    public void Gate_release_does_not_change_published_content_readiness()
+    public void GateReleaseDoesNotChangePublishedContentReadiness()
     {
         NodePath containerPath = NodePath.Of("整体");
         NodePath member = NodePath.Of("整体", "成员");

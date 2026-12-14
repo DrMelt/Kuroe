@@ -13,7 +13,7 @@ public sealed class ExecutionRuleTableTests
         new ExecutionExpression.Port(new ExecutionPortName("正文"));
 
     [Fact(DisplayName = "规则名建立时去掉首尾空白")]
-    public void Rule_name_is_trimmed()
+    public void RuleNameIsTrimmed()
     {
         ExecutionRuleName name = ExecutionRuleName.Create("  成稿  ").Value;
 
@@ -24,7 +24,7 @@ public sealed class ExecutionRuleTableTests
     [Theory(DisplayName = "规则名建立拒绝空白")]
     [InlineData("")]
     [InlineData("   ")]
-    public void Rule_name_rejects_a_blank_name(string name)
+    public void RuleNameRejectsABlankName(string name)
     {
         ErrorOr<ExecutionRuleName> created = ExecutionRuleName.Create(name);
 
@@ -33,7 +33,7 @@ public sealed class ExecutionRuleTableTests
     }
 
     [Fact(DisplayName = "规则表接受名字互不相同的规则")]
-    public void Table_accepts_distinct_names()
+    public void TableAcceptsDistinctNames()
     {
         ExecutionRuleTable table = new(
         [
@@ -45,11 +45,11 @@ public sealed class ExecutionRuleTableTests
     }
 
     [Fact(DisplayName = "规则表接受没有规则的输入")]
-    public void Table_accepts_no_rules() =>
+    public void TableAcceptsNoRules() =>
         Assert.Empty(ExecutionRuleTable.Create([]).Value.Rules);
 
     [Fact(DisplayName = "按规则项建立拒绝重复的规则名")]
-    public void Create_rejects_a_repeated_name()
+    public void CreateRejectsARepeatedName()
     {
         ErrorOr<ExecutionRuleTable> table = ExecutionRuleTable.Create(
         [
@@ -63,7 +63,7 @@ public sealed class ExecutionRuleTableTests
     }
 
     [Fact(DisplayName = "按规则项建立拒绝空白的规则名")]
-    public void Create_rejects_a_blank_name()
+    public void CreateRejectsABlankName()
     {
         ErrorOr<ExecutionRuleTable> table = ExecutionRuleTable.Create(
         [
@@ -75,7 +75,7 @@ public sealed class ExecutionRuleTableTests
     }
 
     [Fact(DisplayName = "构造拒绝重复的规则名")]
-    public void Constructor_rejects_a_repeated_name() =>
+    public void ConstructorRejectsARepeatedName() =>
         Assert.Throws<ArgumentException>(() => new ExecutionRuleTable(
         [
             new ExecutionRule(new ExecutionRuleName("成稿"), Holds),
@@ -83,7 +83,7 @@ public sealed class ExecutionRuleTableTests
         ]));
 
     [Fact(DisplayName = "构造拒绝空白的规则名")]
-    public void Constructor_rejects_a_blank_name() =>
+    public void ConstructorRejectsABlankName() =>
         Assert.Throws<ArgumentException>(() => new ExecutionRuleTable(
         [
             new ExecutionRule(new ExecutionRuleName("  "), Holds),

@@ -10,7 +10,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageSelectedActionTests
 {
     [Fact(DisplayName = "表格行有动作时取出该行的动作")]
-    public void A_table_row_with_an_action_yields_it()
+    public void ATableRowWithAnActionYieldsIt()
     {
         PageRowAction action = Open("目标页");
         IReadOnlyList<PageTableRow> rows = [new(["甲"]), new(["乙"], action)];
@@ -19,7 +19,7 @@ public sealed class PageSelectedActionTests
     }
 
     [Fact(DisplayName = "表格行没有动作时取值为空")]
-    public void A_read_only_table_row_yields_nothing()
+    public void AReadOnlyTableRowYieldsNothing()
     {
         IReadOnlyList<PageTableRow> rows = [new(["甲"]), new(["乙"], Open("目标页"))];
 
@@ -27,7 +27,7 @@ public sealed class PageSelectedActionTests
     }
 
     [Fact(DisplayName = "表格没有选择或选择越界时取值为空")]
-    public void A_table_without_a_selection_yields_nothing()
+    public void ATableWithoutASelectionYieldsNothing()
     {
         IReadOnlyList<PageTableRow> rows = [new(["甲"], Open("目标页"))];
 
@@ -38,7 +38,7 @@ public sealed class PageSelectedActionTests
     }
 
     [Fact(DisplayName = "树节点有动作时取出该节点的动作")]
-    public void A_tree_node_with_an_action_yields_it()
+    public void ATreeNodeWithAnActionYieldsIt()
     {
         PageRowAction action = Open("目标页");
 
@@ -46,13 +46,13 @@ public sealed class PageSelectedActionTests
     }
 
     [Fact(DisplayName = "树节点没有动作时取值为空")]
-    public void A_read_only_tree_node_yields_nothing()
+    public void AReadOnlyTreeNodeYieldsNothing()
     {
         Assert.Null(PageSelectedAction.OfTreeNode(new PageTreeNode("节点", [])));
     }
 
     [Fact(DisplayName = "树没有当前节点时取值为空")]
-    public void A_tree_without_a_current_node_yields_nothing() =>
+    public void ATreeWithoutACurrentNodeYieldsNothing() =>
         Assert.Null(PageSelectedAction.OfTreeNode(null));
 
     private static PageRowAction Open(string name) => PageRowAction.Open(new PageDescriptor(name, name, []));

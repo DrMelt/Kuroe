@@ -17,7 +17,7 @@ public sealed class CommandExecutionRunnerTests
     private static readonly string Root = Path.GetTempPath();
 
     [Fact(DisplayName = "执行返回去空白输出")]
-    public async Task Execute_returns_the_trimmed_output()
+    public async Task ExecuteReturnsTheTrimmedOutput()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns($"一{Environment.NewLine}二{Environment.NewLine}");
         CommandExecutionParameters parameters = Parameters();
@@ -31,7 +31,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "非零退出码默认视为成功")]
-    public async Task Non_zero_exit_code_succeeds_by_default()
+    public async Task NonZeroExitCodeSucceedsByDefault()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("错误", exitCode: 2);
         CommandExecutionParameters parameters = Parameters();
@@ -44,7 +44,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "声明时非零退出码视为失败")]
-    public async Task Non_zero_exit_code_fails_when_declared()
+    public async Task NonZeroExitCodeFailsWhenDeclared()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("错误", exitCode: 2);
         CommandExecutionParameters parameters = Parameters(failOnNonZeroExitCode: true);
@@ -58,7 +58,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "执行交回可解码的成功报告")]
-    public async Task Execute_publishes_a_decodable_success_report()
+    public async Task ExecutePublishesADecodableSuccessReport()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("输出");
         CommandExecutionRunner runner = Runner(Parameters(), process);
@@ -83,7 +83,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "超时报告记下超时与耗时")]
-    public async Task A_timeout_report_records_the_timeout_and_the_elapsed_time()
+    public async Task ATimeoutReportRecordsTheTimeoutAndTheElapsedTime()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("部分输出", timedOut: true);
         CommandExecutionRunner runner = Runner(Parameters(), process);
@@ -99,7 +99,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "启动失败的报告保留参数与目录")]
-    public async Task A_start_failure_report_keeps_the_arguments_and_the_directory()
+    public async Task AStartFailureReportKeepsTheArgumentsAndTheDirectory()
     {
         FakeProcessRunner process = new FakeProcessRunner().Throws("无法启动 dotnet。");
         CommandExecutionRunner runner = Runner(Parameters(), process);
@@ -115,7 +115,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "失败交回可解码的失败报告")]
-    public async Task A_failure_publishes_a_decodable_failure_report()
+    public async Task AFailurePublishesADecodableFailureReport()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("错误", exitCode: 2);
         CommandExecutionRunner runner = Runner(Parameters(failOnNonZeroExitCode: true), process);
@@ -131,7 +131,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "空输出以空内容成功")]
-    public async Task Empty_output_succeeds_with_empty_content()
+    public async Task EmptyOutputSucceedsWithEmptyContent()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns(string.Empty, exitCode: 1);
         CommandExecutionParameters parameters = Parameters();
@@ -144,7 +144,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "超时视为失败")]
-    public async Task Timeout_fails()
+    public async Task TimeoutFails()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("部分输出", timedOut: true);
         CommandExecutionParameters parameters = Parameters();
@@ -157,7 +157,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "取消交回可解码的中断报告")]
-    public async Task Cancellation_publishes_a_decodable_interrupted_report()
+    public async Task CancellationPublishesADecodableInterruptedReport()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("不会执行");
         CommandExecutionRunner runner = Runner(Parameters(), process);
@@ -173,7 +173,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "启动失败视为失败")]
-    public async Task Start_failure_fails()
+    public async Task StartFailureFails()
     {
         FakeProcessRunner process = new FakeProcessRunner().Throws("无法启动 dotnet。");
         CommandExecutionParameters parameters = Parameters();
@@ -186,7 +186,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "执行传递程序实参目录与超时")]
-    public async Task Execute_passes_program_arguments_directory_and_timeout()
+    public async Task ExecutePassesProgramArgumentsDirectoryAndTimeout()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters();
@@ -201,7 +201,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "实参展开变量但不校验路径")]
-    public async Task Arguments_expand_variables_without_path_validation()
+    public async Task ArgumentsExpandVariablesWithoutPathValidation()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(
@@ -227,7 +227,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "未映射的实参占位符在启动前失败")]
-    public async Task Unmapped_argument_placeholder_fails_without_starting()
+    public async Task UnmappedArgumentPlaceholderFailsWithoutStarting()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(arguments: ["clone", "{missing}"]);
@@ -241,7 +241,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "执行把根变量作为默认目录")]
-    public async Task Execute_uses_the_root_variable_as_the_default_directory()
+    public async Task ExecuteUsesTheRootVariableAsTheDefaultDirectory()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters();
@@ -256,7 +256,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "执行从根变量解析声明目录")]
-    public async Task Execute_resolves_the_declared_directory_from_the_root_variable()
+    public async Task ExecuteResolvesTheDeclaredDirectoryFromTheRootVariable()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(directory: "sub");
@@ -268,7 +268,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "工作区之外的目录失败")]
-    public async Task Directory_outside_the_workspace_fails()
+    public async Task DirectoryOutsideTheWorkspaceFails()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(directory: "../escape");
@@ -282,7 +282,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "展开目录前解析相对根")]
-    public async Task Relative_root_is_resolved_before_expanding_the_directory()
+    public async Task RelativeRootIsResolvedBeforeExpandingTheDirectory()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(directoryTemplate: "{root}");
@@ -294,7 +294,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "相对根是目录模板的基准")]
-    public async Task Relative_root_is_the_base_of_the_directory_template()
+    public async Task RelativeRootIsTheBaseOfTheDirectoryTemplate()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(directoryTemplate: "{root}/src");
@@ -306,7 +306,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "目录变量相对根解析")]
-    public async Task Directory_variables_are_relative_to_the_root()
+    public async Task DirectoryVariablesAreRelativeToTheRoot()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters(
@@ -327,7 +327,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "命令执行变量根在工作区之外失败")]
-    public async Task Variable_root_outside_the_workspace_fails()
+    public async Task VariableRootOutsideTheWorkspaceFails()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("ok");
         CommandExecutionParameters parameters = Parameters();
@@ -344,7 +344,7 @@ public sealed class CommandExecutionRunnerTests
     }
 
     [Fact(DisplayName = "输出按声明上限截断")]
-    public async Task Output_is_truncated_at_the_declared_limit()
+    public async Task OutputIsTruncatedAtTheDeclaredLimit()
     {
         FakeProcessRunner process = new FakeProcessRunner().Returns("abcdef");
         CommandExecutionParameters parameters = Parameters(maxChars: 3);

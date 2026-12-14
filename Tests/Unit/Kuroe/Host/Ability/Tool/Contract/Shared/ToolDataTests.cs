@@ -10,7 +10,7 @@ namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;
 public sealed class ToolDataTests
 {
     [Fact(DisplayName = "类型化 data 同时生成 schema 与 payload")]
-    public void Typed_data_generates_schema_and_payload()
+    public void TypedDataGeneratesSchemaAndPayload()
     {
         ToolDataSchema schema = ToolDataJson.Schema(SampleJson.Default.SampleData);
         ToolPayload payload = ToolDataJson.Payload(

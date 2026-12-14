@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class StaticInputStartTests
 {
     [Fact(DisplayName = "容器常量输出提供给同级节点")]
-    public void Container_constant_output_feeds_a_sibling()
+    public void ContainerConstantOutputFeedsASibling()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerConstantFlow);
         environment.Runner.PortValuesJson = """{ "结论": "完成" }""";

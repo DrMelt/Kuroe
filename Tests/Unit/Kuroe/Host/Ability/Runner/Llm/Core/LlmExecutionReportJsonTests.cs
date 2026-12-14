@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 public sealed class LlmExecutionReportJsonTests
 {
     [Fact(DisplayName = "报告负载保留非 ASCII 字符")]
-    public void The_payload_keeps_non_ascii_characters()
+    public void ThePayloadKeepsNonAsciiCharacters()
     {
         ExecutionReport report = LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
             ExecutionReportPhase.Succeeded,

@@ -10,7 +10,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class RestoreTests
 {
     [Fact(DisplayName = "可恢复失败暂停任务恢复时继续")]
-    public void A_restorable_failure_pauses_the_task_and_resume_restores()
+    public void ARestorableFailurePausesTheTaskAndResumeRestores()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -36,7 +36,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "暂停任务重跑时不带恢复数据")]
-    public void Rerun_on_a_paused_task_starts_without_restore_data()
+    public void RerunOnAPausedTaskStartsWithoutRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -60,7 +60,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "成功执行保留恢复数据")]
-    public void A_successful_execution_keeps_restore_data()
+    public void ASuccessfulExecutionKeepsRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -77,7 +77,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "恢复失败可从来源数据重试")]
-    public void A_failed_restore_can_retry_from_the_source_data()
+    public void AFailedRestoreCanRetryFromTheSourceData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -100,7 +100,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "不可恢复的失败保持阻塞")]
-    public void A_non_restorable_failure_stays_blocked()
+    public void ANonRestorableFailureStaysBlocked()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.FailsWhen = _ => true;
@@ -114,7 +114,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "停止执行中断并保留恢复数据")]
-    public void Stopping_an_execution_interrupts_it_and_keeps_the_restore_data()
+    public void StoppingAnExecutionInterruptsItAndKeepsTheRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -145,7 +145,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "排队执行在暂停恢复后重新启动")]
-    public void A_queued_execution_restarts_after_pause_and_resume()
+    public void AQueuedExecutionRestartsAfterPauseAndResume()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ManyRootsFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -178,7 +178,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "已消耗请求的失败恢复不回退")]
-    public void A_failed_restore_that_consumed_requests_does_not_fall_back()
+    public void AFailedRestoreThatConsumedRequestsDoesNotFallBack()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -211,7 +211,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "待处理目标与恢复并存并在恢复后保留")]
-    public void A_pending_target_survives_resume_alongside_a_restore()
+    public void APendingTargetSurvivesResumeAlongsideARestore()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ParallelRootFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -232,7 +232,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "无阻塞节点时重跑保持任务暂停")]
-    public void Rerun_without_a_blocked_node_keeps_the_task_paused()
+    public void RerunWithoutABlockedNodeKeepsTheTaskPaused()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.InputFlow);
         TaskId id = environment.Submit("目标");
@@ -244,7 +244,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "终止运行中的恢复保留恢复数据")]
-    public void Terminating_a_running_restore_keeps_restore_data()
+    public void TerminatingARunningRestoreKeepsRestoreData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -285,7 +285,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "恢复准备对快照与派发只运行一次")]
-    public void Restore_preparation_runs_once_for_snapshots_and_dispatch()
+    public void RestorePreparationRunsOnceForSnapshotsAndDispatch()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -312,7 +312,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "恢复继承已提交端口")]
-    public void Restore_inherits_submitted_ports()
+    public void RestoreInheritsSubmittedPorts()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");
@@ -333,7 +333,7 @@ public sealed class RestoreTests
     }
 
     [Fact(DisplayName = "执行被保持时恢复不再次暂停")]
-    public void Resume_during_a_held_execution_does_not_pause_again()
+    public void ResumeDuringAHeldExecutionDoesNotPauseAgain()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "state");

@@ -31,7 +31,7 @@ public sealed class FlowExamplesTests
         });
 
     [Fact(DisplayName = "配置目录不存在时创建流程文件与宿主开始输入表")]
-    public void Install_creates_both_files_when_the_config_directory_is_missing()
+    public void InstallCreatesBothFilesWhenTheConfigDirectoryIsMissing()
     {
         StubFlowLibrary library = new() { Target = FlowFile };
         FlowExamples examples = Create(library);
@@ -51,7 +51,7 @@ public sealed class FlowExamplesTests
     }
 
     [Fact(DisplayName = "配置目录存在时拒绝创建")]
-    public void Install_refuses_when_the_config_directory_exists()
+    public void InstallRefusesWhenTheConfigDirectoryExists()
     {
         _files.AddDirectory(ConfigDirectory);
         StubFlowLibrary library = new() { Target = FlowFile };
@@ -66,7 +66,7 @@ public sealed class FlowExamplesTests
     }
 
     [Fact(DisplayName = "未知示例拒绝安装")]
-    public void Install_refuses_an_unknown_example()
+    public void InstallRefusesAnUnknownExample()
     {
         StubFlowLibrary library = new() { Target = FlowFile };
         FlowExamples examples = Create(library);
@@ -80,7 +80,7 @@ public sealed class FlowExamplesTests
     }
 
     [Fact(DisplayName = "流程安装失败时删除本次创建的文件与空目录")]
-    public void Install_removes_created_files_when_the_flow_cannot_be_installed()
+    public void InstallRemovesCreatedFilesWhenTheFlowCannotBeInstalled()
     {
         StubFlowLibrary library = new()
         {
@@ -100,7 +100,7 @@ public sealed class FlowExamplesTests
     }
 
     [Fact(DisplayName = "开始输入表写入失败时不删除已有文件")]
-    public void Install_does_not_delete_files_when_the_host_inputs_write_fails()
+    public void InstallDoesNotDeleteFilesWhenTheHostInputsWriteFails()
     {
         StubFlowLibrary library = new() { Target = FlowFile };
         StubHostInputsFile hostInputs = new(HostInputsFile, _files)

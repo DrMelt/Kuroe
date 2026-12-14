@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class ExecutionCountTests
 {
     [Fact(DisplayName = "失败后重新执行一次，节点执行次数按启动的执行累计")]
-    public void Rerun_increments_the_node_execution_count()
+    public void RerunIncrementsTheNodeExecutionCount()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
         environment.Runner.FailsWhen = execution => execution.Input.ExecutionCount == 1;
@@ -24,7 +24,7 @@ public sealed class ExecutionCountTests
     }
 
     [Fact(DisplayName = "上游阻塞时下游不启动，统计保持 0")]
-    public void Blocked_upstream_leaves_downstream_on_zero()
+    public void BlockedUpstreamLeavesDownstreamOnZero()
     {
         using TestEnvironment environment = TestEnvironment.Create(ChainFlow);
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "上游";

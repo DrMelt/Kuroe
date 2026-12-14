@@ -9,7 +9,7 @@ namespace Kuroe.Flow.Control.Tests.Runtime;
 public sealed class NodeStepPathsTests
 {
     [Fact(DisplayName = "节点路径经流程步骤路径往返")]
-    public void Node_path_round_trips_through_flow_step_path()
+    public void NodePathRoundTripsThroughFlowStepPath()
     {
         NodePath path = NodePath.Of("整体", "制定计划");
 
@@ -20,7 +20,7 @@ public sealed class NodeStepPathsTests
     }
 
     [Fact(DisplayName = "流程步骤路径按层级比较")]
-    public void Flow_step_paths_compare_by_levels()
+    public void FlowStepPathsCompareByLevels()
     {
         FlowStepPath first = FlowStepPath.Of("整体", "制定计划");
         FlowStepPath second = new(["整体", "制定计划"]);

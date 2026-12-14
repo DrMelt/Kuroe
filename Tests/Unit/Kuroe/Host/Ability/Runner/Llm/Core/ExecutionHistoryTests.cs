@@ -10,7 +10,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 public sealed class ExecutionHistoryTests
 {
     [Fact(DisplayName = "输入消息使用端口说明且不带来源")]
-    public void Input_message_uses_port_description_without_source()
+    public void InputMessageUsesPortDescriptionWithoutSource()
     {
         ExecutionRequest request = Request(
             [new ExecutionInputValue(
@@ -26,7 +26,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "空白名单不生成输入消息")]
-    public void Empty_prompt_inputs_produce_no_input_message()
+    public void EmptyPromptInputsProduceNoInputMessage()
     {
         ExecutionRequest request = Request(
             [new ExecutionInputValue(new ExecutionPortName("计划"), "计划产出", null)]);
@@ -38,7 +38,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "只生成白名单端口的消息")]
-    public void Prompt_inputs_select_matching_ports_only()
+    public void PromptInputsSelectMatchingPortsOnly()
     {
         ExecutionRequest request = Request(
             [
@@ -53,7 +53,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "白名单顺序决定消息顺序")]
-    public void Prompt_inputs_order_controls_message_order()
+    public void PromptInputsOrderControlsMessageOrder()
     {
         ExecutionRequest request = Request(
             [
@@ -68,7 +68,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "无说明时只输出内容")]
-    public void Input_without_description_keeps_the_text()
+    public void InputWithoutDescriptionKeepsTheText()
     {
         ExecutionRequest request = Request(
             [new ExecutionInputValue(new ExecutionPortName("正文"), "正文内容", null)]);
@@ -81,7 +81,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "端口说明换行压成空格")]
-    public void Port_description_line_endings_become_spaces()
+    public void PortDescriptionLineEndingsBecomeSpaces()
     {
         ExecutionRequest request = Request(
             [new ExecutionInputValue(new ExecutionPortName("正文"), "正文内容", null)],
@@ -94,7 +94,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "长输入布局不截断")]
-    public void Long_input_is_laid_out_without_truncation()
+    public void LongInputIsLaidOutWithoutTruncation()
     {
         string text = new('一', 3000);
         ExecutionRequest request = Request(
@@ -107,7 +107,7 @@ public sealed class ExecutionHistoryTests
     }
 
     [Fact(DisplayName = "输入追加到已有历史")]
-    public void Inputs_are_appended_to_the_existing_history()
+    public void InputsAreAppendedToTheExistingHistory()
     {
         ExecutionRequest request = Request(
             [new ExecutionInputValue(new ExecutionPortName("追问"), "继续", null)]);

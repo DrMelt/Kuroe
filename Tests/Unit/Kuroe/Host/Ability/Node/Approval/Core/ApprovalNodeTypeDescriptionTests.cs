@@ -10,19 +10,19 @@ public sealed class ApprovalNodeTypeDescriptionTests
     private static readonly ApprovalNodeTypeDescription File = new();
 
     [Fact(DisplayName = "种类是审批节点类型")]
-    public void Kind_is_the_approval_node_type() =>
+    public void KindIsTheApprovalNodeType() =>
         Assert.Equal(ApprovalNodeTypes.Name, File.Kind);
 
     [Fact(DisplayName = "形状是审批类型形状")]
-    public void Shape_is_the_approval_type_shape() =>
+    public void ShapeIsTheApprovalTypeShape() =>
         Assert.Equal(ApprovalNodeTypes.Shape, File.Shape);
 
     [Fact(DisplayName = "审批类型字段声明问题文本")]
-    public void Fields_declare_the_question_text() =>
+    public void FieldsDeclareTheQuestionText() =>
         Assert.Equal([new ParameterField("Question", ParameterValueKind.Text)], File.Fields);
 
     [Fact(DisplayName = "审批类型读取从值构建")]
-    public void Read_builds_the_type_from_the_values()
+    public void ReadBuildsTheTypeFromTheValues()
     {
         ApprovalParameters parameters = Declared(File.Read(new Reader("确认计划"), _ => { }));
 
@@ -30,7 +30,7 @@ public sealed class ApprovalNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "审批类型没有值时读取采用安全默认值")]
-    public void Read_without_values_takes_the_safe_defaults()
+    public void ReadWithoutValuesTakesTheSafeDefaults()
     {
         ApprovalParameters parameters = Declared(File.Read(new Reader(), _ => { }));
 

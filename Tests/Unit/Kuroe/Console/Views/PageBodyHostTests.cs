@@ -16,7 +16,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageBodyHostTests
 {
     [Fact(DisplayName = "文本段交按行着色的文本视图")]
-    public void Text_segments_go_to_the_text_view()
+    public void TextSegmentsGoToTheTextView()
     {
         PageBodyHost host = new();
 
@@ -26,7 +26,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格段交标准表格视图")]
-    public void Table_segments_go_to_the_table_view()
+    public void TableSegmentsGoToTheTableView()
     {
         PageBodyHost host = new();
 
@@ -36,7 +36,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格表头聚焦时沿用页面背景")]
-    public void The_table_header_uses_the_page_background()
+    public void TheTableHeaderUsesThePageBackground()
     {
         PageBodyHost host = new();
 
@@ -50,7 +50,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "树段交标准树视图")]
-    public void Tree_segments_go_to_the_tree_view()
+    public void TreeSegmentsGoToTheTreeView()
     {
         PageBodyHost host = new();
 
@@ -60,7 +60,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "树随正文滚动时不显示自身滚动条")]
-    public void A_tree_scrolled_by_the_region_hides_its_own_scrollbars()
+    public void ATreeScrolledByTheRegionHidesItsOwnScrollbars()
     {
         PageTreeView tree = new()
         {
@@ -73,7 +73,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "字段段与条目段交条目视图，只有带动作的条目段可聚焦")]
-    public void Field_and_entry_segments_go_to_the_entries_view()
+    public void FieldAndEntrySegmentsGoToTheEntriesView()
     {
         PageBodyHost host = new();
 
@@ -96,7 +96,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表单交表单视图，取值按可编辑字段给出，提交事件冒泡")]
-    public void Forms_go_to_the_form_view()
+    public void FormsGoToTheFormView()
     {
         PageBodyHost host = new();
         int submitted = 0;
@@ -129,7 +129,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表单获得焦点时首个可编辑字段获得焦点")]
-    public void Forms_focus_the_first_input()
+    public void FormsFocusTheFirstInput()
     {
         PageBodyHost host = new();
         host.ShowForm(new PageForm(
@@ -148,7 +148,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "页面区域内的表单字段可以获得焦点")]
-    public void Form_inside_a_region_takes_focus()
+    public void FormInsideARegionTakesFocus()
     {
         using PageRegionHost region = new();
         region.Show(
@@ -170,7 +170,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "段的内容行数按实际承载视图给出")]
-    public void Content_rows_follow_the_current_view()
+    public void ContentRowsFollowTheCurrentView()
     {
         PageBodyHost host = new();
 
@@ -199,7 +199,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格内容行数计入三行表头")]
-    public void Table_content_rows_include_the_header()
+    public void TableContentRowsIncludeTheHeader()
     {
         PageBodyHost host = new();
         PageTableRow[] rows = [.. Enumerable.Range(0, 4)
@@ -211,7 +211,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格滚轮随区域滚动方式交给区域或留给表格")]
-    public void Table_wheel_follows_the_region_scroll_mode()
+    public void TableWheelFollowsTheRegionScrollMode()
     {
         PageBodyHost host = new();
         host.Show(new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])])));
@@ -230,7 +230,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "段按段序逐段换承载视图，视图选择只由段形状决定")]
-    public void The_view_follows_the_segment_shape()
+    public void TheViewFollowsTheSegmentShape()
     {
         PageBodyHost host = new();
         PageSegment[] segments =
@@ -261,7 +261,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "时间线交自滚动视图，内容行数取视口高度并可以获得焦点")]
-    public void Timeline_goes_to_the_timeline_view()
+    public void TimelineGoesToTheTimelineView()
     {
         PageBodyHost host = new() { Width = 40, Height = 10 };
         host.Show(new PageSegment.Timeline(
@@ -278,7 +278,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格列宽随可见宽度分配并写入列样式")]
-    public void Table_column_widths_follow_the_view_width()
+    public void TableColumnWidthsFollowTheViewWidth()
     {
         PageBodyHost host = new() { Width = 40, Height = 10 };
         host.Show(new PageSegment.Table(new PageTable(
@@ -292,7 +292,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格行与树节点用 Enter 或双击交出动作，一次请求只交出一个动作")]
-    public void Enter_and_double_click_share_one_path_on_rows_and_nodes()
+    public void EnterAndDoubleClickShareOnePathOnRowsAndNodes()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
@@ -321,7 +321,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "只读表格行与只读树节点按 Enter 或双击都不交出动作")]
-    public void Read_only_rows_and_nodes_invoke_nothing()
+    public void ReadOnlyRowsAndNodesInvokeNothing()
     {
         PageBodyHost host = new();
         List<PageRowAction> activated = [];
@@ -342,7 +342,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "空格留给表格扩展选区与树展开勾选，不交出动作")]
-    public void Space_keeps_the_native_meaning_of_rows_and_nodes()
+    public void SpaceKeepsTheNativeMeaningOfRowsAndNodes()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
@@ -362,7 +362,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "单击只选中表格行与树节点，不交出动作")]
-    public void A_single_click_only_selects()
+    public void ASingleClickOnlySelects()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
@@ -382,7 +382,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格没有选择时按 Enter 不交出动作")]
-    public void A_table_without_a_selection_invokes_nothing()
+    public void ATableWithoutASelectionInvokesNothing()
     {
         PageBodyHost host = new();
         List<PageRowAction> activated = [];
@@ -398,7 +398,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格重建后按行目标标识复原选择")]
-    public void Table_selection_is_restored_by_target()
+    public void TableSelectionIsRestoredByTarget()
     {
         PageTableRow first = Row("甲", "a");
         PageTableRow second = Row("乙", "b");
@@ -413,7 +413,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "带动作的树重建后按节点路径复原选择")]
-    public void Tree_selection_is_restored_by_path()
+    public void TreeSelectionIsRestoredByPath()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageSegment.Tree segment = new(new PageTree(
@@ -431,7 +431,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格分区标题画在表头上方，表格让出标题行")]
-    public void A_table_title_sits_above_the_header()
+    public void ATableTitleSitsAboveTheHeader()
     {
         PageBodyHost host = new() { Width = 40, Height = 10 };
         host.Show(new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])]))
@@ -447,7 +447,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格选中行把标题行与表头行计入内容行号")]
-    public void Table_selection_reports_the_content_row()
+    public void TableSelectionReportsTheContentRow()
     {
         PageBodyHost host = new() { Width = 40, Height = 10 };
         host.Show(new PageSegment.Table(new PageTable(
@@ -467,7 +467,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "表格行按携带的色调取行方案，只读行的选中外观与正常相同")]
-    public void Table_rows_take_their_tone()
+    public void TableRowsTakeTheirTone()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
@@ -497,7 +497,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "只读表格段不可聚焦，选中不改变行外观")]
-    public void A_read_only_table_cannot_take_focus()
+    public void AReadOnlyTableCannotTakeFocus()
     {
         PageBodyHost host = new();
         host.Show(new PageSegment.Table(new PageTable(["列"], [new PageTableRow(["值"])])));
@@ -511,7 +511,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "带动作的表格段可以聚焦，行选中沿用默认外观")]
-    public void An_actionable_table_can_take_focus()
+    public void AnActionableTableCanTakeFocus()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();
@@ -524,7 +524,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "只读树不可聚焦，节点选中不改变外观")]
-    public void A_read_only_tree_cannot_take_focus()
+    public void AReadOnlyTreeCannotTakeFocus()
     {
         PageBodyHost host = new();
         host.Show(new PageSegment.Tree(new PageTree([new PageTreeNode("根", [])])));
@@ -541,7 +541,7 @@ public sealed class PageBodyHostTests
     }
 
     [Fact(DisplayName = "带动作的树可以聚焦，节点选中沿用树方案")]
-    public void An_actionable_tree_can_take_focus()
+    public void AnActionableTreeCanTakeFocus()
     {
         PageRowAction action = PageRowAction.Open(new PageDescriptor("目标", "目标", []));
         PageBodyHost host = new();

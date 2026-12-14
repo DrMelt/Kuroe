@@ -7,7 +7,7 @@ namespace Kuroe.Maf.Control.Tests;
 public sealed class MafWorkflowPrimitiveTests
 {
     [Fact(DisplayName = "开始执行器向两个入口扇出")]
-    public async Task Start_executor_fans_out_to_two_entries()
+    public async Task StartExecutorFansOutToTwoEntries()
     {
         FanOutStart start = new("start");
         Recorder left = new("left");
@@ -25,7 +25,7 @@ public sealed class MafWorkflowPrimitiveTests
     }
 
     [Fact(DisplayName = "汇合执行器等待全部组来源后只完成一次")]
-    public async Task Join_executor_waits_for_all_group_sources()
+    public async Task JoinExecutorWaitsForAllGroupSources()
     {
         FanOutStart start = new("start");
         Relay left = new("left");
@@ -47,7 +47,7 @@ public sealed class MafWorkflowPrimitiveTests
     }
 
     [Fact(DisplayName = "一个执行器写入的状态在下一超步可见")]
-    public async Task State_written_by_one_executor_is_visible_to_the_next()
+    public async Task StateWrittenByOneExecutorIsVisibleToTheNext()
     {
         FanOutStart start = new("start");
         StateWriter writer = new("writer");
@@ -64,7 +64,7 @@ public sealed class MafWorkflowPrimitiveTests
     }
 
     [Fact(DisplayName = "回边推进在达到执行上限后停止")]
-    public async Task Cycle_stops_at_the_execution_cap()
+    public async Task CycleStopsAtTheExecutionCap()
     {
         const int cap = 3;
         CycleStart start = new("start");
@@ -84,7 +84,7 @@ public sealed class MafWorkflowPrimitiveTests
     }
 
     [Fact(DisplayName = "来源不发送消息时屏障不释放")]
-    public async Task Barrier_does_not_release_when_one_source_is_silent()
+    public async Task BarrierDoesNotReleaseWhenOneSourceIsSilent()
     {
         FanOutStart start = new("start");
         BarrierSource source = new("source");

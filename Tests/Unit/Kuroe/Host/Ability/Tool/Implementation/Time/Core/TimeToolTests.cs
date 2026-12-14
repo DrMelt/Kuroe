@@ -9,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Time.Tests;
 public sealed class TimeToolTests
 {
     [Fact(DisplayName = "本地时间输出携带 UTC 偏移")]
-    public void GetLocalTime_output_carries_utc_offset()
+    public void GetLocalTimeOutputCarriesUtcOffset()
     {
         TimeZoneInfo zone = TimeZoneInfo.CreateCustomTimeZone("UTC+08", TimeSpan.FromHours(8), "UTC+08", "UTC+08");
         TimeTool tool = new(new FixedClock(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(8)), zone));

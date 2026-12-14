@@ -16,7 +16,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
     [Fact(DisplayName = "当前版本是记录条目与执行器报告并存的 26，前一版按版本不符拒绝")]
-    public void The_current_version_is_the_record_entries_and_executor_report_26()
+    public void TheCurrentVersionIsTheRecordEntriesAndExecutorReport26()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
@@ -27,7 +27,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入输出当前版本")]
-    public void Write_emits_current_version()
+    public void WriteEmitsCurrentVersion()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -35,13 +35,13 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "读取拒绝格式错误的 JSON")]
-    public void Read_rejects_malformed_json()
+    public void ReadRejectsMalformedJson()
     {
         Assert.True(TaskRecordCodecs.Codec().Read("{").IsError);
     }
 
     [Fact(DisplayName = "读取拒绝未知版本")]
-    public void Read_rejects_unknown_version()
+    public void ReadRejectsUnknownVersion()
     {
         const string future = """{"Version":999,"Task":{}}""";
 
@@ -49,7 +49,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "读取接受当前版本")]
-    public void Read_accepts_current_version()
+    public void ReadAcceptsCurrentVersion()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
@@ -59,7 +59,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "读取在映射字段前拒绝不支持的旧版本")]
-    public void Read_rejects_unsupported_old_version_before_mapping_fields()
+    public void ReadRejectsUnsupportedOldVersionBeforeMappingFields()
     {
         const string legacy = """{"Version":1,"Task":{"Nodes":[{"Kind":"Executable","PublishedExecution":1}]}}""";
 
@@ -72,7 +72,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [InlineData(15, Label = "版本十五")]
     [InlineData(22, Label = "版本二十二")]
     [InlineData(23, Label = "版本二十三")]
-    public void Read_rejects_previous_versions(int version)
+    public void ReadRejectsPreviousVersions(int version)
     {
         string previous = $"{{\"Version\":{version},\"Task\":{{}}}}";
 
@@ -80,7 +80,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入输出端口历史且不内联发布")]
-    public void Write_emits_port_history_without_inline_publication()
+    public void WriteEmitsPortHistoryWithoutInlinePublication()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -89,7 +89,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入为重跑目标保留存档字段名")]
-    public void Write_keeps_archive_field_name_for_rerun_targets()
+    public void WriteKeepsArchiveFieldNameForRerunTargets()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -98,7 +98,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入输出保存时间与阻塞字段")]
-    public void Write_emits_save_time_and_block_fields()
+    public void WriteEmitsSaveTimeAndBlockFields()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -108,7 +108,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入与读取保留执行器身份与报告")]
-    public void Write_and_read_preserve_the_executor_and_the_report()
+    public void WriteAndReadPreserveTheExecutorAndTheReport()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
@@ -125,7 +125,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入与读取保留执行记录条目")]
-    public void Write_and_read_preserve_execution_record_entries()
+    public void WriteAndReadPreserveExecutionRecordEntries()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         TaskRecord original = TaskRecordFixture.Create();
@@ -147,7 +147,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "读取保留未记录报告")]
-    public void Read_keeps_the_not_recorded_report()
+    public void ReadKeepsTheNotRecordedReport()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         TaskRecord loaded = codec.Read(codec.Write(TaskRecordFixture.Create()).ThrowIfError()).ThrowIfError();
@@ -157,27 +157,27 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "读取拒绝缺少执行器身份")]
-    public void Read_rejects_a_missing_executor() =>
+    public void ReadRejectsAMissingExecutor() =>
         AssertRejected((execution, _) => execution.Remove("Executor"));
 
     [Fact(DisplayName = "读取拒绝缺少执行器报告")]
-    public void Read_rejects_a_missing_report() =>
+    public void ReadRejectsAMissingReport() =>
         AssertRejected((execution, _) => execution.Remove("Report"));
 
     [Fact(DisplayName = "读取拒绝缺少报告格式")]
-    public void Read_rejects_a_report_without_a_format() =>
+    public void ReadRejectsAReportWithoutAFormat() =>
         AssertRejected((_, report) => report.Remove("Format"));
 
     [Fact(DisplayName = "读取拒绝缺少报告负载")]
-    public void Read_rejects_a_report_without_a_payload() =>
+    public void ReadRejectsAReportWithoutAPayload() =>
         AssertRejected((_, report) => report.Remove("Payload"));
 
     [Fact(DisplayName = "读取拒绝旧版尝试字段")]
-    public void Read_rejects_the_legacy_attempt_field() =>
+    public void ReadRejectsTheLegacyAttemptField() =>
         AssertRejected((execution, _) => execution["Attempt"] = 2);
 
     [Fact(DisplayName = "写入省略旧版尝试字段")]
-    public void Write_omits_legacy_attempt_field()
+    public void WriteOmitsLegacyAttemptField()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -207,7 +207,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入输出上下文用量")]
-    public void Write_emits_context_tokens()
+    public void WriteEmitsContextTokens()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -215,7 +215,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入与读取保留恢复数据")]
-    public void Write_and_read_preserve_restore_data()
+    public void WriteAndReadPreserveRestoreData()
     {
         TaskRecord record = TaskRecordFixture.Create();
         ExecutionRecord first = record.Executions[0] with
@@ -235,7 +235,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入与读取保留输出状态的两段端口表")]
-    public void Write_and_read_preserve_both_output_sections()
+    public void WriteAndReadPreserveBothOutputSections()
     {
         TaskRecord record = TaskRecordFixture.Create();
         Execution.Shared.Ports.ExecutionPortName contractPort = new("结论");
@@ -272,7 +272,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入与读取保留无法完成上报")]
-    public void Write_and_read_preserve_the_cannot_complete_report()
+    public void WriteAndReadPreserveTheCannotCompleteReport()
     {
         TaskRecord record = TaskRecordFixture.Create();
         ExecutionRecord first = record.Executions[0] with
@@ -295,7 +295,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入保留非 ASCII 字符")]
-    public void Write_keeps_non_ascii_characters()
+    public void WriteKeepsNonAsciiCharacters()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
@@ -303,7 +303,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     }
 
     [Fact(DisplayName = "写入保留报告与恢复负载中的非 ASCII 字符")]
-    public void Write_keeps_non_ascii_characters_in_payloads()
+    public void WriteKeepsNonAsciiCharactersInPayloads()
     {
         TaskRecord record = TaskRecordFixture.Create();
         ExecutionRecord first = record.Executions[0] with

@@ -10,7 +10,7 @@ namespace Kuroe.Host.Ability.Tool.Json.Tests;
 public sealed class ToolConfigsTests
 {
     [Fact(DisplayName = "注册表保持注册顺序")]
-    public void Registry_keeps_registration_order()
+    public void RegistryKeepsRegistrationOrder()
     {
         ToolConfigFormats formats = new();
         formats.Register(Stub("a"));
@@ -20,7 +20,7 @@ public sealed class ToolConfigsTests
     }
 
     [Fact(DisplayName = "注册表就地替换同标识格式")]
-    public void Registry_replaces_the_same_format_id_in_place()
+    public void RegistryReplacesTheSameFormatIdInPlace()
     {
         ToolConfigFormats formats = new();
         FakeToolConfigFormat first = Stub("a");
@@ -34,7 +34,7 @@ public sealed class ToolConfigsTests
     }
 
     [Fact(DisplayName = "没有注册格式时装载返回空")]
-    public void Load_returns_empty_when_nothing_is_registered()
+    public void LoadReturnsEmptyWhenNothingIsRegistered()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded =
             ToolConfigs.Load(new ToolConfigFormats(), [], new ToolConfigContext("work"));
@@ -44,7 +44,7 @@ public sealed class ToolConfigsTests
     }
 
     [Fact(DisplayName = "装载按文档顺序合并")]
-    public void Load_merges_documents_in_order()
+    public void LoadMergesDocumentsInOrder()
     {
         ToolConfigFormats formats = new();
         formats.Register(Stub("a", Tool("a"), Tool("b")));
@@ -60,7 +60,7 @@ public sealed class ToolConfigsTests
     }
 
     [Fact(DisplayName = "装载报告跨文档的重复路径")]
-    public void Load_reports_duplicate_paths_across_documents()
+    public void LoadReportsDuplicatePathsAcrossDocuments()
     {
         ToolConfigFormats formats = new();
         formats.Register(Stub("a", Tool("a")));
@@ -75,7 +75,7 @@ public sealed class ToolConfigsTests
     }
 
     [Fact(DisplayName = "装载收集每份文档的错误")]
-    public void Load_collects_errors_from_every_document()
+    public void LoadCollectsErrorsFromEveryDocument()
     {
         ToolConfigFormats formats = new();
         formats.Register(new FakeToolConfigFormat("a", ToolConfigErrors.Format("a 不是合法的 JSON 形状。")));
@@ -90,7 +90,7 @@ public sealed class ToolConfigsTests
     }
 
     [Fact(DisplayName = "装载报告未注册的配置格式")]
-    public void Load_reports_an_unregistered_format()
+    public void LoadReportsAnUnregisteredFormat()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded =
             ToolConfigs.Load(new ToolConfigFormats(), [Document("missing")], new ToolConfigContext("work"));

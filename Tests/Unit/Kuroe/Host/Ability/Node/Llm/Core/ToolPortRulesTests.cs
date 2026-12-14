@@ -21,7 +21,7 @@ public sealed class ToolPortRulesTests
     private static readonly IToolContractCatalog Catalog = new FakeCatalog(Build, Read, Write, Info);
 
     [Fact(DisplayName = "前缀映射覆盖每个白名单工具")]
-    public void Prefix_mapping_covers_every_whitelisted_tool()
+    public void PrefixMappingCoversEveryWhitelistedTool()
     {
         LlmParameters parameters = new()
         {
@@ -33,7 +33,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "白名单变量工具缺少映射被拒绝")]
-    public void Missing_mapping_for_a_whitelisted_variable_tool_is_rejected()
+    public void MissingMappingForAWhitelistedVariableToolIsRejected()
     {
         LlmParameters parameters = new() { Tools = [new ToolPath("file/read")] };
 
@@ -42,7 +42,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "未知变量被拒绝")]
-    public void Unknown_variable_is_rejected()
+    public void UnknownVariableIsRejected()
     {
         LlmParameters parameters = new()
         {
@@ -62,7 +62,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "缺少变量被拒绝")]
-    public void Missing_variable_is_rejected()
+    public void MissingVariableIsRejected()
     {
         LlmParameters parameters = new()
         {
@@ -78,7 +78,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "未知工具被拒绝")]
-    public void Unknown_tool_is_rejected()
+    public void UnknownToolIsRejected()
     {
         LlmParameters parameters = new()
         {
@@ -91,7 +91,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "白名单之外的映射被拒绝")]
-    public void Mapping_outside_the_whitelist_is_rejected()
+    public void MappingOutsideTheWhitelistIsRejected()
     {
         LlmParameters parameters = new()
         {
@@ -104,7 +104,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "为没有变量的工具做映射被拒绝")]
-    public void Mapping_a_tool_without_variables_is_rejected()
+    public void MappingAToolWithoutVariablesIsRejected()
     {
         LlmParameters parameters = new()
         {
@@ -117,7 +117,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "最长前缀优先且具体映射覆盖父项")]
-    public void Longest_prefix_wins_and_specific_mapping_overrides_the_parent()
+    public void LongestPrefixWinsAndSpecificMappingOverridesTheParent()
     {
         LlmParameters parameters = new()
         {
@@ -133,7 +133,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "映射端口必须是文本")]
-    public void A_mapped_port_must_be_text()
+    public void AMappedPortMustBeText()
     {
         LlmParameters parameters = new()
         {
@@ -146,7 +146,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "映射端口必须已声明")]
-    public void A_mapped_port_must_be_declared()
+    public void AMappedPortMustBeDeclared()
     {
         LlmParameters parameters = new()
         {
@@ -159,7 +159,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "空映射键被拒绝")]
-    public void An_empty_mapping_key_is_rejected()
+    public void AnEmptyMappingKeyIsRejected()
     {
         LlmParameters parameters = new()
         {
@@ -172,7 +172,7 @@ public sealed class ToolPortRulesTests
     }
 
     [Fact(DisplayName = "空变量名被拒绝")]
-    public void An_empty_variable_name_is_rejected()
+    public void AnEmptyVariableNameIsRejected()
     {
         LlmParameters parameters = new()
         {

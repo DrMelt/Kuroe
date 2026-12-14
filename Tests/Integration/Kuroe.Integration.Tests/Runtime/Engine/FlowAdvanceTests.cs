@@ -11,7 +11,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class FlowAdvanceTests
 {
     [Fact(DisplayName = "空流程库按名提交被拒绝")]
-    public void Empty_flow_library_rejects_submit_by_name()
+    public void EmptyFlowLibraryRejectsSubmitByName()
     {
         using TestEnvironment environment = TestEnvironment.Create(flowsJson: "{}");
 
@@ -24,7 +24,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "计划与实施节点完成整条任务")]
-    public void Plan_implement_completes_task()
+    public void PlanImplementCompletesTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -38,7 +38,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "长开始输入完整到达执行")]
-    public void Long_start_input_reaches_execution_untruncated()
+    public void LongStartInputReachesExecutionUntruncated()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         string goal = new('值', 3000);
@@ -53,7 +53,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "长上游输出完整到达下游")]
-    public void Long_upstream_output_reaches_downstream_untruncated()
+    public void LongUpstreamOutputReachesDownstreamUntruncated()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         string plan = new('计', 3000);
@@ -71,7 +71,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "计划上的审批停到批准")]
-    public void Approval_on_plan_parks_until_approved()
+    public void ApprovalOnPlanParksUntilApproved()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReviewOnPlanFlow);
 
@@ -92,7 +92,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "计划步骤未提交时任务阻塞")]
-    public void Plan_step_without_submission_blocks_task()
+    public void PlanStepWithoutSubmissionBlocksTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.SubmitsPorts = false;
@@ -107,7 +107,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "计划未收口后重跑重新执行计划")]
-    public void Plan_uncollected_then_rerun_reexecutes_plan()
+    public void PlanUncollectedThenRerunReexecutesPlan()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.SubmitsPorts = false;
@@ -126,7 +126,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "执行失败后重跑重新执行节点")]
-    public void Execution_failure_then_rerun_reexecutes_the_node()
+    public void ExecutionFailureThenRerunReexecutesTheNode()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "分配执行";
@@ -143,7 +143,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "阻塞后取消任务收口")]
-    public void Cancel_after_block_settles_the_task()
+    public void CancelAfterBlockSettlesTheTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "分配执行";
@@ -161,7 +161,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "取消任务停止全部执行")]
-    public void Cancel_task_stops_every_execution()
+    public void CancelTaskStopsEveryExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -176,7 +176,7 @@ public sealed class FlowAdvanceTests
         Assert.DoesNotContain(canceled.View.Steps, step => step.Block is not null);
     }
     [Fact(DisplayName = "暂停中断运行执行恢复后等待重跑")]
-    public void Pause_interrupts_running_execution_and_resume_waits_for_rerun()
+    public void PauseInterruptsRunningExecutionAndResumeWaitsForRerun()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -205,7 +205,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "等待时暂停拒绝输入直到恢复")]
-    public async Task Pause_while_waiting_rejects_input_until_resume()
+    public async Task PauseWhileWaitingRejectsInputUntilResume()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReviewOnPlanFlow);
 
@@ -228,7 +228,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "已完成任务不能暂停或终止")]
-    public void Done_task_cannot_pause_or_terminate()
+    public void DoneTaskCannotPauseOrTerminate()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -246,7 +246,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "活跃任务不能恢复")]
-    public void Active_task_cannot_resume()
+    public void ActiveTaskCannotResume()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -262,7 +262,7 @@ public sealed class FlowAdvanceTests
     }
 
     [Fact(DisplayName = "关闭保留控制状态并中断执行")]
-    public async Task Shutdown_keeps_control_state_and_interrupts_executions()
+    public async Task ShutdownKeepsControlStateAndInterruptsExecutions()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -280,7 +280,7 @@ public sealed class FlowAdvanceTests
 
 
     [Fact(DisplayName = "批准一个审批后另一个保持等待")]
-    public void Approve_one_approval_keeps_the_other_waiting()
+    public void ApproveOneApprovalKeepsTheOtherWaiting()
     {
         using TestEnvironment environment = TestEnvironment.Create(ParallelApprovalFlow);
 

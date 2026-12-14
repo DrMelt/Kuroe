@@ -9,7 +9,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class ToneLinesViewTests
 {
     [Fact(DisplayName = "内容行数按给出的行给出")]
-    public void Content_rows_follow_the_lines()
+    public void ContentRowsFollowTheLines()
     {
         ToneLinesView view = new();
 
@@ -19,7 +19,7 @@ public sealed class ToneLinesViewTests
     }
 
     [Fact(DisplayName = "鼠标滚轮交给区域")]
-    public void Mouse_wheel_is_left_to_the_region()
+    public void MouseWheelIsLeftToTheRegion()
     {
         ToneLinesView view = new();
         view.Show(Lines(20));
@@ -33,7 +33,7 @@ public sealed class ToneLinesViewTests
     }
 
     [Fact(DisplayName = "固定文本区不接受焦点")]
-    public void A_fixed_text_view_does_not_accept_focus()
+    public void AFixedTextViewDoesNotAcceptFocus()
     {
         ToneLinesView view = new();
 

@@ -19,7 +19,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     private readonly RecordingTaskRecordStore _store = new();
 
     [Fact(DisplayName = "刷新写入有变更的任务")]
-    public async Task Flush_writes_dirty_task()
+    public async Task FlushWritesDirtyTask()
     {
         TaskId id = _environment.Submit("写存档");
         TaskRecordCoordinator coordinator = CreateCoordinator();
@@ -32,7 +32,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "刷新单个任务写入其存档")]
-    public async Task Flush_single_task_writes_it()
+    public async Task FlushSingleTaskWritesIt()
     {
         TaskId id = _environment.Submit("写单个任务");
         TaskRecordCoordinator coordinator = CreateCoordinator();
@@ -43,7 +43,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "任务变更时无需显式刷新即写入")]
-    public async Task Change_writes_without_explicit_flush()
+    public async Task ChangeWritesWithoutExplicitFlush()
     {
         _ = CreateCoordinator();
         TaskId id = _environment.Submit("自动写盘");
@@ -54,7 +54,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "阻塞任务无需显式刷新即写入原因")]
-    public async Task Blocked_task_writes_reason_without_explicit_flush()
+    public async Task BlockedTaskWritesReasonWithoutExplicitFlush()
     {
         _ = CreateCoordinator();
         _environment.Runner.SubmitsPorts = false;
@@ -73,7 +73,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "未标记变更的刷新不写入")]
-    public async Task Flush_without_mark_writes_nothing()
+    public async Task FlushWithoutMarkWritesNothing()
     {
         TaskRecordCoordinator coordinator = CreateCoordinator();
 
@@ -83,7 +83,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "释放后不再写入")]
-    public async Task Dispose_stops_writes()
+    public async Task DisposeStopsWrites()
     {
         TaskId id = _environment.Submit("释放后");
         TaskRecordCoordinator coordinator = CreateCoordinator();
@@ -96,7 +96,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "移除任务删除存档")]
-    public void Remove_deletes_record()
+    public void RemoveDeletesRecord()
     {
         TaskRecord record = TaskRecordFixture.Create();
         Assert.False(_store.Write(record).IsError);
@@ -109,7 +109,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "完成的任务写入终态存档")]
-    public async Task Completed_task_writes_terminal_record()
+    public async Task CompletedTaskWritesTerminalRecord()
     {
         _ = CreateCoordinator();
         TaskId id = _environment.Submit("完成写盘");
@@ -121,7 +121,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "写入失败时存档保留到下次刷新")]
-    public async Task Write_failure_keeps_record_pending_until_next_flush()
+    public async Task WriteFailureKeepsRecordPendingUntilNextFlush()
     {
         TaskId id = _environment.Submit("失败重试");
         InMemoryTaskRecordStore inner = new();
@@ -140,7 +140,7 @@ public sealed class TaskRecordCoordinatorTests : IDisposable
     }
 
     [Fact(DisplayName = "写入期间发生的变更在同次刷新写入")]
-    public async Task Change_during_write_is_written_in_the_same_flush()
+    public async Task ChangeDuringWriteIsWrittenInTheSameFlush()
     {
         TaskId id = _environment.Submit("写入期间变化");
         InMemoryTaskRecordStore inner = new();

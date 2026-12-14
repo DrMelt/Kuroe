@@ -39,7 +39,7 @@ public sealed class FlowKuroeInfoToolTests
     };
 
     [Fact(DisplayName = "流程清单渲染流程名与说明")]
-    public void ListFlows_renders_the_flow_name_and_description()
+    public void ListFlowsRendersTheFlowNameAndDescription()
     {
         FlowListKuroeInfoTool tool = new(new FakeFlowCatalog());
 
@@ -51,7 +51,7 @@ public sealed class FlowKuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程查询渲染展开后的流程")]
-    public void GetFlow_renders_the_expanded_flow()
+    public void GetFlowRendersTheExpandedFlow()
     {
         FlowDetailKuroeInfoTool tool = new(new FakeFlowCatalog());
 
@@ -66,7 +66,7 @@ public sealed class FlowKuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程查询从宿主开始输入表取名")]
-    public void GetFlow_shows_the_host_start_input_from_the_form()
+    public void GetFlowShowsTheHostStartInputFromTheForm()
     {
         FlowDetailKuroeInfoTool tool = new(new FakeFlowCatalog());
 
@@ -76,7 +76,7 @@ public sealed class FlowKuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程查询拒绝缺少或空白名称")]
-    public void GetFlow_rejects_a_missing_or_blank_name()
+    public void GetFlowRejectsAMissingOrBlankName()
     {
         FlowDetailKuroeInfoTool tool = new(new FakeFlowCatalog());
 

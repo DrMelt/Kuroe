@@ -7,6 +7,6 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Execution;
 public sealed class ExecutionIdTests
 {
     [Fact(DisplayName = "执行号渲染为可读文本")]
-    public void Id_renders_for_the_human_reader() =>
+    public void IdRendersForTheHumanReader() =>
         Assert.Equal("执行 #7", new ExecutionId(7).ToString());
 }

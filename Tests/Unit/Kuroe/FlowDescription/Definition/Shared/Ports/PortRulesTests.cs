@@ -9,7 +9,7 @@ namespace Kuroe.FlowDescription.Definition.Shared.Tests.Ports;
 public sealed class PortRulesTests
 {
     [Fact(DisplayName = "提交规则覆盖文本与信号语义")]
-    public void Submission_covers_text_and_signal_semantics()
+    public void SubmissionCoversTextAndSignalSemantics()
     {
         Assert.True(PortRules.RequiresSubmission(PortTypes.Text));
         Assert.True(PortRules.RequiresSubmission(PortTypes.Signal));
@@ -22,7 +22,7 @@ public sealed class PortRulesTests
     }
 
     [Fact(DisplayName = "运行期常量端口只对单次节点可提交")]
-    public void Runtime_constant_ports_are_submittable_only_for_once_nodes()
+    public void RuntimeConstantPortsAreSubmittableOnlyForOnceNodes()
     {
         Port constant = new(new PortName("常量"), PortTypes.Text, mode: PortMode.Constant);
 
@@ -33,7 +33,7 @@ public sealed class PortRulesTests
     }
 
     [Fact(DisplayName = "名称清单列出原始端口名")]
-    public void Names_list_the_original_port_names()
+    public void NamesListTheOriginalPortNames()
     {
         Assert.Equal(
             "结论、通过、完成",

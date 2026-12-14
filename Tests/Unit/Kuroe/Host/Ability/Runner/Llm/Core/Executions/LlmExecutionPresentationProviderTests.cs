@@ -13,11 +13,11 @@ public sealed class LlmExecutionPresentationProviderTests
     private static readonly LlmExecutionPresentationProvider Provider = new();
 
     [Fact(DisplayName = "提供者认领 Llm 执行器身份")]
-    public void The_provider_owns_the_llm_executor_identity() =>
+    public void TheProviderOwnsTheLlmExecutorIdentity() =>
         Assert.Equal(LlmExecutionReports.Executor, Provider.Executor);
 
     [Fact(DisplayName = "按报告与用量解出各字段")]
-    public void The_section_carries_the_report_and_usage_fields()
+    public void TheSectionCarriesTheReportAndUsageFields()
     {
         LlmExecutionReportPayload payload = new(
             ExecutionReportPhase.Failed,
@@ -60,7 +60,7 @@ public sealed class LlmExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "没有失败说明时只留字段")]
-    public void An_empty_report_keeps_the_fields_alone()
+    public void AnEmptyReportKeepsTheFieldsAlone()
     {
         LlmExecutionReportPayload payload = new(
             ExecutionReportPhase.Started,
@@ -87,7 +87,7 @@ public sealed class LlmExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "报告未记录按格式错误报出")]
-    public void An_unrecorded_report_is_a_format_error()
+    public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(LlmExecutionReports.Executor, ExecutionReport.NotRecorded(LlmExecutionReports.Executor)));
@@ -97,7 +97,7 @@ public sealed class LlmExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "其它执行器的报告格式按格式错误报出")]
-    public void Another_executor_report_format_is_a_format_error()
+    public void AnotherExecutorReportFormatIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
@@ -109,7 +109,7 @@ public sealed class LlmExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "负载不可读按格式错误报出")]
-    public void An_unreadable_payload_is_a_format_error()
+    public void AnUnreadablePayloadIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
@@ -121,7 +121,7 @@ public sealed class LlmExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "空负载按格式错误报出")]
-    public void An_empty_payload_is_a_format_error()
+    public void AnEmptyPayloadIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(

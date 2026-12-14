@@ -18,11 +18,11 @@ public sealed class ExecutionRuleEvaluatorTests
     private static readonly ExecutionPortName Other = new("补充");
 
     [Fact(DisplayName = "没有规则表时直接通过")]
-    public void No_rules_pass() =>
+    public void NoRulesPass() =>
         Assert.False(Evaluate([], ExecutionOutputState.Empty).IsError);
 
     [Fact(DisplayName = "执行请求未带规则表时直接通过")]
-    public void A_request_without_rules_passes()
+    public void ARequestWithoutRulesPasses()
     {
         ExecutionRequest request = new(
             new ExecutionOwnerId("task"),
@@ -40,11 +40,11 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "要求触发在已产出且触发时成立")]
-    public void A_fired_port_satisfies_a_fired_requirement() =>
+    public void AFiredPortSatisfiesAFiredRequirement() =>
         Assert.False(Evaluate([Port(Text)], Produced(Fired(Text))).IsError);
 
     [Fact(DisplayName = "要求触发在已产出且不触发时不成立")]
-    public void An_unfired_port_breaks_a_fired_requirement()
+    public void AnUnfiredPortBreaksAFiredRequirement()
     {
         ErrorOr<Success> evaluated = Evaluate([Port(Text)], Produced(Unfired(Text)));
 
@@ -53,11 +53,11 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "要求不触发在已产出且不触发时成立")]
-    public void An_unfired_port_satisfies_an_unfired_requirement() =>
+    public void AnUnfiredPortSatisfiesAnUnfiredRequirement() =>
         Assert.False(Evaluate([Port(Text, ExecutionTriggerState.Unfired)], Produced(Unfired(Text))).IsError);
 
     [Fact(DisplayName = "要求不触发在已产出且触发时不成立")]
-    public void A_fired_port_breaks_an_unfired_requirement()
+    public void AFiredPortBreaksAnUnfiredRequirement()
     {
         ErrorOr<Success> evaluated = Evaluate([Port(Text, ExecutionTriggerState.Unfired)], Produced(Fired(Text)));
 
@@ -66,7 +66,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "未产出端口不被当作不触发")]
-    public void A_missing_port_is_not_an_unfired_port()
+    public void AMissingPortIsNotAnUnfiredPort()
     {
         ErrorOr<Success> evaluated = Evaluate(
             [Port(Text, ExecutionTriggerState.Unfired)],
@@ -78,7 +78,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "临时校验跳过引用端口尚未齐全的规则")]
-    public void Provisional_validation_skips_rules_with_missing_ports()
+    public void ProvisionalValidationSkipsRulesWithMissingPorts()
     {
         ExecutionOutputState outputs = Produced(Unfired(Text));
 
@@ -90,7 +90,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "临时校验不把未产出端口记为不触发成立")]
-    public void Provisional_validation_never_counts_a_missing_port_as_an_unfired_one()
+    public void ProvisionalValidationNeverCountsAMissingPortAsAnUnfiredOne()
     {
         ExecutionExpression rule = new ExecutionExpression.All(
             [Port(Signal, ExecutionTriggerState.Unfired), Port(Text, ExecutionTriggerState.Unfired)]);
@@ -99,7 +99,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "临时校验仍判定端口齐全的规则")]
-    public void Provisional_validation_still_judges_complete_rules()
+    public void ProvisionalValidationStillJudgesCompleteRules()
     {
         ErrorOr<Success> evaluated = Evaluate([Port(Text)], Produced(Unfired(Text)));
 
@@ -108,7 +108,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "最终校验在端口仍缺时返回输出不完整")]
-    public void Final_validation_reports_incomplete_output_for_missing_ports()
+    public void FinalValidationReportsIncompleteOutputForMissingPorts()
     {
         ErrorOr<Success> evaluated = Evaluate(
             [new ExecutionExpression.All([Port(Text), Port(Signal)])],
@@ -122,7 +122,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "最终校验判定端口齐全的规则")]
-    public void Final_validation_judges_a_complete_rule()
+    public void FinalValidationJudgesACompleteRule()
     {
         ErrorOr<Success> evaluated = Evaluate(
             [Port(Text)],
@@ -134,7 +134,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "规则失败与输出不完整使用不同错误码")]
-    public void Rule_failure_and_incomplete_output_use_different_codes()
+    public void RuleFailureAndIncompleteOutputUseDifferentCodes()
     {
         ErrorOr<Success> failed = Evaluate([Port(Text)], Produced(Unfired(Text)));
         ErrorOr<Success> incomplete = Evaluate(
@@ -148,14 +148,14 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "省略 When 时规则恒需成立")]
-    public void Omitting_the_condition_always_requires_the_assertion()
+    public void OmittingTheConditionAlwaysRequiresTheAssertion()
     {
         Assert.True(Evaluate([Port(Signal)], Produced(Unfired(Signal))).IsError);
         Assert.False(Evaluate([Port(Signal)], Produced(Fired(Signal))).IsError);
     }
 
     [Fact(DisplayName = "When 取反后前置条件成立时才要求断言")]
-    public void A_negated_condition_gates_the_assertion()
+    public void ANegatedConditionGatesTheAssertion()
     {
         ExecutionExpression when = Port(Text);
         ExecutionExpression assert = Port(Signal);
@@ -168,7 +168,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "Count 三种比较词都按给定值判定")]
-    public void Count_compares_with_each_comparison()
+    public void CountComparesWithEachComparison()
     {
         ExecutionOutputState outputs = Produced(Fired(Text), Unfired(Signal), Unfired(Other));
 
@@ -181,7 +181,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "无法完成上报不改变求值结果")]
-    public void A_cannot_complete_report_does_not_change_evaluation()
+    public void ACannotCompleteReportDoesNotChangeEvaluation()
     {
         ExecutionOutputState outputs = new(
             ExecutionOutputCache.Empty.WriteTo(ExecutionOutputOrigin.Contract, [Unfired(Text)]),
@@ -194,7 +194,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "求值只看统一视图不区分端口来源段")]
-    public void Evaluation_reads_the_merged_view_only()
+    public void EvaluationReadsTheMergedViewOnly()
     {
         ExecutionOutputState outputs = new(
             ExecutionOutputCache.Empty.WriteTo(ExecutionOutputOrigin.Executor, [Fired(Text)]));
@@ -203,7 +203,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "规则失败带出规则名与提示文本")]
-    public void A_rule_failure_carries_the_name_and_message()
+    public void ARuleFailureCarriesTheNameAndMessage()
     {
         ErrorOr<Success> evaluated = EvaluateRules(
             [new ExecutionRule(new ExecutionRuleName("成稿"), Port(Text), "正文未成稿")],
@@ -214,7 +214,7 @@ public sealed class ExecutionRuleEvaluatorTests
     }
 
     [Fact(DisplayName = "规则状态区分已满足、未满足与待判定")]
-    public void Inspect_reports_rule_outcomes_and_port_states()
+    public void InspectReportsRuleOutcomesAndPortStates()
     {
         ExecutionPortName first = new("第一");
         ExecutionPortName second = new("第二");

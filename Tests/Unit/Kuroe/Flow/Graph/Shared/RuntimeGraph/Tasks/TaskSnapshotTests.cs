@@ -14,7 +14,7 @@ public sealed class TaskSnapshotTests
     private static readonly ExecutorIdentity Executor = new("flow.test.executable");
 
     [Fact(DisplayName = "任务前沿来自最远的已完成叶子")]
-    public void Task_frontier_comes_from_the_furthest_done_leaf()
+    public void TaskFrontierComesFromTheFurthestDoneLeaf()
     {
         Assert.Equal(2, Snap([
             State("制定计划", FlowItemState.Done),
@@ -23,14 +23,14 @@ public sealed class TaskSnapshotTests
     }
 
     [Fact(DisplayName = "没有完成叶子的任务前沿为零")]
-    public void Task_without_done_leaves_has_zero_frontier()
+    public void TaskWithoutDoneLeavesHasZeroFrontier()
     {
         Assert.Equal(0, Snap([State("制定计划", FlowItemState.Running)]).ProgressSteps);
         Assert.Equal(2, Snap([]).TotalSteps);
     }
 
     [Fact(DisplayName = "执行序号按编译顺序")]
-    public void Executable_ordinal_follows_the_compiled_order()
+    public void ExecutableOrdinalFollowsTheCompiledOrder()
     {
         TaskSnapshot snapshot = Snap([]);
 

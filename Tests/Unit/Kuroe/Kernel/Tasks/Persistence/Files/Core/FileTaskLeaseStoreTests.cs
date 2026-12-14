@@ -11,7 +11,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
 
     [Fact(DisplayName = "获取后释放保留锁文件")]
-    public void Acquire_then_release_keeps_the_lock_file()
+    public void AcquireThenReleaseKeepsTheLockFile()
     {
         using FileTaskLeaseStore store = new(_root);
         TaskId id = new(7);
@@ -25,7 +25,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "遗留锁文件不阻止获取")]
-    public void Leftover_lock_file_does_not_block_acquisition()
+    public void LeftoverLockFileDoesNotBlockAcquisition()
     {
         using FileTaskLeaseStore store = new(_root);
         TaskId id = new(12);
@@ -38,7 +38,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "另一个存储不能获取已持有的租约")]
-    public void Another_store_cannot_acquire_a_held_lease()
+    public void AnotherStoreCannotAcquireAHeldLease()
     {
         using FileTaskLeaseStore first = new(_root);
         using FileTaskLeaseStore second = new(_root);
@@ -56,7 +56,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "同一存储拒绝第二个租约")]
-    public void Same_store_rejects_a_second_lease()
+    public void SameStoreRejectsASecondLease()
     {
         using FileTaskLeaseStore store = new(_root);
         TaskId id = new(9);
@@ -70,7 +70,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "不同任务互不阻塞")]
-    public void Different_tasks_do_not_block_each_other()
+    public void DifferentTasksDoNotBlockEachOther()
     {
         using FileTaskLeaseStore store = new(_root);
 
@@ -79,7 +79,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "全部释放释放每个任务")]
-    public void ReleaseAll_frees_every_task()
+    public void ReleaseAllFreesEveryTask()
     {
         using FileTaskLeaseStore first = new(_root);
         using FileTaskLeaseStore second = new(_root);
@@ -95,7 +95,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "释放未持有的任务被忽略")]
-    public void Release_of_an_unheld_task_is_ignored()
+    public void ReleaseOfAnUnheldTaskIsIgnored()
     {
         using FileTaskLeaseStore store = new(_root);
         TaskId id = new(16);
@@ -106,7 +106,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
     }
 
     [Fact(DisplayName = "不可用目录报告失败")]
-    public void Unusable_directory_reports_failure()
+    public void UnusableDirectoryReportsFailure()
     {
         Directory.CreateDirectory(_root);
         string path = Path.Combine(_root, "file");

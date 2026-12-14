@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Nodes;
 public sealed class FileNodeTests
 {
     [Fact(DisplayName = "读取再写入复制文件内容")]
-    public void Read_then_write_copies_the_file()
+    public void ReadThenWriteCopiesTheFile()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReadWriteFlow);
         File.WriteAllText(Path.Combine(environment.Root, "in.txt"), "文件内容");
@@ -21,7 +21,7 @@ public sealed class FileNodeTests
     }
 
     [Fact(DisplayName = "读取内容进入下游执行输入")]
-    public async Task Read_content_enters_the_downstream_execution_input()
+    public async Task ReadContentEntersTheDownstreamExecutionInput()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReadThenLlmFlow);
         await File.WriteAllTextAsync(Path.Combine(environment.Root, "in.txt"), "文件内容", TestContext.Current.CancellationToken);
@@ -36,7 +36,7 @@ public sealed class FileNodeTests
     }
 
     [Fact(DisplayName = "文件缺失时任务阻塞重跑后继续")]
-    public void Missing_file_blocks_the_task_and_rerun_resumes_it()
+    public void MissingFileBlocksTheTaskAndRerunResumesIt()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReadWriteFlow);
 
@@ -55,7 +55,7 @@ public sealed class FileNodeTests
     }
 
     [Fact(DisplayName = "配置的最大字符数截断文件内容")]
-    public void Configured_max_chars_truncates_the_file_content()
+    public void ConfiguredMaxCharsTruncatesTheFileContent()
     {
         using TestEnvironment environment = TestEnvironment.Create(LimitedReadFlow);
         File.WriteAllText(Path.Combine(environment.Root, "in.txt"), "文件内容");
@@ -67,7 +67,7 @@ public sealed class FileNodeTests
     }
 
     [Fact(DisplayName = "工作目录之外的路径阻塞任务")]
-    public void Path_outside_the_working_directory_blocks_the_task()
+    public void PathOutsideTheWorkingDirectoryBlocksTheTask()
     {
         using TestEnvironment environment = TestEnvironment.Create(EscapePathFlow);
 

@@ -24,14 +24,14 @@ public sealed class CommandNodeTypeTests
     private static readonly CommandNodeType Type = new(Parameters);
 
     [Fact(DisplayName = "命令节点名称是文件书写的种类")]
-    public void Name_is_the_kind_written_in_files()
+    public void NameIsTheKindWrittenInFiles()
     {
         Assert.Equal("Command", CommandNodeTypes.Name.Value);
         Assert.Equal(CommandNodeTypes.Name, Type.Kind);
     }
 
     [Fact(DisplayName = "形状以文本与信号输入派发内容输出")]
-    public void Shape_dispatches_content_output_with_text_and_signal_inputs()
+    public void ShapeDispatchesContentOutputWithTextAndSignalInputs()
     {
         NodeTypeShape shape = Type.Shape;
 
@@ -47,7 +47,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "命令类型创建把声明保留在实例上")]
-    public void Create_keeps_the_declaration_on_the_instance()
+    public void CreateKeepsTheDeclarationOnTheInstance()
     {
         INodeType type = CommandNodeTypes.Create(Parameters);
 
@@ -56,10 +56,10 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "普通命令节点通过")]
-    public void Plain_command_node_passes() => Assert.Empty(Failures(Type, Node()));
+    public void PlainCommandNodePasses() => Assert.Empty(Failures(Type, Node()));
 
     [Fact(DisplayName = "要求触发")]
-    public void Trigger_is_required()
+    public void TriggerIsRequired()
     {
         string[] errors = [.. Failures(Type, Node() with { Inputs = [] })];
 
@@ -67,7 +67,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "没有变量映射的文本输入被拒绝")]
-    public void Text_input_without_a_variable_mapping_is_rejected()
+    public void TextInputWithoutAVariableMappingIsRejected()
     {
         InputPort[] inputs =
         [
@@ -80,7 +80,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "信号变量端口被拒绝")]
-    public void A_signal_variable_port_is_rejected()
+    public void ASignalVariablePortIsRejected()
     {
         CommandExecutionParameters parameters = Parameters with
         {
@@ -99,7 +99,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "实参占位符要求变量映射")]
-    public void Argument_placeholders_require_variable_mapping()
+    public void ArgumentPlaceholdersRequireVariableMapping()
     {
         CommandExecutionParameters parameters = Parameters with
         {
@@ -112,7 +112,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "实参占位符接受已映射的文本输入")]
-    public void Argument_placeholders_accept_mapped_text_inputs()
+    public void ArgumentPlaceholdersAcceptMappedTextInputs()
     {
         CommandExecutionParameters parameters = Parameters with
         {
@@ -130,7 +130,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "实参未使用的变量被拒绝")]
-    public void A_variable_not_used_by_arguments_is_rejected()
+    public void AVariableNotUsedByArgumentsIsRejected()
     {
         CommandExecutionParameters parameters = Parameters with
         {
@@ -149,7 +149,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "变量名不能包含空白")]
-    public void Variable_names_must_not_contain_blanks()
+    public void VariableNamesMustNotContainBlanks()
     {
         CommandExecutionParameters parameters = Parameters with
         {
@@ -168,7 +168,7 @@ public sealed class CommandNodeTypeTests
     }
 
     [Fact(DisplayName = "命令节点执行上限必须为正")]
-    public void MaxExecutions_must_be_positive()
+    public void MaxExecutionsMustBePositive()
     {
         NodeSpec node = Node() with { Spec = new ExecutableSpec { MaxExecutions = 0 } };
 

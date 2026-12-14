@@ -13,7 +13,7 @@ public sealed class ExecutionContractRulesTests
     private static readonly ExecutionPortName Required = new("required");
 
     [Fact(DisplayName = "校验接受已声明的必填输出")]
-    public void Validate_accepts_declared_required_output()
+    public void ValidateAcceptsDeclaredRequiredOutput()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
         ExecutionContract contract = new(
@@ -26,7 +26,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "校验拒绝未知输出")]
-    public void Validate_rejects_unknown_output()
+    public void ValidateRejectsUnknownOutput()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
         ExecutionContract contract = new(
@@ -39,7 +39,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "校验只管端口归属，齐备由执行输出完整性判定")]
-    public void Validate_checks_port_ownership_not_completeness()
+    public void ValidateChecksPortOwnershipNotCompleteness()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
@@ -48,11 +48,11 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "无法完成的失败原因文本统一")]
-    public void A_cannot_complete_failure_uses_one_text() =>
+    public void ACannotCompleteFailureUsesOneText() =>
         Assert.Equal("模型报告无法完成：缺少资料", ExecutionContractRules.CannotCompleteFailure(new CannotCompleteReport("缺少资料")));
 
     [Fact(DisplayName = "合并输出接受已声明端口")]
-    public void MergeOutputs_accepts_a_declared_port()
+    public void MergeOutputsAcceptsADeclaredPort()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
@@ -66,7 +66,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "合并输出接受部分端口")]
-    public void MergeOutputs_accepts_a_partial_submission()
+    public void MergeOutputsAcceptsAPartialSubmission()
     {
         ExecutionPortName reason = new("reason");
         ExecutionRequest request = Request(
@@ -84,7 +84,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "合并输出保留未提交的端口")]
-    public void MergeOutputs_keeps_ports_not_submitted()
+    public void MergeOutputsKeepsPortsNotSubmitted()
     {
         ExecutionPortName reason = new("reason");
         ExecutionRequest request = Request(
@@ -107,7 +107,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "合并输出拒绝不再声明的端口")]
-    public void MergeOutputs_rejects_ports_no_longer_declared()
+    public void MergeOutputsRejectsPortsNoLongerDeclared()
     {
         ExecutionPortName removed = new("removed");
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
@@ -126,7 +126,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "合并输出拒绝普通端口上的静默位")]
-    public void MergeOutputs_rejects_a_silent_bit_on_a_plain_port()
+    public void MergeOutputsRejectsASilentBitOnAPlainPort()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
@@ -137,7 +137,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "合并输出拒绝未声明端口")]
-    public void MergeOutputs_rejects_an_undeclared_port()
+    public void MergeOutputsRejectsAnUndeclaredPort()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
@@ -148,7 +148,7 @@ public sealed class ExecutionContractRulesTests
     }
 
     [Fact(DisplayName = "合并输出拒绝重复端口")]
-    public void MergeOutputs_rejects_duplicate_ports()
+    public void MergeOutputsRejectsDuplicatePorts()
     {
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 

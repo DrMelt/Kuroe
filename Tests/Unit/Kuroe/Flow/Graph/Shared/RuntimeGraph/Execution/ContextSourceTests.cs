@@ -10,7 +10,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Execution;
 public sealed class ContextSourceTests
 {
     [Fact(DisplayName = "执行来源指回其执行")]
-    public void ExecutionSource_points_back_to_its_execution()
+    public void ExecutionSourcePointsBackToItsExecution()
     {
         ExecutionId execution = new(7);
         ExecutionSource source = new(execution, NodePath.Of("实施"), new PortName("结论"));
@@ -21,7 +21,7 @@ public sealed class ContextSourceTests
     }
 
     [Fact(DisplayName = "输入与开始来源标明出处")]
-    public void Input_and_start_sources_name_their_origin()
+    public void InputAndStartSourcesNameTheirOrigin()
     {
         InputSource input = new(NodePath.Of("取舍"), new PortName("回答"));
         StartSource start = new(new PortName("目标"));
@@ -33,7 +33,7 @@ public sealed class ContextSourceTests
     }
 
     [Fact(DisplayName = "上下文值保留出处与文本")]
-    public void Context_value_keeps_origin_and_text()
+    public void ContextValueKeepsOriginAndText()
     {
         ContextValue value = new(new StartSource(new PortName("目标")), "做出一个示例");
 
@@ -42,7 +42,7 @@ public sealed class ContextSourceTests
     }
 
     [Fact(DisplayName = "容器端口来源标明容器")]
-    public void Container_port_source_names_its_container()
+    public void ContainerPortSourceNamesItsContainer()
     {
         ContainerPortSource container = new(NodePath.Of("文档组"), new PortName("结论"));
 
@@ -51,7 +51,7 @@ public sealed class ContextSourceTests
     }
 
     [Fact(DisplayName = "静态来源标明值出处")]
-    public void Static_sources_name_the_value_origin()
+    public void StaticSourcesNameTheValueOrigin()
     {
         DefaultSource fallback = new(NodePath.Of("实施"), new PortName("格式"));
         ConstantSource source = new(NodePath.Of("整体", "制定大纲"), new PortName("大纲"));

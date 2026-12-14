@@ -11,7 +11,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.StaticGraph;
 public sealed class PortDeclarationTests
 {
     [Fact(DisplayName = "端口表按名查找声明")]
-    public void Port_table_finds_declarations_by_name()
+    public void PortTableFindsDeclarationsByName()
     {
         IReadOnlyList<Port> outputs = [new Port(new PortName("结论"), PortTypes.Text), new Port(new PortName("上下文"), PortTypes.Context)];
         IReadOnlyList<InputPort> inputs = [new InputPort(new PortName("目标")), new InputPort(new PortName("催办"), PortTypes.Signal)];
@@ -23,7 +23,7 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "常量模式输出不触发")]
-    public void Constant_mode_outputs_do_not_trigger()
+    public void ConstantModeOutputsDoNotTrigger()
     {
         Port output = new(new PortName("常量"), PortTypes.Text, mode: PortMode.Constant);
         InputPort input = new(new PortName("配置"), PortTypes.Context);
@@ -34,14 +34,14 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "端口把名称渲染为文本")]
-    public void Port_renders_its_name_as_text()
+    public void PortRendersItsNameAsText()
     {
         Assert.Equal("结论", new Port(new PortName("结论"), PortTypes.Text).ToString());
         Assert.Equal("目标", new InputPort(new PortName("目标")).ToString());
     }
 
     [Fact(DisplayName = "端口引用显示绑定与命名形式")]
-    public void Port_ref_displays_bound_and_named_forms()
+    public void PortRefDisplaysBoundAndNamedForms()
     {
         PortRef bound = PortRef.Bound(new PortName("目标"));
         PortRef named = PortRef.Named(new NodeLabel("分析"), new PortName("结论"));
@@ -53,7 +53,7 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "执行节点报告声明的端口类别")]
-    public void Executable_reports_its_declared_port_kinds()
+    public void ExecutableReportsItsDeclaredPortKinds()
     {
         ExecutableNode executable = Executable([new Port(new PortName("结论"), PortTypes.Text)]);
 
@@ -64,7 +64,7 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "执行节点保留声明的输入默认值")]
-    public void Executable_keeps_declared_input_defaults()
+    public void ExecutableKeepsDeclaredInputDefaults()
     {
         InputPort input = new(new PortName("背景"), PortTypes.Text, null, "固定背景");
         ExecutableNode executable = Executable([]) with { Inputs = [input] };
@@ -73,7 +73,7 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "没有待提交端口的执行节点没有模型输出")]
-    public void Executable_without_ports_to_submit_has_no_model_output()
+    public void ExecutableWithoutPortsToSubmitHasNoModelOutput()
     {
         ExecutableNode executable = Executable([new Port(new PortName("上下文"), PortTypes.Context)]);
 
@@ -81,7 +81,7 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "信号端口提交时不带内容")]
-    public void Signal_port_is_submitted_without_content()
+    public void SignalPortIsSubmittedWithoutContent()
     {
         ExecutableNode executable = Executable([new Port(new PortName("完成"), PortTypes.Signal)]);
 
@@ -89,7 +89,7 @@ public sealed class PortDeclarationTests
     }
 
     [Fact(DisplayName = "开始端口暴露输出")]
-    public void Start_ports_expose_outputs()
+    public void StartPortsExposeOutputs()
     {
         IReadOnlyList<Port> ports = [new Port(new PortName("目标"), PortTypes.Text)];
 

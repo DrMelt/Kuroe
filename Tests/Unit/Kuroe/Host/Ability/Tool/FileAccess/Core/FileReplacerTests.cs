@@ -15,7 +15,7 @@ public sealed class FileReplacerTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "替换改变每个匹配的文件")]
-    public void Replace_changes_every_matching_file()
+    public void ReplaceChangesEveryMatchingFile()
     {
         string first = Path.Combine(_root, "a.txt");
         string second = Path.Combine(_root, "sub", "b.txt");
@@ -32,7 +32,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换按原文换行匹配")]
-    public void Replace_matches_raw_newlines_in_patterns()
+    public void ReplaceMatchesRawNewlinesInPatterns()
     {
         string file = Path.Combine(_root, "a.txt");
         _files.AddFile(file, "one\r\ntwo");
@@ -44,7 +44,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换按名称过滤")]
-    public void Replace_filters_by_name()
+    public void ReplaceFiltersByName()
     {
         string code = Path.Combine(_root, "a.cs");
         string text = Path.Combine(_root, "a.md");
@@ -59,7 +59,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换跳过二进制文件")]
-    public void Replace_skips_binary_files()
+    public void ReplaceSkipsBinaryFiles()
     {
         string text = Path.Combine(_root, "a.txt");
         string binary = Path.Combine(_root, "b.bin");
@@ -73,7 +73,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "文件替换试运行不写入")]
-    public void Replace_dry_run_does_not_write()
+    public void ReplaceDryRunDoesNotWrite()
     {
         string file = Path.Combine(_root, "a.txt");
         _files.AddFile(file, "needle");
@@ -85,7 +85,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换报告没有匹配且不触碰文件")]
-    public void Replace_reports_no_match_without_touching_files()
+    public void ReplaceReportsNoMatchWithoutTouchingFiles()
     {
         string file = Path.Combine(_root, "a.txt");
         _files.AddFile(file, "other");
@@ -98,7 +98,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换拒绝越出工作目录的路径")]
-    public void Replace_rejects_path_escaping_working_directory()
+    public void ReplaceRejectsPathEscapingWorkingDirectory()
     {
         ErrorOr<TextReplaceResult> result = new FileReplacer(Scope())
             .Replace(Selection([".."]), Replacement("needle", "x"), dryRun: false, encodingOverride: null);
@@ -108,7 +108,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换跳过禁止目录")]
-    public void Replace_skips_denied_directories()
+    public void ReplaceSkipsDeniedDirectories()
     {
         string file = Path.Combine(_root, ".kuroe", "catalog.json");
         _files.AddFile(file, "needle");
@@ -120,7 +120,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换保留编码与 replacement 原文换行")]
-    public void Replace_preserves_encoding_and_raw_replacement_newlines()
+    public void ReplacePreservesEncodingAndRawReplacementNewlines()
     {
         string file = Path.Combine(_root, "utf16.txt");
         _files.AddFile(file, "a\r\nb", Encoding.Unicode);
@@ -134,7 +134,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换遵循编码覆盖")]
-    public void Replace_honors_encoding_override()
+    public void ReplaceHonorsEncodingOverride()
     {
         string file = Path.Combine(_root, "a.txt");
         _files.AddFile(file, "a");
@@ -149,7 +149,7 @@ public sealed class FileReplacerTests
     }
 
     [Fact(DisplayName = "替换不递归处理替换文本")]
-    public void Replace_does_not_recurse_replacement_text()
+    public void ReplaceDoesNotRecurseReplacementText()
     {
         string file = Path.Combine(_root, "a.txt");
         _files.AddFile(file, "a");

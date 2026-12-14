@@ -20,7 +20,7 @@ namespace Kuroe.Integration.Tests.Hosting;
 public sealed class DialogueHostTests
 {
     [Fact(DisplayName = "未选择模型时报出模型错误")]
-    public async Task Without_model_reports_the_model_error()
+    public async Task WithoutModelReportsTheModelError()
     {
         using TestEnvironment environment = TestEnvironment.Create(seedCatalog: false);
 
@@ -31,7 +31,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "选择模型后通过对话任务回复")]
-    public async Task With_model_replies_through_dialogue_task()
+    public async Task WithModelRepliesThroughDialogueTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -44,7 +44,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "多轮在同一对话任务上接续")]
-    public async Task Rounds_continue_on_the_same_dialogue_task()
+    public async Task RoundsContinueOnTheSameDialogueTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         int round = 0;
@@ -60,7 +60,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "切换模式保留对话任务并改变下一轮工具")]
-    public async Task Switching_mode_keeps_the_dialogue_task_and_changes_the_next_round_tools()
+    public async Task SwitchingModeKeepsTheDialogueTaskAndChangesTheNextRoundTools()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -86,7 +86,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "建立会话时给出的模式作用于首轮")]
-    public async Task The_mode_given_at_creation_applies_to_the_first_round()
+    public async Task TheModeGivenAtCreationAppliesToTheFirstRound()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -101,7 +101,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "下一轮从上次执行会话快照继续")]
-    public async Task Rounds_continue_from_the_previous_execution_session_snapshot()
+    public async Task RoundsContinueFromThePreviousExecutionSessionSnapshot()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -121,7 +121,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "语言变化不改变已有会话，新会话使用新语言")]
-    public async Task Language_change_keeps_the_existing_session_and_applies_to_a_new_session()
+    public async Task LanguageChangeKeepsTheExistingSessionAndAppliesToANewSession()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -138,7 +138,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "模型变化不改变已有会话，新会话使用新模型")]
-    public async Task Model_change_keeps_the_existing_session_and_applies_to_a_new_session()
+    public async Task ModelChangeKeepsTheExistingSessionAndAppliesToANewSession()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -163,7 +163,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "各会话保持独立的任务与模式")]
-    public async Task Sessions_keep_separate_tasks_and_modes()
+    public async Task SessionsKeepSeparateTasksAndModes()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -180,7 +180,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "运行中的会话拒绝第二次发送")]
-    public async Task A_running_session_rejects_a_second_send()
+    public async Task ARunningSessionRejectsASecondSend()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -201,7 +201,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "首条输入成为会话标题")]
-    public async Task The_first_input_becomes_the_session_title()
+    public async Task TheFirstInputBecomesTheSessionTitle()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -215,7 +215,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "删除会话不影响其他会话")]
-    public async Task Deleting_a_session_leaves_the_other_sessions()
+    public async Task DeletingASessionLeavesTheOtherSessions()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -231,7 +231,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "删除当前会话后选中最近剩余的会话")]
-    public async Task Deleting_the_active_session_selects_the_most_recent_remaining_one()
+    public async Task DeletingTheActiveSessionSelectsTheMostRecentRemainingOne()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -246,7 +246,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "重命名会话改变其标题")]
-    public async Task Renaming_a_session_changes_its_title()
+    public async Task RenamingASessionChangesItsTitle()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
@@ -257,7 +257,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "完成的一轮通过宿主事件报告")]
-    public async Task A_finished_turn_reports_through_the_host_event()
+    public async Task AFinishedTurnReportsThroughTheHostEvent()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -273,7 +273,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "无法读取的恢复快照把执行留在历史尾部")]
-    public async Task An_unreadable_restore_snapshot_leaves_the_execution_in_the_history_tail()
+    public async Task AnUnreadableRestoreSnapshotLeavesTheExecutionInTheHistoryTail()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -292,7 +292,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "关闭助手写入会话记录")]
-    public async Task Closing_the_assistant_writes_session_records()
+    public async Task ClosingTheAssistantWritesSessionRecords()
     {
         using TestEnvironment environment = TestEnvironment.Create(persistTasks: true);
         environment.Runner.CodeReply = _ => "回复";
@@ -307,7 +307,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "删除已持久化的会话同时删除其记录")]
-    public async Task Deleting_a_persisted_session_removes_its_record()
+    public async Task DeletingAPersistedSessionRemovesItsRecord()
     {
         using TestEnvironment environment = TestEnvironment.Create(persistTasks: true);
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
@@ -322,7 +322,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "新实例从助手记录恢复会话")]
-    public async Task A_new_instance_restores_sessions_from_the_assistant_records()
+    public async Task ANewInstanceRestoresSessionsFromTheAssistantRecords()
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
         TestEnvironment first = TestEnvironment.Create(persistTasks: true, root: root);
@@ -358,7 +358,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "对话轮次不发任务通知")]
-    public async Task Dialogue_round_emits_no_task_notice()
+    public async Task DialogueRoundEmitsNoTaskNotice()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -372,7 +372,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "连续轮次不报告任务收口")]
-    public async Task Consecutive_rounds_never_report_settlement()
+    public async Task ConsecutiveRoundsNeverReportSettlement()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         int round = 0;
@@ -393,7 +393,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "一轮把工具调用交给观察者")]
-    public async Task A_round_hands_tool_calls_to_its_observer()
+    public async Task ARoundHandsToolCallsToItsObserver()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -410,7 +410,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "一轮记录节点条目并流式输出内容")]
-    public async Task A_round_records_node_entries_and_streams_content()
+    public async Task ARoundRecordsNodeEntriesAndStreamsContent()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -433,7 +433,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "一轮把推理内容交给观察者")]
-    public async Task A_round_hands_reasoning_to_its_observer()
+    public async Task ARoundHandsReasoningToItsObserver()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => string.Empty;
@@ -449,7 +449,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "已收口对话的错误按展示名报出状态")]
-    public void Settled_dialogue_error_names_the_state_in_its_display_form()
+    public void SettledDialogueErrorNamesTheStateInItsDisplayForm()
     {
         Error error = PendingErrors.DialogueSettled(TaskState.Blocked);
 
@@ -457,7 +457,7 @@ public sealed class DialogueHostTests
     }
 
     [Fact(DisplayName = "暂停中断运行中的对话轮次恢复后继续")]
-    public async Task Pause_interrupts_a_running_dialogue_round_and_resume_continues()
+    public async Task PauseInterruptsARunningDialogueRoundAndResumeContinues()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";

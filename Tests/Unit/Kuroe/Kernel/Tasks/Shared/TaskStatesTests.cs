@@ -6,21 +6,21 @@ namespace Kuroe.Kernel.Tasks.Shared.Tests;
 public sealed class TaskStatesTests
 {
     [Fact(DisplayName = "暂停任务未收口")]
-    public void Paused_task_is_not_settled()
+    public void PausedTaskIsNotSettled()
     {
         Assert.False(TaskState.Paused.IsSettled());
         Assert.Equal("已暂停", TaskState.Paused.Label());
     }
 
     [Fact(DisplayName = "终止任务已收口")]
-    public void Terminated_task_is_settled()
+    public void TerminatedTaskIsSettled()
     {
         Assert.True(TaskState.Terminated.IsSettled());
         Assert.Equal("已终止", TaskState.Terminated.Label());
     }
 
     [Fact(DisplayName = "完成任务已收口")]
-    public void Done_task_is_settled()
+    public void DoneTaskIsSettled()
     {
         Assert.True(TaskState.Done.IsSettled());
         Assert.Equal("已完成", TaskState.Done.Label());

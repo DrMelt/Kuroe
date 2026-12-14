@@ -27,7 +27,7 @@ public sealed class GraphExecutionTests
         new(new Kernel.Execution.ExecutionDispatcher(), TimeProvider.System);
 
     [Fact(DisplayName = "没有过程记录的快照没有条目")]
-    public void Snapshot_without_recordWriter_has_no_entries()
+    public void SnapshotWithoutRecordWriterHasNoEntries()
     {
         GraphExecution execution = NewExecution();
 
@@ -38,7 +38,7 @@ public sealed class GraphExecutionTests
     }
 
     [Fact(DisplayName = "请求携带必填输出端口与说明")]
-    public void Request_carries_required_output_port_and_description()
+    public void RequestCarriesRequiredOutputPortAndDescription()
     {
         GraphExecutionInput input = Input() with
         {
@@ -60,7 +60,7 @@ public sealed class GraphExecutionTests
     }
 
     [Fact(DisplayName = "请求携带输入端口说明")]
-    public void Request_carries_input_port_description()
+    public void RequestCarriesInputPortDescription()
     {
         GraphExecutionInput input = Input() with
         {
@@ -80,7 +80,7 @@ public sealed class GraphExecutionTests
     }
 
     [Fact(DisplayName = "恢复的执行器身份与报告取自执行记录")]
-    public void Restore_takes_the_executor_and_the_report_from_the_record()
+    public void RestoreTakesTheExecutorAndTheReportFromTheRecord()
     {
         RecordingGateway gateway = new();
         ExecutionReport report = new(TestNodeCapabilities.Executor, "flow.test.report.v1", """{"phase":"failed"}""");
@@ -99,7 +99,7 @@ public sealed class GraphExecutionTests
     }
 
     [Fact(DisplayName = "恢复拒绝执行器身份与步骤不匹配的记录")]
-    public void Restore_rejects_a_record_from_another_executor()
+    public void RestoreRejectsARecordFromAnotherExecutor()
     {
         ExecutorIdentity other = new("其他执行器");
         GraphExecutionInput input = Input();
@@ -133,7 +133,7 @@ public sealed class GraphExecutionTests
             null);
 
     [Fact(DisplayName = "契约与最终产出都取自输出状态派生属性")]
-    public async Task Contract_and_output_come_from_the_output_state()
+    public async Task ContractAndOutputComeFromTheOutputState()
     {
         PortName conclusion = new("结论");
         GraphExecutionInput input = Input() with
@@ -154,7 +154,7 @@ public sealed class GraphExecutionTests
     }
 
     [Fact(DisplayName = "未收口的执行既没有最终产出也没有契约端口")]
-    public void An_unsettled_execution_has_no_output_and_no_contract_ports()
+    public void AnUnsettledExecutionHasNoOutputAndNoContractPorts()
     {
         PortName conclusion = new("结论");
         GraphExecutionInput input = Input() with

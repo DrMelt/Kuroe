@@ -9,7 +9,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class ExecutionUsageTests
 {
     [Fact(DisplayName = "运行器用量进入执行快照")]
-    public void Runner_usage_reaches_the_execution_snapshot()
+    public void RunnerUsageReachesTheExecutionSnapshot()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
         NeutralExecutionUsage usage = new(3, 1, new NeutralTokenUsage(120, 30, 150, 80, 5)) { ContextTokens = 120 };
@@ -23,7 +23,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "执行运行期间用量可见")]
-    public void Runner_usage_is_visible_while_the_execution_runs()
+    public void RunnerUsageIsVisibleWhileTheExecutionRuns()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
         NeutralExecutionUsage usage = new(1, 0, new NeutralTokenUsage(12, 3, 15, 4, 1)) { ContextTokens = 12 };

@@ -17,7 +17,7 @@ public sealed class AssistantPageTests
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
     [Fact(DisplayName = "会话页给出会话标题、模型、回复语言、模式与状态")]
-    public void Session_page_states_the_fields()
+    public void SessionPageStatesTheFields()
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
         PageDocument view = Content(assistant).Read(AssistantPath());
@@ -31,7 +31,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "会话页的菜单为发送、切换模型、切换模式、重命名、删除与返回")]
-    public void Session_page_offers_the_assistant_commands()
+    public void SessionPageOffersTheAssistantCommands()
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
 
@@ -49,7 +49,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "会话页给出对话工作区、左栏会话项与输入栏")]
-    public void Session_page_builds_a_chat_workspace()
+    public void SessionPageBuildsAChatWorkspace()
     {
         StubAssistantSessions assistant = new();
         SessionView current = Session("第一次对话");
@@ -88,7 +88,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "没有当前会话时对话工作区的输入栏可输入，发送时新建会话")]
-    public void Chat_workspace_allows_the_composer_without_a_session()
+    public void ChatWorkspaceAllowsTheComposerWithoutASession()
     {
         StubAssistantSessions assistant = new();
 
@@ -100,7 +100,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "忙碌会话的对话工作区输入栏禁用并说明本轮执行中")]
-    public void Chat_workspace_disables_the_composer_when_busy()
+    public void ChatWorkspaceDisablesTheComposerWhenBusy()
     {
         StubAssistantSessions assistant = new()
         {
@@ -116,7 +116,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "对话工作区的消息以内容行给出，角色标题与正文各为一行")]
-    public void Chat_messages_are_content_lines()
+    public void ChatMessagesAreContentLines()
     {
         StubAssistantSessions assistant = new()
         {
@@ -146,7 +146,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "对话工作区的左栏会话项与独立会话列表页同出一处")]
-    public void Chat_sessions_reuse_the_session_list_entries()
+    public void ChatSessionsReuseTheSessionListEntries()
     {
         StubAssistantSessions assistant = new();
         SessionView current = Session("第一次对话");
@@ -165,7 +165,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "历史按用户与助手分区块，只取双方文本")]
-    public void History_splits_user_and_assistant_blocks()
+    public void HistorySplitsUserAndAssistantBlocks()
     {
         StubAssistantSessions assistant = new()
         {
@@ -185,7 +185,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "对话工作区的长消息保留完整文本")]
-    public void Chat_workspace_keeps_full_message_text()
+    public void ChatWorkspaceKeepsFullMessageText()
     {
         string text = new('甲', Truncation.MessageLimit + 20);
         StubAssistantSessions assistant = new()
@@ -202,7 +202,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "对话页面的超长消息不截断，由工作区自行换行")]
-    public void Chat_page_keeps_long_messages_untruncated()
+    public void ChatPageKeepsLongMessagesUntruncated()
     {
         string text = new('甲', Truncation.MessageLimit + 20);
         StubAssistantSessions assistant = new()
@@ -220,7 +220,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "消息过多时只显示最近一段并给省略提示")]
-    public void Too_many_messages_are_cut_with_a_hint()
+    public void TooManyMessagesAreCutWithAHint()
     {
         List<DialogueMessageView> messages =
             [.. Enumerable.Range(0, AssistantLines.MessageLimit + 5).Select(index => new DialogueMessageView(true, $"第 {index} 条"))];
@@ -238,7 +238,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "尾部执行给出用户输入与执行状态，失败原因附在状态后")]
-    public void Tail_executions_state_their_input_and_outcome()
+    public void TailExecutionsStateTheirInputAndOutcome()
     {
         StubAssistantSessions assistant = new()
         {
@@ -259,7 +259,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "历史读取失败先给错误行，尾部照常显示")]
-    public void History_errors_come_first_and_the_tail_still_shows()
+    public void HistoryErrorsComeFirstAndTheTailStillShows()
     {
         StubAssistantSessions assistant = new()
         {
@@ -279,7 +279,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "历史整体取不到时只给头部与错误行")]
-    public void Unreadable_history_gives_the_error_lines_only()
+    public void UnreadableHistoryGivesTheErrorLinesOnly()
     {
         StubAssistantSessions assistant = new()
         {
@@ -294,7 +294,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "没有当前会话时给一行提示，命令为新建会话")]
-    public void Missing_session_points_at_creating_one()
+    public void MissingSessionPointsAtCreatingOne()
     {
         PageDocument view = Content(new StubAssistantSessions()).Read(AssistantPath());
 
@@ -303,7 +303,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "会话列表一条一个会话，条目带稳定标识与选择命令")]
-    public void Session_list_shows_one_line_per_session()
+    public void SessionListShowsOneLinePerSession()
     {
         StubAssistantSessions assistant = new();
         assistant.Sessions.Add(Session("第一次对话"));
@@ -328,7 +328,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "会话列表没有会话时只给一行提示文本")]
-    public void Empty_session_list_states_it()
+    public void EmptySessionListStatesIt()
     {
         PageDocument view = Content(new StubAssistantSessions()).Read(AssistantPath().Append(PageNames.SessionList));
 
@@ -338,7 +338,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "忙碌会话的状态说明取共享的执行中文案")]
-    public void Busy_sessions_say_they_are_running()
+    public void BusySessionsSayTheyAreRunning()
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话", busy: true) };
 
@@ -349,7 +349,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "空闲而任务仍在运行的会话说明在等输入，其余取共享状态文案")]
-    public void Idle_sessions_waiting_for_input_say_so()
+    public void IdleSessionsWaitingForInputSaySo()
     {
         StubAssistantSessions waiting = new() { CurrentSession = Session("第一次对话") };
         StubAssistantSessions paused = new()
@@ -366,7 +366,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "会话状态的色调由共享色调表按状态给出")]
-    public void Session_status_tones_come_from_the_shared_table()
+    public void SessionStatusTonesComeFromTheSharedTable()
     {
         StubAssistantSessions busy = new() { CurrentSession = Session("第一次对话", busy: true) };
         SessionView idle = Session("第一次对话");
@@ -379,7 +379,7 @@ public sealed class AssistantPageTests
     }
 
     [Fact(DisplayName = "会话页的下级页是会话列表，菜单把它排在刷新之前")]
-    public void Session_page_offers_the_session_list_as_a_child_page()
+    public void SessionPageOffersTheSessionListAsAChildPage()
     {
         StubAssistantSessions assistant = new() { CurrentSession = Session("第一次对话") };
         PageNavigator navigator = new(Content(assistant), PageCatalog.Root());

@@ -7,7 +7,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class AssistantBoundaryTests
 {
     [Fact(DisplayName = "对话宿主只依赖代码流程不依赖图控制")]
-    public void Dialogue_host_depends_on_code_flow_not_graph_control()
+    public void DialogueHostDependsOnCodeFlowNotGraphControl()
     {
         string project = Path.Combine(KuroeRoot, "Host", "Assistant", "Core", "Kuroe.Host.Assistant.csproj");
         IReadOnlyList<string> references = ProjectReferences(project);
@@ -21,7 +21,7 @@ public sealed class AssistantBoundaryTests
     }
 
     [Fact(DisplayName = "助手把对话宿主与其代码流程分开")]
-    public void Assistant_separates_dialogue_hosting_from_its_code_flow()
+    public void AssistantSeparatesDialogueHostingFromItsCodeFlow()
     {
         string core = Path.Combine(KuroeRoot, "Host", "Assistant", "Core");
         string dialogue = Path.Combine(core, "Dialogue");

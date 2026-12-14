@@ -8,7 +8,7 @@ namespace Kuroe.Kernel.Execution.Shared.Tests;
 public sealed class ExecutionRulePortsTests
 {
     [Fact(DisplayName = "重复引用同一端口只保留一项")]
-    public void Referenced_deduplicates_ports()
+    public void ReferencedDeduplicatesPorts()
     {
         ExecutionPortName first = new("第一");
         ExecutionPortName second = new("第二");

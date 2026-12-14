@@ -11,7 +11,7 @@ namespace Kuroe.FlowDescription.Definition.Shared.Tests.Validation;
 public sealed class NodeSpecRulesStructureTests
 {
     [Fact(DisplayName = "容器形状要求子节点")]
-    public void Container_shape_requires_children()
+    public void ContainerShapeRequiresChildren()
     {
         NodeSpec node = Container();
 
@@ -19,7 +19,7 @@ public sealed class NodeSpecRulesStructureTests
     }
 
     [Fact(DisplayName = "容器不能声明执行配置")]
-    public void Container_cannot_declare_execution_config()
+    public void ContainerCannotDeclareExecutionConfig()
     {
         NodeSpec node = Container() with
         {
@@ -31,7 +31,7 @@ public sealed class NodeSpecRulesStructureTests
     }
 
     [Fact(DisplayName = "执行节点不能声明子节点")]
-    public void Execution_node_cannot_declare_children()
+    public void ExecutionNodeCannotDeclareChildren()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -45,7 +45,7 @@ public sealed class NodeSpecRulesStructureTests
     }
 
     [Fact(DisplayName = "库执行节点要求执行配置")]
-    public void Library_execution_node_requires_execution_config()
+    public void LibraryExecutionNodeRequiresExecutionConfig()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -56,7 +56,7 @@ public sealed class NodeSpecRulesStructureTests
     }
 
     [Fact(DisplayName = "流程执行节点可以不写配置")]
-    public void Flow_execution_node_without_config_is_allowed()
+    public void FlowExecutionNodeWithoutConfigIsAllowed()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {

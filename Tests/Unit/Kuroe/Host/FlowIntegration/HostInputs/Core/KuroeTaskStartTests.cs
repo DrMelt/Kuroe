@@ -10,7 +10,7 @@ public sealed class KuroeTaskStartTests
     private static readonly PortName Model = new("MODEL_NAME");
 
     [Fact(DisplayName = "模型输入采用当前选择")]
-    public void Model_input_takes_the_current_selection()
+    public void ModelInputTakesTheCurrentSelection()
     {
         ErrorOr<IPortTexts> values = Start(() => "fake").Prepare(
             new TaskId(1),
@@ -21,7 +21,7 @@ public sealed class KuroeTaskStartTests
     }
 
     [Fact(DisplayName = "没有选择时模型输入被拒绝")]
-    public void Model_input_without_a_selection_is_rejected()
+    public void ModelInputWithoutASelectionIsRejected()
     {
         ErrorOr<IPortTexts> values = Start(() => null).Prepare(
             new TaskId(1),
@@ -32,7 +32,7 @@ public sealed class KuroeTaskStartTests
     }
 
     [Fact(DisplayName = "未知的宿主输入名返回错误，不抛异常")]
-    public void Unknown_host_input_is_rejected()
+    public void UnknownHostInputIsRejected()
     {
         ErrorOr<IPortTexts> values = Start(() => "fake").Prepare(
             new TaskId(1),

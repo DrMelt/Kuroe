@@ -7,14 +7,14 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class FileFilterTests
 {
     [Fact(DisplayName = "名称筛选拒绝非法条目")]
-    public void Create_rejects_invalid_entries()
+    public void CreateRejectsInvalidEntries()
     {
         Assert.True(FileFilter.Create([""], null).IsError);
         Assert.True(FileFilter.Create(null, ["a/b"]).IsError);
     }
 
     [Fact(DisplayName = "空筛选接受全部名称")]
-    public void Empty_filter_accepts_every_name()
+    public void EmptyFilterAcceptsEveryName()
     {
         FileFilter filter = Filter(null, null);
 
@@ -24,7 +24,7 @@ public sealed class FileFilterTests
     }
 
     [Fact(DisplayName = "包含模式限制文件与目录输出")]
-    public void Include_limits_files_and_directories()
+    public void IncludeLimitsFilesAndDirectories()
     {
         FileFilter filter = Filter(["*.cs"], null);
 
@@ -35,7 +35,7 @@ public sealed class FileFilterTests
     }
 
     [Fact(DisplayName = "排除模式优先于包含模式")]
-    public void Exclude_wins_over_include()
+    public void ExcludeWinsOverInclude()
     {
         FileFilter filter = Filter(["*.cs"], ["*.g.cs"]);
 
@@ -45,7 +45,7 @@ public sealed class FileFilterTests
     }
 
     [Fact(DisplayName = "名称筛选区分大小写")]
-    public void Filter_is_case_sensitive()
+    public void FilterIsCaseSensitive()
     {
         FileFilter filter = Filter(["*.cs"], ["bin"]);
 

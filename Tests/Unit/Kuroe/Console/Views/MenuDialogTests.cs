@@ -10,7 +10,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class MenuDialogTests
 {
     [Fact(DisplayName = "选择窗口按条目数取高，空列表保留一行，超过上限只占上限行数")]
-    public void The_selection_dialog_shows_every_row_up_to_the_cap()
+    public void TheSelectionDialogShowsEveryRowUpToTheCap()
     {
         AssertVisibleRows(count: 0, expected: 1);
         AssertVisibleRows(count: 1, expected: 1);
@@ -20,7 +20,7 @@ public sealed class MenuDialogTests
     }
 
     [Fact(DisplayName = "双击选择项返回选中项序号")]
-    public void Double_click_returns_the_selected_item()
+    public void DoubleClickReturnsTheSelectedItem()
     {
         using TuiInteractionPort.MenuDialog dialog = new("选择", ["一", "二", "三"]);
         dialog.Layout(new Size(80, 30));
@@ -35,7 +35,7 @@ public sealed class MenuDialogTests
     }
 
     [Fact(DisplayName = "回车返回选中项序号")]
-    public void Enter_returns_the_selected_item()
+    public void EnterReturnsTheSelectedItem()
     {
         using TuiInteractionPort.MenuDialog dialog = new("选择", ["一", "二", "三"]);
         dialog.Layout(new Size(80, 30));

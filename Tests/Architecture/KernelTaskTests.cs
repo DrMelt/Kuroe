@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class KernelTaskTests
 {
     [Fact(DisplayName = "任务运行期不引用执行核与图控制")]
-    public void Task_runtime_project_does_not_reference_execution_core_or_graph_control()
+    public void TaskRuntimeProjectDoesNotReferenceExecutionCoreOrGraphControl()
     {
         string project = Path.Combine(KuroeRoot, "Kernel", "Tasks", "Runtime", "Kuroe.Kernel.Tasks.Runtime.csproj");
 
@@ -21,7 +21,7 @@ public sealed class KernelTaskTests
     }
 
     [Fact(DisplayName = "图运行期位于控制图层")]
-    public void Graph_runtime_lives_in_control_graph()
+    public void GraphRuntimeLivesInControlGraph()
     {
         string core = Path.Combine(KuroeRoot, "Kernel", "Tasks", "Runtime");
         string graph = Path.Combine(KuroeRoot, "Flow", "Control", "Core");
@@ -33,7 +33,7 @@ public sealed class KernelTaskTests
     }
 
     [Fact(DisplayName = "任务提交通过提供方准备")]
-    public void Task_submission_prepares_through_provider()
+    public void TaskSubmissionPreparesThroughProvider()
     {
         string actions = Path.Combine(
             KuroeRoot,
@@ -47,7 +47,7 @@ public sealed class KernelTaskTests
     }
 
     [Fact(DisplayName = "任务共享层不含图引用")]
-    public void Task_shared_project_stays_free_of_graph_references()
+    public void TaskSharedProjectStaysFreeOfGraphReferences()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -65,7 +65,7 @@ public sealed class KernelTaskTests
     }
 
     [Fact(DisplayName = "任务记录项目只引用任务与执行")]
-    public void Task_records_project_references_only_task_and_execution()
+    public void TaskRecordsProjectReferencesOnlyTaskAndExecution()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -87,7 +87,7 @@ public sealed class KernelTaskTests
     }
 
     [Fact(DisplayName = "任务快照由任务域装配")]
-    public void Task_snapshots_are_assembled_by_the_task_domain()
+    public void TaskSnapshotsAreAssembledByTheTaskDomain()
     {
         string control = Path.Combine(KernelRoot, "Control", "Shared");
         string factory = Path.Combine(control, "TaskSnapshotFactory.cs");
@@ -99,7 +99,7 @@ public sealed class KernelTaskTests
     }
 
     [Fact(DisplayName = "流程名位于中性任务层")]
-    public void Flow_name_lives_in_neutral_tasks()
+    public void FlowNameLivesInNeutralTasks()
     {
         string file = Path.Combine(KernelRoot, "Tasks", "Shared", "FlowName.cs");
 

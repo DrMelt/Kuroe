@@ -12,7 +12,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageBodyViewTests
 {
     [Fact(DisplayName = "方向键移动当前条目，Enter 请求条目动作")]
-    public void Enter_activates_the_selected_action_entry()
+    public void EnterActivatesTheSelectedActionEntry()
     {
         PageBodyView body = new();
         PageEntry first = PageEntry.Open(
@@ -36,7 +36,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "只读条目按 Enter 不请求动作，按键交给区域")]
-    public void Enter_on_a_read_only_entry_does_nothing()
+    public void EnterOnAReadOnlyEntryDoesNothing()
     {
         PageBodyView body = new();
         body.Show([PageEntry.Plain("标题", Tone.Section)]);
@@ -49,7 +49,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "带稳定标识的条目按标识复原选中项")]
-    public void Stable_keys_restore_the_selection()
+    public void StableKeysRestoreTheSelection()
     {
         PageBodyView body = new();
         body.Show(
@@ -73,7 +73,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "块标题作为首行画出，不参与选中")]
-    public void The_block_title_sits_above_the_entries()
+    public void TheBlockTitleSitsAboveTheEntries()
     {
         PageBodyView body = new();
         PageEntry first = PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []));
@@ -86,7 +86,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "选中行变化时给出包含块标题的内容行号")]
-    public void Selection_moves_report_the_content_row()
+    public void SelectionMovesReportTheContentRow()
     {
         PageBodyView body = new();
         body.Show(
@@ -105,7 +105,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "条目已到首尾时方向键交给区域滚动")]
-    public void A_key_at_the_entry_boundary_is_left_to_the_region()
+    public void AKeyAtTheEntryBoundaryIsLeftToTheRegion()
     {
         PageBodyView body = new();
         body.Show(
@@ -120,7 +120,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "翻页键与首尾键交给区域")]
-    public void Page_keys_are_left_to_the_region()
+    public void PageKeysAreLeftToTheRegion()
     {
         PageBodyView body = new();
         body.Show([PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []))]);
@@ -132,7 +132,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "鼠标滚轮交给区域")]
-    public void Mouse_wheel_is_left_to_the_region()
+    public void MouseWheelIsLeftToTheRegion()
     {
         PageBodyView body = new();
         body.Show([PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []))]);
@@ -146,7 +146,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "方向键跳过只读条目，选中只落在带动作的条目上")]
-    public void Direction_keys_skip_read_only_entries()
+    public void DirectionKeysSkipReadOnlyEntries()
     {
         PageBodyView body = new();
         PageEntry first = PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []));
@@ -168,7 +168,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "全只读条目没有选中项，方向键与 Enter 交给区域")]
-    public void A_block_without_actions_has_no_selection()
+    public void ABlockWithoutActionsHasNoSelection()
     {
         PageBodyView body = new();
         body.Show(
@@ -184,7 +184,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "点击只读条目不改变当前选中")]
-    public void Clicking_a_read_only_entry_keeps_the_selection()
+    public void ClickingAReadOnlyEntryKeepsTheSelection()
     {
         PageBodyView body = new();
         body.Show(
@@ -200,7 +200,7 @@ public sealed class PageBodyViewTests
     }
 
     [Fact(DisplayName = "没有稳定标识时按原序号就近取可选条目")]
-    public void Without_keys_the_index_is_clamped()
+    public void WithoutKeysTheIndexIsClamped()
     {
         PageBodyView body = new();
         body.Show(

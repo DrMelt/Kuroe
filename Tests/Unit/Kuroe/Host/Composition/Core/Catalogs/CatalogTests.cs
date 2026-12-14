@@ -14,7 +14,7 @@ namespace Kuroe.Host.Composition.Tests.Catalogs;
 public sealed class CatalogTests
 {
     [Fact(DisplayName = "添加模型注册为可选")]
-    public void Add_model_registers_it_for_selection()
+    public void AddModelRegistersItForSelection()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 
@@ -29,7 +29,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "添加模型接受同一提供方模型名用于另一提供方")]
-    public void Add_model_accepts_the_same_provider_model_name_for_another_provider()
+    public void AddModelAcceptsTheSameProviderModelNameForAnotherProvider()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         fixture.Catalog.AddProvider("other", "https://example.invalid/v2", "k2").ThrowIfError();
@@ -43,7 +43,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "没有提供方模型名时添加模型使用本地名")]
-    public void Add_model_without_a_provider_model_name_uses_the_local_name()
+    public void AddModelWithoutAProviderModelNameUsesTheLocalName()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         fixture.Catalog.AddProvider("other", "https://example.invalid/v2", "k2").ThrowIfError();
@@ -56,7 +56,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "旧目录缺少提供方模型名时读回本地名")]
-    public void Legacy_catalog_without_the_provider_model_name_reads_back_the_local_name()
+    public void LegacyCatalogWithoutTheProviderModelNameReadsBackTheLocalName()
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
         KuroePaths paths = KuroePaths.At(root);
@@ -79,7 +79,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "重复提供方被拒绝")]
-    public void Duplicate_provider_is_rejected()
+    public void DuplicateProviderIsRejected()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 
@@ -89,7 +89,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "仍被模型引用的提供方拒绝删除")]
-    public void Provider_still_referenced_by_a_model_is_refused()
+    public void ProviderStillReferencedByAModelIsRefused()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 
@@ -101,7 +101,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "未被引用的提供方可以删除")]
-    public void Unreferenced_provider_can_be_removed()
+    public void UnreferencedProviderCanBeRemoved()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         fixture.Catalog.AddProvider("备用", "https://example.invalid/v2", "k2").ThrowIfError();
@@ -113,7 +113,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "目录提供方密钥替换凭据")]
-    public void Provider_key_replaces_the_credentials()
+    public void ProviderKeyReplacesTheCredentials()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 
@@ -125,7 +125,7 @@ public sealed class CatalogTests
     }
 
     [Fact(DisplayName = "导出掩码凭据导入合并凭据")]
-    public void Export_masks_credentials_and_import_merges_them()
+    public void ExportMasksCredentialsAndImportMergesThem()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         string target = Path.Combine(fixture.Root, "catalog-meta.json");
@@ -151,7 +151,7 @@ public sealed class CatalogTests
     [Theory]
     [InlineData("catalog", "CatalogFile.OverwritesCatalog", Label = "目标指向目录")]
     [InlineData("invalid", "CatalogFile.InvalidPath", Label = "目标路径非法")]
-    public void Invalid_export_target_is_rejected(string target, string expected)
+    public void InvalidExportTargetIsRejected(string target, string expected)
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 

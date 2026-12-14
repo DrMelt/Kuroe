@@ -9,7 +9,7 @@ namespace Kuroe.Cli.Tests.Commands;
 public sealed class FlowCommandsTests
 {
     [Fact(DisplayName = "流程清单报告不可用流程")]
-    public async Task Flow_list_reports_unavailable_flow()
+    public async Task FlowListReportsUnavailableFlow()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Input);
         StringWriter output = new();
@@ -23,7 +23,7 @@ public sealed class FlowCommandsTests
     }
 
     [Fact(DisplayName = "文件含不可编译流程时整体不安装")]
-    public async Task Flow_add_rejects_a_file_with_an_uncompilable_flow()
+    public async Task FlowAddRejectsAFileWithAnUncompilableFlow()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         environment.Files.AddFile(Path.Combine(environment.Root, "mixed.flow.json"), Mixed);
@@ -40,7 +40,7 @@ public sealed class FlowCommandsTests
     }
 
     [Fact(DisplayName = "只有不可编译流程时添加不安装")]
-    public async Task Flow_add_with_only_uncompilable_flows_saves_nothing()
+    public async Task FlowAddWithOnlyUncompilableFlowsSavesNothing()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         environment.Files.AddFile(
@@ -58,7 +58,7 @@ public sealed class FlowCommandsTests
     }
 
     [Fact(DisplayName = "流程查看打印节点树")]
-    public async Task Flow_show_prints_the_node_tree()
+    public async Task FlowShowPrintsTheNodeTree()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         StringWriter output = new();
@@ -73,7 +73,7 @@ public sealed class FlowCommandsTests
     }
 
     [Fact(DisplayName = "开始端口的宿主输入名取自宿主开始输入表")]
-    public async Task Flow_show_prints_host_start_inputs_from_the_form()
+    public async Task FlowShowPrintsHostStartInputsFromTheForm()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.HostInput);
         StringWriter output = new();

@@ -18,15 +18,15 @@ public sealed class NodeSpecRulesOutputTests
     private static readonly PortName Unknown = new("不存在");
 
     [Fact(DisplayName = "派发执行的节点按规则表通过")]
-    public void Dispatching_node_with_rules_passes() =>
+    public void DispatchingNodeWithRulesPasses() =>
         Assert.Empty(Errors(Executable(new OutputValidation([Rule("成稿", Port(Text))]))));
 
     [Fact(DisplayName = "没有规则表时不判定")]
-    public void Node_without_rules_is_skipped() =>
+    public void NodeWithoutRulesIsSkipped() =>
         Assert.Empty(Errors(Executable(validation: null)));
 
     [Fact(DisplayName = "引用节点不能携带规则")]
-    public void Reference_node_cannot_carry_rules()
+    public void ReferenceNodeCannotCarryRules()
     {
         NodeSpec node = NodeSpec.Reference(new NodeLabel("副本"), new NodeName("写作")) with
         {
@@ -41,7 +41,7 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "容器不能携带规则")]
-    public void Container_cannot_carry_rules()
+    public void ContainerCannotCarryRules()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -55,7 +55,7 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "不派发执行的节点不能携带规则")]
-    public void Non_dispatching_node_cannot_carry_rules()
+    public void NonDispatchingNodeCannotCarryRules()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("承接")) with
         {
@@ -72,73 +72,73 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "规则名不能是空白")]
-    public void Rule_name_cannot_be_blank() =>
+    public void RuleNameCannotBeBlank() =>
         Assert.Equal(
             ["输出校验规则名不能为空。"],
             Errors(Executable(new OutputValidation([Rule("  ", Port(Text))]))));
 
     [Fact(DisplayName = "规则名在表内唯一")]
-    public void Rule_names_are_unique_in_a_table() =>
+    public void RuleNamesAreUniqueInATable() =>
         Assert.Equal(
             ["输出校验规则名 成稿 重复。"],
             Errors(Executable(new OutputValidation([Rule("成稿", Port(Text)), Rule("成稿", Port(Signal))]))));
 
     [Fact(DisplayName = "空 All 被拒绝")]
-    public void Empty_all_is_rejected() =>
+    public void EmptyAllIsRejected() =>
         Assert.Equal(
             ["输出校验规则 成稿 的 All 至少要写一个表达式。"],
             Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.All([]))]))));
 
     [Fact(DisplayName = "空 Any 被拒绝")]
-    public void Empty_any_is_rejected() =>
+    public void EmptyAnyIsRejected() =>
         Assert.Equal(
             ["输出校验规则 成稿 的 Any 至少要写一个表达式。"],
             Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.Any([]))]))));
 
     [Fact(DisplayName = "空 Count 子项被拒绝")]
-    public void Empty_count_operands_are_rejected() =>
+    public void EmptyCountOperandsAreRejected() =>
         Assert.Equal(
             ["输出校验规则 成稿 的 Count 至少要写一个表达式。"],
             Errors(Executable(new OutputValidation(
                 [Rule("成稿", new OutputExpression.Count([], OutputComparison.AtLeast, 0))]))));
 
     [Fact(DisplayName = "Count 给定值超出子项数被拒绝")]
-    public void Count_value_above_operand_count_is_rejected() =>
+    public void CountValueAboveOperandCountIsRejected() =>
         Assert.Equal(
             ["输出校验规则 成稿 的 Count 给定值必须在 0 到 2 之间。"],
             Errors(Executable(new OutputValidation([Rule("成稿", Count(3))]))));
 
     [Fact(DisplayName = "Count 给定值为负被拒绝")]
-    public void Count_value_below_zero_is_rejected() =>
+    public void CountValueBelowZeroIsRejected() =>
         Assert.Equal(
             ["输出校验规则 成稿 的 Count 给定值必须在 0 到 2 之间。"],
             Errors(Executable(new OutputValidation([Rule("成稿", Count(-1))]))));
 
     [Fact(DisplayName = "Count 给定值落在子项数之内被接受")]
-    public void Count_value_within_operand_count_passes() =>
+    public void CountValueWithinOperandCountPasses() =>
         Assert.Empty(Errors(Executable(new OutputValidation([Rule("成稿", Count(2))]))));
 
     [Fact(DisplayName = "端口不在可交回输出端口集合内被拒绝")]
-    public void Port_outside_the_submittable_set_is_rejected() =>
+    public void PortOutsideTheSubmittableSetIsRejected() =>
         Assert.Equal(
             [$"输出校验规则 成稿 的端口 {Unknown.Value} 不是可交回的输出端口。"],
             Errors(Executable(new OutputValidation([Rule("成稿", Port(Unknown))]))));
 
     [Fact(DisplayName = "固定常量端口不可交回，被拒")]
-    public void Fixed_constant_port_is_not_submittable() =>
+    public void FixedConstantPortIsNotSubmittable() =>
         Assert.Equal(
             [$"输出校验规则 成稿 的端口 {Fixed.Value} 不是可交回的输出端口。"],
             Errors(Executable(new OutputValidation([Rule("成稿", Port(Fixed))]))));
 
     [Fact(DisplayName = "运行期常量端口可交回")]
-    public void Runtime_constant_port_is_submittable() =>
+    public void RuntimeConstantPortIsSubmittable() =>
         Assert.Empty(Errors(Executable(
             new OutputValidation([Rule("成稿", Port(Fixed))]),
             emission: NodeEmission.Once,
             constantValue: null)));
 
     [Fact(DisplayName = "规则数量超过上限被拒绝")]
-    public void Rules_above_the_limit_are_rejected()
+    public void RulesAboveTheLimitAreRejected()
     {
         OutputRule[] rules =
         [
@@ -152,7 +152,7 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "表达式深度超过上限被拒绝")]
-    public void Expression_deeper_than_the_limit_is_rejected()
+    public void ExpressionDeeperThanTheLimitIsRejected()
     {
         OutputExpression expression = Port(Text);
         for (int index = 0; index < OutputValidation.MaxExpressionDepth; index++)
@@ -166,7 +166,7 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "深度在上限之内的表达式被接受")]
-    public void Expression_at_the_limit_is_accepted()
+    public void ExpressionAtTheLimitIsAccepted()
     {
         OutputExpression expression = Port(Text);
         for (int index = 0; index < OutputValidation.MaxExpressionDepth - 1; index++)
@@ -178,7 +178,7 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "单项子表达式数量超过上限被拒绝")]
-    public void Operands_above_the_limit_are_rejected()
+    public void OperandsAboveTheLimitAreRejected()
     {
         OutputExpression[] operands =
         [
@@ -191,7 +191,7 @@ public sealed class NodeSpecRulesOutputTests
     }
 
     [Fact(DisplayName = "子表达式数量在上限之内被接受")]
-    public void Operands_at_the_limit_are_accepted()
+    public void OperandsAtTheLimitAreAccepted()
     {
         OutputExpression[] operands =
         [

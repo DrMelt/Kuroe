@@ -7,7 +7,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class NodeRunnerTests
 {
     [Fact(DisplayName = "节点项目引用各自运行器实现")]
-    public void Node_projects_reference_their_runner_implementation()
+    public void NodeProjectsReferenceTheirRunnerImplementation()
     {
         string runnerShared = Path.Combine(
             AbilityRoot, "Runner", "Shared", "Kuroe.Host.Ability.Runner.Shared.csproj");
@@ -41,7 +41,7 @@ public sealed class NodeRunnerTests
     }
 
     [Fact(DisplayName = "图流程节点执行装配引用输入与审批运行器")]
-    public void Graph_flow_execution_assembly_references_input_and_approval_runners()
+    public void GraphFlowExecutionAssemblyReferencesInputAndApprovalRunners()
     {
         string runnerRoot = Path.Combine(AbilityRoot, "Runner");
         string graphFlow = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
@@ -54,7 +54,7 @@ public sealed class NodeRunnerTests
     }
 
     [Fact(DisplayName = "共享节点项目不引用流程实现")]
-    public void Shared_node_projects_stay_out_of_flow_implementations()
+    public void SharedNodeProjectsStayOutOfFlowImplementations()
     {
         string nodes = Path.Combine(AbilityRoot, "Node");
         string flow = Path.Combine(KuroeRoot, "Flow");
@@ -71,7 +71,7 @@ public sealed class NodeRunnerTests
     }
 
     [Fact(DisplayName = "运行器项目不含节点与流程实现")]
-    public void Runner_projects_stay_free_of_node_and_flow()
+    public void RunnerProjectsStayFreeOfNodeAndFlow()
     {
         string runner = Path.Combine(AbilityRoot, "Runner");
         string[] forbidden =
@@ -92,7 +92,7 @@ public sealed class NodeRunnerTests
     }
 
     [Fact(DisplayName = "进程项目是中性能力")]
-    public void Process_project_is_a_neutral_capability()
+    public void ProcessProjectIsANeutralCapability()
     {
         Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Host", "Process")), $"{Path.Combine(KuroeRoot, "Host", "Process")} 不应存在。");
 
@@ -102,7 +102,7 @@ public sealed class NodeRunnerTests
     }
 
     [Fact(DisplayName = "运行器共享层只引用中性契约")]
-    public void Runner_shared_references_only_neutral_contracts()
+    public void RunnerSharedReferencesOnlyNeutralContracts()
     {
         string project = Path.Combine(AbilityRoot, "Runner", "Shared", "Kuroe.Host.Ability.Runner.Shared.csproj");
 

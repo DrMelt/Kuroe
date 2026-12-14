@@ -11,7 +11,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class ProcessTimelineViewTests
 {
     [Fact(DisplayName = "折叠项只显示头部，展开后完整换行且不截断")]
-    public void Expanding_shows_the_full_body_without_truncation()
+    public void ExpandingShowsTheFullBodyWithoutTruncation()
     {
         ProcessTimelineView view = Timeline();
         string longText = new('长', 120);
@@ -33,7 +33,7 @@ public sealed class ProcessTimelineViewTests
     }
 
     [Fact(DisplayName = "同一段标识刷新保留展开与选中，切换段标识重置")]
-    public void Expansion_and_selection_survive_a_refresh_of_the_same_segment()
+    public void ExpansionAndSelectionSurviveARefreshOfTheSameSegment()
     {
         ProcessTimelineView view = Timeline();
         view.Show(Segment("test", "正文"));
@@ -52,7 +52,7 @@ public sealed class ProcessTimelineViewTests
     }
 
     [Fact(DisplayName = "左右键展开与折叠当前项")]
-    public void Left_and_right_keys_toggle_the_selected_item()
+    public void LeftAndRightKeysToggleTheSelectedItem()
     {
         ProcessTimelineView view = Timeline();
         view.Show(Segment("test", "正文"));
@@ -65,7 +65,7 @@ public sealed class ProcessTimelineViewTests
     }
 
     [Fact(DisplayName = "刷新时位于尾部则跟到新的尾部")]
-    public void A_refresh_at_the_tail_follows_the_new_tail()
+    public void ARefreshAtTheTailFollowsTheNewTail()
     {
         ProcessTimelineView view = Timeline();
         view.Show(Many(20));
@@ -79,7 +79,7 @@ public sealed class ProcessTimelineViewTests
     }
 
     [Fact(DisplayName = "首次展开由项给出")]
-    public void Initially_expanded_items_show_their_body()
+    public void InitiallyExpandedItemsShowTheirBody()
     {
         ProcessTimelineView view = Timeline();
         view.Show(new PageSegment.Timeline(

@@ -15,7 +15,7 @@ public sealed class TaskOverviewTests
     private static readonly DateTimeOffset Now = TaskSnapshots.Created.AddMinutes(1);
 
     [Fact(DisplayName = "任务输入进入文本块并保留端口名与原始换行")]
-    public void Task_inputs_keep_their_lines()
+    public void TaskInputsKeepTheirLines()
     {
         TaskSnapshot task = TaskSnapshots.Settled(1) with
         {
@@ -36,7 +36,7 @@ public sealed class TaskOverviewTests
     }
 
     [Fact(DisplayName = "执行表按列列出全部执行，行携带打开执行详情的动作，耗时按当前时刻计算")]
-    public void Executions_form_a_table_with_actions_and_live_elapsed()
+    public void ExecutionsFormATableWithActionsAndLiveElapsed()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -64,7 +64,7 @@ public sealed class TaskOverviewTests
     }
 
     [Fact(DisplayName = "待处理与阻塞各成一张表，行色调为警告色")]
-    public void Pending_and_blocked_form_warning_tables()
+    public void PendingAndBlockedFormWarningTables()
     {
         TaskSnapshot task = TaskSnapshots.Waiting(
             1,

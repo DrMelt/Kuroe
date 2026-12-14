@@ -12,7 +12,7 @@ public sealed class AssistantPageViewModelTests
     private static readonly DateTimeOffset At = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact(DisplayName = "回复记录开始流式消息并追加增量")]
-    public void Reply_records_start_and_append_stream()
+    public void ReplyRecordsStartAndAppendStream()
     {
         AssistantPageViewModel model = new(StubAssistantSessions.Session("会话"), "Kuroe 助手");
         List<string> started = [];
@@ -32,7 +32,7 @@ public sealed class AssistantPageViewModelTests
     }
 
     [Fact(DisplayName = "非回复格式不进入流式消息")]
-    public void Other_formats_do_not_start_stream()
+    public void OtherFormatsDoNotStartStream()
     {
         AssistantPageViewModel model = new(StubAssistantSessions.Session("会话"), "Kuroe 助手");
         bool started = false;

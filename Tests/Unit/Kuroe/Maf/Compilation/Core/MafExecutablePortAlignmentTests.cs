@@ -17,7 +17,7 @@ public sealed class MafExecutablePortAlignmentTests
     private static readonly PortName Fixed = new("版本");
 
     [Fact(DisplayName = "逐次发布的节点两层给出一致的执行端口")]
-    public void Repeated_nodes_agree_on_the_executable_ports()
+    public void RepeatedNodesAgreeOnTheExecutablePorts()
     {
         IReadOnlyList<Port> outputs =
         [
@@ -31,7 +31,7 @@ public sealed class MafExecutablePortAlignmentTests
     }
 
     [Fact(DisplayName = "单次发布节点的运行期常量端口两层都算执行端口")]
-    public void Once_nodes_agree_on_the_runtime_constant()
+    public void OnceNodesAgreeOnTheRuntimeConstant()
     {
         IReadOnlyList<Port> outputs =
         [

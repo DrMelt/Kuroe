@@ -8,7 +8,7 @@ namespace Kuroe.Cli.Tests.Commands;
 public sealed class ConfigCommandsTests
 {
     [Fact(DisplayName = "设置与取消设置用户配置往返")]
-    public async Task Set_and_unset_round_trip_user_settings()
+    public async Task SetAndUnsetRoundTripUserSettings()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ConfigCommands command, StringWriter output, StringWriter error) = Build(environment);
@@ -27,7 +27,7 @@ public sealed class ConfigCommandsTests
     }
 
     [Fact(DisplayName = "助手语言变更报告只影响控制台")]
-    public async Task Assistant_language_change_reports_console_only()
+    public async Task AssistantLanguageChangeReportsConsoleOnly()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ConfigCommands command, StringWriter output, _) = Build(environment);
@@ -39,7 +39,7 @@ public sealed class ConfigCommandsTests
     }
 
     [Fact(DisplayName = "未知设置路径被拒绝")]
-    public async Task Unknown_setting_path_is_rejected()
+    public async Task UnknownSettingPathIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ConfigCommands command, _, StringWriter error) = Build(environment);
@@ -51,7 +51,7 @@ public sealed class ConfigCommandsTests
     }
 
     [Fact(DisplayName = "模型选择路径被拒绝")]
-    public async Task Model_selection_path_is_rejected()
+    public async Task ModelSelectionPathIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ConfigCommands command, _, StringWriter error) = Build(environment);

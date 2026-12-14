@@ -18,7 +18,7 @@ namespace Kuroe.Kernel.Execution.Tests;
 public sealed class ExecutionRunTests
 {
     [Fact(DisplayName = "运行附加运行器来源并收口成功")]
-    public async Task Run_attaches_runner_sources_and_settles_success()
+    public async Task RunAttachesRunnerSourcesAndSettlesSuccess()
     {
         TestRunner runner = new()
         {
@@ -47,7 +47,7 @@ public sealed class ExecutionRunTests
     }
 
     [Fact(DisplayName = "运行把运行器错误记录为失败")]
-    public async Task Run_records_a_runner_error_as_failure()
+    public async Task RunRecordsARunnerErrorAsFailure()
     {
         TestRunner runner = new()
         {
@@ -69,7 +69,7 @@ public sealed class ExecutionRunTests
     }
 
     [Fact(DisplayName = "运行把意外异常映射为失败")]
-    public async Task Run_maps_an_unexpected_exception_to_failure()
+    public async Task RunMapsAnUnexpectedExceptionToFailure()
     {
         TestRunner runner = new()
         {
@@ -90,7 +90,7 @@ public sealed class ExecutionRunTests
     }
 
     [Fact(DisplayName = "运行把取消映射为已中断")]
-    public async Task Run_maps_cancellation_to_interrupted()
+    public async Task RunMapsCancellationToInterrupted()
     {
         TestRunner runner = new()
         {
@@ -112,7 +112,7 @@ public sealed class ExecutionRunTests
     }
 
     [Fact(DisplayName = "执行器不给出报告的执行收口后保留未记录报告")]
-    public async Task An_execution_without_a_report_keeps_the_not_recorded_report()
+    public async Task AnExecutionWithoutAReportKeepsTheNotRecordedReport()
     {
         TestRunner runner = new();
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
@@ -128,7 +128,7 @@ public sealed class ExecutionRunTests
     }
 
     [Fact(DisplayName = "恢复运行附加运行器报告并收口为可读报告")]
-    public async Task Restored_run_attaches_the_runner_report()
+    public async Task RestoredRunAttachesTheRunnerReport()
     {
         TestRunner runner = new()
         {
@@ -160,7 +160,7 @@ public sealed class ExecutionRunTests
     }
 
     [Fact(DisplayName = "运行要求执行已附加记录写入口")]
-    public async Task Run_requires_a_record_writer()
+    public async Task RunRequiresARecordWriter()
     {
         TestRunner runner = new();
         NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);

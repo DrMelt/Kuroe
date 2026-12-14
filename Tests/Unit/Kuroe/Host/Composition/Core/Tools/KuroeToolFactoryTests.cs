@@ -20,7 +20,7 @@ namespace Kuroe.Host.Composition.Tests.Tools;
 public sealed class KuroeToolFactoryTests
 {
     [Fact(DisplayName = "最长前缀把每个工具绑定到自己的映射")]
-    public void Longest_prefix_binds_each_tool_to_its_own_mapping()
+    public void LongestPrefixBindsEachToolToItsOwnMapping()
     {
         CapturingToolSource source = new(
             new ToolDefinition(new ToolPath("group/tool"), "父", ToolInputSchema.Empty, ["root"])
@@ -58,7 +58,7 @@ public sealed class KuroeToolFactoryTests
     }
 
     [Fact(DisplayName = "静态端口只读取静态值")]
-    public void A_static_port_reads_only_the_static_value()
+    public void AStaticPortReadsOnlyTheStaticValue()
     {
         CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", ToolInputSchema.Empty, [PathVariables.RootName])
         {
@@ -73,7 +73,7 @@ public sealed class KuroeToolFactoryTests
     }
 
     [Fact(DisplayName = "动态端口只读取输入值")]
-    public void A_dynamic_port_reads_only_the_input_value()
+    public void ADynamicPortReadsOnlyTheInputValue()
     {
         CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", ToolInputSchema.Empty, [PathVariables.RootName])
         {
@@ -117,7 +117,7 @@ public sealed class KuroeToolFactoryTests
             []);
 
     [Fact(DisplayName = "来源只在可用工具面创建工具")]
-    public void A_source_creates_only_tools_in_the_available_face()
+    public void ASourceCreatesOnlyToolsInTheAvailableFace()
     {
         ToolDefinition one = new(new ToolPath("group/one"), "一", ToolInputSchema.Empty)
         {

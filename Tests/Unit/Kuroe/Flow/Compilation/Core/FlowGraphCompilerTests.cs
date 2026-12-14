@@ -17,7 +17,7 @@ namespace Kuroe.Flow.Compilation.Tests;
 public sealed class FlowGraphCompilerTests
 {
     [Fact(DisplayName = "单执行节点的流程可以建立图视图")]
-    public void A_single_executable_flow_builds_a_graph()
+    public void ASingleExecutableFlowBuildsAGraph()
     {
         NodeSpec root = new()
         {

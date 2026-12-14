@@ -9,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 public sealed class ToolboxKuroeInfoToolTests
 {
     [Fact(DisplayName = "描述列出对话模式与空命令工具提示")]
-    public void Describe_lists_the_dialogue_modes_and_the_empty_command_tools_hint()
+    public void DescribeListsTheDialogueModesAndTheEmptyCommandToolsHint()
     {
         ToolboxKuroeInfoTool tool = new(
             [

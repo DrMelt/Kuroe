@@ -37,7 +37,7 @@ public sealed class FileToolsTests
     private static readonly string[] stringArray = ["Source"];
 
     [Fact(DisplayName = "读取默认读取整个文件并标注文件末尾")]
-    public void ReadFile_defaults_to_the_whole_file_and_notes_file_end()
+    public void ReadFileDefaultsToTheWholeFileAndNotesFileEnd()
     {
         _files.AddFile(PathOf("hello.txt"), "你好，工作目录！\n第二行");
 
@@ -50,7 +50,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取保留 CRLF 行终止符")]
-    public void ReadFile_preserves_crlf_line_terminators()
+    public void ReadFilePreservesCrlfLineTerminators()
     {
         _files.AddFile(PathOf("crlf.txt"), "一\r\n二\r\n");
 
@@ -61,7 +61,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取保留混合行终止符")]
-    public void ReadFile_keeps_mixed_line_terminators()
+    public void ReadFileKeepsMixedLineTerminators()
     {
         _files.AddFile(PathOf("raw.txt"), "一\r\n二\r三\n四");
 
@@ -72,19 +72,19 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝缺少路径参数")]
-    public void ReadFile_rejects_missing_path_argument()
+    public void ReadFileRejectsMissingPathArgument()
     {
         Assert.Contains("缺少参数 path", Call("ReadFile"));
     }
 
     [Fact(DisplayName = "文件工具读取拒绝缺失文件")]
-    public void ReadFile_rejects_missing_file()
+    public void ReadFileRejectsMissingFile()
     {
         Assert.Contains("不存在", Call("ReadFile", ("path", "nope.txt")));
     }
 
     [Fact(DisplayName = "读取拒绝目录")]
-    public void ReadFile_rejects_directory()
+    public void ReadFileRejectsDirectory()
     {
         _files.AddDirectory(PathOf("dir"));
 
@@ -95,7 +95,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝越出工作目录的路径")]
-    public void ReadFile_rejects_path_escaping_working_directory()
+    public void ReadFileRejectsPathEscapingWorkingDirectory()
     {
         string relative = Path.Combine(_root, "..", "..", "outside.txt");
 
@@ -105,7 +105,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝越出工作路径的工作区路径")]
-    public void ReadFile_rejects_a_workspace_path_outside_the_working_path()
+    public void ReadFileRejectsAWorkspacePathOutsideTheWorkingPath()
     {
         _files.AddFile(PathOf("outside.txt"), "内容");
 
@@ -132,7 +132,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取按文件工具的工作路径解析相对路径")]
-    public void ReadFile_resolves_relative_paths_against_the_defined_working_path()
+    public void ReadFileResolvesRelativePathsAgainstTheDefinedWorkingPath()
     {
         _files.AddFile(PathOf(Path.Combine("sub", "inside.txt")), "子目录内容");
         _files.AddFile(PathOf("outside.txt"), "工作路径外内容");
@@ -150,7 +150,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取截断超出默认总上限的内容")]
-    public void ReadFile_truncates_content_beyond_the_default_total_limit()
+    public void ReadFileTruncatesContentBeyondTheDefaultTotalLimit()
     {
         _files.AddFile(
             PathOf("long.txt"),
@@ -165,7 +165,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取使用总字符上限")]
-    public void ReadFile_uses_max_chars()
+    public void ReadFileUsesMaxChars()
     {
         _files.AddFile(PathOf("line.txt"), "abcdef");
 
@@ -181,7 +181,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取接受最大总上限")]
-    public void ReadFile_accepts_the_maximum_total_limit()
+    public void ReadFileAcceptsTheMaximumTotalLimit()
     {
         _files.AddFile(PathOf("short.txt"), "内容");
 
@@ -199,7 +199,7 @@ public sealed class FileToolsTests
     [InlineData("x", "要写成数字", Label = "最大字符非数字")]
     [InlineData("0", "maxChars", Label = "最大字符为零")]
     [InlineData("50001", "maxChars", Label = "最大字符超上限")]
-    public void ReadFile_rejects_invalid_limits(string value, string expected)
+    public void ReadFileRejectsInvalidLimits(string value, string expected)
     {
         string output = Call("ReadFile", ("path", "a.txt"), ("maxChars", value));
 
@@ -207,7 +207,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取读取精确行范围")]
-    public void ReadFile_reads_exact_line_range()
+    public void ReadFileReadsExactLineRange()
     {
         _files.AddFile(PathOf("lines.txt"), "一\n二\n三\n四\n五\n");
 
@@ -221,7 +221,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取默认读取整个文件")]
-    public void ReadFile_defaults_to_the_whole_file()
+    public void ReadFileDefaultsToTheWholeFile()
     {
         string content = string.Concat(Enumerable.Range(1, 60).Select(line => $"L{line}\n"));
         _files.AddFile(PathOf("many.txt"), content);
@@ -236,7 +236,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取容忍超出文件末尾的结束行")]
-    public void ReadFile_tolerates_to_beyond_file_end()
+    public void ReadFileToleratesToBeyondFileEnd()
     {
         _files.AddFile(PathOf("few.txt"), "一\n二\n");
 
@@ -248,7 +248,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝超出文件末尾的起始行")]
-    public void ReadFile_rejects_from_beyond_file_end()
+    public void ReadFileRejectsFromBeyondFileEnd()
     {
         _files.AddFile(PathOf("few.txt"), "一\n二\n");
 
@@ -258,7 +258,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝结束行小于起始行")]
-    public void ReadFile_rejects_to_below_from()
+    public void ReadFileRejectsToBelowFrom()
     {
         string output = Call("ReadFile", ("path", "a.txt"), ("from", "5"), ("to", "3"));
 
@@ -266,14 +266,14 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝非数字行号")]
-    public void ReadFile_rejects_non_numeric_line_numbers()
+    public void ReadFileRejectsNonNumericLineNumbers()
     {
         Assert.Contains("from 要写成数字", Call("ReadFile", ("path", "a.txt"), ("from", "x")));
         Assert.Contains("to 要写成数字", Call("ReadFile", ("path", "a.txt"), ("to", "x")));
     }
 
     [Fact(DisplayName = "读取拒绝小于一的起始行")]
-    public void ReadFile_rejects_from_below_one()
+    public void ReadFileRejectsFromBelowOne()
     {
         string output = Call("ReadFile", ("path", "a.txt"), ("from", "0"));
 
@@ -281,7 +281,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取尾部返回最后几行与真实行号")]
-    public void ReadFile_tail_returns_the_last_lines_with_actual_line_numbers()
+    public void ReadFileTailReturnsTheLastLinesWithActualLineNumbers()
     {
         _files.AddFile(PathOf("a.txt"), "一\n二\n三\n四");
 
@@ -295,7 +295,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取尾部超过字符上限时省略更早的行")]
-    public void ReadFile_tail_omits_earlier_lines_before_the_character_limit()
+    public void ReadFileTailOmitsEarlierLinesBeforeTheCharacterLimit()
     {
         _files.AddFile(PathOf("a.txt"), "一\n二\n三");
 
@@ -313,7 +313,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取尾部与起始行互斥")]
-    public void ReadFile_rejects_tail_with_from()
+    public void ReadFileRejectsTailWithFrom()
     {
         _files.AddFile(PathOf("a.txt"), "一\n二");
 
@@ -323,7 +323,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取空文件时范围为 1")]
-    public void ReadFile_reports_the_default_range_for_an_empty_file()
+    public void ReadFileReportsTheDefaultRangeForAnEmptyFile()
     {
         _files.AddFile(PathOf("empty.txt"), string.Empty);
 
@@ -337,7 +337,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取空文件的第一行时没有超出文件尾")]
-    public void ReadFile_reads_the_empty_line_of_an_empty_file()
+    public void ReadFileReadsTheEmptyLineOfAnEmptyFile()
     {
         _files.AddFile(PathOf("empty.txt"), string.Empty);
 
@@ -351,7 +351,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索按文件分组匹配并给出行号")]
-    public void SearchText_groups_matches_by_file_with_numbered_lines()
+    public void SearchTextGroupsMatchesByFileWithNumberedLines()
     {
         _files.AddFile(
             PathOf("a.txt"),
@@ -370,7 +370,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索统计每行的每个匹配")]
-    public void SearchText_counts_each_occurrence_on_a_line()
+    public void SearchTextCountsEachOccurrenceOnALine()
     {
         _files.AddFile(PathOf("a.txt"), "needle needle");
 
@@ -383,7 +383,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件工具搜索按范围与名称过滤")]
-    public void SearchText_filters_by_scope_and_name()
+    public void SearchTextFiltersByScopeAndName()
     {
         _files.AddFile(PathOf("Source/a.cs"), "needle");
         _files.AddFile(PathOf("Source/b.md"), "needle");
@@ -399,7 +399,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索排除名称命中的目录子树")]
-    public void SearchText_excludes_a_directory_subtree()
+    public void SearchTextExcludesADirectorySubtree()
     {
         _files.AddFile(PathOf("Tests/a.cs"), "needle");
         _files.AddFile(PathOf("Source/b.cs"), "needle");
@@ -410,7 +410,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索每个文件只返回首个匹配行")]
-    public void SearchText_first_per_file_returns_one_line_per_file()
+    public void SearchTextFirstPerFileReturnsOneLinePerFile()
     {
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
         _files.AddFile(PathOf("b.txt"), "needle\nneedle");
@@ -423,7 +423,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索拒绝唯一匹配与每文件首个匹配同时使用")]
-    public void SearchText_rejects_unique_with_first_per_file()
+    public void SearchTextRejectsUniqueWithFirstPerFile()
     {
         string output = Call("SearchText", ("pattern", "needle"), ("unique", true), ("firstPerFile", true));
 
@@ -431,7 +431,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索区分大小写并接受内联大小写选项")]
-    public void SearchText_is_case_sensitive_and_accepts_inline_regex_case()
+    public void SearchTextIsCaseSensitiveAndAcceptsInlineRegexCase()
     {
         _files.AddFile(PathOf("a.txt"), "Needle");
 
@@ -444,13 +444,13 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索拒绝空模式")]
-    public void SearchText_rejects_empty_pattern()
+    public void SearchTextRejectsEmptyPattern()
     {
         Assert.Contains("pattern", Call("SearchText", ("pattern", "")));
     }
 
     [Fact(DisplayName = "文件工具搜索接受空白模式")]
-    public void SearchText_accepts_a_whitespace_pattern()
+    public void SearchTextAcceptsAWhitespacePattern()
     {
         _files.AddFile(PathOf("a.txt"), "a b");
 
@@ -461,7 +461,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索接受正则模式")]
-    public void SearchText_accepts_a_regex_pattern()
+    public void SearchTextAcceptsARegexPattern()
     {
         _files.AddFile(PathOf("a.txt"), "L1\nL22");
 
@@ -472,7 +472,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索拒绝非法正则")]
-    public void SearchText_rejects_an_invalid_regex()
+    public void SearchTextRejectsAnInvalidRegex()
     {
         _files.AddFile(PathOf("a.txt"), "text");
 
@@ -482,7 +482,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索拒绝越出工作目录的路径")]
-    public void SearchText_rejects_path_escaping_working_directory()
+    public void SearchTextRejectsPathEscapingWorkingDirectory()
     {
         string output = Call("SearchText", ("pattern", "x"), ("paths", ParentPath));
 
@@ -490,7 +490,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件工具搜索跳过禁止目录")]
-    public void SearchText_skips_denied_directories()
+    public void SearchTextSkipsDeniedDirectories()
     {
         _files.AddFile(PathOf(".kuroe/catalog.json"), "needle");
         _files.AddFile(PathOf("visible.txt"), "needle");
@@ -501,7 +501,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "范围为空时搜索报告没有文件")]
-    public void SearchText_reports_no_file_when_scope_is_empty()
+    public void SearchTextReportsNoFileWhenScopeIsEmpty()
     {
         _files.AddDirectory(_root);
 
@@ -512,7 +512,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索接受路径列表")]
-    public void SearchText_accepts_a_path_list()
+    public void SearchTextAcceptsAPathList()
     {
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.md"), "needle");
@@ -523,7 +523,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索拒绝空白路径")]
-    public void SearchText_rejects_a_blank_path()
+    public void SearchTextRejectsABlankPath()
     {
         string output = Call("SearchText", ("pattern", "needle"), ("paths", stringArray0));
 
@@ -532,7 +532,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索按字符上限截断匹配内容")]
-    public void SearchText_truncates_match_text_at_the_character_limit()
+    public void SearchTextTruncatesMatchTextAtTheCharacterLimit()
     {
         _files.AddFile(
             PathOf("long.txt"),
@@ -549,7 +549,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索最多返回 50 个匹配并标记截断")]
-    public void SearchText_returns_at_most_fifty_matches()
+    public void SearchTextReturnsAtMostFiftyMatches()
     {
         _files.AddFile(
             PathOf("a.txt"),
@@ -564,7 +564,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索恰好 50 个匹配时不标记截断")]
-    public void SearchText_does_not_truncate_at_exactly_fifty_matches()
+    public void SearchTextDoesNotTruncateAtExactlyFiftyMatches()
     {
         _files.AddFile(
             PathOf("a.txt"),
@@ -577,7 +577,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "匹配达到上限时搜索不标记截断")]
-    public void SearchText_does_not_mark_a_match_at_the_display_limit()
+    public void SearchTextDoesNotMarkAMatchAtTheDisplayLimit()
     {
         string line = $"needle{new string('a', 994)}";
         _files.AddFile(PathOf("a.txt"), line);
@@ -592,7 +592,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "展示上限之后的匹配仍被搜索报告")]
-    public void SearchText_reports_a_match_after_the_display_limit()
+    public void SearchTextReportsAMatchAfterTheDisplayLimit()
     {
         _files.AddFile(PathOf("a.txt"), $"{new string('a', 1000)}needle");
 
@@ -607,7 +607,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索保留匹配模式中的末尾空白")]
-    public void SearchText_keeps_trailing_whitespace_in_the_match()
+    public void SearchTextKeepsTrailingWhitespaceInTheMatch()
     {
         _files.AddFile(PathOf("a.txt"), "needle \n");
 
@@ -619,7 +619,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索跨行返回原文匹配内容")]
-    public void SearchText_returns_cross_line_match_text()
+    public void SearchTextReturnsCrossLineMatchText()
     {
         _files.AddFile(PathOf("a.txt"), "before\r\nfoo\r\nbar\r\nafter");
 
@@ -635,7 +635,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索默认不返回匹配内容与长度")]
-    public void SearchText_omits_match_text_and_length_by_default()
+    public void SearchTextOmitsMatchTextAndLengthByDefault()
     {
         _files.AddFile(PathOf("a.txt"), "needle");
 
@@ -651,7 +651,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索返回唯一匹配")]
-    public void SearchText_unique_returns_the_single_occurrence()
+    public void SearchTextUniqueReturnsTheSingleOccurrence()
     {
         _files.AddFile(PathOf("a.txt"), "before\nneedle\nafter");
 
@@ -663,7 +663,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索接受单个正则匹配")]
-    public void SearchText_unique_accepts_a_single_regex_occurrence()
+    public void SearchTextUniqueAcceptsASingleRegexOccurrence()
     {
         _files.AddFile(PathOf("a.txt"), "before\nL22\nafter");
 
@@ -678,7 +678,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索拒绝没有匹配")]
-    public void SearchText_unique_rejects_no_occurrence()
+    public void SearchTextUniqueRejectsNoOccurrence()
     {
         _files.AddFile(PathOf("a.txt"), "needle");
 
@@ -688,7 +688,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索报告没有可搜索文件")]
-    public void SearchText_unique_reports_no_searchable_file()
+    public void SearchTextUniqueReportsNoSearchableFile()
     {
         _files.AddDirectory(_root);
 
@@ -698,7 +698,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索拒绝跨多行")]
-    public void SearchText_unique_rejects_multiple_lines()
+    public void SearchTextUniqueRejectsMultipleLines()
     {
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
 
@@ -710,7 +710,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索拒绝长行中的第二个匹配")]
-    public void SearchText_unique_rejects_a_second_occurrence_in_a_long_line()
+    public void SearchTextUniqueRejectsASecondOccurrenceInALongLine()
     {
         _files.AddFile(
             PathOf("a.txt"),
@@ -722,7 +722,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索接受长行中的单个匹配")]
-    public void SearchText_unique_accepts_a_single_occurrence_in_a_long_line()
+    public void SearchTextUniqueAcceptsASingleOccurrenceInALongLine()
     {
         _files.AddFile(PathOf("a.txt"), $"needle{new string('a', 9000)}");
 
@@ -735,7 +735,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "唯一搜索拒绝同一行的多个匹配")]
-    public void SearchText_unique_rejects_multiple_occurrences_on_one_line()
+    public void SearchTextUniqueRejectsMultipleOccurrencesOnOneLine()
     {
         _files.AddFile(PathOf("a.txt"), "needle needle");
 
@@ -746,7 +746,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "省略路径时列目录列出根")]
-    public void ListDirectory_lists_root_when_path_omitted()
+    public void ListDirectoryListsRootWhenPathOmitted()
     {
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddDirectory(PathOf("b"));
@@ -759,7 +759,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录列出子目录")]
-    public void ListDirectory_lists_subdirectory()
+    public void ListDirectoryListsSubdirectory()
     {
         _files.AddFile(PathOf("sub/a.txt"), "x");
 
@@ -770,7 +770,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录递归子目录输出根相对路径")]
-    public void ListDirectory_recursive_from_subdirectory_uses_the_base_path()
+    public void ListDirectoryRecursiveFromSubdirectoryUsesTheBasePath()
     {
         _files.AddFile(PathOf("sub/a.txt"), "x");
         _files.AddFile(PathOf("sub/nested/b.txt"), "x");
@@ -784,13 +784,13 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录拒绝缺失目录")]
-    public void ListDirectory_rejects_missing_directory()
+    public void ListDirectoryRejectsMissingDirectory()
     {
         Assert.Contains("不存在", Call("ListDirectory", ("path", "nope")));
     }
 
     [Fact(DisplayName = "列目录拒绝文件路径")]
-    public void ListDirectory_rejects_file_path()
+    public void ListDirectoryRejectsFilePath()
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
@@ -801,13 +801,13 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录拒绝越出工作目录的路径")]
-    public void ListDirectory_rejects_path_escaping_working_directory()
+    public void ListDirectoryRejectsPathEscapingWorkingDirectory()
     {
         Assert.Contains("不在工作路径内", Call("ListDirectory", ("path", "..")));
     }
 
     [Fact(DisplayName = "列目录递归输出相对路径")]
-    public void ListDirectory_recursive_lists_relative_paths()
+    public void ListDirectoryRecursiveListsRelativePaths()
     {
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddFile(PathOf("sub/b.txt"), "x");
@@ -822,7 +822,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录深度一只列直接子项")]
-    public void ListDirectory_depth_one_lists_direct_children()
+    public void ListDirectoryDepthOneListsDirectChildren()
     {
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddFile(PathOf("sub/b.txt"), "x");
@@ -833,7 +833,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录深度二包含下一层内容")]
-    public void ListDirectory_depth_two_includes_the_next_level()
+    public void ListDirectoryDepthTwoIncludesTheNextLevel()
     {
         _files.AddFile(PathOf("sub/b.txt"), "x");
         _files.AddFile(PathOf("sub/nested/c.txt"), "x");
@@ -847,7 +847,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录按类型过滤")]
-    public void ListDirectory_filters_by_kind()
+    public void ListDirectoryFiltersByKind()
     {
         _files.AddFile(PathOf("a.txt"), "x");
         _files.AddDirectory(PathOf("sub"));
@@ -860,7 +860,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录排除目录子树")]
-    public void ListDirectory_excludes_a_directory_subtree()
+    public void ListDirectoryExcludesADirectorySubtree()
     {
         _files.AddFile(PathOf("Tests/a.txt"), "x");
         _files.AddFile(PathOf("Source/b.txt"), "x");
@@ -871,7 +871,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录跳过禁止目录")]
-    public void ListDirectory_skips_denied_directories()
+    public void ListDirectorySkipsDeniedDirectories()
     {
         _files.AddFile(PathOf(".kuroe/catalog.json"), "x");
         _files.AddFile(PathOf("visible.txt"), "x");
@@ -882,7 +882,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录名称包含区分大小写")]
-    public void ListDirectory_name_include_is_case_sensitive()
+    public void ListDirectoryNameIncludeIsCaseSensitive()
     {
         _files.AddFile(PathOf("A.TXT"), "x");
         _files.AddFile(PathOf("b.txt"), "x");
@@ -893,20 +893,20 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录拒绝未知类型")]
-    public void ListDirectory_rejects_an_unknown_kind()
+    public void ListDirectoryRejectsAnUnknownKind()
     {
         Assert.Contains("kind", Call("ListDirectory", ("kind", "other")));
     }
 
     [Fact(DisplayName = "列目录拒绝小于一的深度")]
-    public void ListDirectory_rejects_a_depth_below_one()
+    public void ListDirectoryRejectsADepthBelowOne()
     {
         Assert.Contains("depth", Call("ListDirectory", ("depth", "0")));
         Assert.Contains("depth", Call("ListDirectory", ("depth", "-1")));
     }
 
     [Fact(DisplayName = "列目录截断超过上限的条目并报告总数")]
-    public void ListDirectory_truncates_entries_beyond_the_limit_and_reports_the_total()
+    public void ListDirectoryTruncatesEntriesBeyondTheLimitAndReportsTheTotal()
     {
         for (int index = 1; index <= DirectoryListingLimit.MaxEntries + 1; index++)
         {
@@ -925,7 +925,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录在上限内不标记截断")]
-    public void ListDirectory_reports_no_truncation_within_the_limit()
+    public void ListDirectoryReportsNoTruncationWithinTheLimit()
     {
         for (int index = 1; index <= DirectoryListingLimit.MaxEntries; index++)
         {
@@ -940,7 +940,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件创建含内容的文件")]
-    public void WriteFile_creates_file_with_content()
+    public void WriteFileCreatesFileWithContent()
     {
         JsonElement data = CallData("WriteFile", ("path", "notes.txt"), ("content", "记下要点\n第二行"));
 
@@ -951,7 +951,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件覆盖已有文件")]
-    public void WriteFile_overwrites_existing_file()
+    public void WriteFileOverwritesExistingFile()
     {
         _files.AddFile(PathOf("notes.txt"), "旧内容");
 
@@ -963,7 +963,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件创建缺失的父目录")]
-    public void WriteFile_creates_missing_parent_directories()
+    public void WriteFileCreatesMissingParentDirectories()
     {
         JsonElement data = CallData("WriteFile", ("path", "a/b/c.txt"), ("content", "x"));
 
@@ -973,7 +973,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件以空内容创建空文件")]
-    public void WriteFile_creates_empty_file_with_empty_content()
+    public void WriteFileCreatesEmptyFileWithEmptyContent()
     {
         JsonElement data = CallData("WriteFile", ("path", "empty.txt"), ("content", ""));
 
@@ -983,7 +983,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "追加写入保留已有内容")]
-    public void WriteFile_append_keeps_existing_content()
+    public void WriteFileAppendKeepsExistingContent()
     {
         _files.AddFile(PathOf("notes.txt"), "旧");
 
@@ -995,7 +995,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "追加写入创建文件与父目录")]
-    public void WriteFile_append_creates_file_and_parents()
+    public void WriteFileAppendCreatesFileAndParents()
     {
         JsonElement data = CallData("WriteFile", ("path", "a/b.txt"), ("content", "x"), ("append", true));
 
@@ -1005,14 +1005,14 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件拒绝缺少参数")]
-    public void WriteFile_rejects_missing_arguments()
+    public void WriteFileRejectsMissingArguments()
     {
         Assert.Contains("缺少参数 path", Call("WriteFile", ("content", "x")));
         Assert.Contains("缺少参数 content", Call("WriteFile", ("path", "a.txt")));
     }
 
     [Fact(DisplayName = "写文件拒绝越出工作目录的路径")]
-    public void WriteFile_rejects_path_escaping_working_directory()
+    public void WriteFileRejectsPathEscapingWorkingDirectory()
     {
         string output = Call("WriteFile", ("path", ".."), ("content", "x"));
 
@@ -1020,7 +1020,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件在目标是目录时拒绝")]
-    public void WriteFile_rejects_when_target_is_directory()
+    public void WriteFileRejectsWhenTargetIsDirectory()
     {
         _files.AddDirectory(PathOf("dir"));
 
@@ -1030,7 +1030,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件接受超过原上限的内容")]
-    public void WriteFile_writes_content_beyond_the_former_limit()
+    public void WriteFileWritesContentBeyondTheFormerLimit()
     {
         string content = new('a', 40001);
 
@@ -1041,7 +1041,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "设置编码时写文件写入带 BOM 的 UTF-16")]
-    public void WriteFile_writes_utf16_with_bom_when_encoding_set()
+    public void WriteFileWritesUtf16WithBomWhenEncodingSet()
     {
         JsonElement data = CallData(
             "WriteFile",
@@ -1057,7 +1057,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件拒绝未知编码")]
-    public void WriteFile_rejects_unknown_encoding()
+    public void WriteFileRejectsUnknownEncoding()
     {
         string output = Call("WriteFile", ("path", "bad.txt"), ("content", "x"), ("encoding", "gbk"));
 
@@ -1066,7 +1066,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件信息报告大小与时间")]
-    public void GetFileInfo_reports_size_and_times()
+    public void GetFileInfoReportsSizeAndTimes()
     {
         string target = PathOf("notes.txt");
         _files.AddFile(target, "x");
@@ -1085,7 +1085,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件信息报告只读属性")]
-    public void GetFileInfo_reports_read_only_attribute()
+    public void GetFileInfoReportsReadOnlyAttribute()
     {
         string target = PathOf("notes.txt");
         _files.AddFile(target, "x");
@@ -1100,19 +1100,19 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件信息拒绝缺少路径参数")]
-    public void GetFileInfo_rejects_missing_path_argument()
+    public void GetFileInfoRejectsMissingPathArgument()
     {
         Assert.Contains("缺少参数 path", Call("GetFileInfo"));
     }
 
     [Fact(DisplayName = "文件信息拒绝缺失文件")]
-    public void GetFileInfo_rejects_missing_file()
+    public void GetFileInfoRejectsMissingFile()
     {
         Assert.Contains("不存在", Call("GetFileInfo", ("path", "nope.txt")));
     }
 
     [Fact(DisplayName = "文件信息拒绝目录")]
-    public void GetFileInfo_rejects_directory()
+    public void GetFileInfoRejectsDirectory()
     {
         _files.AddDirectory(PathOf("dir"));
 
@@ -1123,13 +1123,13 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件信息拒绝越出工作目录的路径")]
-    public void GetFileInfo_rejects_path_escaping_working_directory()
+    public void GetFileInfoRejectsPathEscapingWorkingDirectory()
     {
         Assert.Contains("不在工作路径内", Call("GetFileInfo", ("path", "..")));
     }
 
     [Fact(DisplayName = "移动文件就地重命名")]
-    public void MoveFile_renames_file_in_place()
+    public void MoveFileRenamesFileInPlace()
     {
         _files.AddFile(PathOf("old.txt"), "内容");
 
@@ -1142,7 +1142,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "移动文件并创建缺失父目录")]
-    public void MoveFile_moves_file_and_creates_missing_parent_directory()
+    public void MoveFileMovesFileAndCreatesMissingParentDirectory()
     {
         _files.AddFile(PathOf("a.txt"), "A内容");
 
@@ -1154,7 +1154,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "移动目录连同其条目重命名")]
-    public void MoveFile_renames_directory_with_its_entries()
+    public void MoveFileRenamesDirectoryWithItsEntries()
     {
         _files.AddFile(PathOf("old/a.txt"), "A内容");
 
@@ -1167,21 +1167,21 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "移动拒绝缺少参数")]
-    public void MoveFile_rejects_missing_arguments()
+    public void MoveFileRejectsMissingArguments()
     {
         Assert.Contains("缺少参数 source", Call("MoveFile", ("target", "b.txt")));
         Assert.Contains("缺少参数 target", Call("MoveFile", ("source", "a.txt")));
     }
 
     [Fact(DisplayName = "移动拒绝缺失来源")]
-    public void MoveFile_rejects_missing_source()
+    public void MoveFileRejectsMissingSource()
     {
         Assert.Contains("不存在", Call("MoveFile", ("source", "nope.txt"), ("target", "b.txt")));
         Assert.False(_files.FileExists(PathOf("b.txt")));
     }
 
     [Fact(DisplayName = "移动拒绝已存在的目标")]
-    public void MoveFile_rejects_existing_target()
+    public void MoveFileRejectsExistingTarget()
     {
         _files.AddFile(PathOf("a.txt"), "A");
         _files.AddFile(PathOf("b.txt"), "B");
@@ -1194,7 +1194,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "移动拒绝越出工作目录的路径")]
-    public void MoveFile_rejects_path_escaping_working_directory()
+    public void MoveFileRejectsPathEscapingWorkingDirectory()
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
@@ -1204,7 +1204,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "移动拒绝把目录移入自身")]
-    public void MoveFile_rejects_moving_directory_into_itself()
+    public void MoveFileRejectsMovingDirectoryIntoItself()
     {
         _files.AddDirectory(PathOf("old"));
 
@@ -1216,7 +1216,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "移动工具的说明提示重命名")]
-    public void MoveFile_description_hints_rename()
+    public void MoveFileDescriptionHintsRename()
     {
         ToolDefinition definition = Face()
             .Single(function => function.Definition.Path.Value == "file/write/MoveFile")
@@ -1226,7 +1226,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除工具删除文件")]
-    public void DeleteFile_deletes_file()
+    public void DeleteFileDeletesFile()
     {
         _files.AddFile(PathOf("notes.txt"), "x");
 
@@ -1238,13 +1238,13 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除拒绝缺少路径参数")]
-    public void DeleteFile_rejects_missing_path_argument()
+    public void DeleteFileRejectsMissingPathArgument()
     {
         Assert.Contains("缺少参数 path", Call("DeleteFile"));
     }
 
     [Fact(DisplayName = "删除拒绝缺失路径")]
-    public void DeleteFile_rejects_missing_path()
+    public void DeleteFileRejectsMissingPath()
     {
         string output = Call("DeleteFile", ("path", "nope.txt"));
 
@@ -1252,7 +1252,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除空目录")]
-    public void DeleteFile_deletes_empty_directory()
+    public void DeleteFileDeletesEmptyDirectory()
     {
         _files.AddDirectory(PathOf("empty"));
 
@@ -1264,7 +1264,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除拒绝非空目录除非递归")]
-    public void DeleteFile_rejects_non_empty_directory_without_recursive()
+    public void DeleteFileRejectsNonEmptyDirectoryWithoutRecursive()
     {
         _files.AddFile(PathOf("dir/a.txt"), "x");
 
@@ -1275,7 +1275,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "递归时删除含内容的目录")]
-    public void DeleteFile_deletes_directory_with_contents_when_recursive()
+    public void DeleteFileDeletesDirectoryWithContentsWhenRecursive()
     {
         _files.AddFile(PathOf("dir/a.txt"), "x");
         _files.AddFile(PathOf("dir/nested/b.txt"), "y");
@@ -1288,7 +1288,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除拒绝越出工作目录的路径")]
-    public void DeleteFile_rejects_path_escaping_working_directory()
+    public void DeleteFileRejectsPathEscapingWorkingDirectory()
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
@@ -1299,7 +1299,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除拒绝路径基准本身")]
-    public void DeleteFile_rejects_the_path_base_itself()
+    public void DeleteFileRejectsThePathBaseItself()
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
@@ -1310,7 +1310,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除拒绝带末尾分隔符的路径基准")]
-    public void DeleteFile_rejects_the_path_base_with_a_trailing_separator()
+    public void DeleteFileRejectsThePathBaseWithATrailingSeparator()
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
@@ -1321,7 +1321,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "根绑定带末尾分隔符时删除拒绝路径基准")]
-    public void DeleteFile_rejects_the_path_base_when_the_root_binding_has_a_trailing_separator()
+    public void DeleteFileRejectsThePathBaseWhenTheRootBindingHasATrailingSeparator()
     {
         _files.AddFile(PathOf("a.txt"), "x");
 
@@ -1334,7 +1334,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除拒绝禁止目录")]
-    public void DeleteFile_rejects_the_denied_directories()
+    public void DeleteFileRejectsTheDeniedDirectories()
     {
         _files.AddFile(PathOf(".kuroe/catalog.json"), "密钥");
         _files.AddFile(PathOf(".git/config"), "仓库配置");
@@ -1346,7 +1346,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换跨文件替换并报告行")]
-    public void ReplaceText_replaces_across_files_and_reports_lines()
+    public void ReplaceTextReplacesAcrossFilesAndReportsLines()
     {
         _files.AddFile(PathOf("a.txt"), "needle\nneedle");
         _files.AddFile(PathOf("sub/b.txt"), "needle");
@@ -1372,7 +1372,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换逐文件结果按上限截断")]
-    public void ReplaceText_truncates_the_file_list_at_the_limit()
+    public void ReplaceTextTruncatesTheFileListAtTheLimit()
     {
         for (int index = 1; index <= ReplaceTextLimit.MaxFiles + 1; index++)
         {
@@ -1394,7 +1394,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换逐文件行号按上限截断")]
-    public void ReplaceText_truncates_the_line_list_at_the_limit()
+    public void ReplaceTextTruncatesTheLineListAtTheLimit()
     {
         int lines = ReplaceTextLimit.MaxLinesPerFile + 1;
         _files.AddFile(
@@ -1415,7 +1415,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件工具替换试运行不写入")]
-    public void ReplaceText_dry_run_does_not_write()
+    public void ReplaceTextDryRunDoesNotWrite()
     {
         string file = PathOf("a.txt");
         _files.AddFile(file, "needle");
@@ -1435,7 +1435,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换接受路径列表")]
-    public void ReplaceText_accepts_a_path_list()
+    public void ReplaceTextAcceptsAPathList()
     {
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.txt"), "needle");
@@ -1453,7 +1453,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "同一行多个匹配时替换只报告一行")]
-    public void ReplaceText_reports_one_line_for_multiple_matches_on_the_same_line()
+    public void ReplaceTextReportsOneLineForMultipleMatchesOnTheSameLine()
     {
         _files.AddFile(PathOf("a.txt"), "needle needle");
         string[] paths = ["."];
@@ -1472,7 +1472,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "设置编码时替换写入带 BOM 的 UTF-16")]
-    public void ReplaceText_writes_utf16_with_bom_when_encoding_set()
+    public void ReplaceTextWritesUtf16WithBomWhenEncodingSet()
     {
         string file = PathOf("a.txt");
         _files.AddFile(file, "needle");
@@ -1492,7 +1492,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换拒绝缺少路径")]
-    public void ReplaceText_rejects_missing_paths()
+    public void ReplaceTextRejectsMissingPaths()
     {
         string output = Call("ReplaceText", ("pattern", "x"), ("replacement", "y"));
 
@@ -1500,7 +1500,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换拒绝空模式与未知编码")]
-    public void ReplaceText_rejects_empty_pattern_and_unknown_encoding()
+    public void ReplaceTextRejectsEmptyPatternAndUnknownEncoding()
     {
         string[] paths = ["."];
 
@@ -1511,7 +1511,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换接受空白模式")]
-    public void ReplaceText_accepts_a_whitespace_pattern()
+    public void ReplaceTextAcceptsAWhitespacePattern()
     {
         _files.AddFile(PathOf("a.txt"), "a b");
         string[] paths = ["a.txt"];
@@ -1524,7 +1524,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换接受超过原上限的模式")]
-    public void ReplaceText_accepts_pattern_beyond_the_former_limit()
+    public void ReplaceTextAcceptsPatternBeyondTheFormerLimit()
     {
         string pattern = new('a', 40001);
         _files.AddFile(PathOf("a.txt"), $"x{pattern}y");
@@ -1537,7 +1537,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换接受超过原上限的替换文本")]
-    public void ReplaceText_accepts_replacement_beyond_the_former_limit()
+    public void ReplaceTextAcceptsReplacementBeyondTheFormerLimit()
     {
         _files.AddFile(PathOf("a.txt"), "needle");
         string replacement = new('b', 40001);
@@ -1554,7 +1554,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换报告没有匹配")]
-    public void ReplaceText_reports_no_match()
+    public void ReplaceTextReportsNoMatch()
     {
         _files.AddFile(PathOf("a.txt"), "other");
         string[] paths = ["."];
@@ -1572,7 +1572,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换拒绝禁止目录")]
-    public void ReplaceText_rejects_the_denied_directories()
+    public void ReplaceTextRejectsTheDeniedDirectories()
     {
         _files.AddFile(PathOf(".kuroe/catalog.json"), "needle");
         string[] paths = [".kuroe/catalog.json"];
@@ -1583,7 +1583,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换排除名称命中的目录子树")]
-    public void ReplaceText_excludes_a_directory_subtree()
+    public void ReplaceTextExcludesADirectorySubtree()
     {
         _files.AddFile(PathOf("Tests/a.txt"), "needle");
         _files.AddFile(PathOf("Source/b.txt"), "needle");
@@ -1603,7 +1603,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件工具替换展开正则分组引用")]
-    public void ReplaceText_expands_regex_group_references()
+    public void ReplaceTextExpandsRegexGroupReferences()
     {
         _files.AddFile(PathOf("a.txt"), "abc123");
         string[] paths = ["a.txt"];
@@ -1620,7 +1620,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换保留未知分组引用为字面量")]
-    public void ReplaceText_keeps_unknown_group_references_literal()
+    public void ReplaceTextKeepsUnknownGroupReferencesLiteral()
     {
         _files.AddFile(PathOf("a.txt"), "abc");
         string[] paths = ["a.txt"];
@@ -1637,7 +1637,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换拒绝非法正则且不写入")]
-    public void ReplaceText_rejects_an_invalid_regex_without_writing()
+    public void ReplaceTextRejectsAnInvalidRegexWithoutWriting()
     {
         _files.AddFile(PathOf("a.txt"), "text");
         string[] paths = ["a.txt"];
@@ -1654,7 +1654,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换把路径声明为必填路径列表")]
-    public void ReplaceText_declares_paths_as_a_required_path_list()
+    public void ReplaceTextDeclaresPathsAsARequiredPathList()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1666,7 +1666,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "工具面函数拆分为读取与写入两组")]
-    public void Face_functions_split_into_read_and_write_groups()
+    public void FaceFunctionsSplitIntoReadAndWriteGroups()
     {
         Dictionary<string, string> paths = Face()
             .ToDictionary(function => function.Definition.Path.Name.Value, function => function.Definition.Path.Value);
@@ -1686,7 +1686,7 @@ public sealed class FileToolsTests
 
 
     [Fact(DisplayName = "读取声明可选读取上限")]
-    public void ReadFile_declares_optional_read_limits()
+    public void ReadFileDeclaresOptionalReadLimits()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1698,7 +1698,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索把唯一匹配声明为可选开关")]
-    public void SearchText_declares_unique_as_an_optional_switch()
+    public void SearchTextDeclaresUniqueAsAnOptionalSwitch()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1710,7 +1710,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索声明名称筛选与每文件首个匹配")]
-    public void SearchText_declares_name_filters_and_first_per_file()
+    public void SearchTextDeclaresNameFiltersAndFirstPerFile()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1734,7 +1734,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "替换声明名称筛选")]
-    public void ReplaceText_declares_name_filters()
+    public void ReplaceTextDeclaresNameFilters()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1749,7 +1749,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录声明递归深度类型与名称筛选")]
-    public void ListDirectory_declares_recursive_depth_kind_and_filters()
+    public void ListDirectoryDeclaresRecursiveDepthKindAndFilters()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1762,7 +1762,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取声明尾部")]
-    public void ReadFile_declares_tail()
+    public void ReadFileDeclaresTail()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1772,7 +1772,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写文件声明追加开关")]
-    public void WriteFile_declares_append_as_an_optional_switch()
+    public void WriteFileDeclaresAppendAsAnOptionalSwitch()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1784,7 +1784,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件工具不再声明后缀参数")]
-    public void Face_does_not_declare_an_extensions_parameter()
+    public void FaceDoesNotDeclareAnExtensionsParameter()
     {
         Assert.DoesNotContain(
             Face().SelectMany(function => PropertyNames(function.Definition)),
@@ -1792,7 +1792,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "搜索与替换把正则声明为可选开关")]
-    public void SearchText_and_ReplaceText_declare_regex_as_an_optional_switch()
+    public void SearchTextAndReplaceTextDeclareRegexAsAnOptionalSwitch()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1807,7 +1807,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "删除把递归声明为可选开关")]
-    public void DeleteFile_declares_recursive_as_an_optional_switch()
+    public void DeleteFileDeclaresRecursiveAsAnOptionalSwitch()
     {
         IReadOnlyList<ToolDefinition> definitions =
             [.. Face().Select(function => function.Definition)];
@@ -1819,7 +1819,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "读取拒绝 Kuroe 与 Git 目录")]
-    public void ReadFile_rejects_kuroe_and_git_directories()
+    public void ReadFileRejectsKuroeAndGitDirectories()
     {
         _files.AddFile(PathOf(".kuroe/catalog.json"), "密钥");
         _files.AddFile(PathOf(".git/config"), "仓库配置");
@@ -1829,7 +1829,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "列目录与文件信息拒绝禁止目录")]
-    public void ListDirectory_and_GetFileInfo_reject_the_denied_directories()
+    public void ListDirectoryAndGetFileInfoRejectTheDeniedDirectories()
     {
         _files.AddFile(PathOf(".kuroe/catalog.json"), "密钥");
 
@@ -1838,7 +1838,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "写入与移动拒绝禁止目录")]
-    public void Write_and_Move_reject_the_denied_directories()
+    public void WriteAndMoveRejectTheDeniedDirectories()
     {
         _files.AddFile(PathOf("a.txt"), "一\n二\n三");
 
@@ -1848,7 +1848,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "显式上下文读取映射的根端口")]
-    public void Explicit_context_reads_the_mapped_root_port()
+    public void ExplicitContextReadsTheMappedRootPort()
     {
         _files.AddFile(PathOf("mapped.txt"), "映射内容");
 
@@ -1880,7 +1880,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "没有映射的上下文拒绝工具调用")]
-    public void Context_without_a_mapping_rejects_the_tool_call()
+    public void ContextWithoutAMappingRejectsTheToolCall()
     {
         ToolContext context = new(
             new FixedPortAccess(new ExecutionPortName("工作区"), _root),
@@ -1898,7 +1898,7 @@ public sealed class FileToolsTests
     }
 
     [Fact(DisplayName = "文件工具返回基准路径与相对路径")]
-    public void FileTools_report_the_base_path_and_relative_paths()
+    public void FileToolsReportTheBasePathAndRelativePaths()
     {
         _files.AddFile(PathOf("sub/a.txt"), "needle");
 

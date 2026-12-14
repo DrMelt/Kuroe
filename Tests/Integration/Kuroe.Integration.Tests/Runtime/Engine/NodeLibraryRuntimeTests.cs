@@ -7,7 +7,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class NodeLibraryRuntimeTests
 {
     [Fact(DisplayName = "同一库容器实例化两次时成员互不混淆")]
-    public void Same_library_container_instantiated_twice_keeps_members_distinct()
+    public void SameLibraryContainerInstantiatedTwiceKeepsMembersDistinct()
     {
         using TestEnvironment environment = TestEnvironment.Create(DualInstanceFlow);
 

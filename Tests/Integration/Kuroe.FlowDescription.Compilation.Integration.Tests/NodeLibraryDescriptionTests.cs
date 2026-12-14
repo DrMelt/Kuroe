@@ -44,7 +44,7 @@ public sealed class NodeLibraryDescriptionTests
             error => error.Description.Contains(expected));
 
     [Fact(DisplayName = "流程引用库叶子与容器并带端口绑定")]
-    public void Flow_references_library_leaf_and_container_with_port_binding()
+    public void FlowReferencesLibraryLeafAndContainerWithPortBinding()
     {
         FlowDefinition flow = Find(LibraryFlow, new FlowName("默认"));
 
@@ -66,7 +66,7 @@ public sealed class NodeLibraryDescriptionTests
     }
 
     [Fact(DisplayName = "容器模型槽按流程绑定不同模型")]
-    public void Container_model_slot_bound_to_distinct_models_per_flow()
+    public void ContainerModelSlotBoundToDistinctModelsPerFlow()
     {
         FlowGraph first = FindCompiled(PerFlowModelBinding, new FlowName("成员"));
         ExecutableNode firstImplement = first.Graph.ExecutableNodes.Single(node => node.Label.Value == "实施");
@@ -89,15 +89,15 @@ public sealed class NodeLibraryDescriptionTests
         });
 
     [Fact(DisplayName = "未知引用报告缺失定义")]
-    public void Unknown_reference_reports_the_missing_definition() =>
+    public void UnknownReferenceReportsTheMissingDefinition() =>
         AssertFails(UnknownReferenceWithoutStatic, "不在节点库");
 
     [Fact(DisplayName = "库容器内成员的上游接线条目必须落在子树或声明端口内，环外成员不可见")]
-    public void Member_from_outside_container_scope_is_rejected() =>
+    public void MemberFromOutsideContainerScopeIsRejected() =>
         AssertFails(MemberFromOutOfScope, "From 引用的节点 外来 不在容器 交付 的作用域里");
 
     [Fact(DisplayName = "库执行定义的次数上限非正，未经引用也在库校验阶段拒绝")]
-    public void Library_executable_with_non_positive_max_executions_is_rejected() =>
+    public void LibraryExecutableWithNonPositiveMaxExecutionsIsRejected() =>
         Assert.Equal(
             ["节点库定义 干活库：MaxExecutions 必须是正整数。"],
             LibraryErrors(new NodeSpec
@@ -110,7 +110,7 @@ public sealed class NodeLibraryDescriptionTests
             }));
 
     [Fact(DisplayName = "库容器定义的非正发布次数上限，未经引用也在库校验阶段拒绝")]
-    public void Library_container_with_non_positive_max_executions_is_rejected() =>
+    public void LibraryContainerWithNonPositiveMaxExecutionsIsRejected() =>
         Assert.Equal(
             [
                 "节点库定义 干活组：MaxExecutions 必须是正整数。",
@@ -126,13 +126,13 @@ public sealed class NodeLibraryDescriptionTests
             }));
 
     [Fact(DisplayName = "库容器定义必须声明子节点，缺子节点在库校验阶段拒绝")]
-    public void Library_container_without_children_is_rejected() =>
+    public void LibraryContainerWithoutChildrenIsRejected() =>
         Assert.Equal(
             ["节点库定义 空组：容器节点必须声明子节点。"],
             LibraryErrors(new NodeSpec { Name = new NodeName("空组"), Label = new NodeLabel("空组"), Type = ContainerNodeTypes.Type }));
 
     [Fact(DisplayName = "库执行定义不能声明子节点，子节点只属于容器")]
-    public void Library_executable_with_children_is_rejected() =>
+    public void LibraryExecutableWithChildrenIsRejected() =>
         Assert.Equal(
             ["节点库定义 干活库：执行节点与输入节点不能声明子节点，子节点只属于容器。"],
             LibraryErrors(new NodeSpec
@@ -153,7 +153,7 @@ public sealed class NodeLibraryDescriptionTests
             }));
 
     [Fact(DisplayName = "库容器定义的输出必须有来源")]
-    public void Library_container_with_execution_fields_is_rejected() =>
+    public void LibraryContainerWithExecutionFieldsIsRejected() =>
         Assert.Equal(
             [
                 "节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。",
@@ -169,7 +169,7 @@ public sealed class NodeLibraryDescriptionTests
             }));
 
     [Fact(DisplayName = "流程名与库作用域名相同时错误仍按流程作用域给出")]
-    public void Flow_named_like_library_scope_keeps_flow_errors()
+    public void FlowNamedLikeLibraryScopeKeepsFlowErrors()
     {
         ErrorOr<IReadOnlyList<FlowGraph>> compiled = Compile(FlowNamedLikeLibraryScope);
 
@@ -179,7 +179,7 @@ public sealed class NodeLibraryDescriptionTests
     }
 
     [Fact(DisplayName = "端口绑定值解析外层成员名")]
-    public void Port_binding_value_resolves_outer_member_name()
+    public void PortBindingValueResolvesOuterMemberName()
     {
         FlowDefinition flow = Find(MemberNameBindingFlow, new FlowName("默认"));
 
@@ -194,7 +194,7 @@ public sealed class NodeLibraryDescriptionTests
     }
 
     [Fact(DisplayName = "端口绑定值穿透外层作用域")]
-    public void Port_binding_value_passes_through_outer_scope()
+    public void PortBindingValuePassesThroughOuterScope()
     {
         FlowDefinition flow = Find(OuterPortBindingFlow, new FlowName("透传"));
 
@@ -208,7 +208,7 @@ public sealed class NodeLibraryDescriptionTests
     }
 
     [Fact(DisplayName = "绑定值带端口选取时端口随绑定展开保留，不退回整份引用")]
-    public void Port_binding_value_keeps_port_selection()
+    public void PortBindingValueKeepsPortSelection()
     {
         FlowDefinition flow = Find(PortSelectionBindingFlow, new FlowName("默认"));
 
@@ -222,7 +222,7 @@ public sealed class NodeLibraryDescriptionTests
     }
 
     [Fact(DisplayName = "引用执行节点继承库定义并注入来源")]
-    public void Reference_executable_inherits_library_definition_and_injects_from()
+    public void ReferenceExecutableInheritsLibraryDefinitionAndInjectsFrom()
     {
         FlowDefinition flow = Find(ReferenceInheritFlow, new FlowName("默认"));
         Assert.NotNull(flow.RootNode.Nodes);
@@ -272,7 +272,7 @@ public sealed class NodeLibraryDescriptionTests
 
     [InlineData(LibraryContainerWithInputDefault, "容器输入端口 计划 不能声明默认值", Label = "容器输入端口 计划 不能声明默认值")]
     [InlineData(LibraryContainerWithDuplicateInputs, "输入端口 计划 重复", Label = "输入端口 计划 重复")]
-    public void Invalid_library_fails_loading(string flowsJson, string expected) =>
+    public void InvalidLibraryFailsLoading(string flowsJson, string expected) =>
         AssertFails(flowsJson, expected);
 
     /// <summary>流程名取库作用域的固定文本，用于验证错误按流程作用域给出。</summary>

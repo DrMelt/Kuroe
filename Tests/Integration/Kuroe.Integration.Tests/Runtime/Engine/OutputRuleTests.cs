@@ -12,7 +12,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class OutputRuleTests
 {
     [Fact(DisplayName = "新建路径的执行请求携带节点声明的规则")]
-    public void A_new_execution_request_carries_the_declared_rules()
+    public void ANewExecutionRequestCarriesTheDeclaredRules()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleFlow);
 
@@ -25,7 +25,7 @@ public sealed class OutputRuleTests
     }
 
     [Fact(DisplayName = "规则只引用可交回的输出端口")]
-    public void Rules_reference_only_submittable_output_ports()
+    public void RulesReferenceOnlySubmittableOutputPorts()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleFlow);
 
@@ -41,7 +41,7 @@ public sealed class OutputRuleTests
     }
 
     [Fact(DisplayName = "恢复路径的执行请求携带同一份规则")]
-    public async Task A_restored_execution_request_carries_the_same_rules()
+    public async Task ARestoredExecutionRequestCarriesTheSameRules()
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
         TestEnvironment first = TestEnvironment.Create(TestFlows.OutputRuleFlow, persistTasks: true, root: root);
@@ -86,7 +86,7 @@ public sealed class OutputRuleTests
     }
 
     [Fact(DisplayName = "规则不成立时收口失败并给出规则名与提示文本")]
-    public void A_broken_rule_fails_the_settlement_with_the_rule_name()
+    public void ABrokenRuleFailsTheSettlementWithTheRuleName()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleFlow);
         environment.Runner.PortValuesJson = """{ "结论": { "text": "结论产出", "trigger": false } }""";
@@ -101,7 +101,7 @@ public sealed class OutputRuleTests
     }
 
     [Fact(DisplayName = "收口阶段按规则判定，交回阶段跳过的规则在齐备后生效")]
-    public void Settlement_judges_the_rules_the_submission_stage_skipped()
+    public void SettlementJudgesTheRulesTheSubmissionStageSkipped()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleSettlementFlow);
 
@@ -114,7 +114,7 @@ public sealed class OutputRuleTests
     }
 
     [Fact(DisplayName = "输出不完整时按缺失端口报错，不带规则失败原因")]
-    public void An_incomplete_output_reports_the_missing_port_instead_of_the_rule()
+    public void AnIncompleteOutputReportsTheMissingPortInsteadOfTheRule()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleFlow);
         environment.Runner.SubmitsPorts = false;
@@ -129,7 +129,7 @@ public sealed class OutputRuleTests
     }
 
     [Fact(DisplayName = "交回工具的端口 schema 写出规则对触发位的要求")]
-    public void The_port_tool_schema_states_the_trigger_requirement()
+    public void ThePortToolSchemaStatesTheTriggerRequirement()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.OutputRuleFlow);
 

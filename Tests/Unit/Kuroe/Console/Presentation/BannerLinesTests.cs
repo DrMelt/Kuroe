@@ -10,7 +10,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class BannerLinesTests
 {
     [Fact(DisplayName = "横幅给出当前模型、目录规模与流程规模")]
-    public void Banner_states_the_model_and_the_catalog_size()
+    public void BannerStatesTheModelAndTheCatalogSize()
     {
         IReadOnlyList<PageLine> lines = BannerLines.Of(new StartupSummary("示例模型", 2, 5, 3, 4));
 
@@ -23,7 +23,7 @@ public sealed class BannerLinesTests
     }
 
     [Fact(DisplayName = "缺提供商与工具时各给一条指引，有提供商时再给模型指引")]
-    public void Missing_pieces_each_get_a_guide()
+    public void MissingPiecesEachGetAGuide()
     {
         IReadOnlyList<PageLine> lines = BannerLines.Of(new StartupSummary("未选择", 0, 0, 0, 0));
 
@@ -37,7 +37,7 @@ public sealed class BannerLinesTests
     }
 
     [Fact(DisplayName = "装配齐全时不给指引，末行是按键说明")]
-    public void Complete_setup_has_no_guide()
+    public void CompleteSetupHasNoGuide()
     {
         IReadOnlyList<PageLine> lines = BannerLines.Of(new StartupSummary("示例模型", 1, 1, 1, 1));
 
@@ -48,7 +48,7 @@ public sealed class BannerLinesTests
     }
 
     [Fact(DisplayName = "首屏横幅只在主菜单首次读取时给出，回到主菜单不再显示")]
-    public void Banner_appears_only_on_the_first_root_read()
+    public void BannerAppearsOnlyOnTheFirstRootRead()
     {
         TuiPageContent content = new(
             new StubTaskReader(),

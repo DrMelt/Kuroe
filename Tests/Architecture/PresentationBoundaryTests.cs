@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class PresentationBoundaryTests
 {
     [Fact(DisplayName = "表现共享层只引用执行共享层与任务共享层")]
-    public void Presentation_shared_project_stays_free_of_graph_and_control_references()
+    public void PresentationSharedProjectStaysFreeOfGraphAndControlReferences()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -34,7 +34,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "任务表现层只引用中性契约")]
-    public void Task_presentation_references_only_neutral_contracts()
+    public void TaskPresentationReferencesOnlyNeutralContracts()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -56,7 +56,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "表现共享层持有表现段、页面形态与表现目录")]
-    public void Presentation_shared_owns_sections_page_shapes_and_catalog()
+    public void PresentationSharedOwnsSectionsPageShapesAndCatalog()
     {
         string directory = Path.Combine(KernelRoot, "Presentation", "Shared");
 
@@ -68,7 +68,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "表现共享层收拢报告负载读取与展示名")]
-    public void Presentation_shared_owns_the_report_payload_reader_and_the_labels()
+    public void PresentationSharedOwnsTheReportPayloadReaderAndTheLabels()
     {
         string directory = Path.Combine(KernelRoot, "Presentation", "Shared");
         string payload = Path.Combine(directory, "ExecutionReportPayload.cs");
@@ -80,7 +80,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "六种执行器各随执行器项目提供表现提供者")]
-    public void Every_executor_ships_its_own_presentation_provider()
+    public void EveryExecutorShipsItsOwnPresentationProvider()
     {
         (string Directory, string File)[] providers =
         [
@@ -104,7 +104,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "执行表现提供者不按执行器种类分支")]
-    public void Presentation_providers_do_not_branch_on_the_executor_kind()
+    public void PresentationProvidersDoNotBranchOnTheExecutorKind()
     {
         string[] files =
         [
@@ -124,7 +124,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "流程装配处按身份登记内置执行表现提供者")]
-    public void Flow_assembly_registers_the_builtin_presentation_providers()
+    public void FlowAssemblyRegistersTheBuiltinPresentationProviders()
     {
         string file = Path.Combine(
             KuroeRoot,
@@ -152,7 +152,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "流程视图契约要求实现标识、页面形态与表现段")]
-    public void Flow_view_contract_requires_implementation_page_and_sections()
+    public void FlowViewContractRequiresImplementationPageAndSections()
     {
         string file = Path.Combine(KernelRoot, "Presentation", "Shared", "IFlowView.cs");
         string text = File.ReadAllText(file);
@@ -167,7 +167,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "执行详情给出输出项并在表现段失败时保留通用项")]
-    public void Execution_detail_owns_output_and_error_items()
+    public void ExecutionDetailOwnsOutputAndErrorItems()
     {
         string detail = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "ExecutionDetail.cs"));
         string timeline = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "ProcessTimeline.cs"));
@@ -179,7 +179,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "执行报告来源与记录捕获核对执行器身份")]
-    public void Report_identity_is_checked_at_the_source_and_the_record()
+    public void ReportIdentityIsCheckedAtTheSourceAndTheRecord()
     {
         string source = File.ReadAllText(Path.Combine(
             KernelRoot, "Execution", "Shared", "Report", "ExecutionReportSource.cs"));
@@ -191,7 +191,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "树节点携带并映射语义色调")]
-    public void Tree_nodes_carry_and_map_semantic_tones()
+    public void TreeNodesCarryAndMapSemanticTones()
     {
         string node = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Ports", "PageTree.cs"));
         string mapping = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "Presentation", "PageSegments.cs"));
@@ -201,7 +201,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "表现目录按执行器身份登记并在启动期校验")]
-    public void Catalog_registers_by_executor_identity_and_verifies_at_startup()
+    public void CatalogRegistersByExecutorIdentityAndVerifiesAtStartup()
     {
         string file = Path.Combine(KernelRoot, "Presentation", "Shared", "ExecutionPresentationCatalog.cs");
         string text = File.ReadAllText(file);
@@ -212,7 +212,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "控制台页面契约不持任务与执行快照也不引用界面库")]
-    public void Console_page_contract_stays_free_of_snapshots_and_ui_libraries()
+    public void ConsolePageContractStaysFreeOfSnapshotsAndUiLibraries()
     {
         string directory = Path.Combine(KuroeRoot, "Console");
         string[] contracts =
@@ -243,7 +243,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "页面段与表现段映射、页面形态选择各有一处实现")]
-    public void Segment_mapping_and_page_shape_selection_each_live_in_one_place()
+    public void SegmentMappingAndPageShapeSelectionEachLiveInOnePlace()
     {
         string directory = Path.Combine(KuroeRoot, "Console", "Presentation");
         string segments = Path.Combine(directory, "PageSegments.cs");
@@ -264,7 +264,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "页面形态注册表登记唯一形态，启动期按模板形态校验")]
-    public void The_page_shape_registry_registers_unique_shapes_and_verifies_at_startup()
+    public void ThePageShapeRegistryRegistersUniqueShapesAndVerifiesAtStartup()
     {
         string directory = Path.Combine(KuroeRoot, "Console", "Presentation");
         string registry = Path.Combine(directory, "PageShapeRegistry.cs");
@@ -283,7 +283,7 @@ public sealed class PresentationBoundaryTests
     }
 
     [Fact(DisplayName = "执行器与流程实现不引用 Console")]
-    public void Executors_and_flow_implementations_stay_free_of_console()
+    public void ExecutorsAndFlowImplementationsStayFreeOfConsole()
     {
         string console = Path.Combine(KuroeRoot, "Console");
 

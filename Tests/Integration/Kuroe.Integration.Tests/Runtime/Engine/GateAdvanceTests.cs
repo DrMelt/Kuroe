@@ -7,7 +7,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class GateAdvanceTests
 {
     [Fact(DisplayName = "组保持门控直到来源发布新版本")]
-    public void Group_stays_gated_until_source_releases_new_version()
+    public void GroupStaysGatedUntilSourceReleasesNewVersion()
     {
         using TestEnvironment environment = TestEnvironment.Create(FreshGateFlow);
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch
@@ -41,7 +41,7 @@ public sealed class GateAdvanceTests
     }
 
     [Fact(DisplayName = "汇合的 From 来源依赖同一上游的两个端口，单端口先齐备时 From 未齐备不得启动；两个来源都齐备后启动一次")]
-    public void Group_must_be_ready_before_start()
+    public void GroupMustBeReadyBeforeStart()
     {
         using TestEnvironment environment = TestEnvironment.Create(FromGateFlow);
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch
@@ -59,7 +59,7 @@ public sealed class GateAdvanceTests
     }
 
     [Fact(DisplayName = "容器来源按修订等待与恢复")]
-    public async Task Container_source_waits_and_resumes_with_revision()
+    public async Task ContainerSourceWaitsAndResumesWithRevision()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerGateFlow);
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch

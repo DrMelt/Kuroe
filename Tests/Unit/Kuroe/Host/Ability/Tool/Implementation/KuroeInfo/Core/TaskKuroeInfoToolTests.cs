@@ -15,7 +15,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 public sealed class TaskKuroeInfoToolTests
 {
     [Fact(DisplayName = "没有任务时任务清单打印提示")]
-    public void ListTasks_without_tasks_prints_a_hint()
+    public void ListTasksWithoutTasksPrintsAHint()
     {
         TaskListKuroeInfoTool tool = new(new FakeTaskReader());
 
@@ -26,7 +26,7 @@ public sealed class TaskKuroeInfoToolTests
     }
 
     [Fact(DisplayName = "任务查询报告缺失任务")]
-    public void GetTask_reports_a_missing_task()
+    public void GetTaskReportsAMissingTask()
     {
         TaskDetailKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
 
@@ -35,7 +35,7 @@ public sealed class TaskKuroeInfoToolTests
     }
 
     [Fact(DisplayName = "执行查询报告实参错误")]
-    public void GetExecution_reports_bad_arguments()
+    public void GetExecutionReportsBadArguments()
     {
         ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
 

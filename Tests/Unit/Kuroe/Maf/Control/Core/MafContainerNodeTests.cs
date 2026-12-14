@@ -33,7 +33,7 @@ public sealed class MafContainerNodeTests
     [Theory(DisplayName = "容器发布触发为 true 才发布")]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
-    public async Task Container_publish_trigger_controls_publication(bool fires, int expected)
+    public async Task ContainerPublishTriggerControlsPublication(bool fires, int expected)
     {
         Recorder recorder = new();
 
@@ -44,7 +44,7 @@ public sealed class MafContainerNodeTests
     }
 
     [Fact(DisplayName = "容器按输出来源发布并驱动下游")]
-    public async Task Container_publishes_from_output_sources_and_drives_downstream()
+    public async Task ContainerPublishesFromOutputSourcesAndDrivesDownstream()
     {
         Recorder recorder = new();
         MafFlowDefinition definition = PublishingDefinition(gate: false);
@@ -58,7 +58,7 @@ public sealed class MafContainerNodeTests
     }
 
     [Fact(DisplayName = "门控不满足时容器不发布")]
-    public async Task Container_gate_suppresses_publication()
+    public async Task ContainerGateSuppressesPublication()
     {
         Recorder recorder = new();
         MafFlowDefinition definition = PublishingDefinition(gate: true);
@@ -70,7 +70,7 @@ public sealed class MafContainerNodeTests
     }
 
     [Fact(DisplayName = "同一容器实例内成员启动组只执行一次")]
-    public async Task Member_start_group_runs_once_per_instance()
+    public async Task MemberStartGroupRunsOncePerInstance()
     {
         Recorder recorder = new();
         MafFlowDefinition definition = InstanceDefinition();
@@ -83,7 +83,7 @@ public sealed class MafContainerNodeTests
     }
 
     [Fact(DisplayName = "容器跨实例发布产生递增版本并再次驱动下游")]
-    public async Task Container_publication_revision_increases_across_instances()
+    public async Task ContainerPublicationRevisionIncreasesAcrossInstances()
     {
         Recorder recorder = new();
         MafFlowDefinition definition = CrossInstanceDefinition();
@@ -98,7 +98,7 @@ public sealed class MafContainerNodeTests
     }
 
     [Fact(DisplayName = "无输出容器仍发布版本")]
-    public async Task Container_without_outputs_still_publishes()
+    public async Task ContainerWithoutOutputsStillPublishes()
     {
         Recorder recorder = new();
         MafFlowDefinition definition = InstanceDefinition();

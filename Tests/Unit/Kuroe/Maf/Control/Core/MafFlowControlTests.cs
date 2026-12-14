@@ -27,7 +27,7 @@ public sealed class MafFlowControlTests
     private static readonly string[] ForkedSteps = ["起点", "左", "右"];
 
     [Fact(DisplayName = "控制运行每个步骤并完成任务")]
-    public async Task Control_runs_every_step_and_completes_the_task()
+    public async Task ControlRunsEveryStepAndCompletesTheTask()
     {
         Harness harness = new();
         harness.Start();
@@ -40,7 +40,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "步骤模型取步骤输入")]
-    public async Task Step_model_comes_from_the_step_input()
+    public async Task StepModelComesFromTheStepInput()
     {
         List<string> models = [];
         MafStep step = new(
@@ -71,7 +71,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "控制为存档留下检查点")]
-    public async Task Control_leaves_a_checkpoint_for_the_archive()
+    public async Task ControlLeavesACheckpointForTheArchive()
     {
         Harness harness = new();
         harness.Start();
@@ -87,7 +87,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "视图列出定义步骤与开始端口")]
-    public void View_lists_definition_steps_and_start_ports()
+    public void ViewListsDefinitionStepsAndStartPorts()
     {
         Harness harness = new();
 
@@ -101,7 +101,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "运行视图带实现标识、块页面形态与表现段")]
-    public void View_carries_implementation_page_and_sections()
+    public void ViewCarriesImplementationPageAndSections()
     {
         Harness harness = new();
 
@@ -114,7 +114,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "运行视图的步骤执行器身份取自执行装配")]
-    public void View_step_executor_comes_from_the_invocation_factory()
+    public void ViewStepExecutorComesFromTheInvocationFactory()
     {
         Harness harness = new();
 
@@ -124,7 +124,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "执行视图的输出端口来自执行产出")]
-    public async Task Execution_outputs_come_from_the_execution_output()
+    public async Task ExecutionOutputsComeFromTheExecutionOutput()
     {
         FakeRunnerFactory runners = new(() => new FakeRunner
         {
@@ -143,7 +143,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "步骤中断暂停任务恢复后继续")]
-    public async Task Interrupted_step_pauses_the_task_and_resume_continues()
+    public async Task InterruptedStepPausesTheTaskAndResumeContinues()
     {
         int created = 0;
         FakeRunnerFactory runners = new(() => new FakeRunner
@@ -168,7 +168,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "关闭等待循环停止")]
-    public async Task Shutdown_waits_for_the_loop_to_stop()
+    public async Task ShutdownWaitsForTheLoopToStop()
     {
         FakeRunnerFactory runners = new(() => new FakeRunner { Block = true });
         Harness harness = new(runners, TestFlow.SingleStep(runners));
@@ -184,7 +184,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "重跑从入口重启失败流程")]
-    public async Task Rerun_restarts_a_failed_flow_from_the_entry()
+    public async Task RerunRestartsAFailedFlowFromTheEntry()
     {
         int created = 0;
         FakeRunnerFactory runners = new(() => new FakeRunner
@@ -205,7 +205,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "视图把失败步骤标记为阻塞")]
-    public async Task View_marks_a_failed_step_as_blocked()
+    public async Task ViewMarksAFailedStepAsBlocked()
     {
         FakeRunnerFactory runners = new(() => new FakeRunner
         {
@@ -222,7 +222,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "上报无法完成的步骤停在阻塞且不标记完成")]
-    public async Task A_cannot_complete_step_settles_blocked()
+    public async Task ACannotCompleteStepSettlesBlocked()
     {
         FakeRunnerFactory runners = new(() => new FakeRunner { CannotCompleteReason = "缺少资料" });
         Harness harness = new(runners, TestFlow.SingleStep(runners));
@@ -240,7 +240,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "恢复重建状态执行与检查点")]
-    public async Task Restore_rebuilds_state_executions_and_checkpoint()
+    public async Task RestoreRebuildsStateExecutionsAndCheckpoint()
     {
         Harness harness = new();
         harness.Start();
@@ -261,7 +261,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "模板暴露开始端口与步骤")]
-    public void Templates_expose_start_ports_and_steps()
+    public void TemplatesExposeStartPortsAndSteps()
     {
         MafFlowTemplates templates = new(new MafFlowCatalog([TestFlow.Definition()]));
         FlowTemplateView template = Assert.Single(templates.All());
@@ -273,7 +273,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "控制运行分叉步骤")]
-    public async Task Control_runs_forked_steps()
+    public async Task ControlRunsForkedSteps()
     {
         Harness harness = new(definition: TestFlow.Fork());
         harness.Start();
@@ -287,7 +287,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "终止保留未完成步骤")]
-    public async Task Terminate_keeps_unfinished_steps()
+    public async Task TerminateKeepsUnfinishedSteps()
     {
         FakeRunnerFactory runners = new(() => new FakeRunner { Block = true });
         Harness harness = new(runners, TestFlow.Definition(runners));
@@ -306,7 +306,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "暂停保持任务暂停并从入口恢复")]
-    public async Task Pause_keeps_the_task_paused_and_resumes_from_entry()
+    public async Task PauseKeepsTheTaskPausedAndResumesFromEntry()
     {
         int created = 0;
         FakeRunnerFactory runners = new(() => new FakeRunner
@@ -332,7 +332,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "内容产出映射为文本端口并放行信号端口")]
-    public async Task Content_output_maps_text_and_signal_ports()
+    public async Task ContentOutputMapsTextAndSignalPorts()
     {
         PortName output = new("输出");
         PortName completed = new("完成");
@@ -377,7 +377,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "执行器端口按运行器产出交回")]
-    public async Task Executor_ports_are_produced_by_the_runner()
+    public async Task ExecutorPortsAreProducedByTheRunner()
     {
         PortName output = new("输出");
         MafStep step = new(
@@ -412,7 +412,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "执行参数保留输入与输出端口说明")]
-    public async Task Execution_parameters_keep_port_descriptions()
+    public async Task ExecutionParametersKeepPortDescriptions()
     {
         PortName input = new("输入");
         PortName output = new("输出");
@@ -453,7 +453,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "执行请求与执行参数排除固定常量端口")]
-    public async Task Execution_request_and_parameters_exclude_fixed_constant_ports()
+    public async Task ExecutionRequestAndParametersExcludeFixedConstantPorts()
     {
         PortName dynamic = new("输出");
         PortName constant = new("固定");
@@ -486,7 +486,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "步骤携带的规则进入运行请求")]
-    public async Task Step_rules_reach_the_running_request()
+    public async Task StepRulesReachTheRunningRequest()
     {
         ExecutionRuleTable rules = Rules();
         MafStep step = TestFlow.Step("唯一", TestFlow.Factory) with { Rules = rules };
@@ -499,7 +499,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "恢复请求携带同一份规则")]
-    public async Task Restore_requests_carry_the_same_rules()
+    public async Task RestoreRequestsCarryTheSameRules()
     {
         ExecutionRuleTable rules = Rules();
         MafStep step = TestFlow.Step("唯一", TestFlow.Factory) with { Rules = rules };
@@ -520,7 +520,7 @@ public sealed class MafFlowControlTests
     }
 
     [Fact(DisplayName = "端口映射保留说明")]
-    public void Port_mapping_keeps_descriptions()
+    public void PortMappingKeepsDescriptions()
     {
         MafOutputPort output = new(new PortName("输出"), ExecutionPortKind.Text)
         {

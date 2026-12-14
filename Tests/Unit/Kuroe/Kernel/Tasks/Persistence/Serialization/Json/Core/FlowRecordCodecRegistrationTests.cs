@@ -12,7 +12,7 @@ namespace Kuroe.Kernel.Tasks.Persistence.Serialization.Json.Tests;
 public sealed class FlowRecordCodecRegistrationTests
 {
     [Fact(DisplayName = "新流程经 JSON 编解码往返")]
-    public void A_new_flow_round_trips_through_the_json_codec()
+    public void ANewFlowRoundTripsThroughTheJsonCodec()
     {
         TaskRecord record = TaskRecordFixture.Create() with
         {

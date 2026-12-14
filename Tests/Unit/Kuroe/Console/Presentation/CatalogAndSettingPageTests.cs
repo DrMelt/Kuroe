@@ -14,7 +14,7 @@ public sealed class CatalogAndSettingPageTests
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
     [Fact(DisplayName = "目录页给出当前模型字段、提供商与模型两张表，凭据只给状态")]
-    public void Catalog_page_lists_providers_and_models()
+    public void CatalogPageListsProvidersAndModels()
     {
         PageDocument view = Content(catalog: Catalog()).Read(CatalogPath());
 
@@ -40,7 +40,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "提供商详情的提供商字段在正文前部，模型表随后，命令限定到该提供商")]
-    public void Provider_detail_limits_commands_to_the_provider()
+    public void ProviderDetailLimitsCommandsToTheProvider()
     {
         PageDocument view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.Provider("示例提供商")));
 
@@ -61,7 +61,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "目录页的菜单覆盖选择与注销模型、导出与导入目录")]
-    public void Catalog_page_offers_every_maintenance_command()
+    public void CatalogPageOffersEveryMaintenanceCommand()
     {
         PageDocument view = Content(catalog: Catalog()).Read(CatalogPath());
 
@@ -77,7 +77,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "目录为空与只有提供商时表内各给一行提示")]
-    public void Empty_catalog_and_missing_models_say_so()
+    public void EmptyCatalogAndMissingModelsSaySo()
     {
         PageDocument empty = Content().Read(CatalogPath());
         IReadOnlyList<PageTable> tables = PageViews.Tables(empty);
@@ -98,7 +98,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "添加提供商页给出名称、端点与掩码凭据表单")]
-    public void Add_provider_page_shows_the_form()
+    public void AddProviderPageShowsTheForm()
     {
         PageDocument view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.AddProvider));
 
@@ -115,7 +115,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "目录表的长名称、端点与模型名完整进入单元格")]
-    public void Catalog_tables_keep_long_values()
+    public void CatalogTablesKeepLongValues()
     {
         string provider = new('商', 40);
         string endpoint = new('e', 80);
@@ -142,7 +142,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "设置页给出用户层文件字段与一张可编辑设置表，逐项标记来源")]
-    public void Setting_page_lists_writable_entries_and_sources()
+    public void SettingPageListsWritableEntriesAndSources()
     {
         StubSettingsPort settings = Settings();
 
@@ -158,7 +158,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "设置页的下级页只给可写设置项")]
-    public void Setting_page_offers_only_writable_entries()
+    public void SettingPageOffersOnlyWritableEntries()
     {
         StubSettingsPort settings = Settings();
 
@@ -178,7 +178,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "设置项编辑页把路径、项名、当前值与来源作为只读项，把新值作为可编辑项")]
-    public void Setting_detail_states_the_entry()
+    public void SettingDetailStatesTheEntry()
     {
         PageDocument view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
@@ -200,7 +200,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "用户层已设置时编辑页给出删除用户层设置，未设置时不给")]
-    public void Setting_detail_offers_clear_only_when_set_in_the_user_layer()
+    public void SettingDetailOffersClearOnlyWhenSetInTheUserLayer()
     {
         StubSettingsPort settings = Settings();
 
@@ -212,7 +212,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "经导航从主菜单进设置页与设置项编辑页，逐级标题按路径给出")]
-    public void Navigation_walks_into_settings()
+    public void NavigationWalksIntoSettings()
     {
         PageNavigator navigator = new(Content(settings: Settings()), PageCatalog.Root());
         navigator.Start();
@@ -235,7 +235,7 @@ public sealed class CatalogAndSettingPageTests
     }
 
     [Fact(DisplayName = "设置项标识无法定位时给未接入提示")]
-    public void Unknown_setting_entries_say_so()
+    public void UnknownSettingEntriesSaySo()
     {
         PageDocument view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("没有:这一项")));

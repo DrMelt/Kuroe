@@ -11,7 +11,7 @@ public sealed class MafWorkflowEventTranslatorTests
         new Dictionary<string, MafWorkflowNode>();
 
     [Fact(DisplayName = "开始执行器事件不产生步骤事件")]
-    public void Start_executor_events_do_not_produce_step_events()
+    public void StartExecutorEventsDoNotProduceStepEvents()
     {
         Assert.Null(MafWorkflowEventTranslator.Translate(
             new ExecutorInvokedEvent(MafStartExecutor.IdValue, new object()),
@@ -24,7 +24,7 @@ public sealed class MafWorkflowEventTranslatorTests
     }
 
     [Fact(DisplayName = "容器失败事件保留容器定位")]
-    public void Container_failure_keeps_the_container()
+    public void ContainerFailureKeepsTheContainer()
     {
         MafContainer container = new(
             new MafNodeId("容器"),
@@ -49,7 +49,7 @@ public sealed class MafWorkflowEventTranslatorTests
     }
 
     [Fact(DisplayName = "开始执行器失败转为流程错误")]
-    public void Start_executor_failure_becomes_a_workflow_error()
+    public void StartExecutorFailureBecomesAWorkflowError()
     {
         MafWorkflowEvent? translated = MafWorkflowEventTranslator.Translate(
             new ExecutorFailedEvent(MafStartExecutor.IdValue, new InvalidOperationException("开始失败")),

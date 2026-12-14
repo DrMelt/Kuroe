@@ -11,7 +11,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class TaskProgressTextTests
 {
     [Fact(DisplayName = "步骤前沿与在跑执行数取自任务快照")]
-    public void Progress_comes_from_the_task_snapshot()
+    public void ProgressComesFromTheTaskSnapshot()
     {
         TaskSnapshot task = Running();
 
@@ -20,7 +20,7 @@ public sealed class TaskProgressTextTests
     }
 
     [Fact(DisplayName = "当前活动取第一个有活动的在跑执行，带上节点与活动")]
-    public void Activity_comes_from_the_first_live_execution_with_progress()
+    public void ActivityComesFromTheFirstLiveExecutionWithProgress()
     {
         TaskSnapshot task = Running();
 
@@ -29,7 +29,7 @@ public sealed class TaskProgressTextTests
     }
 
     [Fact(DisplayName = "没有在跑活动时当前活动给占位")]
-    public void Empty_activity_gets_a_placeholder()
+    public void EmptyActivityGetsAPlaceholder()
     {
         TaskSnapshot task = TaskSnapshots.Settled(1);
 

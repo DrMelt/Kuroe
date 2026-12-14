@@ -13,7 +13,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class AssistantWorkspaceTests
 {
     [Fact(DisplayName = "发送按钮位于输入栏内并具有可绘制的尺寸")]
-    public void Send_button_lays_out_inside_the_composer()
+    public void SendButtonLaysOutInsideTheComposer()
     {
         AssistantWorkspaceView view = new() { Width = 80, Height = 20 };
         view.Show(Chat(), [new PageMenuItem(PageNames.Refresh, PageAction.Refresh)]);
@@ -31,7 +31,7 @@ public sealed class AssistantWorkspaceTests
     }
 
     [Fact(DisplayName = "助手工作区接受对话数据与页面操作")]
-    public void Show_accepts_a_chat_workspace()
+    public void ShowAcceptsAChatWorkspace()
     {
         AssistantWorkspaceView view = new();
 
@@ -41,7 +41,7 @@ public sealed class AssistantWorkspaceTests
     }
 
     [Fact(DisplayName = "会话项按内容契约的稳定标识复原选中项")]
-    public void The_current_session_entry_is_selected_by_key()
+    public void TheCurrentSessionEntryIsSelectedByKey()
     {
         AssistantWorkspaceView view = new() { Width = 80, Height = 20 };
 

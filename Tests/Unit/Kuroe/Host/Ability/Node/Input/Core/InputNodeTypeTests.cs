@@ -14,14 +14,14 @@ public sealed class InputNodeTypeTests
     private static readonly InputNodeType NodeType = new(null);
 
     [Fact(DisplayName = "输入节点名称是文件书写的种类")]
-    public void Name_is_the_kind_written_in_files()
+    public void NameIsTheKindWrittenInFiles()
     {
         Assert.Equal("Input", InputNodeTypes.Name.Value);
         Assert.Equal(InputNodeTypes.Name, NodeType.Kind);
     }
 
     [Fact(DisplayName = "输入类型创建把声明保留在实例上")]
-    public void Create_keeps_the_declaration_on_the_instance()
+    public void CreateKeepsTheDeclarationOnTheInstance()
     {
         INodeType type = InputNodeTypes.Create(new InputParameters { Question = "要做什么" });
 
@@ -30,7 +30,7 @@ public sealed class InputNodeTypeTests
     }
 
     [Fact(DisplayName = "形状派发执行并等待输入")]
-    public void Shape_dispatches_execution_and_waits_for_input()
+    public void ShapeDispatchesExecutionAndWaitsForInput()
     {
         NodeTypeShape shape = NodeType.Shape;
 
@@ -44,17 +44,17 @@ public sealed class InputNodeTypeTests
     }
 
     [Fact(DisplayName = "输入输出由执行器产出")]
-    public void Outputs_are_produced_by_the_executor()
+    public void OutputsAreProducedByTheExecutor()
     {
         Assert.Equal(NodeOutputOrigin.Executor, NodeType.OutputOrigin(new Port(new PortName("回答"), PortTypes.Text)));
         Assert.Equal(NodeOutputOrigin.Executor, NodeType.OutputOrigin(new Port(new PortName("完成"), PortTypes.Signal)));
     }
     [Fact(DisplayName = "普通等待节点通过")]
-    public void Plain_waiting_node_passes() =>
+    public void PlainWaitingNodePasses() =>
         Assert.Empty(Failures(Node()));
 
     [Fact(DisplayName = "多于一个输出端口被拒绝")]
-    public void More_than_one_output_port_is_rejected()
+    public void MoreThanOneOutputPortIsRejected()
     {
         NodeSpec node = Node() with
         {

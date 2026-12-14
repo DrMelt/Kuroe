@@ -17,7 +17,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests.Executions;
 public sealed class LlmExecutionRunnerFactoryTests
 {
     [Fact(DisplayName = "准备拒绝报告无法完成的执行")]
-    public void Prepare_rejects_an_execution_that_reported_cannot_complete()
+    public void PrepareRejectsAnExecutionThatReportedCannotComplete()
     {
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(new ExecutionContract(CannotComplete: new CannotCompleteReport("缺少资料")));
@@ -26,7 +26,7 @@ public sealed class LlmExecutionRunnerFactoryTests
     }
 
     [Fact(DisplayName = "准备接受可读取的会话负载")]
-    public void Prepare_accepts_a_readable_session_payload()
+    public void PrepareAcceptsAReadableSessionPayload()
     {
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty);
@@ -35,7 +35,7 @@ public sealed class LlmExecutionRunnerFactoryTests
     }
 
     [Fact(DisplayName = "准备拒绝来自其他模型的负载")]
-    public void Prepare_rejects_a_payload_from_another_model()
+    public void PrepareRejectsAPayloadFromAnotherModel()
     {
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty, model: "other");
@@ -44,7 +44,7 @@ public sealed class LlmExecutionRunnerFactoryTests
     }
 
     [Fact(DisplayName = "准备拒绝未知负载格式")]
-    public void Prepare_rejects_an_unknown_payload_format()
+    public void PrepareRejectsAnUnknownPayloadFormat()
     {
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty, format: "llm.session.v2");

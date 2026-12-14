@@ -8,7 +8,7 @@ namespace Kuroe.Maf.Control.Tests;
 public sealed class MafStateKeyTests
 {
     [Fact(DisplayName = "状态键按作用域与名称编码")]
-    public void State_keys_encode_scope_and_name()
+    public void StateKeysEncodeScopeAndName()
     {
         MafNodeId node = new("node");
         MafStateKey meta = MafStateKey.Meta(node, MafStateName.Count);
@@ -33,7 +33,7 @@ public sealed class MafStateKeyTests
     }
 
     [Fact(DisplayName = "状态键区分包含分隔符的不同绑定")]
-    public void State_keys_do_not_collide_on_separators()
+    public void StateKeysDoNotCollideOnSeparators()
     {
         Assert.NotEqual(
             new MafBindingKey(new PortName("a|b"), new MafNodeId("c"), null).Encode(),

@@ -11,7 +11,7 @@ namespace Kuroe.Maf.Control.Tests;
 public sealed class MafWorkflowRunnerTests
 {
     [Fact(DisplayName = "运行器运行定义报告步骤事件并按给定键保存检查点")]
-    public async Task Runner_runs_the_definition_and_reports_step_events()
+    public async Task RunnerRunsTheDefinitionAndReportsStepEvents()
     {
         MafFlowDefinition definition = Definition();
         List<MafWorkflowEvent> events = [];
@@ -44,7 +44,7 @@ public sealed class MafWorkflowRunnerTests
     }
 
     [Fact(DisplayName = "检查点存储只保留最新检查点")]
-    public async Task Checkpoint_store_keeps_only_the_latest_checkpoint()
+    public async Task CheckpointStoreKeepsOnlyTheLatestCheckpoint()
     {
         MafWorkflowCheckpointStore store = new(new MemoryCheckpoints(), new SequenceCheckpointIds());
         using JsonDocument first = JsonDocument.Parse("{\"step\":1}");

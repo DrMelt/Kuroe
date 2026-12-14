@@ -9,7 +9,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class StartPortsTests
 {
     [Fact(DisplayName = "只有内容端口是可填的，其余三类各给自己的一项只读展示")]
-    public void Only_content_ports_are_editable()
+    public void OnlyContentPortsAreEditable()
     {
         FlowTemplateView flow = TaskSnapshots.Template(
             new FlowStartPortView("目标", "Text", null, "默认目标", null, FlowStartKind.Content, null),
@@ -31,7 +31,7 @@ public sealed class StartPortsTests
     }
 
     [Fact(DisplayName = "没有只读端口时只给可填字段，顺序与声明一致")]
-    public void Content_only_flows_have_only_fields()
+    public void ContentOnlyFlowsHaveOnlyFields()
     {
         FlowTemplateView flow = TaskSnapshots.Template(
             TaskSnapshots.Port("目标", FlowStartKind.Content));

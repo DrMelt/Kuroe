@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Nodes;
 public sealed class ContainerOutputsTests
 {
     [Fact(DisplayName = "容器输出端口消费绑定的成员命名段")]
-    public void Container_out_port_consumes_bound_member_named_segment()
+    public void ContainerOutPortConsumesBoundMemberNamedSegment()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ContainerOutputsFlow);
 

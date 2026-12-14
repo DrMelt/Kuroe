@@ -8,7 +8,7 @@ namespace Kuroe.Console.Tests.Notices;
 public sealed class NoticeQueueTests
 {
     [Fact(DisplayName = "入队不上屏")]
-    public void Enqueue_does_not_write()
+    public void EnqueueDoesNotWrite()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);
@@ -21,7 +21,7 @@ public sealed class NoticeQueueTests
     }
 
     [Fact(DisplayName = "按到达顺序逐行取出")]
-    public void FlushOne_takes_one_line_in_arrival_order()
+    public void FlushOneTakesOneLineInArrivalOrder()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);
@@ -35,7 +35,7 @@ public sealed class NoticeQueueTests
     }
 
     [Fact(DisplayName = "离开页面后冲刷完毕且不再多于一次写入")]
-    public void Flush_drains_every_queued_notice()
+    public void FlushDrainsEveryQueuedNotice()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);
@@ -52,7 +52,7 @@ public sealed class NoticeQueueTests
     }
 
     [Fact(DisplayName = "队列为空时取出返回假且不写出")]
-    public void FlushOne_on_empty_queue_writes_nothing()
+    public void FlushOneOnEmptyQueueWritesNothing()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);

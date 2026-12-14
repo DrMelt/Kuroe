@@ -14,7 +14,7 @@ namespace Kuroe.Kernel.Execution.Records.Shared.Tests;
 public sealed class ExecutionRecordTests
 {
     [Fact(DisplayName = "记录保留中性执行端口与来源")]
-    public void Record_keeps_neutral_execution_ports_and_sources()
+    public void RecordKeepsNeutralExecutionPortsAndSources()
     {
         ExecutionPortName port = new("结论");
         ExecutionRecord record = new(
@@ -50,7 +50,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "记录省略缺失的恢复与输出状态")]
-    public void Record_omits_absent_restore_and_outputs()
+    public void RecordOmitsAbsentRestoreAndOutputs()
     {
         ExecutionRecord record = new(
             new ExecutionId(1),
@@ -74,7 +74,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "捕获写出执行器身份与报告")]
-    public void Capture_writes_the_executor_and_the_report()
+    public void CaptureWritesTheExecutorAndTheReport()
     {
         ExecutionSnapshot snapshot = Snapshot(new ExecutionInputValue(
             new ExecutionPortName("输入"),
@@ -89,7 +89,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "捕获保留未记录报告")]
-    public void Capture_keeps_the_not_recorded_report()
+    public void CaptureKeepsTheNotRecordedReport()
     {
         ExecutionSnapshot snapshot = Snapshot(
             new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")) with
@@ -105,7 +105,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "捕获拒绝执行器身份与报告身份不一致")]
-    public void Capture_rejects_a_report_from_another_executor()
+    public void CaptureRejectsAReportFromAnotherExecutor()
     {
         ExecutionSnapshot snapshot = Snapshot(
             new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")) with
@@ -117,7 +117,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "捕获优先使用来源标识")]
-    public void Capture_prefers_the_source_key()
+    public void CapturePrefersTheSourceKey()
     {
         ExecutionSnapshot snapshot = Snapshot(new ExecutionInputValue(
             new ExecutionPortName("输入"),
@@ -131,7 +131,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "捕获回退到展示来源")]
-    public void Capture_falls_back_to_the_display_source()
+    public void CaptureFallsBackToTheDisplaySource()
     {
         ExecutionSnapshot snapshot = Snapshot(new ExecutionInputValue(
             new ExecutionPortName("输入"),
@@ -144,7 +144,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "捕获按段保留输出状态")]
-    public void Capture_keeps_each_output_section()
+    public void CaptureKeepsEachOutputSection()
     {
         ExecutionPortName contractPort = new("结论");
         ExecutionPortName executorPort = new("固定");
@@ -167,7 +167,7 @@ public sealed class ExecutionRecordTests
         Assert.Null(record.CannotComplete);
     }
     [Fact(DisplayName = "捕获保留无法完成上报")]
-    public void Capture_keeps_the_cannot_complete_report()
+    public void CaptureKeepsTheCannotCompleteReport()
     {
         ExecutionOutputState outputs = new(ExecutionOutputCache.Empty, new CannotCompleteReport("缺少资料"));
 
@@ -182,7 +182,7 @@ public sealed class ExecutionRecordTests
     }
 
     [Fact(DisplayName = "没有产出也没有上报时不写输出状态")]
-    public void Capture_omits_an_empty_output_state() =>
+    public void CaptureOmitsAnEmptyOutputState() =>
         Assert.Null(Snapshot(new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")).CaptureRecord().Outputs);
 
     private static ExecutorIdentity Executor { get; } = new("test.executor");

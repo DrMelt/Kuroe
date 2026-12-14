@@ -13,7 +13,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class FormFieldsViewTests
 {
     [Fact(DisplayName = "单行字段交输入框，多行字段交多行编辑")]
-    public void Field_kind_selects_the_input_view()
+    public void FieldKindSelectsTheInputView()
     {
         using FormFieldsView form = new(
         [
@@ -32,7 +32,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "表单获得焦点后首个字段的输入获得焦点")]
-    public void The_first_input_takes_focus_with_the_form()
+    public void TheFirstInputTakesFocusWithTheForm()
     {
         using FormFieldsView form = Form(multiline: 2);
         form.Layout(new Size(60, 12));
@@ -43,7 +43,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "表单内向前切换焦点时落到下一个字段")]
-    public void Forward_focus_advances_to_the_next_field()
+    public void ForwardFocusAdvancesToTheNextField()
     {
         using FormFieldsView form = Form(multiline: 2);
         form.Layout(new Size(60, 12));
@@ -55,7 +55,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "可用高度足够时全部字段同时可见，内容高度取可见高度")]
-    public void Every_input_is_visible_when_the_height_is_enough()
+    public void EveryInputIsVisibleWhenTheHeightIsEnough()
     {
         using FormFieldsView form = Form(multiline: 3);
 
@@ -66,7 +66,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "可见高度不足时多行输入保持最小一行，由表单滚动承载")]
-    public void A_short_form_scrolls_with_the_minimum_multiline_height()
+    public void AShortFormScrollsWithTheMinimumMultilineHeight()
     {
         using FormFieldsView form = Form(multiline: 3);
 
@@ -79,7 +79,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行输入按初值行数取初始高度")]
-    public void Multiline_input_uses_the_initial_text_height()
+    public void MultilineInputUsesTheInitialTextHeight()
     {
         using FormFieldsView form = new([new FormField("多行", "一\n二\n三\n四", Multiline: true)]);
         form.Layout(new Size(60, 20));
@@ -90,7 +90,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行输入高度跟随文本行数，删除行后回落到最小行数")]
-    public void Multiline_input_height_follows_the_line_count()
+    public void MultilineInputHeightFollowsTheLineCount()
     {
         using FormFieldsView form = new([new FormField("多行", Multiline: true)]);
         form.Layout(new Size(60, 20));
@@ -109,7 +109,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行输入没有高度上限，内容高于可见区时由表单滚动")]
-    public void Multiline_input_grows_without_a_limit_and_the_form_scrolls()
+    public void MultilineInputGrowsWithoutALimitAndTheFormScrolls()
     {
         using FormFieldsView form = new([new FormField("多行", Multiline: true)]);
         form.Layout(new Size(60, 10));
@@ -124,7 +124,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行输入高于可见区时表单滚动跟随光标行")]
-    public void The_form_scrolls_to_the_multiline_cursor()
+    public void TheFormScrollsToTheMultilineCursor()
     {
         using FormFieldsView form = new([new FormField("多行", Multiline: true)]);
         form.Layout(new Size(60, 5));
@@ -140,7 +140,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行输入回落后表单滚动偏移收敛到内容范围")]
-    public void The_form_scroll_offset_clamps_when_the_input_shrinks()
+    public void TheFormScrollOffsetClampsWhenTheInputShrinks()
     {
         using FormFieldsView form = new([new FormField("多行", Multiline: true)]);
         form.Layout(new Size(60, 5));
@@ -159,7 +159,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行输入只在行数变化时报告，水平输入与光标移动不触发")]
-    public void Multiline_input_reports_line_count_changes()
+    public void MultilineInputReportsLineCountChanges()
     {
         using FormTextArea area = new();
         int changes = 0;
@@ -179,7 +179,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "多行字段按 F2 或 Ctrl+Enter 请求提交整张表")]
-    public void The_multiline_input_requests_one_submission_for_the_form()
+    public void TheMultilineInputRequestsOneSubmissionForTheForm()
     {
         using FormFieldsView form = Form(multiline: 1);
         form.Layout(new Size(60, 12));
@@ -194,7 +194,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "取值按字段形态归一：单行去首尾空白，多行保留换行并去掉末尾换行")]
-    public void Values_follow_the_field_kind()
+    public void ValuesFollowTheFieldKind()
     {
         using FormFieldsView form = new(
         [
@@ -212,7 +212,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "只读项不产生输入，取值只按可编辑字段给出")]
-    public void Read_only_items_do_not_produce_inputs()
+    public void ReadOnlyItemsDoNotProduceInputs()
     {
         using FormFieldsView form = new(
         [
@@ -229,7 +229,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "每个项都有统一样式的标题，只读项在标题旁给出来源提示")]
-    public void Every_item_has_a_title_and_hint()
+    public void EveryItemHasATitleAndHint()
     {
         using FormFieldsView form = new(
         [
@@ -250,7 +250,7 @@ public sealed class FormFieldsViewTests
     }
 
     [Fact(DisplayName = "焦点在单行字段时 F2 或 Ctrl+Enter 提交整张表")]
-    public void Singleline_input_requests_one_submission()
+    public void SinglelineInputRequestsOneSubmission()
     {
         using FormFieldsView form = new([new FormField("单行")]);
         form.Layout(new Size(60, 12));

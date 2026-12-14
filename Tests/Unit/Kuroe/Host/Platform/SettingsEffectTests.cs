@@ -7,7 +7,7 @@ namespace Kuroe.Host.Platform.Tests;
 public sealed class SettingsEffectTests
 {
     [Fact(DisplayName = "配置效果为无表示不改变")]
-    public void SettingsEffect_none_means_no_change()
+    public void SettingsEffectNoneMeansNoChange()
     {
         Assert.False(SettingsEffect.None.RequiresRestart);
         Assert.False(SettingsEffect.None.InvalidatesHistory);

@@ -15,7 +15,7 @@ namespace Kuroe.Flow.Records.Shared.Tests;
 public sealed class InputProgressRecordsTests
 {
     [Fact(DisplayName = "捕获与恢复保留输入进度")]
-    public void Capture_and_restore_preserve_input_progress()
+    public void CaptureAndRestorePreserveInputProgress()
     {
         NodePath source = NodePath.Of("来源");
         PortName port = new("结论");

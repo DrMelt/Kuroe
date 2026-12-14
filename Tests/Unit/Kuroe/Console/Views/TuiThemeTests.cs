@@ -9,7 +9,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class TuiThemeTests
 {
     [Fact(DisplayName = "可编辑输入背景透明时补上输入底色")]
-    public void A_transparent_input_background_gets_the_input_color()
+    public void ATransparentInputBackgroundGetsTheInputColor()
     {
         Scheme scheme = new()
         {
@@ -26,7 +26,7 @@ public sealed class TuiThemeTests
     }
 
     [Fact(DisplayName = "主题已有输入背景时保持原样")]
-    public void An_existing_input_background_is_kept()
+    public void AnExistingInputBackgroundIsKept()
     {
         Scheme scheme = new()
         {
@@ -38,7 +38,7 @@ public sealed class TuiThemeTests
     }
 
     [Fact(DisplayName = "表头聚焦时沿用页面背景")]
-    public void The_header_keeps_the_page_background_when_focused()
+    public void TheHeaderKeepsThePageBackgroundWhenFocused()
     {
         Scheme scheme = new()
         {
@@ -56,7 +56,7 @@ public sealed class TuiThemeTests
     }
 
     [Fact(DisplayName = "表头聚焦背景取 Normal 背景")]
-    public void The_header_focus_uses_the_normal_background()
+    public void TheHeaderFocusUsesTheNormalBackground()
     {
         Scheme scheme = new()
         {

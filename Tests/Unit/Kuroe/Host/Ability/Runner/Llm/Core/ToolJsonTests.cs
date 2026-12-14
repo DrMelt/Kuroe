@@ -11,7 +11,7 @@ public sealed class ToolJsonTests
 
 
     [Fact(DisplayName = "描述把字典值写成对象")]
-    public void Describe_writes_dictionary_values_as_objects()
+    public void DescribeWritesDictionaryValuesAsObjects()
     {
         AIFunctionArguments arguments = new(new Dictionary<string, object?>
         {
@@ -31,7 +31,7 @@ public sealed class ToolJsonTests
     }
 
     [Fact(DisplayName = "描述原样写出 JSON 值其余写成文本")]
-    public void Describe_writes_json_values_verbatim_and_other_values_as_text()
+    public void DescribeWritesJsonValuesVerbatimAndOtherValuesAsText()
     {
         using JsonDocument document = JsonDocument.Parse("""["一", "二"]""");
         AIFunctionArguments arguments = new(new Dictionary<string, object?>

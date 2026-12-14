@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 public sealed class ContractToolSourceTests
 {
     [Fact(DisplayName = "定义覆盖四条契约路径")]
-    public void Definitions_cover_the_four_contract_paths()
+    public void DefinitionsCoverTheFourContractPaths()
     {
         ContractToolSource source = new();
 

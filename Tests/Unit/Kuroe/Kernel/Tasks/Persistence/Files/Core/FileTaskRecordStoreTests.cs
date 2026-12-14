@@ -23,7 +23,7 @@ public sealed class FileTaskRecordStoreTests : TaskRecordStoreContractTests
         Assert.IsType<InjectableStore>(store).Inject(failure);
 
     [Fact(DisplayName = "读取报告格式错误的文件")]
-    public void Read_reports_malformed_file()
+    public void ReadReportsMalformedFile()
     {
         string file = Path.Combine(_root, $"broken{Codec.FileExtension}");
         _files.AddFile(file, "{");
@@ -37,7 +37,7 @@ public sealed class FileTaskRecordStoreTests : TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "读取报告不支持的版本")]
-    public void Read_reports_unsupported_version()
+    public void ReadReportsUnsupportedVersion()
     {
         string file = Path.Combine(_root, $"old{Codec.FileExtension}");
         _files.AddFile(file, """{"Version":1,"Task":{}}""");
@@ -51,7 +51,7 @@ public sealed class FileTaskRecordStoreTests : TaskRecordStoreContractTests
     }
 
     [Fact(DisplayName = "读取忽略其他扩展名的文件")]
-    public void Read_ignores_files_with_other_extensions()
+    public void ReadIgnoresFilesWithOtherExtensions()
     {
         _files.AddFile(Path.Combine(_root, "ignored.txt"), "不是存档");
         FileTaskRecordStore store = new(_root, Codec, _files);

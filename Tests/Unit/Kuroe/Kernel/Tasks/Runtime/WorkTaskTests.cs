@@ -19,7 +19,7 @@ public sealed class WorkTaskTests
     private static Execution.ExecutionRuntime Runtime() =>
         new(new Execution.ExecutionDispatcher(), TimeProvider.System);
     [Fact(DisplayName = "暂停接受瞬时完成快照")]
-    public void Pause_accepts_transient_done_snapshot()
+    public void PauseAcceptsTransientDoneSnapshot()
     {
         WorkTask task = CreateTask();
 
@@ -34,7 +34,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "终止接受瞬时完成快照")]
-    public void Terminate_accepts_transient_done_snapshot()
+    public void TerminateAcceptsTransientDoneSnapshot()
     {
         WorkTask task = CreateTask();
 
@@ -49,7 +49,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "暂停拒绝已完成任务")]
-    public void Pause_rejects_completed_task()
+    public void PauseRejectsCompletedTask()
     {
         WorkTask task = CreateTask();
         MarkCompleted(task);
@@ -61,7 +61,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "终止拒绝已完成任务")]
-    public void Terminate_rejects_completed_task()
+    public void TerminateRejectsCompletedTask()
     {
         WorkTask task = CreateTask();
         MarkCompleted(task);
@@ -73,7 +73,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "构造只绑定一次状态")]
-    public void Construction_binds_state_once()
+    public void ConstructionBindsStateOnce()
     {
         StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");
         TestProvider provider = new();
@@ -94,7 +94,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "清理已收口移除输入注册")]
-    public void ClearSettled_removes_input_registration()
+    public void ClearSettledRemovesInputRegistration()
     {
         FakeInputDelivery inputs = new([]);
         TaskRegistry registry = new(new ExecutionIndex(), inputs);
@@ -108,7 +108,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "快照装配任务与表现的公共字段")]
-    public void Snapshot_assembles_common_fields_from_task_and_presentation()
+    public void SnapshotAssemblesCommonFieldsFromTaskAndPresentation()
     {
         FlowPendingStep pending = new(FlowStepPath.Of("等待"), FlowPendingKind.Approve, "确认");
         FakeInputDelivery inputs = new([pending]);
@@ -137,7 +137,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "执行记录写入任务记录并通知任务变化")]
-    public void Execution_record_writes_into_task_record_and_notifies_change()
+    public void ExecutionRecordWritesIntoTaskRecordAndNotifiesChange()
     {
         TaskRegistry registry = new(new ExecutionIndex());
         WorkTask task = CreateTask(registry);
@@ -171,7 +171,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "连续记录写入每次都通知任务变化")]
-    public void Consecutive_record_writes_each_notify_change()
+    public void ConsecutiveRecordWritesEachNotifyChange()
     {
         TaskRegistry registry = new(new ExecutionIndex());
         WorkTask task = CreateTask(registry);
@@ -193,7 +193,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "并行执行的流式增量按执行合并")]
-    public void Streaming_deltas_merge_by_execution()
+    public void StreamingDeltasMergeByExecution()
     {
         WorkTask task = CreateTask();
         IProcessRecordWriter first = task.CreateRecordWriter(new ExecutionId(7));
@@ -210,7 +210,7 @@ public sealed class WorkTaskTests
     }
 
     [Fact(DisplayName = "任务时间戳跟随注入时钟")]
-    public void Task_timestamps_follow_the_injected_clock()
+    public void TaskTimestampsFollowTheInjectedClock()
     {
         StubTimeProvider time = new(TestTime.At);
         StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");

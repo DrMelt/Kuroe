@@ -13,7 +13,7 @@ public sealed class FileExecutionPresentationProviderTests
     private static readonly FileWriteExecutionPresentationProvider Writer = new();
 
     [Fact(DisplayName = "读取与写入各认领自己的执行器身份")]
-    public void Each_provider_owns_its_own_executor_identity()
+    public void EachProviderOwnsItsOwnExecutorIdentity()
     {
         Assert.Equal(FileExecutionReports.ReadExecutor, Reader.Executor);
         Assert.Equal(FileExecutionReports.WriteExecutor, Writer.Executor);
@@ -21,7 +21,7 @@ public sealed class FileExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "读取报告解出路径、字节、字符与截断")]
-    public void The_read_section_carries_the_report_fields()
+    public void TheReadSectionCarriesTheReportFields()
     {
         FlowPresentationSection section = Read(new FileExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
@@ -43,7 +43,7 @@ public sealed class FileExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "写入报告解出拒绝原因与失败说明")]
-    public void The_write_section_carries_the_rejection_and_the_detail()
+    public void TheWriteSectionCarriesTheRejectionAndTheDetail()
     {
         FlowPresentationSection section = Write(new FileExecutionReportPayload(
             ExecutionReportPhase.Failed,
@@ -66,7 +66,7 @@ public sealed class FileExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "读取不接受写入格式的报告")]
-    public void The_read_provider_rejects_the_write_format()
+    public void TheReadProviderRejectsTheWriteFormat()
     {
         ExecutionReport report = FileReportCodec.EncodeWrite(new FileExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
@@ -86,7 +86,7 @@ public sealed class FileExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "写入不接受读取格式的报告")]
-    public void The_write_provider_rejects_the_read_format()
+    public void TheWriteProviderRejectsTheReadFormat()
     {
         ExecutionReport report = FileReportCodec.EncodeRead(new FileExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
@@ -106,7 +106,7 @@ public sealed class FileExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "报告未记录按格式错误报出")]
-    public void An_unrecorded_report_is_a_format_error()
+    public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> read = Reader.Section(
             ExecutionSnapshots.With(
@@ -122,7 +122,7 @@ public sealed class FileExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "负载不可读按格式错误报出")]
-    public void An_unreadable_payload_is_a_format_error()
+    public void AnUnreadablePayloadIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Reader.Section(
             ExecutionSnapshots.With(

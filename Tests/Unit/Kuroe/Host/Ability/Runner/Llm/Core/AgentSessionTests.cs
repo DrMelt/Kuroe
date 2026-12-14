@@ -20,7 +20,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 public sealed class AgentSessionTests
 {
     [Fact(DisplayName = "会话捕获与恢复往返历史")]
-    public async Task Session_capture_and_restore_round_trip_the_history()
+    public async Task SessionCaptureAndRestoreRoundTripTheHistory()
     {
         FakeClient client = new(_ => Reply("回答"));
         TestSession created = await CreateSession(client);
@@ -39,7 +39,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "会话恢复负载保留非 ASCII 字符")]
-    public async Task The_restore_payload_keeps_non_ascii_characters()
+    public async Task TheRestorePayloadKeepsNonAsciiCharacters()
     {
         FakeClient client = new(_ => Reply("回答"));
         TestSession created = await CreateSession(client);
@@ -56,7 +56,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "带种子的会话把轮次输入追加到恢复历史")]
-    public async Task A_seeded_session_appends_the_round_input_to_the_restored_history()
+    public async Task ASeededSessionAppendsTheRoundInputToTheRestoredHistory()
     {
         FakeClient client = new(_ => Reply("回答"));
         TestSession created = await CreateSession(client);
@@ -105,7 +105,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "已消费请求记录用量与内容")]
-    public async Task A_consumed_request_records_usage_and_content()
+    public async Task AConsumedRequestRecordsUsageAndContent()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         FakeClient client = new(_ => UsageReply("先想", "再答"));
@@ -123,7 +123,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "输入只记录并清空当前活动")]
-    public async Task Input_is_recorded_without_being_published_and_clears_progress()
+    public async Task InputIsRecordedWithoutBeingPublishedAndClearsProgress()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         List<string> progress = [];
@@ -141,7 +141,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "空回复丢弃该轮")]
-    public async Task An_empty_reply_discards_the_round()
+    public async Task AnEmptyReplyDiscardsTheRound()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         FakeClient client = new(_ => new ChatResponse());
@@ -155,7 +155,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "未知工具不停止该轮")]
-    public async Task An_unknown_tool_does_not_stop_the_round()
+    public async Task AnUnknownToolDoesNotStopTheRound()
     {
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "missing")),
@@ -172,7 +172,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "失败工具返回错误结果并继续")]
-    public async Task A_failing_tool_returns_an_error_result_and_continues()
+    public async Task AFailingToolReturnsAnErrorResultAndContinues()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection collection = new([FakeFunction()], new ToolJson());
@@ -193,7 +193,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "未知负载格式被拒绝")]
-    public void An_unknown_payload_format_is_rejected()
+    public void AnUnknownPayloadFormatIsRejected()
     {
         ExecutionRestoreState payload = new("llm.session.v2", "{}");
 
@@ -201,7 +201,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "失败请求把输入保留在恢复数据中")]
-    public async Task A_failed_request_keeps_the_input_in_the_restore_data()
+    public async Task AFailedRequestKeepsTheInputInTheRestoreData()
     {
         FakeClient client = new(_ => throw new InvalidOperationException("请求失败"));
         TestSession created = await CreateSession(client);
@@ -217,7 +217,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "失败请求把工具结果留在历史与恢复数据中")]
-    public async Task A_failed_request_keeps_the_tool_result_in_the_history_and_restore_data()
+    public async Task AFailedRequestKeepsTheToolResultInTheHistoryAndRestoreData()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolCollection collection = new([FakeFunction()], new ToolJson());
@@ -245,7 +245,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "空指令以空消息发送")]
-    public async Task An_empty_instruction_is_sent_as_an_empty_message()
+    public async Task AnEmptyInstructionIsSentAsAnEmptyMessage()
     {
         FakeClient client = new(_ => Reply("回答"));
         TestSession created = await CreateSession(client);
@@ -259,7 +259,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "用量累加请求上下文跟随最近报告")]
-    public async Task Usage_sums_requests_and_context_follows_the_latest_report()
+    public async Task UsageSumsRequestsAndContextFollowsTheLatestReport()
     {
         FakeClient client = new(
             _ => Reply("答一"),
@@ -279,7 +279,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "恢复的会话合并部分回复")]
-    public async Task A_restored_session_merges_the_partial_reply()
+    public async Task ARestoredSessionMergesThePartialReply()
     {
         FakeClient client = new(_ => Reply("半句"), _ => Reply("续写"));
         TestSession created = await CreateSession(client);
@@ -301,7 +301,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "会话可由新智能体恢复")]
-    public async Task Session_can_be_restored_by_a_new_agent()
+    public async Task SessionCanBeRestoredByANewAgent()
     {
         FakeClient client = new(_ => Reply("回答"));
         TestSession created = await CreateSession(client);
@@ -322,7 +322,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "对话读取返回已持久化的用户与助手文本")]
-    public async Task Conversation_reader_returns_persisted_user_and_assistant_text()
+    public async Task ConversationReaderReturnsPersistedUserAndAssistantText()
     {
         FakeClient client = new(_ => Reply("回答"));
         TestSession created = await CreateSession(client);
@@ -349,7 +349,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "对话读取保留推理与工具部分")]
-    public async Task Conversation_reader_keeps_reasoning_and_tool_parts()
+    public async Task ConversationReaderKeepsReasoningAndToolParts()
     {
         FakeClient client = new(_ => UsageReply("先想", "再答"));
         TestSession created = await CreateSession(client);
@@ -371,7 +371,7 @@ public sealed class AgentSessionTests
     }
 
     [Fact(DisplayName = "对话读取拒绝未知格式")]
-    public async Task Conversation_reader_rejects_an_unknown_format()
+    public async Task ConversationReaderRejectsAnUnknownFormat()
     {
         ErrorOr<ExecutionConversation> conversation = await new ExecutionConversationReader()
             .ReadAsync(new ExecutionRestoreState("unknown", "{}"), CancellationToken.None);

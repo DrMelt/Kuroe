@@ -21,7 +21,7 @@ namespace Kuroe.Kernel.Execution.Tests;
 public sealed class ExecutionTests
 {
     [Fact(DisplayName = "标记运行只通知一次并记录开始")]
-    public void Mark_running_notifies_once_and_records_start()
+    public void MarkRunningNotifiesOnceAndRecordsStart()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         int started = 0;
@@ -36,7 +36,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "提交的输出在成功后保留")]
-    public void Submitted_outputs_survive_success()
+    public void SubmittedOutputsSurviveSuccess()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = new(
@@ -56,7 +56,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "上报无法完成后不能交回端口，撤回后可以交回并成功收口")]
-    public void Cannot_complete_blocks_outputs_until_withdrawn()
+    public void CannotCompleteBlocksOutputsUntilWithdrawn()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = new(
@@ -88,7 +88,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "没有上报时撤回返回错误")]
-    public void Withdraw_without_a_report_returns_an_error()
+    public void WithdrawWithoutAReportReturnsAnError()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         unit.MarkRunning();
@@ -100,7 +100,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "已交回端口后不能上报无法完成")]
-    public void Reporting_after_outputs_were_submitted_is_rejected()
+    public void ReportingAfterOutputsWereSubmittedIsRejected()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = new(
@@ -119,7 +119,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "以无法完成收口的执行记为失败且不带产出")]
-    public void A_cannot_complete_execution_settles_as_failed_without_output()
+    public void ACannotCompleteExecutionSettlesAsFailedWithoutOutput()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         unit.MarkRunning();
@@ -135,7 +135,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "无法完成收口跳过完整性与规则判定")]
-    public void A_cannot_complete_settlement_skips_completeness_and_rules()
+    public void ACannotCompleteSettlementSkipsCompletenessAndRules()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -157,7 +157,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "分次提交的端口合并进本轮契约")]
-    public void Outputs_submitted_in_parts_are_merged()
+    public void OutputsSubmittedInPartsAreMerged()
     {
         ExecutionPortName conclusion = new("结论");
         ExecutionPortName reason = new("理由");
@@ -183,7 +183,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "再次提交只覆盖给出的端口")]
-    public void Resubmitted_outputs_override_only_given_ports()
+    public void ResubmittedOutputsOverrideOnlyGivenPorts()
     {
         ExecutionPortName conclusion = new("结论");
         ExecutionPortName reason = new("理由");
@@ -208,7 +208,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "中断后收口记录原因")]
-    public void Interrupt_then_settle_records_reason()
+    public void InterruptThenSettleRecordsReason()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         unit.MarkRunning();
@@ -243,7 +243,7 @@ public sealed class ExecutionTests
             TimeProvider.System);
 
     [Fact(DisplayName = "恢复运行中状态标记为已中断")]
-    public void Restoring_a_live_state_marks_interrupted()
+    public void RestoringALiveStateMarksInterrupted()
     {
         NeutralExecution unit = NeutralExecution.Restore(
             new ExecutionId(1),
@@ -266,7 +266,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "恢复保留输出状态的两段并保留无法完成上报")]
-    public void Restoring_keeps_both_output_sections_and_the_report()
+    public void RestoringKeepsBothOutputSectionsAndTheReport()
     {
         ExecutionPortName contract = new("结论");
         ExecutionPortName executor = new("固定");
@@ -294,7 +294,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "恢复后的最终产出由输出状态与执行请求端口计算")]
-    public void A_restored_execution_assembles_its_output_from_the_output_state()
+    public void ARestoredExecutionAssemblesItsOutputFromTheOutputState()
     {
         ExecutionPortName executor = new("固定");
         ExecutionPortName contract = new("结论");
@@ -320,7 +320,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "未成功的恢复执行没有最终产出")]
-    public void A_restored_failed_execution_has_no_output()
+    public void ARestoredFailedExecutionHasNoOutput()
     {
         ExecutionPortName contract = new("结论");
         ExecutionOutputState outputs = new(
@@ -338,7 +338,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "从存档恢复后继续不继承执行器段")]
-    public void Continuing_from_a_restored_execution_copies_the_contract_section_only()
+    public void ContinuingFromARestoredExecutionCopiesTheContractSectionOnly()
     {
         ExecutionPortName contract = new("结论");
         ExecutionPortName executor = new("固定");
@@ -365,7 +365,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "运行拒绝与请求不匹配的目标")]
-    public async Task Run_rejects_a_target_that_does_not_match_the_request()
+    public async Task RunRejectsATargetThatDoesNotMatchTheRequest()
     {
         ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
         IExecution execution = runtime.Create(new ExecutionId(1), Request());
@@ -384,7 +384,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "运行拒绝执行器身份不一致的目标")]
-    public async Task Run_rejects_a_target_with_a_different_executor()
+    public async Task RunRejectsATargetWithADifferentExecutor()
     {
         ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
         IExecution execution = runtime.Create(new ExecutionId(1), Request());
@@ -404,7 +404,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "恢复的执行器身份取自请求")]
-    public void A_restored_execution_keeps_the_request_executor()
+    public void ARestoredExecutionKeepsTheRequestExecutor()
     {
         NeutralExecution unit = NeutralExecution.Restore(
             new ExecutionId(1),
@@ -438,7 +438,7 @@ public sealed class ExecutionTests
             ports);
 
     [Fact(DisplayName = "过程记录写入记录入口且进度进入快照")]
-    public void Record_entries_content_and_progress_reach_the_snapshot()
+    public void RecordEntriesContentAndProgressReachTheSnapshot()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         TestRecordWriter recordWriter = new();
@@ -456,7 +456,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "用量读取器跟随到收口")]
-    public void Usage_reader_is_followed_until_settled()
+    public void UsageReaderIsFollowedUntilSettled()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         TestUsageReader reader = new()
@@ -476,7 +476,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "成功之后保留恢复数据读取器")]
-    public void Restore_data_reader_is_kept_after_success()
+    public void RestoreDataReaderIsKeptAfterSuccess()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         TestRestoreReader reader = new()
@@ -493,7 +493,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "开始事件只触发一次")]
-    public void Started_event_fires_once()
+    public void StartedEventFiresOnce()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
         int started = 0;
@@ -506,7 +506,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "交回写入契约段后按临时校验判定规则")]
-    public void Submitting_evaluates_rules_provisionally()
+    public void SubmittingEvaluatesRulesProvisionally()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -525,7 +525,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "状态读取带出规则已满足、未满足与待判定")]
-    public void Read_status_carries_rule_evaluations()
+    public void ReadStatusCarriesRuleEvaluations()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -551,7 +551,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "临时校验不成立时已合并的端口值保留，后续交回可覆盖修正")]
-    public void A_rejected_submission_keeps_the_merged_port_value()
+    public void ARejectedSubmissionKeepsTheMergedPortValue()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -569,7 +569,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "临时校验在端口未齐备时跳过规则")]
-    public void Provisional_validation_skips_rules_with_missing_ports()
+    public void ProvisionalValidationSkipsRulesWithMissingPorts()
     {
         ExecutionPortName complete = new("结论");
         ExecutionPortName pending = new("补充");
@@ -593,7 +593,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "未产出端口不被当作不触发，收口按输出不完整报错")]
-    public void A_missing_port_is_not_treated_as_an_unfired_port()
+    public void AMissingPortIsNotTreatedAsAnUnfiredPort()
     {
         ExecutionPortName produced = new("结论");
         ExecutionPortName missing = new("理由");
@@ -619,7 +619,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "上报无法完成时拒绝规则求值")]
-    public void A_report_blocks_rule_evaluation()
+    public void AReportBlocksRuleEvaluation()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -631,7 +631,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "收口时输出不完整返回输出不完整错误且不进入规则求值")]
-    public void Settling_with_incomplete_outputs_reports_incomplete_without_evaluating_rules()
+    public void SettlingWithIncompleteOutputsReportsIncompleteWithoutEvaluatingRules()
     {
         ExecutionPortName first = new("结论");
         ExecutionPortName second = new("理由");
@@ -658,7 +658,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "收口时规则不成立返回规则失败错误")]
-    public void Settling_with_a_broken_rule_reports_a_rule_failure()
+    public void SettlingWithABrokenRuleReportsARuleFailure()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -680,7 +680,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "规则失败与输出不完整使用不同错误码")]
-    public void Rule_failure_and_incomplete_output_use_different_codes()
+    public void RuleFailureAndIncompleteOutputUseDifferentCodes()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution broken = Live(
@@ -705,7 +705,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "全部执行输出端口齐备时收口成功并取装配结果")]
-    public void Settling_with_complete_outputs_succeeds_with_the_assembled_result()
+    public void SettlingWithCompleteOutputsSucceedsWithTheAssembledResult()
     {
         ExecutionPortName text = new("结论");
         ExecutionPortName signal = new("完成");
@@ -729,7 +729,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "临时校验在端口齐备时判定失败")]
-    public void Provisional_validation_judges_a_complete_rule()
+    public void ProvisionalValidationJudgesACompleteRule()
     {
         ExecutionPortName port = new("结论");
         NeutralExecution unit = Live(
@@ -746,7 +746,7 @@ public sealed class ExecutionTests
     }
 
     [Fact(DisplayName = "ContinueFrom 只复制契约段，不复制执行器段")]
-    public void Continue_from_copies_the_contract_section_only()
+    public void ContinueFromCopiesTheContractSectionOnly()
     {
         ExecutionPortName contract = new("结论");
         ExecutionPortName executor = new("固定");

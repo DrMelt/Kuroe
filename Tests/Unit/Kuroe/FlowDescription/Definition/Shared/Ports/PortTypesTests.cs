@@ -7,7 +7,7 @@ namespace Kuroe.FlowDescription.Definition.Shared.Tests.Ports;
 public sealed class PortTypesTests
 {
     [Fact(DisplayName = "内置类型声明支持模式与默认值")]
-    public void Built_in_types_declare_supported_modes_and_defaults()
+    public void BuiltInTypesDeclareSupportedModesAndDefaults()
     {
         Assert.Multiple(
             () => Assert.Equal("Text", PortTypes.Text.Name),
@@ -35,7 +35,7 @@ public sealed class PortTypesTests
     }
 
     [Fact(DisplayName = "解析不区分大小写且类型不带模式后缀")]
-    public void Parse_is_case_insensitive_and_types_have_no_mode_suffixes()
+    public void ParseIsCaseInsensitiveAndTypesHaveNoModeSuffixes()
     {
         Assert.True(PortTypes.TryParse("text", out PortType parsed));
         Assert.Equal(PortTypes.Text, parsed);
@@ -46,7 +46,7 @@ public sealed class PortTypesTests
     }
 
     [Fact(DisplayName = "注册声明模式并拒绝非法注册")]
-    public void Register_declares_modes_and_rejects_invalid_registration()
+    public void RegisterDeclaresModesAndRejectsInvalidRegistration()
     {
         PortType audit = PortTypes.Register("Audit", PortSemantics.Text, PortMode.Plain,
             PortMode.Plain, PortMode.Constant);

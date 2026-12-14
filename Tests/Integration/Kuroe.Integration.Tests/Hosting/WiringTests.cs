@@ -25,7 +25,7 @@ public sealed class WiringTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
 
     [Fact(DisplayName = "真实执行运行器可解析")]
-    public void Real_execution_runner_resolves()
+    public void RealExecutionRunnerResolves()
     {
         using ServiceProvider provider = Services();
 
@@ -35,7 +35,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "配置的命令工具加入工具面")]
-    public void Configured_command_tools_join_the_tool_face()
+    public void ConfiguredCommandToolsJoinTheToolFace()
     {
         Directory.CreateDirectory(_root);
         Directory.CreateDirectory(Path.Combine(_root, ".kuroe"));
@@ -55,7 +55,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "命令工具重复内置路径时启动失败")]
-    public void Command_tool_duplicating_builtin_path_fails_startup()
+    public void CommandToolDuplicatingBuiltinPathFailsStartup()
     {
         Directory.CreateDirectory(_root);
         Directory.CreateDirectory(Path.Combine(_root, ".kuroe"));
@@ -77,7 +77,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "命令工具与内置调用名冲突时启动失败")]
-    public void Command_tool_colliding_with_a_builtin_call_name_fails_startup()
+    public void CommandToolCollidingWithABuiltinCallNameFailsStartup()
     {
         Directory.CreateDirectory(_root);
         Directory.CreateDirectory(Path.Combine(_root, ".kuroe"));
@@ -100,7 +100,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "每个注册工具都有模型接口接受的名称")]
-    public void Every_registered_tool_has_a_name_the_model_interface_accepts()
+    public void EveryRegisteredToolHasANameTheModelInterfaceAccepts()
     {
         using ServiceProvider provider = Services();
 
@@ -113,7 +113,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "内置 Git 工具加入工具面")]
-    public void Builtin_git_tools_join_the_tool_face()
+    public void BuiltinGitToolsJoinTheToolFace()
     {
         using ServiceProvider provider = Services();
 
@@ -126,7 +126,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "内置 dotnet 工具加入工具面")]
-    public void Builtin_dotnet_tools_join_the_tool_face()
+    public void BuiltinDotnetToolsJoinTheToolFace()
     {
         using ServiceProvider provider = Services();
 
@@ -139,7 +139,7 @@ public sealed class WiringTests : IDisposable
     }
 
     [Fact(DisplayName = "宿主需要的每个服务都可解析")]
-    public void Every_service_the_host_needs_resolves()
+    public void EveryServiceTheHostNeedsResolves()
     {
         using ServiceProvider provider = Services();
 

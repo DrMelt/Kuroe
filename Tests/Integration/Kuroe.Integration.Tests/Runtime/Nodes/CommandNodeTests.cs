@@ -7,7 +7,7 @@ namespace Kuroe.Integration.Tests.Runtime.Nodes;
 public sealed class CommandNodeTests
 {
     [Fact(DisplayName = "命令输出与完成标记进入下游文件")]
-    public void Command_output_and_completion_enter_the_downstream_files()
+    public void CommandOutputAndCompletionEnterTheDownstreamFiles()
     {
         using TestEnvironment environment = TestEnvironment.Create(CommandFlow);
 
@@ -21,7 +21,7 @@ public sealed class CommandNodeTests
     }
 
     [Fact(DisplayName = "缺少程序时任务阻塞并记录原因")]
-    public void Missing_program_blocks_the_task_and_records_the_reason()
+    public void MissingProgramBlocksTheTaskAndRecordsTheReason()
     {
         using TestEnvironment environment = TestEnvironment.Create(MissingProgramFlow);
 

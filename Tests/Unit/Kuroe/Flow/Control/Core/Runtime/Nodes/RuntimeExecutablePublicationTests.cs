@@ -24,7 +24,7 @@ public sealed class RuntimeExecutablePublicationTests
     private static readonly PortName Arranged = new("固定");
 
     [Fact(DisplayName = "执行结果是端口子集时未产出端口没有触发位")]
-    public async Task A_port_absent_from_the_output_has_no_trigger()
+    public async Task APortAbsentFromTheOutputHasNoTrigger()
     {
         (RuntimeExecutable node, RuntimeExecution execution) = Node();
         await SubmitAsync(execution, fires: false);
@@ -38,7 +38,7 @@ public sealed class RuntimeExecutablePublicationTests
     }
 
     [Fact(DisplayName = "已产出端口按执行结果给出触发与内容")]
-    public async Task A_produced_port_gives_its_trigger_and_content()
+    public async Task AProducedPortGivesItsTriggerAndContent()
     {
         (RuntimeExecutable node, RuntimeExecution execution) = Node();
         await SubmitAsync(execution, fires: true);

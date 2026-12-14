@@ -8,7 +8,7 @@ namespace Kuroe.Cli.Tests.Commands;
 public sealed class ExampleCommandsTests
 {
     [Fact(DisplayName = "示例创建流程文件与宿主开始输入表")]
-    public async Task Example_add_creates_both_files()
+    public async Task ExampleAddCreatesBothFiles()
     {
         await using CliEnvironment environment = CliEnvironment.CreateEmpty();
         StringWriter output = new();
@@ -26,7 +26,7 @@ public sealed class ExampleCommandsTests
     }
 
     [Fact(DisplayName = "示例创建后再次装配同时出现图流程与 MAF 流程")]
-    public async Task Example_add_registers_both_implementations()
+    public async Task ExampleAddRegistersBothImplementations()
     {
         await using CliEnvironment environment = CliEnvironment.CreateEmpty();
         StringWriter output = new();
@@ -41,7 +41,7 @@ public sealed class ExampleCommandsTests
     }
 
     [Fact(DisplayName = "配置目录存在时示例创建失败")]
-    public async Task Example_add_fails_when_the_config_directory_exists()
+    public async Task ExampleAddFailsWhenTheConfigDirectoryExists()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         StringWriter output = new();
@@ -56,7 +56,7 @@ public sealed class ExampleCommandsTests
     }
 
     [Fact(DisplayName = "空配置目录也阻止示例创建")]
-    public async Task Example_add_fails_when_an_empty_config_directory_exists()
+    public async Task ExampleAddFailsWhenAnEmptyConfigDirectoryExists()
     {
         await using CliEnvironment environment = CliEnvironment.CreateEmpty();
         environment.Files.AddDirectory(Path.Combine(environment.Root, ".kuroe"));
@@ -71,7 +71,7 @@ public sealed class ExampleCommandsTests
     }
 
     [Fact(DisplayName = "示例创建后重复执行失败")]
-    public async Task Example_add_fails_after_the_first_creation()
+    public async Task ExampleAddFailsAfterTheFirstCreation()
     {
         await using CliEnvironment environment = CliEnvironment.CreateEmpty();
         StringWriter output = new();
@@ -88,7 +88,7 @@ public sealed class ExampleCommandsTests
     }
 
     [Fact(DisplayName = "示例列表打印内置示例")]
-    public async Task Example_list_prints_built_in_examples()
+    public async Task ExampleListPrintsBuiltInExamples()
     {
         await using CliEnvironment environment = CliEnvironment.CreateEmpty();
         StringWriter output = new();
@@ -102,7 +102,7 @@ public sealed class ExampleCommandsTests
     }
 
     [Fact(DisplayName = "从文本安装拒绝越出配置目录的路径")]
-    public async Task Import_text_rejects_a_path_outside_the_config_directory()
+    public async Task ImportTextRejectsAPathOutsideTheConfigDirectory()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
 

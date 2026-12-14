@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Runner.File.Tests;
 public sealed class FileExecutionReportJsonTests
 {
     [Fact(DisplayName = "读取与写入报告负载保留非 ASCII 字符")]
-    public void Both_payloads_keep_non_ascii_characters()
+    public void BothPayloadsKeepNonAsciiCharacters()
     {
         FileExecutionReportPayload payload = new(
             ExecutionReportPhase.Failed,

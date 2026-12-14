@@ -11,7 +11,7 @@ namespace Kuroe.Kernel.Tasks.Runtime.Tests;
 public sealed class FlowTemplateCatalogTests
 {
     [Fact(DisplayName = "同一流程名保留全部实现")]
-    public void Same_name_keeps_each_implementation()
+    public void SameNameKeepsEachImplementation()
     {
         FlowTemplateCatalog catalog = new(
         [
@@ -26,7 +26,7 @@ public sealed class FlowTemplateCatalogTests
     }
 
     [Fact(DisplayName = "同一实现的重复模板返回错误")]
-    public void Duplicate_implementation_returns_an_error()
+    public void DuplicateImplementationReturnsAnError()
     {
         FlowTemplateCatalog catalog = new(
         [

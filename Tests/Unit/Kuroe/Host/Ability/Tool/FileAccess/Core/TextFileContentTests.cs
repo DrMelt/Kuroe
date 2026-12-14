@@ -14,7 +14,7 @@ public sealed class TextFileContentTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "读取与写入保留 UTF-8 BOM")]
-    public void Read_and_write_preserve_utf8_bom()
+    public void ReadAndWritePreserveUtf8Bom()
     {
         string file = Path.Combine(_root, "bom.txt");
         _files.AddFile(file, "你好", new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -32,7 +32,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "读取与写入保留 UTF-16 BOM")]
-    public void Read_and_write_preserve_utf16_bom()
+    public void ReadAndWritePreserveUtf16Bom()
     {
         string file = Path.Combine(_root, "utf16.txt");
         _files.AddFile(file, "内容", Encoding.Unicode);
@@ -48,7 +48,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "读取与写入保留 UTF-16BE BOM")]
-    public void Read_and_write_preserve_utf16be_bom()
+    public void ReadAndWritePreserveUtf16beBom()
     {
         string file = Path.Combine(_root, "utf16be.txt");
         _files.AddFile(file, "内容", Encoding.BigEndianUnicode);
@@ -64,7 +64,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "读取与写入保留 UTF-32 BOM")]
-    public void Read_and_write_preserve_utf32_bom()
+    public void ReadAndWritePreserveUtf32Bom()
     {
         string file = Path.Combine(_root, "utf32.txt");
         _files.AddFile(file, "内容", Encoding.UTF32);
@@ -80,7 +80,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换在 CRLF 原文上跨行匹配")]
-    public void Replace_matches_multiline_text_across_crlf()
+    public void ReplaceMatchesMultilineTextAcrossCrlf()
     {
         string file = Path.Combine(_root, "crlf.txt");
         _files.AddFile(file, "one\r\ntwo\r\nthree");
@@ -93,7 +93,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换不把 LF 模式归一为 CRLF")]
-    public void Replace_does_not_normalize_line_endings()
+    public void ReplaceDoesNotNormalizeLineEndings()
     {
         string file = Path.Combine(_root, "crlf.txt");
         _files.AddFile(file, "one\r\ntwo");
@@ -106,7 +106,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换保留未触及的混合换行")]
-    public void Replace_preserves_untouched_mixed_newlines()
+    public void ReplacePreservesUntouchedMixedNewlines()
     {
         string file = Path.Combine(_root, "mixed.txt");
         _files.AddFile(file, "a\r\nb\nc\r\n");
@@ -118,7 +118,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换保留 replacement 的原文换行")]
-    public void Replace_keeps_replacement_newlines()
+    public void ReplaceKeepsReplacementNewlines()
     {
         string file = Path.Combine(_root, "style.txt");
         _files.AddFile(file, "a\r\nb");
@@ -130,7 +130,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "CR 文件中的 replacement 换行保持原文")]
-    public void Replace_keeps_replacement_newlines_in_cr_files()
+    public void ReplaceKeepsReplacementNewlinesInCrFiles()
     {
         string file = Path.Combine(_root, "cr.txt");
         _files.AddFile(file, "a\rb");
@@ -142,7 +142,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "没有换行的文件中的 replacement 换行保持原文")]
-    public void Replace_keeps_replacement_newlines_without_file_newlines()
+    public void ReplaceKeepsReplacementNewlinesWithoutFileNewlines()
     {
         string file = Path.Combine(_root, "flat.txt");
         _files.AddFile(file, "a");
@@ -154,7 +154,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换返回不重叠的替换")]
-    public void Replace_returns_non_overlapping_replacements()
+    public void ReplaceReturnsNonOverlappingReplacements()
     {
         string file = Path.Combine(_root, "overlap.txt");
         _files.AddFile(file, "aaaa");
@@ -167,7 +167,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换区分大小写并遵循内联大小写选项")]
-    public void Replace_is_case_sensitive_and_honors_inline_regex_case()
+    public void ReplaceIsCaseSensitiveAndHonorsInlineRegexCase()
     {
         string file = Path.Combine(_root, "case.txt");
         _files.AddFile(file, "Needle");
@@ -179,7 +179,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换返回匹配起始行")]
-    public void Replace_returns_match_start_lines()
+    public void ReplaceReturnsMatchStartLines()
     {
         string file = Path.Combine(_root, "lines.txt");
         _files.AddFile(file, "a\nb\na");
@@ -191,7 +191,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "同一行多个匹配时替换只保留一行")]
-    public void Replace_keeps_one_line_for_multiple_matches_on_the_same_line()
+    public void ReplaceKeepsOneLineForMultipleMatchesOnTheSameLine()
     {
         string file = Path.Combine(_root, "same-line.txt");
         _files.AddFile(file, "a a");
@@ -204,7 +204,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "文本替换展开正则分组引用")]
-    public void Replace_expands_regex_group_references()
+    public void ReplaceExpandsRegexGroupReferences()
     {
         string file = Path.Combine(_root, "regex.txt");
         _files.AddFile(file, "abc123");
@@ -218,7 +218,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换展开匹配文本中的原文换行")]
-    public void Replace_expands_raw_newlines_in_match_text()
+    public void ReplaceExpandsRawNewlinesInMatchText()
     {
         string file = Path.Combine(_root, "crlf-regex.txt");
         _files.AddFile(file, "one a\r\nb two");
@@ -232,7 +232,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换在零宽正则匹配处插入")]
-    public void Replace_inserts_on_a_zero_width_regex_match()
+    public void ReplaceInsertsOnAZeroWidthRegexMatch()
     {
         string file = Path.Combine(_root, "anchor.txt");
         _files.AddFile(file, "ab");
@@ -246,7 +246,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换在末尾换行的原文美元位置插入")]
-    public void Replace_inserts_at_raw_dollar_positions_of_a_trailing_newline()
+    public void ReplaceInsertsAtRawDollarPositionsOfATrailingNewline()
     {
         string file = Path.Combine(_root, "trailing.txt");
         _files.AddFile(file, "a\r\n");
@@ -260,7 +260,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "替换返回不重叠的正则替换")]
-    public void Replace_returns_non_overlapping_regex_replacements()
+    public void ReplaceReturnsNonOverlappingRegexReplacements()
     {
         string file = Path.Combine(_root, "overlap-regex.txt");
         _files.AddFile(file, "aaaa");
@@ -273,7 +273,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "原文位置按 CRLF、CR 与 LF 给出行号")]
-    public void Position_reports_lines_from_original_newlines()
+    public void PositionReportsLinesFromOriginalNewlines()
     {
         string file = Path.Combine(_root, "positions.txt");
         _files.AddFile(file, "a\r\nbc\rd\ne");
@@ -289,7 +289,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "原文位置把末尾换行后的位置算作下一行")]
-    public void Position_reports_the_trailing_line_after_a_final_newline()
+    public void PositionReportsTheTrailingLineAfterAFinalNewline()
     {
         string file = Path.Combine(_root, "trailing.txt");
         _files.AddFile(file, "a\r\n");
@@ -301,7 +301,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "读取拒绝二进制文件")]
-    public void Read_rejects_binary_file()
+    public void ReadRejectsBinaryFile()
     {
         string file = Path.Combine(_root, "binary.bin");
         _files.AddBytes(file, [0x00, 0x01, 0x02]);
@@ -313,7 +313,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "读取拒绝非法 UTF-8")]
-    public void Read_rejects_invalid_utf8()
+    public void ReadRejectsInvalidUtf8()
     {
         string file = Path.Combine(_root, "invalid.txt");
         _files.AddBytes(file, [0x61, 0xFF, 0x62]);
@@ -325,7 +325,7 @@ public sealed class TextFileContentTests
     }
 
     [Fact(DisplayName = "文本文件读取拒绝缺失文件")]
-    public void Read_rejects_missing_file()
+    public void ReadRejectsMissingFile()
     {
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(Path.Combine(_root, "missing.txt")));
 

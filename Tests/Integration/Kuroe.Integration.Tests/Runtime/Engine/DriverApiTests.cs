@@ -10,7 +10,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class DriverApiTests
 {
     [Fact(DisplayName = "设置标题与清空保持列表与步骤")]
-    public void Title_and_clear_keep_the_list_in_step()
+    public void TitleAndClearKeepTheListInStep()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -24,7 +24,7 @@ public sealed class DriverApiTests
     }
 
     [Fact(DisplayName = "提交必须来自正确角色的活跃执行")]
-    public void Submission_must_come_from_a_live_execution_of_the_right_role()
+    public void SubmissionMustComeFromALiveExecutionOfTheRightRole()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -40,7 +40,7 @@ public sealed class DriverApiTests
     }
 
     [Fact(DisplayName = "未知端口名被拒绝且步骤不关闭")]
-    public void Unknown_port_name_is_refused_and_leaves_the_step_unclosed()
+    public void UnknownPortNameIsRefusedAndLeavesTheStepUnclosed()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.PortValuesJson = """{ "别的端口": "值" }""";

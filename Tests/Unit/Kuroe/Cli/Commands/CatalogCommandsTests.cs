@@ -9,7 +9,7 @@ namespace Kuroe.Cli.Tests.Commands;
 public sealed class CatalogCommandsTests
 {
     [Fact(DisplayName = "导出后导入报告合并结果")]
-    public async Task Export_then_import_reports_merges()
+    public async Task ExportThenImportReportsMerges()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         StringWriter output = new();
@@ -30,7 +30,7 @@ public sealed class CatalogCommandsTests
     }
 
     [Fact(DisplayName = "提供方与模型的完整生命周期")]
-    public async Task Provider_and_model_lifecycle()
+    public async Task ProviderAndModelLifecycle()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ProviderCommands providers, ModelCommands models, StringWriter output, StringWriter error) = Build(environment);
@@ -58,7 +58,7 @@ public sealed class CatalogCommandsTests
     }
 
     [Fact(DisplayName = "同一提供方模型名可注册到两个提供方")]
-    public async Task The_same_provider_model_name_can_register_under_two_providers()
+    public async Task TheSameProviderModelNameCanRegisterUnderTwoProviders()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ProviderCommands providers, ModelCommands models, _, StringWriter error) = Build(environment);
@@ -76,7 +76,7 @@ public sealed class CatalogCommandsTests
     }
 
     [Fact(DisplayName = "删除使用中的提供方被拒绝")]
-    public async Task Removing_a_provider_in_use_is_rejected()
+    public async Task RemovingAProviderInUseIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ProviderCommands providers, _, _, StringWriter error) = Build(environment);
@@ -88,7 +88,7 @@ public sealed class CatalogCommandsTests
     }
 
     [Fact(DisplayName = "提供方凭据回退到环境变量")]
-    public async Task Provider_credential_falls_back_to_environment()
+    public async Task ProviderCredentialFallsBackToEnvironment()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ProviderCommands providers, _, _, _) = Build(environment, () => "env-key");
@@ -99,7 +99,7 @@ public sealed class CatalogCommandsTests
     }
 
     [Fact(DisplayName = "缺少提供方凭据被拒绝")]
-    public async Task Missing_provider_credential_is_rejected()
+    public async Task MissingProviderCredentialIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ProviderCommands providers, _, _, StringWriter error) = Build(environment);

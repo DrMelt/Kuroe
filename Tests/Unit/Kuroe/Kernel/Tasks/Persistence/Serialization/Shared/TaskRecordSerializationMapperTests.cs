@@ -15,7 +15,7 @@ public sealed class TaskRecordSerializationMapperTests
     private static readonly TaskRecordSerializationMapper Mapper = new([new FakeCodec()]);
 
     [Fact(DisplayName = "序列化映射往返保留任务存档")]
-    public void Round_trip_preserves_task_record()
+    public void RoundTripPreservesTaskRecord()
     {
         TaskRecord record = Record();
 
@@ -32,7 +32,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "序列化映射往返保留输出状态与内容段")]
-    public void Round_trip_preserves_output_sections_and_parts()
+    public void RoundTripPreservesOutputSectionsAndParts()
     {
         TaskRecord record = Record();
         ExecutionPortName contractPort = new("上下文");
@@ -71,7 +71,7 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal("执行器内容", executor.Text);
     }
     [Fact(DisplayName = "转换文档使用当前版本")]
-    public void To_document_uses_current_version()
+    public void ToDocumentUsesCurrentVersion()
     {
         TaskRecordDocument document = Mapper.ToDocument(Record()).ThrowIfError();
 
@@ -79,7 +79,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "从文档转换拒绝未知版本")]
-    public void From_document_rejects_unknown_version()
+    public void FromDocumentRejectsUnknownVersion()
     {
         TaskRecordDocument document = new(999, null);
 
@@ -87,7 +87,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "从文档转换拒绝不支持的旧版本")]
-    public void From_document_rejects_unsupported_old_version()
+    public void FromDocumentRejectsUnsupportedOldVersion()
     {
         TaskRecordDocument document = Document();
         TaskRecordDocument legacy = document with { Version = TaskRecordSerializationVersion.Current - 1 };
@@ -96,7 +96,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "从文档转换拒绝缺少任务")]
-    public void From_document_rejects_missing_task()
+    public void FromDocumentRejectsMissingTask()
     {
         TaskRecordDocument document = new(TaskRecordSerializationVersion.Current, null);
 
@@ -104,7 +104,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "转换文档拒绝未注册流程")]
-    public void To_document_rejects_an_unregistered_flow()
+    public void ToDocumentRejectsAnUnregisteredFlow()
     {
         TaskRecord record = Record() with
         {
@@ -118,7 +118,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "从文档转换拒绝未注册流程")]
-    public void From_document_rejects_an_unregistered_flow()
+    public void FromDocumentRejectsAnUnregisteredFlow()
     {
         TaskRecordDocument document = Document();
         TaskRecordData task = Assert.IsType<TaskRecordData>(document.Task);
@@ -135,7 +135,7 @@ public sealed class TaskRecordSerializationMapperTests
     }
 
     [Fact(DisplayName = "同一身份的多个编解码器被拒绝")]
-    public void Several_codecs_for_the_same_identity_are_rejected()
+    public void SeveralCodecsForTheSameIdentityAreRejected()
     {
         TaskRecordSerializationMapper mapper = new([new FakeCodec(), new FakeCodec()]);
 

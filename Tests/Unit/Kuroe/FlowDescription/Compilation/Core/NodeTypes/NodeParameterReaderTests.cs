@@ -13,7 +13,7 @@ namespace Kuroe.FlowDescription.Compilation.Tests.NodeTypes;
 public sealed class NodeParameterReaderTests
 {
     [Fact(DisplayName = "读取按声明形状转换值")]
-    public void Read_converts_values_by_the_declared_shape()
+    public void ReadConvertsValuesByTheDeclaredShape()
     {
         List<string> errors = [];
 
@@ -35,7 +35,7 @@ public sealed class NodeParameterReaderTests
     }
 
     [Fact(DisplayName = "读取对缺失字段采用安全默认值")]
-    public void Read_takes_safe_defaults_for_missing_fields()
+    public void ReadTakesSafeDefaultsForMissingFields()
     {
         List<string> errors = [];
 
@@ -50,13 +50,13 @@ public sealed class NodeParameterReaderTests
     }
 
     [Fact(DisplayName = "读取报告未知字段")]
-    public void Read_reports_unknown_fields() =>
+    public void ReadReportsUnknownFields() =>
         Assert.Equal(
             ["流程 测试 的节点 干活：字段 Extra 不属于 Test 节点。"],
             Errors([("Text", new FlowValue.Text("展开")), ("Extra", new FlowValue.Text("多余"))]));
 
     [Fact(DisplayName = "读取报告形状错误的值")]
-    public void Read_reports_values_of_the_wrong_shape() =>
+    public void ReadReportsValuesOfTheWrongShape() =>
         Assert.Equal(
             [
                 "流程 测试 的节点 干活：字段 Text 必须是文本。",
@@ -73,13 +73,13 @@ public sealed class NodeParameterReaderTests
                 ]));
 
     [Fact(DisplayName = "读取报告非整数的数字")]
-    public void Read_reports_numbers_that_are_not_integers() =>
+    public void ReadReportsNumbersThatAreNotIntegers() =>
         Assert.Equal(
             ["流程 测试 的节点 干活：字段 Number 必须是整数。"],
             Errors([("Number", new FlowValue.Number("1.5"))]));
 
     [Fact(DisplayName = "读取报告形状错误的数组项")]
-    public void Read_reports_array_items_of_the_wrong_shape() =>
+    public void ReadReportsArrayItemsOfTheWrongShape() =>
         Assert.Equal(
             ["流程 测试 的节点 干活：字段 Texts 的元素必须是文本。"],
             Errors([("Texts", new FlowValue.Array([new FlowValue.Number("1"), new FlowValue.Text("一")]))]));

@@ -16,11 +16,11 @@ public sealed class ExecutionOutputRulesTests
     private static readonly ExecutionPortName Optional = new("补充");
 
     [Fact(DisplayName = "没有输出端口时视为齐备")]
-    public void A_request_without_output_ports_is_complete() =>
+    public void ARequestWithoutOutputPortsIsComplete() =>
         Assert.False(ExecutionOutputRules.EnsureComplete(Request(), ExecutionOutputCache.Empty).IsError);
 
     [Fact(DisplayName = "缺端口按声明序报出")]
-    public void Missing_ports_follow_the_declaration_order()
+    public void MissingPortsFollowTheDeclarationOrder()
     {
         ExecutionRequest request = Request(
             Port(Text, ExecutionOutputOrigin.Contract),
@@ -33,7 +33,7 @@ public sealed class ExecutionOutputRulesTests
     }
 
     [Fact(DisplayName = "两段产出的端口都算已产出")]
-    public void Ports_from_both_sections_count_as_produced()
+    public void PortsFromBothSectionsCountAsProduced()
     {
         ExecutionRequest request = Request(
             Port(Text, ExecutionOutputOrigin.Contract),
@@ -47,7 +47,7 @@ public sealed class ExecutionOutputRulesTests
     }
 
     [Fact(DisplayName = "非必填端口缺失同样算不完整")]
-    public void A_missing_optional_port_is_still_incomplete()
+    public void AMissingOptionalPortIsStillIncomplete()
     {
         ExecutionRequest request = Request(Port(Optional, ExecutionOutputOrigin.Contract, required: false));
 
@@ -59,7 +59,7 @@ public sealed class ExecutionOutputRulesTests
     }
 
     [Fact(DisplayName = "执行器端口缺失同样算不完整")]
-    public void A_missing_executor_port_is_still_incomplete()
+    public void AMissingExecutorPortIsStillIncomplete()
     {
         ExecutionRequest request = Request(Port(Signal, ExecutionOutputOrigin.Executor));
 

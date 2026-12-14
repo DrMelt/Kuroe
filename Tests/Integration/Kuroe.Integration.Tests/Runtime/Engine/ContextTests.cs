@@ -12,7 +12,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class ContextTests
 {
     [Fact(DisplayName = "首步只从开始端口取得目标")]
-    public void First_step_gets_goal_from_start_port_and_nothing_else()
+    public void FirstStepGetsGoalFromStartPortAndNothingElse()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -26,7 +26,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "实施上下文携带计划产出及出处")]
-    public void Implement_context_carries_the_plan_output_and_its_origin()
+    public void ImplementContextCarriesThePlanOutputAndItsOrigin()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -40,7 +40,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "开始常量端口向下游提供内容而不是目标")]
-    public void Start_constant_port_feeds_downstream_instead_of_goal()
+    public void StartConstantPortFeedsDownstreamInsteadOfGoal()
     {
         using TestEnvironment environment = TestEnvironment.Create(StartConstantFlow);
 
@@ -53,7 +53,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "多个开始端口按声明顺序提供给下游")]
-    public void Multiple_start_ports_feed_downstream_in_the_declared_order()
+    public void MultipleStartPortsFeedDownstreamInTheDeclaredOrder()
     {
         using TestEnvironment environment = TestEnvironment.Create(MultiStartFlow);
 
@@ -73,7 +73,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "Signal 开始端口不承载内容，任务启动时自动放行，不需要提交输入")]
-    public void Signal_start_port_releases_without_input()
+    public void SignalStartPortReleasesWithoutInput()
     {
         using TestEnvironment environment = TestEnvironment.Create(SignalStartFlow);
 
@@ -86,7 +86,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "Signal 开始端口不接受提交输入")]
-    public void Signal_start_port_rejects_submitted_input()
+    public void SignalStartPortRejectsSubmittedInput()
     {
         using TestEnvironment environment = TestEnvironment.Create(SignalStartFlow);
 
@@ -104,7 +104,7 @@ public sealed class ContextTests
     [InlineData("missing", Label = "缺少输入")]
     [InlineData("duplicate", Label = "重复输入")]
     [InlineData("fixed", Label = "覆盖固定值")]
-    public void Submit_validates_start_inputs(string kind)
+    public void SubmitValidatesStartInputs(string kind)
     {
         (string flow, StartInputs inputs, string expected) = kind switch
         {
@@ -136,7 +136,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "省略带默认值的开始端口时，任务输入与执行输入使用默认值")]
-    public void Omitted_start_port_falls_back_to_default()
+    public void OmittedStartPortFallsBackToDefault()
     {
         using TestEnvironment environment = TestEnvironment.Create(StartDefaultFlow);
 
@@ -153,7 +153,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "提交值优先于开始端口默认值")]
-    public void Submitted_start_port_wins_over_default()
+    public void SubmittedStartPortWinsOverDefault()
     {
         using TestEnvironment environment = TestEnvironment.Create(StartDefaultFlow);
 
@@ -173,7 +173,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "带默认值的端口提交空白值仍被拒绝")]
-    public void Blank_submitted_default_port_is_rejected()
+    public void BlankSubmittedDefaultPortIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create(StartDefaultFlow);
 
@@ -188,7 +188,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "组内省略带默认值的输入端口时，执行输入追加声明值")]
-    public void Omitted_input_port_falls_back_to_declared_default()
+    public void OmittedInputPortFallsBackToDeclaredDefault()
     {
         using TestEnvironment environment = TestEnvironment.Create(DefaultInputFlow);
 
@@ -206,7 +206,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "显式连接优先，默认值不进入执行输入")]
-    public void Connected_input_wins_over_default()
+    public void ConnectedInputWinsOverDefault()
     {
         using TestEnvironment environment = TestEnvironment.Create(ConnectedDefaultInputFlow);
 
@@ -222,7 +222,7 @@ public sealed class ContextTests
     }
 
     [Fact(DisplayName = "多组时只取生效组的连接，默认值补齐该组未连接的端口")]
-    public async Task Effective_group_limits_inputs_to_its_own_connections()
+    public async Task EffectiveGroupLimitsInputsToItsOwnConnections()
     {
         using TestEnvironment environment = TestEnvironment.Create(ActiveGroupDefaultFlow);
         NodePath slow = NodePath.Of("整体", "准备成员");

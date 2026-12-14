@@ -13,7 +13,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     public SystemWorkspaceFilesTests() => _files.CreateDirectory(_root);
 
     [Fact(DisplayName = "写入文本使用编码前导")]
-    public void Write_text_uses_the_encoding_preamble()
+    public void WriteTextUsesTheEncodingPreamble()
     {
         string path = Path.Combine(_root, "utf16.txt");
 
@@ -25,7 +25,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "带 UTF-8 BOM 的写入保留 BOM")]
-    public void Write_text_with_utf8_bom_keeps_the_bom()
+    public void WriteTextWithUtf8BomKeepsTheBom()
     {
         string path = Path.Combine(_root, "bom.txt");
 
@@ -36,7 +36,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "条目区分文件与目录")]
-    public void Entries_split_files_and_directories()
+    public void EntriesSplitFilesAndDirectories()
     {
         string file = Path.Combine(_root, "a.txt");
         string directory = Path.Combine(_root, "b");
@@ -51,7 +51,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "检查报告大小与最后写入时间")]
-    public void Inspect_reports_size_and_last_write()
+    public void InspectReportsSizeAndLastWrite()
     {
         string path = Path.Combine(_root, "a.txt");
         DateTimeOffset lastWrite = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
@@ -65,7 +65,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "移动与删除改变目录树")]
-    public void Move_and_delete_change_the_tree()
+    public void MoveAndDeleteChangeTheTree()
     {
         string source = Path.Combine(_root, "a.txt");
         string target = Path.Combine(_root, "nested", "b.txt");
@@ -84,7 +84,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "目录不是重解析点")]
-    public void Directory_is_not_a_reparse_point()
+    public void DirectoryIsNotAReparsePoint()
     {
         _files.CreateDirectory(_root);
 
@@ -92,7 +92,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "原子写入建立缺失的父目录且不带 BOM")]
-    public void Atomic_write_creates_missing_parents_without_a_bom()
+    public void AtomicWriteCreatesMissingParentsWithoutABom()
     {
         string path = Path.Combine(_root, "nested", "deep", "a.json");
 
@@ -103,7 +103,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "原子写入替换已有目标且不残留临时文件")]
-    public void Atomic_write_replaces_an_existing_target_without_leftovers()
+    public void AtomicWriteReplacesAnExistingTargetWithoutLeftovers()
     {
         string path = Path.Combine(_root, "a.json");
         _files.WriteTextAtomic(path, "旧");
@@ -115,7 +115,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "追加写入新文件时写入编码前导")]
-    public void Append_creates_a_file_with_the_encoding_preamble()
+    public void AppendCreatesAFileWithTheEncodingPreamble()
     {
         string path = Path.Combine(_root, "utf16.txt");
 
@@ -127,7 +127,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "追加写入非空文件不重复写编码前导")]
-    public void Append_does_not_repeat_the_preamble_for_a_non_empty_file()
+    public void AppendDoesNotRepeatThePreambleForANonEmptyFile()
     {
         string path = Path.Combine(_root, "utf16.txt");
         _files.WriteText(path, "一", Encoding.Unicode);
@@ -141,7 +141,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
     }
 
     [Fact(DisplayName = "追加写入空文件时写入编码前导")]
-    public void Append_to_an_empty_file_writes_the_preamble()
+    public void AppendToAnEmptyFileWritesThePreamble()
     {
         string path = Path.Combine(_root, "utf16.txt");
         _files.WriteText(path, string.Empty, Encoding.Unicode);

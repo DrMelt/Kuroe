@@ -7,7 +7,7 @@ namespace Kuroe.Integration.Tests.Process;
 public sealed class ProcessRunnerTests
 {
     [Fact(DisplayName = "缺少程序时报告启动失败")]
-    public void Missing_program_reports_a_start_failure()
+    public void MissingProgramReportsAStartFailure()
     {
         ProcessRunner runner = new();
 
@@ -16,7 +16,7 @@ public sealed class ProcessRunnerTests
     }
 
     [Fact(DisplayName = "返回进程输出与退出码")]
-    public void Output_and_exit_code_are_returned()
+    public void OutputAndExitCodeAreReturned()
     {
         ProcessRunner runner = new();
 

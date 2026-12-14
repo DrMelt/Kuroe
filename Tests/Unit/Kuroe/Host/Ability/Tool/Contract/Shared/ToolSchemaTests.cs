@@ -11,7 +11,7 @@ public sealed class ToolSchemaTests
     private static readonly string[] TextRequired = ["text"];
 
     [Fact(DisplayName = "data schema 拒绝非对象 JSON")]
-    public void Data_schema_rejects_non_object_json()
+    public void DataSchemaRejectsNonObjectJson()
     {
         using JsonDocument document = JsonDocument.Parse("[]");
 
@@ -19,7 +19,7 @@ public sealed class ToolSchemaTests
     }
 
     [Fact(DisplayName = "返回 schema 从 data schema 生成成功与失败分支")]
-    public void Return_schema_wraps_a_data_schema()
+    public void ReturnSchemaWrapsADataSchema()
     {
         ToolDataSchema data = ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
         {
@@ -37,7 +37,7 @@ public sealed class ToolSchemaTests
     }
 
     [Fact(DisplayName = "输入 schema 原样承载 JSON")]
-    public void Input_schema_carries_json_verbatim()
+    public void InputSchemaCarriesJsonVerbatim()
     {
         ToolInputSchema schema = ToolInputSchema.FromJson(
             """{"type":"object","properties":{"value":{"type":"string"}},"required":["value"],"additionalProperties":false}""");
@@ -49,7 +49,7 @@ public sealed class ToolSchemaTests
     }
 
     [Fact(DisplayName = "data schema 拒绝非 data 类型")]
-    public void Data_schema_rejects_a_type_that_is_not_tool_data()
+    public void DataSchemaRejectsATypeThatIsNotToolData()
     {
         Assert.Throws<ArgumentException>(() => ToolDataSchema.FromType(NonDataJson.Default.NonData));
     }

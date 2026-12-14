@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class MafBoundaryTests
 {
     [Fact(DisplayName = "Maf 控制层只引用 Kernel 与 Maf 记录")]
-    public void Maf_control_references_only_kernel_and_maf_records()
+    public void MafControlReferencesOnlyKernelAndMafRecords()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -42,7 +42,7 @@ public sealed class MafBoundaryTests
     }
 
     [Fact(DisplayName = "Maf 定义层只引用 Kernel 契约")]
-    public void Maf_definition_references_only_kernel_contracts()
+    public void MafDefinitionReferencesOnlyKernelContracts()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -57,7 +57,7 @@ public sealed class MafBoundaryTests
     }
 
     [Fact(DisplayName = "Maf 运行期项目不含流程区域")]
-    public void Maf_runtime_projects_stay_free_of_flow_area()
+    public void MafRuntimeProjectsStayFreeOfFlowArea()
     {
         string[] runtime =
         [
@@ -84,7 +84,7 @@ public sealed class MafBoundaryTests
     }
 
     [Fact(DisplayName = "Maf 文档装配只引用流程描述")]
-    public void Maf_compilation_references_only_flow_description()
+    public void MafCompilationReferencesOnlyFlowDescription()
     {
         string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Shared");
         string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Shared");
@@ -134,7 +134,7 @@ public sealed class MafBoundaryTests
     }
 
     [Fact(DisplayName = "流程区域不含 Maf")]
-    public void Flow_area_stays_free_of_maf()
+    public void FlowAreaStaysFreeOfMaf()
     {
         string flow = Path.Combine(KuroeRoot, "Flow");
         string maf = Path.Combine(KuroeRoot, "Maf");
@@ -149,7 +149,7 @@ public sealed class MafBoundaryTests
     }
 
     [Fact(DisplayName = "Maf 流程实现不引用图流程区域")]
-    public void Maf_flow_area_stays_free_of_graph_flow_area()
+    public void MafFlowAreaStaysFreeOfGraphFlowArea()
     {
         string maf = Path.Combine(KuroeRoot, "Maf");
         string flow = Path.Combine(KuroeRoot, "Flow");
@@ -164,7 +164,7 @@ public sealed class MafBoundaryTests
     }
 
     [Fact(DisplayName = "Maf 装配不引用宿主装配")]
-    public void Maf_assembly_stays_free_of_host_assemblies()
+    public void MafAssemblyStaysFreeOfHostAssemblies()
     {
         string[] assembly =
         [

@@ -8,7 +8,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command.Shared.Tests;
 public sealed class CommandToolValidationTests
 {
     [Fact(DisplayName = "模板原因接受一致的定义")]
-    public void Template_reasons_accept_a_consistent_definition()
+    public void TemplateReasonsAcceptAConsistentDefinition()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -31,7 +31,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因接受多个列表占位符")]
-    public void Template_reasons_accept_multiple_list_placeholders()
+    public void TemplateReasonsAcceptMultipleListPlaceholders()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -46,7 +46,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝未关联的布尔参数")]
-    public void Template_reasons_reject_unlinked_flag()
+    public void TemplateReasonsRejectUnlinkedFlag()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -60,7 +60,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝同名变量与参数")]
-    public void Template_reasons_reject_variable_and_parameter_with_same_name()
+    public void TemplateReasonsRejectVariableAndParameterWithSameName()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -75,7 +75,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "校验对不一致定义抛出错误")]
-    public void Ensure_valid_throws_for_an_inconsistent_definition()
+    public void EnsureValidThrowsForAnInconsistentDefinition()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -90,7 +90,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因接受带变量前缀的项")]
-    public void Template_reasons_accept_variable_prefixed_item()
+    public void TemplateReasonsAcceptVariablePrefixedItem()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -103,7 +103,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因接受工作路径引用的根变量")]
-    public void Template_reasons_accept_root_variable_used_by_working_path()
+    public void TemplateReasonsAcceptRootVariableUsedByWorkingPath()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -117,7 +117,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝模板与工作路径都未使用的变量")]
-    public void Template_reasons_reject_a_variable_unused_by_template_or_working_path()
+    public void TemplateReasonsRejectAVariableUnusedByTemplateOrWorkingPath()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -132,7 +132,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "工作路径占位符必须声明为路径变量")]
-    public void Template_reasons_reject_a_working_path_placeholder_without_a_variable()
+    public void TemplateReasonsRejectAWorkingPathPlaceholderWithoutAVariable()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -147,7 +147,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "工作路径占位符不能是参数")]
-    public void Template_reasons_reject_a_parameter_in_the_working_path()
+    public void TemplateReasonsRejectAParameterInTheWorkingPath()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -162,7 +162,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝条件引用未声明的参数")]
-    public void Template_reasons_reject_a_condition_referencing_an_undeclared_parameter()
+    public void TemplateReasonsRejectAConditionReferencingAnUndeclaredParameter()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -176,7 +176,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝非布尔参数的真假判断")]
-    public void Template_reasons_reject_a_truth_judgement_on_a_non_flag_parameter()
+    public void TemplateReasonsRejectATruthJudgementOnANonFlagParameter()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -190,7 +190,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝空的条件组合")]
-    public void Template_reasons_reject_an_empty_condition_group()
+    public void TemplateReasonsRejectAnEmptyConditionGroup()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Test"),
@@ -204,7 +204,7 @@ public sealed class CommandToolValidationTests
     }
 
     [Fact(DisplayName = "模板原因拒绝重复或未声明的互斥参数")]
-    public void Template_reasons_reject_duplicate_or_undeclared_group_parameters()
+    public void TemplateReasonsRejectDuplicateOrUndeclaredGroupParameters()
     {
         CommandToolParameter value = CommandToolParameter.Text(new ToolName("value"), "值");
         CommandToolDefinition definition = new(

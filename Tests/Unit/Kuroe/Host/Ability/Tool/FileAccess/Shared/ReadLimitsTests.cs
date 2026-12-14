@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class ReadLimitsTests
 {
     [Fact(DisplayName = "缺失值采用默认值")]
-    public void Missing_values_take_the_default()
+    public void MissingValuesTakeTheDefault()
     {
         ReadLimits limits = Ok(ReadLimits.Parse(null));
 
@@ -15,7 +15,7 @@ public sealed class ReadLimitsTests
     }
 
     [Fact(DisplayName = "读取上限显式值覆盖默认值")]
-    public void Explicit_value_overrides_the_default()
+    public void ExplicitValueOverridesTheDefault()
     {
         ReadLimits limits = Ok(ReadLimits.Parse("12000"));
 
@@ -23,7 +23,7 @@ public sealed class ReadLimitsTests
     }
 
     [Fact(DisplayName = "总上限接受最大值")]
-    public void Total_limit_accepts_the_maximum()
+    public void TotalLimitAcceptsTheMaximum()
     {
         ReadLimits limits = Ok(ReadLimits.Parse("50000"));
 
@@ -31,7 +31,7 @@ public sealed class ReadLimitsTests
     }
 
     [Fact(DisplayName = "总上限拒绝超过最大值的值")]
-    public void Total_limit_rejects_values_above_the_maximum()
+    public void TotalLimitRejectsValuesAboveTheMaximum()
     {
         ErrorOr<ReadLimits> limits = ReadLimits.Parse("50001");
 
@@ -43,7 +43,7 @@ public sealed class ReadLimitsTests
     [InlineData("x", "要写成数字", Label = "最大字符非数字")]
     [InlineData("0", "maxChars", Label = "最大字符为零")]
     [InlineData("50001", "maxChars", Label = "最大字符超上限")]
-    public void Invalid_values_are_rejected(string? maxChars, string expected)
+    public void InvalidValuesAreRejected(string? maxChars, string expected)
     {
         ErrorOr<ReadLimits> limits = ReadLimits.Parse(maxChars);
 

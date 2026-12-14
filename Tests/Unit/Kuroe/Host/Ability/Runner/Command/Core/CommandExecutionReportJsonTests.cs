@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Runner.Command.Tests;
 public sealed class CommandExecutionReportJsonTests
 {
     [Fact(DisplayName = "报告负载保留非 ASCII 字符")]
-    public void The_payload_keeps_non_ascii_characters()
+    public void ThePayloadKeepsNonAsciiCharacters()
     {
         ExecutionReport report = CommandReportCodec.Encode(new CommandExecutionReportPayload(
             ExecutionReportPhase.Succeeded,

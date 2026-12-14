@@ -10,7 +10,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageSelectionTests
 {
     [Fact(DisplayName = "操作列表按文案复原选中项，文案不在时回到首项")]
-    public void Operations_restore_by_label()
+    public void OperationsRestoreByLabel()
     {
         Assert.Equal(1, PageSelection.Restore([PageNames.Refresh, PageNames.Root], PageNames.Root));
         Assert.Equal(0, PageSelection.Restore([PageNames.Refresh, PageNames.Root], PageNames.Exit));
@@ -19,7 +19,7 @@ public sealed class PageSelectionTests
     }
 
     [Fact(DisplayName = "选中跳过只读条目，全只读时没有选中项")]
-    public void Selection_skips_read_only_entries()
+    public void SelectionSkipsReadOnlyEntries()
     {
         PageEntry plain = PageEntry.Plain("只读", Tone.Normal);
         PageEntry first = PageEntry.Open("甲", Tone.Normal, new PageDescriptor("a", "甲", []));

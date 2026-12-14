@@ -19,7 +19,7 @@ public sealed class TuiPageContentTests
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
     [Fact(DisplayName = "主菜单的正文入口可以直接打开对应页面")]
-    public void Root_page_rows_open_the_entries()
+    public void RootPageRowsOpenTheEntries()
     {
         PageDocument view = Content(new StubTaskReader()).Read(PagePath.Empty.Append(PageNames.Root));
 
@@ -29,7 +29,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "回到主菜单时给出当前模型与任务、目录、流程、工具的规模")]
-    public void Root_page_gives_an_overview_after_the_first_visit()
+    public void RootPageGivesAnOverviewAfterTheFirstVisit()
     {
         TuiPageContent content = Content(new StubTaskReader(TaskSnapshots.Settled(1)));
         content.Read(PagePath.Empty.Append(PageNames.Root));
@@ -43,7 +43,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "任务列表只给一张标准表格，行携带打开任务概览的动作，命令为提交与清理")]
-    public void Task_list_lists_every_task_and_offers_submit_and_clear()
+    public void TaskListListsEveryTaskAndOffersSubmitAndClear()
     {
         TaskSnapshot first = TaskSnapshots.Settled(1);
         TaskSnapshot second = TaskSnapshots.Settled(2);
@@ -65,7 +65,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "没有任务时给一行提示，命令照旧给出")]
-    public void Empty_task_list_states_it_and_keeps_the_commands()
+    public void EmptyTaskListStatesItAndKeepsTheCommands()
     {
         PageDocument view = Content(new StubTaskReader()).Read(TasksPath());
 
@@ -76,7 +76,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "任务概览给字段、待处理、阻塞与执行清单，下级页为执行详情与两个只读页")]
-    public void Overview_gives_the_fields_and_the_three_kinds_of_children()
+    public void OverviewGivesTheFieldsAndTheThreeKindsOfChildren()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -115,7 +115,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "任务概览按段序给字段段与待处理、阻塞、执行三个表格段")]
-    public void Overview_splits_the_fields_from_the_three_table_segments()
+    public void OverviewSplitsTheFieldsFromTheThreeTableSegments()
     {
         TaskSnapshot task = TaskSnapshots.Waiting(
             1,
@@ -149,7 +149,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "执行详情给概要、执行器表现段、输入取值与过程记录，命令为停止该执行")]
-    public void Execution_detail_gives_the_summary_and_the_stop_command()
+    public void ExecutionDetailGivesTheSummaryAndTheStopCommand()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -180,7 +180,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "继续自其它执行时给出上游执行作为下级页")]
-    public void Continued_executions_offer_the_upstream_page()
+    public void ContinuedExecutionsOfferTheUpstreamPage()
     {
         ExecutionSnapshot upstream = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
         ExecutionSnapshot current =
@@ -197,7 +197,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "上游执行的执行详情逐级可读，页名带上游执行号，命令按该执行状态给")]
-    public void Upstream_executions_read_as_details_at_any_depth()
+    public void UpstreamExecutionsReadAsDetailsAtAnyDepth()
     {
         ExecutionSnapshot grand = TaskSnapshots.Snapshot(3, ExecutionState.Succeeded);
         ExecutionSnapshot upstream =
@@ -239,7 +239,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "经导航从任务列表进概览、执行详情、上游执行，逐级标题带任务号与执行号，返回逐级还原")]
-    public void Navigation_walks_down_to_upstream_executions_and_back()
+    public void NavigationWalksDownToUpstreamExecutionsAndBack()
     {
         ExecutionSnapshot upstream = TaskSnapshots.Snapshot(5, ExecutionState.Running);
         ExecutionSnapshot current =
@@ -304,7 +304,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "节点树与过程记录两个只读页取任务数据，页名取只读页名")]
-    public void Read_only_pages_name_themselves()
+    public void ReadOnlyPagesNameThemselves()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -329,7 +329,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "过程记录页用时间线按发生顺序给出全部记录，头部带执行号")]
-    public void Records_page_lists_records_in_order()
+    public void RecordsPageListsRecordsInOrder()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -368,7 +368,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "节点树与过程记录两个只读页的菜单只有刷新与返回")]
-    public void Read_only_pages_offer_only_refresh_and_back()
+    public void ReadOnlyPagesOfferOnlyRefreshAndBack()
     {
         TaskSnapshot task = TaskSnapshots.With(
             1,
@@ -397,7 +397,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "任务不存在时给出错误行，不抛异常")]
-    public void Missing_tasks_give_an_error_line()
+    public void MissingTasksGiveAnErrorLine()
     {
         TuiPageContent content = Content(new StubTaskReader());
 
@@ -409,7 +409,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "标识无法定位或页面未接入时给出未接入提示")]
-    public void Unreachable_pages_say_so()
+    public void UnreachablePagesSaySo()
     {
         TuiPageContent content = Content(new StubTaskReader());
 
@@ -438,7 +438,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "提交任务的流程选择页用表格列出流程，行打开开始输入页")]
-    public void Submit_flow_page_lists_flows_in_a_table()
+    public void SubmitFlowPageListsFlowsInATable()
     {
         FlowTemplateView first = TaskSnapshots.Template(
             TaskSnapshots.Port("目标", FlowStartKind.Content));
@@ -463,7 +463,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "流程库为空时提交任务的流程选择页只给导入指引")]
-    public void Submit_flow_page_reports_an_empty_library()
+    public void SubmitFlowPageReportsAnEmptyLibrary()
     {
         PageDocument view = Content(new StubTaskReader()).Read(TasksPath().Append(PageKeys.SubmitTask));
 
@@ -474,7 +474,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "开始输入页按流程给出可填字段与只读项，命令为提交")]
-    public void Submit_form_page_gives_the_form()
+    public void SubmitFormPageGivesTheForm()
     {
         FlowTemplateView flow = TaskSnapshots.Template(
             TaskSnapshots.Port("目标", FlowStartKind.Content, "默认目标"),
@@ -509,7 +509,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "流程实现标识不匹配时开始输入页给未接入提示")]
-    public void Submit_form_page_reports_a_mismatched_implementation()
+    public void SubmitFormPageReportsAMismatchedImplementation()
     {
         FlowTemplateView flow = new(
             "默认",
@@ -530,7 +530,7 @@ public sealed class TuiPageContentTests
     }
 
     [Fact(DisplayName = "开始输入页的流程标识匹配不到流程时给未接入提示")]
-    public void Submit_form_page_reports_an_unknown_flow()
+    public void SubmitFormPageReportsAnUnknownFlow()
     {
         TuiPageContent content = Content(new StubTaskReader());
 

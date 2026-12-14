@@ -12,7 +12,7 @@ namespace Kuroe.Console.Tests.Ports;
 public sealed class PageDocumentTests
 {
     [Fact(DisplayName = "推进类命令按任务状态与待处理项给出")]
-    public void Commands_follow_the_pending_kinds()
+    public void CommandsFollowThePendingKinds()
     {
         TaskSnapshot both = TaskSnapshots.Waiting(
             1,
@@ -38,7 +38,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "页面文档不承载任务与执行快照，快照只进命令上下文")]
-    public void The_document_keeps_snapshots_out_of_the_page_view()
+    public void TheDocumentKeepsSnapshotsOutOfThePageView()
     {
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Done);
 
@@ -61,14 +61,14 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "已完成与已终止的任务不再有推进类命令")]
-    public void Finished_tasks_offer_no_progress_commands()
+    public void FinishedTasksOfferNoProgressCommands()
     {
         Assert.Equal([PageCommand.RenameTask], TaskCommands.Of(TaskSnapshots.With(1, TaskState.Done)));
         Assert.Equal([PageCommand.RenameTask], TaskCommands.Of(TaskSnapshots.With(1, TaskState.Terminated)));
     }
 
     [Fact(DisplayName = "暂停的任务只给恢复、重新执行、终止与改标题")]
-    public void Paused_tasks_offer_resume_rerun_and_stop()
+    public void PausedTasksOfferResumeRerunAndStop()
     {
         TaskSnapshot paused = TaskSnapshots.With(1, TaskState.Paused);
 
@@ -86,7 +86,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "阻塞且可恢复时给恢复，阻塞一律给重新执行")]
-    public void Blocked_tasks_offer_restore_only_when_restorable()
+    public void BlockedTasksOfferRestoreOnlyWhenRestorable()
     {
         TaskSnapshot restorable = TaskSnapshots.With(
             1,
@@ -113,7 +113,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "任务概览一律给改标题，运行中、阻塞、暂停、已完成与已终止都有")]
-    public void Every_task_page_offers_the_rename_command()
+    public void EveryTaskPageOffersTheRenameCommand()
     {
         Assert.Contains(
             PageCommand.RenameTask,
@@ -129,7 +129,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "运行中的执行可以停止，已收口的执行不能停止")]
-    public void Running_executions_can_be_stopped()
+    public void RunningExecutionsCanBeStopped()
     {
         Assert.Equal(
             [PageCommand.StopExecution],
@@ -140,7 +140,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "命令文案取自同一文案表")]
-    public void Command_labels_come_from_one_table()
+    public void CommandLabelsComeFromOneTable()
     {
         Assert.Equal(CommandLabels.Answer, PageCommand.AnswerPending.Label);
         Assert.Equal(CommandLabels.Approve, PageCommand.ApprovePending.Label);
@@ -155,7 +155,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "块页面的正文是一条按阅读顺序排列的段序列")]
-    public void A_block_page_carries_one_segment_sequence()
+    public void ABlockPageCarriesOneSegmentSequence()
     {
         PageViewModel.BlockPage page = new(
         [
@@ -170,7 +170,7 @@ public sealed class PageDocumentTests
     }
 
     [Fact(DisplayName = "字段段只给标签与取值，段标题计入行数")]
-    public void Fields_carry_the_label_and_the_value_and_the_title_counts()
+    public void FieldsCarryTheLabelAndTheValueAndTheTitleCounts()
     {
         PageSegment.Fields segment = new(
         [

@@ -29,7 +29,7 @@ public sealed class FileExecutionRunnerTests
     private readonly Entry _entry = new();
 
     [Fact(DisplayName = "读取返回文件内容")]
-    public async Task Read_returns_the_file_content()
+    public async Task ReadReturnsTheFileContent()
     {
         _files.AddFile(Path.Combine(_root, "in.txt"), "文件内容");
         ExecutableNode node = ReadNode("in.txt");
@@ -56,7 +56,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "写入交回可解码的写入报告")]
-    public async Task Write_publishes_a_decodable_write_report()
+    public async Task WritePublishesADecodableWriteReport()
     {
         ExecutableNode node = WriteNode("out.txt");
         FileWriteExecutionRunner runner = Writer(Parameters("out.txt", FileWriteNodeTypes.DefaultMaxChars));
@@ -78,7 +78,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "读取失败交回可解码的失败报告")]
-    public async Task A_read_failure_publishes_a_decodable_failure_report()
+    public async Task AReadFailurePublishesADecodableFailureReport()
     {
         ExecutableNode node = ReadNode("missing.txt");
         FileReadExecutionRunner runner = Reader(Parameters("missing.txt", FileReadNodeTypes.DefaultMaxChars));
@@ -93,7 +93,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "读取使用根变量")]
-    public async Task Read_uses_the_root_variable()
+    public async Task ReadUsesTheRootVariable()
     {
         _files.AddFile(Path.Combine(_root, "sub/in.txt"), "基准内容");
         ExecutableNode node = ReadNode("in.txt");
@@ -106,7 +106,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "缺失文件失败")]
-    public async Task Missing_file_fails()
+    public async Task MissingFileFails()
     {
         ExecutableNode node = ReadNode("missing.txt");
 
@@ -120,7 +120,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "读取按声明上限截断")]
-    public async Task Read_truncates_at_the_declared_limit()
+    public async Task ReadTruncatesAtTheDeclaredLimit()
     {
         _files.AddFile(Path.Combine(_root, "in.txt"), "abcdef");
         ExecutableNode node = ReadNode("in.txt", maxChars: 3);
@@ -134,7 +134,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "没有上限时读取整个文件")]
-    public async Task Read_without_a_limit_reads_the_whole_file()
+    public async Task ReadWithoutALimitReadsTheWholeFile()
     {
         string content = new('a', 9000);
         _files.AddFile(Path.Combine(_root, "in.txt"), content);
@@ -149,7 +149,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "读取工作区之外的路径失败")]
-    public async Task Read_path_outside_the_workspace_fails()
+    public async Task ReadPathOutsideTheWorkspaceFails()
     {
         ExecutableNode node = ReadNode("../escape.txt");
 
@@ -163,7 +163,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "文件执行变量根在工作区之外失败")]
-    public async Task Variable_root_outside_the_workspace_fails()
+    public async Task VariableRootOutsideTheWorkspaceFails()
     {
         ExecutableNode node = ReadNode("in.txt");
 
@@ -177,7 +177,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "已取消执行不读取")]
-    public async Task Canceled_execution_does_not_read()
+    public async Task CanceledExecutionDoesNotRead()
     {
         ExecutableNode node = ReadNode("missing.txt");
         Input(node, ("任务路径", _root));
@@ -193,7 +193,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "写入创建父目录并返回写入内容")]
-    public async Task Write_creates_parent_directories_and_returns_the_written_content()
+    public async Task WriteCreatesParentDirectoriesAndReturnsTheWrittenContent()
     {
         ExecutableNode node = WriteNode("out/nested/result.txt");
 
@@ -208,7 +208,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "写入使用基准路径输入")]
-    public async Task Write_uses_the_base_path_input()
+    public async Task WriteUsesTheBasePathInput()
     {
         ExecutableNode node = WriteNode("out.txt");
 
@@ -222,7 +222,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "超限内容失败且不写入")]
-    public async Task Over_limit_content_fails_without_writing()
+    public async Task OverLimitContentFailsWithoutWriting()
     {
         ExecutableNode node = WriteNode("out.txt", maxChars: 100);
 
@@ -241,7 +241,7 @@ public sealed class FileExecutionRunnerTests
     }
 
     [Fact(DisplayName = "没有上限时写入长内容")]
-    public async Task Write_without_a_limit_writes_long_content()
+    public async Task WriteWithoutALimitWritesLongContent()
     {
         string content = new('a', 50000);
         ExecutableNode node = WriteNode("out.txt");

@@ -15,7 +15,7 @@ public sealed class FlowAndToolPageTests
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
     [Fact(DisplayName = "流程页列出流程库及规模，下级页为各流程详情")]
-    public void Flow_page_lists_every_template_and_its_size()
+    public void FlowPageListsEveryTemplateAndItsSize()
     {
         StubFlowTemplates flows = new(
             Template("默认", "graph"),
@@ -36,7 +36,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "流程库为空时给一行提示，命令照旧给出")]
-    public void Empty_flow_library_states_it_and_keeps_the_command()
+    public void EmptyFlowLibraryStatesItAndKeepsTheCommand()
     {
         PageDocument view = Content().Read(FlowsPath());
 
@@ -46,7 +46,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "流程详情的字段与开始端口在正文前部，节点树随后，只读呈现")]
-    public void Flow_detail_gives_the_fields_and_the_tree()
+    public void FlowDetailGivesTheFieldsAndTheTree()
     {
         PageDocument view = Content(flows: new StubFlowTemplates(Template("默认", "graph")))
             .Read(FlowsPath().Append(PageKeys.Flow("默认", "graph")));
@@ -65,7 +65,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "对话形态的流程详情按块页面呈现")]
-    public void Chat_template_detail_uses_a_block_page()
+    public void ChatTemplateDetailUsesABlockPage()
     {
         FlowTemplateView template = Template("默认", "graph") with { Page = FlowPageShapes.Chat };
 
@@ -78,7 +78,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "流程名与实现对不上时给未接入提示")]
-    public void Unknown_flow_details_say_so()
+    public void UnknownFlowDetailsSaySo()
     {
         PageDocument view = Content(flows: new StubFlowTemplates(Template("默认", "graph")))
             .Read(FlowsPath().Append(PageKeys.Flow("另一条", "graph")));
@@ -87,7 +87,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "工具页只给规模文本与标准树，树按路径分段成层，叶节点给出函数名、说明与参数")]
-    public void Tool_page_lays_out_the_tree_by_path_segments()
+    public void ToolPageLaysOutTheTreeByPathSegments()
     {
         StubToolCatalog tools = new(
             new ToolCatalogEntry("file/read", "read", "读取文件", "路径*", null),
@@ -114,7 +114,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "同一前缀只建一个分支")]
-    public void A_shared_prefix_becomes_one_branch()
+    public void ASharedPrefixBecomesOneBranch()
     {
         StubToolCatalog tools = new(
             new ToolCatalogEntry("file/read", "read", "读取文件", string.Empty, null),
@@ -126,7 +126,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "没有可用工具时只给来源提示的文本块")]
-    public void Empty_tool_tree_states_the_reason()
+    public void EmptyToolTreeStatesTheReason()
     {
         PageDocument view = Content().Read(ToolsPath());
 
@@ -135,7 +135,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "经导航从主菜单进流程列表、流程详情并返回，逐级标题与菜单按页给出")]
-    public void Navigation_walks_into_flows_and_back()
+    public void NavigationWalksIntoFlowsAndBack()
     {
         PageNavigator navigator = new(Content(flows: new StubFlowTemplates(Template("默认", "graph"))), PageCatalog.Root());
         navigator.Start();
@@ -160,7 +160,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "工具页是只读页，菜单只有刷新与返回")]
-    public void Tool_page_is_read_only()
+    public void ToolPageIsReadOnly()
     {
         PageNavigator navigator = new(Content(tools: new StubToolCatalog()), PageCatalog.Root());
         navigator.Start();
@@ -170,7 +170,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "进入流程列表即重新读取流程库")]
-    public void Reading_the_flow_list_reloads_the_library()
+    public void ReadingTheFlowListReloadsTheLibrary()
     {
         StubFlowLibrary library = new();
 
@@ -180,7 +180,7 @@ public sealed class FlowAndToolPageTests
     }
 
     [Fact(DisplayName = "重新读取流程库失败时先给错误行，已装配的流程照常列出")]
-    public void A_failed_reload_reports_the_error_before_the_list()
+    public void AFailedReloadReportsTheErrorBeforeTheList()
     {
         StubFlowLibrary library = new();
         library.ReloadResults.Enqueue([Error.Validation(FlowErrorCodes.FlowInvalidPath, "路径非法。")]);

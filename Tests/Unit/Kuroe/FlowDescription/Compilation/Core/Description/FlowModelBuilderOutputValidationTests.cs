@@ -20,7 +20,7 @@ public sealed class FlowModelBuilderOutputValidationTests
     private static readonly NodeKind Writable = new("Writable");
 
     [Fact(DisplayName = "规则表按五类表达式映射进执行配置")]
-    public void Rules_map_into_the_execution_config()
+    public void RulesMapIntoTheExecutionConfig()
     {
         NodeDefinitionDescription document = Node("写作") with
         {
@@ -74,7 +74,7 @@ public sealed class FlowModelBuilderOutputValidationTests
     [Theory]
     [InlineData(TriggerStateDescription.Fired, TriggerState.Fired)]
     [InlineData(TriggerStateDescription.Unfired, TriggerState.Unfired)]
-    public void Port_state_maps_both_ways(TriggerStateDescription description, TriggerState expected)
+    public void PortStateMapsBothWays(TriggerStateDescription description, TriggerState expected)
     {
         NodeDefinitionDescription document = Node("写作") with
         {
@@ -91,7 +91,7 @@ public sealed class FlowModelBuilderOutputValidationTests
     [InlineData(OutputComparisonDescription.AtLeast, OutputComparison.AtLeast)]
     [InlineData(OutputComparisonDescription.AtMost, OutputComparison.AtMost)]
     [InlineData(OutputComparisonDescription.Exactly, OutputComparison.Exactly)]
-    public void Comparison_word_maps_both_ways(OutputComparisonDescription description, OutputComparison expected)
+    public void ComparisonWordMapsBothWays(OutputComparisonDescription description, OutputComparison expected)
     {
         NodeDefinitionDescription document = Node("写作") with
         {
@@ -109,16 +109,16 @@ public sealed class FlowModelBuilderOutputValidationTests
     }
 
     [Fact(DisplayName = "没有规则表时执行配置不带规则")]
-    public void Definition_without_rules_has_no_validation() =>
+    public void DefinitionWithoutRulesHasNoValidation() =>
         Assert.Null(Build(Node("写作")).Spec?.OutputValidation);
 
     [Fact(DisplayName = "空规则表按没有规则处理")]
-    public void Empty_rule_table_becomes_no_validation() =>
+    public void EmptyRuleTableBecomesNoValidation() =>
         Assert.Null(Build(Node("写作") with { OutputValidation = new OutputValidationDescription([]) })
             .Spec?.OutputValidation);
 
     [Fact(DisplayName = "容器写规则按节点作用域拒绝")]
-    public void Container_rules_are_rejected_in_the_node_scope()
+    public void ContainerRulesAreRejectedInTheNodeScope()
     {
         NodeDefinitionDescription container = new()
         {
@@ -137,7 +137,7 @@ public sealed class FlowModelBuilderOutputValidationTests
     }
 
     [Fact(DisplayName = "引用条目不承载规则")]
-    public void Reference_entries_carry_no_rules()
+    public void ReferenceEntriesCarryNoRules()
     {
         NodeSpec reference = NodeSpec.Reference(new NodeLabel("副本"), new NodeName("写作"));
 
@@ -146,7 +146,7 @@ public sealed class FlowModelBuilderOutputValidationTests
     }
 
     [Fact(DisplayName = "含 at 的端口名被拒绝")]
-    public void Port_name_with_at_is_rejected()
+    public void PortNameWithAtIsRejected()
     {
         NodeDefinitionDescription document = Node("写作") with
         {

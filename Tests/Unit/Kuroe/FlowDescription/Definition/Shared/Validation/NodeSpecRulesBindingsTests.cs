@@ -14,7 +14,7 @@ public sealed class NodeSpecRulesBindingsTests
     private static readonly PortName Output = new("输出");
 
     [Fact(DisplayName = "执行节点绑定目标是已声明输入")]
-    public void Executable_binding_target_is_a_declared_input()
+    public void ExecutableBindingTargetIsADeclaredInput()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -30,7 +30,7 @@ public sealed class NodeSpecRulesBindingsTests
     }
 
     [Fact(DisplayName = "静态输入要求绑定或默认值")]
-    public void Static_input_requires_a_binding_or_default()
+    public void StaticInputRequiresABindingOrDefault()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -44,7 +44,7 @@ public sealed class NodeSpecRulesBindingsTests
     }
 
     [Fact(DisplayName = "静态输入接受默认值")]
-    public void Static_input_accepts_a_default()
+    public void StaticInputAcceptsADefault()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -56,7 +56,7 @@ public sealed class NodeSpecRulesBindingsTests
     }
 
     [Fact(DisplayName = "容器静态输入要求绑定")]
-    public void Container_static_input_requires_binding()
+    public void ContainerStaticInputRequiresBinding()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {

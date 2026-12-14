@@ -20,7 +20,7 @@ namespace Kuroe.Host.Composition.Tests.Workflows.Flows;
 public sealed class FlowLibraryFilesTests
 {
     [Fact(DisplayName = "多级目录按相对路径顺序加载，非匹配后缀被忽略")]
-    public void Nested_files_load_in_path_order()
+    public void NestedFilesLoadInPathOrder()
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Config, "nodes", "library.node.json"), NodeFile);
@@ -34,7 +34,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "重解析点文件不参与加载")]
-    public void Reparse_point_file_is_skipped()
+    public void ReparsePointFileIsSkipped()
     {
         Fixture fixture = Create();
         string file = Path.Combine(fixture.Config, "a.flow.json");
@@ -50,7 +50,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "导入拒绝覆盖重解析点目标")]
-    public void Import_rejects_a_reparse_point_target()
+    public void ImportRejectsAReparsePointTarget()
     {
         Fixture fixture = Create();
         string target = Path.Combine(fixture.Config, "a.flow.json");
@@ -71,7 +71,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "跨文件流程名重复在加载时拒绝")]
-    public void Duplicate_flow_name_across_files_is_rejected()
+    public void DuplicateFlowNameAcrossFilesIsRejected()
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Config, "a.flow.json"), Flow("重复"));
@@ -86,7 +86,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "跨文件节点名重复在加载时拒绝")]
-    public void Duplicate_node_name_across_files_is_rejected()
+    public void DuplicateNodeNameAcrossFilesIsRejected()
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Config, "a.node.json"), NodeFile);
@@ -99,7 +99,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "导入外部文件安装到配置目录并重新装配")]
-    public void Import_installs_an_external_file()
+    public void ImportInstallsAnExternalFile()
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Root, "flow.flow.json"), Flow("成员"));
@@ -114,7 +114,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "导入跨文件同名流程被拒绝且不写入")]
-    public void Import_rejects_a_cross_file_conflict()
+    public void ImportRejectsACrossFileConflict()
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Config, "a.flow.json"), Flow("重复"));
@@ -130,7 +130,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "导入拒绝不匹配后缀的文件")]
-    public void Import_rejects_a_wrong_suffix()
+    public void ImportRejectsAWrongSuffix()
     {
         Fixture fixture = Create();
         fixture.Files.AddFile(Path.Combine(fixture.Root, "flow.json"), Flow("成员"));
@@ -144,7 +144,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "重新加载读取外部编辑与删除")]
-    public void Reload_reads_external_edits_and_deletions()
+    public void ReloadReadsExternalEditsAndDeletions()
     {
         Fixture fixture = Create();
         string file = Path.Combine(fixture.Config, "a.flow.json");
@@ -164,7 +164,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "导入替换损坏的目标文件")]
-    public void Import_replaces_a_broken_target_file()
+    public void ImportReplacesABrokenTargetFile()
     {
         Fixture fixture = Create();
         string target = Path.Combine(fixture.Config, "a.flow.json");
@@ -180,7 +180,7 @@ public sealed class FlowLibraryFilesTests
     }
 
     [Fact(DisplayName = "节点文件使原本可用的流程不可用时拒绝导入")]
-    public void Import_rejects_a_node_file_that_breaks_an_available_flow()
+    public void ImportRejectsANodeFileThatBreaksAnAvailableFlow()
     {
         Fixture fixture = Create();
         string nodes = Path.Combine(fixture.Config, "a.node.json");

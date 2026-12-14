@@ -12,7 +12,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class ToneTableTests
 {
     [Fact(DisplayName = "完成类状态用成功色，执行中用执行色")]
-    public void Done_states_use_success_and_running_uses_running()
+    public void DoneStatesUseSuccessAndRunningUsesRunning()
     {
         Assert.Equal(Tone.Success, ToneTable.Of(TaskState.Done));
         Assert.Equal(Tone.Success, ToneTable.Of(FlowItemState.Done));
@@ -25,7 +25,7 @@ public sealed class ToneTableTests
     }
 
     [Fact(DisplayName = "阻塞与等待用警告色，失败用错误色")]
-    public void Blocked_states_use_warning_and_failures_use_error()
+    public void BlockedStatesUseWarningAndFailuresUseError()
     {
         Assert.Equal(Tone.Warning, ToneTable.Of(TaskState.Blocked));
         Assert.Equal(Tone.Warning, ToneTable.Of(TaskState.Paused));
@@ -40,13 +40,13 @@ public sealed class ToneTableTests
     }
 
     [Fact(DisplayName = "键名与执行中同色")]
-    public void Key_and_running_share_one_color()
+    public void KeyAndRunningShareOneColor()
     {
         Assert.Equal(ToneTable.ColorOf(Tone.Running), ToneTable.ColorOf(Tone.Key));
     }
 
     [Fact(DisplayName = "层级四档与正文两两不同")]
-    public void Hierarchy_tiers_use_four_distinct_colors()
+    public void HierarchyTiersUseFourDistinctColors()
     {
         ToneColor[] tiers =
         [
@@ -61,7 +61,7 @@ public sealed class ToneTableTests
     }
 
     [Fact(DisplayName = "菜单项与表单项标题各取独立色")]
-    public void Menu_and_form_title_do_not_fall_back_to_the_body_color()
+    public void MenuAndFormTitleDoNotFallBackToTheBodyColor()
     {
         ToneColor body = ToneTable.ColorOf(Tone.Normal);
 
@@ -71,7 +71,7 @@ public sealed class ToneTableTests
     }
 
     [Fact(DisplayName = "状态名取自 InfoLabels")]
-    public void State_labels_come_from_the_shared_source()
+    public void StateLabelsComeFromTheSharedSource()
     {
         Assert.Equal(InfoLabels.Of(TaskState.Running), Labels.Of(TaskState.Running));
         Assert.Equal(InfoLabels.Of(FlowItemState.Pending), Labels.Of(FlowItemState.Pending));

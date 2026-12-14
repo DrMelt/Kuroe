@@ -18,7 +18,7 @@ public sealed class HostStartInputsTests
     private static readonly PortName DefaultedPort = new("分支");
 
     [Fact(DisplayName = "表单按端口给出宿主输入名，解析结果原样返回")]
-    public void A_form_maps_its_ports_to_host_inputs()
+    public void AFormMapsItsPortsToHostInputs()
     {
         HostStartInputs table = Table((StartPath, StartSources.Workspace), (Model, StartSources.Model));
 
@@ -30,7 +30,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "没有表项的流程不获得宿主输入")]
-    public void A_flow_without_a_form_gets_no_host_input()
+    public void AFlowWithoutAFormGetsNoHostInput()
     {
         HostStartInputs table = Table((StartPath, StartSources.Workspace));
         FlowName other = new("另一条");
@@ -40,7 +40,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "端口名与宿主输入名相同但不在表里时不发生绑定")]
-    public void A_port_named_after_a_host_input_is_not_bound_without_a_form()
+    public void APortNamedAfterAHostInputIsNotBoundWithoutAForm()
     {
         HostStartPort named = new(new PortName(StartSources.Workspace), null, true);
 
@@ -48,7 +48,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "表单里的开始端口必须在开始入口声明")]
-    public void A_form_port_must_be_declared()
+    public void AFormPortMustBeDeclared()
     {
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((new PortName("未声明"), StartSources.Workspace)).Resolve(Name, Ports());
@@ -59,7 +59,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "带固定值的开始端口不能进表")]
-    public void A_constant_port_cannot_enter_a_form()
+    public void AConstantPortCannotEnterAForm()
     {
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((FixedPort, StartSources.Workspace)).Resolve(Name, Ports());
@@ -69,7 +69,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "带默认值的开始端口可以进表，进表后由宿主给值")]
-    public void A_defaulted_port_may_enter_a_form()
+    public void ADefaultedPortMayEnterAForm()
     {
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((DefaultedPort, StartSources.Workspace)).Resolve(Name, Ports());
@@ -79,7 +79,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "非 Text 开始端口不承载宿主给出的文本，进表时报错")]
-    public void A_non_text_port_cannot_enter_a_form()
+    public void ANonTextPortCannotEnterAForm()
     {
         PortName trigger = new("触发");
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
@@ -91,7 +91,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "表单给出的宿主输入名必须受支持")]
-    public void A_form_input_must_be_supported()
+    public void AFormInputMustBeSupported()
     {
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((StartPath, "NOT_AN_INPUT")).Resolve(Name, Ports());
@@ -101,7 +101,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "表项的错误一次给全")]
-    public void Every_inconsistent_entry_is_reported()
+    public void EveryInconsistentEntryIsReported()
     {
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved = Table(
             (new PortName("未声明"), StartSources.Workspace),
@@ -113,7 +113,7 @@ public sealed class HostStartInputsTests
     }
 
     [Fact(DisplayName = "表里的流程名不是合法流程名时在建立输入表时报错")]
-    public void An_invalid_flow_name_is_rejected_while_creating_the_table()
+    public void AnInvalidFlowNameIsRejectedWhileCreatingTheTable()
     {
         ErrorOr<HostStartInputs> created = HostStartInputs.Create(
             new Dictionary<string, IReadOnlyDictionary<string, string>> { ["  "] = new Dictionary<string, string>() },

@@ -17,7 +17,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 public sealed class SessionFactoryTests
 {
     [Fact(DisplayName = "为执行创建时报告缺少模型")]
-    public async Task For_execution_reports_a_missing_model()
+    public async Task ForExecutionReportsAMissingModel()
     {
         using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
 
@@ -33,7 +33,7 @@ public sealed class SessionFactoryTests
     }
 
     [Fact(DisplayName = "为执行创建时报告访问错误")]
-    public async Task For_execution_reports_the_access_error()
+    public async Task ForExecutionReportsTheAccessError()
     {
         using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
 
@@ -49,7 +49,7 @@ public sealed class SessionFactoryTests
     }
 
     [Fact(DisplayName = "函数调用包装保存历史的客户端")]
-    public void Function_invocation_wraps_the_history_persisting_client()
+    public void FunctionInvocationWrapsTheHistoryPersistingClient()
     {
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
         ChatClientAgent agent = SessionFactory.CreateAgent(
@@ -63,7 +63,7 @@ public sealed class SessionFactoryTests
     }
 
     [Fact(DisplayName = "恢复未回填工具调用的上下文")]
-    public async Task Restore_accepts_a_context_with_a_pending_tool_call()
+    public async Task RestoreAcceptsAContextWithAPendingToolCall()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());

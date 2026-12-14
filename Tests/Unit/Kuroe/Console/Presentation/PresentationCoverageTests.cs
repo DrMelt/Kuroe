@@ -16,7 +16,7 @@ public sealed class PresentationCoverageTests
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
     [Fact(DisplayName = "任务列表的超长标题截断并标注")]
-    public void Task_list_truncates_long_titles()
+    public void TaskListTruncatesLongTitles()
     {
         TaskSnapshot task = TaskSnapshots.Settled(1) with
         {
@@ -30,7 +30,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "概览的待处理提问与阻塞原因超长时截断并标注")]
-    public void Overview_truncates_questions_and_blocks()
+    public void OverviewTruncatesQuestionsAndBlocks()
     {
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView(
             "节点甲",
@@ -55,7 +55,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "节点树的等待提问与阻塞原因超长时截断并标注")]
-    public void Node_tree_truncates_questions_and_blocks()
+    public void NodeTreeTruncatesQuestionsAndBlocks()
     {
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView(
             "节点甲",
@@ -78,7 +78,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "设置项的取值完整进入单元格，不在呈现层截断")]
-    public void Setting_entries_keep_long_values()
+    public void SettingEntriesKeepLongValues()
     {
         string value = new('值', 80);
         SettingEntryView entry = new(
@@ -95,7 +95,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "会话尾部的执行过多时只显示最近一段并给省略提示")]
-    public void Assistant_tails_are_cut_with_a_hint()
+    public void AssistantTailsAreCutWithAHint()
     {
         List<DialogueTailView> tail =
             [.. Enumerable.Range(0, AssistantLines.TailLimit + 3)
@@ -114,7 +114,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "会话列表的超长标题截断并标注")]
-    public void Session_list_truncates_long_titles()
+    public void SessionListTruncatesLongTitles()
     {
         StubAssistantSessions assistant = new();
         assistant.Sessions.Add(StubAssistantSessions.Session(new string('题', Truncation.TitleLimit + 5)));
@@ -129,7 +129,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "会话页空闲而任务在运行时说明在等输入，忙碌时说明正在执行")]
-    public void Session_status_distinguishes_waiting_from_running()
+    public void SessionStatusDistinguishesWaitingFromRunning()
     {
         StubAssistantSessions waiting = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         StubAssistantSessions busy = new()
@@ -146,7 +146,7 @@ public sealed class PresentationCoverageTests
     }
 
     [Fact(DisplayName = "节点树与过程记录两页各给自我页名，内容取该任务的数据")]
-    public void Read_only_pages_name_themselves()
+    public void ReadOnlyPagesNameThemselves()
     {
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running, [TaskSnapshots.Step("节点甲", FlowItemState.Running)]);
         TuiPageContent content = Content(new StubAssistantSessions(), task);

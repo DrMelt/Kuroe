@@ -7,7 +7,7 @@ namespace Kuroe.Console.Tests.Input;
 public sealed class ConfirmationTests
 {
     [Fact(DisplayName = "默认项是保留现状")]
-    public void Default_choice_keeps_the_status_quo()
+    public void DefaultChoiceKeepsTheStatusQuo()
     {
         Confirmation confirmation = new("× 确认退出", "← 返回主菜单");
 
@@ -16,13 +16,13 @@ public sealed class ConfirmationTests
     }
 
     [Fact(DisplayName = "选中确认项才为真")]
-    public void Only_the_confirm_choice_is_accepted()
+    public void OnlyTheConfirmChoiceIsAccepted()
     {
         Assert.True(Confirmation.Accepted(1, canceled: false));
     }
 
     [Fact(DisplayName = "取消保持现状")]
-    public void Cancellation_keeps_the_status_quo()
+    public void CancellationKeepsTheStatusQuo()
     {
         Assert.False(Confirmation.Accepted(1, canceled: true));
     }

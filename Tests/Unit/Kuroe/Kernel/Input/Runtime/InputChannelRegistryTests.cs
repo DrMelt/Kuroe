@@ -12,7 +12,7 @@ public sealed class InputChannelRegistryTests
     private static readonly FlowStepPath Step = FlowStepPath.Of("整体", "收话");
 
     [Fact(DisplayName = "接受使步骤待处理")]
-    public void Accept_makes_the_step_pending()
+    public void AcceptMakesTheStepPending()
     {
         InputChannelRegistry channel = new();
 
@@ -25,7 +25,7 @@ public sealed class InputChannelRegistryTests
     }
 
     [Fact(DisplayName = "接受替换同一步骤的注册")]
-    public void Accept_replaces_the_registration_for_the_same_step()
+    public void AcceptReplacesTheRegistrationForTheSameStep()
     {
         InputChannelRegistry channel = new();
         string? received = null;
@@ -42,7 +42,7 @@ public sealed class InputChannelRegistryTests
     }
 
     [Fact(DisplayName = "交付调用接收方并移除步骤")]
-    public void Deliver_invokes_the_receiver_and_removes_the_step()
+    public void DeliverInvokesTheReceiverAndRemovesTheStep()
     {
         InputChannelRegistry channel = new();
         string? received = null;
@@ -55,7 +55,7 @@ public sealed class InputChannelRegistryTests
     }
 
     [Fact(DisplayName = "交付未知步骤返回错误")]
-    public void Deliver_unknown_step_returns_an_error()
+    public void DeliverUnknownStepReturnsAnError()
     {
         InputChannelRegistry channel = new();
 
@@ -65,7 +65,7 @@ public sealed class InputChannelRegistryTests
     }
 
     [Fact(DisplayName = "拒绝移除步骤")]
-    public void Decline_removes_the_step()
+    public void DeclineRemovesTheStep()
     {
         InputChannelRegistry channel = new();
         channel.Accept(Task, Step, FlowPendingKind.Input, null, _ => { });
@@ -76,7 +76,7 @@ public sealed class InputChannelRegistryTests
     }
 
     [Fact(DisplayName = "移除清除任务的全部步骤")]
-    public void Remove_clears_all_steps_of_the_task()
+    public void RemoveClearsAllStepsOfTheTask()
     {
         InputChannelRegistry channel = new();
         channel.Accept(Task, Step, FlowPendingKind.Input, null, _ => { });
@@ -88,7 +88,7 @@ public sealed class InputChannelRegistryTests
     }
 
     [Fact(DisplayName = "各任务相互隔离")]
-    public void Tasks_are_isolated()
+    public void TasksAreIsolated()
     {
         InputChannelRegistry channel = new();
         TaskId other = new(2);

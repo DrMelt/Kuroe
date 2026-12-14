@@ -7,7 +7,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class NoticeRowsTests
 {
     [Fact(DisplayName = "保留行数与可见行数对齐时从头画起")]
-    public void First_visible_is_zero_when_all_rows_fit()
+    public void FirstVisibleIsZeroWhenAllRowsFit()
     {
         Assert.Equal(0, NoticeRows.FirstVisible(NoticeRows.Capacity, NoticeRows.Capacity));
         Assert.Equal(0, NoticeRows.FirstVisible(3, NoticeRows.Capacity));
@@ -15,7 +15,7 @@ public sealed class NoticeRowsTests
     }
 
     [Fact(DisplayName = "可见行数不足时与末行对齐，最早的行先让出")]
-    public void First_visible_aligns_with_the_last_row()
+    public void FirstVisibleAlignsWithTheLastRow()
     {
         Assert.Equal(3, NoticeRows.FirstVisible(NoticeRows.Capacity, 3));
         Assert.Equal(5, NoticeRows.FirstVisible(NoticeRows.Capacity, 1));
@@ -23,7 +23,7 @@ public sealed class NoticeRowsTests
     }
 
     [Fact(DisplayName = "刚冲刷的一行始终在可见范围内")]
-    public void Latest_line_stays_visible()
+    public void LatestLineStaysVisible()
     {
         for (int rows = 1; rows <= NoticeRows.Capacity; rows++)
         {

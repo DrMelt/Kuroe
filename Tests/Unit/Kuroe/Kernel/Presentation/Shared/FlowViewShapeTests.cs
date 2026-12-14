@@ -10,7 +10,7 @@ public sealed class FlowViewShapeTests
     private static readonly FlowImplementation Implementation = new("graph");
 
     [Fact(DisplayName = "流程视图带实现标识、页面形态与表现段")]
-    public void Flow_view_carries_implementation_page_and_sections()
+    public void FlowViewCarriesImplementationPageAndSections()
     {
         FlowView view = new(
             "demo",
@@ -29,7 +29,7 @@ public sealed class FlowViewShapeTests
     }
 
     [Fact(DisplayName = "表现段为空集合时仍是有效视图")]
-    public void Empty_sections_are_a_valid_view()
+    public void EmptySectionsAreAValidView()
     {
         FlowView view = new("demo", "graph", null, [], [], [], Implementation, FlowPageShapes.Chat, []);
 
@@ -38,7 +38,7 @@ public sealed class FlowViewShapeTests
     }
 
     [Fact(DisplayName = "步骤带执行器身份")]
-    public void Step_carries_the_executor_identity()
+    public void StepCarriesTheExecutorIdentity()
     {
         ExecutorIdentity executor = new("graph.test.executor");
         FlowStepView step = new("路径", "标签", "Llm", FlowItemState.Pending, [], [], [], 1, executor);
@@ -47,7 +47,7 @@ public sealed class FlowViewShapeTests
     }
 
     [Fact(DisplayName = "页面形态常量是块页面与对话页面")]
-    public void Page_shape_constants_are_block_and_chat()
+    public void PageShapeConstantsAreBlockAndChat()
     {
         Assert.Equal("block", FlowPageShapes.Block.Value);
         Assert.Equal("chat", FlowPageShapes.Chat.Value);
@@ -55,7 +55,7 @@ public sealed class FlowViewShapeTests
     }
 
     [Fact(DisplayName = "流程模板的页面形态与表现段必填")]
-    public void Template_carries_page_and_sections()
+    public void TemplateCarriesPageAndSections()
     {
         FlowTemplateView template = new(
             "demo",

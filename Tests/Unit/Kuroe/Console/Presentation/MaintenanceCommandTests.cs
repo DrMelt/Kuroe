@@ -28,7 +28,7 @@ public sealed class MaintenanceCommandTests
         .Append(PageKeys.Setting("Assistant:Language"));
 
     [Fact(DisplayName = "发送消息读入内容后交给会话端口，并写一行结果")]
-    public void Sending_a_message_delegates_and_reports_once()
+    public void SendingAMessageDelegatesAndReportsOnce()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         ScriptedInteraction interaction = new([], ["写一份说明"]);
@@ -43,7 +43,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "内联输入直接发送，不再打开多行输入")]
-    public void Inline_text_sends_without_opening_the_editor()
+    public void InlineTextSendsWithoutOpeningTheEditor()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         ScriptedInteraction interaction = new();
@@ -58,7 +58,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "没有当前会话时发送内联输入会先新建会话")]
-    public void Inline_text_creates_a_session_when_none_is_active()
+    public void InlineTextCreatesASessionWhenNoneIsActive()
     {
         StubAssistantSessions assistant = new();
         ScriptedInteraction interaction = new();
@@ -74,7 +74,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "内联输入为空时不发送")]
-    public void Empty_inline_text_is_not_sent()
+    public void EmptyInlineTextIsNotSent()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         ScriptedInteraction interaction = new();
@@ -89,7 +89,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "会话忙碌时拒绝发送并给一行警告，不读入内容")]
-    public void Busy_sessions_refuse_to_send()
+    public void BusySessionsRefuseToSend()
     {
         StubAssistantSessions assistant = new()
         {
@@ -107,7 +107,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "忙碌拒绝的文案与页面状态说明同取展示层的一处，不另写字面量")]
-    public void The_busy_wording_comes_from_one_place()
+    public void TheBusyWordingComesFromOnePlace()
     {
         StubAssistantSessions assistant = new()
         {
@@ -125,7 +125,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "切换模式点名一个模式后交给会话端口，说明下一轮生效")]
-    public void Switching_mode_delegates_the_picked_mode()
+    public void SwitchingModeDelegatesThePickedMode()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         ScriptedInteraction interaction = new(1);
@@ -139,7 +139,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "重命名会话读入新标题后交给会话端口")]
-    public void Renaming_a_session_delegates_the_title()
+    public void RenamingASessionDelegatesTheTitle()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         ScriptedInteraction interaction = new([], ["改名后"]);
@@ -153,7 +153,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "删除会话再确认，默认停在保留现状项，拒绝时什么都不做")]
-    public void Deleting_a_session_asks_first_and_keeps_it_by_default()
+    public void DeletingASessionAsksFirstAndKeepsItByDefault()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         ScriptedInteraction declined = new([], [], [false]);
@@ -177,7 +177,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "新建会话成功写一行结果，模型未选择时给错误行与选择指引")]
-    public void Creating_a_session_reports_the_outcome()
+    public void CreatingASessionReportsTheOutcome()
     {
         StubAssistantSessions assistant = new();
         RecordingOutput output = new();
@@ -200,7 +200,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "选择会话点名一个会话后交给会话端口")]
-    public void Selecting_a_session_delegates_the_choice()
+    public void SelectingASessionDelegatesTheChoice()
     {
         StubAssistantSessions assistant = new();
         assistant.Sessions.Add(StubAssistantSessions.Session("第一次对话"));
@@ -216,7 +216,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "会话行给出对象主体时直接选择该会话，不再点名")]
-    public void Selecting_a_session_with_a_subject_skips_the_picker()
+    public void SelectingASessionWithASubjectSkipsThePicker()
     {
         StubAssistantSessions assistant = new();
         assistant.Sessions.Add(StubAssistantSessions.Session("第一次对话") with { Id = new TaskId(1) });
@@ -240,7 +240,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "提供商表单的必填字段为空时不调用目录端口并给警告")]
-    public void Blank_provider_fields_are_not_submitted()
+    public void BlankProviderFieldsAreNotSubmitted()
     {
         StubCatalogPort catalog = new();
         ScriptedInteraction interaction = new();
@@ -261,7 +261,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导入流程读入文件路径后交给流程库，成功写一行结果与逐条说明")]
-    public void Importing_flows_delegates_the_path()
+    public void ImportingFlowsDelegatesThePath()
     {
         StubFlowLibrary library = new() { Target = "流程目标", Notes = ["新增流程 默认"] };
         ScriptedInteraction interaction = new([], ["flows.flow.json"]);
@@ -281,7 +281,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导入流程失败写错误行与指引，不写成功结果")]
-    public void Import_failure_writes_the_error_and_the_guide()
+    public void ImportFailureWritesTheErrorAndTheGuide()
     {
         StubFlowLibrary library = new();
         library.ImportResults.Enqueue([Error.Validation(FlowErrorCodes.FlowInvalidPath, "路径非法。")]);
@@ -297,7 +297,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "添加提供商命令进入表单页，不读入任何内容")]
-    public void Adding_a_provider_opens_the_form_page()
+    public void AddingAProviderOpensTheFormPage()
     {
         StubCatalogPort catalog = new();
         ScriptedInteraction interaction = new();
@@ -315,7 +315,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "提交添加提供商表单后写入目录并回到目录页")]
-    public void Submitting_the_provider_form_writes_and_returns()
+    public void SubmittingTheProviderFormWritesAndReturns()
     {
         StubCatalogPort catalog = new();
         ScriptedInteraction interaction = new();
@@ -338,7 +338,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "更换凭据缺少提供商主体时不读入凭据")]
-    public void Changing_a_key_without_a_provider_does_nothing()
+    public void ChangingAKeyWithoutAProviderDoesNothing()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new();
@@ -353,7 +353,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导出目录取消读入即不调用端口，失败时写错误行与指引")]
-    public void Exporting_the_catalog_covers_cancel_and_failure()
+    public void ExportingTheCatalogCoversCancelAndFailure()
     {
         StubCatalogPort canceled = Catalog();
         RecordingOutput none = new();
@@ -377,7 +377,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导入目录取消读入即不调用端口，失败时写错误行与指引")]
-    public void Importing_the_catalog_covers_cancel_and_failure()
+    public void ImportingTheCatalogCoversCancelAndFailure()
     {
         StubCatalogPort canceled = Catalog();
         RecordingOutput none = new();
@@ -401,7 +401,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "切换模式与重命名会话取消即不调用会话端口")]
-    public void Switching_mode_and_renaming_cancel_without_calling_the_port()
+    public void SwitchingModeAndRenamingCancelWithoutCallingThePort()
     {
         StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
         RecordingOutput output = new();
@@ -416,7 +416,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "会话列表没有会话时选择会话什么都不做")]
-    public void Selecting_without_sessions_does_nothing()
+    public void SelectingWithoutSessionsDoesNothing()
     {
         StubAssistantSessions assistant = new();
         ScriptedInteraction interaction = new();
@@ -431,7 +431,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "设置写入取消读入即不调用设置端口")]
-    public void Writing_a_setting_cancels_without_calling_the_port()
+    public void WritingASettingCancelsWithoutCallingThePort()
     {
         StubSettingsPort settings = new();
         RecordingOutput output = new();
@@ -444,7 +444,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导入流程取消读入即不调用流程库")]
-    public void Importing_flows_cancels_without_calling_the_library()
+    public void ImportingFlowsCancelsWithoutCallingTheLibrary()
     {
         StubFlowLibrary library = new();
         RecordingOutput output = new();
@@ -457,7 +457,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "提供商详情指定主体时更换凭据不再点名提供商")]
-    public void Changing_a_provider_key_with_a_subject_skips_the_picker()
+    public void ChangingAProviderKeyWithASubjectSkipsThePicker()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new([], ["new-key"]);
@@ -472,7 +472,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "删除提供商再确认，默认停在保留现状项")]
-    public void Removing_a_provider_asks_first()
+    public void RemovingAProviderAsksFirst()
     {
         StubCatalogPort catalog = Catalog();
         RecordingOutput declined = new();
@@ -494,7 +494,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "注册模型在一张表单读入两个模型名，留空时以空串交出")]
-    public void Registering_a_model_reads_both_names()
+    public void RegisteringAModelReadsBothNames()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new([], ["本地模型", ""]);
@@ -514,7 +514,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "注册模型在提供商模型名处取消即放弃整张表")]
-    public void Canceling_the_provider_model_name_abandons_registration()
+    public void CancelingTheProviderModelNameAbandonsRegistration()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new([], ["本地模型"]);
@@ -529,7 +529,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "提供商详情指定主体时注册模型不再点名提供商")]
-    public void Registering_a_model_with_a_subject_skips_the_picker()
+    public void RegisteringAModelWithASubjectSkipsThePicker()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new([], ["本地模型", ""]);
@@ -544,7 +544,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "选择模型成功写一行结果，未注册时给错误行与注册指引")]
-    public void Selecting_a_model_reports_the_outcome()
+    public void SelectingAModelReportsTheOutcome()
     {
         StubCatalogPort catalog = Catalog();
         RecordingOutput output = new();
@@ -569,7 +569,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "取消选择模型写一行结果，本来就未选择时只交代现状")]
-    public void Unselecting_a_model_reports_the_current_state()
+    public void UnselectingAModelReportsTheCurrentState()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new(1);
@@ -594,7 +594,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "模型行给出对象主体时直接选择该模型，不再点名")]
-    public void Selecting_a_model_with_a_subject_skips_the_picker()
+    public void SelectingAModelWithASubjectSkipsThePicker()
     {
         StubCatalogPort catalog = Catalog();
         RecordingOutput output = new();
@@ -609,7 +609,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "注销模型再确认，注销的是当前模型时选择一并取消")]
-    public void Removing_the_current_model_also_unselects_it()
+    public void RemovingTheCurrentModelAlsoUnselectsIt()
     {
         StubCatalogPort catalog = Catalog();
         RecordingOutput declined = new();
@@ -633,7 +633,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "注销当前模型而取消选择未生效时交代未生效并逐条报错")]
-    public void A_failed_unselect_after_removal_is_reported()
+    public void AFailedUnselectAfterRemovalIsReported()
     {
         StubCatalogPort catalog = Catalog();
         catalog.RemovalFailures = [Error.Failure("Settings.Write", "写入失败。")];
@@ -649,7 +649,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "注销不是当前模型的模型只写一行结果")]
-    public void Removing_another_model_writes_one_line()
+    public void RemovingAnotherModelWritesOneLine()
     {
         StubCatalogPort catalog = new()
         {
@@ -667,7 +667,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "注销模型带提供商主体时只列出该提供商的模型")]
-    public void Removing_a_model_with_a_provider_subject_filters_the_picker()
+    public void RemovingAModelWithAProviderSubjectFiltersThePicker()
     {
         StubCatalogPort catalog = new()
         {
@@ -690,7 +690,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导出目录写一行结果，凭据已替换为占位符")]
-    public void Exporting_the_catalog_states_the_target()
+    public void ExportingTheCatalogStatesTheTarget()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new([], ["catalog.json"]);
@@ -705,7 +705,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "导入目录给出逐条说明与占位符凭据的更换指引")]
-    public void Importing_the_catalog_notes_the_placeholders()
+    public void ImportingTheCatalogNotesThePlaceholders()
     {
         StubCatalogPort catalog = Catalog();
         catalog.Notes = ["提供商 示例提供商 未导入：已存在。"];
@@ -728,7 +728,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "设置写入按库给出的影响给重启后生效或已保存并生效")]
-    public void Writing_a_setting_uses_the_effect_wording()
+    public void WritingASettingUsesTheEffectWording()
     {
         StubSettingsPort settings = new() { Effect = ChangeEffectView.None };
         ScriptedInteraction interaction = new([], ["en-US"]);
@@ -759,7 +759,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "设置表单提交直接使用字段取值，不再读入")]
-    public void Writing_a_setting_from_a_form_uses_the_values()
+    public void WritingASettingFromAFormUsesTheValues()
     {
         StubSettingsPort settings = new() { Effect = ChangeEffectView.None };
         ScriptedInteraction interaction = new();
@@ -774,7 +774,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "设置表单提交空值不调用设置端口并给警告")]
-    public void Writing_an_empty_setting_from_a_form_warns()
+    public void WritingAnEmptySettingFromAFormWarns()
     {
         StubSettingsPort settings = new();
         ScriptedInteraction interaction = new();
@@ -789,7 +789,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "设置写入失败写错误行与指引，不写成功结果")]
-    public void Setting_write_failure_writes_the_error()
+    public void SettingWriteFailureWritesTheError()
     {
         StubSettingsPort settings = new();
         settings.Results.Enqueue([Error.Validation("Settings.Path", "不是已定义的设置项。")]);
@@ -803,7 +803,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "删除用户层设置再确认，默认停在保留现状项")]
-    public void Clearing_a_setting_asks_first()
+    public void ClearingASettingAsksFirst()
     {
         StubSettingsPort settings = Settings();
         RecordingOutput declined = new();
@@ -827,7 +827,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "该路径未在用户层设置时不询问也不删除")]
-    public void Clearing_an_unset_entry_does_nothing()
+    public void ClearingAnUnsetEntryDoesNothing()
     {
         StubSettingsPort settings = new();
         ScriptedInteraction interaction = new();
@@ -842,7 +842,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "切换模型从已注册模型里选一个，说明只影响新建会话")]
-    public void Switching_the_model_selects_globally()
+    public void SwitchingTheModelSelectsGlobally()
     {
         StubCatalogPort catalog = Catalog();
         ScriptedInteraction interaction = new(0);
@@ -861,7 +861,7 @@ public sealed class MaintenanceCommandTests
     }
 
     [Fact(DisplayName = "没有已注册模型时切换模型只给注册指引")]
-    public void Switching_without_models_points_at_registration()
+    public void SwitchingWithoutModelsPointsAtRegistration()
     {
         ScriptedInteraction interaction = new();
         RecordingOutput output = new();

@@ -9,7 +9,7 @@ namespace Kuroe.Integration.Tests.Hosting;
 public sealed class TaskDomainTests
 {
     [Fact(DisplayName = "对话轮次不创建用户任务")]
-    public async Task A_dialogue_round_does_not_create_a_user_task()
+    public async Task ADialogueRoundDoesNotCreateAUserTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -23,7 +23,7 @@ public sealed class TaskDomainTests
     }
 
     [Fact(DisplayName = "对话之后的第一个用户任务仍为一号")]
-    public async Task The_first_user_task_keeps_number_one_after_dialogue()
+    public async Task TheFirstUserTaskKeepsNumberOneAfterDialogue()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -39,7 +39,7 @@ public sealed class TaskDomainTests
     }
 
     [Fact(DisplayName = "用户任务域查不到对话任务及其执行")]
-    public async Task The_user_task_domain_cannot_find_the_dialogue_task_or_its_execution()
+    public async Task TheUserTaskDomainCannotFindTheDialogueTaskOrItsExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -54,7 +54,7 @@ public sealed class TaskDomainTests
     }
 
     [Fact(DisplayName = "清理已收口用户任务不影响对话任务")]
-    public async Task Clearing_settled_user_tasks_does_not_touch_the_dialogue_task()
+    public async Task ClearingSettledUserTasksDoesNotTouchTheDialogueTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
@@ -70,7 +70,7 @@ public sealed class TaskDomainTests
     }
 
     [Fact(DisplayName = "对话执行与任务共用全局执行编号")]
-    public async Task Dialogue_executions_share_the_global_execution_number_sequence()
+    public async Task DialogueExecutionsShareTheGlobalExecutionNumberSequence()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复你好";
@@ -91,7 +91,7 @@ public sealed class TaskDomainTests
     }
 
     [Fact(DisplayName = "用户任务与对话任务各自推进")]
-    public async Task A_user_task_and_the_dialogue_task_advance_independently()
+    public async Task AUserTaskAndTheDialogueTaskAdvanceIndependently()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";

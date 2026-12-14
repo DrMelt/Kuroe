@@ -9,7 +9,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Nodes;
 public sealed class PublicationTests
 {
     [Fact(DisplayName = "没有触发条目的端口照常发布并保留记录的 false")]
-    public void Ports_without_a_trigger_entry_fire_and_recorded_false_is_kept()
+    public void PortsWithoutATriggerEntryFireAndRecordedFalseIsKept()
     {
         Publication publication = new(
             1,
@@ -21,7 +21,7 @@ public sealed class PublicationTests
     }
 
     [Fact(DisplayName = "内容按端口读取缺失端口为空")]
-    public void Content_is_read_per_port_and_missing_ports_are_empty()
+    public void ContentIsReadPerPortAndMissingPortsAreEmpty()
     {
         PortName port = new("结论");
         Publication publication = new(
@@ -39,7 +39,7 @@ public sealed class PublicationTests
     }
 
     [Fact(DisplayName = "文本按来源顺序连接多个值")]
-    public void Text_joins_multiple_values_in_source_order()
+    public void TextJoinsMultipleValuesInSourceOrder()
     {
         PortName port = new("上下文");
         Publication publication = new(

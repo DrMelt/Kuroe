@@ -7,7 +7,7 @@ namespace Kuroe.Host.Platform.Tests;
 public sealed class PathArgumentTests
 {
     [Fact(DisplayName = "创建接受合法路径")]
-    public void Create_accepts_a_valid_path()
+    public void CreateAcceptsAValidPath()
     {
         ErrorOr<PathArgument> path = PathArgument.Create("src/App.cs", "path");
 
@@ -16,7 +16,7 @@ public sealed class PathArgumentTests
     }
 
     [Fact(DisplayName = "创建拒绝空路径")]
-    public void Create_rejects_an_empty_path()
+    public void CreateRejectsAnEmptyPath()
     {
         ErrorOr<PathArgument> path = PathArgument.Create(" ", "path");
 
@@ -25,7 +25,7 @@ public sealed class PathArgumentTests
     }
 
     [Fact(DisplayName = "创建拒绝冒号前缀")]
-    public void Create_rejects_a_colon_prefix()
+    public void CreateRejectsAColonPrefix()
     {
         ErrorOr<PathArgument> path = PathArgument.Create(":path", "path");
 
@@ -34,7 +34,7 @@ public sealed class PathArgumentTests
     }
 
     [Fact(DisplayName = "创建拒绝空引用")]
-    public void Create_rejects_null()
+    public void CreateRejectsNull()
     {
         ErrorOr<PathArgument> path = PathArgument.Create(null, "path");
 

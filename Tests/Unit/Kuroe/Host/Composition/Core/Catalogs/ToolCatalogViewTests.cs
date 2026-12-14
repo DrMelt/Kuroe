@@ -12,7 +12,7 @@ namespace Kuroe.Host.Composition.Tests.Catalogs;
 public sealed class ToolCatalogViewTests
 {
     [Fact(DisplayName = "读取报告提供方模型与选择且不含凭据")]
-    public void Read_reports_providers_models_and_selection_without_credentials()
+    public void ReadReportsProvidersModelsAndSelectionWithoutCredentials()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         ToolCatalogView view = new(fixture.Catalog, fixture.Models);

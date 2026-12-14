@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class TextReplacementTests
 {
     [Fact(DisplayName = "创建拒绝缺少替换文本")]
-    public void Create_rejects_missing_replacement()
+    public void CreateRejectsMissingReplacement()
     {
         ErrorOr<TextReplacement> result = TextReplacement.Create(Query("old"), null);
 
@@ -16,7 +16,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "创建拒绝相同文本")]
-    public void Create_rejects_identical_text()
+    public void CreateRejectsIdenticalText()
     {
         ErrorOr<TextReplacement> result = TextReplacement.Create(Query("old"), "old");
 
@@ -25,7 +25,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "创建接受换行不同的原文文本")]
-    public void Create_accepts_different_raw_newlines()
+    public void CreateAcceptsDifferentRawNewlines()
     {
         TextReplacement replacement = Success(TextReplacement.Create(Query("a\r\nb"), "a\nb"));
 
@@ -34,7 +34,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "创建接受空替换")]
-    public void Create_accepts_empty_replacement()
+    public void CreateAcceptsEmptyReplacement()
     {
         TextReplacement replacement = Success(TextReplacement.Create(Query("old"), string.Empty));
 
@@ -42,7 +42,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "创建保留模式与替换文本的原文换行")]
-    public void Create_keeps_raw_pattern_and_replacement_newlines()
+    public void CreateKeepsRawPatternAndReplacementNewlines()
     {
         TextReplacement replacement = Success(TextReplacement.Create(Query("a\r\nb\rc"), "x\r\ny\nz"));
 
@@ -51,7 +51,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "正则匹配相同文本时创建仍接受")]
-    public void Create_accepts_identical_text_for_a_regex()
+    public void CreateAcceptsIdenticalTextForARegex()
     {
         TextReplacement replacement = Success(TextReplacement.Create(Query("a+", regex: true), "a+"));
 
@@ -59,7 +59,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "创建接受空白模式")]
-    public void Create_accepts_a_whitespace_pattern()
+    public void CreateAcceptsAWhitespacePattern()
     {
         TextReplacement literal = Success(TextReplacement.Create(Query(" "), "x"));
         TextReplacement regex = Success(TextReplacement.Create(Query(" ", regex: true), "x"));
@@ -69,7 +69,7 @@ public sealed class TextReplacementTests
     }
 
     [Fact(DisplayName = "创建接受模板中的未知分组引用")]
-    public void Create_accepts_an_unknown_group_reference_in_the_template()
+    public void CreateAcceptsAnUnknownGroupReferenceInTheTemplate()
     {
         TextReplacement replacement =
             Success(TextReplacement.Create(Query("(?<word>[a-z]+)", regex: true), "${nope}"));

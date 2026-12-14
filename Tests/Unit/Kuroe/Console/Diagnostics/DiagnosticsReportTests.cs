@@ -11,7 +11,7 @@ namespace Kuroe.Console.Tests.Diagnostics;
 public sealed class DiagnosticsReportTests
 {
     [Fact(DisplayName = "错误行、指引与未生效说明同出口且依序写出")]
-    public void Reject_writes_errors_guidance_and_the_not_applied_note()
+    public void RejectWritesErrorsGuidanceAndTheNotAppliedNote()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
@@ -28,7 +28,7 @@ public sealed class DiagnosticsReportTests
     }
 
     [Fact(DisplayName = "指引指向的页面菜单名取自同一常量表")]
-    public void Guidance_names_the_page_menu()
+    public void GuidanceNamesThePageMenu()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
@@ -44,7 +44,7 @@ public sealed class DiagnosticsReportTests
     }
 
     [Fact(DisplayName = "没有对应指引时不多输出")]
-    public void Unknown_code_has_no_guidance()
+    public void UnknownCodeHasNoGuidance()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
@@ -55,7 +55,7 @@ public sealed class DiagnosticsReportTests
     }
 
     [Fact(DisplayName = "动作失败只写错误行与指引，不写未生效说明与成功结果")]
-    public void Failure_writes_the_error_and_the_guidance_only()
+    public void FailureWritesTheErrorAndTheGuidanceOnly()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
@@ -72,7 +72,7 @@ public sealed class DiagnosticsReportTests
     }
 
     [Fact(DisplayName = "多个错误逐条写出，每条各自配指引")]
-    public void Every_error_gets_its_own_line_and_guidance()
+    public void EveryErrorGetsItsOwnLineAndGuidance()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
@@ -92,7 +92,7 @@ public sealed class DiagnosticsReportTests
     }
 
     [Fact(DisplayName = "启动提示逐条按次要信息写出，不带错误行与指引")]
-    public void Startup_hints_are_written_as_notes()
+    public void StartupHintsAreWrittenAsNotes()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
@@ -103,7 +103,7 @@ public sealed class DiagnosticsReportTests
     }
 
     [Fact(DisplayName = "警告与次要信息各按自己的色调写出")]
-    public void Warnings_and_notes_use_their_own_tones()
+    public void WarningsAndNotesUseTheirOwnTones()
     {
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);

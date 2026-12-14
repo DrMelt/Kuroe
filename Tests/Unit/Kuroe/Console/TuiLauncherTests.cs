@@ -12,7 +12,7 @@ public sealed class TuiLauncherTests
     private static readonly KuroePaths Root = KuroePaths.At(Path.Combine(Path.GetTempPath(), "kuroe-tui-tests", "启动器"));
 
     [Fact(DisplayName = "非交互环境拒绝启动并先于装配")]
-    public async Task Non_interactive_environment_is_rejected_before_assembly()
+    public async Task NonInteractiveEnvironmentIsRejectedBeforeAssembly()
     {
         Harness harness = new()
         {
@@ -28,7 +28,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "工作目录非法在装配前失败")]
-    public async Task Invalid_work_directory_fails_before_assembly()
+    public async Task InvalidWorkDirectoryFailsBeforeAssembly()
     {
         Harness harness = new()
         {
@@ -42,7 +42,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "装配被拒时写出告警与错误且不进入界面")]
-    public async Task Rejected_assembly_reports_warnings_and_errors_without_interface()
+    public async Task RejectedAssemblyReportsWarningsAndErrorsWithoutInterface()
     {
         Harness harness = new()
         {
@@ -61,7 +61,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "成功启动先恢复再进入界面，界面结束后收口")]
-    public async Task Successful_start_restores_then_runs_interface_then_shuts_down()
+    public async Task SuccessfulStartRestoresThenRunsInterfaceThenShutsDown()
     {
         Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started(
@@ -78,7 +78,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "恢复失败逐条报错但不阻断进入界面")]
-    public async Task Recovery_failures_are_reported_without_blocking_the_interface()
+    public async Task RecoveryFailuresAreReportedWithoutBlockingTheInterface()
     {
         Harness harness = new()
         {
@@ -101,7 +101,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "界面抛出的异常仍完成收口并返回非零")]
-    public async Task Interface_failure_still_shuts_the_session_down()
+    public async Task InterfaceFailureStillShutsTheSessionDown()
     {
         Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started([], harness.Session);
@@ -116,7 +116,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "界面抛出的取消异常转为内部错误并完成收口")]
-    public async Task Interface_cancellation_becomes_an_internal_failure()
+    public async Task InterfaceCancellationBecomesAnInternalFailure()
     {
         Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started([], harness.Session);
@@ -131,7 +131,7 @@ public sealed class TuiLauncherTests
     }
 
     [Fact(DisplayName = "装配抛出的异常转为内部错误码")]
-    public async Task Assembly_exceptions_become_the_internal_code()
+    public async Task AssemblyExceptionsBecomeTheInternalCode()
     {
         Harness harness = new()
         {

@@ -14,7 +14,7 @@ namespace Kuroe.Host.Composition.Tests.Workflows.Presentations;
 public sealed class ExecutionPresentationRegistrationTests
 {
     [Fact(DisplayName = "六种内置执行器身份各登记一个提供者")]
-    public void The_six_builtin_identities_are_registered_once_each()
+    public void TheSixBuiltinIdentitiesAreRegisteredOnceEach()
     {
         ExecutionPresentationCatalog catalog = new();
 
@@ -33,7 +33,7 @@ public sealed class ExecutionPresentationRegistrationTests
     }
 
     [Fact(DisplayName = "重复登记同一身份使装配失败")]
-    public void A_duplicate_identity_fails_the_assembly()
+    public void ADuplicateIdentityFailsTheAssembly()
     {
         ExecutionPresentationCatalog catalog = new();
         Assert.False(FlowExecutionPresentations.Register(catalog).IsError);

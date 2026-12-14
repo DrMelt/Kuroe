@@ -23,7 +23,7 @@ public sealed class RuntimeExecutableTests
     private static readonly PortName Conclusion = new("结论");
 
     [Fact(DisplayName = "发布的 false 触发使端口静默")]
-    public async Task Published_false_trigger_silences_the_port()
+    public async Task PublishedFalseTriggerSilencesThePort()
     {
         (RuntimeExecutable node, RuntimeExecution execution) = Node();
         await SubmitAsync(execution, Values(new PortValue("内容", false)));
@@ -36,7 +36,7 @@ public sealed class RuntimeExecutableTests
     }
 
     [Fact(DisplayName = "发布的 true 触发使端口发布")]
-    public async Task Published_true_trigger_fires_the_port()
+    public async Task PublishedTrueTriggerFiresThePort()
     {
         (RuntimeExecutable node, RuntimeExecution execution) = Node();
         await SubmitAsync(execution, Values(new PortValue("内容", true)));
@@ -48,7 +48,7 @@ public sealed class RuntimeExecutableTests
 
 
     [Fact(DisplayName = "失效移除已发布的触发值")]
-    public async Task Invalidate_removes_the_published_trigger_value()
+    public async Task InvalidateRemovesThePublishedTriggerValue()
     {
         (RuntimeExecutable node, RuntimeExecution execution) = Node();
         await SubmitAsync(execution, Values(new PortValue("内容", false)));

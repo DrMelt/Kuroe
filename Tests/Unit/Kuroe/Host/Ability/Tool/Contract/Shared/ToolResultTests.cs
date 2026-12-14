@@ -9,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;
 public sealed class ToolResultTests
 {
     [Fact(DisplayName = "渲染成功 envelope")]
-    public void Render_writes_success_envelope()
+    public void RenderWritesSuccessEnvelope()
     {
         ToolPayload payload = TestPayloads.Text("已写入 5 字符。");
 
@@ -23,7 +23,7 @@ public sealed class ToolResultTests
     }
 
     [Fact(DisplayName = "渲染失败 envelope")]
-    public void Render_writes_failure_envelope()
+    public void RenderWritesFailureEnvelope()
     {
         List<Error> errors =
         [

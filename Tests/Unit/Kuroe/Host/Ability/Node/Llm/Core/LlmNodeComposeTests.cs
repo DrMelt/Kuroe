@@ -7,28 +7,28 @@ namespace Kuroe.Host.Ability.Node.Llm.Tests;
 public sealed class LlmNodeComposeTests
 {
     [Fact(DisplayName = "提示排在轮次之前")]
-    public void Prompt_leads_the_instruction() =>
+    public void PromptLeadsTheInstruction() =>
         Assert.Equal("围绕目标展开\n这是第 2 轮实施。",
             Typed(new LlmParameters { Prompt = "围绕目标展开" }, 2).Instruction());
 
     [Fact(DisplayName = "没有声明时轮次保持不变")]
-    public void Without_a_declaration_the_round_remains() =>
+    public void WithoutADeclarationTheRoundRemains() =>
         Assert.Equal("这是第 2 轮实施。", Typed(new LlmParameters(), 2).Instruction());
 
     [Fact(DisplayName = "整节点首轮没有说明")]
-    public void A_whole_node_first_round_has_no_instruction() =>
+    public void AWholeNodeFirstRoundHasNoInstruction() =>
         Assert.Null(Typed(new LlmParameters(), 1).Instruction());
 
     [Fact(DisplayName = "块成为系统指令")]
-    public void Blocks_become_the_system_instruction() =>
+    public void BlocksBecomeTheSystemInstruction() =>
         Assert.Equal("恒定块一\n恒定块二", Typed(new LlmParameters { SystemPrompt = ["恒定块一", "恒定块二"] }, 1).SystemPromptText());
 
     [Fact(DisplayName = "没有块时没有系统指令")]
-    public void Without_blocks_there_is_no_system_instruction() =>
+    public void WithoutBlocksThereIsNoSystemInstruction() =>
         Assert.Null(Typed(new LlmParameters(), 1).SystemPromptText());
 
     [Fact(DisplayName = "普通消息输入进入执行参数")]
-    public void Prompt_inputs_enter_the_execution_parameters()
+    public void PromptInputsEnterTheExecutionParameters()
     {
         LlmExecutionParameters parameters = Typed(
             new LlmParameters { PromptInputs = [new("目标"), new("正文")] },
@@ -38,7 +38,7 @@ public sealed class LlmNodeComposeTests
     }
 
     [Fact(DisplayName = "上下文消息输入进入执行参数")]
-    public void Context_inputs_enter_the_execution_parameters()
+    public void ContextInputsEnterTheExecutionParameters()
     {
         LlmExecutionParameters parameters = Typed(
             new LlmParameters { ContextInputs = [new("上轮")] },
@@ -48,7 +48,7 @@ public sealed class LlmNodeComposeTests
     }
 
     [Fact(DisplayName = "没有消息输入时执行参数为空")]
-    public void Without_message_inputs_the_execution_parameters_are_empty()
+    public void WithoutMessageInputsTheExecutionParametersAreEmpty()
     {
         LlmExecutionParameters parameters = Typed(new LlmParameters(), 1);
 

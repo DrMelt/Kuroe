@@ -8,7 +8,7 @@ namespace Kuroe.Cli.Tests.Commands;
 public sealed class RunCommandTests
 {
     [Fact(DisplayName = "完成流程流式输出文本并返回成功")]
-    public async Task Done_flow_streams_text_and_returns_success()
+    public async Task DoneFlowStreamsTextAndReturnsSuccess()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (RunCommand command, StringWriter output, StringWriter error) = Build(environment);
@@ -24,7 +24,7 @@ public sealed class RunCommandTests
     [Theory]
     [InlineData(CliFlows.Input, Label = "输入节点流程")]
     [InlineData(CliFlows.Approval, Label = "审批节点流程")]
-    public async Task Waiting_node_flow_is_unavailable(string flowsJson)
+    public async Task WaitingNodeFlowIsUnavailable(string flowsJson)
     {
         await using CliEnvironment environment = CliEnvironment.Create(flowsJson);
         (RunCommand command, _, StringWriter error) = Build(environment);
@@ -36,7 +36,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "阻塞流程返回阻塞码")]
-    public async Task Blocked_flow_returns_blocked()
+    public async Task BlockedFlowReturnsBlocked()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Blocked);
         (RunCommand command, _, StringWriter error) = Build(environment);
@@ -48,7 +48,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "多个输入按端口名给出")]
-    public async Task Multiple_inputs_are_given_by_port_name()
+    public async Task MultipleInputsAreGivenByPortName()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.MultiStart);
         (RunCommand command, StringWriter output, _) = Build(environment);
@@ -60,7 +60,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "缺少开始输入被拒绝")]
-    public async Task Missing_start_input_is_rejected()
+    public async Task MissingStartInputIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.MultiStart);
         (RunCommand command, _, StringWriter error) = Build(environment);
@@ -72,7 +72,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "宿主开始端口输入被拒绝")]
-    public async Task Host_start_port_input_is_rejected()
+    public async Task HostStartPortInputIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.HostInput);
         (RunCommand command, _, StringWriter error) = Build(environment);
@@ -84,7 +84,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "没有端口名的输入被拒绝")]
-    public async Task Input_without_port_name_is_rejected()
+    public async Task InputWithoutPortNameIsRejected()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (RunCommand command, _, StringWriter error) = Build(environment);
@@ -96,7 +96,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "完成流程报告请求用量与上下文")]
-    public async Task Done_flow_reports_requests_tokens_and_context()
+    public async Task DoneFlowReportsRequestsTokensAndContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
@@ -119,7 +119,7 @@ public sealed class RunCommandTests
     }
 
     [Fact(DisplayName = "完成流程报告未知上下文")]
-    public async Task Done_flow_reports_unknown_context()
+    public async Task DoneFlowReportsUnknownContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(

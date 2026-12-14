@@ -8,14 +8,14 @@ namespace Kuroe.Kernel.Execution.Shared.Tests;
 public sealed class ExecutionOutputStateTests
 {
     [Fact(DisplayName = "空输出状态没有产出也没有上报")]
-    public void Empty_state_has_no_outputs_and_no_report()
+    public void EmptyStateHasNoOutputsAndNoReport()
     {
         Assert.Empty(ExecutionOutputState.Empty.Outputs.Produced);
         Assert.Null(ExecutionOutputState.Empty.CannotComplete);
     }
 
     [Fact(DisplayName = "输出状态可以只带上报")]
-    public void A_state_can_carry_only_a_report()
+    public void AStateCanCarryOnlyAReport()
     {
         ExecutionOutputState state = new(ExecutionOutputCache.Empty, new CannotCompleteReport("缺少资料"));
 

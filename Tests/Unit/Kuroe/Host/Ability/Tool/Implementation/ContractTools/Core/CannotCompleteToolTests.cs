@@ -16,7 +16,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 public sealed class CannotCompleteToolTests
 {
     [Fact(DisplayName = "报告渲染原因与剩余端口")]
-    public void Report_renders_the_reason_and_the_remaining_ports()
+    public void ReportRendersTheReasonAndTheRemainingPorts()
     {
         FakeEntry submitter = new()
         {
@@ -38,7 +38,7 @@ public sealed class CannotCompleteToolTests
     }
 
     [Fact(DisplayName = "报告错误返回给模型")]
-    public void Report_error_is_returned_to_the_model()
+    public void ReportErrorIsReturnedToTheModel()
     {
         FakeEntry submitter = new()
         {

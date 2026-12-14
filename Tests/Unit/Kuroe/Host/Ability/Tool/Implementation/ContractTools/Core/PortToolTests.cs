@@ -22,7 +22,7 @@ public sealed class PortToolTests
     private static readonly ExecutionPortName Reason = new("理由");
 
     [Fact(DisplayName = "说明陈述目的且不重复端口")]
-    public void Description_states_the_purpose_without_repeating_ports()
+    public void DescriptionStatesThePurposeWithoutRepeatingPorts()
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion), Port(Reason)]);
 
@@ -36,7 +36,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交渲染已记录与剩余端口")]
-    public void Submit_renders_the_recorded_ports_and_the_remaining_ones()
+    public void SubmitRendersTheRecordedPortsAndTheRemainingOnes()
     {
         FakeEntry submitter = new()
         {
@@ -55,7 +55,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交成功回执带出规则状态")]
-    public void Submit_renders_rule_states()
+    public void SubmitRendersRuleStates()
     {
         ExecutionPortName port = new("继续实施信号");
         ExecutionRule rule = new(
@@ -82,7 +82,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "顶层键只认声明端口名，trigger 写在顶层按未知端口拒绝")]
-    public void Submit_rejects_a_top_level_trigger_key_as_an_unknown_port()
+    public void SubmitRejectsATopLevelTriggerKeyAsAnUnknownPort()
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
@@ -95,7 +95,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "端口名按原文匹配，大小写不同按未知端口拒绝")]
-    public void Submit_rejects_a_case_different_port_name()
+    public void SubmitRejectsACaseDifferentPortName()
     {
         PortTool tool = new(new FakeEntry(),
             [Port(new ExecutionPortName("Trigger"))]);
@@ -109,7 +109,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "声明端口名恰为 trigger 时按普通端口接受")]
-    public void Submit_accepts_a_port_named_trigger()
+    public void SubmitAcceptsAPortNamedTrigger()
     {
         PortTool tool = new(new FakeEntry(),
             [Port(new ExecutionPortName("trigger"))]);
@@ -121,7 +121,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "对象字段按原文匹配，大小写不同按未知键拒绝")]
-    public void Submit_rejects_a_case_different_object_field()
+    public void SubmitRejectsACaseDifferentObjectField()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -134,7 +134,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "端口名首尾空白按端口名规则去掉后匹配")]
-    public void Submit_normalizes_surrounding_whitespace_in_port_names()
+    public void SubmitNormalizesSurroundingWhitespaceInPortNames()
     {
         FakeEntry submitter = new();
         PortTool tool = new(submitter, [Port(Conclusion)]);
@@ -149,7 +149,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "去掉首尾空白后同名的端口键按重复提交拒绝")]
-    public void Submit_rejects_duplicate_port_names_after_normalization()
+    public void SubmitRejectsDuplicatePortNamesAfterNormalization()
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
@@ -161,7 +161,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "普通端口不接受 JSON null")]
-    public void Submit_rejects_a_null_plain_port_value()
+    public void SubmitRejectsANullPlainPortValue()
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
@@ -173,7 +173,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交接受严格触发对象")]
-    public void Submit_accepts_strict_trigger_objects()
+    public void SubmitAcceptsStrictTriggerObjects()
     {
         ExecutionPortName signal = new("信号");
         PortTool tool = new(new FakeEntry(),
@@ -192,7 +192,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "端口说明进入参数 schema")]
-    public void Port_description_enters_the_parameter_schema()
+    public void PortDescriptionEntersTheParameterSchema()
     {
         ExecutionOutputPort port = new(Conclusion, ExecutionPortKind.Signal, true, true, "完成信号");
         PortTool tool = new(new FakeEntry(), [port]);
@@ -205,7 +205,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "触发字段说明只描述字段含义")]
-    public void Trigger_field_description_describes_the_value_only()
+    public void TriggerFieldDescriptionDescribesTheValueOnly()
     {
         PortTool tool = new(new FakeEntry(), [TextTrigger(Conclusion)]);
 
@@ -217,7 +217,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝把文本触发端口写成文本")]
-    public void Submit_rejects_a_text_trigger_port_written_as_text()
+    public void SubmitRejectsATextTriggerPortWrittenAsText()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -230,7 +230,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝没有触发位的文本触发对象")]
-    public void Submit_rejects_a_text_trigger_object_without_the_trigger_bit()
+    public void SubmitRejectsATextTriggerObjectWithoutTheTriggerBit()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -243,7 +243,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝把信号触发端口写成布尔")]
-    public void Submit_rejects_a_signal_trigger_port_written_as_a_boolean()
+    public void SubmitRejectsASignalTriggerPortWrittenAsABoolean()
     {
         ExecutionPortName signal = new("信号");
         PortTool tool = new(new FakeEntry(),
@@ -257,7 +257,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝没有触发位的信号触发对象")]
-    public void Submit_rejects_a_signal_trigger_object_without_the_trigger_bit()
+    public void SubmitRejectsASignalTriggerObjectWithoutTheTriggerBit()
     {
         ExecutionPortName signal = new("信号");
         PortTool tool = new(new FakeEntry(),
@@ -271,7 +271,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "定义在参数模式声明端口结构")]
-    public void Definition_declares_the_port_structure_in_the_parameter_schema()
+    public void DefinitionDeclaresThePortStructureInTheParameterSchema()
     {
         ExecutionPortName signal = new("信号");
         ExecutionPortName completed = new("完成");
@@ -310,7 +310,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "没有端口时定义仍给出文本 valuesJson")]
-    public void Definition_omits_the_parameter_schema_without_ports()
+    public void DefinitionOmitsTheParameterSchemaWithoutPorts()
     {
         PortTool withoutPorts = new(new FakeEntry(), null);
         PortTool withEmptyList = new(new FakeEntry(), []);
@@ -320,7 +320,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝没有文本的文本触发对象")]
-    public void Submit_rejects_a_text_trigger_object_without_text()
+    public void SubmitRejectsATextTriggerObjectWithoutText()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -333,7 +333,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝非文本的文本值")]
-    public void Submit_rejects_a_non_text_text_value()
+    public void SubmitRejectsANonTextTextValue()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -346,7 +346,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝触发对象中的未知键")]
-    public void Submit_rejects_an_unknown_key_in_a_trigger_object()
+    public void SubmitRejectsAnUnknownKeyInATriggerObject()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -359,7 +359,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝非布尔的触发位")]
-    public void Submit_rejects_a_non_boolean_trigger_bit()
+    public void SubmitRejectsANonBooleanTriggerBit()
     {
         ExecutionPortName signal = new("信号");
         PortTool tool = new(new FakeEntry(),
@@ -373,7 +373,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交拒绝普通文本端口上的对象")]
-    public void Submit_rejects_an_object_on_a_plain_text_port()
+    public void SubmitRejectsAnObjectOnAPlainTextPort()
     {
         PortTool tool = new(new FakeEntry(), [Port(Conclusion)]);
 
@@ -385,7 +385,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交从模型读取结构化实参")]
-    public void Submit_reads_a_structured_argument_from_the_model()
+    public void SubmitReadsAStructuredArgumentFromTheModel()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -403,7 +403,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交在恢复后读取字典实参")]
-    public void Submit_reads_a_dictionary_argument_after_restore()
+    public void SubmitReadsADictionaryArgumentAfterRestore()
     {
         PortTool tool = new(new FakeEntry(),
             [TextTrigger(Conclusion)]);
@@ -427,7 +427,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "提交错误返回给模型")]
-    public void Submit_error_is_returned_to_the_model()
+    public void SubmitErrorIsReturnedToTheModel()
     {
         FakeEntry submitter = new()
         {
@@ -443,7 +443,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "规则要求触发时该端口写出触发条件摘要")]
-    public void Trigger_requirement_states_the_fired_demand()
+    public void TriggerRequirementStatesTheFiredDemand()
     {
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
 
@@ -451,7 +451,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "要求不触发时摘要随之改写")]
-    public void Trigger_requirement_states_the_unfired_demand()
+    public void TriggerRequirementStatesTheUnfiredDemand()
     {
         ExecutionRule unfired = new(
             new ExecutionRuleName("不结论"),
@@ -465,7 +465,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "未声明规则时没有触发条件摘要")]
-    public void Trigger_requirement_is_absent_without_rules()
+    public void TriggerRequirementIsAbsentWithoutRules()
     {
         PortTool withoutRules = new(new FakeEntry(), [TextTrigger(Conclusion)]);
         PortTool withEmptyRules = new(new FakeEntry { DeclaredRules = ExecutionRuleTable.Empty }, [TextTrigger(Conclusion)]);
@@ -475,7 +475,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "摘要只陈述触发位要求，不写产出方式与交回要求")]
-    public void Trigger_requirement_states_the_trigger_bit_only()
+    public void TriggerRequirementStatesTheTriggerBitOnly()
     {
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
 
@@ -488,7 +488,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "摘要不改动必填与其他 schema 字段")]
-    public void Trigger_requirement_leaves_the_rest_of_the_schema_alone()
+    public void TriggerRequirementLeavesTheRestOfTheSchemaAlone()
     {
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion)]);
 
@@ -510,7 +510,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "规则自动进入交回 schema 约束")]
-    public void Schema_lists_rule_constraints()
+    public void SchemaListsRuleConstraints()
     {
         ExecutionRule rule = new(
             new ExecutionRuleName("路由互斥"),
@@ -540,7 +540,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "约束表达式递归写出组合与否定")]
-    public void Schema_constraint_expression_writes_combinations()
+    public void SchemaConstraintExpressionWritesCombinations()
     {
         ExecutionRule rule = new(
             new ExecutionRuleName("嵌套"),
@@ -576,7 +576,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "计数约束写成触发位参与同组计数")]
-    public void Trigger_requirement_states_a_counting_constraint()
+    public void TriggerRequirementStatesACountingConstraint()
     {
         ExecutionRule counted = new(
             new ExecutionRuleName("二选一"),
@@ -591,7 +591,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "规则不涉及该端口时没有摘要")]
-    public void Trigger_requirement_is_absent_for_an_unconstrained_port()
+    public void TriggerRequirementIsAbsentForAnUnconstrainedPort()
     {
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(PortRule(Conclusion)) }, [TextTrigger(Conclusion), TextTrigger(Reason)]);
 
@@ -599,7 +599,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "不承载触发的端口没有摘要")]
-    public void Trigger_requirement_is_absent_on_a_port_without_the_trigger_bit()
+    public void TriggerRequirementIsAbsentOnAPortWithoutTheTriggerBit()
     {
         ExecutionRule rule = new(new ExecutionRuleName("结论"), new ExecutionExpression.Port(Conclusion));
         PortTool tool = new(new FakeEntry { DeclaredRules = Rules(rule) }, [Port(Conclusion)]);
@@ -608,7 +608,7 @@ public sealed class PortToolTests
     }
 
     [Fact(DisplayName = "规则要求互相矛盾时没有摘要")]
-    public void Trigger_requirement_is_absent_for_contradictory_rules()
+    public void TriggerRequirementIsAbsentForContradictoryRules()
     {
         ExecutionRule fires = PortRule(Conclusion);
         ExecutionRule stays = new(

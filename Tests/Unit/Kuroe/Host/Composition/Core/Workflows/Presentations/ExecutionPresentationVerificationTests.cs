@@ -19,7 +19,7 @@ public sealed class ExecutionPresentationVerificationTests
     private static readonly ExecutorIdentity UnknownSecond = new("test.executor.unknown.second");
 
     [Fact(DisplayName = "缺提供者时一次给出全部缺失身份并使装配失败")]
-    public void Every_missing_identity_is_reported_once()
+    public void EveryMissingIdentityIsReportedOnce()
     {
         ExecutionPresentationCatalog catalog = Registered();
         IReadOnlyList<FlowTemplateView> templates =
@@ -39,7 +39,7 @@ public sealed class ExecutionPresentationVerificationTests
     }
 
     [Fact(DisplayName = "校验不补默认提供者也不跳过未识别身份")]
-    public void Verification_neither_adds_providers_nor_skips_unknown_identities()
+    public void VerificationNeitherAddsProvidersNorSkipsUnknownIdentities()
     {
         ExecutionPresentationCatalog catalog = Registered();
         int before = catalog.Providers.Count;
@@ -51,7 +51,7 @@ public sealed class ExecutionPresentationVerificationTests
     }
 
     [Fact(DisplayName = "全部步骤身份都有提供者时校验通过")]
-    public void Verification_passes_when_every_step_has_a_provider()
+    public void VerificationPassesWhenEveryStepHasAProvider()
     {
         ExecutionPresentationCatalog catalog = Registered();
 

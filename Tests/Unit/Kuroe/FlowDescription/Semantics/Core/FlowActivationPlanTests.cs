@@ -28,7 +28,7 @@ public sealed class FlowActivationPlanTests
     });
 
     [Fact(DisplayName = "静态输入就绪后执行一次")]
-    public void Static_inputs_start_once()
+    public void StaticInputsStartOnce()
     {
         NodeSpec node = Executable("成员", [StaticInput("输入")], []) with
         {
@@ -50,7 +50,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "开始组在任务启动时评估")]
-    public void Start_group_starts_on_start()
+    public void StartGroupStartsOnStart()
     {
         NodeSpec node = Executable(
             "成员",
@@ -69,7 +69,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "上游组不在任务启动时评估")]
-    public void Upstream_group_waits_for_a_publication()
+    public void UpstreamGroupWaitsForAPublication()
     {
         NodeSpec source = Executable("来源", [], [DynamicOutput("结果")]);
         NodeSpec target = Executable(
@@ -85,7 +85,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "信号输入保留信号语义")]
-    public void Signal_input_keeps_signal_semantics()
+    public void SignalInputKeepsSignalSemantics()
     {
         NodeSpec source = Executable("来源", [], [DynamicOutput("结果")]);
         NodeSpec target = Executable(
@@ -100,7 +100,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "触发输入保留触发标记")]
-    public void Trigger_input_keeps_trigger_flag()
+    public void TriggerInputKeepsTriggerFlag()
     {
         NodeSpec source = Executable("来源", [], [DynamicOutput("结果")]);
         NodeSpec target = Executable(
@@ -115,7 +115,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "Context 输入排在输入顺序最前")]
-    public void Context_input_is_first()
+    public void ContextInputIsFirst()
     {
         NodeSpec node = Executable(
             "成员",
@@ -127,7 +127,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "外部激活节点在任务启动时评估")]
-    public void External_node_starts_on_start()
+    public void ExternalNodeStartsOnStart()
     {
         NodeSpec node = External("成员", []);
         FlowActivationPlan plan = Plan(Container(node), "成员");
@@ -137,7 +137,7 @@ public sealed class FlowActivationPlanTests
     }
 
     [Fact(DisplayName = "容器计划给出直接成员与触发门控")]
-    public void Container_plan_lists_members_and_gates()
+    public void ContainerPlanListsMembersAndGates()
     {
         NodeSpec member = Executable("成员", [], [DynamicOutput("结果")]);
         NodeSpec container = new()

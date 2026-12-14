@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 public sealed class SourceLineReaderTests
 {
     [Fact(DisplayName = "读取带终止符的 LF 行")]
-    public void Reads_lf_lines_with_terminators()
+    public void ReadsLfLinesWithTerminators()
     {
         SourceLineReadResult result = Read("一\n二\n", 1, 10);
 
@@ -22,7 +22,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "结束行缺失时读取到末尾")]
-    public void Reads_to_the_end_when_to_is_missing()
+    public void ReadsToTheEndWhenToIsMissing()
     {
         SourceLineReadResult result = Read("一\n二\n", 1, null);
 
@@ -37,7 +37,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "读取带终止符的 CRLF 行")]
-    public void Reads_crlf_lines_with_terminators()
+    public void ReadsCrlfLinesWithTerminators()
     {
         SourceLineReadResult result = Read("一\r\n二\r\n", 1, 10);
 
@@ -51,7 +51,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "读取带终止符的 CR 行")]
-    public void Reads_cr_lines_with_terminators()
+    public void ReadsCrLinesWithTerminators()
     {
         SourceLineReadResult result = Read("一\r二\r", 1, 10);
 
@@ -65,7 +65,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "混合文件中保留每行的终止符")]
-    public void Keeps_the_terminator_of_each_line_in_a_mixed_file()
+    public void KeepsTheTerminatorOfEachLineInAMixedFile()
     {
         SourceLineReadResult result = Read("一\r\n二\r三\n四", 1, 10);
 
@@ -80,7 +80,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "保留空行")]
-    public void Keeps_empty_lines()
+    public void KeepsEmptyLines()
     {
         SourceLineReadResult result = Read("一\r\n\r\n二\n", 1, 10);
 
@@ -95,7 +95,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "没有终止符的最后一行不带换行")]
-    public void Last_line_without_a_terminator_has_no_new_line()
+    public void LastLineWithoutATerminatorHasNoNewLine()
     {
         SourceLineReadResult result = Read("一\n二", 1, 10);
 
@@ -104,7 +104,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "末尾终止符增加一个空行")]
-    public void Trailing_terminator_adds_an_empty_line()
+    public void TrailingTerminatorAddsAnEmptyLine()
     {
         SourceLineReadResult result = Read("一\n", 1, 10);
 
@@ -114,7 +114,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "读取请求的行范围")]
-    public void Reads_the_requested_range()
+    public void ReadsTheRequestedRange()
     {
         SourceLineReadResult result = Read("一\r\n二\r\n三\r\n", 2, 3);
 
@@ -124,7 +124,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "起始行超出末尾时报告")]
-    public void Reports_a_start_line_beyond_the_end()
+    public void ReportsAStartLineBeyondTheEnd()
     {
         SourceLineReadResult result = Read("一\r\n", 3, 3);
 
@@ -134,7 +134,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "起始行落在末尾空行时返回该行")]
-    public void A_start_line_at_the_trailing_empty_line_returns_it()
+    public void AStartLineAtTheTrailingEmptyLineReturnsIt()
     {
         SourceLineReadResult result = Read("一\n", 2, 2);
 
@@ -144,7 +144,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "起始行在未终止的最后一行之后视为超出末尾")]
-    public void A_start_line_after_an_unterminated_last_line_is_beyond_the_end()
+    public void AStartLineAfterAnUnterminatedLastLineIsBeyondTheEnd()
     {
         SourceLineReadResult result = Read("一", 2, 50);
 
@@ -153,7 +153,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "报告文件末尾")]
-    public void Reports_a_file_end()
+    public void ReportsAFileEnd()
     {
         SourceLineReadResult result = Read("一\n二", 1, 10);
 
@@ -161,7 +161,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "字符预算截断后报告文本结束行号")]
-    public void Character_budget_truncation_reports_the_end_line_of_the_text()
+    public void CharacterBudgetTruncationReportsTheEndLineOfTheText()
     {
         SourceLineReadResult result = Read("一\n二\n三", 1, 10, characterBudget: 2);
 
@@ -172,7 +172,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "字符预算先触发时不判断结束行超出文件尾")]
-    public void Character_budget_truncation_does_not_report_to_beyond_end()
+    public void CharacterBudgetTruncationDoesNotReportToBeyondEnd()
     {
         SourceLineReadResult result = Read("一\n二\n三", 1, 10, characterBudget: 2);
 
@@ -180,7 +180,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "字符预算用尽后截断当前行")]
-    public void Truncates_the_line_that_exceeds_the_character_budget()
+    public void TruncatesTheLineThatExceedsTheCharacterBudget()
     {
         SourceLineReadResult result = Read("一\r\n二\r\n", 1, 10, characterBudget: 1);
 
@@ -192,7 +192,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "字符预算截断不切开代理对")]
-    public void Character_budget_truncation_does_not_split_a_surrogate_pair()
+    public void CharacterBudgetTruncationDoesNotSplitASurrogatePair()
     {
         SourceLineReadResult result = Read("ab𠀀c", 1, 1, characterBudget: 3);
 
@@ -203,7 +203,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "处理跨越缓冲边界的 CRLF")]
-    public void Handles_crlf_across_the_buffer_boundary()
+    public void HandlesCrlfAcrossTheBufferBoundary()
     {
         string text = new string('a', 4095) + "\r\nb";
 
@@ -216,7 +216,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "处理长于缓冲的行")]
-    public void Handles_a_line_longer_than_the_buffer()
+    public void HandlesALineLongerThanTheBuffer()
     {
         string text = new string('a', 5000) + "\n";
 
@@ -228,7 +228,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "跨缓冲保留代理对")]
-    public void Preserves_surrogate_pairs_across_the_buffer()
+    public void PreservesSurrogatePairsAcrossTheBuffer()
     {
         string content = new string('a', 4095) + "𠀀";
         SourceLineReadResult result = Read($"{content}\n", 1, 1);
@@ -239,7 +239,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "读取空文件为一行空行")]
-    public void Reads_an_empty_file_as_one_empty_line()
+    public void ReadsAnEmptyFileAsOneEmptyLine()
     {
         SourceLineReadResult result = Read(string.Empty, 1, 10);
 
@@ -249,7 +249,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "读取空文件的第一行时没有超出文件尾")]
-    public void Reads_the_empty_line_of_an_empty_file()
+    public void ReadsTheEmptyLineOfAnEmptyFile()
     {
         SourceLineReadResult result = Read(string.Empty, 1, 1);
 
@@ -259,7 +259,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "尾部读取返回最后几行与真实行号")]
-    public void ReadTail_returns_the_last_lines_with_actual_numbers()
+    public void ReadTailReturnsTheLastLinesWithActualNumbers()
     {
         SourceLineReadResult result = ReadTail("一\n二\n三\n四", 2);
 
@@ -270,7 +270,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "尾部行数超过文件时读取全部")]
-    public void ReadTail_returns_every_line_when_tail_exceeds_the_file()
+    public void ReadTailReturnsEveryLineWhenTailExceedsTheFile()
     {
         SourceLineReadResult result = ReadTail("一\n二", 10);
 
@@ -279,7 +279,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "尾部读取保留终止符与末尾空行")]
-    public void ReadTail_preserves_terminators_and_the_trailing_empty_line()
+    public void ReadTailPreservesTerminatorsAndTheTrailingEmptyLine()
     {
         SourceLineReadResult result = ReadTail("一\r\n二\r\n", 2);
 
@@ -288,7 +288,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "尾部读取空文件为一行空行")]
-    public void ReadTail_reads_an_empty_file_as_one_empty_line()
+    public void ReadTailReadsAnEmptyFileAsOneEmptyLine()
     {
         SourceLineReadResult result = ReadTail(string.Empty, 3);
 
@@ -298,7 +298,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "尾部读取超过字符预算时省略更早的行")]
-    public void ReadTail_drops_earlier_lines_over_the_character_budget()
+    public void ReadTailDropsEarlierLinesOverTheCharacterBudget()
     {
         SourceLineReadResult result = ReadTail("一\n二\n三", 3, characterBudget: 4);
 
@@ -308,7 +308,7 @@ public sealed class SourceLineReaderTests
     }
 
     [Fact(DisplayName = "尾部读取只剩一行时按预算截断")]
-    public void ReadTail_truncates_the_last_line_over_the_character_budget()
+    public void ReadTailTruncatesTheLastLineOverTheCharacterBudget()
     {
         SourceLineReadResult result = ReadTail("一\n二二二二", 2, characterBudget: 3);
 

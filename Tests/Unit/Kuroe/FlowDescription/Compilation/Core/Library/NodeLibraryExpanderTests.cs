@@ -16,7 +16,7 @@ public sealed class NodeLibraryExpanderTests
     private static readonly NodeLabel Instance = new("交付");
 
     [Fact(DisplayName = "被引用的容器成员在引用处内联")]
-    public void Referenced_container_members_are_inlined_at_the_reference()
+    public void ReferencedContainerMembersAreInlinedAtTheReference()
     {
         FlowDefinition flow = Flow(Instance, Delivery);
 
@@ -34,7 +34,7 @@ public sealed class NodeLibraryExpanderTests
     }
 
     [Fact(DisplayName = "未知引用被拒绝")]
-    public void Unknown_reference_is_rejected()
+    public void UnknownReferenceIsRejected()
     {
         FlowDefinition flow = Flow(new NodeLabel("缺失"), new NodeName("不存在"));
 

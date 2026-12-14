@@ -11,7 +11,7 @@ public sealed class CommandNodeTypeDescriptionTests
     private static readonly string Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "kuroe-command-description-tests"));
 
     [Fact(DisplayName = "描述声明种类形状与字段")]
-    public void Description_declares_the_kind_shape_and_fields()
+    public void DescriptionDeclaresTheKindShapeAndFields()
     {
         CommandNodeTypeDescription description = new(Root);
 
@@ -31,7 +31,7 @@ public sealed class CommandNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取保留程序实参目录与上限")]
-    public void Read_keeps_program_arguments_directory_and_limits()
+    public void ReadKeepsProgramArgumentsDirectoryAndLimits()
     {
         List<string> failures = [];
         INodeType type = new CommandNodeTypeDescription(Root)
@@ -53,7 +53,7 @@ public sealed class CommandNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "缺少程序被报告")]
-    public void Missing_program_is_reported()
+    public void MissingProgramIsReported()
     {
         List<string> failures = [];
         _ = new CommandNodeTypeDescription(Root).Read(new Reader(), failures.Add);
@@ -62,7 +62,7 @@ public sealed class CommandNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "非正超时被报告")]
-    public void Non_positive_timeout_is_reported()
+    public void NonPositiveTimeoutIsReported()
     {
         List<string> failures = [];
         _ = new CommandNodeTypeDescription(Root)
@@ -72,7 +72,7 @@ public sealed class CommandNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "命令节点负数最大字符数被报告")]
-    public void Negative_max_chars_is_reported()
+    public void NegativeMaxCharsIsReported()
     {
         List<string> failures = [];
         _ = new CommandNodeTypeDescription(Root)
@@ -82,7 +82,7 @@ public sealed class CommandNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "默认值使用工作区根与声明上限")]
-    public void Defaults_use_the_workspace_root_and_declared_limits()
+    public void DefaultsUseTheWorkspaceRootAndDeclaredLimits()
     {
         List<string> failures = [];
         INodeType type = new CommandNodeTypeDescription(Root)
@@ -100,7 +100,7 @@ public sealed class CommandNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "注册加入命令节点种类")]
-    public void Registration_adds_the_command_kind()
+    public void RegistrationAddsTheCommandKind()
     {
         RecordingRegistry registry = new();
 

@@ -14,7 +14,7 @@ public sealed class NodeSpecRulesWiringTests
     private static readonly PortName Output = new("输出");
 
     [Fact(DisplayName = "引用容器保留来源用于输入接线")]
-    public void Reference_container_keeps_from_for_input_wiring()
+    public void ReferenceContainerKeepsFromForInputWiring()
     {
         NodeSpec node = NodeSpec.Reference(new NodeLabel("组"), new NodeName("库组")) with
         {
@@ -25,7 +25,7 @@ public sealed class NodeSpecRulesWiringTests
     }
 
     [Fact(DisplayName = "引用执行节点绑定在展开后解析")]
-    public void Reference_execution_node_bindings_are_resolved_after_expansion()
+    public void ReferenceExecutionNodeBindingsAreResolvedAfterExpansion()
     {
         NodeSpec node = NodeSpec.Reference(new NodeLabel("实施"), new NodeName("库实施")) with
         {
@@ -36,7 +36,7 @@ public sealed class NodeSpecRulesWiringTests
     }
 
     [Fact(DisplayName = "库执行定义不能声明来源")]
-    public void Library_execution_definition_cannot_declare_from()
+    public void LibraryExecutionDefinitionCannotDeclareFrom()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -49,7 +49,7 @@ public sealed class NodeSpecRulesWiringTests
     }
 
     [Fact(DisplayName = "流程执行节点在来源中保留动态接线")]
-    public void Flow_execution_node_keeps_dynamic_wiring_in_from()
+    public void FlowExecutionNodeKeepsDynamicWiringInFrom()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -62,7 +62,7 @@ public sealed class NodeSpecRulesWiringTests
     }
 
     [Fact(DisplayName = "容器绑定按静态输入绑定声明")]
-    public void Container_bindings_are_declared_as_static_input_bindings()
+    public void ContainerBindingsAreDeclaredAsStaticInputBindings()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -75,7 +75,7 @@ public sealed class NodeSpecRulesWiringTests
     }
 
     [Fact(DisplayName = "库容器定义不能声明绑定")]
-    public void Library_container_definition_cannot_declare_bindings()
+    public void LibraryContainerDefinitionCannotDeclareBindings()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -89,7 +89,7 @@ public sealed class NodeSpecRulesWiringTests
     }
 
     [Fact(DisplayName = "库执行定义不能声明绑定")]
-    public void Library_execution_definition_cannot_declare_bindings()
+    public void LibraryExecutionDefinitionCannotDeclareBindings()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {

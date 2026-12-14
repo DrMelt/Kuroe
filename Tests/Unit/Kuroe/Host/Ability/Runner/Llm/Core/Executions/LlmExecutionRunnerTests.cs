@@ -8,7 +8,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests.Executions;
 public sealed class LlmExecutionRunnerTests
 {
     [Fact(DisplayName = "没有缺失时只询问一次")]
-    public async Task Missing_nothing_asks_once()
+    public async Task MissingNothingAsksOnce()
     {
         List<string> asked = [];
 
@@ -22,7 +22,7 @@ public sealed class LlmExecutionRunnerTests
     }
 
     [Fact(DisplayName = "缺少输出时询问到上限")]
-    public async Task Missing_output_asks_until_the_limit()
+    public async Task MissingOutputAsksUntilTheLimit()
     {
         List<string> asked = [];
 
@@ -36,7 +36,7 @@ public sealed class LlmExecutionRunnerTests
     }
 
     [Fact(DisplayName = "输出填满后停止询问")]
-    public async Task Filled_output_stops_asking()
+    public async Task FilledOutputStopsAsking()
     {
         List<string> asked = [];
         int reminders = 0;
@@ -51,7 +51,7 @@ public sealed class LlmExecutionRunnerTests
     }
 
     [Fact(DisplayName = "失败回复不再提醒")]
-    public async Task Failed_reply_is_not_reminded()
+    public async Task FailedReplyIsNotReminded()
     {
         List<string> asked = [];
 
@@ -65,7 +65,7 @@ public sealed class LlmExecutionRunnerTests
     }
 
     [Fact(DisplayName = "执行报告编解码往返")]
-    public void The_execution_report_round_trips()
+    public void TheExecutionReportRoundTrips()
     {
         LlmExecutionReportPayload payload = new(
             ExecutionReportPhase.Succeeded,

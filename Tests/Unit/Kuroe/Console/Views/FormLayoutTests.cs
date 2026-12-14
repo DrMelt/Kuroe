@@ -9,7 +9,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class FormLayoutTests
 {
     [Fact(DisplayName = "按给定内容行数逐项落位，内容总行数取可见高度")]
-    public void Items_follow_the_given_content_rows()
+    public void ItemsFollowTheGivenContentRows()
     {
         FormField[] fields =
         [
@@ -30,7 +30,7 @@ public sealed class FormLayoutTests
     }
 
     [Fact(DisplayName = "单行字段与只读项按一行内容排布")]
-    public void Singleline_and_read_only_items_take_one_content_row()
+    public void SinglelineAndReadOnlyItemsTakeOneContentRow()
     {
         FormItem[] items =
         [
@@ -52,7 +52,7 @@ public sealed class FormLayoutTests
     }
 
     [Fact(DisplayName = "内容高于可见高度时总行数取内容行数，由承载区滚动")]
-    public void Content_taller_than_the_viewport_scrolls()
+    public void ContentTallerThanTheViewportScrolls()
     {
         FormLayoutPlan plan = FormLayout.Plan([Multiline("甲")], [8], availableRows: 4);
 
@@ -61,7 +61,7 @@ public sealed class FormLayoutTests
     }
 
     [Fact(DisplayName = "多行输入最少一行，行数增加时回到实际行数且没有上限")]
-    public void Multiline_rows_follow_the_line_count()
+    public void MultilineRowsFollowTheLineCount()
     {
         Assert.Equal(1, FormLayout.MultilineRows(0));
         Assert.Equal(1, FormLayout.MultilineRows(1));
@@ -71,7 +71,7 @@ public sealed class FormLayoutTests
     }
 
     [Fact(DisplayName = "内容行数少于最小行数时按最小行数排布")]
-    public void Content_rows_are_clamped_to_the_minimum()
+    public void ContentRowsAreClampedToTheMinimum()
     {
         FormLayoutPlan plan = FormLayout.Plan([Singleline("甲")], [0], availableRows: 4);
 
@@ -80,7 +80,7 @@ public sealed class FormLayoutTests
     }
 
     [Fact(DisplayName = "滚动偏移把内容带入可见范围，高于可见区时对齐顶部并收敛到内容首尾")]
-    public void The_scroll_offset_brings_content_into_view()
+    public void TheScrollOffsetBringsContentIntoView()
     {
         Assert.Equal(7, FormLayout.ScrollToShow(current: 0, top: 8, rows: 4, viewportRows: 5, contentRows: 20));
         Assert.Equal(0, FormLayout.ScrollToShow(current: 5, top: 0, rows: 2, viewportRows: 5, contentRows: 20));
@@ -90,7 +90,7 @@ public sealed class FormLayoutTests
     }
 
     [Fact(DisplayName = "没有字段时内容总行数取可见高度，不留落位")]
-    public void An_empty_form_has_no_slots()
+    public void AnEmptyFormHasNoSlots()
     {
         FormLayoutPlan plan = FormLayout.Plan([], [], availableRows: 7);
 

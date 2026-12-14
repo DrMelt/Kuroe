@@ -14,7 +14,7 @@ public sealed class DirectoryWalkerTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "深度为一只列直接子项")]
-    public void Depth_one_lists_direct_children()
+    public void DepthOneListsDirectChildren()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "x");
         _files.AddFile(Path.Combine(_root, "sub", "b.txt"), "x");
@@ -27,7 +27,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "深度二包含下一层内容")]
-    public void Depth_two_includes_the_next_level()
+    public void DepthTwoIncludesTheNextLevel()
     {
         _files.AddFile(Path.Combine(_root, "sub", "b.txt"), "x");
         _files.AddFile(Path.Combine(_root, "sub", "nested", "c.txt"), "x");
@@ -40,7 +40,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "空深度遍历全部层级")]
-    public void Null_depth_walks_every_level()
+    public void NullDepthWalksEveryLevel()
     {
         _files.AddFile(Path.Combine(_root, "sub", "nested", "c.txt"), "x");
 
@@ -50,7 +50,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "排除目录命中时不再进入")]
-    public void Excluded_directory_is_not_entered()
+    public void ExcludedDirectoryIsNotEntered()
     {
         _files.AddFile(Path.Combine(_root, "Tests", "a.txt"), "x");
         _files.AddFile(Path.Combine(_root, "Source", "b.txt"), "x");
@@ -62,7 +62,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "路径准入拒绝的目录不再进入")]
-    public void Denied_directory_is_not_entered()
+    public void DeniedDirectoryIsNotEntered()
     {
         _files.AddFile(Path.Combine(_root, ".kuroe", "catalog.json"), "x");
         _files.AddFile(Path.Combine(_root, "a.txt"), "x");
@@ -77,7 +77,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "包含模式只筛选输出且继续遍历")]
-    public void Include_filters_output_and_keeps_walking()
+    public void IncludeFiltersOutputAndKeepsWalking()
     {
         _files.AddFile(Path.Combine(_root, "Source", "a.cs"), "x");
         _files.AddFile(Path.Combine(_root, "Source", "b.md"), "x");
@@ -90,7 +90,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "类型过滤只保留文件或目录")]
-    public void Kind_filters_files_or_directories()
+    public void KindFiltersFilesOrDirectories()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "x");
         _files.AddDirectory(Path.Combine(_root, "sub"));
@@ -103,7 +103,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "结果按相对路径序数排序")]
-    public void Entries_are_sorted_by_relative_path()
+    public void EntriesAreSortedByRelativePath()
     {
         _files.AddFile(Path.Combine(_root, "b.txt"), "x");
         _files.AddFile(Path.Combine(_root, "a.txt"), "x");
@@ -114,7 +114,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "遍历拒绝文件路径")]
-    public void Walk_rejects_a_file_path()
+    public void WalkRejectsAFilePath()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "x");
 
@@ -126,7 +126,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [Fact(DisplayName = "遍历拒绝缺失目录")]
-    public void Walk_rejects_a_missing_directory()
+    public void WalkRejectsAMissingDirectory()
     {
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
             new DirectoryWalker(Scope()).Walk(P("nope"), 1, DirectoryKind.All, FileFilter.Empty);

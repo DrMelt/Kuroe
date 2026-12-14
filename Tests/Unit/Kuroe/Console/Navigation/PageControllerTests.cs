@@ -11,7 +11,7 @@ namespace Kuroe.Console.Tests.Navigation;
 public sealed class PageControllerTests
 {
     [Fact(DisplayName = "选中下级页面即进入并触发重绘")]
-    public async Task Picking_a_child_page_enters_it()
+    public async Task PickingAChildPageEntersIt()
     {
         CountingContent content = new();
         PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
@@ -30,7 +30,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "从下级页面直接进入主菜单入口时先返回主菜单")]
-    public async Task Opening_a_root_entry_from_a_nested_page_returns_to_the_root_first()
+    public async Task OpeningARootEntryFromANestedPageReturnsToTheRootFirst()
     {
         CountingContent content = new();
         PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
@@ -47,7 +47,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "清单条目携带目标页时直接打开目标页")]
-    public async Task Activating_an_entry_opens_its_target()
+    public async Task ActivatingAnEntryOpensItsTarget()
     {
         CountingContent content = new();
         PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
@@ -62,7 +62,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "条目命令执行后可以进入指定的主菜单入口")]
-    public async Task Entry_command_can_enter_a_root_entry_afterward()
+    public async Task EntryCommandCanEnterARootEntryAfterward()
     {
         CountingContent content = new();
         RecordingCommands commands = new();
@@ -81,7 +81,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "返回回到上级并重读上级内容")]
-    public async Task Back_returns_to_the_parent()
+    public async Task BackReturnsToTheParent()
     {
         CountingContent content = new();
         PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
@@ -99,7 +99,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "刷新动作后重读当前页并保持路径不变")]
-    public async Task Refresh_keeps_the_current_path()
+    public async Task RefreshKeepsTheCurrentPath()
     {
         CountingContent content = new();
         PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
@@ -116,7 +116,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "命中命令即交给执行端口，返回后重载当前页且路径不变")]
-    public async Task Command_runs_and_reloads_the_same_page()
+    public async Task CommandRunsAndReloadsTheSamePage()
     {
         CountingContent content = new() { Commands = [PageCommand.AnswerPending] };
         RecordingCommands commands = new();
@@ -138,7 +138,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "命令结果要求进入目标页时压栈并读取目标页")]
-    public async Task A_command_can_enter_a_target_page()
+    public async Task ACommandCanEnterATargetPage()
     {
         CountingContent content = new() { Commands = [PageCommand.SubmitTask] };
         RecordingCommands commands = new()
@@ -156,7 +156,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "命令结果要求返回两层时回到上级的上级并重读一次")]
-    public async Task A_command_can_return_two_levels()
+    public async Task ACommandCanReturnTwoLevels()
     {
         CountingContent content = new()
         {
@@ -184,7 +184,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "带输入的命令把文本交给执行端口并重载当前页")]
-    public async Task Run_command_passes_the_text_and_reloads()
+    public async Task RunCommandPassesTheTextAndReloads()
     {
         CountingContent content = new() { Commands = [PageCommand.SendMessage] };
         RecordingCommands commands = new();
@@ -204,7 +204,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "退出项先确认，确认后才结束界面")]
-    public async Task Exit_requires_a_second_confirmation()
+    public async Task ExitRequiresASecondConfirmation()
     {
         PageController accepted = new(
             new CountingContent(),
@@ -226,7 +226,7 @@ public sealed class PageControllerTests
     }
 
     [Fact(DisplayName = "任务变化只影响正在展示该任务或任务列表的页面")]
-    public async Task Task_changes_affect_only_the_matching_page()
+    public async Task TaskChangesAffectOnlyTheMatchingPage()
     {
         TaskSnapshot task = TaskSnapshots.With(1, TaskState.Running);
         TaskSnapshot other = TaskSnapshots.With(2, TaskState.Running);

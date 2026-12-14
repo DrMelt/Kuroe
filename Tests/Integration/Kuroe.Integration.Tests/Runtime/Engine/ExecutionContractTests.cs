@@ -12,7 +12,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class ExecutionContractTests
 {
     [Fact(DisplayName = "契约工具各自声明路径：交回工具的参数 schema 带端口，上报与查看工具不带")]
-    public void Contract_tools_declare_their_own_paths()
+    public void ContractToolsDeclareTheirOwnPaths()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
 
@@ -46,7 +46,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "交回回执在产出齐备时说明已齐备")]
-    public void A_collected_round_receipt_reports_the_outputs_as_complete()
+    public void ACollectedRoundReceiptReportsTheOutputsAsComplete()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
 
@@ -58,7 +58,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "上报无法完成：本轮停驻阻塞，执行记为失败，回执让撤回后再交回")]
-    public void Cannot_complete_report_stops_without_asking_again()
+    public void CannotCompleteReportStopsWithoutAskingAgain()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.SubmitsPorts = false;
@@ -79,7 +79,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "上报无法完成后撤回：交回端口并正常收口")]
-    public void Withdrawing_the_report_allows_outputs_and_success()
+    public void WithdrawingTheReportAllowsOutputsAndSuccess()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.CannotComplete = true;
@@ -98,7 +98,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "上报无法完成后未撤回：交回端口被拒绝")]
-    public void Submitting_after_the_report_is_rejected()
+    public void SubmittingAfterTheReportIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.CannotComplete = true;
@@ -113,7 +113,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "已交回端口后上报无法完成被拒绝")]
-    public void Reporting_after_the_outputs_is_rejected()
+    public void ReportingAfterTheOutputsIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.CannotComplete = true;
@@ -128,7 +128,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "上报无法完成必须给出原因，缺原因时按拒绝交回，本轮照常收口")]
-    public void Cannot_complete_report_without_a_reason_is_rejected()
+    public void CannotCompleteReportWithoutAReasonIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.CannotComplete = true;
@@ -143,7 +143,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "不上报任何内容时，本轮按交回的产出收口")]
-    public void Without_a_report_the_round_settles_on_what_came_back()
+    public void WithoutAReportTheRoundSettlesOnWhatCameBack()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
 
@@ -155,7 +155,7 @@ public sealed class ExecutionContractTests
     }
 
     [Fact(DisplayName = "查看工具绑定执行后报出本轮的缺口与节点状态")]
-    public void Status_tool_reports_the_round_contract()
+    public void StatusToolReportsTheRoundContract()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.SubmitsPorts = false;

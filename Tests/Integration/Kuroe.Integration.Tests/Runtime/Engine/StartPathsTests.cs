@@ -50,7 +50,7 @@ public sealed class StartPathsTests
         """;
 
     [Fact(DisplayName = "宿主路径到达执行的静态输入")]
-    public void Host_paths_reach_the_execution_static_inputs()
+    public void HostPathsReachTheExecutionStaticInputs()
     {
         using TestEnvironment environment = TestEnvironment.Create(FixedPortFlow);
 
@@ -69,7 +69,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "宿主端口拒绝提交的输入")]
-    public void A_host_port_rejects_submitted_input()
+    public void AHostPortRejectsSubmittedInput()
     {
         using TestEnvironment environment = TestEnvironment.Create(FixedPortFlow);
 
@@ -88,7 +88,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "开始端口名与宿主输入名相同但不在表里时按普通用户输入处理，不接受宿主值")]
-    public void A_port_named_after_a_host_input_takes_submitted_input()
+    public void APortNamedAfterAHostInputTakesSubmittedInput()
     {
         using TestEnvironment environment = TestEnvironment.Create(NamedPortFlow);
 
@@ -110,7 +110,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "带默认值的开始端口进表后由宿主给值，默认值不生效")]
-    public void A_defaulted_port_in_the_form_takes_the_host_value()
+    public void ADefaultedPortInTheFormTakesTheHostValue()
     {
         using TestEnvironment environment = TestEnvironment.Create(DefaultedPortFlow);
 
@@ -122,7 +122,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "表里的开始端口必须在流程开始入口声明，提交时报告")]
-    public void An_undeclared_form_port_is_rejected_at_submit()
+    public void AnUndeclaredFormPortIsRejectedAtSubmit()
     {
         using TestEnvironment environment = TestEnvironment.Create(UndeclaredFormPortFlow);
 
@@ -135,7 +135,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "表里的宿主输入名必须受支持，提交时报告")]
-    public void An_unsupported_form_input_is_rejected_at_submit()
+    public void AnUnsupportedFormInputIsRejectedAtSubmit()
     {
         using TestEnvironment environment = TestEnvironment.Create(UnsupportedFormInputFlow);
 
@@ -148,7 +148,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "非 Text 开始端口不能由宿主给值，提交时报告而不是丢弃")]
-    public void A_non_text_form_port_is_rejected_at_submit()
+    public void ANonTextFormPortIsRejectedAtSubmit()
     {
         using TestEnvironment environment = TestEnvironment.Create(SignalFormPortFlow);
 
@@ -161,7 +161,7 @@ public sealed class StartPathsTests
     }
 
     [Fact(DisplayName = "带固定值的开始端口不能进表，提交时报告")]
-    public void A_constant_port_in_the_form_is_rejected_at_submit()
+    public void AConstantPortInTheFormIsRejectedAtSubmit()
     {
         using TestEnvironment environment = TestEnvironment.Create(ConstantFormPortFlow);
 
@@ -336,7 +336,7 @@ public sealed class StartPathsTests
         """;
 
     [Fact(DisplayName = "静态任务路径是文件节点的基础目录")]
-    public void A_static_task_path_is_the_base_of_file_nodes()
+    public void AStaticTaskPathIsTheBaseOfFileNodes()
     {
         using TestEnvironment environment = TestEnvironment.Create(TaskPathFlow);
 

@@ -13,7 +13,7 @@ namespace Kuroe.Integration.Tests.Hosting;
 public sealed class KuroeInfoToolTests
 {
     [Fact(DisplayName = "任务查询列出并描述已提交任务")]
-    public void Task_queries_list_and_describe_the_submitted_task()
+    public void TaskQueriesListAndDescribeTheSubmittedTask()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         TaskId id = environment.Submit("写一段百字以内的欢迎致辞");
@@ -33,7 +33,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "对话任务对任务查询不可见")]
-    public async Task Dialogue_task_is_not_visible_to_task_queries()
+    public async Task DialogueTaskIsNotVisibleToTaskQueries()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Reply = _ => "回复你好";
@@ -48,7 +48,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "执行查询渲染过程与工具条目")]
-    public async Task GetExecution_renders_execution_process_and_tool_entry()
+    public async Task GetExecutionRendersExecutionProcessAndToolEntry()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Usage = new Kernel.Execution.Shared.Usage.ExecutionUsage(
@@ -81,7 +81,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "执行状态附加进行中的工具调用进度")]
-    public void Execution_state_attaches_ongoing_tool_call_progress()
+    public void ExecutionStateAttachesOngoingToolCallProgress()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -115,7 +115,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "执行状态用输出替换工具进度")]
-    public void Execution_state_replaces_tool_progress_with_output()
+    public void ExecutionStateReplacesToolProgressWithOutput()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -145,7 +145,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程清单列出流程与默认流程")]
-    public void ListFlows_lists_flows_and_default()
+    public void ListFlowsListsFlowsAndDefault()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -156,7 +156,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程查询描述节点")]
-    public void GetFlow_describes_nodes()
+    public void GetFlowDescribesNodes()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -171,7 +171,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程查询显示宿主开始输入表的名称")]
-    public void GetFlow_shows_the_host_start_input_from_the_form()
+    public void GetFlowShowsTheHostStartInputFromTheForm()
     {
         using TestEnvironment environment = TestEnvironment.Create("""
             {
@@ -203,7 +203,7 @@ public sealed class KuroeInfoToolTests
     }
 
     [Fact(DisplayName = "流程查询报告流程不存在")]
-    public void GetFlow_reports_missing_flow()
+    public void GetFlowReportsMissingFlow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 

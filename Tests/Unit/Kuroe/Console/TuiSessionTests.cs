@@ -55,7 +55,7 @@ public sealed class TuiSessionTests
         """;
 
     [Fact(DisplayName = "默认选项在内存文件访问上装配成功且没有告警与不可用流程")]
-    public async Task Default_options_assemble_into_a_container()
+    public async Task DefaultOptionsAssembleIntoAContainer()
     {
         TestWorkspace workspace = TestWorkspace.Create(InputFlow);
 
@@ -70,7 +70,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "默认工作目录没有任何流程文件时装配成功")]
-    public async Task Empty_flow_library_assembles()
+    public async Task EmptyFlowLibraryAssembles()
     {
         TestWorkspace workspace = TestWorkspace.Create(null);
 
@@ -81,7 +81,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "核心装配失败给出启动错误")]
-    public void Core_assembly_failure_is_reported()
+    public void CoreAssemblyFailureIsReported()
     {
         TestWorkspace workspace = TestWorkspace.Create(null);
         workspace.Files.AddFile(Path.Combine(workspace.Paths.ConfigDirectory, "settings.json"), "{ 不是 JSON");
@@ -92,7 +92,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "流程实现装配失败给出启动错误")]
-    public void Flow_integration_failure_is_reported()
+    public void FlowIntegrationFailureIsReported()
     {
         TestWorkspace workspace = TestWorkspace.Create(null);
         workspace.Files.AddFile(Path.Combine(workspace.Paths.ConfigDirectory, "hostStartInputs.json"), "[1, 2]");
@@ -103,7 +103,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "流程不可用即拒绝启动，不装配助手")]
-    public void Unavailable_flow_rejects_startup()
+    public void UnavailableFlowRejectsStartup()
     {
         TestWorkspace workspace = TestWorkspace.Create(UnknownKindFlow);
 
@@ -114,7 +114,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "助手装配失败给出启动错误")]
-    public void Assistant_assembly_failure_is_reported()
+    public void AssistantAssemblyFailureIsReported()
     {
         TestWorkspace workspace = TestWorkspace.Create(InputFlow);
         workspace.Files.AddFile(
@@ -137,7 +137,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "任务与对话两份恢复报告合并后逐条给出")]
-    public void Restore_merges_task_and_dialogue_reports()
+    public void RestoreMergesTaskAndDialogueReports()
     {
         TestWorkspace workspace = TestWorkspace.Create(null);
         workspace.Files.AddFile(
@@ -154,7 +154,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "释放时按任务关停、对话关闭、容器释放的顺序收口")]
-    public async Task Dispose_runs_in_the_fixed_order()
+    public async Task DisposeRunsInTheFixedOrder()
     {
         List<string> calls = [];
         TuiShutdown shutdown = new(
@@ -183,7 +183,7 @@ public sealed class TuiSessionTests
     }
 
     [Fact(DisplayName = "收口任一步抛异常也不跳过后续步骤")]
-    public async Task Failed_step_does_not_skip_the_rest()
+    public async Task FailedStepDoesNotSkipTheRest()
     {
         List<string> calls = [];
         TuiShutdown shutdown = new(

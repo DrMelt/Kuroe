@@ -9,7 +9,7 @@ namespace Kuroe.Console.Tests.Notices;
 public sealed class NoticeInboxTests
 {
     [Fact(DisplayName = "后台通知先交给界面线程，入队发生在界面线程")]
-    public void Post_hands_the_action_to_the_dispatcher_before_enqueuing()
+    public void PostHandsTheActionToTheDispatcherBeforeEnqueuing()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);
@@ -30,7 +30,7 @@ public sealed class NoticeInboxTests
     }
 
     [Fact(DisplayName = "界面线程投递后按到达顺序立即写出")]
-    public void Notices_keep_arrival_order_after_dispatch()
+    public void NoticesKeepArrivalOrderAfterDispatch()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);
@@ -45,7 +45,7 @@ public sealed class NoticeInboxTests
     }
 
     [Fact(DisplayName = "通知冲刷后执行附加动作")]
-    public void Post_runs_the_follow_up_after_flushing()
+    public void PostRunsTheFollowUpAfterFlushing()
     {
         RecordingOutput output = new();
         NoticeQueue queue = new(output);

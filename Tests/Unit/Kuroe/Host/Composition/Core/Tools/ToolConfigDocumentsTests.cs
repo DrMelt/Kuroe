@@ -10,7 +10,7 @@ namespace Kuroe.Host.Composition.Tests.Tools;
 public sealed class ToolConfigDocumentsTests
 {
     [Fact(DisplayName = "没有注册格式时返回空文档")]
-    public void Read_returns_no_document_when_nothing_is_registered()
+    public void ReadReturnsNoDocumentWhenNothingIsRegistered()
     {
         ErrorOr<IReadOnlyList<ToolConfigDocument>> read =
             ToolConfigDocuments.Read(new ToolConfigFormats(), new InMemoryWorkspaceFiles(), Path.GetTempPath());
@@ -20,7 +20,7 @@ public sealed class ToolConfigDocumentsTests
     }
 
     [Fact(DisplayName = "文件缺失时不产出文档")]
-    public void Read_skips_a_missing_file()
+    public void ReadSkipsAMissingFile()
     {
         ToolConfigFormats formats = new();
         formats.Register(new StubFormat("tools.json"));
@@ -33,7 +33,7 @@ public sealed class ToolConfigDocumentsTests
     }
 
     [Fact(DisplayName = "按注册顺序读出文档")]
-    public void Read_returns_documents_in_registration_order()
+    public void ReadReturnsDocumentsInRegistrationOrder()
     {
         string directory = Path.GetTempPath();
         InMemoryWorkspaceFiles files = new();

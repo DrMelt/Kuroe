@@ -15,7 +15,7 @@ public sealed class RuntimeStartSourceTests
     private static readonly PortName Model = new("模型");
 
     [Fact(DisplayName = "来源以单个修订发布")]
-    public void Source_is_released_with_a_single_revision()
+    public void SourceIsReleasedWithASingleRevision()
     {
         RuntimeStartSource source = Source();
 
@@ -25,7 +25,7 @@ public sealed class RuntimeStartSourceTests
     }
 
     [Fact(DisplayName = "动态内容端口携带开始文本")]
-    public void Dynamic_content_port_carries_the_start_text()
+    public void DynamicContentPortCarriesTheStartText()
     {
         RuntimeStartSource source = Source();
 
@@ -36,7 +36,7 @@ public sealed class RuntimeStartSourceTests
     }
 
     [Fact(DisplayName = "信号与常量端口不携带内容")]
-    public void Signal_and_constant_ports_carry_no_content()
+    public void SignalAndConstantPortsCarryNoContent()
     {
         RuntimeStartSource source = Source();
 

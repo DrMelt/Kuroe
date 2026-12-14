@@ -23,7 +23,7 @@ public sealed class MafFlowRuleProjectionTests
     private static readonly PortName Result = new("结果");
 
     [Fact(DisplayName = "步骤携带节点声明的规则")]
-    public void A_step_carries_the_declared_rules()
+    public void AStepCarriesTheDeclaredRules()
     {
         MafStep step = Assert.Single(Assembled(Port(Result, message: "结果必须交回")).Steps);
 
@@ -37,11 +37,11 @@ public sealed class MafFlowRuleProjectionTests
     }
 
     [Fact(DisplayName = "未声明规则的步骤不带规则")]
-    public void A_step_without_rules_carries_none() =>
+    public void AStepWithoutRulesCarriesNone() =>
         Assert.Null(Assert.Single(Assembled(null).Steps).Rules);
 
     [Fact(DisplayName = "规则提示文本变化改变定义指纹")]
-    public void A_message_change_changes_the_fingerprint()
+    public void AMessageChangeChangesTheFingerprint()
     {
         MafFlowDefinition plain = Assembled(Port(Result));
         MafFlowDefinition messaged = Assembled(Port(Result, message: "结果必须交回"));
@@ -50,7 +50,7 @@ public sealed class MafFlowRuleProjectionTests
     }
 
     [Fact(DisplayName = "规则名变化改变定义指纹")]
-    public void A_rule_name_change_changes_the_fingerprint()
+    public void ARuleNameChangeChangesTheFingerprint()
     {
         MafFlowDefinition plain = Assembled(Port(Result));
         MafFlowDefinition renamed = Assembled(Port(Result, name: "定稿"));
@@ -59,7 +59,7 @@ public sealed class MafFlowRuleProjectionTests
     }
 
     [Fact(DisplayName = "表达式形状变化改变定义指纹")]
-    public void An_expression_shape_change_changes_the_fingerprint()
+    public void AnExpressionShapeChangeChangesTheFingerprint()
     {
         MafFlowDefinition simple = Assembled(Port(Result));
         MafFlowDefinition negated = Assembled(
@@ -79,7 +79,7 @@ public sealed class MafFlowRuleProjectionTests
     }
 
     [Fact(DisplayName = "同一规则重复装配得到同一份规则与指纹")]
-    public void The_same_rules_rebuild_identically()
+    public void TheSameRulesRebuildIdentically()
     {
         MafFlowDefinition first = Assembled(Port(Result, message: "结果必须交回"));
         MafFlowDefinition second = Assembled(Port(Result, message: "结果必须交回"));
@@ -91,7 +91,7 @@ public sealed class MafFlowRuleProjectionTests
     }
 
     [Fact(DisplayName = "规则引用不是可交回端口的名称时装配给出诊断")]
-    public void A_rule_referencing_a_non_submittable_port_is_rejected()
+    public void ARuleReferencingANonSubmittablePortIsRejected()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(
             new OutputRuleDescription("成稿", new OutputExpressionDescription.Port("缺失")));

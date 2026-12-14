@@ -16,7 +16,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 public sealed class WithdrawCannotCompleteToolTests
 {
     [Fact(DisplayName = "撤回渲染后的剩余端口")]
-    public void Withdraw_renders_the_remaining_ports()
+    public void WithdrawRendersTheRemainingPorts()
     {
         FakeEntry entry = new()
         {
@@ -37,7 +37,7 @@ public sealed class WithdrawCannotCompleteToolTests
     }
 
     [Fact(DisplayName = "撤回错误返回给模型")]
-    public void Withdraw_error_is_returned_to_the_model()
+    public void WithdrawErrorIsReturnedToTheModel()
     {
         FakeEntry entry = new()
         {

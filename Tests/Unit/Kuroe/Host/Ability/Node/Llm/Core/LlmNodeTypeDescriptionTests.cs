@@ -18,15 +18,15 @@ public sealed class LlmNodeTypeDescriptionTests
     private static readonly LlmNodeTypeDescription File = new();
 
     [Fact(DisplayName = "种类是 LLM 节点类型")]
-    public void Kind_is_the_llm_node_type() =>
+    public void KindIsTheLlmNodeType() =>
         Assert.Equal(LlmNodeTypes.Name, File.Kind);
 
     [Fact(DisplayName = "形状是 LLM 类型形状")]
-    public void Shape_is_the_llm_type_shape() =>
+    public void ShapeIsTheLlmTypeShape() =>
         Assert.Equal(LlmNodeTypes.Shape, File.Shape);
 
     [Fact(DisplayName = "字段声明参数段")]
-    public void Fields_declare_the_parameter_segment() =>
+    public void FieldsDeclareTheParameterSegment() =>
         Assert.Equal(
             [
                 new ParameterField(ModelName, ParameterValueKind.Text),
@@ -41,7 +41,7 @@ public sealed class LlmNodeTypeDescriptionTests
             File.Fields);
 
     [Fact(DisplayName = "LLM 类型读取从值构建")]
-    public void Read_builds_the_type_from_the_values()
+    public void ReadBuildsTheTypeFromTheValues()
     {
         LlmParameters parameters = Declared(File.Read(
             new Reader(
@@ -65,7 +65,7 @@ public sealed class LlmNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取要求设置模型")]
-    public void Read_requires_the_model_field()
+    public void ReadRequiresTheModelField()
     {
         List<string> errors = [];
 
@@ -75,7 +75,7 @@ public sealed class LlmNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取要求设置上下文输入")]
-    public void Read_requires_prompt_inputs()
+    public void ReadRequiresPromptInputs()
     {
         List<string> errors = [];
 
@@ -85,7 +85,7 @@ public sealed class LlmNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "空上下文输入是合法取值")]
-    public void Read_accepts_empty_prompt_inputs()
+    public void ReadAcceptsEmptyPromptInputs()
     {
         LlmParameters parameters = Declared(File.Read(new Reader(promptInputs: []), _ => { }));
 
@@ -93,7 +93,7 @@ public sealed class LlmNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取报告非法的能力路径")]
-    public void Read_reports_an_illegal_capability_path()
+    public void ReadReportsAnIllegalCapabilityPath()
     {
         List<string> errors = [];
         File.Read(new Reader(tools: ["file/写入 文件"]), errors.Add);
@@ -102,7 +102,7 @@ public sealed class LlmNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取报告空白的系统块")]
-    public void Read_reports_a_blank_system_block()
+    public void ReadReportsABlankSystemBlock()
     {
         List<string> errors = [];
         File.Read(new Reader(blocks: ["恒定块", " "]), errors.Add);

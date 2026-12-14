@@ -30,7 +30,7 @@ public sealed class MafFlowAssemblerTests
     private static readonly PortName WorkPath = new("TASK_WORK_PATH");
 
     [Fact(DisplayName = "固定模型由步骤输入给出，流程级模型不要求")]
-    public void Fixed_model_does_not_require_a_flow_model()
+    public void FixedModelDoesNotRequireAFlowModel()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(FixedModel());
 
@@ -48,7 +48,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "模型绑定别名开始端口时取该端口值")]
-    public void Alias_model_takes_the_start_port_value()
+    public void AliasModelTakesTheStartPortValue()
     {
         PortName model = new("模型");
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(AliasModel());
@@ -64,7 +64,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "存在开始组与上游组的步骤进入初始步骤")]
-    public void A_step_with_a_start_group_is_an_initial_step()
+    public void AStepWithAStartGroupIsAnInitialStep()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(StartGroup());
 
@@ -77,7 +77,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配等待外部输入的步骤")]
-    public void Assembles_a_waiting_input_step()
+    public void AssemblesAWaitingInputStep()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(WaitingInput());
 
@@ -89,7 +89,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配审批节点并派生输出")]
-    public void Assembles_approval_with_derived_outputs()
+    public void AssemblesApprovalWithDerivedOutputs()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Approval());
 
@@ -101,7 +101,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配单链步骤与连接")]
-    public void Assembles_a_single_chain()
+    public void AssemblesASingleChain()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Chain());
 
@@ -117,7 +117,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "容器成员装配根实例边界")]
-    public void Container_members_have_root_instance_boundary()
+    public void ContainerMembersHaveRootInstanceBoundary()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Chain());
 
@@ -134,7 +134,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "文档装配给出稳定的定义指纹")]
-    public void Document_assembly_gives_a_stable_fingerprint()
+    public void DocumentAssemblyGivesAStableFingerprint()
     {
         MafFlowDefinition first = Assert.Single(Assemble(Chain()).Value);
         MafFlowDefinition second = Assert.Single(Assemble(Chain()).Value);
@@ -144,7 +144,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "输入装配取开始输入与上游端口")]
-    public void Inputs_take_start_inputs_and_upstream_outputs()
+    public void InputsTakeStartInputsAndUpstreamOutputs()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Chain());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -161,7 +161,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "文档来源按名提供装配结果")]
-    public void Document_source_finds_assembled_flows()
+    public void DocumentSourceFindsAssembledFlows()
     {
         MafFlowAssembler assembler = new(new FlowDescriptionCompiler(TestTypeFiles.Registry(), new NodeLibraryExpander(), new FlowSemanticsAnalyzer()), Executions());
         ErrorOr<MafDocumentFlowSource> created = MafDocumentFlowSource.Create(assembler, LlmTestDefaults.Apply(Chain()));
@@ -173,7 +173,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "流程级编译失败不阻止其他流程")]
-    public void Document_source_keeps_valid_flows_when_another_flow_fails()
+    public void DocumentSourceKeepsValidFlowsWhenAnotherFlowFails()
     {
         MafFlowAssembler assembler = new(
             new FlowDescriptionCompiler(TestTypeFiles.Registry(), new NodeLibraryExpander(), new FlowSemanticsAnalyzer()),
@@ -198,7 +198,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "步骤装配给出执行调用")]
-    public void Steps_create_execution_invocations()
+    public void StepsCreateExecutionInvocations()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Chain());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -222,7 +222,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配多个上游步骤")]
-    public void Assembles_multiple_upstream_steps()
+    public void AssemblesMultipleUpstreamSteps()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Merge());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -491,7 +491,7 @@ public sealed class MafFlowAssemblerTests
         new(MafFlowDefinition.ModelPort.Value, "Text");
 
     [Fact(DisplayName = "装配多个启动组")]
-    public void Assembles_multiple_start_groups()
+    public void AssemblesMultipleStartGroups()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Groups());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -600,7 +600,7 @@ public sealed class MafFlowAssemblerTests
         ]);
 
     [Fact(DisplayName = "静态输入取装配期常量输出")]
-    public void Static_input_takes_literal_constant_output()
+    public void StaticInputTakesLiteralConstantOutput()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Literal());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -619,7 +619,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配多个入口步骤")]
-    public void Assembles_multiple_entry_steps()
+    public void AssemblesMultipleEntrySteps()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(MultipleEntries());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -633,7 +633,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配可选输入")]
-    public void Assembles_control_inputs()
+    public void AssemblesControlInputs()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ControlInput());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -656,7 +656,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配信号端口")]
-    public void Assembles_signal_ports()
+    public void AssemblesSignalPorts()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Signal());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -676,7 +676,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "固定值开始端口只作为输入取值")]
-    public void Injects_fixed_start_ports_as_inputs()
+    public void InjectsFixedStartPortsAsInputs()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Fixed());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -695,7 +695,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "容器输出解析到成员端口")]
-    public void Resolves_container_outputs_to_members()
+    public void ResolvesContainerOutputsToMembers()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ContainerOutput());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -719,7 +719,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配上下文端口与输出计划")]
-    public void Assembles_context_ports_and_output_plan()
+    public void AssemblesContextPortsAndOutputPlan()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ContextFlow());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -743,7 +743,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配触发端口与反向条件")]
-    public void Assembles_trigger_ports_and_negative_condition()
+    public void AssemblesTriggerPortsAndNegativeCondition()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Trigger());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -767,7 +767,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "装配无固定值的开始常量端口")]
-    public void Assembles_start_constant_port_without_value()
+    public void AssemblesStartConstantPortWithoutValue()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(StartConstant());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -793,7 +793,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "普通用途的 MODEL_NAME 开始端口进入定义")]
-    public void Ordinary_model_name_start_port_is_kept()
+    public void OrdinaryModelNameStartPortIsKept()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ModelNameInput());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));
@@ -814,7 +814,7 @@ public sealed class MafFlowAssemblerTests
     }
 
     [Fact(DisplayName = "非常量开始端口带固定值时步骤输入取声明值")]
-    public void Value_start_port_supplies_the_declared_value()
+    public void ValueStartPortSuppliesTheDeclaredValue()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ValueStart());
         Assert.False(assembled.IsError, Describe(assembled.ErrorsOrEmptyList));

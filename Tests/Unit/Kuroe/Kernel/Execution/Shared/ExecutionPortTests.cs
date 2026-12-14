@@ -10,7 +10,7 @@ namespace Kuroe.Kernel.Execution.Shared.Tests;
 public sealed class ExecutionPortTests
 {
     [Fact(DisplayName = "创建时去掉端口名两侧空白")]
-    public void Create_trims_port_name()
+    public void CreateTrimsPortName()
     {
         ExecutionPortName name = ExecutionPortName.Create("  input  ").Value;
 
@@ -18,14 +18,14 @@ public sealed class ExecutionPortTests
     }
 
     [Fact(DisplayName = "创建拒绝空白或 at 符号")]
-    public void Create_rejects_blank_or_at_sign()
+    public void CreateRejectsBlankOrAtSign()
     {
         Assert.True(ExecutionPortName.Create("   ").IsError);
         Assert.True(ExecutionPortName.Create("input@host").IsError);
     }
 
     [Fact(DisplayName = "请求保留执行端口与值")]
-    public void Request_keeps_execution_ports_and_values()
+    public void RequestKeepsExecutionPortsAndValues()
     {
         ExecutionPortName input = new("input");
         ExecutionPortName output = new("output");
@@ -47,14 +47,14 @@ public sealed class ExecutionPortTests
     }
 
     [Fact(DisplayName = "空契约没有输出")]
-    public void Contract_empty_has_no_outputs()
+    public void ContractEmptyHasNoOutputs()
     {
         Assert.Null(ExecutionContract.Empty.Outputs);
         Assert.Null(ExecutionContract.Empty.CannotComplete);
     }
 
     [Fact(DisplayName = "输出值默认触发")]
-    public void Output_value_fires_by_default()
+    public void OutputValueFiresByDefault()
     {
         ExecutionOutputValue value = new(new ExecutionPortName("output"), "done");
 
@@ -62,7 +62,7 @@ public sealed class ExecutionPortTests
     }
 
     [Fact(DisplayName = "输出可以不带端口携带内容")]
-    public void Output_can_carry_content_without_ports()
+    public void OutputCanCarryContentWithoutPorts()
     {
         ExecutionOutput output = ExecutionOutput.FromContent("done");
 

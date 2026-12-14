@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class FlowAreaTests
 {
     [Fact(DisplayName = "图流程装配不引用执行核")]
-    public void Graph_flow_does_not_reference_execution_core()
+    public void GraphFlowDoesNotReferenceExecutionCore()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -25,7 +25,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "节点项目不引用流程实现")]
-    public void Node_projects_do_not_reference_flow_implementation()
+    public void NodeProjectsDoNotReferenceFlowImplementation()
     {
         string nodes = Path.Combine(AbilityRoot, "Node");
         string execution = Path.Combine(KernelRoot, "Execution", "Core");
@@ -44,7 +44,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图流程装配引用图共享层")]
-    public void Graph_flow_references_graph_shared()
+    public void GraphFlowReferencesGraphShared()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -64,7 +64,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图共享层只引用描述与契约层")]
-    public void Graph_shared_project_references_only_contract_layers()
+    public void GraphSharedProjectReferencesOnlyContractLayers()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -80,7 +80,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图编译引用语义层与描述契约")]
-    public void Flow_compilation_references_description_semantics()
+    public void FlowCompilationReferencesDescriptionSemantics()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -108,7 +108,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "流程项目不引用宿主目录")]
-    public void Flow_projects_do_not_reference_host_root()
+    public void FlowProjectsDoNotReferenceHostRoot()
     {
         string[] areas =
         [
@@ -130,7 +130,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "流程库不引用宿主、节点、运行器与工具")]
-    public void Flow_library_stays_free_of_host_node_runner_and_tool()
+    public void FlowLibraryStaysFreeOfHostNodeRunnerAndTool()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -151,7 +151,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "流程库不引用控制实现")]
-    public void Flow_library_does_not_reference_control_implementation()
+    public void FlowLibraryDoesNotReferenceControlImplementation()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -167,14 +167,14 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "流程区域不含任务与表现项目")]
-    public void Flow_area_stays_free_of_task_and_presentation_projects()
+    public void FlowAreaStaysFreeOfTaskAndPresentationProjects()
     {
         Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "Tasks")), $"{Path.Combine(KuroeRoot, "Flow", "Tasks")} 不应存在。");
         Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "Presentation")), $"{Path.Combine(KuroeRoot, "Flow", "Presentation")} 不应存在。");
     }
 
     [Fact(DisplayName = "图状态保存执行上下文而不是对象")]
-    public void Graph_state_stores_execution_contexts_not_objects()
+    public void GraphStateStoresExecutionContextsNotObjects()
     {
         string file = Path.Combine(
             KuroeRoot,
@@ -190,7 +190,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "流程实现按端口类别拆分文件")]
-    public void Flow_implementations_split_ports_by_class()
+    public void FlowImplementationsSplitPortsByClass()
     {
         string graph = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Runtime", "Engine");
         string dialogue = Path.Combine(KuroeRoot, "Host", "Assistant", "Core", "Dialogue", "Flow");
@@ -211,7 +211,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图侧契约与最终产出来自执行核的派生属性")]
-    public void Graph_execution_reads_the_contract_and_output_from_the_unit()
+    public void GraphExecutionReadsTheContractAndOutputFromTheUnit()
     {
         string runtime = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Runtime");
         string execution = File.ReadAllText(Path.Combine(runtime, "GraphExecution.cs"));
@@ -227,7 +227,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "节点发布只携带执行结果中的已产出端口")]
-    public void Graph_publication_carries_only_produced_ports()
+    public void GraphPublicationCarriesOnlyProducedPorts()
     {
         string file = Path.Combine(
             KuroeRoot,
@@ -244,7 +244,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图执行接口命名为 IGraphExecution")]
-    public void Graph_execution_interface_is_named_IGraphExecution()
+    public void GraphExecutionInterfaceIsNamedIGraphExecution()
     {
         string execution = Path.Combine(
             KuroeRoot,
@@ -263,7 +263,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图源码不重复定义执行单元文件")]
-    public void Graph_sources_do_not_redefine_execution_unit_files()
+    public void GraphSourcesDoNotRedefineExecutionUnitFiles()
     {
         string execution = Path.Combine(
             KuroeRoot,
@@ -291,7 +291,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "控制图只引用契约与图层")]
-    public void Control_graph_references_only_contract_and_graph_layers()
+    public void ControlGraphReferencesOnlyContractAndGraphLayers()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -327,7 +327,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "图控制不引用输入模块")]
-    public void Graph_control_does_not_reference_input()
+    public void GraphControlDoesNotReferenceInput()
     {
         string project = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Kuroe.Flow.Control.csproj");
         string input = Path.Combine(KernelRoot, "Input");
@@ -336,7 +336,7 @@ public sealed class FlowAreaTests
     }
 
     [Fact(DisplayName = "流程区域不含代码流程")]
-    public void Flow_area_stays_free_of_code_flow()
+    public void FlowAreaStaysFreeOfCodeFlow()
     {
         string flow = Path.Combine(KuroeRoot, "Flow");
         string code = Path.Combine(KuroeRoot, "CodeFlow");

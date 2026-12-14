@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Workflows.Tasks;
 public sealed class TaskDirectoryAcceptanceTests
 {
     [Fact(DisplayName = "提交任务创建其目录")]
-    public void Submitting_a_task_creates_its_directory()
+    public void SubmittingATaskCreatesItsDirectory()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -21,7 +21,7 @@ public sealed class TaskDirectoryAcceptanceTests
     }
 
     [Fact(DisplayName = "无关目录不影响新提交")]
-    public void Unrelated_directories_do_not_affect_a_new_submission()
+    public void UnrelatedDirectoriesDoNotAffectANewSubmission()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         string tasks = Path.Combine(environment.Root, ".kuroe_tasks");
@@ -34,7 +34,7 @@ public sealed class TaskDirectoryAcceptanceTests
     }
 
     [Fact(DisplayName = "对话任务没有任务目录")]
-    public async Task The_dialogue_task_has_no_directory()
+    public async Task TheDialogueTaskHasNoDirectory()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Reply = _ => "回复你好";

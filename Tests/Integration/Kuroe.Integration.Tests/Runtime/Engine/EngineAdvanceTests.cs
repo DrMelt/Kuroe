@@ -9,7 +9,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class EngineAdvanceTests
 {
     [Fact(DisplayName = "无关慢执行运行时下游照常启动")]
-    public async Task Downstream_starts_while_unrelated_slow_execution_is_running()
+    public async Task DownstreamStartsWhileUnrelatedSlowExecutionIsRunning()
     {
         using TestEnvironment environment = TestEnvironment.Create(SlowParallelFlow);
         environment.Runner.Gate.Hold(NodePath.Of("整体", "慢工"));
@@ -36,7 +36,7 @@ public sealed class EngineAdvanceTests
     /// <summary>多组各自独立的汇合：前一个来源先发布拉起汇合执行，后一个来源在执行在跑时发布，
     /// 其通知因活跃屏障丢失时，汇合执行收口后必须补评估重新启动，否则任务停在运行态。</summary>
     [Fact(DisplayName = "来源交错发布时各组继续推进")]
-    public async Task Groups_advance_past_interleaved_source_release()
+    public async Task GroupsAdvancePastInterleavedSourceRelease()
     {
         using TestEnvironment environment = TestEnvironment.Create(IndependentGroupsFlow);
         NodePath second = NodePath.Of("整体", "目标");

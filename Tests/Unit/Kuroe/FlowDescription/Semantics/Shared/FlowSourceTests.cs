@@ -10,7 +10,7 @@ namespace Kuroe.FlowDescription.Semantics.Shared.Tests;
 public sealed class FlowSourceTests
 {
     [Fact(DisplayName = "装配期来源标记为静态")]
-    public void Literal_sources_are_static()
+    public void LiteralSourcesAreStatic()
     {
         PortName port = new("端口");
         NodePath node = NodePath.Of("节点");
@@ -23,7 +23,7 @@ public sealed class FlowSourceTests
     }
 
     [Fact(DisplayName = "节点产出不是静态来源")]
-    public void Node_output_is_not_static()
+    public void NodeOutputIsNotStatic()
     {
         FlowSource source = FlowSource.NodeOutput(NodePath.Of("节点"), new PortName("端口"));
 
@@ -32,7 +32,7 @@ public sealed class FlowSourceTests
     }
 
     [Fact(DisplayName = "没有诊断的解析结果合法")]
-    public void Semantics_without_diagnostics_is_valid()
+    public void SemanticsWithoutDiagnosticsIsValid()
     {
         FlowDefinition flow = new(
             new FlowName("流程"),

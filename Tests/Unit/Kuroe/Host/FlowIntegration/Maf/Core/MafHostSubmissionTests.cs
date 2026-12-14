@@ -17,7 +17,7 @@ public sealed class MafHostSubmissionTests
     private const string TaskInput = "TASK_WORK_PATH";
 
     [Fact(DisplayName = "宿主开始输入并入提交输入")]
-    public void Host_start_inputs_are_merged_into_submission()
+    public void HostStartInputsAreMergedIntoSubmission()
     {
         TestSubmission inner = new();
         MafHostSubmission submission = Submission(inner);
@@ -36,7 +36,7 @@ public sealed class MafHostSubmissionTests
     }
 
     [Fact(DisplayName = "宿主提供值的开始端口不接受提交输入")]
-    public void A_host_bound_port_rejects_submission_input()
+    public void AHostBoundPortRejectsSubmissionInput()
     {
         MafHostSubmission submission = Submission(new TestSubmission());
 
@@ -51,7 +51,7 @@ public sealed class MafHostSubmissionTests
     }
 
     [Fact(DisplayName = "模板把宿主绑定端口标为由宿主给值")]
-    public void Template_marks_host_bound_ports()
+    public void TemplateMarksHostBoundPorts()
     {
         FlowTemplateView view = new(
             Name.Value,

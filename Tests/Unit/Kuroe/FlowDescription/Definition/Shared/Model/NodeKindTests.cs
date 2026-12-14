@@ -7,6 +7,6 @@ namespace Kuroe.FlowDescription.Definition.Shared.Tests.Model;
 public sealed class NodeKindTests
 {
     [Fact(DisplayName = "文本种类以值形式呈现")]
-    public void Text_form_is_the_value() =>
+    public void TextFormIsTheValue() =>
         Assert.Equal("Input", new NodeKind("Input").ToString());
 }

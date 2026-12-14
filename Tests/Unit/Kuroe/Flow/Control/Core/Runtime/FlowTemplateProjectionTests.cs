@@ -15,7 +15,7 @@ public sealed class FlowTemplateProjectionTests
     private static readonly FlowImplementation Implementation = new("graph");
 
     [Fact(DisplayName = "模板带实现标识、块页面形态与表现段")]
-    public void Template_carries_implementation_page_and_sections()
+    public void TemplateCarriesImplementationPageAndSections()
     {
         FlowTemplateView template = Project();
 
@@ -25,7 +25,7 @@ public sealed class FlowTemplateProjectionTests
     }
 
     [Fact(DisplayName = "模板步骤取节点类型声明的执行器身份")]
-    public void Template_step_takes_the_executor_from_the_node_type()
+    public void TemplateStepTakesTheExecutorFromTheNodeType()
     {
         FlowStepView step = Assert.Single(Project().Steps);
 
@@ -33,7 +33,7 @@ public sealed class FlowTemplateProjectionTests
     }
 
     [Fact(DisplayName = "表现段覆盖节点属性与端口绑定")]
-    public void Sections_cover_attributes_and_bindings()
+    public void SectionsCoverAttributesAndBindings()
     {
         FlowTemplateView template = Project();
 

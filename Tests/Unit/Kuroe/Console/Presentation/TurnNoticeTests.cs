@@ -12,7 +12,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class TurnNoticeTests
 {
     [Fact(DisplayName = "成功的轮次给一行完成提示")]
-    public void A_successful_turn_writes_one_line()
+    public void ASuccessfulTurnWritesOneLine()
     {
         DialogueTurnArrival arrival = new(new TaskId(1), []);
 
@@ -24,7 +24,7 @@ public sealed class TurnNoticeTests
     }
 
     [Fact(DisplayName = "失败的轮次给一行失败提示并带上原因")]
-    public void A_failed_turn_carries_the_reasons()
+    public void AFailedTurnCarriesTheReasons()
     {
         DialogueTurnArrival arrival = new(
             new TaskId(1),
@@ -39,7 +39,7 @@ public sealed class TurnNoticeTests
     }
 
     [Fact(DisplayName = "轮次通知先入队，界面空闲时逐行冲刷")]
-    public void Arrivals_are_queued_and_flushed_one_line_per_round()
+    public void ArrivalsAreQueuedAndFlushedOneLinePerRound()
     {
         RecordingOutput output = new();
         NoticeQueue notices = new(output);

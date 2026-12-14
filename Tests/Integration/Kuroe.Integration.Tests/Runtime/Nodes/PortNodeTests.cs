@@ -12,7 +12,7 @@ namespace Kuroe.Integration.Tests.Runtime.Nodes;
 public sealed class PortNodeTests
 {
     [Fact(DisplayName = "端口输出向下游提供命名段")]
-    public void Port_output_feeds_named_segment_to_downstream()
+    public void PortOutputFeedsNamedSegmentToDownstream()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
 
@@ -29,7 +29,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "端口输出没有提交值时阻塞")]
-    public void Port_output_without_submitted_values_blocks()
+    public void PortOutputWithoutSubmittedValuesBlocks()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.SubmitsPorts = false;
@@ -41,7 +41,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "整节点引用作为命名端口载入")]
-    public void Whole_node_reference_loads_as_named_port()
+    public void WholeNodeReferenceLoadsAsNamedPort()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
 
@@ -57,7 +57,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "上下文端口注入上游上下文并保留来源")]
-    public void Context_port_injects_upstream_context_keeping_sources()
+    public void ContextPortInjectsUpstreamContextKeepingSources()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ContextPortFlow);
 
@@ -74,7 +74,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "上下文输入把来源输出放在首位")]
-    public void Context_input_places_source_output_first()
+    public void ContextInputPlacesSourceOutputFirst()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ContextInputFlow);
 
@@ -93,7 +93,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "只写 Context 条目、无数据 From 的节点也能启动：来源放行后启动，取值按原出处注入")]
-    public void Context_only_node_starts_after_source_releases()
+    public void ContextOnlyNodeStartsAfterSourceReleases()
     {
         const string flow = """
             {
@@ -115,7 +115,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "系统提示来自声明的块")]
-    public void System_prompt_comes_from_the_declared_blocks()
+    public void SystemPromptComesFromTheDeclaredBlocks()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SystemPromptFlow);
 
@@ -131,7 +131,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "契约工具模式列出声明的端口")]
-    public void Contract_tool_schema_lists_declared_ports()
+    public void ContractToolSchemaListsDeclaredPorts()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
 
@@ -146,7 +146,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "已提交端口值可以再次提交覆盖")]
-    public void Submitted_port_values_can_be_overwritten()
+    public void SubmittedPortValuesCanBeOverwritten()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.DoubleSubmitPorts = true;
@@ -165,7 +165,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "端口可以分次提交，未提交的端口保留缺口")]
-    public void Port_values_can_be_submitted_in_parts()
+    public void PortValuesCanBeSubmittedInParts()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.DoubleSubmitPorts = true;
@@ -188,7 +188,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "端口键含 at 符号的提交被拒绝")]
-    public void Port_submission_with_at_in_key_is_rejected()
+    public void PortSubmissionWithAtInKeyIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.PortValuesJson = """{ "结论@成员": "结论产出", "理由": "理由产出" }""";
@@ -200,7 +200,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "Signal 端口交回端口名即收口，空值不算缺，本轮产出按声明齐备")]
-    public void Signal_port_settles_the_round_on_its_name_alone()
+    public void SignalPortSettlesTheRoundOnItsNameAlone()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SignalPortFlow);
 
@@ -213,7 +213,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "Signal 端口的取值不承载内容，下游取不到它")]
-    public void Signal_port_content_stays_out_of_downstream_inputs()
+    public void SignalPortContentStaysOutOfDownstreamInputs()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SignalPortFlow);
         environment.Runner.PortValuesJsonFor = execution =>
@@ -229,7 +229,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "Signal 端口未交回时本轮不收口，节点停在阻塞")]
-    public void Signal_port_without_its_submission_blocks()
+    public void SignalPortWithoutItsSubmissionBlocks()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SignalPortFlow);
         environment.Runner.SubmitsPorts = false;
@@ -241,7 +241,7 @@ public sealed class PortNodeTests
     }
 
     [Fact(DisplayName = "端口交回工具的参数 schema 按需交回端口列出 Signal 端口")]
-    public void Contract_tool_schema_lists_the_signal_port()
+    public void ContractToolSchemaListsTheSignalPort()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SignalPortFlow);
 

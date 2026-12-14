@@ -13,7 +13,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Execution;
 public sealed class GraphExecutionSnapshotTests
 {
     [Fact(DisplayName = "有完成时间时用其计算耗时")]
-    public void Elapsed_uses_finished_when_present()
+    public void ElapsedUsesFinishedWhenPresent()
     {
         DateTimeOffset created = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
         DateTimeOffset started = created.AddMinutes(1);
@@ -23,7 +23,7 @@ public sealed class GraphExecutionSnapshotTests
     }
 
     [Fact(DisplayName = "运行中耗时回退到当前时间")]
-    public void Elapsed_falls_back_to_now_while_live()
+    public void ElapsedFallsBackToNowWhileLive()
     {
         DateTimeOffset created = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
         DateTimeOffset started = created.AddSeconds(5);

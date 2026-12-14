@@ -8,7 +8,7 @@ namespace Kuroe.Kernel.Execution.Shared.Tests;
 public sealed class CannotCompleteReportTests
 {
     [Fact(DisplayName = "按原因建立上报并去掉首尾空白")]
-    public void Create_trims_the_reason()
+    public void CreateTrimsTheReason()
     {
         CannotCompleteReport report = CannotCompleteReport.Create("  缺少资料  ").Value;
 
@@ -19,7 +19,7 @@ public sealed class CannotCompleteReportTests
     [Theory(DisplayName = "建立拒绝空白原因")]
     [InlineData("")]
     [InlineData("   ")]
-    public void Create_rejects_a_blank_reason(string reason)
+    public void CreateRejectsABlankReason(string reason)
     {
         ErrorOr<CannotCompleteReport> created = CannotCompleteReport.Create(reason);
 
@@ -28,10 +28,10 @@ public sealed class CannotCompleteReportTests
     }
 
     [Fact(DisplayName = "构造拒绝空白原因")]
-    public void Constructor_rejects_a_blank_reason() =>
+    public void ConstructorRejectsABlankReason() =>
         Assert.Throws<ArgumentException>(() => new CannotCompleteReport("   "));
 
     [Fact(DisplayName = "原因相同即相等")]
-    public void Reports_with_the_same_reason_are_equal() =>
+    public void ReportsWithTheSameReasonAreEqual() =>
         Assert.Equal(new CannotCompleteReport("缺少资料"), new CannotCompleteReport(" 缺少资料 "));
 }

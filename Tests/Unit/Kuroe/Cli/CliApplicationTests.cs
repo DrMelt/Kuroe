@@ -9,7 +9,7 @@ namespace Kuroe.Cli.Tests;
 public sealed class CliApplicationTests
 {
     [Fact(DisplayName = "无效工作目录在会话前失败")]
-    public async Task Invalid_work_directory_fails_before_session()
+    public async Task InvalidWorkDirectoryFailsBeforeSession()
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -26,7 +26,7 @@ public sealed class CliApplicationTests
     }
 
     [Fact(DisplayName = "会话创建异常报告内部错误码")]
-    public async Task Session_creation_exception_reports_the_internal_code()
+    public async Task SessionCreationExceptionReportsTheInternalCode()
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -43,7 +43,7 @@ public sealed class CliApplicationTests
     }
 
     [Fact(DisplayName = "流程清单经命令树运行")]
-    public async Task Flow_list_runs_through_the_command_tree()
+    public async Task FlowListRunsThroughTheCommandTree()
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-cli-tests", Guid.NewGuid().ToString("N"));
         TestSupport.InMemoryWorkspaceFiles files = new();

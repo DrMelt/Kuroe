@@ -12,7 +12,7 @@ public sealed class TaskRecordCleanupTests : IDisposable
     private readonly TestEnvironment _environment = TestEnvironment.Create(persistTasks: true);
 
     [Fact(DisplayName = "清理已收口任务删除存档")]
-    public async Task Clear_settled_tasks_deletes_records()
+    public async Task ClearSettledTasksDeletesRecords()
     {
         TaskId id = _environment.Submit("清理任务");
         await _environment.SettleAsync(id);

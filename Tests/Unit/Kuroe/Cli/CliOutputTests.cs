@@ -9,7 +9,7 @@ public sealed class CliOutputTests
     private static readonly DateTimeOffset At = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
     [Fact(DisplayName = "文本与行进入标准输出错误进入标准错误")]
-    public void Text_and_lines_go_to_stdout_and_errors_go_to_stderr()
+    public void TextAndLinesGoToStdoutAndErrorsGoToStderr()
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -26,7 +26,7 @@ public sealed class CliOutputTests
     }
 
     [Fact(DisplayName = "主要结果写标准输出并丢弃推理")]
-    public void Record_writes_reply_to_stdout_and_drops_reasoning()
+    public void RecordWritesReplyToStdoutAndDropsReasoning()
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -40,7 +40,7 @@ public sealed class CliOutputTests
     }
 
     [Fact(DisplayName = "主要结果新增条目写条目文本")]
-    public void Record_writes_added_main_entry_text_to_stdout()
+    public void RecordWritesAddedMainEntryTextToStdout()
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -53,7 +53,7 @@ public sealed class CliOutputTests
     }
 
     [Fact(DisplayName = "问题条目写标准错误并忽略信息条目")]
-    public void Record_writes_problem_to_stderr_and_ignores_information()
+    public void RecordWritesProblemToStderrAndIgnoresInformation()
     {
         StringWriter output = new();
         StringWriter error = new();
@@ -69,7 +69,7 @@ public sealed class CliOutputTests
     }
 
     [Fact(DisplayName = "问题条目切分 CRLF 与 CR 文本")]
-    public void Record_splits_crlf_and_cr_text()
+    public void RecordSplitsCrlfAndCrText()
     {
         StringWriter output = new();
         StringWriter error = new();

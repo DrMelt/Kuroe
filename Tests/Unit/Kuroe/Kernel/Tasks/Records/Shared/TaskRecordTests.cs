@@ -7,7 +7,7 @@ namespace Kuroe.Kernel.Tasks.Records.Shared.Tests;
 public sealed class TaskRecordTests
 {
     [Fact(DisplayName = "信封保留流程记录与执行")]
-    public void Envelope_keeps_flow_records_and_executions()
+    public void EnvelopeKeepsFlowRecordsAndExecutions()
     {
         TaskId id = new(7);
         TaskRecord record = new(

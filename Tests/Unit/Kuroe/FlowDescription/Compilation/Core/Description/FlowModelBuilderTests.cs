@@ -14,7 +14,7 @@ namespace Kuroe.FlowDescription.Compilation.Tests.Description;
 public sealed class FlowModelBuilderTests
 {
     [Fact(DisplayName = "未注册的端口类型在编译时被拒绝")]
-    public void Unregistered_port_type_is_rejected()
+    public void UnregisteredPortTypeIsRejected()
     {
         NodeTypeDescriptionRegistry types = new();
         ContainerNodeTypeDescriptions.RegisterInto(types);

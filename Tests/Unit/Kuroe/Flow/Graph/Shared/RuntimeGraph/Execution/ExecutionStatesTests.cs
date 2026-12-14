@@ -7,7 +7,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Execution;
 public sealed class ExecutionStatesTests
 {
     [Fact(DisplayName = "执行状态表明是否收口")]
-    public void Execution_state_tells_whether_it_settles()
+    public void ExecutionStateTellsWhetherItSettles()
     {
         Assert.False(ExecutionState.Queued.IsSettled());
         Assert.True(ExecutionState.Queued.IsLive());

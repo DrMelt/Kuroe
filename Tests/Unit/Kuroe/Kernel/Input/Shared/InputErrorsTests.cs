@@ -8,7 +8,7 @@ namespace Kuroe.Kernel.Input.Shared.Tests;
 public sealed class InputErrorsTests
 {
     [Fact(DisplayName = "未知步骤错误标明任务与步骤")]
-    public void Unknown_step_error_names_task_and_step()
+    public void UnknownStepErrorNamesTaskAndStep()
     {
         Error error = InputErrors.StepNotAwaiting(
             new TaskId(1),

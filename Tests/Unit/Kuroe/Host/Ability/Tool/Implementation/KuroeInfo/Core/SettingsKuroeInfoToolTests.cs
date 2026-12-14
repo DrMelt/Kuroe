@@ -9,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 public sealed class SettingsKuroeInfoToolTests
 {
     [Fact(DisplayName = "描述渲染分节与来源标记")]
-    public void Describe_renders_sections_and_source_marks()
+    public void DescribeRendersSectionsAndSourceMarks()
     {
         SettingsKuroeInfoTool tool = new(new FakeSettings());
 

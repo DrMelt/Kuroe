@@ -13,7 +13,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.StaticGraph;
 public sealed class NodeGraphTests
 {
     [Fact(DisplayName = "节点图按路径定位执行节点")]
-    public void NodeGraph_locates_executables_by_path()
+    public void NodeGraphLocatesExecutablesByPath()
     {
         var graph = new NodeGraph(
         [new Port(new PortName("目标"), PortTypes.Text)],

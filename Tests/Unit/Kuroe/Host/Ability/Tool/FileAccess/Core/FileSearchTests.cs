@@ -15,7 +15,7 @@ public sealed class FileSearchTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "搜索按路径顺序返回匹配")]
-    public void Search_returns_matches_in_path_order()
+    public void SearchReturnsMatchesInPathOrder()
     {
         _files.AddFile(Path.Combine(_root, "b.txt"), "needle\n");
         _files.AddFile(Path.Combine(_root, "a.txt"), "first\nneedle\n");
@@ -31,7 +31,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "文件搜索按范围与名称过滤")]
-    public void Search_filters_by_scope_and_name()
+    public void SearchFiltersByScopeAndName()
     {
         _files.AddFile(Path.Combine(_root, "Source", "a.cs"), "needle\n");
         _files.AddFile(Path.Combine(_root, "Source", "b.md"), "needle\n");
@@ -44,7 +44,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索限制到显式文件并去重重叠")]
-    public void Search_restricts_to_explicit_files_and_deduplicates_overlaps()
+    public void SearchRestrictsToExplicitFilesAndDeduplicatesOverlaps()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle\n");
         _files.AddFile(Path.Combine(_root, "b.txt"), "needle\n");
@@ -56,7 +56,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索按名称过滤显式文件")]
-    public void Search_filters_explicit_files_by_name()
+    public void SearchFiltersExplicitFilesByName()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle\n");
 
@@ -67,7 +67,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "文件搜索跳过禁止目录")]
-    public void Search_skips_denied_directories()
+    public void SearchSkipsDeniedDirectories()
     {
         _files.AddFile(Path.Combine(_root, ".kuroe", "catalog.json"), "needle\n");
         _files.AddFile(Path.Combine(_root, ".git", "config"), "needle\n");
@@ -80,7 +80,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索跳过二进制文件")]
-    public void Search_skips_binary_files()
+    public void SearchSkipsBinaryFiles()
     {
         _files.AddFile(Path.Combine(_root, "text.txt"), "needle\n");
         _files.AddBytes(Path.Combine(_root, "binary.bin"), [0x6E, 0x65, 0x65, 0x64, 0x6C, 0x65, 0x00, 0x0A]);
@@ -93,7 +93,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索读取带 BOM 的 UTF-16 文件")]
-    public void Search_reads_utf16_files_with_bom()
+    public void SearchReadsUtf16FilesWithBom()
     {
         _files.AddFile(Path.Combine(_root, "utf16.txt"), "needle", Encoding.Unicode);
 
@@ -104,7 +104,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索在数量上限处停止扫描后续文件")]
-    public void Search_stops_scanning_later_files_at_the_occurrence_limit()
+    public void SearchStopsScanningLaterFilesAtTheOccurrenceLimit()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle\nneedle\nneedle\n");
         _files.AddFile(Path.Combine(_root, "b.txt"), "needle\n");
@@ -116,7 +116,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索可以只返回匹配位置")]
-    public void Search_can_return_only_match_positions()
+    public void SearchCanReturnOnlyMatchPositions()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "before\r\nneedle\r\nafter");
 
@@ -132,7 +132,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "隐藏匹配内容时仍按数量上限停止")]
-    public void Search_stops_at_the_occurrence_limit_when_text_is_hidden()
+    public void SearchStopsAtTheOccurrenceLimitWhenTextIsHidden()
     {
         _files.AddFile(
             Path.Combine(_root, "a.txt"),
@@ -145,7 +145,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索统计一行中的全部匹配")]
-    public void Search_counts_all_occurrences_on_a_line()
+    public void SearchCountsAllOccurrencesOnALine()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle needle\n");
 
@@ -158,7 +158,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索在匹配数量上限处停止")]
-    public void Search_stops_at_the_occurrence_limit()
+    public void SearchStopsAtTheOccurrenceLimit()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle\nneedle\nneedle\n");
 
@@ -171,7 +171,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索统计不重叠的匹配")]
-    public void Search_counts_non_overlapping_occurrences()
+    public void SearchCountsNonOverlappingOccurrences()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "aaa\n");
 
@@ -183,7 +183,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索拒绝非正的匹配数量上限")]
-    public void Search_rejects_a_non_positive_occurrence_limit()
+    public void SearchRejectsANonPositiveOccurrenceLimit()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
             .Search(Selection([]), Query("needle"), new TextSearchOptions(0));
@@ -193,7 +193,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索按原文换行给出行号")]
-    public void Search_reports_lines_from_original_newlines()
+    public void SearchReportsLinesFromOriginalNewlines()
     {
         _files.AddFile(Path.Combine(_root, "mixed.txt"), "a1\r\na2\ra3\na4");
 
@@ -204,7 +204,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索把 CRLF 当作普通匹配置换")]
-    public void Search_treats_crlf_as_ordinary_match_text()
+    public void SearchTreatsCrlfAsOrdinaryMatchText()
     {
         _files.AddFile(Path.Combine(_root, "crlf.txt"), "needle\r\n");
 
@@ -219,7 +219,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索不归一 CRLF 与 LF")]
-    public void Search_does_not_normalize_line_endings()
+    public void SearchDoesNotNormalizeLineEndings()
     {
         _files.AddFile(Path.Combine(_root, "crlf.txt"), "a\r\nb");
 
@@ -227,7 +227,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "正则点号默认不匹配换行")]
-    public void Search_dot_does_not_match_newline_by_default()
+    public void SearchDotDoesNotMatchNewlineByDefault()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "a\nb");
 
@@ -236,7 +236,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索截断长匹配并保留后续匹配")]
-    public void Search_truncates_a_long_match_and_keeps_later_matches()
+    public void SearchTruncatesALongMatchAndKeepsLaterMatches()
     {
         _files.AddFile(
             Path.Combine(_root, "long.txt"),
@@ -260,7 +260,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "展示上限之后的匹配仍保持可见")]
-    public void Search_keeps_the_match_after_the_display_limit_visible()
+    public void SearchKeepsTheMatchAfterTheDisplayLimitVisible()
     {
         _files.AddFile(
             Path.Combine(_root, "long.txt"),
@@ -276,7 +276,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索返回长匹配的原文前缀")]
-    public void Search_returns_the_prefix_of_a_long_match()
+    public void SearchReturnsThePrefixOfALongMatch()
     {
         string line = $"{new string('a', 700)}needle{new string('b', 794)}";
         _files.AddFile(Path.Combine(_root, "long.txt"), line);
@@ -291,7 +291,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索不拆分长匹配前缀边缘的代理对")]
-    public void Search_does_not_split_surrogate_pairs_at_the_prefix_edge()
+    public void SearchDoesNotSplitSurrogatePairsAtThePrefixEdge()
     {
         string emoji = char.ConvertFromUtf32(0x1F600);
         string line = $"{new string('a', 999)}{emoji}{new string('b', 100)}";
@@ -307,7 +307,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "展示达到上限的匹配不截断")]
-    public void Search_keeps_a_match_at_the_display_limit_untruncated()
+    public void SearchKeepsAMatchAtTheDisplayLimitUntruncated()
     {
         string line = new('a', TextSearchMatch.DisplayLimit);
         _files.AddFile(Path.Combine(_root, "exact.txt"), line);
@@ -322,7 +322,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索拒绝缺少范围")]
-    public void Search_rejects_a_missing_scope()
+    public void SearchRejectsAMissingScope()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
             .Search(Selection(["nope"]), Query("needle"), new TextSearchOptions(int.MaxValue));
@@ -332,7 +332,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索区分大小写")]
-    public void Search_is_case_sensitive()
+    public void SearchIsCaseSensitive()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "Needle\n");
 
@@ -340,7 +340,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "文件搜索接受空白模式")]
-    public void Search_accepts_a_whitespace_pattern()
+    public void SearchAcceptsAWhitespacePattern()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "a b\n");
 
@@ -350,7 +350,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索使用正则默认锚点")]
-    public void Search_uses_default_regex_anchors()
+    public void SearchUsesDefaultRegexAnchors()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "L1\nL22\nL333\n");
 
@@ -362,7 +362,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索跨行匹配原文换行")]
-    public void Search_matches_across_lines()
+    public void SearchMatchesAcrossLines()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "a\nb");
 
@@ -378,7 +378,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索统计一行中的正则匹配")]
-    public void Search_counts_regex_occurrences_on_a_line()
+    public void SearchCountsRegexOccurrencesOnALine()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "a1 b22 c333\n");
 
@@ -390,7 +390,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索让正则匹配在数量上限处停止")]
-    public void Search_stops_a_regex_at_the_occurrence_limit()
+    public void SearchStopsARegexAtTheOccurrenceLimit()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "a a a a\n");
 
@@ -403,7 +403,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "搜索按名称排除目录子树")]
-    public void Search_excludes_a_directory_subtree_by_name()
+    public void SearchExcludesADirectorySubtreeByName()
     {
         _files.AddFile(Path.Combine(_root, "Tests", "a.cs"), "needle\n");
         _files.AddFile(Path.Combine(_root, "Source", "b.cs"), "needle\n");
@@ -415,7 +415,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "名称包含区分大小写")]
-    public void Search_name_include_is_case_sensitive()
+    public void SearchNameIncludeIsCaseSensitive()
     {
         _files.AddFile(Path.Combine(_root, "A.CS"), "needle\n");
         _files.AddFile(Path.Combine(_root, "b.cs"), "needle\n");
@@ -427,7 +427,7 @@ public sealed class FileSearchTests
     }
 
     [Fact(DisplayName = "每个文件只收集首个匹配")]
-    public void Search_collects_the_first_match_per_file()
+    public void SearchCollectsTheFirstMatchPerFile()
     {
         _files.AddFile(Path.Combine(_root, "a.txt"), "needle\nneedle\n");
         _files.AddFile(Path.Combine(_root, "b.txt"), "needle\nneedle\n");

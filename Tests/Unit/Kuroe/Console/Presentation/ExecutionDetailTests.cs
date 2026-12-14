@@ -19,7 +19,7 @@ public sealed class ExecutionDetailTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 10, 0, TimeSpan.Zero);
 
     [Fact(DisplayName = "概要给出任务、节点、轮次、状态与起止耗时，正文完整")]
-    public void Summary_states_the_general_execution_facts_without_truncation()
+    public void SummaryStatesTheGeneralExecutionFactsWithoutTruncation()
     {
         string title = new('题', 120);
         TaskSnapshot task = Task(Step("节点甲")) with { Title = title };
@@ -42,7 +42,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "执行器数据来自表现目录，正文按文本形态完整展示")]
-    public void Executor_data_comes_from_the_presentation_catalog()
+    public void ExecutorDataComesFromThePresentationCatalog()
     {
         PageTimelineItem executor = Item(
             Detail().Segments(Task(Step("节点甲")), TaskSnapshots.Snapshot(7), Now),
@@ -62,7 +62,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "没有提供者时在执行器位置给出错误正文且保留通用项")]
-    public void A_missing_provider_reports_an_error_item()
+    public void AMissingProviderReportsAnErrorItem()
     {
         ExecutionDetail detail = new(new ExecutionPresentationCatalog());
         IReadOnlyList<PageSegment> segments =
@@ -78,7 +78,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "时间线按概要、输入、输出、执行器表现、失败与过程记录的次序给出")]
-    public void The_items_follow_the_documented_order()
+    public void TheItemsFollowTheDocumentedOrder()
     {
         TaskSnapshot task = TaskWithRecords(Step("节点甲"), []);
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Failed) with
@@ -97,7 +97,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "输入取值按端口、类型、来源与分段组织，完整内容都保留")]
-    public void Inputs_keep_port_type_source_parts_and_the_full_value()
+    public void InputsKeepPortTypeSourcePartsAndTheFullValue()
     {
         string longText = new('值', 200);
         ExecutionSnapshot baseExecution = TaskSnapshots.Snapshot(
@@ -144,7 +144,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "消息呈现方式把 LLM 输入拆成实际上下文消息")]
-    public void Message_presentation_renders_actual_context_messages()
+    public void MessagePresentationRendersActualContextMessages()
     {
         ExecutionSnapshot baseExecution = TaskSnapshots.Snapshot(
             7,
@@ -220,7 +220,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "同一输入端口的多条消息标题带序号")]
-    public void Duplicate_input_ports_number_message_titles()
+    public void DuplicateInputPortsNumberMessageTitles()
     {
         ExecutionSnapshot baseExecution = TaskSnapshots.Snapshot(
             7,
@@ -257,7 +257,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "输出取值按端口、类型、触发位、产出方与分段组织，完整内容都保留")]
-    public void Outputs_keep_port_kind_trigger_origin_parts_and_the_full_value()
+    public void OutputsKeepPortKindTriggerOriginPartsAndTheFullValue()
     {
         ExecutionPortName port = new("结论");
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(
@@ -302,7 +302,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "没有产出时给完整提示")]
-    public void No_output_produces_a_hint_body()
+    public void NoOutputProducesAHintBody()
     {
         PageTimelineItem outputs = Item(
             Detail().Segments(Task(Step("节点甲")), TaskSnapshots.Snapshot(7), Now),
@@ -314,7 +314,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "没有产出时仍给出契约端口与未交回端口")]
-    public void No_output_still_shows_contract_port_status()
+    public void NoOutputStillShowsContractPortStatus()
     {
         ExecutionPortName port = new("结论");
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(
@@ -332,7 +332,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "失败说明进入独立项，保留完整换行并默认展开")]
-    public void Failures_form_a_full_item()
+    public void FailuresFormAFullItem()
     {
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Failed) with
         {
@@ -351,7 +351,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "过程记录按发生顺序给出完整原文，只取该执行的条目")]
-    public void Records_follow_the_original_order_and_keep_full_text()
+    public void RecordsFollowTheOriginalOrderAndKeepFullText()
     {
         string longText = new('记', 300);
         ProcessRecordEntry first = new(
@@ -377,7 +377,7 @@ public sealed class ExecutionDetailTests
     }
 
     [Fact(DisplayName = "已收口执行没有记录时给出空提示项")]
-    public void A_settled_execution_without_records_reports_an_empty_item()
+    public void ASettledExecutionWithoutRecordsReportsAnEmptyItem()
     {
         PageTimelineItem empty = Item(
             Detail().Segments(Task(Step("节点甲")), TaskSnapshots.Snapshot(7, ExecutionState.Succeeded), Now),

@@ -21,7 +21,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
 public sealed class KuroeInfoOutputLimitTests
 {
     [Fact(DisplayName = "任务列表按上限截断并给出总数")]
-    public void ListTasks_truncates_at_the_limit()
+    public void ListTasksTruncatesAtTheLimit()
     {
         int count = KuroeInfoOutputLimit.Tasks + 1;
         FakeTaskReader reader = new([.. Enumerable.Range(1, count).Select(Task)]);
@@ -35,7 +35,7 @@ public sealed class KuroeInfoOutputLimitTests
     }
 
     [Fact(DisplayName = "任务详情按上限截断执行、开始输入与待处理提问")]
-    public void GetTask_truncates_executions_inputs_and_questions()
+    public void GetTaskTruncatesExecutionsInputsAndQuestions()
     {
         TaskSnapshot task = Task(1) with
         {
@@ -108,7 +108,7 @@ public sealed class KuroeInfoOutputLimitTests
     }
 
     [Fact(DisplayName = "执行详情截断过程记录、输入与失败说明")]
-    public void GetExecution_truncates_process_inputs_and_failure()
+    public void GetExecutionTruncatesProcessInputsAndFailure()
     {
         ExecutionSnapshot execution = Execution(Task(1), 1) with
         {

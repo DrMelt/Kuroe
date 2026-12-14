@@ -18,7 +18,7 @@ public sealed class FlowProviderSourceTests
     private static Execution.ExecutionRuntime Runtime() =>
         new(new Execution.ExecutionDispatcher(), TimeProvider.System);
     [Fact(DisplayName = "身份按实现查找提供方")]
-    public void Identity_finds_provider_by_implementation()
+    public void IdentityFindsProviderByImplementation()
     {
         FlowProvider first = Provider("first");
         FlowProvider second = Provider("second");
@@ -31,7 +31,7 @@ public sealed class FlowProviderSourceTests
     }
 
     [Fact(DisplayName = "未知实现返回错误")]
-    public void Unknown_implementation_returns_an_error()
+    public void UnknownImplementationReturnsAnError()
     {
         FlowProviderSource source = new([Provider("first")]);
 
@@ -41,7 +41,7 @@ public sealed class FlowProviderSourceTests
     }
 
     [Fact(DisplayName = "同一身份的多个提供方被拒绝")]
-    public void Several_providers_for_the_same_identity_are_rejected()
+    public void SeveralProvidersForTheSameIdentityAreRejected()
     {
         FlowProviderSource source = new([Provider("same"), Provider("same")]);
 
@@ -51,7 +51,7 @@ public sealed class FlowProviderSourceTests
     }
 
     [Fact(DisplayName = "名称解析到拥有它的提供方")]
-    public void Name_resolves_the_provider_that_owns_it()
+    public void NameResolvesTheProviderThatOwnsIt()
     {
         FlowProvider first = Provider("first");
         FlowProvider second = Provider("second");
@@ -63,7 +63,7 @@ public sealed class FlowProviderSourceTests
     }
 
     [Fact(DisplayName = "同名多实现按实现解析")]
-    public void Same_name_resolves_the_selected_implementation()
+    public void SameNameResolvesTheSelectedImplementation()
     {
         FlowProvider first = Provider("共享", "graph");
         FlowProvider second = Provider("共享", "maf");
@@ -75,7 +75,7 @@ public sealed class FlowProviderSourceTests
     }
 
     [Fact(DisplayName = "恢复使用身份选中的提供方")]
-    public void Restore_uses_the_provider_selected_by_the_identity()
+    public void RestoreUsesTheProviderSelectedByTheIdentity()
     {
         FlowProvider first = Provider("first");
         FlowProvider second = Provider("second");

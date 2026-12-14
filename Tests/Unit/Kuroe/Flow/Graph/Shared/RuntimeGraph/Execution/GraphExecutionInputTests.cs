@@ -12,7 +12,7 @@ public sealed class GraphExecutionInputTests
     private static readonly PortName Content = new("正文");
 
     [Fact(DisplayName = "默认执行次数与输入")]
-    public void Defaults_execution_count_and_inputs()
+    public void DefaultsExecutionCountAndInputs()
     {
         GraphExecutionInput input = Input();
 
@@ -21,7 +21,7 @@ public sealed class GraphExecutionInputTests
     }
 
     [Fact(DisplayName = "文本来自输入取值")]
-    public void Text_reads_input_values()
+    public void TextReadsInputValues()
     {
         GraphExecutionInput input = Input(Value("内容"));
 
@@ -29,7 +29,7 @@ public sealed class GraphExecutionInputTests
     }
 
     [Fact(DisplayName = "同端口多段取值按空行连接")]
-    public void Multiple_values_join_with_blank_lines()
+    public void MultipleValuesJoinWithBlankLines()
     {
         GraphExecutionInput input = Input(Value("一"), Value("二"));
 
@@ -37,7 +37,7 @@ public sealed class GraphExecutionInputTests
     }
 
     [Fact(DisplayName = "未声明端口没有文本")]
-    public void Undeclared_port_has_no_text()
+    public void UndeclaredPortHasNoText()
     {
         GraphExecutionInput input = Input();
 

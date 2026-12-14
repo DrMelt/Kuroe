@@ -15,7 +15,7 @@ public sealed class ToolFaceTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
 
     [Fact(DisplayName = "文件工具加入工具面")]
-    public void File_tools_join_the_tool_face()
+    public void FileToolsJoinTheToolFace()
     {
         using ServiceProvider provider = Services();
 
@@ -30,7 +30,7 @@ public sealed class ToolFaceTests : IDisposable
     }
 
     [Fact(DisplayName = "源码工具加入工具面")]
-    public void Source_tools_join_the_tool_face()
+    public void SourceToolsJoinTheToolFace()
     {
         using ServiceProvider provider = Services();
 
@@ -41,7 +41,7 @@ public sealed class ToolFaceTests : IDisposable
     }
 
     [Fact(DisplayName = "信息工具加入工具面")]
-    public void Information_tools_join_the_tool_face()
+    public void InformationToolsJoinTheToolFace()
     {
         using ServiceProvider provider = Services();
 

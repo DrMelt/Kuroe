@@ -7,7 +7,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class TruncationTests
 {
     [Fact(DisplayName = "截断不拆开代理对")]
-    public void Cutting_keeps_surrogate_pairs_together()
+    public void CuttingKeepsSurrogatePairsTogether()
     {
         (string text, bool truncated) = Truncation.Cut("😀😀", 1);
 
@@ -16,14 +16,14 @@ public sealed class TruncationTests
     }
 
     [Fact(DisplayName = "未超过上限时原样返回且不标截断")]
-    public void Short_text_is_not_marked()
+    public void ShortTextIsNotMarked()
     {
         Assert.Equal(("甲乙", false), Truncation.Cut("甲乙", 2));
         Assert.Equal("甲乙", Truncation.Marked("甲乙", 2));
     }
 
     [Fact(DisplayName = "超过上限时追加截断标注")]
-    public void Long_text_is_marked()
+    public void LongTextIsMarked()
     {
         Assert.Equal($"甲{Truncation.Mark}", Truncation.Marked("甲乙", 1));
     }

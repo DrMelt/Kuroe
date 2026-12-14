@@ -7,7 +7,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class RepositoryStructureTests
 {
     [Fact(DisplayName = "InternalsVisibleTo 只指向对应测试程序集")]
-    public void InternalsVisibleTo_only_targets_the_matching_test_assembly()
+    public void InternalsVisibleToOnlyTargetsTheMatchingTestAssembly()
     {
         foreach (string project in ProjectFiles(SourceRoot))
         {
@@ -21,7 +21,7 @@ public sealed class RepositoryStructureTests
     }
 
     [Fact(DisplayName = "共享测试项目只引用共享源码与工具内核")]
-    public void Shared_test_projects_reference_only_shared_source_and_tool_kernel()
+    public void SharedTestProjectsReferenceOnlySharedSourceAndToolKernel()
     {
         IReadOnlyList<string> projects = [.. ProjectFiles(TestsRoot).Where(IsSharedTestProject)];
 
@@ -41,7 +41,7 @@ public sealed class RepositoryStructureTests
     }
 
     [Fact(DisplayName = "编译集成测试不引用宿主")]
-    public void Compilation_integration_tests_stay_out_of_the_host()
+    public void CompilationIntegrationTestsStayOutOfTheHost()
     {
         IReadOnlyList<string> projects = [.. ProjectFiles(TestsRoot).Where(IsCompilationIntegrationTestProject)];
 
@@ -59,7 +59,7 @@ public sealed class RepositoryStructureTests
     }
 
     [Fact(DisplayName = "测试应用共享包集中声明")]
-    public void Test_app_packages_are_declared_once_for_all_test_projects()
+    public void TestAppPackagesAreDeclaredOnceForAllTestProjects()
     {
         string shared = Path.Combine(TestsRoot, "Directory.Build.props");
         string supportRoot = Path.Combine(TestsRoot, "Support");

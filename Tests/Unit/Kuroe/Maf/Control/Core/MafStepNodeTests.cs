@@ -16,7 +16,7 @@ public sealed class MafStepNodeTests
     private const string Target = "目标";
 
     [Fact(DisplayName = "开始执行器向多个入口发送消息")]
-    public async Task Start_executor_starts_every_entry()
+    public async Task StartExecutorStartsEveryEntry()
     {
         RunRecorder recorder = new();
         MafStep first = Step(Source, new EmptyPlans(), recorder);
@@ -30,7 +30,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "开始即可启动的步骤不等待上游消息")]
-    public async Task Starts_on_start_step_runs_without_an_entry()
+    public async Task StartsOnStartStepRunsWithoutAnEntry()
     {
         RunRecorder recorder = new();
         MafStep first = Step(Source, new EmptyPlans(), recorder);
@@ -46,7 +46,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "汇合步骤等待全部组来源并聚合文本")]
-    public async Task Join_step_waits_for_all_sources_and_aggregates_text()
+    public async Task JoinStepWaitsForAllSourcesAndAggregatesText()
     {
         RunRecorder recorder = new();
         MafStep first = Step(Source, new EmptyPlans(), recorder);
@@ -68,7 +68,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "输入不齐备时不产生步骤执行事件")]
-    public async Task A_step_without_ready_inputs_has_no_execution_events()
+    public async Task AStepWithoutReadyInputsHasNoExecutionEvents()
     {
         RunRecorder recorder = new();
         MafStep silent = new(
@@ -97,7 +97,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "外部激活只响应开始消息")]
-    public async Task External_step_runs_only_from_the_start_message()
+    public async Task ExternalStepRunsOnlyFromTheStartMessage()
     {
         RunRecorder recorder = new();
         MafStep source = Step("来源", new EmptyPlans(), recorder);
@@ -118,7 +118,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "步骤失败产生失败事件且不产生完成事件")]
-    public async Task A_failed_step_reports_failure_without_completion()
+    public async Task AFailedStepReportsFailureWithoutCompletion()
     {
         RunRecorder recorder = new(failure: "执行失败");
         MafStep step = Step("失败", new EmptyPlans(), recorder);
@@ -135,7 +135,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "状态键区分包含分隔符的不同绑定")]
-    public void State_keys_do_not_collide_on_separators()
+    public void StateKeysDoNotCollideOnSeparators()
     {
         Assert.NotEqual(
             MafStateKey.Binding("a|b", "c", string.Empty),
@@ -143,7 +143,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "组 OR 先满足的组启动步骤且只执行一次")]
-    public async Task Group_or_starts_once_from_the_first_ready_group()
+    public async Task GroupOrStartsOnceFromTheFirstReadyGroup()
     {
         RunRecorder recorder = new();
         MafStep first = Step(Source, new EmptyPlans(), recorder);
@@ -161,7 +161,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "Context 输出透传到下游输入")]
-    public async Task Context_output_reaches_downstream_input()
+    public async Task ContextOutputReachesDownstreamInput()
     {
         RunRecorder recorder = new(context: [new MafContextValue(Output, "上下文值", "开始")]);
         MafStep first = Step(Source, new EmptyPlans(), recorder, ExecutionPortKind.Context);
@@ -180,7 +180,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "反向触发条件接受未触发的来源")]
-    public async Task Negative_condition_accepts_a_source_that_does_not_fire()
+    public async Task NegativeConditionAcceptsASourceThatDoesNotFire()
     {
         RunRecorder recorder = new(fires: false);
         MafStep first = Step(Source, new EmptyPlans(), recorder);
@@ -202,7 +202,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "非触发输入不按来源触发位抑制")]
-    public async Task Non_trigger_input_ignores_fires()
+    public async Task NonTriggerInputIgnoresFires()
     {
         RunRecorder recorder = new(fires: false);
         MafStep source = Step("来源", new EmptyPlans(), recorder);
@@ -215,7 +215,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "环按执行上限重复推进")]
-    public async Task Loop_runs_until_the_execution_limit()
+    public async Task LoopRunsUntilTheExecutionLimit()
     {
         RunRecorder recorder = new();
         MafStep first = Step(Source, new LoopPlans(start: false, upstream: new MafNodeId(Target)), recorder, max: 2);
@@ -234,7 +234,7 @@ public sealed class MafStepNodeTests
     }
 
     [Fact(DisplayName = "开始信号与上游输入同组时由开始版本驱动")]
-    public async Task Start_signal_with_an_upstream_input_drives_the_group()
+    public async Task StartSignalWithAnUpstreamInputDrivesTheGroup()
     {
         RunRecorder recorder = new();
         MafStep source = Step("来源", new EmptyPlans(), recorder);

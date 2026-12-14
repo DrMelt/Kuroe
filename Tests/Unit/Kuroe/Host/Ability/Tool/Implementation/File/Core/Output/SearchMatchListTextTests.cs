@@ -12,7 +12,7 @@ public sealed class SearchMatchListTextTests
     private static readonly ResolvedPath Root = ResolvedPath.FromAbsolute(RootDirectory);
 
     [Fact(DisplayName = "匹配列表文本按文件分组并给出行号")]
-    public void ToString_groups_matches_by_file_with_numbered_lines()
+    public void ToStringGroupsMatchesByFileWithNumberedLines()
     {
         TextSearchMatch[] matches =
         [
@@ -32,7 +32,7 @@ public sealed class SearchMatchListTextTests
     }
 
     [Fact(DisplayName = "匹配列表文本标记截断的展示窗口")]
-    public void ToString_marks_a_truncated_display_window()
+    public void ToStringMarksATruncatedDisplayWindow()
     {
         TextSearchMatch[] matches = [new(ResolvedPath.FromAbsolute(Path.Combine(RootDirectory, "a.txt")), 1, 0, 1, 1001, "needle", 1001, true)];
 
@@ -45,7 +45,7 @@ public sealed class SearchMatchListTextTests
     }
 
     [Fact(DisplayName = "匹配列表文本在隐藏内容时只给出行号")]
-    public void ToString_renders_only_line_numbers_when_text_is_hidden()
+    public void ToStringRendersOnlyLineNumbersWhenTextIsHidden()
     {
         TextSearchMatch[] matches = [new(ResolvedPath.FromAbsolute(Path.Combine(RootDirectory, "a.txt")), 2, 3, 2, 9, null, null, null)];
 

@@ -13,7 +13,7 @@ public sealed class TaskDirectoryTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "无关目录被忽略")]
-    public void Unrelated_directories_are_ignored()
+    public void UnrelatedDirectoriesAreIgnored()
     {
         _files.AddDirectory(_root);
         _files.AddDirectory(Path.Combine(_root, "0002-审阅-一"));
@@ -31,7 +31,7 @@ public sealed class TaskDirectoryTests
     }
 
     [Fact(DisplayName = "名称被占用时报告冲突")]
-    public void An_occupied_name_reports_a_conflict()
+    public void AnOccupiedNameReportsAConflict()
     {
         TaskDirectory directory = TaskDirectory.Create(_root, _files).Value;
         _ = directory.Prepare(new TaskId(1)).Value;
@@ -43,7 +43,7 @@ public sealed class TaskDirectoryTests
     }
 
     [Fact(DisplayName = "根被文件占用时报告工作区错误")]
-    public void A_root_occupied_by_a_file_reports_the_workspace_error()
+    public void ARootOccupiedByAFileReportsTheWorkspaceError()
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
         _files.AddFile(root, "occupied");

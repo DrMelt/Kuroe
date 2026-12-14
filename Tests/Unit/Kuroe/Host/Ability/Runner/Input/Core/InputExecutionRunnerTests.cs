@@ -22,7 +22,7 @@ public sealed class InputExecutionRunnerTests
     private static readonly FlowStepPath Step = NodeStepPaths.From(Path);
 
     [Fact(DisplayName = "执行声明接收并按执行器端口返回回答")]
-    public async Task Execution_declares_reception_and_returns_the_answer()
+    public async Task ExecutionDeclaresReceptionAndReturnsTheAnswer()
     {
         StubInputChannel channel = new();
         ExecutionPortName answer = new("回答");
@@ -59,7 +59,7 @@ public sealed class InputExecutionRunnerTests
     }
 
     [Fact(DisplayName = "取消交回可解码的中断报告")]
-    public async Task A_cancellation_publishes_a_decodable_interrupted_report()
+    public async Task ACancellationPublishesADecodableInterruptedReport()
     {
         StubInputChannel channel = new();
         InputExecutionRunner runner = new(
@@ -81,7 +81,7 @@ public sealed class InputExecutionRunnerTests
     }
 
     [Fact(DisplayName = "空回答仍产出完整的执行器端口")]
-    public async Task An_empty_answer_still_produces_every_executor_port()
+    public async Task AnEmptyAnswerStillProducesEveryExecutorPort()
     {
         StubInputChannel channel = new();
         ExecutionPortName answer = new("回答");
@@ -103,7 +103,7 @@ public sealed class InputExecutionRunnerTests
     }
 
     [Fact(DisplayName = "输入执行取消拒绝等待")]
-    public async Task Cancellation_declines_the_wait()
+    public async Task CancellationDeclinesTheWait()
     {
         StubInputChannel channel = new();
         InputExecutionRunner runner = new(

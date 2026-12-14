@@ -9,7 +9,7 @@ namespace Kuroe.Kernel.Serialization.Shared.Tests;
 public sealed class JsonWritingTests
 {
     [Fact(DisplayName = "基础写侧选项保留非 ASCII 字符")]
-    public void Create_keeps_non_ascii_characters()
+    public void CreateKeepsNonAsciiCharacters()
     {
         JsonSerializerOptions options = JsonWriting.Create();
 
@@ -19,7 +19,7 @@ public sealed class JsonWritingTests
     }
 
     [Fact(DisplayName = "写侧选项保留来源的命名、缩进与空值省略")]
-    public void For_keeps_the_source_conventions()
+    public void ForKeepsTheSourceConventions()
     {
         JsonSerializerOptions options = JsonWriting.For(SourceJson.Default.Options);
         JsonTypeInfo<Sample> info = (JsonTypeInfo<Sample>)options.GetTypeInfo(typeof(Sample));

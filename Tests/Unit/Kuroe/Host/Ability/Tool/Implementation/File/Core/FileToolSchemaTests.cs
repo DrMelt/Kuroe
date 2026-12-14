@@ -8,7 +8,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests;
 public sealed class FileToolSchemaTests
 {
     [Fact(DisplayName = "读取文件 schema 只包含原文结构")]
-    public void Read_schema_has_raw_fields()
+    public void ReadSchemaHasRawFields()
     {
         JsonElement data = ReadFileTool.Definition.ReturnSchema.Json
             .GetProperty("anyOf")[0]
@@ -28,7 +28,7 @@ public sealed class FileToolSchemaTests
     }
 
     [Fact(DisplayName = "搜索 schema 把匹配内容字段生成为可选")]
-    public void Search_schema_makes_match_text_fields_optional()
+    public void SearchSchemaMakesMatchTextFieldsOptional()
     {
         JsonElement data = SearchTextTool.Definition.ReturnSchema.Json
             .GetProperty("anyOf")[0]
@@ -53,7 +53,7 @@ public sealed class FileToolSchemaTests
     }
 
     [Fact(DisplayName = "搜索 data 不包含出现次数")]
-    public void Search_schema_omits_occurrences()
+    public void SearchSchemaOmitsOccurrences()
     {
         JsonElement data = SearchTextTool.Definition.ReturnSchema.Json
             .GetProperty("anyOf")[0]
@@ -64,7 +64,7 @@ public sealed class FileToolSchemaTests
     }
 
     [Fact(DisplayName = "文件工具返回 schema 都要求基准路径")]
-    public void File_data_schemas_require_the_base_path()
+    public void FileDataSchemasRequireTheBasePath()
     {
         ToolDefinition[] definitions =
         [

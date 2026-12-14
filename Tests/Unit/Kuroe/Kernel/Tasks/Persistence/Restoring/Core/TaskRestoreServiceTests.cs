@@ -13,7 +13,7 @@ namespace Kuroe.Kernel.Tasks.Persistence.Restoring.Tests;
 public sealed class TaskRestoreServiceTests
 {
     [Fact(DisplayName = "恢复空存储返回空报告")]
-    public void Restore_empty_store_returns_empty_report()
+    public void RestoreEmptyStoreReturnsEmptyReport()
     {
         TaskLoadReport report = CreateService(new InMemoryTaskRecordStore()).Restore();
 
@@ -23,7 +23,7 @@ public sealed class TaskRestoreServiceTests
     }
 
     [Fact(DisplayName = "恢复报告存储失败")]
-    public void Restore_reports_store_failure()
+    public void RestoreReportsStoreFailure()
     {
         InMemoryTaskRecordStore store = new();
         store.AddFailure(new TaskStoreFailure(
@@ -40,7 +40,7 @@ public sealed class TaskRestoreServiceTests
     }
 
     [Fact(DisplayName = "恢复失败报告任务身份")]
-    public void Restore_failure_reports_task_identity()
+    public void RestoreFailureReportsTaskIdentity()
     {
         InMemoryTaskRecordStore store = new();
         TaskRecord record = TaskRecordFixture.Create();
@@ -60,7 +60,7 @@ public sealed class TaskRestoreServiceTests
     }
 
     [Fact(DisplayName = "租约被持有时恢复报告忙碌")]
-    public void Restore_reports_busy_when_the_lease_is_held()
+    public void RestoreReportsBusyWhenTheLeaseIsHeld()
     {
         InMemoryTaskRecordStore store = new();
         TaskRecord record = TaskRecordFixture.Create();
@@ -78,7 +78,7 @@ public sealed class TaskRestoreServiceTests
     }
 
     [Fact(DisplayName = "租约失败按任务失败报告")]
-    public void Restore_reports_lease_failure_as_task_failure()
+    public void RestoreReportsLeaseFailureAsTaskFailure()
     {
         InMemoryTaskRecordStore store = new();
         TaskRecord record = TaskRecordFixture.Create();

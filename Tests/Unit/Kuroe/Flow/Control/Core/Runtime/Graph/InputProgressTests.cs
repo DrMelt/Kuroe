@@ -14,7 +14,7 @@ namespace Kuroe.Flow.Control.Tests.Runtime.Graph;
 public sealed class InputProgressTests
 {
     [Fact(DisplayName = "消费记录每个来源的当前修订")]
-    public void Consume_records_the_current_revision_of_every_source()
+    public void ConsumeRecordsTheCurrentRevisionOfEverySource()
     {
         NodePath source = NodePath.Of("来源");
         PortName port = new("结论");
@@ -48,7 +48,7 @@ public sealed class InputProgressTests
     }
 
     [Fact(DisplayName = "发布设置修订失效保留修订")]
-    public void Publish_sets_the_revision_and_invalidate_keeps_it()
+    public void PublishSetsTheRevisionAndInvalidateKeepsIt()
     {
         InputProgress progress = new(TimeProvider.System);
         Publication publication = new(
@@ -69,7 +69,7 @@ public sealed class InputProgressTests
     }
 
     [Fact(DisplayName = "发布历史保留已失效的发布")]
-    public void Publish_history_keeps_invalidated_publications()
+    public void PublishHistoryKeepsInvalidatedPublications()
     {
         StubTimeProvider time = new(TestTime.At);
         InputProgress progress = new(time);
@@ -93,7 +93,7 @@ public sealed class InputProgressTests
     }
 
     [Fact(DisplayName = "已开始计数执行且重跑被消费")]
-    public void Started_counts_executions_and_rerun_is_consumed()
+    public void StartedCountsExecutionsAndRerunIsConsumed()
     {
         InputProgress progress = new(TimeProvider.System);
 

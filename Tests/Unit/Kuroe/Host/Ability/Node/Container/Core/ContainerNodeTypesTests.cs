@@ -6,6 +6,6 @@ namespace Kuroe.Host.Ability.Node.Container.Tests;
 public sealed class ContainerNodeTypesTests
 {
     [Fact(DisplayName = "内置名称就是文件书写的种类")]
-    public void Builtin_name_is_the_kind_written_in_files() =>
+    public void BuiltinNameIsTheKindWrittenInFiles() =>
         Assert.Equal("Container", ContainerNodeTypes.Name.Value);
 }

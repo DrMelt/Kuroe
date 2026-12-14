@@ -10,7 +10,7 @@ public sealed class JsonNodeFormatTests
     private static readonly JsonNodeFormat Format = new();
 
     [Fact(DisplayName = "读取映射定义并拒绝引用")]
-    public void Read_maps_definitions_and_rejects_references()
+    public void ReadMapsDefinitionsAndRejectsReferences()
     {
         IReadOnlyList<NodeDefinitionDescription> nodes = Ok(Format.Read(Nodes));
 
@@ -27,7 +27,7 @@ public sealed class JsonNodeFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝流程字段")]
-    public void Read_rejects_the_flows_field()
+    public void ReadRejectsTheFlowsField()
     {
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> document =
             Format.Read("""{ "Flows": [ { "Name": "默认" } ] }""");
@@ -38,7 +38,7 @@ public sealed class JsonNodeFormatTests
     }
 
     [Fact(DisplayName = "写入保留参数并往返")]
-    public void Write_keeps_parameters_and_round_trips()
+    public void WriteKeepsParametersAndRoundTrips()
     {
         IReadOnlyList<NodeDefinitionDescription> nodes = Ok(Format.Read(Nodes));
         string text = Ok(Format.Write(nodes));
@@ -51,7 +51,7 @@ public sealed class JsonNodeFormatTests
     }
 
     [Fact(DisplayName = "读取与写入保留布尔参数")]
-    public void Read_and_write_keep_boolean_parameters()
+    public void ReadAndWriteKeepBooleanParameters()
     {
         IReadOnlyList<NodeDefinitionDescription> nodes = Ok(Format.Read("""
             {

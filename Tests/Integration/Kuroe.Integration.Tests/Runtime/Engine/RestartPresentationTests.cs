@@ -31,7 +31,7 @@ public sealed class RestartPresentationTests : IDisposable
     private readonly FixedTime _clock = new(Now);
 
     [Fact(DisplayName = "重启后按记录重建快照，各执行器按身份取到自己的表现段")]
-    public void Every_executor_keeps_its_presentation_after_a_restart()
+    public void EveryExecutorKeepsItsPresentationAfterARestart()
     {
         TaskId id = Run();
         using TestEnvironment restarted = Assemble();
@@ -83,7 +83,7 @@ public sealed class RestartPresentationTests : IDisposable
     }
 
     [Fact(DisplayName = "重启后 Llm 用量与契约端口同时取自执行记录")]
-    public void The_llm_usage_and_contract_ports_come_from_the_records()
+    public void TheLlmUsageAndContractPortsComeFromTheRecords()
     {
         TaskId id = Run();
         using TestEnvironment restarted = Assemble();
@@ -97,7 +97,7 @@ public sealed class RestartPresentationTests : IDisposable
     }
 
     [Fact(DisplayName = "重启后执行过程记录随任务存档保留")]
-    public void Execution_records_survive_a_restart()
+    public void ExecutionRecordsSurviveARestart()
     {
         TaskId id = Run();
         using TestEnvironment restarted = Assemble();

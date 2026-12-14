@@ -9,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class ToolFilePathScopeTests
 {
     [Fact(DisplayName = "解析接受根目录下的路径")]
-    public void Resolve_accepts_path_under_root()
+    public void ResolveAcceptsPathUnderRoot()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");
@@ -21,7 +21,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析拒绝根目录之外的路径")]
-    public void Resolve_rejects_path_outside_root()
+    public void ResolveRejectsPathOutsideRoot()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");
@@ -35,7 +35,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析保留以点开头的名称")]
-    public void Resolve_keeps_names_starting_with_dots()
+    public void ResolveKeepsNamesStartingWithDots()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");
@@ -47,7 +47,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析使用基准目录并接受条目本身与子树")]
-    public void Resolve_uses_base_directory_and_accepts_entry_itself_and_subtree()
+    public void ResolveUsesBaseDirectoryAndAcceptsEntryItselfAndSubtree()
     {
         ResolvedPath root = Root();
         ResolvedPath working = ResolvedPath.FromAbsolute(Path.Combine(root.Value, "src"));
@@ -59,7 +59,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析先应用禁止再应用允许")]
-    public void Resolve_applies_deny_before_allow()
+    public void ResolveAppliesDenyBeforeAllow()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");
@@ -74,7 +74,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析拒绝允许列表与名称前缀之外的路径")]
-    public void Resolve_rejects_path_outside_allow_list_and_name_prefix()
+    public void ResolveRejectsPathOutsideAllowListAndNamePrefix()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");
@@ -89,7 +89,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析在没有允许列表时应用禁止")]
-    public void Resolve_applies_deny_without_allow()
+    public void ResolveAppliesDenyWithoutAllow()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");
@@ -100,7 +100,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "校验已解析路径拒绝边界外路径")]
-    public void Verify_rejects_a_path_outside_the_boundary()
+    public void VerifyRejectsAPathOutsideTheBoundary()
     {
         ResolvedPath root = Root();
         ResolvedPath outside = ResolvedPath.FromAbsolute(Path.Combine(root.Value, "..", "outside"));
@@ -113,7 +113,7 @@ public sealed class ToolFilePathScopeTests
     }
 
     [Fact(DisplayName = "解析按访问比较匹配禁止条目")]
-    public void Resolve_matches_deny_entries_with_the_access_comparison()
+    public void ResolveMatchesDenyEntriesWithTheAccessComparison()
     {
         ResolvedPath root = Root();
         ToolFilePathScope scope = new(root, root, "工作目录");

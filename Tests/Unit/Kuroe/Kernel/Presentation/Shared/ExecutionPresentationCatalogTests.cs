@@ -16,7 +16,7 @@ public sealed class ExecutionPresentationCatalogTests
     private static readonly ExecutorIdentity Second = new("test.executor.second");
 
     [Fact(DisplayName = "字段、文本、表格与树是表现元素的四种形状")]
-    public void Section_elements_are_fields_texts_tables_and_trees()
+    public void SectionElementsAreFieldsTextsTablesAndTrees()
     {
         FlowPresentationSection section = new(
             "段",
@@ -37,7 +37,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "元素与节点的色调缺省为普通，可给出语义取值")]
-    public void Tones_default_to_normal_and_carry_semantics()
+    public void TonesDefaultToNormalAndCarrySemantics()
     {
         Assert.Equal(FlowTone.Normal, new FlowSectionElement.Text(["文本"]).Tone);
         Assert.Equal(FlowTone.Success, new FlowSectionElement.Text(["文本"]) { Tone = FlowTone.Success }.Tone);
@@ -48,7 +48,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "重复的执行器身份在登记期被拒绝")]
-    public void Duplicate_executor_identity_is_rejected_when_registered()
+    public void DuplicateExecutorIdentityIsRejectedWhenRegistered()
     {
         ExecutionPresentationCatalog catalog = new();
 
@@ -61,7 +61,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "启动期校验缺少提供者的执行器身份")]
-    public void Startup_verification_rejects_a_missing_provider()
+    public void StartupVerificationRejectsAMissingProvider()
     {
         ExecutionPresentationCatalog catalog = new();
         catalog.Register(new Provider(First, "第一"));
@@ -76,7 +76,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "运行时按身份解码表现段")]
-    public void Runtime_decodes_the_section_by_identity()
+    public void RuntimeDecodesTheSectionByIdentity()
     {
         ExecutionPresentationCatalog catalog = new();
         catalog.Register(new Provider(First, "第一"));
@@ -88,7 +88,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "运行时解码失败返回错误而不退回空表现")]
-    public void Runtime_returns_an_error_when_decoding_fails()
+    public void RuntimeReturnsAnErrorWhenDecodingFails()
     {
         ExecutionPresentationCatalog catalog = new();
         catalog.Register(new Provider(First, "第一", failure: "坏掉的报告"));
@@ -100,7 +100,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "运行时不改写提供者给出的错误")]
-    public void Runtime_keeps_the_error_the_provider_gives()
+    public void RuntimeKeepsTheErrorTheProviderGives()
     {
         ExecutionPresentationCatalog catalog = new();
         catalog.Register(new Provider(First, "第一", failure: "坏掉的报告"));
@@ -111,7 +111,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "提供者抛出异常时返回报告错误")]
-    public void Runtime_turns_a_throwing_provider_into_a_report_error()
+    public void RuntimeTurnsAThrowingProviderIntoAReportError()
     {
         ExecutionPresentationCatalog catalog = new();
         catalog.Register(new ThrowingProvider(First));
@@ -124,7 +124,7 @@ public sealed class ExecutionPresentationCatalogTests
     }
 
     [Fact(DisplayName = "运行时身份没有提供者时报错")]
-    public void Runtime_reports_a_missing_provider()
+    public void RuntimeReportsAMissingProvider()
     {
         ExecutionPresentationCatalog catalog = new();
 

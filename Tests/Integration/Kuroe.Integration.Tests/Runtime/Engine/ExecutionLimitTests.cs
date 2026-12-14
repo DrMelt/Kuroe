@@ -20,7 +20,7 @@ public sealed class ExecutionLimitTests
     [Theory]
     [InlineData("failed", Label = "执行失败")]
     [InlineData("uncollected", Label = "输出未收口")]
-    public void Exhausted_limit_blocks_and_rejects_rerun(string reason)
+    public void ExhaustedLimitBlocksAndRejectsRerun(string reason)
     {
         string flow = reason == "uncollected" ? SingleNodeLimitFlow : FailingNodeFlow;
 
@@ -53,7 +53,7 @@ public sealed class ExecutionLimitTests
     }
 
     [Fact(DisplayName = "容器上限是发布次数，不限制成员执行次数")]
-    public void Container_limit_does_not_cap_member_retries()
+    public void ContainerLimitDoesNotCapMemberRetries()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleExecutionContainerFlow);
         environment.Runner.FailsWhen = _ => true;
@@ -68,7 +68,7 @@ public sealed class ExecutionLimitTests
     }
 
     [Fact(DisplayName = "引用容器时覆盖库定义上限，未覆盖时继承库定义。上限属于容器自身，不传给成员")]
-    public void Reference_overrides_and_inherits_container_limit()
+    public void ReferenceOverridesAndInheritsContainerLimit()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReferenceContainerLimitFlow);
         TaskId id = environment.Submit("补齐 README");
@@ -84,7 +84,7 @@ public sealed class ExecutionLimitTests
     }
 
     [Fact(DisplayName = "引用库执行定义时覆盖库上限，未覆盖时继承库定义")]
-    public void Reference_overrides_and_inherits_library_limit()
+    public void ReferenceOverridesAndInheritsLibraryLimit()
     {
         using TestEnvironment environment = TestEnvironment.Create(LibraryLimitFlow);
         TaskId id = environment.Submit("补齐 README");
@@ -98,7 +98,7 @@ public sealed class ExecutionLimitTests
     }
 
     [Fact(DisplayName = "容器每次外部触发建立新实例，成员执行上限分别计数")]
-    public void Container_trigger_creates_new_instance_with_separate_limit()
+    public void ContainerTriggerCreatesNewInstanceWithSeparateLimit()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerRoundFlow);
 
@@ -112,7 +112,7 @@ public sealed class ExecutionLimitTests
     }
 
     [Fact(DisplayName = "容器实例记录随存档保留")]
-    public void Container_instances_are_captured()
+    public void ContainerInstancesAreCaptured()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerRoundFlow, persistTasks: true);
 

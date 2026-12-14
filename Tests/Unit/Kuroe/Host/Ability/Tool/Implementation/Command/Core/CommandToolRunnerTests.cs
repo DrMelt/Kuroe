@@ -20,7 +20,7 @@ public sealed class CommandToolRunnerTests
     private static readonly string[] PathList = ["src/a", "docs/b", "-a.txt"];
 
     [Fact(DisplayName = "执行返回合并输出与命令和退出码")]
-    public void Execute_returns_merged_output_with_command_and_exit_code()
+    public void ExecuteReturnsMergedOutputWithCommandAndExitCode()
     {
         FakeProcessRunner process = new()
         {
@@ -44,7 +44,7 @@ public sealed class CommandToolRunnerTests
     [InlineData("一 二", "\"一 二\"", Label = "含空格")]
     [InlineData("一\"二", "\"一\"\"二\"", Label = "含引号")]
     [InlineData("", "\"\"", Label = "空字符串")]
-    public void Execute_quotes_arguments_that_need_it_in_the_error_message(string value, string expected)
+    public void ExecuteQuotesArgumentsThatNeedItInTheErrorMessage(string value, string expected)
     {
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
@@ -66,7 +66,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行按定义上限截断输出")]
-    public void Execute_truncates_output_at_definition_limit()
+    public void ExecuteTruncatesOutputAtDefinitionLimit()
     {
         FakeProcessRunner process = new()
         {
@@ -83,7 +83,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行报告空输出与退出码")]
-    public void Execute_reports_empty_output_with_exit_code()
+    public void ExecuteReportsEmptyOutputWithExitCode()
     {
         FakeProcessRunner process = new()
         {
@@ -99,7 +99,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "命令返回 schema 描述调用对象")]
-    public void Return_schema_describes_the_invocation_object()
+    public void ReturnSchemaDescribesTheInvocationObject()
     {
         JsonElement data = Definition().Definition.ReturnSchema.Json
             .GetProperty("anyOf")
@@ -116,7 +116,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行把超时报告为失败")]
-    public void Execute_reports_timeout_as_failure()
+    public void ExecuteReportsTimeoutAsFailure()
     {
         FakeProcessRunner process = new()
         {
@@ -131,7 +131,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行传播进程失败")]
-    public void Execute_propagates_process_failure()
+    public void ExecutePropagatesProcessFailure()
     {
         FakeProcessRunner process = new()
         {
@@ -146,7 +146,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行传递展开实参工作目录与超时")]
-    public void Execute_passes_expanded_arguments_working_directory_and_timeout()
+    public void ExecutePassesExpandedArgumentsWorkingDirectoryAndTimeout()
     {
         string root = Root();
         CommandToolDefinition definition = new(
@@ -169,7 +169,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行把超时限制到最大值")]
-    public void Execute_clamps_timeout_to_maximum()
+    public void ExecuteClampsTimeoutToMaximum()
     {
         FakeProcessRunner process = new();
 
@@ -180,7 +180,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行把路径参数展开为绝对路径")]
-    public void Execute_expands_path_parameters_as_absolute_paths()
+    public void ExecuteExpandsPathParametersAsAbsolutePaths()
     {
         string root = Root();
         CommandToolDefinition definition = new(
@@ -207,7 +207,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行把标量路径参数展开为绝对路径")]
-    public void Execute_expands_scalar_path_parameter_as_absolute_path()
+    public void ExecuteExpandsScalarPathParameterAsAbsolutePath()
     {
         string root = Root();
         CommandToolDefinition definition = new(
@@ -227,7 +227,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行按布尔开关包含或省略固定文本项")]
-    public void Execute_includes_or_omits_a_fixed_item_by_flag()
+    public void ExecuteIncludesOrOmitsAFixedItemByFlag()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
@@ -250,7 +250,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行在启动进程前拒绝工作目录之外的路径")]
-    public void Execute_rejects_path_outside_working_directory_before_starting_process()
+    public void ExecuteRejectsPathOutsideWorkingDirectoryBeforeStartingProcess()
     {
         CommandToolDefinition definition = PathDefinition(CommandToolParameter.Path(new ToolName("path"), "路径"));
         FakeProcessRunner process = new();
@@ -267,7 +267,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行拒绝工作路径越出工作区")]
-    public void Execute_rejects_a_working_path_outside_the_workspace()
+    public void ExecuteRejectsAWorkingPathOutsideTheWorkspace()
     {
         CommandToolDefinition definition = new(
             new ToolPath("Execution"),
@@ -290,7 +290,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行按工作路径解析准入规则")]
-    public void Execute_applies_access_rules_relative_to_the_working_path()
+    public void ExecuteAppliesAccessRulesRelativeToTheWorkingPath()
     {
         string root = Root();
         CommandToolDefinition definition = new(
@@ -317,7 +317,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行在启动进程前拒绝超出允许范围的路径列表项")]
-    public void Execute_rejects_path_list_item_outside_allow_before_starting_process()
+    public void ExecuteRejectsPathListItemOutsideAllowBeforeStartingProcess()
     {
         CommandToolDefinition definition = PathDefinition(
             CommandToolParameter.PathList(new ToolName("path"), "路径", pathAccess: new ToolFilePathAccess(["src"], [])));
@@ -336,7 +336,7 @@ public sealed class CommandToolRunnerTests
     }
 
     [Fact(DisplayName = "执行从根变量解析声明工作路径")]
-    public void Execute_resolves_the_declared_working_path_from_the_root_variable()
+    public void ExecuteResolvesTheDeclaredWorkingPathFromTheRootVariable()
     {
         string root = Root();
         CommandToolDefinition definition = new(

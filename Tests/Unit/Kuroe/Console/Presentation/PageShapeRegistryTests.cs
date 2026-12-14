@@ -13,7 +13,7 @@ public sealed class PageShapeRegistryTests
     private static readonly FlowPageShape Extra = new("extra");
 
     [Fact(DisplayName = "重复登记同一形态被拒绝且先登记者不被覆盖")]
-    public void Duplicate_registration_is_rejected_and_the_first_stays()
+    public void DuplicateRegistrationIsRejectedAndTheFirstStays()
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
         FlowPageShape shape = new("sample");
@@ -27,7 +27,7 @@ public sealed class PageShapeRegistryTests
     }
 
     [Fact(DisplayName = "内置形态不被后登记者覆盖")]
-    public void A_builtin_shape_is_not_overwritten()
+    public void ABuiltinShapeIsNotOverwritten()
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
         PageSegment[] segments = [new PageSegment.Text([PageLine.Plain("正文")])];
@@ -41,7 +41,7 @@ public sealed class PageShapeRegistryTests
     }
 
     [Fact(DisplayName = "启动期一次列出全部缺失形态")]
-    public void Startup_lists_every_missing_shape()
+    public void StartupListsEveryMissingShape()
     {
         PageShapeRegistry registry = new();
 
@@ -56,7 +56,7 @@ public sealed class PageShapeRegistryTests
     }
 
     [Fact(DisplayName = "内置形态齐备时启动期校验通过")]
-    public void Startup_passes_when_every_shape_is_registered()
+    public void StartupPassesWhenEveryShapeIsRegistered()
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
 
@@ -64,7 +64,7 @@ public sealed class PageShapeRegistryTests
     }
 
     [Fact(DisplayName = "对话形态缺少工作区时返回错误而不退化为块页面")]
-    public void A_chat_shape_without_a_workspace_reports_an_error()
+    public void AChatShapeWithoutAWorkspaceReportsAnError()
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
 
@@ -77,7 +77,7 @@ public sealed class PageShapeRegistryTests
     }
 
     [Fact(DisplayName = "未登记形态取构造返回错误而不退化到块页面")]
-    public void An_unregistered_shape_reports_an_error()
+    public void AnUnregisteredShapeReportsAnError()
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
 

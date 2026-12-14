@@ -9,7 +9,7 @@ namespace Kuroe.Host.Composition.Tests.Configuration.Files;
 public sealed class KuroePathsTests
 {
     [Fact(DisplayName = "缺失或空白时使用进程目录")]
-    public void Missing_or_blank_uses_the_process_directory()
+    public void MissingOrBlankUsesTheProcessDirectory()
     {
         string cwd = Directory.GetCurrentDirectory();
 
@@ -19,14 +19,14 @@ public sealed class KuroePathsTests
     }
 
     [Fact(DisplayName = "相对路径转为绝对路径")]
-    public void Relative_path_becomes_absolute()
+    public void RelativePathBecomesAbsolute()
     {
         Assert.Equal(Path.GetFullPath("workspace"), KuroePaths.Resolve("workspace").Value.WorkingDirectory);
         Assert.Equal(Path.GetFullPath(".."), KuroePaths.Resolve("..").Value.WorkingDirectory);
     }
 
     [Fact(DisplayName = "助手记录位于助手目录下")]
-    public void Assistant_records_live_under_the_assistant_directory()
+    public void AssistantRecordsLiveUnderTheAssistantDirectory()
     {
         KuroePaths paths = KuroePaths.At(Path.Combine(Path.GetTempPath(), "kuroe-paths"));
 
@@ -36,7 +36,7 @@ public sealed class KuroePathsTests
     }
 
     [Fact(DisplayName = "非法路径被拒绝")]
-    public void Invalid_path_is_rejected()
+    public void InvalidPathIsRejected()
     {
         ErrorOr<KuroePaths> result = KuroePaths.Resolve("bad\u0000path");
 

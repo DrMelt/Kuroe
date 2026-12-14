@@ -10,7 +10,7 @@ public sealed class JsonFlowFormatTests
     private static readonly JsonFlowFormat Format = new();
 
     [Fact(DisplayName = "读取映射流程根与引用")]
-    public void Read_maps_flow_root_and_reference()
+    public void ReadMapsFlowRootAndReference()
     {
         IReadOnlyList<FlowEntry> flows = Ok(Format.Read(Flow));
 
@@ -25,7 +25,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "写入保留参数与静态模型")]
-    public void Write_keeps_parameters_and_static_model()
+    public void WriteKeepsParametersAndStaticModel()
     {
         IReadOnlyList<FlowEntry> flows = Ok(Format.Read(Flow));
         string text = Ok(Format.Write(flows));
@@ -40,7 +40,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "触发端口类型往返")]
-    public void Trigger_port_types_round_trip()
+    public void TriggerPortTypesRoundTrip()
     {
         const string flow = """
             {
@@ -61,7 +61,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "端口类型名按原样保留，类型注册由装配层判断")]
-    public void Port_type_names_are_kept_as_written()
+    public void PortTypeNamesAreKeptAsWritten()
     {
         const string flow = """
             {
@@ -78,7 +78,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "输入可选性与显式触发往返")]
-    public void Input_optionality_and_explicit_trigger_round_trip()
+    public void InputOptionalityAndExplicitTriggerRoundTrip()
     {
         const string flow = """
             {
@@ -118,7 +118,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "输出条目在所有节点共用值与发布形状")]
-    public void Output_entries_share_value_and_publish_shape_on_all_nodes()
+    public void OutputEntriesShareValueAndPublishShapeOnAllNodes()
     {
         const string flow = """
             {
@@ -145,7 +145,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝节点字段")]
-    public void Read_rejects_the_nodes_field()
+    public void ReadRejectsTheNodesField()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document =
             Format.Read("""{ "Nodes": [ { "Name": "计划", "Kind": "Llm" } ] }""");
@@ -156,7 +156,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝旧的常量字段")]
-    public void Read_rejects_the_old_constant_field()
+    public void ReadRejectsTheOldConstantField()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             {
@@ -170,7 +170,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝带名称但没有标签的引用")]
-    public void Read_rejects_a_reference_with_name_and_without_label()
+    public void ReadRejectsAReferenceWithNameAndWithoutLabel()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Nodes": [ { "Name": "副本", "Use": "计划" } ] } } ] }
@@ -182,7 +182,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "来源条件往返")]
-    public void From_condition_round_trips()
+    public void FromConditionRoundTrips()
     {
         const string flow = """
             {
@@ -211,7 +211,7 @@ public sealed class JsonFlowFormatTests
     [InlineData("Sometimes", Label = "非已知条件词")]
     [InlineData("1", Label = "数字条件一")]
     [InlineData("2", Label = "数字条件二")]
-    public void Read_rejects_an_unknown_from_condition(string condition)
+    public void ReadRejectsAnUnknownFromCondition(string condition)
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read($$"""
             {
@@ -225,7 +225,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝绑定条件对象")]
-    public void Read_rejects_a_bindings_condition_object()
+    public void ReadRejectsABindingsConditionObject()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             {
@@ -239,7 +239,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝没有引用的来源")]
-    public void Read_rejects_a_from_source_without_ref()
+    public void ReadRejectsAFromSourceWithoutRef()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             {
@@ -253,7 +253,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝未知来源键")]
-    public void Read_rejects_an_unknown_from_source_key()
+    public void ReadRejectsAnUnknownFromSourceKey()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             {
@@ -267,7 +267,7 @@ public sealed class JsonFlowFormatTests
     }
 
     [Fact(DisplayName = "读取拒绝非文本来源条件")]
-    public void Read_rejects_a_non_text_from_condition()
+    public void ReadRejectsANonTextFromCondition()
     {
         ErrorOr<IReadOnlyList<FlowEntry>> document = Format.Read("""
             {

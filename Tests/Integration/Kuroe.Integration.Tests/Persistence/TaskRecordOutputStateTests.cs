@@ -12,7 +12,7 @@ namespace Kuroe.Integration.Tests.Persistence;
 public sealed class TaskRecordOutputStateTests
 {
     [Fact(DisplayName = "存档按段保留契约段与执行器段")]
-    public void Capture_keeps_both_output_sections()
+    public void CaptureKeepsBothOutputSections()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ContextPortFlow, persistTasks: true);
         TaskId id = environment.Submit("保留两段");
@@ -29,7 +29,7 @@ public sealed class TaskRecordOutputStateTests
     }
 
     [Fact(DisplayName = "存档保留成功执行的输出状态")]
-    public void Capture_keeps_the_output_state_of_a_successful_execution()
+    public void CaptureKeepsTheOutputStateOfASuccessfulExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
         TaskId id = environment.Submit("保留输出状态");
@@ -45,7 +45,7 @@ public sealed class TaskRecordOutputStateTests
     }
 
     [Fact(DisplayName = "恢复后的执行最终产出由输出状态与执行端口计算")]
-    public async Task Restored_executions_assemble_their_output_from_the_stored_state()
+    public async Task RestoredExecutionsAssembleTheirOutputFromTheStoredState()
     {
         string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
         TestEnvironment first = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true, root: root);

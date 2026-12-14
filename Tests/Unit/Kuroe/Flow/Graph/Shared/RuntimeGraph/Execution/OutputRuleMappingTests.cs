@@ -14,14 +14,14 @@ public sealed class OutputRuleMappingTests
     private static readonly PortName Signal = new("结论");
 
     [Fact(DisplayName = "未声明规则时映射为空")]
-    public void Undeclared_rules_map_to_null()
+    public void UndeclaredRulesMapToNull()
     {
         Assert.Null(OutputRuleMapping.ToExecutionRules(null));
         Assert.Null(OutputRuleMapping.ToExecutionRules(new OutputValidation([])));
     }
 
     [Fact(DisplayName = "规则名与提示文本原样映射")]
-    public void Rule_name_and_message_are_kept()
+    public void RuleNameAndMessageAreKept()
     {
         ExecutionRuleTable table = Mapped(new OutputRule(
             "成稿",
@@ -34,7 +34,7 @@ public sealed class OutputRuleMappingTests
     }
 
     [Fact(DisplayName = "提示文本缺省时保持缺省")]
-    public void An_absent_message_stays_absent()
+    public void AnAbsentMessageStaysAbsent()
     {
         ExecutionRuleTable table = Mapped(new OutputRule("成稿", new OutputExpression.Port(Text)));
 
@@ -42,7 +42,7 @@ public sealed class OutputRuleMappingTests
     }
 
     [Fact(DisplayName = "All 与 Any 的子表达式按原顺序映射")]
-    public void Combinations_map_their_operands_in_order()
+    public void CombinationsMapTheirOperandsInOrder()
     {
         ExecutionRuleTable table = Mapped(
             new OutputRule(
@@ -63,7 +63,7 @@ public sealed class OutputRuleMappingTests
     }
 
     [Fact(DisplayName = "Not 的运算元映射")]
-    public void Not_maps_its_operand()
+    public void NotMapsItsOperand()
     {
         ExecutionRuleTable table = Mapped(
             new OutputRule("否定", new OutputExpression.Not(new OutputExpression.Port(Signal))));
@@ -73,7 +73,7 @@ public sealed class OutputRuleMappingTests
     }
 
     [Fact(DisplayName = "两种触发状态各自映射")]
-    public void Both_trigger_states_map()
+    public void BothTriggerStatesMap()
     {
         ExecutionRuleTable table = Mapped(
             new OutputRule(
@@ -90,7 +90,7 @@ public sealed class OutputRuleMappingTests
     }
 
     [Fact(DisplayName = "三种比较词与给定值映射")]
-    public void All_comparisons_map_with_their_value()
+    public void AllComparisonsMapWithTheirValue()
     {
         ExecutionRuleTable table = Mapped(
             new OutputRule(
@@ -114,7 +114,7 @@ public sealed class OutputRuleMappingTests
     }
 
     [Fact(DisplayName = "多条规则按声明序映射")]
-    public void Rules_keep_their_declared_order()
+    public void RulesKeepTheirDeclaredOrder()
     {
         ExecutionRuleTable table = Mapped(
             new OutputRule("先", new OutputExpression.Port(Text)),

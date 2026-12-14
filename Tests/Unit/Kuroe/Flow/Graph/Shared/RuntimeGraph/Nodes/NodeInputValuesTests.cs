@@ -14,7 +14,7 @@ public sealed class NodeInputValuesTests
     private static readonly PortName Approval = new("批准");
 
     [Fact(DisplayName = "文本按绑定顺序连接值")]
-    public void Text_joins_values_in_binding_order()
+    public void TextJoinsValuesInBindingOrder()
     {
         NodeInputValues values = new(
             [
@@ -28,7 +28,7 @@ public sealed class NodeInputValuesTests
     }
 
     [Fact(DisplayName = "端口没有值时文本为空")]
-    public void Text_is_empty_when_the_port_has_no_value()
+    public void TextIsEmptyWhenThePortHasNoValue()
     {
         NodeInputValues values = new([], new HashSet<PortName>());
 
@@ -38,7 +38,7 @@ public sealed class NodeInputValuesTests
     }
 
     [Fact(DisplayName = "连接判定区分没有值的端口")]
-    public void Connected_distinguishes_ports_without_values()
+    public void ConnectedDistinguishesPortsWithoutValues()
     {
         NodeInputValues values = new([], new HashSet<PortName> { Approval });
 
@@ -47,7 +47,7 @@ public sealed class NodeInputValuesTests
     }
 
     [Fact(DisplayName = "静态文本经文本读取且不进入动态值")]
-    public void Static_texts_are_read_through_text_and_stay_out_of_dynamic_values()
+    public void StaticTextsAreReadThroughTextAndStayOutOfDynamicValues()
     {
         PortName staticPort = new("静态");
         NodeInputValues values = new([], new HashSet<PortName>());
@@ -61,7 +61,7 @@ public sealed class NodeInputValuesTests
     }
 
     [Fact(DisplayName = "空静态文本保留实例")]
-    public void Empty_static_texts_keep_the_instance()
+    public void EmptyStaticTextsKeepTheInstance()
     {
         NodeInputValues values = new([], new HashSet<PortName>());
 
@@ -69,7 +69,7 @@ public sealed class NodeInputValuesTests
     }
 
     [Fact(DisplayName = "文本经同一条目读取静态端口")]
-    public void Text_reads_a_static_port_through_the_same_entry()
+    public void TextReadsAStaticPortThroughTheSameEntry()
     {
         PortName port = new("路径");
 

@@ -11,7 +11,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageRegionLayoutTests
 {
     [Fact(DisplayName = "段按内容行数排列，段之间留一行间隔")]
-    public void Segments_stack_at_their_content_height_with_a_gap()
+    public void SegmentsStackAtTheirContentHeightWithAGap()
     {
         IReadOnlyList<PageRegionSlot> plan = PageRegionLayout.Plan(
         [
@@ -40,7 +40,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "表格保留自身视口时取满剩余高度")]
-    public void A_table_keeps_its_own_viewport()
+    public void ATableKeepsItsOwnViewport()
     {
         PageSegment.Table table = new(new PageTable(["列"], [new PageTableRow(["值"])]));
 
@@ -55,7 +55,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "表格声明随正文滚动时按内容行数取高")]
-    public void A_table_can_scroll_with_the_region()
+    public void ATableCanScrollWithTheRegion()
     {
         PageSegment.Table table = new(new PageTable(["列"], [new PageTableRow(["值"])]))
         {
@@ -70,7 +70,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "时间线保留自身视口并取满剩余高度")]
-    public void A_timeline_keeps_its_own_viewport()
+    public void ATimelineKeepsItsOwnViewport()
     {
         PageSegment.Timeline timeline = new(
             [new PageTimelineItem("一", "头部", "正文", Tone.Normal, Tone.Normal, Expanded: false)]);
@@ -83,7 +83,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "只读树按内容行数取高，表单取满剩余高度")]
-    public void Only_a_form_fills_after_the_segments()
+    public void OnlyAFormFillsAfterTheSegments()
     {
         PageSegment.Tree tree = new(new PageTree([new PageTreeNode("根", [])]));
         PageForm form = new("key", "标题", [new FormField("字段")], PageCommand.SubmitDraft, "提示");
@@ -99,7 +99,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "取满高度的项之后的段自区域底部起算")]
-    public void Segments_after_the_filling_item_are_anchored_to_the_bottom()
+    public void SegmentsAfterTheFillingItemAreAnchoredToTheBottom()
     {
         PageSegment.Table table = new(new PageTable(["列"], [new PageTableRow(["值"])]));
         PageSegment text = Text("后续");
@@ -115,7 +115,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "段的实际行数可以覆盖段自身的行数")]
-    public void Actual_rows_can_override_the_segment_rows()
+    public void ActualRowsCanOverrideTheSegmentRows()
     {
         PageSegment entries = new PageSegment.Entries(
             [PageEntry.Plain("甲", Tone.Normal), PageEntry.Plain("乙", Tone.Normal)]);
@@ -128,14 +128,14 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "行数与段序列不一致时拒绝排布")]
-    public void Mismatched_rows_are_rejected()
+    public void MismatchedRowsAreRejected()
     {
         Assert.Throws<ArgumentException>(() =>
             PageRegionLayout.Plan([new PageSegment.Entries([])], [1, 2]));
     }
 
     [Fact(DisplayName = "空区域没有段，行数为零")]
-    public void An_empty_region_takes_no_rows()
+    public void AnEmptyRegionTakesNoRows()
     {
         Assert.Empty(PageRegionLayout.Plan([]));
         Assert.Equal(0, PageRegionLayout.RowsOf([]));
@@ -143,7 +143,7 @@ public sealed class PageRegionLayoutTests
     }
 
     [Fact(DisplayName = "有段或有表单即可聚焦")]
-    public void Any_segment_or_form_makes_the_region_focusable()
+    public void AnySegmentOrFormMakesTheRegionFocusable()
     {
         Assert.True(PageRegionLayout.HasFocusable([Text("一")]));
         Assert.True(PageRegionLayout.HasFocusable([new PageSegment.Table(new PageTable([], []))]));

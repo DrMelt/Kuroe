@@ -13,7 +13,7 @@ public sealed class FileContentTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "读取按上限截断并标记截断")]
-    public void Read_truncates_at_the_limit()
+    public void ReadTruncatesAtTheLimit()
     {
         _files.AddFile("big.txt", new string('a', ReadLimit + 10));
 
@@ -25,7 +25,7 @@ public sealed class FileContentTests
     }
 
     [Fact(DisplayName = "没有上限时读取返回整个文件")]
-    public void Read_without_a_limit_returns_the_whole_file()
+    public void ReadWithoutALimitReturnsTheWholeFile()
     {
         string expected = new('a', ReadLimit + 10);
         _files.AddFile("big.txt", expected);
@@ -37,7 +37,7 @@ public sealed class FileContentTests
     }
 
     [Fact(DisplayName = "读取在上限处不标记截断")]
-    public void Read_at_the_limit_is_not_truncated()
+    public void ReadAtTheLimitIsNotTruncated()
     {
         string expected = new('a', ReadLimit);
         _files.AddFile("big.txt", expected);
@@ -49,7 +49,7 @@ public sealed class FileContentTests
     }
 
     [Fact(DisplayName = "写入拒绝超出上限的内容")]
-    public void Write_rejects_content_over_the_limit()
+    public void WriteRejectsContentOverTheLimit()
     {
         FileContent.FileWriteContent written = FileContent.Write(_files, "out.txt", new string('a', WriteLimit + 1), WriteLimit);
 
@@ -59,7 +59,7 @@ public sealed class FileContentTests
     }
 
     [Fact(DisplayName = "写入在上限处保留内容")]
-    public void Write_keeps_content_at_the_limit()
+    public void WriteKeepsContentAtTheLimit()
     {
         string content = new('a', WriteLimit);
 
@@ -71,7 +71,7 @@ public sealed class FileContentTests
     }
 
     [Fact(DisplayName = "没有上限时写入保留长内容")]
-    public void Write_without_a_limit_keeps_long_content()
+    public void WriteWithoutALimitKeepsLongContent()
     {
         string content = new('a', WriteLimit + 10);
 

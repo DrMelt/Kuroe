@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class ConcurrencyTests
 {
     [Fact(DisplayName = "独立节点在并发额度内并行")]
-    public async Task Independent_nodes_run_in_parallel_within_the_limit()
+    public async Task IndependentNodesRunInParallelWithinTheLimit()
     {
         using TestEnvironment environment = TestEnvironment.Create(ParallelFlow);
         NodePath first = NodePath.Of("整体", "成员");
@@ -26,7 +26,7 @@ public sealed class ConcurrencyTests
     }
 
     [Fact(DisplayName = "多个任务在读取时并发运行")]
-    public void Several_tasks_run_concurrently_while_being_read()
+    public void SeveralTasksRunConcurrentlyWhileBeingRead()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 

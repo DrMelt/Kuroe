@@ -14,7 +14,7 @@ public sealed class OutputValidationDescriptionTests
     private static readonly FlowName Default = new("默认");
 
     [Fact(DisplayName = "带规则的流程描述经编译后定义携带规则，端口校验通过")]
-    public void Rules_reach_the_compiled_definition()
+    public void RulesReachTheCompiledDefinition()
     {
         FlowGraph compiled = Compile(FlowWithRules);
 
@@ -35,7 +35,7 @@ public sealed class OutputValidationDescriptionTests
     }
 
     [Fact(DisplayName = "规则引用未声明的输出端口在编译期被拒")]
-    public void Rule_referencing_an_unknown_port_is_rejected()
+    public void RuleReferencingAnUnknownPortIsRejected()
     {
         ErrorOr<IReadOnlyList<FlowGraph>> compiled =
             GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), Read(FlowWithUnknownPortRule));
@@ -47,7 +47,7 @@ public sealed class OutputValidationDescriptionTests
     }
 
     [Fact(DisplayName = "固定常量输出端口不能被规则引用")]
-    public void Fixed_constant_port_cannot_be_referenced()
+    public void FixedConstantPortCannotBeReferenced()
     {
         ErrorOr<IReadOnlyList<FlowGraph>> compiled =
             GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), Read(FlowWithFixedPortRule));
@@ -59,7 +59,7 @@ public sealed class OutputValidationDescriptionTests
     }
 
     [Fact(DisplayName = "库定义里的规则经引用实例继承到定义")]
-    public void Library_rules_reach_a_reference_instance()
+    public void LibraryRulesReachAReferenceInstance()
     {
         FlowGraph compiled = Compile(LibraryWithRulesFlow);
 
@@ -72,7 +72,7 @@ public sealed class OutputValidationDescriptionTests
     }
 
     [Fact(DisplayName = "库容器成员写规则时端口不在可交回集合被拒")]
-    public void Library_member_rules_are_validated()
+    public void LibraryMemberRulesAreValidated()
     {
         ErrorOr<IReadOnlyList<FlowGraph>> compiled =
             GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), Read(LibraryMemberWithUnknownPort));

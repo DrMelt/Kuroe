@@ -12,7 +12,7 @@ public sealed class TaskLeaseLifecycleTests : IDisposable
     private readonly TestEnvironment _environment = TestEnvironment.Create(TestFlows.InputFlow, persistTasks: true);
 
     [Fact(DisplayName = "提交后持有租约直到任务停止")]
-    public void Submit_holds_the_lease_until_the_task_is_stopped()
+    public void SubmitHoldsTheLeaseUntilTheTaskIsStopped()
     {
         using FileTaskLeaseStore probe = new(KuroePaths.At(_environment.Root).RecordsDirectory);
         TaskId id = _environment.Submit("占用任务");
@@ -28,7 +28,7 @@ public sealed class TaskLeaseLifecycleTests : IDisposable
     }
 
     [Fact(DisplayName = "清理已收口任务释放租约")]
-    public void Clear_settled_releases_the_lease()
+    public void ClearSettledReleasesTheLease()
     {
         using FileTaskLeaseStore probe = new(KuroePaths.At(_environment.Root).RecordsDirectory);
         TaskId id = _environment.Submit("完成占用");
@@ -44,7 +44,7 @@ public sealed class TaskLeaseLifecycleTests : IDisposable
     }
 
     [Fact(DisplayName = "关闭释放租约")]
-    public async Task Shutdown_releases_the_lease()
+    public async Task ShutdownReleasesTheLease()
     {
         using FileTaskLeaseStore probe = new(KuroePaths.At(_environment.Root).RecordsDirectory);
         TaskId id = _environment.Submit("退出占用");

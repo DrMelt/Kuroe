@@ -7,7 +7,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class KernelExecutionTests
 {
     [Fact(DisplayName = "执行共享层不引用其他项目")]
-    public void Execution_shared_project_has_no_project_references()
+    public void ExecutionSharedProjectHasNoProjectReferences()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -19,7 +19,7 @@ public sealed class KernelExecutionTests
     }
 
     [Fact(DisplayName = "执行核只引用执行契约")]
-    public void Execution_core_references_only_execution_contracts()
+    public void ExecutionCoreReferencesOnlyExecutionContracts()
     {
         string shared = Path.Combine(
             KernelRoot,
@@ -36,7 +36,7 @@ public sealed class KernelExecutionTests
     }
 
     [Fact(DisplayName = "执行记录项目只引用执行共享层")]
-    public void Execution_records_project_references_only_execution_shared()
+    public void ExecutionRecordsProjectReferencesOnlyExecutionShared()
     {
         string project = Path.Combine(
             KernelRoot,
@@ -54,7 +54,7 @@ public sealed class KernelExecutionTests
     }
 
     [Fact(DisplayName = "执行记录保存来源标识")]
-    public void Execution_records_capture_the_source_key()
+    public void ExecutionRecordsCaptureTheSourceKey()
     {
         string capture = Path.Combine(
             KernelRoot, "Execution", "Records", "Shared", "ExecutionRecordCapture.cs");
@@ -63,7 +63,7 @@ public sealed class KernelExecutionTests
     }
 
     [Fact(DisplayName = "执行状态机位于执行核")]
-    public void Execution_state_machine_lives_in_core()
+    public void ExecutionStateMachineLivesInCore()
     {
         string shared = Path.Combine(KernelRoot, "Execution", "Shared");
         string core = Path.Combine(KernelRoot, "Execution", "Core");

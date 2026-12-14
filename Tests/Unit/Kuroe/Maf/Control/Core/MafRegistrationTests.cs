@@ -11,7 +11,7 @@ namespace Kuroe.Maf.Control.Tests;
 public sealed class MafRegistrationTests
 {
     [Fact(DisplayName = "注册暴露一个提供方与一个编解码器")]
-    public void Registration_exposes_one_provider_and_one_codec()
+    public void RegistrationExposesOneProviderAndOneCodec()
     {
         ServiceCollection services = new();
         FlowTemplateCatalog templates = new([]);

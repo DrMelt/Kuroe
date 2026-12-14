@@ -10,7 +10,7 @@ namespace Kuroe.Host.Composition.Tests.Catalogs;
 public sealed class ModelServiceTests
 {
     [Fact(DisplayName = "选择未注册模型被拒绝")]
-    public void Selecting_an_unregistered_model_is_rejected()
+    public void SelectingAnUnregisteredModelIsRejected()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 
@@ -21,7 +21,7 @@ public sealed class ModelServiceTests
     }
 
     [Fact(DisplayName = "没有选择时取消不改变状态")]
-    public void Unselect_without_a_selection_changes_nothing()
+    public void UnselectWithoutASelectionChangesNothing()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         Assert.False(fixture.Models.Unselect().IsError);
@@ -33,7 +33,7 @@ public sealed class ModelServiceTests
     }
 
     [Fact(DisplayName = "删除当前模型取消选择")]
-    public void Removing_the_current_model_cancels_the_selection()
+    public void RemovingTheCurrentModelCancelsTheSelection()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
 
@@ -47,7 +47,7 @@ public sealed class ModelServiceTests
     }
 
     [Fact(DisplayName = "删除未选模型保留选择")]
-    public void Removing_an_unselected_model_keeps_the_selection()
+    public void RemovingAnUnselectedModelKeepsTheSelection()
     {
         ModelServiceFixture fixture = ModelServiceFixture.Create();
         Assert.False(fixture.Catalog.AddModel(

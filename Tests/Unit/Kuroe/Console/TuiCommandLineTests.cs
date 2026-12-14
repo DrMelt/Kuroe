@@ -7,13 +7,13 @@ namespace Kuroe.Console.Tests;
 public sealed class TuiCommandLineTests
 {
     [Fact(DisplayName = "无参数时解析成功")]
-    public void Parsing_without_arguments_succeeds()
+    public void ParsingWithoutArgumentsSucceeds()
     {
         Assert.Empty(Build().Parse([]).Errors);
     }
 
     [Fact(DisplayName = "工作目录选项接受长选项与短选项")]
-    public void Work_directory_option_accepts_both_forms()
+    public void WorkDirectoryOptionAcceptsBothForms()
     {
         RootCommand root = Build();
 
@@ -22,13 +22,13 @@ public sealed class TuiCommandLineTests
     }
 
     [Fact(DisplayName = "未知选项是解析错误")]
-    public void Unknown_option_is_a_parse_error()
+    public void UnknownOptionIsAParseError()
     {
         Assert.NotEmpty(Build().Parse(["--flow", "默认"]).Errors);
     }
 
     [Fact(DisplayName = "解析出的工作目录交给运行入口")]
-    public async Task Parsed_work_directory_reaches_the_run_entry()
+    public async Task ParsedWorkDirectoryReachesTheRunEntry()
     {
         string? seen = null;
         RootCommand root = TuiCommandLine.Build(directory =>
@@ -45,7 +45,7 @@ public sealed class TuiCommandLineTests
     }
 
     [Fact(DisplayName = "运行入口的退出码原样作为命令结果")]
-    public async Task Run_exit_code_becomes_the_command_result()
+    public async Task RunExitCodeBecomesTheCommandResult()
     {
         RootCommand root = TuiCommandLine.Build(_ => Task.FromResult(ExitCodes.Failure));
 

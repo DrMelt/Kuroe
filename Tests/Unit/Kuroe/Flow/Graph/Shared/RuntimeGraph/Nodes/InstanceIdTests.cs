@@ -8,7 +8,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Nodes;
 public sealed class InstanceIdTests
 {
     [Fact(DisplayName = "根实例没有父实例与容器路径")]
-    public void Root_has_no_parent_or_container()
+    public void RootHasNoParentOrContainer()
     {
         Assert.True(InstanceId.Root.IsRoot);
         Assert.Null(InstanceId.Root.Parent);
@@ -18,7 +18,7 @@ public sealed class InstanceIdTests
     }
 
     [Fact(DisplayName = "子实例保留父实例、容器路径与序号")]
-    public void Child_keeps_parent_container_and_sequence()
+    public void ChildKeepsParentContainerAndSequence()
     {
         InstanceId id = InstanceId.Root.Child(NodePath.Of("整体", "组"), 2);
 
@@ -30,7 +30,7 @@ public sealed class InstanceIdTests
     }
 
     [Fact(DisplayName = "多层实例保留父实例链")]
-    public void Nested_instance_keeps_the_parent_chain()
+    public void NestedInstanceKeepsTheParentChain()
     {
         InstanceId outer = InstanceId.Root.Child(NodePath.Of("整体", "组"), 1);
         InstanceId inner = outer.Child(NodePath.Of("整体", "组", "子"), 3);
@@ -42,7 +42,7 @@ public sealed class InstanceIdTests
     }
 
     [Fact(DisplayName = "实例序号必须为正")]
-    public void Sequence_must_be_positive()
+    public void SequenceMustBePositive()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
             () => InstanceId.Root.Child(NodePath.Of("整体"), 0));

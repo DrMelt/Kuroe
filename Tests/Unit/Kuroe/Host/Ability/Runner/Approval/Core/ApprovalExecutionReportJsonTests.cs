@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Runner.Approval.Tests;
 public sealed class ApprovalExecutionReportJsonTests
 {
     [Fact(DisplayName = "报告负载保留非 ASCII 字符")]
-    public void The_payload_keeps_non_ascii_characters()
+    public void ThePayloadKeepsNonAsciiCharacters()
     {
         ExecutionReport report = ApprovalReportCodec.Encode(new ApprovalExecutionReportPayload(
             ExecutionReportPhase.Succeeded,

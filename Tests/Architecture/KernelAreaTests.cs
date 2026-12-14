@@ -7,7 +7,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class KernelAreaTests
 {
     [Fact(DisplayName = "Kernel 项目只引用 Kernel 与文件访问契约")]
-    public void Kernel_projects_reference_only_kernel_and_file_contracts()
+    public void KernelProjectsReferenceOnlyKernelAndFileContracts()
     {
         IReadOnlyList<string> projects = [.. ProjectFiles(KernelRoot)];
         string filesShared = Path.Combine(SourceRoot, "Files", "Shared");
@@ -25,7 +25,7 @@ public sealed class KernelAreaTests
     }
 
     [Fact(DisplayName = "输入项目只引用 Kernel 契约")]
-    public void Input_projects_reference_only_kernel_contracts()
+    public void InputProjectsReferenceOnlyKernelContracts()
     {
         string input = Path.Combine(KernelRoot, "Input");
         string shared = Path.Combine(input, "Shared", "Kuroe.Kernel.Input.Shared.csproj");
@@ -40,7 +40,7 @@ public sealed class KernelAreaTests
     }
 
     [Fact(DisplayName = "输入项目不含流程实现")]
-    public void Input_projects_stay_free_of_flow_implementation()
+    public void InputProjectsStayFreeOfFlowImplementation()
     {
         string input = Path.Combine(KernelRoot, "Input");
         string[] forbidden =

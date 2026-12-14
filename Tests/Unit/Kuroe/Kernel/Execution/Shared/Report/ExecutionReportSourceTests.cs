@@ -11,7 +11,7 @@ public sealed class ExecutionReportSourceTests
     private static readonly ExecutorIdentity Other = new("test.executor.other");
 
     [Fact(DisplayName = "初始报告带来源身份且为未记录")]
-    public void The_initial_report_is_not_recorded_with_the_source_identity()
+    public void TheInitialReportIsNotRecordedWithTheSourceIdentity()
     {
         ExecutionReportSource source = new(Executor);
 
@@ -21,7 +21,7 @@ public sealed class ExecutionReportSourceTests
     }
 
     [Fact(DisplayName = "发布另一执行器的报告被拒绝且当前报告不变")]
-    public void Publishing_a_report_from_another_executor_is_rejected()
+    public void PublishingAReportFromAnotherExecutorIsRejected()
     {
         ExecutionReportSource source = new(Executor);
         ExecutionReport report = new(Other, "test.report.v1", "{}");
@@ -32,7 +32,7 @@ public sealed class ExecutionReportSourceTests
     }
 
     [Fact(DisplayName = "发布同一执行器的报告后读取到新报告并触发通知")]
-    public void Publishing_a_matching_report_updates_the_report_and_notifies()
+    public void PublishingAMatchingReportUpdatesTheReportAndNotifies()
     {
         ExecutionReportSource source = new(Executor);
         int changed = 0;

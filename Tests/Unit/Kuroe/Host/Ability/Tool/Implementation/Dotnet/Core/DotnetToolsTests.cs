@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Dotnet.Tests;
 public sealed class DotnetToolsTests
 {
     [Fact(DisplayName = "定义覆盖读取与写入两组")]
-    public void Definitions_cover_read_and_write_groups()
+    public void DefinitionsCoverReadAndWriteGroups()
     {
         Assert.Equal(
             [
@@ -33,7 +33,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "dotnet 模板声明预期的命令行")]
-    public void Templates_declare_the_expected_command_lines()
+    public void TemplatesDeclareTheExpectedCommandLines()
     {
         Assert.Equal(
             [new("dotnet", null), new("--info", null)],
@@ -161,13 +161,13 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "每个函数把返回文本限制在八千字符")]
-    public void Every_function_caps_returned_text_at_8000_characters()
+    public void EveryFunctionCapsReturnedTextAt8000Characters()
     {
         Assert.All(DotnetTools.Definitions, definition => Assert.Equal(8000, definition.OutputLimit));
     }
 
     [Fact(DisplayName = "dotnet 读取在无参数时展开为固定命令行")]
-    public void Read_without_arguments_expands_to_fixed_command_lines()
+    public void ReadWithoutArgumentsExpandsToFixedCommandLines()
     {
         Assert.Equal(["dotnet", "--info"], Argv("dotnet/read/Info", Given()));
         Assert.Equal(["dotnet", "--list-sdks"], Argv("dotnet/read/ListSdks", Given()));
@@ -175,7 +175,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "列出包携带项目与过期选项")]
-    public void List_packages_carries_project_and_outdated()
+    public void ListPackagesCarriesProjectAndOutdated()
     {
         Assert.Equal(["dotnet", "list", "package"], Argv("dotnet/read/ListPackages", Given()));
         Assert.Equal(["dotnet", "list", "src/App", "package"], Argv("dotnet/read/ListPackages", Given(("project", "src/App"))));
@@ -191,7 +191,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "构建携带项目与配置")]
-    public void Build_carries_project_and_configuration()
+    public void BuildCarriesProjectAndConfiguration()
     {
         Assert.Equal(["dotnet", "build", "--verbosity", "quiet", "--nologo"], Argv("dotnet/write/Build", Given()));
         Assert.Equal(
@@ -206,7 +206,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "测试携带项目与过滤条件")]
-    public void Test_carries_project_and_filter()
+    public void TestCarriesProjectAndFilter()
     {
         Assert.Equal(["dotnet", "test", "--verbosity", "quiet"], Argv("dotnet/write/Test", Given()));
         Assert.Equal(
@@ -215,7 +215,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "MTP 测试携带项目或解决方案并报告 TRX")]
-    public void TestMtp_carries_project_or_solution_and_reports_trx()
+    public void TestMtpCarriesProjectOrSolutionAndReportsTrx()
     {
         Assert.Equal(
             ["dotnet", "test", "--ignore-exit-code", "8", "--verbosity", "quiet", "--", "--report-trx"],
@@ -229,7 +229,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "MTP 测试按覆盖率开关采集固定格式的报告")]
-    public void TestMtp_collects_fixed_format_coverage_when_asked()
+    public void TestMtpCollectsFixedFormatCoverageWhenAsked()
     {
         Assert.Equal(
             [
@@ -277,7 +277,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "MTP 测试拒绝项目与解决方案同时使用")]
-    public void TestMtp_rejects_project_and_solution_together()
+    public void TestMtpRejectsProjectAndSolutionTogether()
     {
         CommandToolDefinition definition = Definition("dotnet/write/TestMtp");
         ErrorOr<IReadOnlyList<string>> both = definition.CommandLine(
@@ -293,7 +293,7 @@ public sealed class DotnetToolsTests
     private static readonly string[] stringArray = ["-d", "D:/work"];
 
     [Fact(DisplayName = "运行携带项目与应用参数")]
-    public void Run_carries_project()
+    public void RunCarriesProject()
     {
         Assert.Equal(["dotnet", "run"], Argv("dotnet/write/Run", Given()));
         Assert.Equal(
@@ -310,7 +310,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "还原格式化与发布携带各自实参")]
-    public void Restore_format_and_publish_carry_their_arguments()
+    public void RestoreFormatAndPublishCarryTheirArguments()
     {
         Assert.Equal(["dotnet", "restore", "--nologo"], Argv("dotnet/write/Restore", Given()));
         Assert.Equal(["dotnet", "restore", "Kuroe.slnx", "--nologo"], Argv("dotnet/write/Restore", Given(("project", "Kuroe.slnx"))));
@@ -331,7 +331,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "验证格式化只检查不修改")]
-    public void Verify_format_checks_without_changes()
+    public void VerifyFormatChecksWithoutChanges()
     {
         Assert.Equal(
             ["dotnet", "format", "--verify-no-changes"],
@@ -348,7 +348,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "添加包携带包名与可选版本")]
-    public void Add_package_carries_package_and_optional_version()
+    public void AddPackageCarriesPackageAndOptionalVersion()
     {
         Assert.Equal(
             ["dotnet", "add", "Source/Kuroe/Console", "package", "Serilog"],
@@ -360,7 +360,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "以短横线开头的值被拒绝")]
-    public void Values_starting_with_dash_are_rejected()
+    public void ValuesStartingWithDashAreRejected()
     {
         Assert.Equal(
             "参数 project 的值不能以 - 开头。",
@@ -382,7 +382,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "dotnet 参数声明开关列表与必填值")]
-    public void Parameters_declare_switches_lists_and_required_values()
+    public void ParametersDeclareSwitchesListsAndRequiredValues()
     {
         CommandToolDefinition listPackages = Definition("dotnet/read/ListPackages");
 
@@ -412,7 +412,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "项目声明为路径参数")]
-    public void Project_is_declared_as_a_path_parameter()
+    public void ProjectIsDeclaredAsAPathParameter()
     {
         Assert.All(
             [
@@ -439,7 +439,7 @@ public sealed class DotnetToolsTests
     }
 
     [Fact(DisplayName = "dotnet 工具携带全部定义")]
-    public void Tools_carry_every_definition()
+    public void ToolsCarryEveryDefinition()
     {
         IReadOnlyList<ToolFunction> functions =
         [

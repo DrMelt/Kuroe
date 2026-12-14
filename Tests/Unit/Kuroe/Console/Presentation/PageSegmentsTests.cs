@@ -10,7 +10,7 @@ namespace Kuroe.Console.Tests.Presentation;
 public sealed class PageSegmentsTests
 {
     [Fact(DisplayName = "字段与文本各自合成一段，表格与树各成一段")]
-    public void Fields_and_text_group_and_table_and_tree_stand_alone()
+    public void FieldsAndTextGroupAndTableAndTreeStandAlone()
     {
         FlowPresentationSection section = new(
             "执行",
@@ -41,7 +41,7 @@ public sealed class PageSegmentsTests
     }
 
     [Fact(DisplayName = "段标题落在该段第一个结果上")]
-    public void The_section_title_lands_on_the_first_segment()
+    public void TheSectionTitleLandsOnTheFirstSegment()
     {
         FlowPresentationSection section = new(
             "输入取值",
@@ -57,7 +57,7 @@ public sealed class PageSegmentsTests
     }
 
     [Fact(DisplayName = "元素色调换成语义色调，普通色调的表格行不带行色调")]
-    public void Element_tones_become_semantic_tones()
+    public void ElementTonesBecomeSemanticTones()
     {
         FlowPresentationSection section = new(
             "段",
@@ -79,7 +79,7 @@ public sealed class PageSegmentsTests
     }
 
     [Fact(DisplayName = "空表现段不产生段，多个表现段按段序连接")]
-    public void Empty_sections_produce_no_segments()
+    public void EmptySectionsProduceNoSegments()
     {
         Assert.Empty(PageSegments.Of(new FlowPresentationSection("空", [])));
         Assert.Single(PageSegments.Of(
@@ -90,7 +90,7 @@ public sealed class PageSegmentsTests
     }
 
     [Fact(DisplayName = "页面形态注册表按流程给出的页面形态取页面构造")]
-    public void The_page_shape_registry_takes_the_page_construction()
+    public void ThePageShapeRegistryTakesThePageConstruction()
     {
         PageSegment[] segments = [new PageSegment.Text([PageLine.Plain("正文")])];
         PageChat chat = new(
@@ -114,7 +114,7 @@ public sealed class PageSegmentsTests
     }
 
     [Fact(DisplayName = "树节点保留语义色调")]
-    public void Tree_nodes_keep_their_tones()
+    public void TreeNodesKeepTheirTones()
     {
         FlowPresentationSection section = new(
             "树",

@@ -11,7 +11,7 @@ public sealed class FileNodeTypeDescriptionTests
     private static readonly string Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "kuroe-file-description-tests"));
 
     [Fact(DisplayName = "读取描述声明种类形状与字段")]
-    public void Read_description_declares_the_kind_shape_and_fields()
+    public void ReadDescriptionDeclaresTheKindShapeAndFields()
     {
         FileReadNodeTypeDescription description = new(Root);
 
@@ -27,7 +27,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "写入描述声明种类形状与字段")]
-    public void Write_description_declares_the_kind_shape_and_fields()
+    public void WriteDescriptionDeclaresTheKindShapeAndFields()
     {
         FileWriteNodeTypeDescription description = new(Root);
 
@@ -43,7 +43,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取保留路径与工作区根")]
-    public void Read_keeps_the_path_and_the_workspace_root()
+    public void ReadKeepsThePathAndTheWorkspaceRoot()
     {
         List<string> failures = [];
         INodeType type = new FileReadNodeTypeDescription(Root).Read(new Reader("a/b.txt"), failures.Add);
@@ -57,7 +57,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "写入保留路径与工作区根")]
-    public void Write_keeps_the_path_and_the_workspace_root()
+    public void WriteKeepsThePathAndTheWorkspaceRoot()
     {
         List<string> failures = [];
         INodeType type = new FileWriteNodeTypeDescription(Root).Read(new Reader("a/b.txt"), failures.Add);
@@ -71,7 +71,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "缺少路径被报告")]
-    public void Missing_path_is_reported()
+    public void MissingPathIsReported()
     {
         List<string> failures = [];
         _ = new FileReadNodeTypeDescription(Root).Read(new Reader(), failures.Add);
@@ -80,7 +80,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取与写入都读取最大字符数")]
-    public void MaxChars_is_read_for_read_and_write()
+    public void MaxCharsIsReadForReadAndWrite()
     {
         List<string> failures = [];
 
@@ -95,7 +95,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "读取与写入都读取变量")]
-    public void Variables_are_read_for_read_and_write()
+    public void VariablesAreReadForReadAndWrite()
     {
         Dictionary<string, string> variables = new() { ["root"] = "任务路径" };
         List<string> failures = [];
@@ -113,7 +113,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "文件节点负数最大字符数被报告")]
-    public void Negative_MaxChars_is_reported()
+    public void NegativeMaxCharsIsReported()
     {
         List<string> failures = [];
         _ = new FileReadNodeTypeDescription(Root).Read(new Reader("a.txt", -1), failures.Add);
@@ -122,7 +122,7 @@ public sealed class FileNodeTypeDescriptionTests
     }
 
     [Fact(DisplayName = "注册加入两种文件节点")]
-    public void Registration_adds_both_file_kinds()
+    public void RegistrationAddsBothFileKinds()
     {
         RecordingRegistry registry = new();
 

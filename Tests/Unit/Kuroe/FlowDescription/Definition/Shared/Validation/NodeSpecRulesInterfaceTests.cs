@@ -14,7 +14,7 @@ public sealed class NodeSpecRulesInterfaceTests
     private static readonly PortName Input = new("输入");
 
     [Fact(DisplayName = "形状之外的输入端口类型被拒绝")]
-    public void Input_port_type_outside_the_shape_is_rejected()
+    public void InputPortTypeOutsideTheShapeIsRejected()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -26,7 +26,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "未知形状跳过端口类型域检查")]
-    public void Unknown_shape_skips_port_type_domain()
+    public void UnknownShapeSkipsPortTypeDomain()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -38,7 +38,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "上下文输入上的默认值被拒绝")]
-    public void Default_value_is_rejected_on_context_input()
+    public void DefaultValueIsRejectedOnContextInput()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -52,7 +52,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "容器静态输入不能声明默认值")]
-    public void Container_static_input_cannot_declare_a_default()
+    public void ContainerStaticInputCannotDeclareADefault()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -71,7 +71,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "容器输入可以声明触发")]
-    public void Container_input_can_declare_trigger()
+    public void ContainerInputCanDeclareTrigger()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -89,7 +89,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "带值的动态输出被拒绝")]
-    public void Dynamic_output_with_value_is_rejected()
+    public void DynamicOutputWithValueIsRejected()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -102,7 +102,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "容器动态输出没有发布配置被拒绝")]
-    public void Container_dynamic_output_without_publish_is_rejected()
+    public void ContainerDynamicOutputWithoutPublishIsRejected()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("组")) with
         {
@@ -121,7 +121,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "执行节点不能声明发布配置")]
-    public void Executable_cannot_declare_publish()
+    public void ExecutableCannotDeclarePublish()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -136,7 +136,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "静态输入接受非文本类型")]
-    public void Static_input_accepts_non_text_types()
+    public void StaticInputAcceptsNonTextTypes()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -155,7 +155,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "输出端口模式必须被其类型支持")]
-    public void Port_mode_must_be_supported_by_its_type()
+    public void PortModeMustBeSupportedByItsType()
     {
         NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
         {
@@ -175,7 +175,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "给定输出类型不需要声明的类型范围")]
-    public void Given_output_types_do_not_need_a_declared_type_range()
+    public void GivenOutputTypesDoNotNeedADeclaredTypeRange()
     {
         NodeTypeShape shape = new()
         {
@@ -193,7 +193,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "给定输出端口必须匹配类型端口")]
-    public void Given_output_ports_must_match_the_type_ports()
+    public void GivenOutputPortsMustMatchTheTypePorts()
     {
         NodeTypeShape shape = new()
         {
@@ -211,7 +211,7 @@ public sealed class NodeSpecRulesInterfaceTests
     }
 
     [Fact(DisplayName = "含 at 符号的给定输出端口名被拒绝")]
-    public void Given_output_port_name_with_at_is_rejected()
+    public void GivenOutputPortNameWithAtIsRejected()
     {
         NodeTypeShape shape = new()
         {

@@ -15,7 +15,7 @@ public sealed class SourceToolTests
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "列源码目录列出根条目")]
-    public void ListSourceDirectory_lists_root_entries()
+    public void ListSourceDirectoryListsRootEntries()
     {
         _files.AddFile(Path.Combine(_root, "Kuroe", "Tools", "FileTool.cs"), "class A");
         _files.AddFile(Path.Combine(_root, "docs", "usage", "工具扩展.md"), "文档");
@@ -32,7 +32,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "列源码目录列出子目录条目")]
-    public void ListSourceDirectory_lists_subdirectory_entries()
+    public void ListSourceDirectoryListsSubdirectoryEntries()
     {
         _files.AddFile(Path.Combine(_root, "Kuroe", "Core", "Kuroe.csproj"), "<Project />");
         _files.AddFile(Path.Combine(_root, "Kuroe", "Core", "Kuroe.cs"), "class A");
@@ -51,7 +51,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "列源码目录报告空目录")]
-    public void ListSourceDirectory_reports_empty_directory()
+    public void ListSourceDirectoryReportsEmptyDirectory()
     {
         _files.AddDirectory(_root);
 
@@ -63,13 +63,13 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "列源码目录报告缺失目录")]
-    public void ListSourceDirectory_reports_missing_directory()
+    public void ListSourceDirectoryReportsMissingDirectory()
     {
         Assert.Contains("不存在", Call("ListSourceDirectory"));
     }
 
     [Fact(DisplayName = "列源码目录拒绝文件路径")]
-    public void ListSourceDirectory_rejects_file_path()
+    public void ListSourceDirectoryRejectsFilePath()
     {
         _files.AddFile(Path.Combine(_root, "Kuroe.cs"), "class A");
 
@@ -80,13 +80,13 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "列源码目录拒绝源码目录之外的路径")]
-    public void ListSourceDirectory_rejects_path_outside_source_directory()
+    public void ListSourceDirectoryRejectsPathOutsideSourceDirectory()
     {
         Assert.Contains("不在导出目录内", Call("ListSourceDirectory", ("path", "..")));
     }
 
     [Fact(DisplayName = "列源码目录按上限截断")]
-    public void ListSourceDirectory_truncates_beyond_limit()
+    public void ListSourceDirectoryTruncatesBeyondLimit()
     {
         for (int index = 1; index <= DirectoryListingLimit.MaxEntries + 1; index++)
         {
@@ -105,7 +105,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件按行号范围给出原文")]
-    public void ReadSourceFile_reads_exact_line_range()
+    public void ReadSourceFileReadsExactLineRange()
     {
         _files.AddFile(Path.Combine(_root, "Kuroe.cs"), "一\n二\n三\n四\n五\n");
 
@@ -123,7 +123,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件保留 CRLF 行终止符")]
-    public void ReadSourceFile_preserves_crlf_line_terminators()
+    public void ReadSourceFilePreservesCrlfLineTerminators()
     {
         _files.AddFile(Path.Combine(_root, "Kuroe.cs"), "一\r\n二\r\n");
 
@@ -138,7 +138,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件接受源码目录内的绝对路径")]
-    public void ReadSourceFile_accepts_absolute_path_inside_source_directory()
+    public void ReadSourceFileAcceptsAbsolutePathInsideSourceDirectory()
     {
         string file = Path.Combine(_root, "Kuroe.cs");
         _files.AddFile(file, "一\n二\n");
@@ -156,7 +156,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件接受以点开头的名称")]
-    public void ReadSourceFile_accepts_name_starting_with_dots()
+    public void ReadSourceFileAcceptsNameStartingWithDots()
     {
         _files.AddFile(Path.Combine(_root, "..foo.cs"), "一\n");
 
@@ -169,7 +169,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件默认读取整个文件并标注末尾")]
-    public void ReadSourceFile_defaults_to_the_whole_file_and_notes_file_end()
+    public void ReadSourceFileDefaultsToTheWholeFileAndNotesFileEnd()
     {
         string content = string.Concat(Enumerable.Range(1, 60).Select(line => $"L{line}\n"));
         _files.AddFile(Path.Combine(_root, "长文档.md"), content);
@@ -184,7 +184,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件空文件时范围为 1")]
-    public void ReadSourceFile_reports_the_default_range_for_an_empty_file()
+    public void ReadSourceFileReportsTheDefaultRangeForAnEmptyFile()
     {
         _files.AddFile(Path.Combine(_root, "empty.cs"), string.Empty);
 
@@ -198,7 +198,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件按总字符预算截断内容")]
-    public void ReadSourceFile_truncates_content_over_the_character_budget()
+    public void ReadSourceFileTruncatesContentOverTheCharacterBudget()
     {
         _files.AddFile(Path.Combine(_root, "long.cs"), new string('a', 12000));
 
@@ -211,7 +211,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件接受读取上限")]
-    public void ReadSourceFile_accepts_read_limit()
+    public void ReadSourceFileAcceptsReadLimit()
     {
         _files.AddFile(Path.Combine(_root, "short.cs"), "abcdef");
 
@@ -227,7 +227,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件拒绝非法读取上限")]
-    public void ReadSourceFile_rejects_invalid_read_limit()
+    public void ReadSourceFileRejectsInvalidReadLimit()
     {
         Assert.Contains(
             "maxChars",
@@ -236,7 +236,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件拒绝缺失与非法参数")]
-    public void ReadSourceFile_rejects_missing_and_illegal_arguments()
+    public void ReadSourceFileRejectsMissingAndIllegalArguments()
     {
         Assert.Contains("缺少参数 path", Call("ReadSourceFile"));
         Assert.Contains("参数 from 要写成数字", Call("ReadSourceFile", ("path", "a.cs"), ("from", "x")));
@@ -246,7 +246,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件拒绝源码目录之外的路径")]
-    public void ReadSourceFile_rejects_path_outside_source_directory()
+    public void ReadSourceFileRejectsPathOutsideSourceDirectory()
     {
         string output = Call("ReadSourceFile", ("path", ".."));
 
@@ -257,7 +257,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件拒绝目录与缺失文件")]
-    public void ReadSourceFile_rejects_directory_and_missing_file()
+    public void ReadSourceFileRejectsDirectoryAndMissingFile()
     {
         _files.AddDirectory(Path.Combine(_root, "Kuroe"));
 
@@ -269,7 +269,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "读取源码文件声明路径与行范围参数")]
-    public void ReadSourceFile_declares_path_and_range_parameters()
+    public void ReadSourceFileDeclaresPathAndRangeParameters()
     {
         ToolDefinition list = ListSourceDirectoryTool.Definition;
         ToolDefinition read = ReadSourceFileTool.Definition;
@@ -293,7 +293,7 @@ public sealed class SourceToolTests
     }
 
     [Fact(DisplayName = "导出资料返回 schema 都要求基准路径")]
-    public void Source_data_schemas_require_the_base_path()
+    public void SourceDataSchemasRequireTheBasePath()
     {
         ToolDefinition[] definitions =
         [

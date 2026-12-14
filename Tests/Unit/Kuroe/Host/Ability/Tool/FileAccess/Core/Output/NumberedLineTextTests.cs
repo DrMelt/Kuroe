@@ -8,7 +8,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests.Output;
 public sealed class NumberedLineTextTests
 {
     [Fact(DisplayName = "编号行文本对齐行号并逐行换行")]
-    public void ToString_aligns_numbers_with_lf_between_lines()
+    public void ToStringAlignsNumbersWithLfBetweenLines()
     {
         NumberedLine[] lines = [new(3, "needle"), new(12, "needle")];
 
@@ -16,7 +16,7 @@ public sealed class NumberedLineTextTests
     }
 
     [Fact(DisplayName = "编号行文本没有行时为空")]
-    public void ToString_of_no_lines_is_empty()
+    public void ToStringOfNoLinesIsEmpty()
     {
         Assert.Equal(string.Empty, new NumberedLineText([]).ToString());
     }

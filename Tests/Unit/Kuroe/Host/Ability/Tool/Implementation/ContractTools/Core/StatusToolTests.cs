@@ -17,7 +17,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.ContractTools.Tests;
 public sealed class StatusToolTests
 {
     [Fact(DisplayName = "描述渲染回合契约")]
-    public void Describe_renders_the_round_contract()
+    public void DescribeRendersTheRoundContract()
     {
         StatusTool tool = new(
             new FakeEntry(new ExecutionStatus(
@@ -40,7 +40,7 @@ public sealed class StatusToolTests
     }
 
     [Fact(DisplayName = "状态工具给出已满足的规则状态")]
-    public void Describe_renders_a_satisfied_rule()
+    public void DescribeRendersASatisfiedRule()
     {
         StatusTool tool = new(
             new FakeEntry(new ExecutionStatus(
@@ -65,7 +65,7 @@ public sealed class StatusToolTests
     }
 
     [Fact(DisplayName = "状态工具给出未满足的规则状态")]
-    public void Describe_renders_a_violated_rule()
+    public void DescribeRendersAViolatedRule()
     {
         StatusTool tool = new(
             new FakeEntry(new ExecutionStatus(
@@ -89,7 +89,7 @@ public sealed class StatusToolTests
     }
 
     [Fact(DisplayName = "状态工具给出待判定的规则状态")]
-    public void Describe_renders_a_pending_rule()
+    public void DescribeRendersAPendingRule()
     {
         StatusTool tool = new(
             new FakeEntry(new ExecutionStatus(

@@ -30,25 +30,25 @@ public sealed class MafFlowSubmissionTests
     [InlineData("", Label = "空文本")]
     [InlineData("  ", Label = "空白文本")]
     [InlineData("成员/目标", Label = "含斜杠")]
-    public void Step_id_rejects_invalid_text(string value)
+    public void StepIdRejectsInvalidText(string value)
     {
         Assert.True(MafNodeId.Create(value).IsError);
     }
 
     [Fact(DisplayName = "步骤标识去掉两侧空白")]
-    public void Step_id_trims_text()
+    public void StepIdTrimsText()
     {
         Assert.Equal(Member, MafNodeId.Create($" {Member} ").Value.Value);
     }
 
     [Fact(DisplayName = "步骤标识不能使用开始执行器的保留标识")]
-    public void Step_id_rejects_the_start_executor_id()
+    public void StepIdRejectsTheStartExecutorId()
     {
         Assert.True(MafNodeId.Create(MafFlowDefinition.StartExecutorId).IsError);
     }
 
     [Fact(DisplayName = "路径不同的节点标识不会拼接成同一标识")]
-    public void Node_ids_from_paths_do_not_collide()
+    public void NodeIdsFromPathsDoNotCollide()
     {
         MafNodeId left = MafNodeId.FromPath(MafPath.Of("组·成员", "端"));
         MafNodeId right = MafNodeId.FromPath(MafPath.Of("组", "成员·端"));
@@ -57,7 +57,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备要求每个没有默认值的开始端口")]
-    public void Prepare_requires_every_start_port_without_default()
+    public void PrepareRequiresEveryStartPortWithoutDefault()
     {
         ErrorOr<FlowSubmission> prepared = Submit([]);
 
@@ -66,7 +66,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝未知开始端口")]
-    public void Prepare_rejects_unknown_start_ports()
+    public void PrepareRejectsUnknownStartPorts()
     {
         ErrorOr<FlowSubmission> prepared = Submit([
             new StartInput(new PortName("目标"), "做点事"),
@@ -78,7 +78,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备填充声明的默认值")]
-    public void Prepare_fills_declared_defaults()
+    public void PrepareFillsDeclaredDefaults()
     {
         ErrorOr<FlowSubmission> prepared = Submit([
             new StartInput(MafFlowDefinition.ModelPort, "test-model"),
@@ -89,7 +89,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备要求模型")]
-    public void Prepare_requires_a_model()
+    public void PrepareRequiresAModel()
     {
         ErrorOr<FlowSubmission> prepared = Submit([
             new StartInput(new PortName("目标"), "做点事"),
@@ -99,7 +99,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备用当前模型补入模型开始端口")]
-    public void Prepare_fills_the_model_from_the_current_model()
+    public void PrepareFillsTheModelFromTheCurrentModel()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition([Step("唯一")], []),
@@ -112,7 +112,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "模板把模型端口标为宿主给值")]
-    public void Template_marks_the_model_port_as_host_supplied()
+    public void TemplateMarksTheModelPortAsHostSupplied()
     {
         MafFlowDefinition definition = Definition([Step("唯一")], []);
         FlowTemplateView template = new MafFlowTemplates(new MafFlowCatalog([definition]), hostModel: true)
@@ -126,7 +126,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "模板把固定开始端口标为固定值")]
-    public void Template_marks_a_fixed_start_port()
+    public void TemplateMarksAFixedStartPort()
     {
         MafFlowDefinition definition = new(
             new FlowName("测试"),
@@ -143,7 +143,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "记录编解码往返定义与状态")]
-    public void Record_codec_round_trips_definition_and_state()
+    public void RecordCodecRoundTripsDefinitionAndState()
     {
         ErrorOr<FlowSubmission> prepared = Submit([
             new StartInput(new PortName("目标"), "做点事"),
@@ -179,7 +179,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "定义指纹不一致时拒绝恢复")]
-    public void Restore_rejects_a_changed_definition_fingerprint()
+    public void RestoreRejectsAChangedDefinitionFingerprint()
     {
         MafFlowDefinition flow = TestFlow.Definition();
         MafFlowDefinitionRecord definition = new("maf", flow.Name.Value, "旧定义");
@@ -214,7 +214,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "恢复的执行器身份与报告取自执行记录")]
-    public void Restore_takes_the_executor_and_the_report_from_the_record()
+    public void RestoreTakesTheExecutorAndTheReportFromTheRecord()
     {
         RecordingGateway gateway = new();
         MafFlowDefinition flow = TestFlow.Definition();
@@ -231,7 +231,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "恢复拒绝报告身份与执行记录不一致的记录")]
-    public void Restore_rejects_a_report_with_another_executor()
+    public void RestoreRejectsAReportWithAnotherExecutor()
     {
         ExecutionReport report = new(new ExecutorIdentity("其他执行器"), "maf.test.report.v1", "{}");
 
@@ -245,7 +245,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "恢复拒绝执行器身份与步骤不一致的记录")]
-    public void Restore_rejects_a_record_with_another_executor()
+    public void RestoreRejectsARecordWithAnotherExecutor()
     {
         ExecutionReport report = new(new ExecutorIdentity("其他执行器"), "maf.test.report.v1", "{}");
 
@@ -303,7 +303,7 @@ public sealed class MafFlowSubmissionTests
         new MafFlowSubmission(new MafFlowCatalog([TestFlow.Definition()]), gateway).Restore(record);
 
     [Fact(DisplayName = "记录编解码往返定义指纹")]
-    public void Record_codec_round_trips_the_definition_fingerprint()
+    public void RecordCodecRoundTripsTheDefinitionFingerprint()
     {
         MafFlowDefinitionRecord definition = new("maf", "流程", "定义指纹");
         MafFlowStateRecord state = new(
@@ -324,7 +324,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "回到入口状态清除检查点与容器发布次数")]
-    public void Reset_for_entry_clears_checkpoint_and_container_publications()
+    public void ResetForEntryClearsCheckpointAndContainerPublications()
     {
         MafFlowDefinition definition = TestFlow.Definition();
         MafFlowState state = new(
@@ -346,7 +346,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝重复步骤标识")]
-    public void Prepare_rejects_duplicate_step_ids()
+    public void PrepareRejectsDuplicateStepIds()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
@@ -361,7 +361,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝非法步骤标识")]
-    public void Prepare_rejects_invalid_step_ids()
+    public void PrepareRejectsInvalidStepIds()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
@@ -373,7 +373,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝目标工厂错误")]
-    public void Prepare_rejects_target_factory_errors()
+    public void PrepareRejectsTargetFactoryErrors()
     {
         MafStep step = new(
             new MafNodeId("步骤"),
@@ -389,7 +389,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝目标标识不匹配")]
-    public void Prepare_rejects_target_id_mismatch()
+    public void PrepareRejectsTargetIdMismatch()
     {
         MafStep step = new(
             new MafNodeId("步骤"),
@@ -407,7 +407,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝连接缺失步骤")]
-    public void Prepare_rejects_connections_to_missing_steps()
+    public void PrepareRejectsConnectionsToMissingSteps()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
@@ -419,7 +419,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备接受多个上游")]
-    public void Prepare_accepts_multiple_upstreams()
+    public void PrepareAcceptsMultipleUpstreams()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
@@ -435,7 +435,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝没有模型端口的定义")]
-    public void Prepare_rejects_definitions_without_a_model_port()
+    public void PrepareRejectsDefinitionsWithoutAModelPort()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             new MafFlowDefinition(
@@ -449,7 +449,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "无模型步骤的流程不要求模型")]
-    public void Prepare_allows_a_flow_without_model()
+    public void PrepareAllowsAFlowWithoutModel()
     {
         MafStep step = new(
             new MafNodeId("唯一"),
@@ -469,7 +469,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "不承载内容的开始端口不要求提交")]
-    public void Prepare_does_not_require_an_automatic_start_port()
+    public void PrepareDoesNotRequireAnAutomaticStartPort()
     {
         MafStep step = new(
             new MafNodeId("唯一"),
@@ -489,7 +489,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "固定开始端口拒绝提交输入")]
-    public void Prepare_rejects_input_for_a_fixed_start_port()
+    public void PrepareRejectsInputForAFixedStartPort()
     {
         MafFlowDefinition definition = new(
             new FlowName("测试"),
@@ -512,7 +512,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "不承载内容的开始端口拒绝提交输入")]
-    public void Prepare_rejects_input_for_a_non_content_start_port()
+    public void PrepareRejectsInputForANonContentStartPort()
     {
         MafFlowDefinition definition = new(
             new FlowName("测试"),
@@ -535,7 +535,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "准备拒绝从入口不可达的步骤")]
-    public void Prepare_rejects_steps_unreachable_from_the_entry()
+    public void PrepareRejectsStepsUnreachableFromTheEntry()
     {
         ErrorOr<FlowSubmission> prepared = Submit(
             Definition(
@@ -552,7 +552,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "记录编解码拒绝非法分段")]
-    public void Record_codec_rejects_invalid_segments()
+    public void RecordCodecRejectsInvalidSegments()
     {
         MafFlowRecordCodec codec = new();
         using JsonDocument document = JsonDocument.Parse("{}");
@@ -563,7 +563,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     [Fact(DisplayName = "记录编解码只处理 Maf 流程种类")]
-    public void Record_codec_handles_only_maf_flow_kind()
+    public void RecordCodecHandlesOnlyMafFlowKind()
     {
         MafFlowRecordCodec codec = new();
 

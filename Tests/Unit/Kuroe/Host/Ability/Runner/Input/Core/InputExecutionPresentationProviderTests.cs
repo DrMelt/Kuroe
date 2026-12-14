@@ -12,11 +12,11 @@ public sealed class InputExecutionPresentationProviderTests
     private static readonly InputExecutionPresentationProvider Provider = new();
 
     [Fact(DisplayName = "提供者认领输入执行器身份")]
-    public void The_provider_owns_the_input_executor_identity() =>
+    public void TheProviderOwnsTheInputExecutorIdentity() =>
         Assert.Equal(InputExecutionReports.Executor, Provider.Executor);
 
     [Fact(DisplayName = "按报告解出各字段")]
-    public void The_section_carries_the_report_fields()
+    public void TheSectionCarriesTheReportFields()
     {
         FlowPresentationSection section = Section(new InputExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
@@ -38,7 +38,7 @@ public sealed class InputExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "失败报告带出文本形式的说明")]
-    public void A_failure_report_carries_the_detail_as_text()
+    public void AFailureReportCarriesTheDetailAsText()
     {
         FlowPresentationSection section = Section(new InputExecutionReportPayload(
             ExecutionReportPhase.Failed,
@@ -58,7 +58,7 @@ public sealed class InputExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "报告未记录按格式错误报出")]
-    public void An_unrecorded_report_is_a_format_error()
+    public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
@@ -70,7 +70,7 @@ public sealed class InputExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "其它执行器的报告格式按格式错误报出")]
-    public void Another_executor_report_format_is_a_format_error()
+    public void AnotherExecutorReportFormatIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
@@ -82,7 +82,7 @@ public sealed class InputExecutionPresentationProviderTests
     }
 
     [Fact(DisplayName = "负载不可读按格式错误报出")]
-    public void An_unreadable_payload_is_a_format_error()
+    public void AnUnreadablePayloadIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(

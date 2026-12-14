@@ -15,7 +15,7 @@ namespace Kuroe.Host.FlowIntegration.Maf.Tests;
 public sealed class MafFlowTemplatesTests
 {
     [Fact(DisplayName = "MAF 模板带实现标识")]
-    public void Maf_template_carries_the_implementation()
+    public void MafTemplateCarriesTheImplementation()
     {
         MafFlowDefinition definition = new(new FlowName("简单"), [], [], []);
         MafFlowTemplates templates = new(new MafFlowCatalog([definition]));
@@ -29,7 +29,7 @@ public sealed class MafFlowTemplatesTests
     }
 
     [Fact(DisplayName = "MAF 模板的步骤带执行装配给出的执行器身份")]
-    public void Maf_template_step_carries_the_invocation_executor()
+    public void MafTemplateStepCarriesTheInvocationExecutor()
     {
         ExecutorIdentity executor = new("maf.test.executor");
         MafStep step = new(
@@ -47,7 +47,7 @@ public sealed class MafFlowTemplatesTests
     }
 
     [Fact(DisplayName = "MAF 表现段覆盖分组、步骤与发布次数")]
-    public void Maf_sections_cover_grouping_steps_and_publications()
+    public void MafSectionsCoverGroupingStepsAndPublications()
     {
         MafStep step = new(
             new MafNodeId("整体·成员"),
@@ -94,7 +94,7 @@ public sealed class MafFlowTemplatesTests
     }
 
     [Fact(DisplayName = "MAF 模板按容器分组呈现步骤")]
-    public void Maf_template_presents_container_groups()
+    public void MafTemplatePresentsContainerGroups()
     {
         MafStep step = new(
             new MafNodeId("整体·成员"),

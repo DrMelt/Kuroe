@@ -6,7 +6,7 @@ namespace Kuroe.Kernel.Tasks.Shared.Tests;
 public sealed class TaskIdTests
 {
     [Fact(DisplayName = "新键生成唯一的完整键")]
-    public void New_produces_unique_full_keys()
+    public void NewProducesUniqueFullKeys()
     {
         TaskId[] ids = [.. Enumerable.Range(0, 1000).Select(_ => TaskId.New())];
 
@@ -15,7 +15,7 @@ public sealed class TaskIdTests
     }
 
     [Fact(DisplayName = "短键是最后八个字符")]
-    public void Short_is_the_last_eight_characters()
+    public void ShortIsTheLastEightCharacters()
     {
         TaskId id = new("0123456789abcdef0123456789abcdef");
 
@@ -24,7 +24,7 @@ public sealed class TaskIdTests
     }
 
     [Fact(DisplayName = "解析只接受完整十六进制键")]
-    public void TryParse_accepts_only_a_full_hex_key()
+    public void TryParseAcceptsOnlyAFullHexKey()
     {
         Assert.True(TaskId.TryParse("0123456789abcdef0123456789abcdef", out TaskId parsed));
         Assert.Equal("0123456789abcdef0123456789abcdef", parsed.Value);
@@ -35,7 +35,7 @@ public sealed class TaskIdTests
     }
 
     [Fact(DisplayName = "短键匹配比较尾部且忽略大小写")]
-    public void MatchesShort_compares_the_tail_ignoring_case()
+    public void MatchesShortComparesTheTailIgnoringCase()
     {
         TaskId id = new("0123456789abcdef0123456789ABCDEF");
 
@@ -46,7 +46,7 @@ public sealed class TaskIdTests
     }
 
     [Fact(DisplayName = "固定键使用全宽十六进制值")]
-    public void Fixed_keys_use_a_full_width_hexadecimal_value()
+    public void FixedKeysUseAFullWidthHexadecimalValue()
     {
         TaskId id = new(3);
 

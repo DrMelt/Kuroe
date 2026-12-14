@@ -8,7 +8,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Execution;
 public sealed class ExecutionUsageTests
 {
     [Fact(DisplayName = "没有用量的请求计为缺失")]
-    public void A_request_without_usage_is_counted_as_missing()
+    public void ARequestWithoutUsageIsCountedAsMissing()
     {
         ExecutionUsage usage = ExecutionUsage.None.BeginRequest().CompleteRequest(null);
 
@@ -18,7 +18,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "请求累加用量与次数")]
-    public void Requests_add_usage_and_counts()
+    public void RequestsAddUsageAndCounts()
     {
         ExecutionUsage usage = ExecutionUsage.None
             .BeginRequest()
@@ -36,7 +36,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "上下文跟随最近请求不做累加")]
-    public void Context_follows_the_latest_request_without_being_summed()
+    public void ContextFollowsTheLatestRequestWithoutBeingSummed()
     {
         ExecutionUsage usage = ExecutionUsage.None
             .BeginRequest()
@@ -49,7 +49,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "没有用量的请求清空上下文")]
-    public void A_request_without_usage_clears_the_context()
+    public void ARequestWithoutUsageClearsTheContext()
     {
         ExecutionUsage usage = ExecutionUsage.None
             .BeginRequest()
@@ -62,7 +62,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "没有输入的请求使上下文为空")]
-    public void A_request_without_input_leaves_the_context_empty()
+    public void ARequestWithoutInputLeavesTheContextEmpty()
     {
         ExecutionUsage usage = ExecutionUsage.None
             .BeginRequest()
@@ -72,7 +72,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "未知用量不按零处理")]
-    public void Unknown_usage_is_not_treated_as_zero()
+    public void UnknownUsageIsNotTreatedAsZero()
     {
         TokenUsage usage = new TokenUsage(100, null, null, null, null)
             .Add(new TokenUsage(null, 20, null, null, null));
@@ -84,7 +84,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "输入或输出缺失时保留提供方总量")]
-    public void Provider_total_is_kept_when_input_or_output_is_missing()
+    public void ProviderTotalIsKeptWhenInputOrOutputIsMissing()
     {
         TokenUsage usage = new TokenUsage(null, null, 70, null, null)
             .Add(new TokenUsage(null, null, 30, null, null));
@@ -93,7 +93,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "只有子集计数不算用量")]
-    public void Subset_counts_alone_are_not_usage()
+    public void SubsetCountsAloneAreNotUsage()
     {
         TokenUsage usage = new(null, null, null, 80, 5);
 
@@ -101,7 +101,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "两侧总量都保留")]
-    public void Totals_from_both_sides_are_kept()
+    public void TotalsFromBothSidesAreKept()
     {
         TokenUsage usage = new TokenUsage(100, 20, null, null, null)
             .Add(new TokenUsage(null, null, 50, null, null));
@@ -112,7 +112,7 @@ public sealed class ExecutionUsageTests
     }
 
     [Fact(DisplayName = "只有子集计数的请求计为缺失")]
-    public void A_request_with_only_subset_counts_is_counted_as_missing()
+    public void ARequestWithOnlySubsetCountsIsCountedAsMissing()
     {
         ExecutionUsage usage = ExecutionUsage.None
             .BeginRequest()

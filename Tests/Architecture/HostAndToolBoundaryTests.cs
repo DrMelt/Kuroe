@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class HostAndToolBoundaryTests
 {
     [Fact(DisplayName = "文件访问共享层不含核心实现与文件 IO")]
-    public void FileAccess_shared_project_stays_free_of_core_and_file_io()
+    public void FileAccessSharedProjectStaysFreeOfCoreAndFileIo()
     {
         string fileAccess = Path.Combine(AbilityRoot, "Tool", "FileAccess");
         string shared = Path.Combine(fileAccess, "Shared", "Kuroe.Host.Ability.Tool.FileAccess.Shared.csproj");
@@ -22,7 +22,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "工具共享项只引用工具契约共享层")]
-    public void Tool_shared_projects_stay_within_contract()
+    public void ToolSharedProjectsStayWithinContract()
     {
         string tool = Path.Combine(AbilityRoot, "Tool");
         string contractShared = Path.Combine(
@@ -63,7 +63,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "工具契约项目不含文件路径职责")]
-    public void Tool_contract_projects_stay_free_of_platform_paths()
+    public void ToolContractProjectsStayFreeOfPlatformPaths()
     {
         string tool = Path.Combine(AbilityRoot, "Tool");
         string platform = Path.Combine(KuroeRoot, "Host", "Platform");
@@ -82,7 +82,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "宿主开始输入项目只引用中性契约")]
-    public void Host_start_inputs_reference_only_neutral_contracts()
+    public void HostStartInputsReferenceOnlyNeutralContracts()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -119,7 +119,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "内置示例项目只引用宿主装配与中性契约")]
-    public void Flow_examples_reference_only_host_assembly_and_neutral_contracts()
+    public void FlowExamplesReferenceOnlyHostAssemblyAndNeutralContracts()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -157,7 +157,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "除交互终端外宿主不引用图运行期与图共享层")]
-    public void Hosts_do_not_reference_graph_runtime_or_node_shared()
+    public void HostsDoNotReferenceGraphRuntimeOrNodeShared()
     {
         string[] projects =
         [
@@ -184,7 +184,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "交互终端只额外引用图共享层与图契约层")]
-    public void Interactive_terminals_reference_only_graph_shared_and_graph_contracts_from_flow()
+    public void InteractiveTerminalsReferenceOnlyGraphSharedAndGraphContractsFromFlow()
     {
         string[] projects =
         [
@@ -216,7 +216,7 @@ public sealed class HostAndToolBoundaryTests
     }
 
     [Fact(DisplayName = "工具配置层不含文件访问与具体格式")]
-    public void Tool_config_layer_stays_free_of_file_access_and_formats()
+    public void ToolConfigLayerStaysFreeOfFileAccessAndFormats()
     {
         string project = Path.Combine(AbilityRoot, "Tool", "Json", "Kuroe.Host.Ability.Tool.Json.csproj");
         IReadOnlyList<string> references = ProjectReferences(project);

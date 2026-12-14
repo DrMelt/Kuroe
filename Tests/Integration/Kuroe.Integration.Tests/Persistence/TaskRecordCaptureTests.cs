@@ -14,7 +14,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
     private readonly TestEnvironment _environment = TestEnvironment.Create(TestFlows.InputFlow, persistTasks: true);
 
     [Fact(DisplayName = "存档捕获使用待处理步骤")]
-    public void Capture_uses_the_pending_step()
+    public void CaptureUsesThePendingStep()
     {
         TaskId id = _environment.Submit("捕获存档");
         _environment.Wait(id, _ => _environment.Awaiting(id));
@@ -29,7 +29,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
     }
 
     [Fact(DisplayName = "存档捕获保留已发布端口历史")]
-    public void Capture_retains_published_port_history()
+    public void CaptureRetainsPublishedPortHistory()
     {
         using TestEnvironment environment = TestEnvironment.Create(persistTasks: true);
         TaskId id = environment.Submit("捕获端口历史");
@@ -48,7 +48,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
     }
 
     [Fact(DisplayName = "存档捕获保留成功执行的恢复数据")]
-    public void Capture_retains_restore_data_of_a_successful_execution()
+    public void CaptureRetainsRestoreDataOfASuccessfulExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
         environment.Runner.RestoreData = new Kernel.Execution.Shared.Restore.ExecutionRestoreState("test", "data");

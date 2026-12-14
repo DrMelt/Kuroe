@@ -7,14 +7,14 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Shared.Tests;
 public sealed class TextQueryTests
 {
     [Fact(DisplayName = "创建拒绝空模式")]
-    public void Create_rejects_an_empty_pattern()
+    public void CreateRejectsAnEmptyPattern()
     {
         Assert.True(TextQuery.Create(string.Empty).IsError);
         Assert.True(TextQuery.Create(null).IsError);
     }
 
     [Fact(DisplayName = "创建模式默认使用字面模式")]
-    public void CreatePattern_uses_a_literal_pattern_by_default()
+    public void CreatePatternUsesALiteralPatternByDefault()
     {
         ErrorOr<TextQuery> query = TextQuery.Create("a.c");
         Assert.False(query.IsError);
@@ -28,7 +28,7 @@ public sealed class TextQueryTests
     }
 
     [Fact(DisplayName = "要求时创建模式使用正则")]
-    public void CreatePattern_uses_a_regex_pattern_when_requested()
+    public void CreatePatternUsesARegexPatternWhenRequested()
     {
         ErrorOr<TextQuery> query = TextQuery.Create("^a+$", regex: true);
         Assert.False(query.IsError);
@@ -42,7 +42,7 @@ public sealed class TextQueryTests
     }
 
     [Fact(DisplayName = "创建模式接受空白模式")]
-    public void CreatePattern_accepts_a_whitespace_pattern()
+    public void CreatePatternAcceptsAWhitespacePattern()
     {
         foreach (bool regex in new[] { false, true })
         {
@@ -56,7 +56,7 @@ public sealed class TextQueryTests
     }
 
     [Fact(DisplayName = "创建模式拒绝非法正则")]
-    public void CreatePattern_rejects_an_invalid_regex()
+    public void CreatePatternRejectsAnInvalidRegex()
     {
         ErrorOr<TextQuery> query = TextQuery.Create("(", regex: true);
         Assert.False(query.IsError);

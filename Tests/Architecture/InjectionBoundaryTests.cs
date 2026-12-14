@@ -7,7 +7,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class InjectionBoundaryTests
 {
     [Fact(DisplayName = "流程实现不构造语义实现")]
-    public void Flow_implementations_do_not_construct_semantics()
+    public void FlowImplementationsDoNotConstructSemantics()
     {
         string[] roots =
         [
@@ -25,7 +25,7 @@ public sealed class InjectionBoundaryTests
     }
 
     [Fact(DisplayName = "宿主组合根提供语义实现")]
-    public void Host_composition_provides_semantics()
+    public void HostCompositionProvidesSemantics()
     {
         string project = Path.Combine(
             KuroeRoot,

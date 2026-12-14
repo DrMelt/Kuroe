@@ -8,7 +8,7 @@ namespace Kuroe.Architecture.Tests;
 public sealed class RecordPersistenceTests
 {
     [Fact(DisplayName = "图记录项目不含运行期与宿主")]
-    public void Graph_records_project_stays_free_of_runtime_and_host()
+    public void GraphRecordsProjectStaysFreeOfRuntimeAndHost()
     {
         string project = Path.Combine(
             KuroeRoot,
@@ -34,7 +34,7 @@ public sealed class RecordPersistenceTests
     }
 
     [Fact(DisplayName = "持久化项目只引用共享边界")]
-    public void Persistence_projects_reference_only_shared_boundaries()
+    public void PersistenceProjectsReferenceOnlySharedBoundaries()
     {
         string persistence = Path.Combine(KernelRoot, "Tasks", "Persistence");
         string taskContracts = Path.Combine(KernelRoot, "Tasks", "Shared");
@@ -65,7 +65,7 @@ public sealed class RecordPersistenceTests
     }
 
     [Fact(DisplayName = "任务持久化项目不含流程模型")]
-    public void Task_persistence_projects_stay_free_of_flow_models()
+    public void TaskPersistenceProjectsStayFreeOfFlowModels()
     {
         string persistence = Path.Combine(KernelRoot, "Tasks", "Persistence");
         string[] projects =
@@ -103,7 +103,7 @@ public sealed class RecordPersistenceTests
     }
 
     [Fact(DisplayName = "流程记录编解码器位于集中序列化之外")]
-    public void Flow_record_codecs_live_outside_central_serialization()
+    public void FlowRecordCodecsLiveOutsideCentralSerialization()
     {
         string persistence = Path.Combine(KernelRoot, "Tasks", "Persistence", "Serialization");
         string graphCodec = Path.Combine(KuroeRoot, "Flow", "Persistence", "Serialization", "Graph", "Core");
@@ -115,7 +115,7 @@ public sealed class RecordPersistenceTests
     }
 
     [Fact(DisplayName = "流程记录种类常量随实现存放")]
-    public void Flow_record_kind_constants_live_with_implementations()
+    public void FlowRecordKindConstantsLiveWithImplementations()
     {
         string graph = Path.Combine(
             KuroeRoot,
@@ -134,7 +134,7 @@ public sealed class RecordPersistenceTests
     }
 
     [Fact(DisplayName = "Maf 记录种类随其实现存放")]
-    public void Maf_record_kind_lives_with_its_implementation()
+    public void MafRecordKindLivesWithItsImplementation()
     {
         string kind = Path.Combine(
             KuroeRoot,
@@ -146,7 +146,7 @@ public sealed class RecordPersistenceTests
     }
 
     [Fact(DisplayName = "流程记录编解码端口位于 Kernel")]
-    public void Flow_record_codec_port_lives_in_kernel()
+    public void FlowRecordCodecPortLivesInKernel()
     {
         string port = Path.Combine(KernelRoot, "Tasks", "Records", "Shared", "FlowRecordCodec.cs");
 

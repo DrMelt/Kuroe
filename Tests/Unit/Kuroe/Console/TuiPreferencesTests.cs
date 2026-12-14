@@ -7,7 +7,7 @@ namespace Kuroe.Console.Tests;
 public sealed class TuiPreferencesTests
 {
     [Fact(DisplayName = "通知行数只接受零到二十的整数")]
-    public void Notice_rows_are_bounded()
+    public void NoticeRowsAreBounded()
     {
         Assert.Equal(3, TuiPreferences.NoticeRowsOf("3"));
         Assert.Equal(0, TuiPreferences.NoticeRowsOf("0"));
@@ -18,7 +18,7 @@ public sealed class TuiPreferencesTests
     }
 
     [Fact(DisplayName = "按键无法解析时使用回退值")]
-    public void Invalid_keys_fall_back()
+    public void InvalidKeysFallBack()
     {
         Assert.Equal(Key.F5, TuiPreferences.KeyOf("F5", Key.F1));
         Assert.Equal(Key.F1, TuiPreferences.KeyOf("不是按键", Key.F1));
@@ -26,7 +26,7 @@ public sealed class TuiPreferencesTests
     }
 
     [Fact(DisplayName = "默认主题与全局按键保持稳定")]
-    public void Defaults_are_stable()
+    public void DefaultsAreStable()
     {
         TuiPreferences preferences = new();
 
@@ -40,7 +40,7 @@ public sealed class TuiPreferencesTests
     }
 
     [Fact(DisplayName = "操作列的按键按偏好解析，无法解析时回退 F9")]
-    public void The_operations_key_falls_back_to_f9()
+    public void TheOperationsKeyFallsBackToF9()
     {
         Assert.Equal(Key.F9, TuiPreferences.KeyOf(null, Key.F9));
         Assert.Equal(Key.F9, TuiPreferences.KeyOf("不是按键", Key.F9));

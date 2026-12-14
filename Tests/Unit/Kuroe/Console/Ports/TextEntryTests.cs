@@ -7,7 +7,7 @@ namespace Kuroe.Console.Tests.Ports;
 public sealed class TextEntryTests
 {
     [Fact(DisplayName = "取消时没有取值")]
-    public void Cancellation_has_no_value()
+    public void CancellationHasNoValue()
     {
         Assert.Null(TextEntry.Accepted(null));
         Assert.Null(TextEntry.Accepted(string.Empty));
@@ -15,7 +15,7 @@ public sealed class TextEntryTests
     }
 
     [Fact(DisplayName = "取值去掉前后空白")]
-    public void Value_is_trimmed()
+    public void ValueIsTrimmed()
     {
         Assert.Equal("目标", TextEntry.Accepted("  目标 "));
     }

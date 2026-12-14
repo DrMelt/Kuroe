@@ -13,7 +13,7 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests.Tools;
 public sealed class ToolCollectionTests
 {
     [Fact(DisplayName = "工具面按白名单过滤")]
-    public void Tool_face_filters_to_whitelist()
+    public void ToolFaceFiltersToWhitelist()
     {
         ToolCollection tools = new(
         [
@@ -33,7 +33,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "白名单父路径授予全部后代")]
-    public void Whitelist_parent_path_grants_all_descendants()
+    public void WhitelistParentPathGrantsAllDescendants()
     {
         ToolCollection tools = new(
         [
@@ -51,7 +51,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "白名单完整路径只授予该函数")]
-    public void Whitelist_full_path_grants_only_that_function()
+    public void WhitelistFullPathGrantsOnlyThatFunction()
     {
         ToolCollection tools = new(
         [
@@ -66,7 +66,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "模型接口只接受字母、数字、下划线与连字符，路径含层级时交给模型的名字必须已扁平化")]
-    public void Model_facing_names_fit_the_model_interface_character_set()
+    public void ModelFacingNamesFitTheModelInterfaceCharacterSet()
     {
         ToolCollection tools = new(
         [
@@ -86,7 +86,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "定义按声明顺序保留完整路径")]
-    public void Definitions_keep_full_paths_in_declaration_order()
+    public void DefinitionsKeepFullPathsInDeclarationOrder()
     {
         ToolCollection tools = new(
             [Function("GetLocalTime"), Function("KuroeInfo/ListTasks"), Function("file/read/ReadFile")],
@@ -98,7 +98,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "相似前缀的白名单不匹配组")]
-    public void Whitelist_with_similar_prefix_does_not_match_group()
+    public void WhitelistWithSimilarPrefixDoesNotMatchGroup()
     {
         ToolCollection tools = new(
         [
@@ -113,7 +113,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "工具函数暴露返回 schema")]
-    public void Built_functions_expose_the_return_schema()
+    public void BuiltFunctionsExposeTheReturnSchema()
     {
         ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(Record(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
@@ -128,7 +128,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "工具调用只在运行时报告进度")]
-    public async Task Tool_invocation_reports_progress_only_while_running()
+    public async Task ToolInvocationReportsProgressOnlyWhileRunning()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         List<string> progress = [];
@@ -142,7 +142,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "工具结果以 JSON 给出执行耗时")]
-    public async Task Tool_result_reports_elapsed()
+    public async Task ToolResultReportsElapsed()
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
@@ -159,7 +159,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "空工具结果只有空数据与耗时")]
-    public async Task An_empty_tool_result_has_empty_data_and_elapsed()
+    public async Task AnEmptyToolResultHasEmptyDataAndElapsed()
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
@@ -175,7 +175,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "失败工具调用以 JSON 给出错误与耗时")]
-    public async Task Failed_tool_call_reports_errors_and_elapsed()
+    public async Task FailedToolCallReportsErrorsAndElapsed()
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
@@ -194,7 +194,7 @@ public sealed class ToolCollectionTests
     }
 
     [Fact(DisplayName = "异常工具记录后重新抛出")]
-    public async Task A_throwing_tool_records_the_call_before_rethrowing()
+    public async Task AThrowingToolRecordsTheCallBeforeRethrowing()
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();

@@ -9,7 +9,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class PageTableWidthsTests
 {
     [Fact(DisplayName = "期望宽度取表头与单元格的最大显示宽度并限制上限")]
-    public void Desired_takes_the_widest_text()
+    public void DesiredTakesTheWidestText()
     {
         PageTableRow[] rows = [new(["短", new string('长', 120), "值"])];
 
@@ -19,7 +19,7 @@ public sealed class PageTableWidthsTests
     }
 
     [Fact(DisplayName = "可见宽度足够时期望宽度保持不变")]
-    public void Fit_keeps_desired_widths_when_they_fit()
+    public void FitKeepsDesiredWidthsWhenTheyFit()
     {
         IReadOnlyList<int> widths = PageTableWidths.Fit([10, 20, 30], 100);
 
@@ -27,7 +27,7 @@ public sealed class PageTableWidthsTests
     }
 
     [Fact(DisplayName = "可见宽度不足时长列收缩，短列保持自然宽度")]
-    public void Fit_shrinks_long_columns_and_keeps_short_ones()
+    public void FitShrinksLongColumnsAndKeepsShortOnes()
     {
         IReadOnlyList<int> widths = PageTableWidths.Fit([4, 100, 4], 40);
 
@@ -38,7 +38,7 @@ public sealed class PageTableWidthsTests
     }
 
     [Fact(DisplayName = "总宽计入列间分隔线且不超出可见宽度")]
-    public void Fit_accounts_for_separators()
+    public void FitAccountsForSeparators()
     {
         const int available = 60;
 
@@ -48,7 +48,7 @@ public sealed class PageTableWidthsTests
     }
 
     [Fact(DisplayName = "可见宽度极小时各列取最小宽度")]
-    public void Fit_falls_back_to_minimum_widths()
+    public void FitFallsBackToMinimumWidths()
     {
         IReadOnlyList<int> widths = PageTableWidths.Fit([20, 20, 20, 20], 20);
 

@@ -54,7 +54,7 @@ public sealed class DocFlowExamplesTests
 
     [Theory]
     [MemberData(nameof(Examples))]
-    public void Documented_flow_example_reads_and_compiles(string page, string heading, string nodes, string flows)
+    public void DocumentedFlowExampleReadsAndCompiles(string page, string heading, string nodes, string flows)
     {
         string json = $"{{\"Nodes\":{nodes},\"Flows\":{flows}}}";
 

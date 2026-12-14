@@ -13,7 +13,7 @@ namespace Kuroe.Host.Assistant.Tests.Dialogue;
 public sealed class DialogueFlowViewTests
 {
     [Fact(DisplayName = "对话流程视图取对话页面形态与对话实现标识")]
-    public void Dialogue_view_carries_chat_page_and_dialogue_implementation()
+    public void DialogueViewCarriesChatPageAndDialogueImplementation()
     {
         FlowView view = DialogueFlowView.Build(new StubTask());
 
@@ -22,7 +22,7 @@ public sealed class DialogueFlowViewTests
     }
 
     [Fact(DisplayName = "对话流程的表现段覆盖模型、回复语言、模式与轮次")]
-    public void Dialogue_sections_cover_model_language_mode_and_rounds()
+    public void DialogueSectionsCoverModelLanguageModeAndRounds()
     {
         FlowView view = DialogueFlowView.Build(new StubTask());
 
@@ -35,7 +35,7 @@ public sealed class DialogueFlowViewTests
     }
 
     [Fact(DisplayName = "对话流程的步骤取 Llm 执行器身份")]
-    public void Dialogue_step_carries_the_llm_executor()
+    public void DialogueStepCarriesTheLlmExecutor()
     {
         FlowStepView step = Assert.Single(DialogueFlowView.Build(new StubTask()).Steps);
 

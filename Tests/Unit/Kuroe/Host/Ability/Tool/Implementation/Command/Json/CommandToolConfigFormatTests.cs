@@ -19,10 +19,10 @@ public sealed class CommandToolConfigFormatTests
     private readonly CommandToolConfigFormat _format = new();
 
     [Fact(DisplayName = "格式标识为 tools.json")]
-    public void Format_id_is_tools_json() => Assert.Equal("tools.json", _format.Id);
+    public void FormatIdIsToolsJson() => Assert.Equal("tools.json", _format.Id);
 
     [Fact(DisplayName = "加载接受含标量与列表参数的定义")]
-    public void Load_accepts_valid_definitions_with_scalar_and_list_parameters()
+    public void LoadAcceptsValidDefinitionsWithScalarAndListParameters()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -54,7 +54,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受组成完整路径的路径组")]
-    public void Load_accepts_path_group_forming_full_path()
+    public void LoadAcceptsPathGroupFormingFullPath()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -70,7 +70,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受不同组中的同名工具")]
-    public void Load_accepts_the_same_name_in_different_groups()
+    public void LoadAcceptsTheSameNameInDifferentGroups()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -88,7 +88,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受配置的模板项")]
-    public void Load_accepts_configured_template_items()
+    public void LoadAcceptsConfiguredTemplateItems()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -107,7 +107,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受不区分大小写的模板项字段名")]
-    public void Load_accepts_case_insensitive_template_item_field_names()
+    public void LoadAcceptsCaseInsensitiveTemplateItemFieldNames()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -126,7 +126,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受内嵌列表参数")]
-    public void Load_accepts_embedded_list_parameter()
+    public void LoadAcceptsEmbeddedListParameter()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -145,7 +145,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受关联选项之后的值")]
-    public void Load_accepts_value_after_linked_option()
+    public void LoadAcceptsValueAfterLinkedOption()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -164,7 +164,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受允许前导短横线的参数")]
-    public void Load_accepts_parameter_allowing_leading_dash()
+    public void LoadAcceptsParameterAllowingLeadingDash()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -183,7 +183,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受关联布尔与列表参数的固定文本项")]
-    public void Load_accepts_fixed_text_items_linked_to_flag_and_list_parameters()
+    public void LoadAcceptsFixedTextItemsLinkedToFlagAndListParameters()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -207,7 +207,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受组合条件并给出条件摘要")]
-    public void Load_accepts_combined_conditions_and_summarizes_them()
+    public void LoadAcceptsCombinedConditionsAndSummarizesThem()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -238,7 +238,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受带访问列表的路径参数")]
-    public void Load_accepts_path_parameter_with_access_lists()
+    public void LoadAcceptsPathParameterWithAccessLists()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -265,7 +265,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受不带访问列表的路径参数")]
-    public void Load_accepts_path_parameter_without_access_lists()
+    public void LoadAcceptsPathParameterWithoutAccessLists()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -279,7 +279,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载把工作路径占位符加入路径变量")]
-    public void Load_adds_directory_placeholders_to_the_path_variables()
+    public void LoadAddsDirectoryPlaceholdersToThePathVariables()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -294,7 +294,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受声明的工作路径变量且只保留一次")]
-    public void Load_accepts_a_declared_directory_variable_and_keeps_it_once()
+    public void LoadAcceptsADeclaredDirectoryVariableAndKeepsItOnce()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -309,7 +309,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载接受工作路径内的路径参数")]
-    public void Load_accepts_path_parameter_with_execution_directory_inside_work_directory()
+    public void LoadAcceptsPathParameterWithExecutionDirectoryInsideWorkDirectory()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""
             {
@@ -380,7 +380,7 @@ public sealed class CommandToolConfigFormatTests
     [InlineData("""{ "Tools": [ { "Name": "A", "Group": "a{b}", "Template": ["x"] } ] }""", "只能写字母、数字、下划线与连字符", Label = "只能写字母、数字、下划线与连字符")]
     [InlineData("""{ "Tools": [ { "Name": "运行", "Template": ["x"] } ] }""", "只能写字母、数字、下划线与连字符", Label = "只能写字母、数字、下划线与连字符")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Group": " ", "Template": ["x"] } ] }""", "只能写字母、数字、下划线与连字符", Label = "只能写字母、数字、下划线与连字符")]
-    public void Load_rejects_invalid_definitions(string json, string expected)
+    public void LoadRejectsInvalidDefinitions(string json, string expected)
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load(json);
 
@@ -390,7 +390,7 @@ public sealed class CommandToolConfigFormatTests
     }
 
     [Fact(DisplayName = "加载拒绝空工具列表且不崩溃")]
-    public void Load_rejects_null_tools_list_without_crashing()
+    public void LoadRejectsNullToolsListWithoutCrashing()
     {
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load("""{ "Tools": null }""");
 

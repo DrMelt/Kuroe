@@ -10,7 +10,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class ConfirmationDialogTests
 {
     [Fact(DisplayName = "确认窗口按钮按保留现状、确认项排列，默认停在保留现状")]
-    public void The_dialog_orders_buttons_and_defaults_to_keeping_the_status_quo()
+    public void TheDialogOrdersButtonsAndDefaultsToKeepingTheStatusQuo()
     {
         using TuiInteractionPort.ConfirmationDialog dialog = NewDialog();
 
@@ -21,7 +21,7 @@ public sealed class ConfirmationDialogTests
     }
 
     [Fact(DisplayName = "接受确认项返回确认序号")]
-    public void Accepting_the_confirm_button_returns_the_confirm_index()
+    public void AcceptingTheConfirmButtonReturnsTheConfirmIndex()
     {
         using TuiInteractionPort.ConfirmationDialog dialog = NewDialog();
 
@@ -32,7 +32,7 @@ public sealed class ConfirmationDialogTests
     }
 
     [Fact(DisplayName = "接受保留现状项返回保留序号")]
-    public void Accepting_the_keep_button_returns_the_keep_index()
+    public void AcceptingTheKeepButtonReturnsTheKeepIndex()
     {
         using TuiInteractionPort.ConfirmationDialog dialog = NewDialog();
 

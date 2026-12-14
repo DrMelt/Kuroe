@@ -9,7 +9,7 @@ namespace Kuroe.FlowDescription.Definition.Shared.Tests.Nodes;
 public sealed class OutputDeclarationTests
 {
     [Fact(DisplayName = "声明输出使用声明的类型范围")]
-    public void Declared_uses_the_declared_type_range()
+    public void DeclaredUsesTheDeclaredTypeRange()
     {
         NodeTypeShape shape = new() { OutputTypes = [PortTypes.Text] };
 
@@ -18,7 +18,7 @@ public sealed class OutputDeclarationTests
     }
 
     [Fact(DisplayName = "派生输出使用声明的类型范围")]
-    public void Derived_outputs_use_the_declared_type_range()
+    public void DerivedOutputsUseTheDeclaredTypeRange()
     {
         NodeTypeShape shape = new()
         {
@@ -30,7 +30,7 @@ public sealed class OutputDeclarationTests
     }
 
     [Fact(DisplayName = "给定输出使用端口类型")]
-    public void Given_outputs_use_the_port_types()
+    public void GivenOutputsUseThePortTypes()
     {
         NodeTypeShape shape = new()
         {

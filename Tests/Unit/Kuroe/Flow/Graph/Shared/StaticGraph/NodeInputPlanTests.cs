@@ -12,7 +12,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.StaticGraph;
 public sealed class NodeInputPlanTests
 {
     [Fact(DisplayName = "方案默认使用共享执行上限")]
-    public void Plan_defaults_to_the_shared_execution_limit()
+    public void PlanDefaultsToTheSharedExecutionLimit()
     {
         NodeInputPlan plan = new();
 
@@ -21,7 +21,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "组只在绑定声明信号时由信号驱动")]
-    public void Group_is_driven_by_signals_only_when_a_binding_signals()
+    public void GroupIsDrivenBySignalsOnlyWhenABindingSignals()
     {
         InputBinding value = new(NodePath.Of("目标"), BindingSource.ForNode(NodePath.Of("成员"), new PortName("结论")), new PortName("目标"), PortTypes.Text);
         InputBinding signal = new(NodePath.Of("目标"), BindingSource.ForNode(NodePath.Of("成员"), new PortName("信号")), new PortName("目标"), PortTypes.Signal);
@@ -36,7 +36,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "绑定携带来源端口目标输入与组")]
-    public void Binding_carries_source_port_target_input_and_group()
+    public void BindingCarriesSourcePortTargetInputAndGroup()
     {
         InputBinding binding = new(
             NodePath.Of("目标"),
@@ -54,7 +54,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "方案绑定携带目标输入")]
-    public void Plan_binding_carries_the_target_input()
+    public void PlanBindingCarriesTheTargetInput()
     {
         InputBinding binding = new(
             NodePath.Of("目标"),
@@ -68,7 +68,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "只有静态输入时无需动态来源即可开始")]
-    public void Only_static_inputs_make_a_plan_start_without_dynamic_source()
+    public void OnlyStaticInputsMakeAPlanStartWithoutDynamicSource()
     {
         NodeInputPlan plan = NodeInputPlan.Of(
             new ExecutableSpec(),
@@ -82,7 +82,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "没有输入时静态就绪")]
-    public void No_inputs_are_static_ready()
+    public void NoInputsAreStaticReady()
     {
         NodeInputPlan plan = NodeInputPlan.Of(new ExecutableSpec(), [], [], [], []);
 
@@ -91,7 +91,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "动态输入缺少来源时不开始")]
-    public void Dynamic_inputs_do_not_start_without_a_source()
+    public void DynamicInputsDoNotStartWithoutASource()
     {
         NodeInputPlan plan = NodeInputPlan.Of(
             new ExecutableSpec(),
@@ -104,7 +104,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "容器方案把内容来源与门控分开")]
-    public void Container_plan_separates_content_sources_from_gates()
+    public void ContainerPlanSeparatesContentSourcesFromGates()
     {
         NodePath containerPath = NodePath.Of("整体");
         NodePath first = NodePath.Of("整体", "成员");
@@ -134,7 +134,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "容器方案只把发布来源与发布触发放进启动组")]
-    public void Container_plan_uses_publish_sources_and_trigger()
+    public void ContainerPlanUsesPublishSourcesAndTrigger()
     {
         NodePath containerPath = NodePath.Of("整体");
         NodePath source = NodePath.Of("整体", "实施");
@@ -173,7 +173,7 @@ public sealed class NodeInputPlanTests
     }
 
     [Fact(DisplayName = "外部方案没有驱动组")]
-    public void External_plan_has_no_driving_groups()
+    public void ExternalPlanHasNoDrivingGroups()
     {
         NodeInputPlan plan = NodeInputPlan.External();
 

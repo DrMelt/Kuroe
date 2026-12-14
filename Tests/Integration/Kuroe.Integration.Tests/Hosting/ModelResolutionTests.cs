@@ -17,7 +17,7 @@ namespace Kuroe.Integration.Tests.Hosting;
 public sealed class ModelResolutionTests
 {
     [Fact(DisplayName = "节点未声明静态模型时被拒绝")]
-    public void Node_without_static_model_is_rejected()
+    public void NodeWithoutStaticModelIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -28,7 +28,7 @@ public sealed class ModelResolutionTests
     }
 
     [Fact(DisplayName = "常量模型解析到已注册模型")]
-    public void Constant_model_resolves_a_registered_model()
+    public void ConstantModelResolvesARegisteredModel()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -39,7 +39,7 @@ public sealed class ModelResolutionTests
     }
 
     [Fact(DisplayName = "未注册的常量模型被拒绝")]
-    public void Constant_model_of_an_unregistered_model_is_rejected()
+    public void ConstantModelOfAnUnregisteredModelIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -50,7 +50,7 @@ public sealed class ModelResolutionTests
     }
 
     [Fact(DisplayName = "注入模型解析任务开始输入值")]
-    public void Injected_model_resolves_the_task_start_value()
+    public void InjectedModelResolvesTheTaskStartValue()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
@@ -61,7 +61,7 @@ public sealed class ModelResolutionTests
     }
 
     [Fact(DisplayName = "注入模型缺少任务值时被拒绝")]
-    public void Injected_model_without_a_task_value_is_rejected()
+    public void InjectedModelWithoutATaskValueIsRejected()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 

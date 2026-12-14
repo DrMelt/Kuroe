@@ -14,13 +14,13 @@ public sealed class HostStartInputsStoreTests
     private string FilePath => Path.Combine(_root, "hostStartInputs.json");
 
     [Fact(DisplayName = "文件不存在时没有表项")]
-    public void A_missing_file_has_no_entries() => Assert.Empty(Load());
+    public void AMissingFileHasNoEntries() => Assert.Empty(Load());
 
     [Fact(DisplayName = "空对象没有表项")]
-    public void An_empty_object_has_no_entries() => Assert.Empty(Load("{}"));
+    public void AnEmptyObjectHasNoEntries() => Assert.Empty(Load("{}"));
 
     [Fact(DisplayName = "表项按流程名与开始端口名读出")]
-    public void Entries_are_read_by_flow_and_port()
+    public void EntriesAreReadByFlowAndPort()
     {
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> entries = Load("""
             {
@@ -36,10 +36,10 @@ public sealed class HostStartInputsStoreTests
     }
 
     [Fact(DisplayName = "表为 null 时没有表项")]
-    public void A_null_section_has_no_entries() => Assert.Empty(Load("""{ "HostStartInputs": null }"""));
+    public void ANullSectionHasNoEntries() => Assert.Empty(Load("""{ "HostStartInputs": null }"""));
 
     [Fact(DisplayName = "非法 JSON 报错时带上文件路径")]
-    public void Invalid_json_reports_the_file()
+    public void InvalidJsonReportsTheFile()
     {
         ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> loaded = TryLoad("{");
 
@@ -48,25 +48,25 @@ public sealed class HostStartInputsStoreTests
     }
 
     [Fact(DisplayName = "根节点必须是对象")]
-    public void A_root_that_is_not_an_object_is_rejected() =>
+    public void ARootThatIsNotAnObjectIsRejected() =>
         Assert.Contains("JSON 对象", Errors("[]").Single().Description, StringComparison.Ordinal);
 
     [Fact(DisplayName = "顶层只认 HostStartInputs")]
-    public void An_unknown_section_is_rejected() =>
+    public void AnUnknownSectionIsRejected() =>
         Assert.Contains("不认识 Flows", Errors("""{ "Flows": {} }""").Single().Description, StringComparison.Ordinal);
 
     [Fact(DisplayName = "HostStartInputs 必须是流程名到端口表的映射")]
-    public void A_section_that_is_not_an_object_is_rejected() =>
+    public void ASectionThatIsNotAnObjectIsRejected() =>
         Assert.Contains("必须是流程名到端口表的映射",
             Errors("""{ "HostStartInputs": [] }""").Single().Description, StringComparison.Ordinal);
 
     [Fact(DisplayName = "流程表必须是开始端口到宿主输入名的映射")]
-    public void A_flow_that_is_not_an_object_is_rejected() =>
+    public void AFlowThatIsNotAnObjectIsRejected() =>
         Assert.Contains("必须是开始端口到宿主输入名的映射",
             Errors("""{ "HostStartInputs": { "默认": [] } }""").Single().Description, StringComparison.Ordinal);
 
     [Fact(DisplayName = "流程名与端口名不能为空或重复，错误一次给全")]
-    public void Flow_and_port_names_must_be_present_and_unique()
+    public void FlowAndPortNamesMustBePresentAndUnique()
     {
         List<Error> errors = Errors("""
             {
@@ -84,7 +84,7 @@ public sealed class HostStartInputsStoreTests
     }
 
     [Fact(DisplayName = "宿主输入名必须是非空字符串")]
-    public void A_port_value_must_be_a_non_blank_string()
+    public void APortValueMustBeANonBlankString()
     {
         List<Error> errors = Errors("""
             {
@@ -99,7 +99,7 @@ public sealed class HostStartInputsStoreTests
     }
 
     [Fact(DisplayName = "新建表文件写入一条流程表项")]
-    public void Write_new_creates_a_table_with_one_flow()
+    public void WriteNewCreatesATableWithOneFlow()
     {
         HostStartInputsStore store = new(FilePath, _files);
         Dictionary<PortName, string> bindings = new()
@@ -122,7 +122,7 @@ public sealed class HostStartInputsStoreTests
     }
 
     [Fact(DisplayName = "表文件已存在时新建写入拒绝且不修改文件")]
-    public void Write_new_refuses_an_existing_file()
+    public void WriteNewRefusesAnExistingFile()
     {
         const string existing = """{ "HostStartInputs": { "默认": { "启动路径": "WORKSPACE_PATH" } } }""";
         _files.WriteTextAtomic(FilePath, existing);

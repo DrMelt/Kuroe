@@ -22,7 +22,7 @@ public sealed class ApprovalExecutionRunnerTests
     private static readonly FlowStepPath Step = NodeStepPaths.From(Path);
 
     [Fact(DisplayName = "执行声明审批并返回空输出")]
-    public async Task Execution_declares_approval_and_returns_an_empty_output()
+    public async Task ExecutionDeclaresApprovalAndReturnsAnEmptyOutput()
     {
         StubInputChannel channel = new();
         ApprovalExecutionRunner runner = new(
@@ -55,7 +55,7 @@ public sealed class ApprovalExecutionRunnerTests
     }
 
     [Fact(DisplayName = "审批按同名执行器端口产出停驻输入")]
-    public async Task Approval_produces_parked_inputs_on_executor_ports()
+    public async Task ApprovalProducesParkedInputsOnExecutorPorts()
     {
         StubInputChannel channel = new();
         ApprovalExecutionRunner runner = new(
@@ -81,7 +81,7 @@ public sealed class ApprovalExecutionRunnerTests
     }
 
     [Fact(DisplayName = "审批执行取消拒绝等待")]
-    public async Task Cancellation_declines_the_wait()
+    public async Task CancellationDeclinesTheWait()
     {
         StubInputChannel channel = new();
         ApprovalExecutionRunner runner = new(

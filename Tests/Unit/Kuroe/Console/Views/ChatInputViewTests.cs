@@ -8,7 +8,7 @@ namespace Kuroe.Console.Tests.Views;
 public sealed class ChatInputViewTests
 {
     [Fact(DisplayName = "Enter 提交并清空输入")]
-    public void Enter_submits_and_clears_the_input()
+    public void EnterSubmitsAndClearsTheInput()
     {
         ChatInputView composer = new();
         string? submitted = null;
@@ -22,7 +22,7 @@ public sealed class ChatInputViewTests
     }
 
     [Fact(DisplayName = "Shift+Enter 换行而不提交")]
-    public void Shift_enter_inserts_a_line_break()
+    public void ShiftEnterInsertsALineBreak()
     {
         ChatInputView composer = new();
         string? submitted = null;
@@ -36,7 +36,7 @@ public sealed class ChatInputViewTests
     }
 
     [Fact(DisplayName = "F2 也可以提交")]
-    public void F2_also_submits()
+    public void F2AlsoSubmits()
     {
         ChatInputView composer = new();
         string? submitted = null;
@@ -50,7 +50,7 @@ public sealed class ChatInputViewTests
     }
 
     [Fact(DisplayName = "不允许提交时仍可编辑但不发送")]
-    public void Disabled_submission_keeps_the_text()
+    public void DisabledSubmissionKeepsTheText()
     {
         ChatInputView composer = new() { CanSubmit = false };
         string? submitted = null;
@@ -64,7 +64,7 @@ public sealed class ChatInputViewTests
     }
 
     [Fact(DisplayName = "空内容不提交")]
-    public void Empty_input_is_not_submitted()
+    public void EmptyInputIsNotSubmitted()
     {
         ChatInputView composer = new();
         string? submitted = null;

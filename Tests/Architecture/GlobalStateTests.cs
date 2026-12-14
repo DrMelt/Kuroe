@@ -25,15 +25,15 @@ public sealed partial class GlobalStateTests
     ];
 
     [Fact(DisplayName = "源码不含可变的静态字段")]
-    public void Source_has_no_mutable_static_fields() =>
+    public void SourceHasNoMutableStaticFields() =>
         AssertAbsent(StaticField(), [], "声明了非 readonly 的静态字段");
 
     [Fact(DisplayName = "静态属性不带写入器")]
-    public void Static_properties_have_no_setter() =>
+    public void StaticPropertiesHaveNoSetter() =>
         AssertAbsent(StaticSetter(), [], "静态属性带写入器");
 
     [Fact(DisplayName = "时钟随机源与环境只在系统适配器与组合根读取")]
-    public void Ambient_state_is_read_only_in_adapters_and_composition() =>
+    public void AmbientStateIsReadOnlyInAdaptersAndComposition() =>
         AssertAbsent(AmbientAccess(), AmbientAllowlist, "在适配器与组合根之外读取环境状态");
 
     private static void AssertAbsent(Regex pattern, string[] allowlist, string message)

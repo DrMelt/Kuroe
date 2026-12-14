@@ -21,7 +21,7 @@ public sealed class MafFlowSemanticsTests
     private static readonly PortName Result = new("结果");
 
     [Fact(DisplayName = "未接线控制输入不阻止装配")]
-    public void Omitted_control_input_does_not_block_assembly()
+    public void OmittedControlInputDoesNotBlockAssembly()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ControlOmitted());
 
@@ -31,7 +31,7 @@ public sealed class MafFlowSemanticsTests
     }
 
     [Fact(DisplayName = "带开始组的环可以装配")]
-    public void Cycle_with_a_start_group_assembles()
+    public void CycleWithAStartGroupAssembles()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(Cycle());
 
@@ -40,7 +40,7 @@ public sealed class MafFlowSemanticsTests
     }
 
     [Fact(DisplayName = "容器触发门控装配为容器定义")]
-    public void Container_gate_assembles_as_a_container()
+    public void ContainerGateAssemblesAsAContainer()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(ContainerGate());
 
@@ -52,7 +52,7 @@ public sealed class MafFlowSemanticsTests
     }
 
     [Fact(DisplayName = "多成员容器输出装配为容器发布节点")]
-    public void Multi_member_container_output_assembles_as_a_publishing_node()
+    public void MultiMemberContainerOutputAssemblesAsAPublishingNode()
     {
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(MultiMemberContainerOutput());
 

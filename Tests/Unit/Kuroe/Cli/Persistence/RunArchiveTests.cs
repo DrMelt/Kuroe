@@ -13,7 +13,7 @@ namespace Kuroe.Cli.Tests.Persistence;
 public sealed class RunArchiveTests
 {
     [Fact(DisplayName = "完成的运行写入存档并在关闭时释放租约")]
-    public async Task Done_run_writes_the_archive_and_releases_the_lease_on_shutdown()
+    public async Task DoneRunWritesTheArchiveAndReleasesTheLeaseOnShutdown()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         RunCommand command = new(environment.Session, new CliOutput(new StringWriter(), new StringWriter()));
@@ -38,7 +38,7 @@ public sealed class RunArchiveTests
     }
 
     [Fact(DisplayName = "阻塞的运行存档未完成任务")]
-    public async Task Blocked_run_archives_the_unfinished_task()
+    public async Task BlockedRunArchivesTheUnfinishedTask()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Blocked);
         RunCommand command = new(environment.Session, new CliOutput(new StringWriter(), new StringWriter()));

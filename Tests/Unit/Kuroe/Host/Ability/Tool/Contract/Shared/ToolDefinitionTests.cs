@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.Contract.Shared.Tests;
 public sealed class ToolDefinitionTests
 {
     [Fact(DisplayName = "工具定义暴露其声明")]
-    public void ToolDefinition_exposes_its_declaration()
+    public void ToolDefinitionExposesItsDeclaration()
     {
         ToolDefinition definition = new(new ToolPath("GetTime"), "取时间", ToolInputSchema.Empty)
         {
@@ -27,7 +27,7 @@ public sealed class ToolDefinitionTests
     }
 
     [Fact(DisplayName = "按 data 类型元数据建立定义")]
-    public void WithData_builds_return_schema_from_type_metadata()
+    public void WithDataBuildsReturnSchemaFromTypeMetadata()
     {
         ToolDefinition definition = ToolDefinition.WithData(
             new ToolPath("Test"),
@@ -45,7 +45,7 @@ public sealed class ToolDefinitionTests
     }
 
     [Fact(DisplayName = "按 data schema 建立定义")]
-    public void WithData_builds_return_schema_from_a_data_schema()
+    public void WithDataBuildsReturnSchemaFromADataSchema()
     {
         ToolDefinition definition = ToolDefinition.WithData(
             new ToolPath("Test"),
@@ -68,7 +68,7 @@ public sealed class ToolDefinitionTests
     }
 
     [Fact(DisplayName = "工具定义路径就是声明的身份")]
-    public void ToolDefinition_path_is_the_declared_identity()
+    public void ToolDefinitionPathIsTheDeclaredIdentity()
     {
         ToolDefinition grouped = new(new ToolPath("file/ReadFile"), "读文件", ToolInputSchema.Empty)
         {

@@ -14,7 +14,7 @@ public sealed class LlmNodeTypeTests
     private static readonly PortName Goal = new("目标");
 
     [Fact(DisplayName = "LLM 节点名称是文件书写的种类")]
-    public void Name_is_the_kind_written_in_files()
+    public void NameIsTheKindWrittenInFiles()
     {
         LlmNodeType type = new(null);
 
@@ -23,7 +23,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "LLM 类型创建把声明保留在实例上")]
-    public void Create_keeps_the_declaration_on_the_instance()
+    public void CreateKeepsTheDeclarationOnTheInstance()
     {
         INodeType type = LlmNodeTypes.Create(new LlmParameters
         {
@@ -40,7 +40,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "形状派发执行且不声明契约输入")]
-    public void Shape_dispatches_executions_without_contract_inputs()
+    public void ShapeDispatchesExecutionsWithoutContractInputs()
     {
         NodeTypeShape shape = LlmNodeTypes.Shape;
 
@@ -52,7 +52,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "Context 输出由执行器产出，其余端口由契约交回")]
-    public void Context_output_is_produced_by_the_executor()
+    public void ContextOutputIsProducedByTheExecutor()
     {
         LlmNodeType type = new(null);
 
@@ -61,7 +61,7 @@ public sealed class LlmNodeTypeTests
         Assert.Equal(NodeOutputOrigin.Contract, type.OutputOrigin(new Port(new PortName("完成"), PortTypes.Signal)));
     }
     [Fact(DisplayName = "执行上限小于一被拒绝")]
-    public void Max_executions_below_one_is_rejected()
+    public void MaxExecutionsBelowOneIsRejected()
     {
         List<string> errors = [];
         LlmNodeType type = Type();
@@ -75,7 +75,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "未设置模型被拒绝")]
-    public void Missing_model_is_rejected()
+    public void MissingModelIsRejected()
     {
         List<string> errors = [];
         LlmNodeType type = new(new LlmParameters { PromptInputs = [] });
@@ -89,7 +89,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "模型端口必须声明")]
-    public void Model_port_must_be_declared()
+    public void ModelPortMustBeDeclared()
     {
         List<string> errors = [];
         LlmNodeType type = Type();
@@ -103,7 +103,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "模型端口必须是文本")]
-    public void Model_port_must_be_text()
+    public void ModelPortMustBeText()
     {
         List<string> errors = [];
         LlmNodeType type = Type();
@@ -117,7 +117,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "模型端口不能是可选输入")]
-    public void Model_port_cannot_be_optional()
+    public void ModelPortCannotBeOptional()
     {
         List<string> errors = [];
         LlmNodeType type = Type();
@@ -131,7 +131,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "模型端口不能只依赖默认值")]
-    public void Model_port_cannot_rely_on_a_default()
+    public void ModelPortCannotRelyOnADefault()
     {
         List<string> errors = [];
         LlmNodeType type = Type();
@@ -149,7 +149,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "模型端口不能来自上游")]
-    public void Model_port_cannot_come_from_upstream()
+    public void ModelPortCannotComeFromUpstream()
     {
         List<string> errors = [];
         LlmNodeType type = Type();
@@ -164,7 +164,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "上下文输入端口不能重复")]
-    public void Prompt_input_ports_cannot_repeat()
+    public void PromptInputPortsCannotRepeat()
     {
         List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [Goal, Goal]);
@@ -182,7 +182,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "PromptInputs 的端口必须已声明")]
-    public void Prompt_input_ports_must_be_declared()
+    public void PromptInputPortsMustBeDeclared()
     {
         List<string> errors = [];
         PortName report = new("检查报告");
@@ -197,7 +197,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "PromptInputs 的端口必须是文本")]
-    public void Prompt_input_ports_must_be_text()
+    public void PromptInputPortsMustBeText()
     {
         List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [Goal]);
@@ -215,7 +215,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "PromptInputs 的端口名不能为空")]
-    public void Prompt_input_port_names_cannot_be_blank()
+    public void PromptInputPortNamesCannotBeBlank()
     {
         List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [new PortName(" ")]);
@@ -231,7 +231,7 @@ public sealed class LlmNodeTypeTests
 
 
     [Fact(DisplayName = "声明的文本 PromptInputs 端口被接受")]
-    public void Declared_text_prompt_inputs_are_accepted()
+    public void DeclaredTextPromptInputsAreAccepted()
     {
         List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [Goal]);
@@ -249,7 +249,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "显式绑定的 Context 输入与输出被接受")]
-    public void Bound_context_ports_are_accepted()
+    public void BoundContextPortsAreAccepted()
     {
         List<string> errors = [];
         PortName contextInput = new("上轮");
@@ -269,7 +269,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "Context 输入没有绑定被拒绝")]
-    public void Unbound_context_input_is_rejected()
+    public void UnboundContextInputIsRejected()
     {
         List<string> errors = [];
         PortName contextInput = new("上轮");
@@ -289,7 +289,7 @@ public sealed class LlmNodeTypeTests
     }
 
     [Fact(DisplayName = "声明 Context 输出时必须配置 ContextOutput")]
-    public void Context_output_requires_a_configured_port()
+    public void ContextOutputRequiresAConfiguredPort()
     {
         List<string> errors = [];
         PortName contextInput = new("上轮");

@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class CommandExecutionTests
 {
     [Fact(DisplayName = "命令执行期间快照保持可用暂停可中断")]
-    public async Task Command_execution_keeps_snapshot_responsive_and_pause_interrupts_it()
+    public async Task CommandExecutionKeepsSnapshotResponsiveAndPauseInterruptsIt()
     {
         BlockingProcessRunner process = new();
         using TestEnvironment environment = TestEnvironment.Create(BlockingCommandFlow, process: process);
@@ -27,7 +27,7 @@ public sealed class CommandExecutionTests
     }
 
     [Fact(DisplayName = "停止任务中断命令进程")]
-    public async Task Stop_task_interrupts_the_command()
+    public async Task StopTaskInterruptsTheCommand()
     {
         BlockingProcessRunner process = new();
         using TestEnvironment environment = TestEnvironment.Create(BlockingCommandFlow, process: process);

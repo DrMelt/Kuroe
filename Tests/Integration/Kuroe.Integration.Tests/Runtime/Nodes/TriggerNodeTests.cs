@@ -11,7 +11,7 @@ namespace Kuroe.Integration.Tests.Runtime.Nodes;
 public sealed class TriggerNodeTests
 {
     [Fact(DisplayName = "纯触发节点无数据输入也能启动：来源发布后触发启动，上下文不含来源产出")]
-    public void Trigger_only_node_starts_and_omits_source_output()
+    public void TriggerOnlyNodeStartsAndOmitsSourceOutput()
     {
         using TestEnvironment environment = TestEnvironment.Create(TriggerOnceFlow);
 
@@ -25,7 +25,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "来源每次回答发布新版本触发一次：两轮回答两次触发，触发目标始终收不到内容")]
-    public void Every_trigger_version_starts_one_execution_without_data()
+    public void EveryTriggerVersionStartsOneExecutionWithoutData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TriggerLoopFlow);
 
@@ -58,7 +58,7 @@ public sealed class TriggerNodeTests
         snapshot.View.Steps.Single(step => step.Label == label).Executions.Count;
 
     [Fact(DisplayName = "触发与数据 From 并存：数据源产出照常注入，触发源内容不进上下文")]
-    public void Mixed_trigger_and_data_from_keeps_data_only()
+    public void MixedTriggerAndDataFromKeepsDataOnly()
     {
         using TestEnvironment environment = TestEnvironment.Create(MixedTriggerFlow);
 
@@ -75,7 +75,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "容器作触发源：成员齐备放行后目标被触发，容器产出不进目标上下文")]
-    public void Released_container_acts_as_trigger_source()
+    public void ReleasedContainerActsAsTriggerSource()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerTriggerFlow);
 
@@ -88,7 +88,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "触发引用可带命名端口：来源放行该端口即触发，端口内容同样不进目标上下文")]
-    public void Named_port_trigger_fires_without_injecting_port_content()
+    public void NamedPortTriggerFiresWithoutInjectingPortContent()
     {
         using TestEnvironment environment = TestEnvironment.Create(NamedPortTriggerFlow);
         environment.Runner.PortValuesJson = """{ "信号": "信号产出" }""";
@@ -102,7 +102,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "触发循环受 MaxExecutions 约束：到达上限后来源再发布新版本也不再启动")]
-    public void Trigger_loop_stops_restarting_at_max_executions()
+    public void TriggerLoopStopsRestartingAtMaxExecutions()
     {
         using TestEnvironment environment = TestEnvironment.Create(TriggerLoopWithLimitFlow);
 
@@ -122,7 +122,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "装配层引用库执行节点注入信号条目：引用处的信号接线随实例生效，且库定义本身不写接线")]
-    public void Library_reference_receives_trigger_injection()
+    public void LibraryReferenceReceivesTriggerInjection()
     {
         using TestEnvironment environment = TestEnvironment.Create(LibraryTriggerInjectionFlow);
 
@@ -135,7 +135,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "审批节点挡住信号驱动的触发节点：来源发布后停在待批准，批准后触发放行")]
-    public void Approval_gates_a_signal_driven_trigger()
+    public void ApprovalGatesASignalDrivenTrigger()
     {
         using TestEnvironment environment = TestEnvironment.Create(TriggerReviewFlow);
 
@@ -154,7 +154,7 @@ public sealed class TriggerNodeTests
     }
 
     [Fact(DisplayName = "Review 容器作触发源：成员齐备后审批节点停等批准，批准放行后再触发目标启动")]
-    public void Review_container_trigger_parks_until_approval()
+    public void ReviewContainerTriggerParksUntilApproval()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReviewContainerTriggerFlow);
 

@@ -8,7 +8,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.RuntimeGraph.Execution;
 public sealed class ExecutionNoticeTests
 {
     [Fact(DisplayName = "执行通知由错误构造")]
-    public void ExecutionNotice_builds_from_errors()
+    public void ExecutionNoticeBuildsFromErrors()
     {
         IReadOnlyList<Error> errors = [Error.Failure("A", "一失败"), Error.Failure("B", "二失败")];
 

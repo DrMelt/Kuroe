@@ -17,7 +17,7 @@ public sealed class ContractReminderTests
     private static readonly ExecutionPortName Completion = new("完成");
 
     [Fact(DisplayName = "缺少端口值提醒端口与契约工具")]
-    public void Missing_port_values_remind_the_port_and_the_contract_tool()
+    public void MissingPortValuesRemindThePortAndTheContractTool()
     {
         ContractReminder reminder = new(new FakeEntry(Status([Conclusion])));
 
@@ -28,7 +28,7 @@ public sealed class ContractReminderTests
     }
 
     [Fact(DisplayName = "已收口输出不给出提醒")]
-    public void Collected_outputs_give_no_reminder()
+    public void CollectedOutputsGiveNoReminder()
     {
         ContractReminder reminder = new(new FakeEntry(Status([])));
 
@@ -36,7 +36,7 @@ public sealed class ContractReminderTests
     }
 
     [Fact(DisplayName = "缺少信号端口同样提醒")]
-    public void Missing_signal_port_reminds_the_same_way()
+    public void MissingSignalPortRemindsTheSameWay()
     {
         ContractReminder reminder = new(new FakeEntry(Status([Completion])));
 
@@ -46,7 +46,7 @@ public sealed class ContractReminderTests
     }
 
     [Fact(DisplayName = "无法完成报告不给出提醒")]
-    public void Cannot_complete_report_gives_no_reminder()
+    public void CannotCompleteReportGivesNoReminder()
     {
         ContractReminder reminder = new(new FakeEntry(Status([Conclusion], new CannotCompleteReport("缺少输入资料"))));
 

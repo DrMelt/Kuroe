@@ -14,7 +14,7 @@ namespace Kuroe.Kernel.Tasks.Runtime.Tests;
 public sealed class FlowRuntimeTests
 {
     [Fact(DisplayName = "完成待处理期间控制保持活跃")]
-    public void Control_stays_active_while_completion_is_pending()
+    public void ControlStaysActiveWhileCompletionIsPending()
     {
         TestControl control = new();
         WorkTask task = CreateTask(control);
@@ -42,7 +42,7 @@ public sealed class FlowRuntimeTests
     }
 
     [Fact(DisplayName = "完成把控制移出活跃索引")]
-    public async Task Completion_removes_the_control_from_the_active_index()
+    public async Task CompletionRemovesTheControlFromTheActiveIndex()
     {
         TestControl control = new();
         WorkTask task = CreateTask(control);
@@ -67,7 +67,7 @@ public sealed class FlowRuntimeTests
     }
 
     [Fact(DisplayName = "关闭中断控制并等待完成")]
-    public async Task Shutdown_interrupts_controls_and_waits_for_completion()
+    public async Task ShutdownInterruptsControlsAndWaitsForCompletion()
     {
         TestControl control = new();
         WorkTask task = CreateTask(control);
@@ -86,7 +86,7 @@ public sealed class FlowRuntimeTests
     }
 
     [Fact(DisplayName = "不同任务的控制相互独立")]
-    public async Task Controls_for_different_tasks_are_independent()
+    public async Task ControlsForDifferentTasksAreIndependent()
     {
         TestControl firstControl = new();
         TestControl secondControl = new();
@@ -135,7 +135,7 @@ public sealed class FlowRuntimeTests
     }
 
     [Fact(DisplayName = "启动在开始前附加控制")]
-    public void Start_attaches_the_control_before_starting_it()
+    public void StartAttachesTheControlBeforeStartingIt()
     {
         TestControl control = new();
         WorkTask task = CreateTask(control);
@@ -152,7 +152,7 @@ public sealed class FlowRuntimeTests
     }
 
     [Fact(DisplayName = "启动期间快照读取已附加的控制")]
-    public void Snapshot_during_start_reads_the_attached_control()
+    public void SnapshotDuringStartReadsTheAttachedControl()
     {
         TestControl control = new();
         WorkTask task = CreateTask(control);

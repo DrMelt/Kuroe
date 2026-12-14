@@ -7,7 +7,7 @@ namespace Kuroe.Host.Platform.Tests;
 public sealed class WorkingPathTests
 {
     [Fact(DisplayName = "模板缺省时取根变量的值")]
-    public void Empty_template_takes_the_root_variable()
+    public void EmptyTemplateTakesTheRootVariable()
     {
         string workspace = Workspace();
         string task = Path.Combine(workspace, "task");
@@ -24,7 +24,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "空白模板按缺省处理")]
-    public void Blank_template_takes_the_root_variable()
+    public void BlankTemplateTakesTheRootVariable()
     {
         string workspace = Workspace();
 
@@ -39,7 +39,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "模板的相对路径按根变量解析")]
-    public void Relative_template_resolves_against_the_root_variable()
+    public void RelativeTemplateResolvesAgainstTheRootVariable()
     {
         string workspace = Workspace();
         string task = Path.Combine(workspace, "task");
@@ -55,7 +55,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "模板按根变量名展开绝对路径")]
-    public void Template_expands_the_root_placeholder()
+    public void TemplateExpandsTheRootPlaceholder()
     {
         string workspace = Workspace();
         string task = Path.Combine(workspace, "task");
@@ -71,7 +71,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "模板可以引用其他路径变量")]
-    public void Template_can_reference_another_path_variable()
+    public void TemplateCanReferenceAnotherPathVariable()
     {
         string workspace = Workspace();
         string project = Path.Combine(workspace, "project");
@@ -87,7 +87,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "模板含未映射变量时拒绝")]
-    public void Template_without_a_declared_variable_is_rejected()
+    public void TemplateWithoutADeclaredVariableIsRejected()
     {
         string workspace = Workspace();
 
@@ -102,7 +102,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "工作路径越出工作区时拒绝")]
-    public void Working_path_outside_the_workspace_is_rejected()
+    public void WorkingPathOutsideTheWorkspaceIsRejected()
     {
         string workspace = Workspace();
 
@@ -117,7 +117,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "工作路径可以是根变量所在的上级工作区目录")]
-    public void Working_path_may_be_a_workspace_directory_above_the_root_variable()
+    public void WorkingPathMayBeAWorkspaceDirectoryAboveTheRootVariable()
     {
         string workspace = Workspace();
 
@@ -132,7 +132,7 @@ public sealed class WorkingPathTests
     }
 
     [Fact(DisplayName = "根变量未连接时拒绝")]
-    public void Missing_root_mapping_is_rejected()
+    public void MissingRootMappingIsRejected()
     {
         string workspace = Workspace();
 

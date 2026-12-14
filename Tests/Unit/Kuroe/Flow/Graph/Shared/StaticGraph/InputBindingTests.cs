@@ -12,7 +12,7 @@ namespace Kuroe.Flow.Graph.Shared.Tests.StaticGraph;
 public sealed class InputBindingTests
 {
     [Fact(DisplayName = "成员绑定以节点为来源")]
-    public void Member_binding_carries_the_node_as_source()
+    public void MemberBindingCarriesTheNodeAsSource()
     {
         InputBinding binding = InputBinding.Member(NodePath.Of("整体"), NodePath.Of("成员"));
 
@@ -25,7 +25,7 @@ public sealed class InputBindingTests
     }
 
     [Fact(DisplayName = "门控绑定参与就绪但不推动版本")]
-    public void Gate_binding_joins_readiness_without_driving_versions()
+    public void GateBindingJoinsReadinessWithoutDrivingVersions()
     {
         InputBinding binding = new(
             NodePath.Of("整体"),
@@ -40,7 +40,7 @@ public sealed class InputBindingTests
     }
 
     [Fact(DisplayName = "静态绑定只约束启动")]
-    public void Static_binding_only_guards_startup()
+    public void StaticBindingOnlyGuardsStartup()
     {
         InputBinding binding = new(
             NodePath.Of("节点"),
@@ -54,7 +54,7 @@ public sealed class InputBindingTests
     }
 
     [Fact(DisplayName = "组只由动态绑定驱动")]
-    public void Group_drives_only_by_dynamic_bindings()
+    public void GroupDrivesOnlyByDynamicBindings()
     {
         InputBinding member = InputBinding.Member(NodePath.Of("整体"), NodePath.Of("成员"));
         InputBinding gate = new(
@@ -72,7 +72,7 @@ public sealed class InputBindingTests
     }
 
     [Fact(DisplayName = "方案只分组动态绑定")]
-    public void Plan_groups_only_dynamic_bindings()
+    public void PlanGroupsOnlyDynamicBindings()
     {
         InputBinding driven = new(
             NodePath.Of("二"),
@@ -96,7 +96,7 @@ public sealed class InputBindingTests
     }
 
     [Fact(DisplayName = "容器方案把成员与门控放在同一组")]
-    public void Container_plan_puts_members_and_gates_in_one_group()
+    public void ContainerPlanPutsMembersAndGatesInOneGroup()
     {
         ContainerNode container = new()
         {
