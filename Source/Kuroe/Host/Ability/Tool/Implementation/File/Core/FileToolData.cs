@@ -90,8 +90,7 @@ public sealed record FileSearchData(
     [property: Description("路径字段的基准目录，绝对路径。")] string BasePath,
     [property: Description("匹配集合，每个匹配一项。")] IReadOnlyList<FileSearchMatchData> Matches,
     [property: Description("扫描的文件数。")] int ScannedFiles,
-    [property: Description("匹配总数。")] int Occurrences,
-    [property: Description("展示预算是否耗尽或返回的匹配内容是否被截断。")] bool Truncated) : IToolData;
+    [property: Description("匹配是否超过返回上限，或返回的匹配内容是否被截断。")] bool Truncated) : IToolData;
 
 /// <summary>文本搜索中的一处匹配。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

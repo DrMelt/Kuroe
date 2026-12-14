@@ -1,6 +1,5 @@
 using System.Text;
 using ErrorOr;
-using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared.FilePaths;
 using Kuroe.Host.Platform;
@@ -9,7 +8,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 
-/// <summary>根目录内的文本搜索：范围展开、后缀过滤、字面匹配与输出字符上限。</summary>
+/// <summary>根目录内的文本搜索：范围展开、后缀过滤、字面匹配与数量上限。</summary>
 public sealed class FileSearchTests
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
@@ -104,21 +103,16 @@ public sealed class FileSearchTests
         Assert.Equal("needle", match.Text);
     }
 
-    [Fact(DisplayName = "搜索在字符预算处停止")]
-    public void Search_stops_at_the_character_budget()
+    [Fact(DisplayName = "搜索在数量上限处停止扫描后续文件")]
+    public void Search_stops_scanning_later_files_at_the_occurrence_limit()
     {
-        _files.AddFile(
-            Path.Combine(_root, "long.txt"),
-            string.Join('\n', Enumerable.Range(1, 100).Select(_ => $"needle{new string('a', 100)}")));
+        _files.AddFile(Path.Combine(_root, "a.txt"), "needle\nneedle\nneedle\n");
+        _files.AddFile(Path.Combine(_root, "b.txt"), "needle\n");
 
-        TextSearchResult limited = Run([], Query("needle"), characterBudget: 200);
-        TextSearchResult full = Run([], Query("needle"), characterBudget: int.MaxValue);
+        TextSearchResult result = Run([], Query("needle"), occurrenceLimit: 3);
 
-        Assert.NotEmpty(limited.Matches);
-        Assert.True(
-            limited.Matches.Count < full.Matches.Count,
-            $"限定预算命中 {limited.Matches.Count} 次，完整预算命中 {full.Matches.Count} 次。");
-        Assert.Equal(100, full.Matches.Count);
+        Assert.Equal(3, result.Matches.Count);
+        Assert.Equal(1, result.ScannedFiles);
     }
 
     [Fact(DisplayName = "搜索可以只返回匹配位置")]
@@ -137,18 +131,17 @@ public sealed class FileSearchTests
         Assert.Equal(6, match.EndOffset);
     }
 
-    [Fact(DisplayName = "隐藏匹配内容时仍按位置预算停止")]
-    public void Search_stops_at_the_location_budget_when_text_is_hidden()
+    [Fact(DisplayName = "隐藏匹配内容时仍按数量上限停止")]
+    public void Search_stops_at_the_occurrence_limit_when_text_is_hidden()
     {
         _files.AddFile(
             Path.Combine(_root, "a.txt"),
             string.Join('\n', Enumerable.Range(1, 20).Select(_ => "needle")));
 
-        TextSearchResult result = Run([], Query("needle"), characterBudget: 10, includeText: false);
+        TextSearchResult result = Run([], Query("needle"), occurrenceLimit: 5, includeText: false);
 
-        Assert.NotEmpty(result.Matches);
+        Assert.Equal(5, result.Matches.Count);
         Assert.All(result.Matches, match => Assert.Null(match.Text));
-        Assert.True(result.Truncated);
     }
 
     [Fact(DisplayName = "搜索统计一行中的全部匹配")]
@@ -160,7 +153,6 @@ public sealed class FileSearchTests
 
         TextSearchMatch[] matches = [.. result.Matches];
         Assert.Equal(2, matches.Length);
-        Assert.Equal(2, result.Occurrences);
         Assert.All(matches, match => Assert.Equal("needle", match.Text));
         Assert.Equal([0, 7], matches.Select(match => match.Offset));
     }
@@ -173,11 +165,9 @@ public sealed class FileSearchTests
         TextSearchResult result = Run(
             [],
             Query("needle"),
-            characterBudget: int.MaxValue,
             occurrenceLimit: 2);
 
         Assert.Equal(2, result.Matches.Count);
-        Assert.Equal(2, result.Occurrences);
     }
 
     [Fact(DisplayName = "搜索统计不重叠的匹配")]
@@ -190,24 +180,13 @@ public sealed class FileSearchTests
         TextSearchMatch match = Assert.Single(result.Matches);
         Assert.Equal("aa", match.Text);
         Assert.Equal(2, match.Length);
-        Assert.Equal(1, result.Occurrences);
-    }
-
-    [Fact(DisplayName = "搜索先到达字符预算再到达数量上限")]
-    public void Search_stops_at_the_character_budget_before_the_occurrence_limit()
-    {
-        _files.AddFile(Path.Combine(_root, "a.txt"), "needle\nneedle\n");
-
-        TextSearchResult result = Run([], Query("needle"), characterBudget: 1, occurrenceLimit: 2);
-
-        Assert.Equal(1, result.Occurrences);
     }
 
     [Fact(DisplayName = "搜索拒绝非正的匹配数量上限")]
     public void Search_rejects_a_non_positive_occurrence_limit()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
-            .Search(Selection([]), Query("needle"), new TextSearchOptions(TextOutputLimit.Characters, 0));
+            .Search(Selection([]), Query("needle"), new TextSearchOptions(0));
 
         Assert.True(result.IsError);
         Assert.Contains("出现次数上限", result.FirstError.Description, StringComparison.Ordinal);
@@ -218,7 +197,7 @@ public sealed class FileSearchTests
     {
         _files.AddFile(Path.Combine(_root, "mixed.txt"), "a1\r\na2\ra3\na4");
 
-        TextSearchResult result = Run([], Query("a"), characterBudget: int.MaxValue);
+        TextSearchResult result = Run([], Query("a"));
 
         Assert.Equal([1, 2, 3, 4], result.Matches.Select(match => match.Line));
         Assert.All(result.Matches, match => Assert.Equal("a", match.Text));
@@ -263,7 +242,7 @@ public sealed class FileSearchTests
             Path.Combine(_root, "long.txt"),
             $"needle{new string('a', 1495)}\nneedle");
 
-        IReadOnlyList<TextSearchMatch> matches = Run([], Query("needle.*", regex: true), characterBudget: int.MaxValue).Matches;
+        IReadOnlyList<TextSearchMatch> matches = Run([], Query("needle.*", regex: true)).Matches;
 
         Assert.Equal(2, matches.Count);
         Assert.Equal($"needle{new string('a', 994)}", matches[0].Text);
@@ -288,7 +267,7 @@ public sealed class FileSearchTests
             $"{new string('a', TextSearchMatch.DisplayLimit)}needle");
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query("needle"), characterBudget: int.MaxValue).Matches);
+            Run([], Query("needle")).Matches);
 
         Assert.Equal("needle", match.Text);
         Assert.Equal(6, match.Length);
@@ -303,7 +282,7 @@ public sealed class FileSearchTests
         _files.AddFile(Path.Combine(_root, "long.txt"), line);
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query("a+needle.*", regex: true), characterBudget: int.MaxValue).Matches);
+            Run([], Query("a+needle.*", regex: true)).Matches);
 
         Assert.Equal(0, match.Offset);
         Assert.Equal(TextSearchMatch.DisplayLimit, match.Text!.Length);
@@ -319,7 +298,7 @@ public sealed class FileSearchTests
         _files.AddFile(Path.Combine(_root, "a.txt"), line);
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query(line), characterBudget: int.MaxValue).Matches);
+            Run([], Query(line)).Matches);
 
         Assert.Equal(999, match.Text!.Length);
         Assert.False(char.IsHighSurrogate(match.Text![^1]));
@@ -334,7 +313,7 @@ public sealed class FileSearchTests
         _files.AddFile(Path.Combine(_root, "exact.txt"), line);
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query("a+", regex: true), characterBudget: int.MaxValue).Matches);
+            Run([], Query("a+", regex: true)).Matches);
 
         Assert.Equal(line, match.Text);
         Assert.Equal(0, match.Offset);
@@ -346,7 +325,7 @@ public sealed class FileSearchTests
     public void Search_rejects_a_missing_scope()
     {
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
-            .Search(Selection(["nope"]), Query("needle"), new TextSearchOptions(TextOutputLimit.Characters, int.MaxValue));
+            .Search(Selection(["nope"]), Query("needle"), new TextSearchOptions(int.MaxValue));
 
         Assert.True(result.IsError);
         Assert.Contains("不存在", result.FirstError.Description, StringComparison.Ordinal);
@@ -367,7 +346,6 @@ public sealed class FileSearchTests
 
         TextSearchResult result = Run([], Query(" "));
 
-        Assert.Equal(1, result.Occurrences);
         Assert.Equal(" ", Assert.Single(result.Matches).Text);
     }
 
@@ -389,7 +367,7 @@ public sealed class FileSearchTests
         _files.AddFile(Path.Combine(_root, "a.txt"), "a\nb");
 
         TextSearchMatch match = Assert.Single(
-            Run([], Query("a\nb"), characterBudget: int.MaxValue).Matches);
+            Run([], Query("a\nb")).Matches);
 
         Assert.Equal("a\nb", match.Text);
         Assert.Equal(3, match.Length);
@@ -406,7 +384,7 @@ public sealed class FileSearchTests
 
         TextSearchResult result = Run([], Query(@"\d+", regex: true));
 
-        Assert.Equal(3, result.Occurrences);
+        Assert.Equal(3, result.Matches.Count);
         Assert.Equal(["1", "22", "333"], result.Matches.Select(match => match.Text));
         Assert.Equal([1, 4, 8], result.Matches.Select(match => match.Offset));
     }
@@ -419,10 +397,8 @@ public sealed class FileSearchTests
         TextSearchResult result = Run(
             [],
             Query("a", regex: true),
-            characterBudget: int.MaxValue,
             occurrenceLimit: 2);
 
-        Assert.Equal(2, result.Occurrences);
         Assert.Equal(2, result.Matches.Count);
     }
 
@@ -468,7 +444,6 @@ public sealed class FileSearchTests
         IReadOnlyList<string> paths,
         TextQuery query,
         ToolFilePathAccess? access = null,
-        int characterBudget = TextOutputLimit.Characters,
         int occurrenceLimit = int.MaxValue,
         IReadOnlyList<string>? include = null,
         IReadOnlyList<string>? exclude = null,
@@ -479,7 +454,7 @@ public sealed class FileSearchTests
             .Search(
                 Selection(paths, include, exclude),
                 query,
-                new TextSearchOptions(characterBudget, occurrenceLimit, firstPerFile, includeText));
+                new TextSearchOptions(occurrenceLimit, firstPerFile, includeText));
         Assert.False(result.IsError);
         return result.Value;
     }

@@ -52,6 +52,17 @@ public sealed class FileToolSchemaTests
         Assert.Contains("endOffset", required);
     }
 
+    [Fact(DisplayName = "搜索 data 不包含出现次数")]
+    public void Search_schema_omits_occurrences()
+    {
+        JsonElement data = SearchTextTool.Definition.ReturnSchema.Json
+            .GetProperty("anyOf")[0]
+            .GetProperty("properties")
+            .GetProperty("data");
+
+        Assert.False(data.GetProperty("properties").TryGetProperty("occurrences", out _));
+    }
+
     [Fact(DisplayName = "文件工具返回 schema 都要求基准路径")]
     public void File_data_schemas_require_the_base_path()
     {

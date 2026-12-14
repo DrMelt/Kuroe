@@ -1,7 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
-using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Xunit;
 
@@ -64,7 +63,7 @@ public sealed class FileScopeTests
         ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
             2,
             3,
-            TextOutputLimit.Characters,
+            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -81,7 +80,7 @@ public sealed class FileScopeTests
         ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
             1,
             null,
-            TextOutputLimit.Characters,
+            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -97,7 +96,7 @@ public sealed class FileScopeTests
         ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
             1,
             10,
-            TextOutputLimit.Characters,
+            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -120,7 +119,7 @@ public sealed class FileScopeTests
         ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
             3,
             50,
-            TextOutputLimit.Characters,
+            int.MaxValue,
             "ListDirectory");
 
         Assert.True(read.IsError);
@@ -135,7 +134,7 @@ public sealed class FileScopeTests
         ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
             1,
             1,
-            TextOutputLimit.Characters,
+            int.MaxValue,
             "ListDirectory");
 
         Assert.False(read.IsError);
@@ -152,7 +151,7 @@ public sealed class FileScopeTests
         ErrorOr<SourceLineReadResult> read = Scope().ReadRange(P("a.txt"),
             2,
             50,
-            TextOutputLimit.Characters,
+            int.MaxValue,
             "ListDirectory");
 
         Assert.True(read.IsError);

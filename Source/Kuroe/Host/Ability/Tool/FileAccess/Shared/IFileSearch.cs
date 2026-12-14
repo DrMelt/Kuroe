@@ -2,7 +2,7 @@ using ErrorOr;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Shared;
 
-/// <summary>根目录内的文本搜索：展开路径范围，按名称筛选与查找模式筛选，展示内容累计到预算或出现次数达到上限后停止收集。</summary>
+/// <summary>根目录内的文本搜索：展开路径范围，按名称筛选与查找模式筛选，出现次数达到上限后停止收集。</summary>
 public interface IFileSearch
 {
     /// <summary>按路径范围、名称筛选与文本搜索。单个文件读取失败跳过。</summary>

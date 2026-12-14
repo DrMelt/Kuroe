@@ -7,7 +7,6 @@ using Kuroe.Host.Ability.Tool.Contract.Shared.Paths;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Results;
 using Kuroe.Host.Ability.Tool.Contract.Shared.Tools;
 using Kuroe.Host.Ability.Tool.FileAccess;
-using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Kuroe.Host.Ability.Tool.Implementation.File.Output;
 using Kuroe.Host.Platform;
@@ -20,6 +19,9 @@ public sealed class SearchTextTool
     /// <summary>判定不唯一需要观察到的出现次数，第二次出现即停止文件内容扫描。</summary>
     private const int DuplicateThreshold = 2;
 
+    /// <summary>返回匹配的数量上限，多观察一个匹配以判定截断。</summary>
+    private const int MatchLimit = 50;
+
     private const string Unique = "unique";
     private const string FirstPerFile = "firstPerFile";
 
@@ -29,7 +31,7 @@ public sealed class SearchTextTool
     /// <summary>在路径范围内按字面文本或正则表达式搜索文件内容。</summary>
     public static ToolDefinition Definition { get; } = ToolDefinition.WithData(
         new ToolPath("file/read/SearchText"),
-        "在路径基准目录内按字面文本或正则表达式搜索文件内容，返回匹配的起止行号与行内偏移。匹配在原文上进行，换行符按普通字符参与匹配，不归一模式或文件内容。正则使用 .NET 默认锚点与点号语义，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件。每个匹配单独返回，默认不返回匹配内容与长度；includeText 为真时返回原文匹配内容与完整长度，内容最多 1000 个字符，截断时不添加省略号。展示位置与内容累计超过 8000 字符时停止收集。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
+        "在路径基准目录内按字面文本或正则表达式搜索文件内容，返回匹配的起止行号与行内偏移。匹配在原文上进行，换行符按普通字符参与匹配，不归一模式或文件内容。正则使用 .NET 默认锚点与点号语义，零宽匹配计入出现次数，不支持环视、反向引用、原子组、条件构造、\\G 与平衡组。递归搜索跳过工作路径下的 .kuroe 与 .git，跳过二进制文件。每个匹配单独返回，默认不返回匹配内容与长度；includeText 为真时返回原文匹配内容与完整长度，内容最多 1000 个字符，截断时不添加省略号。最多返回 50 个匹配，观察到更多匹配时停止扫描并标记截断。名称筛选只匹配文件名或目录名，* 匹配任意字符，? 匹配一个字符，区分大小写。包含模式只筛选文件，排除模式命中目录时整棵子树不再进入。",
         ToolInputSchema.FromType(FileToolJson.Default.SearchTextInput),
         FileToolJson.Default.FileSearchData,
         variables: [PathVariables.RootName]);
@@ -93,12 +95,10 @@ public sealed class SearchTextTool
 
         TextSearchOptions options = unique
             ? new TextSearchOptions(
-                CharacterBudget: int.MaxValue,
                 OccurrenceLimit: DuplicateThreshold,
                 IncludeText: input.IncludeText)
             : new TextSearchOptions(
-                CharacterBudget: TextOutputLimit.Characters,
-                OccurrenceLimit: int.MaxValue,
+                OccurrenceLimit: MatchLimit + 1,
                 FirstPerFile: firstPerFile,
                 IncludeText: input.IncludeText);
 
@@ -115,12 +115,12 @@ public sealed class SearchTextTool
                 return ToolErrors.Argument(NoSearchableFiles(scope));
             }
 
-            if (result.Value.Occurrences == 0)
+            if (result.Value.Matches.Count == 0)
             {
                 return ToolErrors.Argument(NoUniqueMatch(query.Value, scope));
             }
 
-            if (result.Value.Occurrences > 1)
+            if (result.Value.Matches.Count > 1)
             {
                 return ToolErrors.Argument(Duplicate(result.Value, query.Value, scope));
             }
@@ -129,7 +129,7 @@ public sealed class SearchTextTool
         FileSearchData data = new(
             _scope.Root.Value,
             [
-                .. result.Value.Matches.Select(match => new FileSearchMatchData(
+                .. result.Value.Matches.Take(MatchLimit).Select(match => new FileSearchMatchData(
                     _scope.RelativePath(match.File),
                     match.Line,
                     match.Offset,
@@ -140,8 +140,7 @@ public sealed class SearchTextTool
                     match.Truncated)),
             ],
             result.Value.ScannedFiles,
-            result.Value.Occurrences,
-            result.Value.Truncated || result.Value.Matches.Any(match => match.Truncated == true));
+            result.Value.Matches.Count > MatchLimit || result.Value.Matches.Any(match => match.Truncated == true));
 
         return ToolDataJson.Payload(data, FileToolJson.Default.FileSearchData);
     }
@@ -158,7 +157,7 @@ public sealed class SearchTextTool
     /// <summary>唯一性校验失败的交回文本，列出已定位的匹配。</summary>
     private string Duplicate(TextSearchResult result, TextQuery query, string scope)
     {
-        string header = $"在 {scope} 中 {query.Pattern} 至少出现 {result.Occurrences} 处，不是唯一匹配：";
+        string header = $"在 {scope} 中 {query.Pattern} 至少出现 {result.Matches.Count} 处，不是唯一匹配：";
         return new SearchMatchListText(result.Matches, header, _scope.Root).ToString();
     }
 

@@ -58,11 +58,11 @@
 
 `includeText` 为真时，另外给出 `text`、`length` 与 `truncated`。`text` 是原文匹配内容，换行原样保留，最多 1000 个字符；超过上限时返回原文前缀，不添加省略号，`truncated` 为真。`length` 是完整匹配的字符数。`includeText` 缺省为假。
 
-`unique` 为真时要求 `pattern` 在范围内恰好出现 1 次，出现次数按非重叠匹配计，同一行多处按多次计。出现 0 次或多次时调用失败；出现多次时列出已定位的匹配位置，`includeText` 为真时同时列出匹配内容。扫描在第二次出现后停止，判定不受展示预算影响。
+`unique` 为真时要求 `pattern` 在范围内恰好出现 1 次，出现次数按非重叠匹配计，同一行多处按多次计。出现 0 次或多次时调用失败；出现多次时列出已定位的匹配位置，`includeText` 为真时同时列出匹配内容。扫描在第二次出现后停止。
 
 `firstPerFile` 为真时每个文件只返回首个匹配，与 `unique` 互斥。
 
-结果 `data` 给出 `matches`、`scannedFiles`、`occurrences` 与 `truncated`。`truncated` 表示展示预算耗尽，或返回的匹配内容被截断。无匹配时 `matches` 为空并报告扫描的文件数。递归跳过路径准入规则命中的目录，即工作路径下的 `.kuroe` 与 `.git`，跳过重解析点目录、无法读取的文件与目录、无法解码的文件以及二进制文件。构建产物与导出资料不单独排除，用 `paths`、`include` 与 `exclude` 收窄范围。
+结果 `data` 给出 `matches`、`scannedFiles` 与 `truncated`。`matches` 最多返回 50 个匹配，扫描在观察到第 51 个匹配后停止。`truncated` 表示存在未返回的匹配，或返回的匹配内容被截断。无匹配时 `matches` 为空并报告扫描的文件数。递归跳过路径准入规则命中的目录，即工作路径下的 `.kuroe` 与 `.git`，跳过重解析点目录、无法读取的文件与目录、无法解码的文件以及二进制文件。构建产物与导出资料不单独排除，用 `paths`、`include` 与 `exclude` 收窄范围。
 
 ## 批量替换
 

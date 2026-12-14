@@ -1,4 +1,3 @@
-using Kuroe.Host.Ability.Tool.FileAccess.Output;
 using Kuroe.Host.Ability.Tool.FileAccess.Shared;
 using Xunit;
 
@@ -324,12 +323,12 @@ public sealed class SourceLineReaderTests
         string text,
         int from,
         int? to,
-        int characterBudget = TextOutputLimit.Characters) =>
+        int characterBudget = int.MaxValue) =>
         SourceLineReader.Read(new StringReader(text), from, to, characterBudget);
 
     private static SourceLineReadResult ReadTail(
         string text,
         int tail,
-        int characterBudget = TextOutputLimit.Characters) =>
+        int characterBudget = int.MaxValue) =>
         SourceLineReader.ReadTail(new StringReader(text), tail, characterBudget);
 }
