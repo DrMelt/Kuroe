@@ -112,7 +112,7 @@ public sealed class NodeParameterReaderTests
         [
             new("Text", ParameterValueKind.Text),
             new("Texts", ParameterValueKind.Texts),
-            new("Number", ParameterValueKind.Integer),
+            new("Number", ParameterValueKind.Number),
             new("Flag", ParameterValueKind.Boolean),
         ];
 

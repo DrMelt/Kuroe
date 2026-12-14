@@ -8,8 +8,8 @@ public readonly record struct TaskId(string Value)
     /// <summary>完整键的字符数。</summary>
     private const int KeyLength = 32;
 
-    /// <summary>显示用短键的字符数。</summary>
-    private const int ShortLength = 8;
+    /// <summary>展示键的字符数。</summary>
+    private const int DisplayKeyLength = 8;
 
     /// <summary>以固定值构造键，供测试与稳定数据使用。运行期分配用 <see cref="New"/>。</summary>
     public TaskId(int value) : this(value.ToString("x32", CultureInfo.InvariantCulture))
@@ -34,13 +34,13 @@ public readonly record struct TaskId(string Value)
         return false;
     }
 
-    /// <summary>界面与错误消息使用的短键。</summary>
-    public string Short => Value is { Length: > ShortLength } text ? text[^ShortLength..] : Value;
+    /// <summary>界面与错误消息使用的展示键。</summary>
+    public string DisplayKey => Value is { Length: > DisplayKeyLength } text ? text[^DisplayKeyLength..] : Value;
 
     /// <summary>按完整键的末尾段匹配短键引用。</summary>
     public bool MatchesShort(string reference) =>
         reference.Length > 0 && Value is { } key && key.EndsWith(reference, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>任务标识的文本形式。</summary>
-    public override string ToString() => $"任务 {Short}";
+    public override string ToString() => $"任务 {DisplayKey}";
 }

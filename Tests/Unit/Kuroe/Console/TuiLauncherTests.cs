@@ -14,7 +14,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "非交互环境拒绝启动并先于装配")]
     public async Task NonInteractiveEnvironmentIsRejectedBeforeAssembly()
     {
-        Harness harness = new()
+        using Harness harness = new()
         {
             Interactive = false,
             Resolve = _ => throw new InvalidOperationException("非交互环境不应解析工作目录。")
@@ -30,7 +30,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "工作目录非法在装配前失败")]
     public async Task InvalidWorkDirectoryFailsBeforeAssembly()
     {
-        Harness harness = new()
+        using Harness harness = new()
         {
             Resolve = _ => [Error.Validation(ErrorCodes.WorkDirectoryInvalid, "工作目录不是合法路径。")]
         };
@@ -44,7 +44,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "装配被拒时写出告警与错误且不进入界面")]
     public async Task RejectedAssemblyReportsWarningsAndErrorsWithoutInterface()
     {
-        Harness harness = new()
+        using Harness harness = new()
         {
             Assemble = _ => new TuiStartup.Rejected(
                 [Error.Validation("Flow.Available", "某流程只有一个实现可用。")],
@@ -63,7 +63,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "成功启动先恢复再进入界面，界面结束后收口")]
     public async Task SuccessfulStartRestoresThenRunsInterfaceThenShutsDown()
     {
-        Harness harness = new();
+        using Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started(
             [Error.Validation("Flow.Available", "某流程只有一个实现可用。")],
             harness.Session);
@@ -80,7 +80,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "恢复失败逐条报错但不阻断进入界面")]
     public async Task RecoveryFailuresAreReportedWithoutBlockingTheInterface()
     {
-        Harness harness = new()
+        using Harness harness = new()
         {
             Report = new TaskLoadReport(
                 [],
@@ -103,7 +103,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "界面抛出的异常仍完成收口并返回非零")]
     public async Task InterfaceFailureStillShutsTheSessionDown()
     {
-        Harness harness = new();
+        using Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started([], harness.Session);
         harness.InterfaceFailure = new InvalidOperationException("界面故障");
 
@@ -118,7 +118,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "界面抛出的取消异常转为内部错误并完成收口")]
     public async Task InterfaceCancellationBecomesAnInternalFailure()
     {
-        Harness harness = new();
+        using Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started([], harness.Session);
         harness.InterfaceFailure = new OperationCanceledException("界面取消");
 
@@ -133,7 +133,7 @@ public sealed class TuiLauncherTests
     [Fact(DisplayName = "装配抛出的异常转为内部错误码")]
     public async Task AssemblyExceptionsBecomeTheInternalCode()
     {
-        Harness harness = new()
+        using Harness harness = new()
         {
             Assemble = _ => throw new InvalidOperationException("装配故障")
         };
@@ -146,7 +146,7 @@ public sealed class TuiLauncherTests
     }
 
     /// <summary>启动器与它使用的替身。全部外部输入由用例逐个给出。</summary>
-    private sealed class Harness
+    private sealed class Harness : IDisposable
     {
         private readonly StringWriter _error = new();
         private readonly List<string> _calls = [];
@@ -183,6 +183,8 @@ public sealed class TuiLauncherTests
         public IReadOnlyList<string> Calls => _calls;
 
         public StringWriter Error => _error;
+
+        public void Dispose() => _error.Dispose();
 
         private ITuiShell CreateShell(ITuiSession session, IReadOnlyList<Error> notices)
         {

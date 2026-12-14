@@ -282,7 +282,7 @@ public sealed record MafStep(
     public IReadOnlyList<MafInputPort> InputPorts { get; init; } = [];
 
     /// <summary>节点类型给出的属性，展示使用。</summary>
-    public IReadOnlyList<MafNodeAttribute> Attributes { get; init; } = [];
+    public IReadOnlyList<MafNodeAttributeEntry> Attributes { get; init; } = [];
 
     /// <summary>模型来源描述，步骤不需要模型时为空。</summary>
     public string? ModelSource { get; init; }

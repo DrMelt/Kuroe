@@ -175,7 +175,7 @@ internal static class FlowRuntimeTestDoubles
 {
     internal static WorkTask CreateTask(TestControl control)
     {
-        StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");
+        StartInputs inputs = new(new PortName("目标"), "目标");
         FlowProvider provider = new(
             new TestIdentity(),
             new TestSubmission(),

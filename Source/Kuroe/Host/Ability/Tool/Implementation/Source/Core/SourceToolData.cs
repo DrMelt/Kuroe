@@ -50,4 +50,4 @@ public sealed record SourceReadData(
 [JsonSerializable(typeof(SourceReadData))]
 [JsonSerializable(typeof(ListSourceDirectoryInput))]
 [JsonSerializable(typeof(ReadSourceFileInput))]
-internal partial class SourceToolJson : JsonSerializerContext;
+internal sealed partial class SourceToolJson : JsonSerializerContext;

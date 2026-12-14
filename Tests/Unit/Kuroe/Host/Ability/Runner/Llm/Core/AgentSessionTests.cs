@@ -175,8 +175,8 @@ public sealed class AgentSessionTests
     public async Task AFailingToolReturnsAnErrorResultAndContinues()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
-        ToolCollection collection = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = collection.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        ToolSet tools = new([FakeFunction()], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => Reply("完成"));
@@ -220,8 +220,8 @@ public sealed class AgentSessionTests
     public async Task AFailedRequestKeepsTheToolResultInTheHistoryAndRestoreData()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
-        ToolCollection collection = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = collection.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        ToolSet tools = new([FakeFunction()], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => throw new InvalidOperationException("请求失败"));

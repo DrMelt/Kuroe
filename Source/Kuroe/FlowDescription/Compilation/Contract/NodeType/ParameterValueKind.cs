@@ -10,7 +10,7 @@ public enum ParameterValueKind
     Texts,
 
     /// <summary>整数值。</summary>
-    Integer,
+    Number,
 
     /// <summary>布尔值。</summary>
     Boolean,

@@ -51,7 +51,7 @@ internal sealed class TuiSession : ITuiSession
             provider.GetRequiredService<CatalogService>(),
             provider.GetRequiredService<ModelService>(),
             templates,
-            provider.GetRequiredService<ToolCollection>()).Read();
+            provider.GetRequiredService<ToolSet>()).Read();
         Delivery = new TuiPendingDelivery(provider.GetRequiredService<PendingService>());
         Actions = new TuiTaskActions(_tasks);
         Flows = new TuiFlowTemplates(templates);
@@ -69,7 +69,7 @@ internal sealed class TuiSession : ITuiSession
             Flows,
             Library,
             new TuiToolCatalog(
-                provider.GetRequiredService<ToolCollection>(),
+                provider.GetRequiredService<ToolSet>(),
                 provider.GetRequiredService<IReadOnlyList<ConfiguredTool>>()),
             Catalog,
             Settings,

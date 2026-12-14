@@ -13,13 +13,13 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tool;
 /// <summary>一次执行可调用的函数集合，外加记录调用的包装。
 /// 集合属于一次执行，不再按请求重新绑定。
 /// 工具面按白名单给出：只给路径落在名单里的函数及其子树。JSON 承载由 <see cref="IToolJson"/> 给出。</summary>
-public sealed class ToolCollection
+public sealed class ToolSet
 {
     private readonly ToolFunction[] _functions;
     private readonly IToolJson _json;
 
     /// <summary>收集各工具源的函数。</summary>
-    public ToolCollection(IEnumerable<ToolFunction> functions, IToolJson json)
+    public ToolSet(IEnumerable<ToolFunction> functions, IToolJson json)
     {
         _functions = [.. functions];
         _json = json;
@@ -28,10 +28,10 @@ public sealed class ToolCollection
     }
 
     /// <summary>按定义建立只供展示的集合，不建立任何工具函数。</summary>
-    public static ToolCollection ForDisplay(IEnumerable<ToolDefinition> definitions, IToolJson json) =>
+    public static ToolSet ForDisplay(IEnumerable<ToolDefinition> definitions, IToolJson json) =>
         new([.. definitions], json);
 
-    private ToolCollection(IReadOnlyList<ToolDefinition> definitions, IToolJson json)
+    private ToolSet(IReadOnlyList<ToolDefinition> definitions, IToolJson json)
     {
         _functions = [];
         _json = json;

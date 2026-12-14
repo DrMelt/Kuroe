@@ -18,7 +18,7 @@ internal static class TaskList
             [
                 .. tasks.Select(task => new PageTableRow(
                 [
-                    task.Id.Short,
+                    task.Id.DisplayKey,
                     Truncation.Marked(task.Title, Truncation.TitleLimit),
                     task.View.Name,
                     TaskProgressText.Steps(task),

@@ -15,7 +15,7 @@ namespace Kuroe.Kernel.Execution;
 
 /// <summary>一次执行的状态机：排队、运行、收口、中断与过程记录写入口转发。执行只使用执行请求与中性产出，不读取节点与图。
 /// 本轮以输出状态为准：已产出端口按产出方分段，无法完成上报与之同为一身。</summary>
-internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable
+internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, IDisposable
 {
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _cancellation = new();
@@ -51,6 +51,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable
         CreatedAt = createdAt;
         _report = ExecutionReport.NotRecorded(request.Executor);
         _time = time;
+        CancellationToken = _cancellation.Token;
     }
 
     /// <inheritdoc/>
@@ -78,7 +79,10 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable
     public bool IsLive => State.IsLive();
 
     /// <inheritdoc/>
-    public CancellationToken CancellationToken => _cancellation.Token;
+    public CancellationToken CancellationToken { get; }
+
+    /// <summary>释放中断令牌源。收口后再次调用无效果。</summary>
+    public void Dispose() => _cancellation.Dispose();
 
     /// <inheritdoc/>
     public event Action? Changed;
@@ -740,7 +744,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable
         unit._outputs = outputs;
         unit._report = report;
         unit._continuedFrom = continuedFrom;
-        unit._cancellation.Dispose();
+        unit.Dispose();
 
         return unit;
     }
@@ -780,7 +784,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable
 
         writer?.ProgressReported -= UpdateProgress;
 
-        _cancellation.Dispose();
+        Dispose();
         Changed?.Invoke();
     }
 }

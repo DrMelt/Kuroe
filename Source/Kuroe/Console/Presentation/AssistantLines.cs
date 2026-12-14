@@ -302,12 +302,12 @@ internal static class SessionListLines
     /// <summary>选择会话时的一项：标识与标题、模型与状态。</summary>
     /// <param name="session">会话视图。</param>
     public static string PickItem(SessionView session) =>
-        $"#{session.Id.Short} {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
+        $"#{session.Id.DisplayKey} {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
         + $" · {session.Model} · {AssistantLines.Status(session)}";
 
     /// <summary>一个会话的一条的文本。</summary>
     private static string Text(SessionView session) =>
-        $"#{session.Id.Short} · {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
+        $"#{session.Id.DisplayKey} · {Truncation.Marked(session.Title, Truncation.TitleLimit)}"
         + $" · {session.Model} · {session.ModeLabel} · {AssistantLines.Status(session)}"
         + $" · 最近 {Labels.Clock(session.LastActivityAt)}";
 }
@@ -335,17 +335,17 @@ internal static class AssistantResults
 
     /// <summary>已把一条消息交给后台轮次。</summary>
     /// <param name="session">会话标识。</param>
-    public static string Sent(TaskId session) => $"已把消息交给 {session.Short} 的后台轮次。";
+    public static string Sent(TaskId session) => $"已把消息交给 {session.DisplayKey} 的后台轮次。";
 
     /// <summary>后台轮次完成的一行提示。</summary>
     /// <param name="session">会话标识。</param>
-    public static string TurnCompleted(TaskId session) => $"会话 #{session.Short} 已完成。";
+    public static string TurnCompleted(TaskId session) => $"会话 #{session.DisplayKey} 已完成。";
 
     /// <summary>后台轮次失败的一行提示。</summary>
     /// <param name="session">会话标识。</param>
     /// <param name="errors">失败原因。</param>
     public static string TurnFailed(TaskId session, IReadOnlyList<Error> errors) =>
-        $"会话 #{session.Short} 失败：{string.Join('；', errors.Select(error => error.Description))}";
+        $"会话 #{session.DisplayKey} 失败：{string.Join('；', errors.Select(error => error.Description))}";
 
     /// <summary>后台轮次结束的一行通知：成功与失败各取一句，色调随之给出。</summary>
     /// <param name="arrival">到达事件的会话与失败原因。</param>

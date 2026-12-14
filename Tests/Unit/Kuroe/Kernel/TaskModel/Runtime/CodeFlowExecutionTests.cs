@@ -114,7 +114,7 @@ public sealed class CodeFlowExecutionTests
         {
             ExecutionIndex index = new();
             ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
-            StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");
+            StartInputs inputs = new(new PortName("目标"), "目标");
             FlowProvider provider = new(
                 new CodeIdentity(),
                 new CodeSubmission(),

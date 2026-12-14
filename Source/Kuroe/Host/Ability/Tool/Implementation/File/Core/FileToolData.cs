@@ -154,4 +154,4 @@ public sealed record FileReplaceFileData(
 [JsonSerializable(typeof(ReplaceTextInput))]
 [JsonSerializable(typeof(MoveFileInput))]
 [JsonSerializable(typeof(DeleteFileInput))]
-internal partial class FileToolJson : JsonSerializerContext;
+internal sealed partial class FileToolJson : JsonSerializerContext;

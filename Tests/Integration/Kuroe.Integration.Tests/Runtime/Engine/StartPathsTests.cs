@@ -93,7 +93,7 @@ public sealed class StartPathsTests
         using TestEnvironment environment = TestEnvironment.Create(NamedPortFlow);
 
         ErrorOr<TaskSnapshot> missing = environment.Tasks.Submit(
-            StartInputs.Single(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
+            new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
         Assert.True(missing.IsError);
         Assert.Equal("开始端口 WORKSPACE_PATH 没有输入。", missing.FirstError.Description);
 
@@ -127,7 +127,7 @@ public sealed class StartPathsTests
         using TestEnvironment environment = TestEnvironment.Create(UndeclaredFormPortFlow);
 
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
-            StartInputs.Single(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
+            new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
         Assert.True(submitted.IsError);
         Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
@@ -140,7 +140,7 @@ public sealed class StartPathsTests
         using TestEnvironment environment = TestEnvironment.Create(UnsupportedFormInputFlow);
 
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
-            StartInputs.Single(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
+            new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
         Assert.True(submitted.IsError);
         Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
@@ -153,7 +153,7 @@ public sealed class StartPathsTests
         using TestEnvironment environment = TestEnvironment.Create(SignalFormPortFlow);
 
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
-            StartInputs.Single(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
+            new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
         Assert.True(submitted.IsError);
         Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
@@ -166,7 +166,7 @@ public sealed class StartPathsTests
         using TestEnvironment environment = TestEnvironment.Create(ConstantFormPortFlow);
 
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
-            StartInputs.Single(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
+            new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
         Assert.True(submitted.IsError);
         Assert.Equal("流程 默认 的开始端口 环境 带固定值，不能由宿主给值。", submitted.FirstError.Description);

@@ -8,6 +8,9 @@ indent_size = 4
 [*.cs]
 max_line_length = 120
 
+# 程序集不作为供 CLS 使用者引用的类库发布，不标记 CLSCompliant
+dotnet_diagnostic.CA1014.severity = none
+
 dotnet_diagnostic.IDE0001.severity = suggestion
 dotnet_diagnostic.IDE0002.severity = suggestion
 dotnet_diagnostic.IDE0005.severity = suggestion

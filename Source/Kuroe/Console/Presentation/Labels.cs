@@ -41,7 +41,7 @@ internal static class Labels
     /// <summary>任务页面的段名：任务短键与标题。</summary>
     /// <param name="task">任务号。</param>
     /// <param name="title">任务标题。</param>
-    public static string TaskPage(TaskId task, string title) => $"{task.Short} {title}";
+    public static string TaskPage(TaskId task, string title) => $"{task.DisplayKey} {title}";
 
     /// <summary>执行页面的段名：执行号与节点。</summary>
     /// <param name="execution">执行号。</param>

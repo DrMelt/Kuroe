@@ -19,7 +19,7 @@ public sealed class ToolFaceTests : IDisposable
     {
         using ServiceProvider provider = Services();
 
-        ToolCollection tools = provider.GetRequiredService<ToolCollection>();
+        ToolSet tools = provider.GetRequiredService<ToolSet>();
 
         Assert.Contains(new ToolName("ReadFile"), tools.Names);
         Assert.Contains(new ToolName("ListDirectory"), tools.Names);
@@ -34,7 +34,7 @@ public sealed class ToolFaceTests : IDisposable
     {
         using ServiceProvider provider = Services();
 
-        ToolCollection tools = provider.GetRequiredService<ToolCollection>();
+        ToolSet tools = provider.GetRequiredService<ToolSet>();
 
         Assert.Contains(new ToolName("ListSourceDirectory"), tools.Names);
         Assert.Contains(new ToolName("ReadSourceFile"), tools.Names);
@@ -45,7 +45,7 @@ public sealed class ToolFaceTests : IDisposable
     {
         using ServiceProvider provider = Services();
 
-        ToolCollection tools = provider.GetRequiredService<ToolCollection>();
+        ToolSet tools = provider.GetRequiredService<ToolSet>();
 
         Assert.Contains(new ToolName("ListTasks"), tools.Names);
         Assert.Contains(new ToolName("GetCatalog"), tools.Names);

@@ -240,4 +240,4 @@ public sealed record ExecutionProcessRecordData(
 [JsonSerializable(typeof(GetFlowInput))]
 [JsonSerializable(typeof(GetTaskInput))]
 [JsonSerializable(typeof(GetExecutionInput))]
-internal partial class KuroeInfoToolJson : JsonSerializerContext;
+internal sealed partial class KuroeInfoToolJson : JsonSerializerContext;

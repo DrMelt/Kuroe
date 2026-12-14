@@ -61,4 +61,4 @@ internal sealed record NonData(string Text);
 /// <summary>非工具数据的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(NonData))]
-internal partial class NonDataJson : JsonSerializerContext;
+internal sealed partial class NonDataJson : JsonSerializerContext;

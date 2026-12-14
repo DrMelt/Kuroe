@@ -93,7 +93,7 @@ internal static class MafFlowProjection
                 InputPorts = plan.DeclaredInputs,
                 Attributes =
                 [
-                    .. type.Attributes.Select(attribute => new MafNodeAttribute(attribute.Name, attribute.Value)),
+                    .. type.Attributes.Select(attribute => new MafNodeAttributeEntry(attribute.Name, attribute.Value)),
                 ],
                 Path = PathOf(executable.Path),
                 InstanceBoundary = instance,
@@ -286,7 +286,7 @@ internal static class MafFlowProjection
                 }
             }
 
-            foreach (MafNodeAttribute attribute in step.Attributes)
+            foreach (MafNodeAttributeEntry attribute in step.Attributes)
             {
                 Line("attribute", attribute.Name, attribute.Value);
             }

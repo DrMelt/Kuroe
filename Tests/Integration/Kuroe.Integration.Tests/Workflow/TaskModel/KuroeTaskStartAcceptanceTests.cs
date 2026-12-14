@@ -13,7 +13,7 @@ public sealed class KuroeTaskStartAcceptanceTests
         using TestEnvironment environment = TestEnvironment.Create(seedCatalog: false);
 
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
-            StartInputs.Single(new PortName("目标"), "目标"),
+            new StartInputs(new PortName("目标"), "目标"),
             new FlowName("默认"),
             null);
 

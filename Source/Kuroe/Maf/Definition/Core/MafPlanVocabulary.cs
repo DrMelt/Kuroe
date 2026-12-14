@@ -74,4 +74,4 @@ public sealed record MafInputPort(
 }
 
 /// <summary>节点类型提供的展示属性。</summary>
-public sealed record MafNodeAttribute(string Name, string Value);
+public sealed record MafNodeAttributeEntry(string Name, string Value);

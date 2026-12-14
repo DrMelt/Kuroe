@@ -450,7 +450,7 @@ public sealed class TestEnvironment : IDisposable
 
     /// <summary>按 目标 端口提交任务，未点名时用测试默认写入的那条流程。</summary>
     public TaskId Submit(string goal, FlowName? flow = null) =>
-        Submit(StartInputs.Single(new PortName("目标"), goal), flow);
+        Submit(new StartInputs(new PortName("目标"), goal), flow);
 
     /// <summary>按开始输入表提交任务，未点名时用测试默认写入的那条流程。</summary>
     public TaskId Submit(StartInputs inputs, FlowName? flow = null)

@@ -39,7 +39,7 @@ public sealed class KuroeInfoOutputLimitTests
     {
         TaskSnapshot task = Task(1) with
         {
-            Inputs = StartInputs.Single(
+            Inputs = new StartInputs(
                 new PortName("目标"),
                 new string('a', KuroeInfoOutputLimit.InputCharacters + 1)),
             Pending =
@@ -98,7 +98,7 @@ public sealed class KuroeInfoOutputLimitTests
         return new TaskSnapshot(
             id,
             $"任务 {index}",
-            StartInputs.Single(new PortName("目标"), "目标"),
+            new StartInputs(new PortName("目标"), "目标"),
             view,
             TaskState.Done,
             0,
@@ -188,7 +188,7 @@ public sealed class KuroeInfoOutputLimitTests
         public ErrorOr<TaskSnapshot> Find(TaskId id) =>
             tasks.FirstOrDefault(task => task.Id == id) is { } task
                 ? task
-                : Error.NotFound("Task.NotFound", $"没有任务 {id.Short}。");
+                : Error.NotFound("Task.NotFound", $"没有任务 {id.DisplayKey}。");
 
         public ErrorOr<TaskSnapshot> FindByReference(string reference) =>
             tasks.FirstOrDefault(task => task.Id.MatchesShort(reference)) is { } task

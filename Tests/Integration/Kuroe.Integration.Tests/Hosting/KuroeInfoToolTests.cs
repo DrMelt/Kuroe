@@ -24,9 +24,9 @@ public sealed class KuroeInfoToolTests
         JsonElement detail = Data(detailTool.Function, ("taskId", id.Value.ToString()));
 
         JsonElement task = Assert.Single(list.GetProperty("tasks").EnumerateArray());
-        Assert.Equal(id.Short, task.GetProperty("id").GetString());
+        Assert.Equal(id.DisplayKey, task.GetProperty("id").GetString());
         Assert.Equal("写一段百字以内的欢迎致辞", task.GetProperty("title").GetString());
-        Assert.Equal(id.Short, detail.GetProperty("id").GetString());
+        Assert.Equal(id.DisplayKey, detail.GetProperty("id").GetString());
         Assert.Equal("写一段百字以内的欢迎致辞", detail.GetProperty("title").GetString());
         Assert.Contains(detail.GetProperty("inputs").EnumerateArray(),
             input => input.GetProperty("port").GetString() == "目标");

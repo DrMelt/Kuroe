@@ -9,7 +9,7 @@ internal sealed record TestTextData(string Text) : IToolData;
 /// <summary>测试文本 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TestTextData))]
-internal partial class TestTextJson : JsonSerializerContext;
+internal sealed partial class TestTextJson : JsonSerializerContext;
 
 /// <summary>测试 payload。</summary>
 internal static class TestPayloads

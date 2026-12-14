@@ -50,7 +50,7 @@ public sealed class TaskSnapshotTests
     private static TaskSnapshot Snap(IReadOnlyList<(string Label, FlowItemState State)> states) => new(
         new TaskId(1),
         "标题",
-        StartInputs.Single(new PortName("目标"), "目标"),
+        new StartInputs(new PortName("目标"), "目标"),
         new FlowView(
             "默认",
             "graph",

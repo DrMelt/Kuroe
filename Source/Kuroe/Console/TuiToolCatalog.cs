@@ -10,7 +10,7 @@ namespace Kuroe.Console;
 /// <param name="tools">宿主工具集合。</param>
 /// <param name="configured">配置文件里声明的工具，用于取配置形态。</param>
 internal sealed class TuiToolCatalog(
-    ToolCollection tools,
+    ToolSet tools,
     IReadOnlyList<ConfiguredTool> configured) : IToolCatalog
 {
     /// <inheritdoc/>

@@ -20,7 +20,7 @@ internal sealed class TaskInfoView(TimeProvider time)
         ];
 
         return new(
-            task.Id.Short,
+            task.Id.DisplayKey,
             task.Title,
             task.State,
             new TaskFlowData(task.View.Name, task.View.Kind, task.TotalSteps),
@@ -53,7 +53,7 @@ internal sealed class TaskInfoView(TimeProvider time)
 
         return new(
             execution.Id.Value,
-            task.Id.Short,
+            task.Id.DisplayKey,
             execution.Request.Step.ToString(),
             execution.State,
             execution.Progress,

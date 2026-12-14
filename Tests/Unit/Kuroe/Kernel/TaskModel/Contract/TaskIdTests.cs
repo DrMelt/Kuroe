@@ -15,11 +15,11 @@ public sealed class TaskIdTests
     }
 
     [Fact(DisplayName = "短键是最后八个字符")]
-    public void ShortIsTheLastEightCharacters()
+    public void DisplayKeyIsTheLastEightCharacters()
     {
         TaskId id = new("0123456789abcdef0123456789abcdef");
 
-        Assert.Equal("89abcdef", id.Short);
+        Assert.Equal("89abcdef", id.DisplayKey);
         Assert.Equal("任务 89abcdef", id.ToString());
     }
 
@@ -51,7 +51,7 @@ public sealed class TaskIdTests
         TaskId id = new(3);
 
         Assert.Equal("00000000000000000000000000000003", id.Value);
-        Assert.Equal("00000003", id.Short);
+        Assert.Equal("00000003", id.DisplayKey);
         Assert.Equal("任务 00000003", id.ToString());
     }
 }
