@@ -106,7 +106,7 @@ public sealed class GraphFlowSubmission(
                 continue;
             }
 
-            ErrorOr<INodeDeclaration> declaration = declarations.For(target, staticPorts.For(target, InstanceId.Root));
+            ErrorOr<INodeDeclaration> declaration = declarations.Resolve(target, staticPorts.For(target, InstanceId.Root));
             if (declaration.IsError)
             {
                 return declaration.ErrorsOrEmptyList;
@@ -223,7 +223,7 @@ public sealed class GraphFlowSubmission(
             Rules = OutputRuleMapping.ToExecutionRules(node.Spec.OutputValidation),
         };
 
-        if (declarations.For(node, input) is { IsError: false } declaration)
+        if (declarations.Resolve(node, input) is { IsError: false } declaration)
         {
             input = input with { Declaration = declaration.Value };
         }

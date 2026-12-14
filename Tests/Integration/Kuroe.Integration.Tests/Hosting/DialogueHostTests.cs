@@ -480,7 +480,7 @@ public sealed class DialogueHostTests
 
         lock (owner.Gate)
         {
-            owner.Resume().ThrowIfError();
+            owner.ResumeTask().ThrowIfError();
             environment.Driver.ResumeTask(owner);
         }
 

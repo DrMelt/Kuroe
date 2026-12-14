@@ -76,7 +76,7 @@ public sealed class ModelResolutionTests
         ExecutableNode executable = (ExecutableNode)graph[NodePath.Of("干活")];
 
         return new NodeModelResolver(environment.Catalog)
-            .For(executable, new StaticPortValues(graph, startTexts).For(executable, Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root));
+            .Resolve(executable, new StaticPortValues(graph, startTexts).For(executable, Flow.Graph.Shared.RuntimeGraph.Nodes.InstanceId.Root));
     }
 
     private static KuroeNodeDeclaration Declaration(ErrorOr<INodeDeclaration> resolved) =>

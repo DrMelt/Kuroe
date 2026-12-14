@@ -14,9 +14,9 @@ internal sealed class DialogueFlowIdentity : IFlowIdentity
     public string Implementation => DialogueFlow.Implementation;
 
     /// <inheritdoc/>
-    public bool Handles(FlowName name) => name == DialogueFlow.Name;
+    public bool Claims(FlowName name) => name == DialogueFlow.Name;
 
     /// <inheritdoc/>
-    public bool Handles(FlowIdentity identity) =>
+    public bool Claims(FlowIdentity identity) =>
         identity.Kind == CodeFlowKind.Value && identity.Implementation == DialogueFlow.Implementation;
 }

@@ -589,14 +589,14 @@ public sealed class MafFlowControlTests
         public ExecutorIdentity Executor => TestFlow.Executor;
 
         public ErrorOr<ExecutionInvocation> Create(
-            MafNodeId step,
+            MafNodeId nodeId,
             string model,
             ExecutionParameterContext context)
         {
             capture(context);
 
             return new ExecutionInvocation(
-                step.ToExecutionStepId(),
+                nodeId.ToExecutionStepId(),
                 Executor,
                 TestFlow.Factory,
                 EmptyExecutionParameters.Instance);
@@ -608,14 +608,14 @@ public sealed class MafFlowControlTests
         public ExecutorIdentity Executor => TestFlow.Executor;
 
         public ErrorOr<ExecutionInvocation> Create(
-            MafNodeId step,
+            MafNodeId nodeId,
             string model,
             ExecutionParameterContext context)
         {
             models.Add(model);
 
             return new ExecutionInvocation(
-                step.ToExecutionStepId(),
+                nodeId.ToExecutionStepId(),
                 Executor,
                 TestFlow.Factory,
                 EmptyExecutionParameters.Instance);
@@ -733,7 +733,7 @@ public sealed class MafFlowControlTests
         internal void Resume() =>
             Work.UnderLock(() =>
             {
-                ((ITaskFlowContext)Work).Resume();
+                ((ITaskFlowContext)Work).ResumeTask();
                 Flow.ResumeTask(Work);
                 return true;
             });

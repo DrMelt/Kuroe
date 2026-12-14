@@ -42,7 +42,7 @@ internal sealed class MafWorkflowCheckpointStore : ICheckpointStore<JsonElement>
         JsonElement value,
         CheckpointInfo? parent = null)
     {
-        CheckpointInfo info = new(sessionId, _ids.Next());
+        CheckpointInfo info = new(sessionId, _ids.NextId());
         lock (_sync)
         {
             _values[info.CheckpointId] = new Entry(sessionId, value, parent);

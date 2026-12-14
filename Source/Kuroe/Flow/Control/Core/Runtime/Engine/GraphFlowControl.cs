@@ -39,10 +39,10 @@ internal sealed class GraphFlowControl(
     private int _resumeVersion;
 
     /// <summary>该任务的推进循环。</summary>
-    public Task Loop { get; private set; } = Task.CompletedTask;
+    public Task LoopTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>推进循环结束即控制实例不再需要。</summary>
-    public Task Completion => Loop;
+    public Task Completion => LoopTask;
 
     /// <summary>是否有步骤停在阻塞。</summary>
     public bool HasBlocked => state.Runtime.HasBlocked;
@@ -63,7 +63,7 @@ internal sealed class GraphFlowControl(
         }
 
         Enqueue(roots);
-        Loop = Task.Run(RunAsync);
+        LoopTask = Task.Run(RunAsync);
     }
 
     /// <summary>从存档启动推进循环：调度种子与当前已就绪的根节点一并入队，任务保持暂停。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
@@ -90,11 +90,11 @@ internal sealed class GraphFlowControl(
         }
 
         Enqueue([.. seed.Steps.Select(NodeStepPaths.ToNodePath), .. roots, .. waiting]);
-        Loop = Task.Run(RunAsync);
+        LoopTask = Task.Run(RunAsync);
     }
 
     /// <summary>恢复推进循环，<paramref name="continueRestores"/> 为真时恢复可恢复的阻塞。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
-    public void Resume(bool continueRestores = true)
+    public void ResumeFlow(bool continueRestores = true)
     {
         IReadOnlyList<TaskRuntime.RestorePlan> restores = continueRestores
             ? state.Runtime.PlanRestores()
@@ -582,7 +582,7 @@ internal sealed class GraphFlowControl(
                 return;
             }
 
-            ErrorOr<INodeDeclaration> declaration = declarationResolver.For(executable, inputs);
+            ErrorOr<INodeDeclaration> declaration = declarationResolver.Resolve(executable, inputs);
             if (declaration.IsError)
             {
                 node.ReleaseActive();

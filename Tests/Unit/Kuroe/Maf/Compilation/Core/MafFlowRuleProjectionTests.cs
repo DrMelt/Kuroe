@@ -63,7 +63,7 @@ public sealed class MafFlowRuleProjectionTests
     {
         MafFlowDefinition simple = Assembled(Port(Result));
         MafFlowDefinition negated = Assembled(
-            new OutputRuleDescription("成稿", new OutputExpressionDescription.Not(
+            new OutputRuleDescription("成稿", new OutputExpressionDescription.Negation(
                 new OutputExpressionDescription.Port(Result.Value))));
         MafFlowDefinition unfired = Assembled(
             new OutputRuleDescription("成稿", new OutputExpressionDescription.Port(

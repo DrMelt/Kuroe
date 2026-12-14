@@ -299,9 +299,9 @@ public sealed class WorkTaskTests
 
         public string Implementation => "test";
 
-        public bool Handles(FlowName name) => false;
+        public bool Claims(FlowName name) => false;
 
-        public bool Handles(FlowIdentity identity) => false;
+        public bool Claims(FlowIdentity identity) => false;
     }
 
     private sealed class TestSubmission : IFlowSubmission
@@ -341,7 +341,7 @@ public sealed class WorkTaskTests
 
         public IReadOnlyList<FlowPendingStep> Pending(TaskId task) => pending;
 
-        public ErrorOr<Success> Deliver(TaskId task, FlowStepPath step, string input) => Result.Success;
+        public ErrorOr<Success> Deliver(TaskId task, FlowStepPath stepPath, string input) => Result.Success;
 
         public void Remove(TaskId task) => Removed.Add(task);
     }

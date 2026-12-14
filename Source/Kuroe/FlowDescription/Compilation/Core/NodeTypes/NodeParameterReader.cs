@@ -99,7 +99,7 @@ static class NodeParameterReader
             return texts;
         }
 
-        public int? Integer(string name)
+        public int? GetInt32(string name)
         {
             if (!values.TryGetValue(name, out FlowValue? value) || value is FlowValue.Null)
             {
@@ -117,14 +117,14 @@ static class NodeParameterReader
             return null;
         }
 
-        public bool? Boolean(string name)
+        public bool? GetBoolean(string name)
         {
             if (!values.TryGetValue(name, out FlowValue? value) || value is FlowValue.Null)
             {
                 return null;
             }
 
-            if (value is FlowValue.Boolean boolean)
+            if (value is FlowValue.Bool boolean)
             {
                 return boolean.Value;
             }
@@ -141,7 +141,7 @@ static class NodeParameterReader
                 return new Dictionary<string, string>();
             }
 
-            if (value is not FlowValue.Object map)
+            if (value is not FlowValue.Map map)
             {
                 fail($"字段 {name} 必须是文本对象。");
 
@@ -176,7 +176,7 @@ static class NodeParameterReader
                 return new Dictionary<string, IReadOnlyDictionary<string, string>>();
             }
 
-            if (value is not FlowValue.Object outer)
+            if (value is not FlowValue.Map outer)
             {
                 fail($"字段 {name} 必须是对象。");
 
@@ -186,7 +186,7 @@ static class NodeParameterReader
             Dictionary<string, IReadOnlyDictionary<string, string>> result = [];
             foreach ((string key, FlowValue member) in outer.Members)
             {
-                if (string.IsNullOrWhiteSpace(key) || member is not FlowValue.Object map)
+                if (string.IsNullOrWhiteSpace(key) || member is not FlowValue.Map map)
                 {
                     fail($"字段 {name} 的成员 {key} 必须是文本对象。");
                     continue;

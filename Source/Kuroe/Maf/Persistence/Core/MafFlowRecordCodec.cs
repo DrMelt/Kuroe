@@ -11,7 +11,7 @@ namespace Kuroe.Maf.Persistence;
 public sealed class MafFlowRecordCodec : IFlowRecordCodec
 {
     /// <inheritdoc/>
-    public bool Handles(FlowIdentity identity) => identity.Kind == MafFlowKind.Value;
+    public bool Claims(FlowIdentity identity) => identity.Kind == MafFlowKind.Value;
 
     /// <inheritdoc/>
     public ErrorOr<IFlowDefinitionRecord> ReadDefinition(FlowRecordData data)

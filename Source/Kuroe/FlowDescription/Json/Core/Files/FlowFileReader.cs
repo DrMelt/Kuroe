@@ -851,11 +851,11 @@ static class FlowFileReader
     {
         JsonValueKind.String => new FlowValue.Text(element.ToString()),
         JsonValueKind.Number => new FlowValue.Number(element.GetRawText()),
-        JsonValueKind.True => new FlowValue.Boolean(true),
-        JsonValueKind.False => new FlowValue.Boolean(false),
+        JsonValueKind.True => new FlowValue.Bool(true),
+        JsonValueKind.False => new FlowValue.Bool(false),
         JsonValueKind.Null or JsonValueKind.Undefined => new FlowValue.Null(),
         JsonValueKind.Array => new FlowValue.Array([.. element.EnumerateArray().Select(ToFlowValue)]),
-        JsonValueKind.Object => new FlowValue.Object(
+        JsonValueKind.Object => new FlowValue.Map(
             element.EnumerateObject().ToDictionary(property => property.Name, property => ToFlowValue(property.Value))),
         _ => new FlowValue.Null(),
     };

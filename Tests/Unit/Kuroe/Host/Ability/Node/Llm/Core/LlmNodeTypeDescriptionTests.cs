@@ -151,9 +151,9 @@ public sealed class LlmNodeTypeDescriptionTests
             _ => [],
         };
 
-        public int? Integer(string name) => null;
+        public int? GetInt32(string name) => null;
 
-        public bool? Boolean(string name) => null;
+        public bool? GetBoolean(string name) => null;
 
         public IReadOnlyDictionary<string, string> Mappings(string name) => new Dictionary<string, string>();
 

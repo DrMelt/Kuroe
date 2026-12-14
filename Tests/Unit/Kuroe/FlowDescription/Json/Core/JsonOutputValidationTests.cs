@@ -50,7 +50,7 @@ public sealed class JsonOutputValidationTests
         Assert.Equal(4, all.Operands.Count);
         Assert.Equal("正文", Assert.IsType<OutputExpressionDescription.Port>(all.Operands[0]).Name);
 
-        OutputExpressionDescription.Not not = Assert.IsType<OutputExpressionDescription.Not>(all.Operands[1]);
+        OutputExpressionDescription.Negation not = Assert.IsType<OutputExpressionDescription.Negation>(all.Operands[1]);
         OutputExpressionDescription.Port negated = Assert.IsType<OutputExpressionDescription.Port>(not.Operand);
         Assert.Equal(("结论", TriggerStateDescription.Unfired), (negated.Name, negated.State));
 

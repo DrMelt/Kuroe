@@ -10,7 +10,7 @@ public abstract record FlowValue
     public sealed record Number(string Raw) : FlowValue;
 
     /// <summary>布尔值。</summary>
-    public sealed record Boolean(bool Value) : FlowValue;
+    public sealed record Bool(bool Value) : FlowValue;
 
     /// <summary>空值。</summary>
     public sealed record Null : FlowValue;
@@ -19,5 +19,5 @@ public abstract record FlowValue
     public sealed record Array(IReadOnlyList<FlowValue> Items) : FlowValue;
 
     /// <summary>对象值。</summary>
-    public sealed record Object(IReadOnlyDictionary<string, FlowValue> Members) : FlowValue;
+    public sealed record Map(IReadOnlyDictionary<string, FlowValue> Members) : FlowValue;
 }

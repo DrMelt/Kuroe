@@ -22,7 +22,7 @@ public sealed class NodeParameterReaderTests
                 ("Text", new FlowValue.Text("展开")),
                 ("Texts", new FlowValue.Array([new FlowValue.Text("一"), new FlowValue.Text("二")])),
                 ("Number", new FlowValue.Number("5")),
-                ("Flag", new FlowValue.Boolean(true)),
+                ("Flag", new FlowValue.Bool(true)),
             ],
             errors));
 
@@ -120,8 +120,8 @@ public sealed class NodeParameterReaderTests
             TestNodeTypeFactory.Create(new TestParameters(
                 values.Text("Text"),
                 values.Texts("Texts"),
-                values.Integer("Number"),
-                values.Boolean("Flag")));
+                values.GetInt32("Number"),
+                values.GetBoolean("Flag")));
     }
 
     private sealed class ParameterNodeType(TestParameters? parameters) : INodeType

@@ -159,7 +159,7 @@ public sealed class ExecutionRuleEvaluatorTests
     {
         ExecutionExpression when = Port(Text);
         ExecutionExpression assert = Port(Signal);
-        ExecutionExpression rule = new ExecutionExpression.Any([new ExecutionExpression.Not(when), assert]);
+        ExecutionExpression rule = new ExecutionExpression.Any([new ExecutionExpression.Negation(when), assert]);
 
         Assert.False(Evaluate([rule], Produced(Unfired(Text), Fired(Signal))).IsError);
         Assert.False(Evaluate([rule], Produced(Unfired(Text), Unfired(Signal))).IsError);

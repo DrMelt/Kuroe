@@ -535,9 +535,9 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                     ? new OutputExpression.Any(anyOperands)
                     : null;
 
-            case OutputExpressionDescription.Not not:
+            case OutputExpressionDescription.Negation not:
                 return ToOutputExpression(not.Operand, rule, scope, nodeLabel, errors) is { } operand
-                    ? new OutputExpression.Not(operand)
+                    ? new OutputExpression.Negation(operand)
                     : null;
 
             case OutputExpressionDescription.Port port:

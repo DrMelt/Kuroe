@@ -68,7 +68,7 @@ public sealed class TaskActions(
         StartInputs inputs,
         string? title)
     {
-        TaskId id = _ids.Next();
+        TaskId id = _ids.NextId();
         ErrorOr<FlowSubmission> prepared = provider.Submission.Prepare(id, flowName, inputs, title);
         if (prepared.IsError)
         {
@@ -142,7 +142,7 @@ public sealed class TaskActions(
     }
 
     /// <summary>恢复任务：暂停时恢复控制状态，存在恢复计划时派发恢复执行并唤醒推进。</summary>
-    public ErrorOr<Success> Resume(TaskId id)
+    public ErrorOr<Success> ResumeTask(TaskId id)
     {
         ErrorOr<WorkTask> found = _registry.Find(id);
         if (found.IsError)

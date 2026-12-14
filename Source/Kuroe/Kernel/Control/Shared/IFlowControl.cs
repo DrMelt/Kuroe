@@ -7,7 +7,7 @@ namespace Kuroe.Kernel.Control.Shared;
 public interface IFlowControl
 {
     /// <summary>该任务的推进循环。循环结束不等于控制实例不再需要。</summary>
-    Task Loop { get; }
+    Task LoopTask { get; }
 
     /// <summary>控制实例不再需要时完成。</summary>
     Task Completion { get; }
@@ -31,7 +31,7 @@ public interface IFlowControl
     void Pause();
 
     /// <summary>恢复推进循环，<paramref name="continueRestores"/> 为真时恢复可恢复的阻塞。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
-    void Resume(bool continueRestores = true);
+    void ResumeFlow(bool continueRestores = true);
 
     /// <summary>终止任务并结束推进循环。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
     ErrorOr<Success> Terminate();

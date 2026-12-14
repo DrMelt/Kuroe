@@ -374,7 +374,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
 
     private IFlowRecordCodec? Find(FlowIdentity identity, bool writing)
     {
-        IFlowRecordCodec[] found = [.. _codecs.Where(codec => codec.Handles(identity))];
+        IFlowRecordCodec[] found = [.. _codecs.Where(codec => codec.Claims(identity))];
 
         return found.Length switch
         {

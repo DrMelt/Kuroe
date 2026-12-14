@@ -96,7 +96,7 @@ public sealed class MafWorkflowRunnerTests
     {
         public List<string> Issued { get; } = [];
 
-        public string Next()
+        public string NextId()
         {
             string key = $"检查点-{Issued.Count + 1}";
             Issued.Add(key);

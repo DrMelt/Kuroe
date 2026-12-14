@@ -17,7 +17,7 @@ public sealed class FlowProviderSource(IEnumerable<FlowProvider> providers) : IF
     public ErrorOr<FlowProvider> Find(FlowIdentity identity)
     {
         FlowProvider[] found =
-            [.. _providers.Where(provider => provider.Identity.Handles(identity))];
+            [.. _providers.Where(provider => provider.Identity.Claims(identity))];
 
         return found.Length switch
         {
@@ -33,7 +33,7 @@ public sealed class FlowProviderSource(IEnumerable<FlowProvider> providers) : IF
 
     /// <inheritdoc/>
     public IReadOnlyList<FlowProvider> FindAll(FlowName name) =>
-        [.. _providers.Where(provider => provider.Identity.Handles(name))];
+        [.. _providers.Where(provider => provider.Identity.Claims(name))];
 
     /// <inheritdoc/>
     public ErrorOr<FlowProvider> Resolve(FlowName name)

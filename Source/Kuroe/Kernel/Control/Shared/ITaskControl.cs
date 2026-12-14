@@ -25,7 +25,7 @@ public interface ITaskControl
     ErrorOr<Success> Pause(TaskId id);
 
     /// <summary>恢复任务。</summary>
-    ErrorOr<Success> Resume(TaskId id);
+    ErrorOr<Success> ResumeTask(TaskId id);
 
     /// <summary>改任务标题。</summary>
     ErrorOr<Success> Rename(TaskId id, string title);

@@ -117,7 +117,7 @@ public sealed class FlowRuntime(
 
     /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：恢复任务的推进循环，并把可恢复的阻塞排入恢复队列。</summary>
     public void ResumeTask(ITaskFlowContext task, bool continueRestores = true) =>
-        Find(task)?.Resume(continueRestores);
+        Find(task)?.ResumeFlow(continueRestores);
 
     /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：对阻塞的步骤重新执行，流程实现不提供重跑能力时为零。</summary>
     public int Rerun(ITaskFlowContext task) => (Find(task) as IFlowRerun)?.Rerun() ?? 0;

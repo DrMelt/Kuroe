@@ -99,7 +99,7 @@ public static partial class NodeSpecRules
                 CheckOperands(any.Operands, "Any", rule, submittable, depth, fail);
                 break;
 
-            case OutputExpression.Not not:
+            case OutputExpression.Negation not:
                 CheckExpressionStructure(not.Operand, rule, submittable, depth + 1, fail);
                 break;
 

@@ -26,7 +26,7 @@ public sealed class RestoreTests
         Assert.True(blocked.CanRestore);
 
         environment.Runner.FailsWhen = null;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
@@ -87,11 +87,11 @@ public sealed class RestoreTests
         environment.Wait(id, snapshot => snapshot.State == TaskState.Paused);
 
         environment.Runner.RestoreData = null;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Paused);
 
         environment.Runner.FailsWhen = null;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
@@ -110,7 +110,7 @@ public sealed class RestoreTests
 
         Assert.Equal(TaskState.Blocked, blocked.State);
         Assert.False(Assert.Single(blocked.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
-        Assert.True(environment.Tasks.Resume(id).IsError);
+        Assert.True(environment.Tasks.ResumeTask(id).IsError);
     }
 
     [Fact(DisplayName = "停止执行中断并保留恢复数据")]
@@ -140,7 +140,7 @@ public sealed class RestoreTests
 
         environment.Runner.Gate.ClearHolds();
         environment.Runner.RestoreData = null;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
     }
 
@@ -163,7 +163,7 @@ public sealed class RestoreTests
         environment.Tasks.Pause(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Paused && snapshot.LiveExecutions == 0);
         environment.Runner.Gate.ClearHolds();
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.DoesNotContain(done.View.Steps, step => step.State == FlowItemState.Blocked);
@@ -192,7 +192,7 @@ public sealed class RestoreTests
             1,
             0,
             Kernel.Execution.Shared.Usage.TokenUsage.None);
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot blocked = environment.Wait(id, snapshot =>
             snapshot.State == TaskState.Blocked
             && snapshot.LiveExecutions == 0
@@ -207,7 +207,7 @@ public sealed class RestoreTests
         Assert.Null(second.RestoreData);
         Assert.False(Assert.Single(blocked.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
         Assert.Equal(2, environment.Runner.Starts.Count);
-        Assert.True(environment.Tasks.Resume(id).IsError);
+        Assert.True(environment.Tasks.ResumeTask(id).IsError);
     }
 
     [Fact(DisplayName = "待处理目标与恢复并存并在恢复后保留")]
@@ -225,7 +225,7 @@ public sealed class RestoreTests
             step => step.Label == "后完成" && step.State == FlowItemState.Done));
 
         environment.Runner.FailsWhen = null;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Contains(environment.Runner.Started, execution => execution.Input.Node.Label.Value == "下游");
@@ -255,7 +255,7 @@ public sealed class RestoreTests
 
         environment.Runner.FailsWhen = null;
         environment.Runner.Gate.HoldAll();
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.Executions.Any(
             entry => entry.State == ExecutionState.Running));
         ExecutionId running = environment
@@ -279,7 +279,7 @@ public sealed class RestoreTests
         Assert.Equal(ExecutionState.Interrupted, terminatedExecution.State);
         Assert.NotNull(terminatedExecution.RestoreData);
         Assert.DoesNotContain(terminated.View.Steps, step => step.State == FlowItemState.Blocked);
-        Assert.True(environment.Tasks.Resume(id).IsError);
+        Assert.True(environment.Tasks.ResumeTask(id).IsError);
 
         environment.Runner.Gate.ClearHolds();
     }
@@ -305,7 +305,7 @@ public sealed class RestoreTests
         Assert.Equal(1, environment.Runner.PrepareCount);
 
         environment.Runner.FailsWhen = null;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(1, environment.Runner.PrepareCount);
@@ -323,7 +323,7 @@ public sealed class RestoreTests
 
         environment.Runner.FailsWhen = null;
         environment.Runner.SubmitsPorts = false;
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
@@ -346,7 +346,7 @@ public sealed class RestoreTests
         ExecutionId first = environment.Registry.LiveExecutions().Single().Id;
 
         environment.Tasks.Pause(id).ThrowIfError();
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Runner.IgnoreCancellationWhileHeld = false;
         environment.Runner.FailsWhen = execution => execution.Id.Value == first.Value;
 

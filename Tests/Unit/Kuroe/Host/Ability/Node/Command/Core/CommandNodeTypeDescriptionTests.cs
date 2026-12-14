@@ -130,14 +130,14 @@ public sealed class CommandNodeTypeDescriptionTests
 
         public IReadOnlyList<string> Texts(string name) => name == "Arguments" ? arguments ?? [] : [];
 
-        public int? Integer(string name) => name switch
+        public int? GetInt32(string name) => name switch
         {
             "TimeoutSeconds" => timeoutSeconds,
             "MaxChars" => maxChars,
             _ => null,
         };
 
-        public bool? Boolean(string name) =>
+        public bool? GetBoolean(string name) =>
             name == "FailOnNonZeroExitCode" ? failOnNonZeroExitCode : null;
 
         public IReadOnlyDictionary<string, string> Mappings(string name) =>

@@ -567,8 +567,8 @@ public sealed class MafFlowSubmissionTests
     {
         MafFlowRecordCodec codec = new();
 
-        Assert.True(codec.Handles(new FlowIdentity(new FlowName("测试"), MafFlowKind.Value, MafFlowIdentity.Implementation)));
-        Assert.False(codec.Handles(new FlowIdentity(new FlowName("测试"), "graph", "graph")));
+        Assert.True(codec.Claims(new FlowIdentity(new FlowName("测试"), MafFlowKind.Value, MafFlowIdentity.Implementation)));
+        Assert.False(codec.Claims(new FlowIdentity(new FlowName("测试"), "graph", "graph")));
     }
 
     private static ErrorOr<FlowSubmission> Submit(StartInput[] values) => Submit(Definition(), values);
@@ -614,7 +614,7 @@ public sealed class MafFlowSubmissionTests
     {
         public ExecutorIdentity Executor => TestFlow.Executor;
 
-        public ErrorOr<ExecutionInvocation> Create(MafNodeId step, string model, ExecutionParameterContext context) =>
+        public ErrorOr<ExecutionInvocation> Create(MafNodeId nodeId, string model, ExecutionParameterContext context) =>
             Error.Validation("Maf.Invocation", "没有执行装配。");
     }
 
@@ -622,7 +622,7 @@ public sealed class MafFlowSubmissionTests
     {
         public ExecutorIdentity Executor => TestFlow.Executor;
 
-        public ErrorOr<ExecutionInvocation> Create(MafNodeId step, string model, ExecutionParameterContext context) =>
+        public ErrorOr<ExecutionInvocation> Create(MafNodeId nodeId, string model, ExecutionParameterContext context) =>
             new ExecutionInvocation(
                 new ExecutionStepId("其他"),
                 Executor,

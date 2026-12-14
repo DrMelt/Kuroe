@@ -70,8 +70,8 @@ public sealed class LiteralTextPattern : ITextPattern
 
     /// <summary>按出现顺序枚举替换，模板原样带出。</summary>
     /// <param name="text">被替换的文本。</param>
-    /// <param name="template">替换模板。</param>
-    public IEnumerable<TextMatchReplacement> Replace(string text, string template)
+    /// <param name="replacementTemplate">替换模板。</param>
+    public IEnumerable<TextMatchReplacement> Replace(string text, string replacementTemplate)
     {
         if (Source.Length == 0)
         {
@@ -87,7 +87,7 @@ public sealed class LiteralTextPattern : ITextPattern
                 yield break;
             }
 
-            yield return new TextMatchReplacement(index, Source.Length, template);
+            yield return new TextMatchReplacement(index, Source.Length, replacementTemplate);
             start = index + Source.Length;
         }
     }

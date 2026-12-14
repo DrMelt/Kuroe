@@ -195,19 +195,19 @@ public sealed class FileScope(
     /// characterBudget 是保留内容与终止符的字符预算。listFunction 是提示里指出的列目录函数名。</summary>
     public ErrorOr<SourceLineReadResult> ReadRange(
         PathArgument path,
-        int from,
-        int? to,
+        int fromLine,
+        int? toLine,
         int characterBudget,
         string listFunction)
     {
-        if (from < 1)
+        if (fromLine < 1)
         {
-            return ToolErrors.Argument("起始行号 from 从 1 起。");
+            return ToolErrors.Argument("起始行号从 1 起。");
         }
 
-        if (to is { } end && end < from)
+        if (toLine is { } end && end < fromLine)
         {
-            return ToolErrors.Argument("结束行号 to 不能小于起始行号 from。");
+            return ToolErrors.Argument("结束行号不能小于起始行号。");
         }
 
         if (characterBudget < 1)
@@ -218,7 +218,7 @@ public sealed class FileScope(
         ErrorOr<ResolvedPath> file = ResolveFile(path, listFunction);
         return file.IsError
             ? file.ErrorsOrEmptyList
-            : ReadLines(file.Value, path, from, to, characterBudget);
+            : ReadLines(file.Value, path, fromLine, toLine, characterBudget);
     }
 
     /// <summary>读取根目录内文件末尾指定行数，保留行尾终止符与真实行号。结果总是到达文件尾。</summary>
@@ -339,8 +339,8 @@ public sealed class FileScope(
     private ErrorOr<SourceLineReadResult> ReadLines(
         ResolvedPath fullPath,
         PathArgument path,
-        int from,
-        int? to,
+        int fromLine,
+        int? toLine,
         int characterBudget)
     {
         try
@@ -349,12 +349,12 @@ public sealed class FileScope(
 
             SourceLineReadResult read = SourceLineReader.Read(
                 reader,
-                from,
-                to,
+                fromLine,
+                toLine,
                 characterBudget);
-            if (read.Lines.Count == 0 && read.ToBeyondEnd && from > 1)
+            if (read.Lines.Count == 0 && read.ToBeyondEnd && fromLine > 1)
             {
-                return ToolErrors.Argument($"起始行 {from} 超出文件长度，该范围没有内容。");
+                return ToolErrors.Argument($"起始行 {fromLine} 超出文件长度，该范围没有内容。");
             }
 
             return read;

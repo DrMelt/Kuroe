@@ -81,12 +81,12 @@ public sealed class RegexTextPattern : ITextPattern
 
     /// <summary>按出现顺序枚举替换，模板按分组引用展开，未知分组引用按字面写入。</summary>
     /// <param name="text">被替换的文本。</param>
-    /// <param name="template">替换模板。</param>
-    public IEnumerable<TextMatchReplacement> Replace(string text, string template)
+    /// <param name="replacementTemplate">替换模板。</param>
+    public IEnumerable<TextMatchReplacement> Replace(string text, string replacementTemplate)
     {
         foreach (Match match in _regex.Matches(text))
         {
-            yield return new TextMatchReplacement(match.Index, match.Length, match.Result(template));
+            yield return new TextMatchReplacement(match.Index, match.Length, match.Result(replacementTemplate));
         }
     }
 }

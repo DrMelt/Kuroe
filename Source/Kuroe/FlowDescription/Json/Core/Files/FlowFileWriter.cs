@@ -218,7 +218,7 @@ static class FlowFileWriter
             return null;
         }
 
-        return ToElement(new FlowValue.Object(parameters));
+        return ToElement(new FlowValue.Map(parameters));
     }
 
     private static JsonElement ToElement(FlowValue value)
@@ -246,7 +246,7 @@ static class FlowFileWriter
                 writer.WriteRawValue(number.Raw);
                 break;
 
-            case FlowValue.Boolean boolean:
+            case FlowValue.Bool boolean:
                 writer.WriteBooleanValue(boolean.Value);
                 break;
 
@@ -264,7 +264,7 @@ static class FlowFileWriter
                 writer.WriteEndArray();
                 break;
 
-            case FlowValue.Object obj:
+            case FlowValue.Map obj:
                 writer.WriteStartObject();
                 foreach ((string name, FlowValue member) in obj.Members)
                 {

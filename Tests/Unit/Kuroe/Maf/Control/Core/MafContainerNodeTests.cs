@@ -573,7 +573,7 @@ public sealed class MafContainerNodeTests
     {
         private int _value;
 
-        public string Next() => $"检查点-{++_value}";
+        public string NextId() => $"检查点-{++_value}";
     }
     private sealed class Recorder
     {

@@ -10,7 +10,7 @@ namespace Kuroe.Flow.Persistence.Serialization.Graph;
 public sealed class GraphFlowRecordCodec : IFlowRecordCodec
 {
     /// <inheritdoc/>
-    public bool Handles(FlowIdentity identity) => identity.Kind == GraphFlowKind.Value;
+    public bool Claims(FlowIdentity identity) => identity.Kind == GraphFlowKind.Value;
 
     /// <inheritdoc/>
     public ErrorOr<IFlowDefinitionRecord> ReadDefinition(FlowRecordData data)

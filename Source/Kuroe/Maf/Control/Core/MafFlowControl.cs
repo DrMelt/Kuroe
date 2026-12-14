@@ -27,7 +27,7 @@ internal sealed class MafFlowControl(
     private volatile bool _interrupted;
 
     /// <summary>该任务的推进循环。</summary>
-    public Task Loop { get; private set; } = Task.CompletedTask;
+    public Task LoopTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>终止、退出中断或流程走完且推进循环退出后完成。</summary>
     public Task Completion => _completion.Task;
@@ -81,7 +81,7 @@ internal sealed class MafFlowControl(
     }
 
     /// <summary>恢复推进循环；MAF 流程没有可恢复的阻塞，<paramref name="continueRestores"/> 不参与。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
-    public void Resume(bool continueRestores = true)
+    public void ResumeFlow(bool continueRestores = true)
     {
         lock (task.Gate)
         {
@@ -125,7 +125,7 @@ internal sealed class MafFlowControl(
             _paused = true;
             state.ResetForEntry(freeze: true);
             cancel = _cancel;
-            loop = Loop;
+            loop = LoopTask;
             task.AppendInfo("MAF 流程从入口重新执行。");
         }
 
@@ -141,7 +141,7 @@ internal sealed class MafFlowControl(
         await loop.ConfigureAwait(false);
         lock (task.Gate)
         {
-            if (_stopped || _completed || !ReferenceEquals(Loop, loop))
+            if (_stopped || _completed || !ReferenceEquals(LoopTask, loop))
             {
                 return;
             }
@@ -197,7 +197,7 @@ internal sealed class MafFlowControl(
         }
 
         _running = true;
-        Loop = Task.Run(RunAsync, CancellationToken.None);
+        LoopTask = Task.Run(RunAsync, CancellationToken.None);
     }
 
     /// <summary>取消运行与事件流；暂停、终止、重跑与中断都在它之外收口运行。</summary>
@@ -237,7 +237,7 @@ internal sealed class MafFlowControl(
         Task loop;
         lock (task.Gate)
         {
-            loop = Loop;
+            loop = LoopTask;
         }
 
         _ = AwaitLoopAsync(loop);

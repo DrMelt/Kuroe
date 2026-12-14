@@ -12,11 +12,11 @@ public interface IInputChannel
     /// <summary>登记一个等待外部输入的步骤。重复登记同一步骤时替换原登记。</summary>
     void Accept(
         TaskId task,
-        FlowStepPath step,
+        FlowStepPath stepPath,
         FlowPendingKind kind,
         string? question,
         InputReceiver receive);
 
     /// <summary>撤销一个步骤的等待登记。</summary>
-    void Decline(TaskId task, FlowStepPath step);
+    void Decline(TaskId task, FlowStepPath stepPath);
 }

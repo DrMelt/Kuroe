@@ -25,7 +25,7 @@ internal sealed class DialogueFlowControl(
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <inheritdoc/>
-    public Task Loop => Task.CompletedTask;
+    public Task LoopTask => Task.CompletedTask;
 
     /// <inheritdoc/>
     public Task Completion => _completion.Task;
@@ -67,7 +67,7 @@ internal sealed class DialogueFlowControl(
     }
 
     /// <inheritdoc/>
-    public void Resume(bool continueRestores = true)
+    public void ResumeFlow(bool continueRestores = true)
     {
         lock (task.Gate)
         {

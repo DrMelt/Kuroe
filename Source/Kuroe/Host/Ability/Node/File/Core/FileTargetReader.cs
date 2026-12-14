@@ -30,7 +30,7 @@ internal static class FileTargetReader
             };
         }
 
-        int? maxChars = values.Integer(FileParameterNames.MaxChars);
+        int? maxChars = values.GetInt32(FileParameterNames.MaxChars);
         if (maxChars is < 0)
         {
             fail("MaxChars 不能是负数。");

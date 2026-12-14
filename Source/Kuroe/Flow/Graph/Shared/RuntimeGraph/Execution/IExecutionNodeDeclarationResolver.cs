@@ -8,7 +8,7 @@ namespace Kuroe.Flow.Graph.Shared.RuntimeGraph.Execution;
 public interface IExecutionNodeDeclarationResolver
 {
     /// <summary>取该执行节点的宿主声明，静态端口值优先于其它来源，无法确定时返回错误。</summary>
-    ErrorOr<INodeDeclaration> For(
+    ErrorOr<INodeDeclaration> Resolve(
         ExecutableNode executable,
         IPortTexts portTexts);
 }

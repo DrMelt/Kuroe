@@ -13,10 +13,10 @@ public interface IParameterReader
     IReadOnlyList<string> Texts(string name);
 
     /// <summary>取整数值，未写或为空值时为 null，形状不符或不是整数时经校验错误出口报出。</summary>
-    int? Integer(string name);
+    int? GetInt32(string name);
 
     /// <summary>取布尔值，未写或为空值时为 null，形状不符时经校验错误出口报出。</summary>
-    bool? Boolean(string name);
+    bool? GetBoolean(string name);
 
     /// <summary>取文本到文本的映射，未写时为空集合，键或值不合法时经校验错误出口报出。</summary>
     IReadOnlyDictionary<string, string> Mappings(string name);

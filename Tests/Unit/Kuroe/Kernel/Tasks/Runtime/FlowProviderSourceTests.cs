@@ -136,9 +136,9 @@ public sealed class FlowProviderSourceTests
 
         public string Implementation => implementation;
 
-        public bool Handles(FlowName name) => name.Value == flowName;
+        public bool Claims(FlowName name) => name.Value == flowName;
 
-        public bool Handles(FlowIdentity identity) =>
+        public bool Claims(FlowIdentity identity) =>
             identity.Kind == CodeFlowKind.Value
             && identity.Implementation == implementation;
     }

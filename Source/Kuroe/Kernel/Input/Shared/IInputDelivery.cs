@@ -10,7 +10,7 @@ public interface IInputDelivery
     IReadOnlyList<FlowPendingStep> Pending(TaskId task);
 
     /// <summary>向等待中的步骤交付一次输入并撤销登记。要求持有任务串行锁。</summary>
-    ErrorOr<Success> Deliver(TaskId task, FlowStepPath step, string input);
+    ErrorOr<Success> Deliver(TaskId task, FlowStepPath stepPath, string input);
 
     /// <summary>清空一个任务的全部等待登记。</summary>
     void Remove(TaskId task);

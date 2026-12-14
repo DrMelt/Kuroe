@@ -39,7 +39,7 @@ public sealed class FlowRecordCodecRegistrationTests
 
     private sealed class CustomCodec : IFlowRecordCodec
     {
-        public bool Handles(FlowIdentity identity) => identity.Kind == "custom";
+        public bool Claims(FlowIdentity identity) => identity.Kind == "custom";
 
         public ErrorOr<IFlowDefinitionRecord> ReadDefinition(FlowRecordData data) =>
             new CustomDefinition(data.Definition.GetProperty("Value").GetString() ?? string.Empty);

@@ -14,7 +14,7 @@ public abstract record ContractExpressionData
         {
             ExecutionExpression.All all => new All([.. all.Operands.Select(From)]),
             ExecutionExpression.Any any => new Any([.. any.Operands.Select(From)]),
-            ExecutionExpression.Not not => new Not(From(not.Operand)),
+            ExecutionExpression.Negation not => new Negation(From(not.Operand)),
             ExecutionExpression.Port port => new Port(port.Name.Value, port.State),
             ExecutionExpression.Count count => new Count(
                 [.. count.Operands.Select(From)],
@@ -29,7 +29,7 @@ public abstract record ContractExpressionData
     public sealed record Any(IReadOnlyList<ContractExpressionData> Operands) : ContractExpressionData;
 
     /// <summary>操作数不成立。</summary>
-    public sealed record Not(ContractExpressionData Operand) : ContractExpressionData;
+    public sealed record Negation(ContractExpressionData Operand) : ContractExpressionData;
 
     /// <summary>端口状态要求。</summary>
     public sealed record Port(string Name, ExecutionTriggerState Required) : ContractExpressionData;
@@ -67,7 +67,7 @@ internal sealed class ContractExpressionJsonConverter : JsonConverter<ContractEx
 
         if (element.TryGetProperty("Not", out JsonElement not))
         {
-            return new ContractExpressionData.Not(Read(not));
+            return new ContractExpressionData.Negation(Read(not));
         }
 
         if (element.TryGetProperty("Port", out JsonElement port))
@@ -109,7 +109,7 @@ internal sealed class ContractExpressionJsonConverter : JsonConverter<ContractEx
                 WriteOperands(writer, "Any", any.Operands);
                 break;
 
-            case ContractExpressionData.Not not:
+            case ContractExpressionData.Negation not:
                 writer.WriteStartObject();
                 writer.WritePropertyName("Not");
                 Write(writer, not.Operand);

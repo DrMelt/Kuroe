@@ -4,5 +4,5 @@ namespace Kuroe.Maf.Control;
 public interface ICheckpointIdSource
 {
     /// <summary>取下一个检查点键。</summary>
-    string Next();
+    string NextId();
 }

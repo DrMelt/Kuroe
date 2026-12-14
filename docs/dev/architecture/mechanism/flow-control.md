@@ -10,9 +10,9 @@
 
 ## 控制实例生命周期
 
-`FlowRuntime` 按 `IFlowControl.Completion` 维护活跃控制索引。`Loop` 是工作循环，退出不代表控制实例不再需要。代码定义流程在终止与退出中断时完成 `Completion`；图流程的 `Completion` 等于 `Loop`；MAF 流程在终止、退出中断与流程走完时停止推进循环，循环退出后完成 `Completion`。
+`FlowRuntime` 按 `IFlowControl.Completion` 维护活跃控制索引。`LoopTask` 是工作循环，退出不代表控制实例不再需要。代码定义流程在终止与退出中断时完成 `Completion`；图流程的 `Completion` 等于 `LoopTask`；MAF 流程在终止、退出中断与流程走完时停止推进循环，循环退出后完成 `Completion`。
 
-启动与恢复先建立控制实例，把控制附加到任务并登记活跃索引，再调用 `Start` 或 `Restore`。控制实例在启动期间读取任务状态、快照与自身控制时，任务已经能返回完整控制。启动或恢复完成后才开始跟踪 `Completion`，图流程的 `Loop` 因此已经换成实际推进循环。
+启动与恢复先建立控制实例，把控制附加到任务并登记活跃索引，再调用 `Start` 或 `Restore`。控制实例在启动期间读取任务状态、快照与自身控制时，任务已经能返回完整控制。启动或恢复完成后才开始跟踪 `Completion`，图流程的 `LoopTask` 因此已经换成实际推进循环。
 
 `IFlowControl` 只含各流程共同的启动、暂停、恢复、终止与收口。按步骤重跑由 `IFlowRerun` 提供，只有支持重跑的流程实现才实现它；图流程按节点重跑，MAF 流程放弃检查点从入口重跑；`IFlowRuntime.Rerun` 对不提供的流程返回零。
 

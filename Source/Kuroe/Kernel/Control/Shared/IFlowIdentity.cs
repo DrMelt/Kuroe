@@ -12,8 +12,8 @@ public interface IFlowIdentity
     string Implementation { get; }
 
     /// <summary>是否负责该流程名的提交。</summary>
-    bool Handles(FlowName name);
+    bool Claims(FlowName name);
 
     /// <summary>是否负责该身份的恢复。</summary>
-    bool Handles(FlowIdentity identity);
+    bool Claims(FlowIdentity identity);
 }

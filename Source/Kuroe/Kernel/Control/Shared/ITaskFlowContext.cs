@@ -47,7 +47,7 @@ public interface ITaskFlowContext : ITaskFlowView
     ErrorOr<Success> Pause();
 
     /// <summary>恢复暂停的任务。</summary>
-    ErrorOr<Success> Resume();
+    ErrorOr<Success> ResumeTask();
 
     /// <summary>终止任务。</summary>
     ErrorOr<Success> Terminate();

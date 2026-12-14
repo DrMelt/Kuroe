@@ -18,19 +18,19 @@ public sealed class StubInputChannel : IInputChannel
     /// <summary>登记一个等待外部输入的步骤。</summary>
     public void Accept(
         TaskId task,
-        FlowStepPath step,
+        FlowStepPath stepPath,
         FlowPendingKind kind,
         string? question,
         InputReceiver receive)
     {
-        Declared.Add((step, kind, question, receive));
+        Declared.Add((stepPath, kind, question, receive));
         Changed?.Invoke(task);
     }
 
     /// <summary>撤销一个步骤的等待登记。</summary>
-    public void Decline(TaskId task, FlowStepPath step)
+    public void Decline(TaskId task, FlowStepPath stepPath)
     {
-        Declined.Add(step);
+        Declined.Add(stepPath);
         Changed?.Invoke(task);
     }
 }

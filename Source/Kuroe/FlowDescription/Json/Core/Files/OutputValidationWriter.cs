@@ -54,7 +54,7 @@ static class OutputValidationWriter
                 WriteOperands(writer, "Any", any.Operands);
                 break;
 
-            case OutputExpressionDescription.Not not:
+            case OutputExpressionDescription.Negation not:
                 writer.WritePropertyName("Not");
                 WriteExpression(writer, not.Operand);
                 break;

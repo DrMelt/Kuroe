@@ -162,7 +162,7 @@ public sealed class TaskRecordSerializationMapperTests
 
     private sealed class FakeCodec : IFlowRecordCodec
     {
-        public bool Handles(FlowIdentity identity) => identity.Kind == "fake";
+        public bool Claims(FlowIdentity identity) => identity.Kind == "fake";
 
         public ErrorOr<IFlowDefinitionRecord> ReadDefinition(FlowRecordData data) =>
             new FakeDefinition(data.Definition.GetProperty("Value").GetString() ?? string.Empty);

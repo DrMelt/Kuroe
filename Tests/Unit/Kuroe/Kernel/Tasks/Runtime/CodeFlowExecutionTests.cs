@@ -178,9 +178,9 @@ internal sealed class CodeIdentity : IFlowIdentity
 
     public string Implementation => Id;
 
-    public bool Handles(FlowName name) => name.Value == "目标";
+    public bool Claims(FlowName name) => name.Value == "目标";
 
-    public bool Handles(FlowIdentity identity) =>
+    public bool Claims(FlowIdentity identity) =>
         identity.Kind == CodeFlowKind.Value && identity.Implementation == Id;
 }
 

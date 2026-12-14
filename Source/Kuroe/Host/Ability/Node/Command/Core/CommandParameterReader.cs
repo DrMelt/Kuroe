@@ -26,7 +26,7 @@ internal static class CommandParameterReader
 
         string? workingPath = values.Text(CommandParameterNames.WorkingPath);
 
-        int? timeout = values.Integer(CommandParameterNames.TimeoutSeconds);
+        int? timeout = values.GetInt32(CommandParameterNames.TimeoutSeconds);
         if (timeout is <= 0)
         {
             fail("TimeoutSeconds 必须是正整数。");
@@ -34,7 +34,7 @@ internal static class CommandParameterReader
             timeout = null;
         }
 
-        int? maxChars = values.Integer(CommandParameterNames.MaxChars);
+        int? maxChars = values.GetInt32(CommandParameterNames.MaxChars);
         if (maxChars is < 0)
         {
             fail("MaxChars 不能是负数。");
@@ -42,7 +42,7 @@ internal static class CommandParameterReader
             maxChars = null;
         }
 
-        bool? failOnNonZeroExitCode = values.Boolean(CommandParameterNames.FailOnNonZeroExitCode);
+        bool? failOnNonZeroExitCode = values.GetBoolean(CommandParameterNames.FailOnNonZeroExitCode);
 
         return new CommandExecutionParameters
         {

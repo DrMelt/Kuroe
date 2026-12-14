@@ -15,7 +15,7 @@ public sealed class ExecutionRulePortsTests
         ExecutionExpression expression = new ExecutionExpression.All(
         [
             new ExecutionExpression.Port(first),
-            new ExecutionExpression.Not(new ExecutionExpression.Port(second)),
+            new ExecutionExpression.Negation(new ExecutionExpression.Port(second)),
             new ExecutionExpression.Port(first, ExecutionTriggerState.Unfired),
         ]);
 

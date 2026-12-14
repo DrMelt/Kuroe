@@ -16,7 +16,7 @@ public abstract record ExecutionExpression
 
     /// <summary>子表达式不成立。</summary>
     /// <param name="Operand">被否定的表达式。</param>
-    public sealed record Not(ExecutionExpression Operand) : ExecutionExpression;
+    public sealed record Negation(ExecutionExpression Operand) : ExecutionExpression;
 
     /// <summary>一个输出端口的触发状态。</summary>
     /// <param name="Name">输出端口名。</param>

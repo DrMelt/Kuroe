@@ -11,7 +11,7 @@ namespace Kuroe.CodeFlow.Persistence;
 public sealed class CodeFlowRecordCodec : IFlowRecordCodec
 {
     /// <inheritdoc/>
-    public bool Handles(FlowIdentity identity) => identity.Kind == CodeFlowKind.Value;
+    public bool Claims(FlowIdentity identity) => identity.Kind == CodeFlowKind.Value;
 
     /// <inheritdoc/>
     public ErrorOr<IFlowDefinitionRecord> ReadDefinition(FlowRecordData data)

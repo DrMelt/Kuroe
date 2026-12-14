@@ -60,8 +60,8 @@ internal static class MafOutputRuleMapping
         {
             OutputExpression.All all => new ExecutionExpression.All(ToOperands(all.Operands, flow, errors)),
             OutputExpression.Any any => new ExecutionExpression.Any(ToOperands(any.Operands, flow, errors)),
-            OutputExpression.Not not => ToExpression(not.Operand, flow, errors) is { } operand
-                ? new ExecutionExpression.Not(operand)
+            OutputExpression.Negation not => ToExpression(not.Operand, flow, errors) is { } operand
+                ? new ExecutionExpression.Negation(operand)
                 : null,
             OutputExpression.Port port => ToState(port.State, flow, errors) is { } state
                 ? new ExecutionExpression.Port(new ExecutionPortName(port.Name.Value), state)

@@ -195,7 +195,7 @@ public sealed class FlowAdvanceTests
             paused.Executions,
             execution => execution.State == ExecutionState.Interrupted);
 
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         Assert.Equal(TaskState.Blocked, environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked).State);
 
         environment.Runner.Gate.ClearHolds();
@@ -220,7 +220,7 @@ public sealed class FlowAdvanceTests
         Assert.True(rejected.IsError);
         Assert.Equal(FlowErrorCodes.TaskPaused, rejected.FirstError.Code);
 
-        environment.Tasks.Resume(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         await environment.WaitAsync(id, _ => environment.Awaiting(id, PendingKind.Approve).Count == 1);
         environment.Pendings.Approve(id).ThrowIfError();
 
@@ -254,7 +254,7 @@ public sealed class FlowAdvanceTests
         TaskId id = environment.Submit("补齐 README");
         environment.Wait(id, snapshot => snapshot.LiveExecutions > 0);
 
-        ErrorOr<Success> resumed = environment.Tasks.Resume(id);
+        ErrorOr<Success> resumed = environment.Tasks.ResumeTask(id);
         Assert.True(resumed.IsError);
         Assert.Equal(FlowErrorCodes.TaskNotPaused, resumed.FirstError.Code);
 

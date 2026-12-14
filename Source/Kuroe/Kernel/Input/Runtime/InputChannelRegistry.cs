@@ -18,7 +18,7 @@ public sealed class InputChannelRegistry : IInputChannel, IInputDelivery
     /// <inheritdoc/>
     public void Accept(
         TaskId task,
-        FlowStepPath step,
+        FlowStepPath stepPath,
         FlowPendingKind kind,
         string? question,
         InputReceiver receive)
@@ -36,14 +36,14 @@ public sealed class InputChannelRegistry : IInputChannel, IInputDelivery
                 _tasks[task] = steps;
             }
 
-            steps[step] = new Acceptance(kind, question, receive);
+            steps[stepPath] = new Acceptance(kind, question, receive);
         }
 
         Changed?.Invoke(task);
     }
 
     /// <inheritdoc/>
-    public void Decline(TaskId task, FlowStepPath step)
+    public void Decline(TaskId task, FlowStepPath stepPath)
     {
         bool removed;
         lock (_gate)
@@ -53,7 +53,7 @@ public sealed class InputChannelRegistry : IInputChannel, IInputDelivery
                 return;
             }
 
-            removed = steps.Remove(step);
+            removed = steps.Remove(stepPath);
             if (steps.Count == 0)
             {
                 _tasks.Remove(task);
@@ -80,15 +80,15 @@ public sealed class InputChannelRegistry : IInputChannel, IInputDelivery
     }
 
     /// <inheritdoc/>
-    public ErrorOr<Success> Deliver(TaskId task, FlowStepPath step, string input)
+    public ErrorOr<Success> Deliver(TaskId task, FlowStepPath stepPath, string input)
     {
         Acceptance acceptance;
         lock (_gate)
         {
             if (!_tasks.TryGetValue(task, out Dictionary<FlowStepPath, Acceptance>? steps)
-                || !steps.Remove(step, out acceptance))
+                || !steps.Remove(stepPath, out acceptance))
             {
-                return [InputErrors.StepNotAwaiting(task, step)];
+                return [InputErrors.StepNotAwaiting(task, stepPath)];
             }
 
             if (steps.Count == 0)

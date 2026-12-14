@@ -6,5 +6,5 @@ namespace Kuroe.Kernel.Tasks.Runtime;
 public sealed class GuidTaskIdSource : ITaskIdSource
 {
     /// <inheritdoc/>
-    public TaskId Next() => TaskId.New();
+    public TaskId NextId() => TaskId.New();
 }

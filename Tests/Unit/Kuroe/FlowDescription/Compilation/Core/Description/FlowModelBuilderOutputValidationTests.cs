@@ -36,7 +36,7 @@ public sealed class FlowModelBuilderOutputValidationTests
                     new OutputExpressionDescription.All(
                     [
                         new OutputExpressionDescription.Port("正文"),
-                        new OutputExpressionDescription.Not(
+                        new OutputExpressionDescription.Negation(
                             new OutputExpressionDescription.Port("结论", TriggerStateDescription.Unfired)),
                         new OutputExpressionDescription.Count(
                             [
@@ -59,7 +59,7 @@ public sealed class FlowModelBuilderOutputValidationTests
         Assert.Equal(3, all.Operands.Count);
         Assert.Equal(new OutputExpression.Port(new PortName("正文")), all.Operands[0]);
 
-        OutputExpression.Not not = Assert.IsType<OutputExpression.Not>(all.Operands[1]);
+        OutputExpression.Negation not = Assert.IsType<OutputExpression.Negation>(all.Operands[1]);
         Assert.Equal(
             new OutputExpression.Port(new PortName("结论"), TriggerState.Unfired),
             not.Operand);

@@ -46,7 +46,7 @@ public static class ExecutionRulePorts
                 Collect(any.Operands, names);
                 break;
 
-            case ExecutionExpression.Not not:
+            case ExecutionExpression.Negation not:
                 Collect(not.Operand, names);
                 break;
 

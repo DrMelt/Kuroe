@@ -214,7 +214,7 @@ static class OutputValidationReader
             : new OutputExpressionDescription.Any(operands);
     }
 
-    private static OutputExpressionDescription.Not? ReadNot(
+    private static OutputExpressionDescription.Negation? ReadNot(
         JsonElement element,
         NodeScope scope,
         string label,
@@ -223,7 +223,7 @@ static class OutputValidationReader
     {
         OutputExpressionDescription? operand = ReadExpression(element, scope, label, rule, errors);
 
-        return operand is null ? null : new OutputExpressionDescription.Not(operand);
+        return operand is null ? null : new OutputExpressionDescription.Negation(operand);
     }
 
     /// <summary>读子表达式数组：至少一个，每个元素是一个表达式对象。</summary>

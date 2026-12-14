@@ -490,7 +490,7 @@ public sealed class WorkTask : ITaskFlowHost
     }
 
     /// <inheritdoc/>
-    ErrorOr<Success> ITaskFlowContext.Resume() => Resume();
+    ErrorOr<Success> ITaskFlowContext.ResumeTask() => Resume();
 
     /// <summary>终止任务：在跑的执行一并中断。要求持有 <see cref="Gate"/>。</summary>
     internal ErrorOr<Success> Terminate()

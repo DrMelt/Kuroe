@@ -51,7 +51,7 @@ internal static class ContractPortTriggers
         expression switch
         {
             ExecutionExpression.Port literal => Take(literal, port, negated, requirement),
-            ExecutionExpression.Not not => Collect(not.Operand, port, !negated, requirement),
+            ExecutionExpression.Negation not => Collect(not.Operand, port, !negated, requirement),
             ExecutionExpression.All all => Count(
                 all.Operands, ExecutionComparison.AtLeast, all.Operands.Count, port, negated, requirement),
             ExecutionExpression.Any any => Count(
@@ -169,7 +169,7 @@ internal static class ContractPortTriggers
         expression switch
         {
             ExecutionExpression.Port literal => literal.Name == port,
-            ExecutionExpression.Not not => References(not.Operand, port),
+            ExecutionExpression.Negation not => References(not.Operand, port),
             ExecutionExpression.All all => all.Operands.Any(operand => References(operand, port)),
             ExecutionExpression.Any any => any.Operands.Any(operand => References(operand, port)),
             ExecutionExpression.Count count => count.Operands.Any(operand => References(operand, port)),

@@ -7,5 +7,5 @@ internal sealed class SequentialTaskIdSource : ITaskIdSource
 {
     private int _next;
 
-    public TaskId Next() => new(Interlocked.Increment(ref _next));
+    public TaskId NextId() => new(Interlocked.Increment(ref _next));
 }

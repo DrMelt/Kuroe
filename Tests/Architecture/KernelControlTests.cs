@@ -60,10 +60,10 @@ public sealed class KernelControlTests
             "Persistence",
             "TaskRestoreRuntime.cs");
 
-        Assert.Contains("Handles(FlowIdentity identity)", File.ReadAllText(framework), StringComparison.Ordinal);
+        Assert.Contains("Claims(FlowIdentity identity)", File.ReadAllText(framework), StringComparison.Ordinal);
         Assert.Contains("Find(FlowIdentity identity)", File.ReadAllText(contract), StringComparison.Ordinal);
         Assert.Contains("Find(record.Flow.Identity)", File.ReadAllText(restore), StringComparison.Ordinal);
-        Assert.Contains("Handles(identity)", File.ReadAllText(source), StringComparison.Ordinal);
+        Assert.Contains("Claims(identity)", File.ReadAllText(source), StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "控制共享层只引用中性契约")]

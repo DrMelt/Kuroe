@@ -102,7 +102,7 @@ public static class ExecutionRuleEvaluator
         {
             ExecutionExpression.All all => all.Operands.All(operand => Holds(operand, produced)),
             ExecutionExpression.Any any => any.Operands.Any(operand => Holds(operand, produced)),
-            ExecutionExpression.Not not => !Holds(not.Operand, produced),
+            ExecutionExpression.Negation not => !Holds(not.Operand, produced),
             ExecutionExpression.Port port => produced.TryGetValue(port.Name, out ExecutionOutputValue? value)
                 && value.Fires == (port.State == ExecutionTriggerState.Fired),
             ExecutionExpression.Count count => Matches(

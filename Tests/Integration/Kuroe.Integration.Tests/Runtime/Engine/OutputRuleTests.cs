@@ -159,7 +159,7 @@ public sealed class OutputRuleTests
         {
             ExecutionExpression.All all => all.Operands.SelectMany(Ports),
             ExecutionExpression.Any any => any.Operands.SelectMany(Ports),
-            ExecutionExpression.Not not => Ports(not.Operand),
+            ExecutionExpression.Negation not => Ports(not.Operand),
             ExecutionExpression.Port port => [port.Name.Value],
             ExecutionExpression.Count count => count.Operands.SelectMany(Ports),
             _ => [],

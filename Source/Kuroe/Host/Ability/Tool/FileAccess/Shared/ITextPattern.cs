@@ -17,6 +17,6 @@ public interface ITextPattern
 
     /// <summary>按出现顺序枚举不重叠匹配与按模板展开的替换文本。</summary>
     /// <param name="text">被替换的文本。</param>
-    /// <param name="template">替换模板。</param>
-    IEnumerable<TextMatchReplacement> Replace(string text, string template);
+    /// <param name="replacementTemplate">替换模板。</param>
+    IEnumerable<TextMatchReplacement> Replace(string text, string replacementTemplate);
 }

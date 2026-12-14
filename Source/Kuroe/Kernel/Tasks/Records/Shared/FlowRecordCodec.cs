@@ -11,7 +11,7 @@ public sealed record FlowRecordData(JsonElement Definition, JsonElement State);
 public interface IFlowRecordCodec
 {
     /// <summary>是否负责该流程身份的存档。</summary>
-    bool Handles(FlowIdentity identity);
+    bool Claims(FlowIdentity identity);
 
     /// <summary>从存档片段还原流程定义记录。</summary>
     ErrorOr<IFlowDefinitionRecord> ReadDefinition(FlowRecordData data);

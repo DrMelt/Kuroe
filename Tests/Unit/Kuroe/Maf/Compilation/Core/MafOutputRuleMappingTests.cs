@@ -67,9 +67,9 @@ public sealed class MafOutputRuleMappingTests
     public void NotMapsItsOperand()
     {
         ExecutionRuleTable table = Table(
-            new OutputRule("否定", new OutputExpression.Not(new OutputExpression.Port(Signal))));
+            new OutputRule("否定", new OutputExpression.Negation(new OutputExpression.Port(Signal))));
 
-        ExecutionExpression.Not not = Assert.IsType<ExecutionExpression.Not>(Assert.Single(table.Rules).Expression);
+        ExecutionExpression.Negation not = Assert.IsType<ExecutionExpression.Negation>(Assert.Single(table.Rules).Expression);
         Assert.Equal(Signal.Value, PortOf(not.Operand));
     }
 

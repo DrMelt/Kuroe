@@ -189,7 +189,7 @@ internal static class MafFlowProjection
                     Operands("any", any.Operands);
                     break;
 
-                case ExecutionExpression.Not not:
+                case ExecutionExpression.Negation not:
                     Line("not");
                     Expression(not.Operand);
                     break;

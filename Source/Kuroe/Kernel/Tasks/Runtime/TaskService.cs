@@ -30,7 +30,7 @@ public sealed class TaskService(TaskActions actions) : ITaskControl
     public ErrorOr<Success> Pause(TaskId id) => _actions.Pause(id);
 
     /// <summary>恢复任务：暂停时恢复控制状态，存在恢复计划时派发恢复执行。</summary>
-    public ErrorOr<Success> Resume(TaskId id) => _actions.Resume(id);
+    public ErrorOr<Success> ResumeTask(TaskId id) => _actions.ResumeTask(id);
 
     /// <summary>改任务标题。</summary>
     public ErrorOr<Success> Rename(TaskId id, string title) => _actions.Rename(id, title);

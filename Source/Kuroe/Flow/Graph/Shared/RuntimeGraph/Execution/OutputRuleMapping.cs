@@ -25,7 +25,7 @@ public static class OutputRuleMapping
         {
             OutputExpression.All all => new ExecutionExpression.All(Operands(all.Operands)),
             OutputExpression.Any any => new ExecutionExpression.Any(Operands(any.Operands)),
-            OutputExpression.Not not => new ExecutionExpression.Not(ToExecutionExpression(not.Operand)),
+            OutputExpression.Negation not => new ExecutionExpression.Negation(ToExecutionExpression(not.Operand)),
             OutputExpression.Port port => new ExecutionExpression.Port(
                 new ExecutionPortName(port.Name.Value),
                 ToTriggerState(port.State)),

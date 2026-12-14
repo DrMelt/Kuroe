@@ -20,8 +20,8 @@ public interface IResolvedFile : IResolvedEntry
 
     /// <summary>读取指定行号范围的内容，保留行尾终止符。空文件为一行空行。</summary>
     ErrorOr<SourceLineReadResult> ReadRange(
-        int from,
-        int? to,
+        int fromLine,
+        int? toLine,
         int characterBudget);
 
     /// <summary>读取文件末尾指定行数，保留行尾终止符与真实行号。结果总是到达文件尾，空文件为一行空行。</summary>

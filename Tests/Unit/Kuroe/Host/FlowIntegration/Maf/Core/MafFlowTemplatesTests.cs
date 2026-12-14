@@ -87,7 +87,7 @@ public sealed class MafFlowTemplatesTests
         public ExecutorIdentity Executor => executor;
 
         public ErrorOr<ExecutionInvocation> Create(
-            MafNodeId step,
+            MafNodeId nodeId,
             string model,
             ExecutionParameterContext context) =>
             [Error.Failure("Test.Invocation", "测试不建立执行装配。")];
@@ -163,7 +163,7 @@ public sealed class MafFlowTemplatesTests
         public ExecutorIdentity Executor => new("maf.test.dummy");
 
         public ErrorOr<ExecutionInvocation> Create(
-            MafNodeId step,
+            MafNodeId nodeId,
             string model,
             ExecutionParameterContext context) =>
             [Error.Failure("Test.Invocation", "测试不建立执行装配。")];

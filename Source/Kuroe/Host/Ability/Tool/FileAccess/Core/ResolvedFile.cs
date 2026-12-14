@@ -71,18 +71,18 @@ internal sealed class ResolvedFile(
     public byte[] ReadBytes() => Files.ReadBytes(Path.Value);
 
     public ErrorOr<SourceLineReadResult> ReadRange(
-        int from,
-        int? to,
+        int fromLine,
+        int? toLine,
         int characterBudget)
     {
-        if (from < 1)
+        if (fromLine < 1)
         {
-            return ToolErrors.Argument("起始行号 from 从 1 起。");
+            return ToolErrors.Argument("起始行号从 1 起。");
         }
 
-        if (to is { } end && end < from)
+        if (toLine is { } end && end < fromLine)
         {
-            return ToolErrors.Argument("结束行号 to 不能小于起始行号 from。");
+            return ToolErrors.Argument("结束行号不能小于起始行号。");
         }
 
         if (characterBudget < 1)
@@ -95,12 +95,12 @@ internal sealed class ResolvedFile(
             using StreamReader reader = new(Files.OpenRead(Path.Value));
             SourceLineReadResult read = SourceLineReader.Read(
                 reader,
-                from,
-                to,
+                fromLine,
+                toLine,
                 characterBudget);
-            if (read.Lines.Count == 0 && read.ToBeyondEnd && from > 1)
+            if (read.Lines.Count == 0 && read.ToBeyondEnd && fromLine > 1)
             {
-                return ToolErrors.Argument($"起始行 {from} 超出文件长度，该范围没有内容。");
+                return ToolErrors.Argument($"起始行 {fromLine} 超出文件长度，该范围没有内容。");
             }
 
             return read;

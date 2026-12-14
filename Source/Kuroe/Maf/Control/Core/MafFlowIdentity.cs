@@ -18,9 +18,9 @@ public sealed class MafFlowIdentity(IMafFlowSource flows) : IFlowIdentity
     public string DisplayName => "MAF 流程";
 
     /// <inheritdoc/>
-    public bool Handles(FlowName name) => flows.Find(name).IsSuccess;
+    public bool Claims(FlowName name) => flows.Find(name).IsSuccess;
 
     /// <inheritdoc/>
-    public bool Handles(FlowIdentity identity) =>
+    public bool Claims(FlowIdentity identity) =>
         identity.Kind == MafFlowKind.Value && identity.Implementation == Implementation;
 }

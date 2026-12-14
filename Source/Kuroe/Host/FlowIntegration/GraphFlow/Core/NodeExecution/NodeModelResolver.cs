@@ -12,7 +12,7 @@ namespace Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 public sealed class NodeModelResolver(IModelAccess access) : IExecutionNodeDeclarationResolver
 {
     /// <summary>解析执行节点使用的模型值。</summary>
-    public ErrorOr<INodeDeclaration> For(
+    public ErrorOr<INodeDeclaration> Resolve(
         ExecutableNode executable,
         IPortTexts portTexts)
     {

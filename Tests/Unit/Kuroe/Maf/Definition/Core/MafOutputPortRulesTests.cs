@@ -43,7 +43,7 @@ public sealed class MafOutputPortRulesTests
         ExecutionRuleTable rules = Rules(
             new ExecutionExpression.All([
                 new ExecutionExpression.Port(new ExecutionPortName(Dynamic.Value)),
-                new ExecutionExpression.Not(new ExecutionExpression.Port(new ExecutionPortName(Runtime.Value))),
+                new ExecutionExpression.Negation(new ExecutionExpression.Port(new ExecutionPortName(Runtime.Value))),
             ]));
 
         Assert.Empty(Ports().UnproducedPorts(rules));
@@ -118,7 +118,7 @@ public sealed class MafOutputPortRulesTests
         public ExecutorIdentity Executor => throw new NotSupportedException();
 
         public ErrorOr<ExecutionInvocation> Create(
-            MafNodeId step,
+            MafNodeId nodeId,
             string model,
             ExecutionParameterContext context) => throw new NotSupportedException();
     }

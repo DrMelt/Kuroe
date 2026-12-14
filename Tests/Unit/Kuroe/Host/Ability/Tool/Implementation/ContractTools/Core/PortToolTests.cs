@@ -455,7 +455,7 @@ public sealed class PortToolTests
     {
         ExecutionRule unfired = new(
             new ExecutionRuleName("不结论"),
-            new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)));
+            new ExecutionExpression.Negation(new ExecutionExpression.Port(Conclusion)));
         ExecutionRule withState = new(
             new ExecutionRuleName("结论不触发"),
             new ExecutionExpression.Port(Conclusion, ExecutionTriggerState.Unfired));
@@ -550,7 +550,7 @@ public sealed class PortToolTests
                 new ExecutionExpression.Any(
                 [
                     new ExecutionExpression.Port(Reason, ExecutionTriggerState.Unfired),
-                    new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)),
+                    new ExecutionExpression.Negation(new ExecutionExpression.Port(Conclusion)),
                 ]),
                 new ExecutionExpression.Count(
                     [new ExecutionExpression.Port(Conclusion)],
@@ -613,7 +613,7 @@ public sealed class PortToolTests
         ExecutionRule fires = PortRule(Conclusion);
         ExecutionRule stays = new(
             new ExecutionRuleName("不结论"),
-            new ExecutionExpression.Not(new ExecutionExpression.Port(Conclusion)));
+            new ExecutionExpression.Negation(new ExecutionExpression.Port(Conclusion)));
 
         Assert.Null(Requirement(new PortTool(new FakeEntry { DeclaredRules = Rules(fires, stays) }, [TextTrigger(Conclusion)]), "结论"));
     }

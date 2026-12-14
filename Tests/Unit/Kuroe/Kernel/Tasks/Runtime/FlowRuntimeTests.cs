@@ -27,7 +27,7 @@ public sealed class FlowRuntimeTests
         });
 
         Assert.Equal(1, control.Starts);
-        Assert.True(control.Loop.IsCompleted);
+        Assert.True(control.LoopTask.IsCompleted);
 
         task.UnderLock(() =>
         {
@@ -220,7 +220,7 @@ internal sealed class TestControl : IFlowControl, IFlowRerun
 
     public int Shutdowns { get; private set; }
 
-    public Task Loop => Task.CompletedTask;
+    public Task LoopTask => Task.CompletedTask;
 
     public Task Completion => _completion.Task;
 
@@ -242,7 +242,7 @@ internal sealed class TestControl : IFlowControl, IFlowRerun
 
     public void Pause() => Pauses++;
 
-    public void Resume(bool continueRestores = true) => Resumes++;
+    public void ResumeFlow(bool continueRestores = true) => Resumes++;
 
     public int Rerun() => 1;
 
@@ -269,9 +269,9 @@ internal sealed class TestIdentity : IFlowIdentity
 
     public string Implementation => "test";
 
-    public bool Handles(FlowName name) => false;
+    public bool Claims(FlowName name) => false;
 
-    public bool Handles(FlowIdentity identity) => false;
+    public bool Claims(FlowIdentity identity) => false;
 }
 
 internal sealed class TestSubmission : IFlowSubmission

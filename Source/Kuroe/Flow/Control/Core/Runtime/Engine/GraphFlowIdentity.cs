@@ -18,9 +18,9 @@ public sealed class GraphFlowIdentity(IFlowRuntimeCatalog flows) : IFlowIdentity
     public string DisplayName => "图流程";
 
     /// <inheritdoc/>
-    public bool Handles(FlowName name) => flows.FindCompiled(name).IsSuccess;
+    public bool Claims(FlowName name) => flows.FindCompiled(name).IsSuccess;
 
     /// <inheritdoc/>
-    public bool Handles(FlowIdentity identity) =>
+    public bool Claims(FlowIdentity identity) =>
         identity.Kind == GraphFlowKind.Value && identity.Implementation == Implementation;
 }

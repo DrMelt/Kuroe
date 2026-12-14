@@ -4,5 +4,5 @@ namespace Kuroe.Kernel.Tasks.Shared;
 public interface ITaskIdSource
 {
     /// <summary>取下一个任务键。</summary>
-    TaskId Next();
+    TaskId NextId();
 }

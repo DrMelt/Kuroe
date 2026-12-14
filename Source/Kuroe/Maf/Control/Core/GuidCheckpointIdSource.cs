@@ -4,5 +4,5 @@ namespace Kuroe.Maf.Control;
 public sealed class GuidCheckpointIdSource : ICheckpointIdSource
 {
     /// <inheritdoc/>
-    public string Next() => Guid.NewGuid().ToString("N");
+    public string NextId() => Guid.NewGuid().ToString("N");
 }

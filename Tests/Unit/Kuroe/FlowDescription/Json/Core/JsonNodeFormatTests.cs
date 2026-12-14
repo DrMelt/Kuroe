@@ -62,7 +62,7 @@ public sealed class JsonNodeFormatTests
             """));
 
         NodeDefinitionDescription definition = Assert.Single(nodes);
-        Assert.True(Assert.IsType<FlowValue.Boolean>(definition.Parameters.Values["FailOnNonZeroExitCode"]).Value);
+        Assert.True(Assert.IsType<FlowValue.Bool>(definition.Parameters.Values["FailOnNonZeroExitCode"]).Value);
         Assert.Contains("\"FailOnNonZeroExitCode\": true", Ok(Format.Write(nodes)));
     }
 

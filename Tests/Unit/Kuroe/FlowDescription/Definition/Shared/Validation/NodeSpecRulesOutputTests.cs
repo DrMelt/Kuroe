@@ -157,7 +157,7 @@ public sealed class NodeSpecRulesOutputTests
         OutputExpression expression = Port(Text);
         for (int index = 0; index < OutputValidation.MaxExpressionDepth; index++)
         {
-            expression = new OutputExpression.Not(expression);
+            expression = new OutputExpression.Negation(expression);
         }
 
         Assert.Equal(
@@ -171,7 +171,7 @@ public sealed class NodeSpecRulesOutputTests
         OutputExpression expression = Port(Text);
         for (int index = 0; index < OutputValidation.MaxExpressionDepth - 1; index++)
         {
-            expression = new OutputExpression.Not(expression);
+            expression = new OutputExpression.Negation(expression);
         }
 
         Assert.Empty(Errors(Executable(new OutputValidation([Rule("成稿", expression)]))));

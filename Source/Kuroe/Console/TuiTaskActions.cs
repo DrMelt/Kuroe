@@ -23,7 +23,7 @@ internal sealed class TuiTaskActions(ITaskControl tasks) : ITaskActionPort
     public ErrorOr<Success> Pause(TaskId task) => tasks.Pause(task);
 
     /// <inheritdoc/>
-    public ErrorOr<Success> Resume(TaskId task) => tasks.Resume(task);
+    public ErrorOr<Success> Resume(TaskId task) => tasks.ResumeTask(task);
 
     /// <inheritdoc/>
     public ErrorOr<Success> Rerun(TaskId task) => tasks.Rerun(task);
