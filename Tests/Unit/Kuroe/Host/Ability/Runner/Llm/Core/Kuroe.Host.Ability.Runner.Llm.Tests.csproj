@@ -3,7 +3,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\..\..\Source\Kuroe\Host\Ability\Tool\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
         <PackageReference Include="ApiHub.ChatClient" />
-        <PackageReference Include="ApiHub.Shared" />
+        <PackageReference Include="ApiHub.Contract" />
         <PackageReference Include="ErrorOr" />
         <PackageReference Include="Microsoft.Agents.AI" />
         <PackageReference Include="Microsoft.Extensions.AI" />

@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using Kuroe.Host.Platform.CatalogModel;
 
 namespace Kuroe.Host.Composition.CatalogModel;

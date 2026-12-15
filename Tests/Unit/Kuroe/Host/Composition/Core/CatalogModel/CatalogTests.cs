@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.CatalogModel.FileSystem;
@@ -161,5 +161,67 @@ public sealed class CatalogTests
 
         Assert.True(exported.IsError);
         Assert.Equal(expected, exported.FirstError.Code);
+    }
+
+    [Fact(DisplayName = "目录文件保留模型请求选项")]
+    public void CatalogFilePreservesModelRequestOptions()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+        KuroePaths paths = KuroePaths.At(root);
+        InMemoryWorkspaceFiles files = new();
+        files.AddFile(paths.CatalogFile, """
+            {
+              "providers": [
+                { "providerName": "test", "baseAddress": "https://example.invalid/v1", "apiKey": "key" }
+              ],
+              "models": [
+                {
+                  "modelName": "m1",
+                  "providerName": "test",
+                  "requestOptions": {
+                    "provider_field": true,
+                    "tools": [ { "type": "provider_tool" } ]
+                  }
+                }
+              ]
+            }
+            """);
+
+        CatalogService catalog = CatalogService.Create(new CatalogStore(paths.CatalogFile, root, files)).ThrowIfError();
+        ModelDefinition model = Assert.Single(catalog.Snapshot().Models);
+        Assert.NotNull(model.RequestOptions);
+
+        string exported = catalog.Export(Path.Combine(root, "exported.json")).ThrowIfError();
+        string text = files.ReadText(exported);
+        Assert.Contains("\"requestOptions\"", text);
+        Assert.Contains("provider_field", text);
+        Assert.Contains("provider_tool", text);
+    }
+
+    [Fact(DisplayName = "目录文件非法请求选项被拒绝")]
+    public void CatalogFileRejectsInvalidModelRequestOptions()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+        KuroePaths paths = KuroePaths.At(root);
+        InMemoryWorkspaceFiles files = new();
+        files.AddFile(paths.CatalogFile, """
+            {
+              "providers": [
+                { "providerName": "test", "baseAddress": "https://example.invalid/v1", "apiKey": "key" }
+              ],
+              "models": [
+                {
+                  "modelName": "m1",
+                  "providerName": "test",
+                  "requestOptions": { "model": "other" }
+                }
+              ]
+            }
+            """);
+
+        ErrorOr<CatalogService> catalog = CatalogService.Create(new CatalogStore(paths.CatalogFile, root, files));
+
+        Assert.True(catalog.IsError);
+        Assert.Contains(catalog.ErrorsOrEmptyList, error => error.Code == "ModelRequestOptions.Invalid");
     }
 }

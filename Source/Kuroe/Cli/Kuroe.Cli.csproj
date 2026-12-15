@@ -4,7 +4,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="ApiHub.Shared" />
+        <PackageReference Include="ApiHub.Contract" />
         <PackageReference Include="ErrorOr" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.Logging" />

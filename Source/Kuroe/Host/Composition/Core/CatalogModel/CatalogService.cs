@@ -1,7 +1,7 @@
 using Kuroe.Host.Ability.Runner.Contract;
 using ApiHub.Catalogs;
-using ApiHub.Shared.Catalogs;
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Catalogs;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Host.Composition.CatalogModel.FileSystem;
 using Kuroe.Host.Platform.CatalogModel;

@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 
 namespace Kuroe.Host.Ability.Runner.Contract;

@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Host.Platform.CatalogModel;
 using Kuroe.Host.Composition.Tests.Support;

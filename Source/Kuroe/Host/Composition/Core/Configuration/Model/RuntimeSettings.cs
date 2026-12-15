@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Microsoft.Extensions.Logging;
 using Kuroe.Host.Composition.Configuration.FileSystem;

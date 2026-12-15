@@ -5,7 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="ApiHub.Shared" />
+        <PackageReference Include="ApiHub.Contract" />
         <PackageReference Include="ErrorOr" />
     </ItemGroup>
 

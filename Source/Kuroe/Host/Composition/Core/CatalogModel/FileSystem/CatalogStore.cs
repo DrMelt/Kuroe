@@ -1,6 +1,6 @@
 using System.Text;
 using ApiHub.Json;
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using FileSystem.Contract;
 

@@ -1,6 +1,6 @@
 
 using System.Text.Json;
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Host.Composition;
 using Kuroe.Kernel.Execution.Contract.Runtime;

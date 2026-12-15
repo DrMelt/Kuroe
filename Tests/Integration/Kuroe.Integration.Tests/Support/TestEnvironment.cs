@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Flow.Control.Runtime;
 using Kuroe.Flow.Control.Runtime.Graph;

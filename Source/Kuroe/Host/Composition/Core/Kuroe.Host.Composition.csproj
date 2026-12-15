@@ -7,7 +7,7 @@
     <ItemGroup>
         <PackageReference Include="ApiHub" />
         <PackageReference Include="ApiHub.Json" />
-        <PackageReference Include="ApiHub.Shared" />
+        <PackageReference Include="ApiHub.Contract" />
     </ItemGroup>
 
     <ItemGroup>

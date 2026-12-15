@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.CatalogModel.FileSystem;

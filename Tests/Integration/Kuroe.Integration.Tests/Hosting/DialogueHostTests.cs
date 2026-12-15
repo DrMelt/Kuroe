@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using ChangeWaiter = Kuroe.Flow.TestSupport.ChangeWaiter;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;

@@ -1,4 +1,4 @@
-using ApiHub.Shared.Models;
+using ApiHub.Contract.Models;
 using Kuroe.Cli.CommandGroup;
 using Kuroe.Cli.Tests.Support;
 using Xunit;

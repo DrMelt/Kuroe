@@ -12,10 +12,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageVersion Include="ApiHub" Version="0.3.0" />
-        <PackageVersion Include="ApiHub.ChatClient" Version="0.3.0" />
-        <PackageVersion Include="ApiHub.Json" Version="0.3.0" />
-        <PackageVersion Include="ApiHub.Shared" Version="0.3.0" />
+        <PackageVersion Include="ApiHub" Version="0.4.0-alpha" />
+        <PackageVersion Include="ApiHub.ChatClient" Version="0.4.0-alpha" />
+        <PackageVersion Include="ApiHub.Contract" Version="0.4.0-alpha" />
+        <PackageVersion Include="ApiHub.Json" Version="0.4.0-alpha" />
     </ItemGroup>
 
     <ItemGroup>
