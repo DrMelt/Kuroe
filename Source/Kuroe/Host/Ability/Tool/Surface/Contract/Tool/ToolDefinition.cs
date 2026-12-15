@@ -1,8 +1,6 @@
-using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
-using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 
@@ -62,7 +60,7 @@ public sealed record ToolDefinition(
 
         return new ToolFunction(this, arguments =>
         {
-            ErrorOr<TInput> input = BindInput(arguments, inputType);
+            ErrorOr<TInput> input = arguments.ToInput(inputType);
 
             return input.IsError ? input.ErrorsOrEmptyList : invoke(input.Value);
         });
@@ -74,64 +72,5 @@ public sealed record ToolDefinition(
         ArgumentNullException.ThrowIfNull(invoke);
 
         return new ToolFunction(this, _ => invoke());
-    }
-
-    /// <summary>按输入模型的 JSON 类型元数据把原始实参绑定为输入模型。</summary>
-    private static ErrorOr<TInput> BindInput<TInput>(
-        ToolCallArguments arguments,
-        JsonTypeInfo<TInput> inputType)
-        where TInput : class
-    {
-        foreach (JsonPropertyInfo property in inputType.Properties)
-        {
-            if (property.IsRequired && !arguments.Has(property.Name))
-            {
-                return ToolErrors.Argument($"缺少参数 {property.Name}。");
-            }
-        }
-
-        using MemoryStream buffer = new();
-        using (Utf8JsonWriter writer = new(buffer))
-        {
-            writer.WriteStartObject();
-            if (inputType.Properties.Any(property => property.IsExtensionData))
-            {
-                foreach ((string name, object? value) in arguments.Values)
-                {
-                    if (!ToolCallArguments.IsPresent(value))
-                    {
-                        continue;
-                    }
-
-                    writer.WritePropertyName(name);
-                    ToolJsonText.WriteValue(writer, value);
-                }
-            }
-            else
-            {
-                foreach ((string name, object? value) in inputType.Properties
-                    .Select(property => (property.Name, Value: arguments.TryGet(property.Name, out object? raw) ? raw : null))
-                    .Where(entry => entry.Value is not null))
-                {
-                    writer.WritePropertyName(name);
-                    ToolJsonText.WriteValue(writer, value);
-                }
-            }
-
-            writer.WriteEndObject();
-        }
-
-        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
-
-        try
-        {
-            TInput? value = JsonSerializer.Deserialize(document.RootElement, inputType);
-
-            return value is null ? ToolErrors.Argument("工具实参不是对象。") : value;
-        }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
-        {
-            return ToolErrors.Argument($"参数不合法：{ex.Message}");
-        }
     }
 }
