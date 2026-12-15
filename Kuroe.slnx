@@ -9,6 +9,7 @@
     <Project Path="Source/Kuroe/Host/Ability/Tool/FileAccess/Contract/Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/FileAccess/Core/Kuroe.Host.Ability.Tool.FileAccess.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Time/Core/Kuroe.Host.Ability.Tool.Implementation.Time.csproj" />
+    <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/ToolSchema/Core/Kuroe.Host.Ability.Tool.Implementation.ToolSchema.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/File/Core/Kuroe.Host.Ability.Tool.Implementation.File.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Source/Core/Kuroe.Host.Ability.Tool.Implementation.Source.csproj" />
     <Project Path="Source/Kuroe/Host/Ability/Tool/Implementation/Command/Contract/Kuroe.Host.Ability.Tool.Implementation.Command.Contract.csproj" />
@@ -102,6 +103,7 @@
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/FileAccess/Contract/Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/FileAccess/Core/Kuroe.Host.Ability.Tool.FileAccess.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Time/Core/Kuroe.Host.Ability.Tool.Implementation.Time.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/ToolSchema/Core/Kuroe.Host.Ability.Tool.Implementation.ToolSchema.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/File/Core/Kuroe.Host.Ability.Tool.Implementation.File.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Source/Core/Kuroe.Host.Ability.Tool.Implementation.Source.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Host/Ability/Tool/Implementation/Command/Contract/Kuroe.Host.Ability.Tool.Implementation.Command.Contract.Tests.csproj" />

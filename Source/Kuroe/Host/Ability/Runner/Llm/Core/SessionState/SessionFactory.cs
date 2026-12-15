@@ -45,12 +45,13 @@ public sealed class SessionFactory(
 
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
         ExecutionChatClient executionClient = new(resolved.Value.Client, requests);
-        ToolSet tools = new(_tools.Create(requests, parameters), _json);
+        ToolProvision provision = _tools.Create(requests, parameters);
+        ToolSet tools = new(provision.Functions, _json);
         ChatClientAgent agent = CreateAgent(
             executionClient,
             provider,
             history.SystemPrompt,
-            tools.Build(requests, history.ToolPaths, _time));
+            tools.Build(requests, provision.Paths, _time));
 
         if (restored is not null)
         {

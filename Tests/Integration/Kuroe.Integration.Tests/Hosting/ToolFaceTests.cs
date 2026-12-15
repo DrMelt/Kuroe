@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Host.Platform;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -52,6 +53,22 @@ public sealed class ToolFaceTests : IDisposable
         Assert.Contains(new ToolName("ListFlows"), tools.Names);
         Assert.Contains(new ToolName("GetConfig"), tools.Names);
         Assert.Contains(new ToolName("ListTools"), tools.Names);
+        Assert.Contains(new ToolName("GetToolSchema"), tools.Names);
+    }
+
+    [Fact(DisplayName = "工具面附加路径必须指向已注册工具")]
+    public void ToolFaceAdditionsMustReferenceRegisteredTools()
+    {
+        Directory.CreateDirectory(_root);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        ErrorOr<KuroeComposition> composition = services.AddKuroeComposition(KuroePaths.At(_root), TestEnvironment.Options);
+        Assert.False(composition.IsError, composition.ErrorsText());
+
+        ErrorOr<Success> added = composition.Value.AddToolFaceAdditions([new ToolPath("missing/Tool")]);
+
+        Assert.True(added.IsError);
+        Assert.Contains(added.ErrorsOrEmptyList, error => error.Code == ErrorCodes.ToolFace);
     }
 
     /// <summary>在临时工作目录里装配整套服务，用于工具面装配断言。</summary>

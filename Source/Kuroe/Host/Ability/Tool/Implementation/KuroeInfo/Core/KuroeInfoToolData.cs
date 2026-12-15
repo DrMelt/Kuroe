@@ -67,6 +67,7 @@ public sealed record ConfiguredToolData(
     string Description,
     string Configuration,
     IReadOnlyList<string> Parameters);
+
 /// <summary>流程详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FlowData(IReadOnlyList<FlowDetailData> Flows) : IToolData;

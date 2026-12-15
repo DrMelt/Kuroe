@@ -16,9 +16,9 @@ public sealed class SourceToolSource(string sourceDirectory, IWorkspaceFiles fil
     private static IReadOnlyList<ToolEntry> Entries(string sourceDirectory, IWorkspaceFiles files) =>
     [
         new(ListSourceDirectoryTool.Definition,
-            _ => new ListSourceDirectoryTool(Scope(sourceDirectory, files)).Function),
+            (_, _) => new ListSourceDirectoryTool(Scope(sourceDirectory, files)).Function),
         new(ReadSourceFileTool.Definition,
-            _ => new ReadSourceFileTool(Scope(sourceDirectory, files)).Function),
+            (_, _) => new ReadSourceFileTool(Scope(sourceDirectory, files)).Function),
     ];
 
     /// <summary>导出目录的只读文件访问作用域。</summary>

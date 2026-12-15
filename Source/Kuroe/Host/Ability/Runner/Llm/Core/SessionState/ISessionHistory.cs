@@ -1,6 +1,4 @@
 using ApiHub.Shared.Models;
-using Kuroe.Host.Ability.Tool.Surface;
-using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Microsoft.Extensions.AI;
@@ -16,9 +14,6 @@ internal interface ISessionHistory
     /// <summary>本轮系统指令，没有内容时为空。</summary>
     string? SystemPrompt { get; }
 
-    /// <summary>本轮可用的工具路径，没有能力时为空集合。</summary>
-    IReadOnlyList<ToolPath> ToolPaths { get; }
-
     /// <summary>把本轮输入追加到历史。</summary>
     void LayOut(List<ChatMessage> messages);
 }
@@ -33,9 +28,6 @@ internal sealed class ExecutionHistory(ExecutionRequest request, LlmExecutionPar
 
     /// <summary>该执行的系统指令：声明的恒定块，置于请求最前。</summary>
     public string? SystemPrompt => parameters.SystemPromptText();
-
-    /// <summary>该执行的能力面：声明的白名单与按输出端口附上的契约能力。</summary>
-    public IReadOnlyList<ToolPath> ToolPaths => ExecutionToolPaths.For(parameters.Tools, request.OutputPorts);
 
     public void LayOut(List<ChatMessage> messages)
     {

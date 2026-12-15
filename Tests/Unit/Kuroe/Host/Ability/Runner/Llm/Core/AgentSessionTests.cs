@@ -448,8 +448,6 @@ public sealed class AgentSessionTests
 
         public string? SystemPrompt => null;
 
-        public IReadOnlyList<ToolPath> ToolPaths => [];
-
         public void LayOut(List<ChatMessage> messages)
         {
         }

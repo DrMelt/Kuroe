@@ -33,6 +33,7 @@ using Kuroe.Host.Ability.Tool.Implementation.File;
 using Kuroe.Host.Ability.Tool.Implementation.Git;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Ability.Tool.Implementation.Time;
+using Kuroe.Host.Ability.Tool.Implementation.ToolSchema;
 using Kuroe.Host.Composition.Tool;
 using Microsoft.Extensions.DependencyInjection;
 using Kuroe.Kernel.Execution.Contract.Conversation;
@@ -151,17 +152,19 @@ public static class ServiceCollectionExtensions
         }
 
         ToolJson toolJson = new();
-        KuroeToolFactory toolFactory = new(composition.ToolSources);
+        KuroeToolFactory toolFactory = new(composition.ToolRegistry, composition.ToolFacePolicy);
         SessionFactory sessions = new(catalog.Value, toolFactory, toolJson, time);
         LlmExecutionRunnerFactory llmRunner = new(sessions);
         composition.AttachLlmRunner(llmRunner);
 
+        services.AddSingleton(composition.ToolRegistry);
+        services.AddSingleton(composition.ToolFacePolicy);
         services.AddSingleton<IToolJson>(toolJson);
         services.AddSingleton<IToolFactory>(toolFactory);
         services.AddSingleton(_ => sessions);
         services.AddSingleton<IExecutionRunnerFactory>(llmRunner);
         services.AddSingleton(sp => ToolSet.ForDisplay(
-            composition.ToolSources.SelectMany(source => source.Definitions),
+            sp.GetRequiredService<ToolRegistry>().Definitions,
             toolJson));
         services.AddSingleton<ExecutionDispatcher>();
         services.AddSingleton(sp => new ExecutionRuntime(
@@ -214,7 +217,7 @@ public static class ServiceCollectionExtensions
         return composition;
     }
 
-    /// <summary>装配运行期工具源并注册：状态查询工具与契约工具按定义校验重复。</summary>
+    /// <summary>装配运行期工具源并注册：状态查询工具、契约工具与 schema 查询工具按定义校验重复。</summary>
     private static ErrorOr<Success> RegisterTools(
         IServiceCollection services,
         KuroeComposition composition,
@@ -234,10 +237,16 @@ public static class ServiceCollectionExtensions
             settings,
             time);
 
-        ErrorOr<Success> added = composition.AddToolSources([info, new ContractToolSource()]);
+        ErrorOr<Success> added = composition.AddToolSources([info, new ContractToolSource(), new SchemaToolSource()]);
         if (added.IsError)
         {
             return added;
+        }
+
+        ErrorOr<Success> face = composition.AddToolFaceAdditions([SchemaTool.Definition.Path]);
+        if (face.IsError)
+        {
+            return face;
         }
 
         services.AddSingleton(executions);

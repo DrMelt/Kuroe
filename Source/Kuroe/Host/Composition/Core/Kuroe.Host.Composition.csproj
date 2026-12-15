@@ -34,6 +34,8 @@
             Include="..\..\Ability\Tool\Implementation\ContractTool\Core\Kuroe.Host.Ability.Tool.Implementation.ContractTool.csproj" />
         <ProjectReference
             Include="..\..\Ability\Tool\Implementation\KuroeInfo\Core\Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
+        <ProjectReference
+            Include="..\..\Ability\Tool\Implementation\ToolSchema\Core\Kuroe.Host.Ability.Tool.Implementation.ToolSchema.csproj" />
         <ProjectReference Include="..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\FileSystem\Core\FileSystem.csproj" />

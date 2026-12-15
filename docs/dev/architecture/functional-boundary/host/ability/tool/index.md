@@ -7,7 +7,7 @@ flowchart TD
     Surface["工具面与工具配置<br>Kuroe/Host/Ability/Tool/{Surface,Json}"]
     FileAccess["文件访问<br>Kuroe/Host/Ability/Tool/FileAccess"]
     CommandTools["命令工具<br>Kuroe/Host/Ability/Tool/Implementation/{Command,Dotnet,Git}"]
-    Implementation["工具实现<br>Kuroe/Host/Ability/Tool/Implementation/{ContractTool,File,KuroeInfo,Source,Time}"]
+    Implementation["工具实现<br>Kuroe/Host/Ability/Tool/Implementation/{ContractTool,File,KuroeInfo,Source,Time,ToolSchema}"]
     FileAccess --> Surface
     CommandTools --> Surface
     CommandTools --> FileAccess
@@ -32,3 +32,4 @@ flowchart TD
 | 工具实现 | `Kuroe.Host.Ability.Tool.Implementation.KuroeInfo` | [kuroe-host-ability-tool-implementation-kuroe-info](kuroe-host-ability-tool-implementation-kuroe-info.md) |
 | 工具实现 | `Kuroe.Host.Ability.Tool.Implementation.Source` | [kuroe-host-ability-tool-implementation-source](kuroe-host-ability-tool-implementation-source.md) |
 | 工具实现 | `Kuroe.Host.Ability.Tool.Implementation.Time` | [kuroe-host-ability-tool-implementation-time](kuroe-host-ability-tool-implementation-time.md) |
+| 工具实现 | `Kuroe.Host.Ability.Tool.Implementation.ToolSchema` | [kuroe-host-ability-tool-implementation-tool-schema](kuroe-host-ability-tool-implementation-tool-schema.md) |

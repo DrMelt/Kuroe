@@ -14,21 +14,21 @@ public sealed class FileToolSource(IWorkspaceFiles files, string workspaceRoot) 
     private static IReadOnlyList<ToolEntry> Entries(IWorkspaceFiles files, string workspaceRoot) =>
     [
         new(ReadFileTool.Definition,
-            binding => new ReadFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
+            (binding, _) => new ReadFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
         new(SearchTextTool.Definition,
-            binding => SearchText(binding, files, workspaceRoot)),
+            (binding, _) => SearchText(binding, files, workspaceRoot)),
         new(ListDirectoryTool.Definition,
-            binding => new ListDirectoryTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
+            (binding, _) => new ListDirectoryTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
         new(GetFileInfoTool.Definition,
-            binding => new GetFileInfoTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
+            (binding, _) => new GetFileInfoTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
         new(WriteFileTool.Definition,
-            binding => new WriteFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
+            (binding, _) => new WriteFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
         new(ReplaceTextTool.Definition,
-            binding => ReplaceText(binding, files, workspaceRoot)),
+            (binding, _) => ReplaceText(binding, files, workspaceRoot)),
         new(MoveFileTool.Definition,
-            binding => new MoveFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
+            (binding, _) => new MoveFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
         new(DeleteFileTool.Definition,
-            binding => new DeleteFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
+            (binding, _) => new DeleteFileTool(FileTools.Scope(binding, workspaceRoot, files)).Function),
     ];
 
     /// <summary>用执行绑定的文件访问作用域建立文本搜索函数。</summary>

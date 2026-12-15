@@ -16,5 +16,5 @@ public abstract class ToolSource(IReadOnlyList<ToolEntry> entries) : IToolSource
     public IReadOnlyList<ToolFunction> Create(ToolContext context) =>
         [.. _entries
             .Where(entry => context.Allows(entry.Definition.Path))
-            .Select(entry => entry.Create(context.For(entry.Definition.Path.Value)))];
+            .Select(entry => entry.Create(context.For(entry.Definition.Path.Value), context))];
 }

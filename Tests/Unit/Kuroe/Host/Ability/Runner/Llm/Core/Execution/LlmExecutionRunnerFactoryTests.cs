@@ -2,7 +2,6 @@ using System.Text.Json;
 using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Contract;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Request;
@@ -96,9 +95,9 @@ public sealed class LlmExecutionRunnerFactoryTests
 
     private sealed class ToolFactory : IToolFactory
     {
-        public IReadOnlyList<ToolFunction> Create(
+        public ToolProvision Create(
             IExecutionRequestEntry requests,
-            LlmExecutionParameters parameters) => [];
+            LlmExecutionParameters parameters) => new([], []);
     }
 
     private sealed class ToolJson : IToolJson

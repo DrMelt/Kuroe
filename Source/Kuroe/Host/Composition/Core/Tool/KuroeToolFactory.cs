@@ -1,21 +1,23 @@
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Composition.Tool;
 
-/// <summary>按执行创建全部工具函数：合并节点的工具变量映射，按本轮工具面裁剪，交给各工具源创建。</summary>
-internal sealed class KuroeToolFactory(IReadOnlyList<IToolSource> sources) : IToolFactory
+/// <summary>按执行创建全部工具函数：合并节点的工具变量映射，按本轮工具面裁剪并给出可用定义，交给各工具源创建。</summary>
+internal sealed class KuroeToolFactory(ToolRegistry tools, ToolFacePolicy face) : IToolFactory
 {
     /// <inheritdoc/>
-    public IReadOnlyList<ToolFunction> Create(
+    public ToolProvision Create(
         IExecutionRequestEntry requests,
         LlmExecutionParameters parameters)
     {
-        IReadOnlyList<ToolPath> paths = ExecutionToolPaths.For(parameters.Tools, requests.Request.OutputPorts);
+        IReadOnlyList<ToolPath> paths = ExecutionToolPaths.For(
+            parameters.Tools,
+            requests.Request.OutputPorts,
+            face.Paths);
         List<(ToolPath Prefix, IReadOnlyDictionary<string, string> Ports)> mappings =
         [
             .. parameters.ToolPorts
@@ -23,8 +25,7 @@ internal sealed class KuroeToolFactory(IReadOnlyList<IToolSource> sources) : ITo
                 .OrderByDescending(mapping => mapping.Prefix.Value.Length),
         ];
 
-        Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>> portsByTool = sources
-            .SelectMany(source => source.Definitions)
+        Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>> portsByTool = tools.Definitions
             .Select(definition => (
                 Definition: definition,
                 Match: mappings.FirstOrDefault(mapping => mapping.Prefix.Allows(definition.Path.Value))))
@@ -41,8 +42,13 @@ internal sealed class KuroeToolFactory(IReadOnlyList<IToolSource> sources) : ITo
             requests,
             parameters.Attempt,
             parameters.MaxAttempts,
-            paths);
+            paths)
+        {
+            AvailableDefinitions = tools.Within(paths),
+        };
 
-        return [.. sources.SelectMany(source => source.Create(context))];
+        return new ToolProvision(
+            [.. tools.Sources.SelectMany(source => source.Create(context))],
+            paths);
     }
 }

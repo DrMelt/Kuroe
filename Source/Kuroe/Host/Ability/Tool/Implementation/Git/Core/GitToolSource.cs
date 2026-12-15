@@ -12,6 +12,6 @@ public sealed class GitToolSource(string workspaceRoot) : ToolSource(Entries(wor
     private static IReadOnlyList<ToolEntry> Entries(string workspaceRoot) =>
     [
         .. GitTools.Definitions.Select(definition =>
-            new ToolEntry(definition.Definition, binding => new CommandTool(definition, binding, workspaceRoot).Function)),
+            new ToolEntry(definition.Definition, (binding, _) => new CommandTool(definition, binding, workspaceRoot).Function)),
     ];
 }

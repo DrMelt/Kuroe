@@ -7,7 +7,7 @@ using Kuroe.Kernel.TaskModel.Presentation.Contract;
 
 namespace Kuroe.Host.Composition.Tool;
 
-/// <summary>核心状态查询工具源：任务、目录、流程与设置四组查询工具。函数按本轮放行创建。</summary>
+/// <summary>核心状态查询工具源：任务、目录、流程与设置查询。函数按本轮放行创建。</summary>
 internal sealed class KuroeInfoToolSource(
     ITaskReader tasks,
     ICatalogView catalog,
@@ -23,12 +23,12 @@ internal sealed class KuroeInfoToolSource(
         ISettingsView settings,
         TimeProvider time) =>
     [
-        new(TaskListKuroeInfoTool.Definition, _ => new TaskListKuroeInfoTool(tasks).Function),
-        new(TaskDetailKuroeInfoTool.Definition, _ => new TaskDetailKuroeInfoTool(tasks, time).Function),
-        new(ExecutionDetailKuroeInfoTool.Definition, _ => new ExecutionDetailKuroeInfoTool(tasks, time).Function),
-        new(CatalogKuroeInfoTool.Definition, _ => new CatalogKuroeInfoTool(catalog).Function),
-        new(FlowListKuroeInfoTool.Definition, _ => new FlowListKuroeInfoTool(flows).Function),
-        new(FlowDetailKuroeInfoTool.Definition, _ => new FlowDetailKuroeInfoTool(flows).Function),
-        new(SettingsKuroeInfoTool.Definition, _ => new SettingsKuroeInfoTool(settings).Function),
+        new(TaskListKuroeInfoTool.Definition, (_, _) => new TaskListKuroeInfoTool(tasks).Function),
+        new(TaskDetailKuroeInfoTool.Definition, (_, _) => new TaskDetailKuroeInfoTool(tasks, time).Function),
+        new(ExecutionDetailKuroeInfoTool.Definition, (_, _) => new ExecutionDetailKuroeInfoTool(tasks, time).Function),
+        new(CatalogKuroeInfoTool.Definition, (_, _) => new CatalogKuroeInfoTool(catalog).Function),
+        new(FlowListKuroeInfoTool.Definition, (_, _) => new FlowListKuroeInfoTool(flows).Function),
+        new(FlowDetailKuroeInfoTool.Definition, (_, _) => new FlowDetailKuroeInfoTool(flows).Function),
+        new(SettingsKuroeInfoTool.Definition, (_, _) => new SettingsKuroeInfoTool(settings).Function),
     ];
 }

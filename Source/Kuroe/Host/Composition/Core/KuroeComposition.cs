@@ -5,6 +5,7 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Host.Composition.Tool;
 using Kuroe.Host.Platform;
 using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Control.Contract;
@@ -19,7 +20,6 @@ namespace Kuroe.Host.Composition;
 public sealed class KuroeComposition
 {
     private readonly IServiceCollection _services;
-    private readonly List<IToolSource> _sources = [];
     private readonly List<ToolDefinition> _definitions = [];
 
     private IExecutionRunnerFactory? _llmRunner;
@@ -75,8 +75,11 @@ public sealed class KuroeComposition
     /// <summary>本次装配使用的时钟，容器注册与后续流程装配共用同一实例。</summary>
     public TimeProvider Time { get; }
 
-    /// <summary>全部工具源，装配期加入后由工具工厂共用。</summary>
-    public IReadOnlyList<IToolSource> ToolSources => _sources;
+    /// <summary>运行期工具注册表，装配期并入工具源，运行期提供全量定义与按工具面过滤的可用定义。</summary>
+    internal ToolRegistry ToolRegistry { get; } = new();
+
+    /// <summary>工具面附加策略，装配期登记宿主附加的工具路径。</summary>
+    internal ToolFacePolicy ToolFacePolicy { get; } = new();
 
     /// <summary>Llm 执行运行器工厂。</summary>
     public IExecutionRunnerFactory LlmRunner =>
@@ -104,7 +107,32 @@ public sealed class KuroeComposition
         foreach (IToolSource source in incoming)
         {
             _services.AddSingleton(source);
-            _sources.Add(source);
+            ToolRegistry.Add(source);
+        }
+
+        return Result.Success;
+    }
+
+    /// <summary>登记每次执行附加到工具面的工具路径，路径必须指向已并入的工具定义。</summary>
+    public ErrorOr<Success> AddToolFaceAdditions(IEnumerable<ToolPath> paths)
+    {
+        List<ToolPath> incoming = [.. paths];
+        List<Error> missing =
+        [
+            .. incoming
+                .Where(path => !_definitions.Any(definition => definition.Path == path))
+                .Select(path => Error.Validation(
+                    ErrorCodes.ToolFace,
+                    $"工具面附加路径 {path.Value} 不在已注册工具定义中。")),
+        ];
+        if (missing.Count > 0)
+        {
+            return missing;
+        }
+
+        foreach (ToolPath path in incoming)
+        {
+            ToolFacePolicy.Add(path);
         }
 
         return Result.Success;

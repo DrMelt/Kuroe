@@ -15,7 +15,7 @@
 - 工具契约目录：按工具定义给出的只读契约目录，承载工具路径与路径变量名。
 - schema 角色类型：输入、数据与返回三种 schema 各有一类值表达一种角色，生产入口按角色返回，装配入口按角色接收，原始 JSON 元素只在外部接口边界读取。
 - 结果交回：统一 JSON envelope，成功写 `ok`、`elapsedSeconds` 与 `data`，失败写 `ok`、`elapsedSeconds` 与 `errors`。
-- 返回 schema：工具定义按 data 类型元数据或 data schema 建立，模型侧读取原始 JSON 的返回 schema。
+- 返回 schema：工具定义按 data 类型元数据或 data schema 建立，模型侧声明直接提供原始 JSON 的返回 schema，并可由 schema 查询工具按需读取。
 - 类型化 data：工具 data 由类型定义，源生成的序列化上下文同时序列化实际负载与生成 data schema，实际 JSON 与 schema 不分别维护。
 - schema 补充：无法由静态类型完整表达的输入或 data 字段用 schema 属性在属性上补充片段。
 - 调用错误：拒绝与失败的错误码与构造，渲染为 JSON 错误对象，不进入宿主错误链路。

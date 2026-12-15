@@ -21,6 +21,9 @@ public static class ErrorCodes
     /// <summary>配置的工具与其他已注册工具重名。</summary>
     public const string ToolDuplicate = "Tool.Duplicate";
 
+    /// <summary>工具面附加路径不在已注册的工具定义中。</summary>
+    public const string ToolFace = "Tool.Face";
+
     /// <summary>启动参数给出的工作目录不是合法路径。</summary>
     public const string WorkDirectoryInvalid = "WorkDirectory.Invalid";
 

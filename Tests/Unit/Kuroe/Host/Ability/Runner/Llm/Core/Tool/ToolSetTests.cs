@@ -112,13 +112,14 @@ public sealed class ToolSetTests
         Assert.Empty(built);
     }
 
-    [Fact(DisplayName = "工具函数暴露返回 schema")]
+    [Fact(DisplayName = "工具函数声明暴露返回 schema")]
     public void BuiltFunctionsExposeTheReturnSchema()
     {
-        ToolSet tools = new([Function("GetLocalTime")], new ToolJson());
+        ToolSet tools = new([TimedFunction(() => { }, "结果")], new ToolJson());
         AIFunction function = tools.Build(Record(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         Assert.NotNull(function.ReturnJsonSchema);
+        Assert.True(function.ReturnJsonSchema.Value.TryGetProperty("anyOf", out _));
         JsonElement schema = function.ReturnJsonSchema.Value;
         Assert.True(schema.TryGetProperty("anyOf", out JsonElement branches));
         Assert.Equal(2, branches.GetArrayLength());

@@ -12,6 +12,6 @@ public sealed class DotnetToolSource(string workspaceRoot) : ToolSource(Entries(
     private static IReadOnlyList<ToolEntry> Entries(string workspaceRoot) =>
     [
         .. DotnetTools.Definitions.Select(definition =>
-            new ToolEntry(definition.Definition, binding => new CommandTool(definition, binding, workspaceRoot).Function)),
+            new ToolEntry(definition.Definition, (binding, _) => new CommandTool(definition, binding, workspaceRoot).Function)),
     ];
 }

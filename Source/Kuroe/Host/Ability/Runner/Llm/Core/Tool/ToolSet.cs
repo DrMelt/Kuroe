@@ -65,7 +65,8 @@ public sealed class ToolSet
     }
 
     /// <summary>按声明执行的函数，调用参数与结果写进过程记录，过程条目随后播发。
-    /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的是统一 JSON envelope。</summary>
+    /// 模型侧的名字取路径的调用名，过程记录与展示仍用路径。交回模型的是统一 JSON envelope。
+    /// 工具声明提供自身的返回 schema。</summary>
     private sealed class DeclaredFunction(
         ToolFunction declaration,
         IExecutionRequestEntry requests,
