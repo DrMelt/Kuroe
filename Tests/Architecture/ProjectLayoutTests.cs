@@ -187,9 +187,11 @@ public sealed partial class ProjectLayoutTests
     private static void AssertDomain(string relative, params string[] expected)
     {
         string directory = Path.Combine(SourceRoot, relative.Replace('/', Path.DirectorySeparatorChar));
-        string[] actual = [.. Directory.EnumerateDirectories(directory)
-            .Where(path => !IsBuildOutput(path))
-            .Select(path => new DirectoryInfo(path).Name)
+        string[] actual = [.. ProjectFiles(directory)
+            .Select(project => Path.GetRelativePath(directory, DirectoryOf(project)))
+            .Select(relative => relative.Split(Path.DirectorySeparatorChar)[0])
+            .Where(name => name != ".")
+            .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)];
         string[] want = [.. expected.Order(StringComparer.Ordinal)];
 
