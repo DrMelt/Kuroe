@@ -16,8 +16,10 @@ public sealed class PortTool(
     IReadOnlyList<ExecutionOutputPort>? ports)
 {
     /// <summary>本工具的函数，有端口清单时写进参数 schema。</summary>
-    public ToolFunction Function { get; } = ContractToolDefinitions.Port(ports, Rules(requests, ports))
-        .BindData(ContractToolJson.Default.PortInput, input => Submit(requests, ports, input));
+    public ToolFunction Function { get; } = ToolFunction.Bind(
+        ContractToolDefinitions.Port(ports, Rules(requests, ports)),
+        ContractToolJson.Default.PortInput,
+        input => Submit(requests, ports, input));
 
     /// <summary>本次执行的规则表，没有需交回端口时不读请求。</summary>
     private static ExecutionRuleTable? Rules(IExecutionRequestEntry requests, IReadOnlyList<ExecutionOutputPort>? ports) =>

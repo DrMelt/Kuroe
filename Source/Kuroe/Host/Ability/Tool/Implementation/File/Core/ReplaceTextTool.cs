@@ -55,7 +55,7 @@ public sealed class ReplaceTextTool
     {
         _scope = scope;
         _replacer = replacer;
-        Function = Definition.BindData(FileToolJson.Default.ReplaceTextInput, Replace);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.ReplaceTextInput, Replace);
     }
 
     /// <summary>按路径范围批量替换文本，错误与拒绝以 ErrorOr 表达。单个文件读写失败写入结果文本，不中断整批。</summary>

@@ -47,7 +47,7 @@ public sealed class ReadFileTool
     public ReadFileTool(IFileScope scope)
     {
         _scope = scope;
-        Function = Definition.BindData(FileToolJson.Default.ReadFileInput, Read);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.ReadFileInput, Read);
     }
 
     /// <summary>读取指定文本文件指定行号范围的内容，返回范围内原文，按字符上限截断；错误与拒绝以 ErrorOr 表达。行号从 1 起，结束行省略或超出文件长度时读到文件尾。</summary>

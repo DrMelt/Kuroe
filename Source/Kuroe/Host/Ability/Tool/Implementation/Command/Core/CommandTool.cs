@@ -51,7 +51,7 @@ public sealed class CommandTool
         IProcessRunner process)
     {
         CommandToolRunner runner = new(definition, variableText, workspaceRoot, process);
-        Function = definition.Definition.BindData(CommandToolJson.Default.CommandToolInput, runner.Execute);
+        Function = ToolFunction.Bind(definition.Definition, CommandToolJson.Default.CommandToolInput, runner.Execute);
     }
 
     /// <summary>本工具的函数。</summary>

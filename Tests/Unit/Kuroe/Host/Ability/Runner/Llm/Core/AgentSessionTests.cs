@@ -492,11 +492,12 @@ public sealed class AgentSessionTests
     }
 
     private static ToolFunction FakeFunction() =>
-        new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
-        {
-            ReturnSchema = ToolReturnSchema.Empty,
-        }
-            .BindData(Fail);
+        ToolFunction.Bind(
+            new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
+            {
+                ReturnSchema = ToolReturnSchema.Empty,
+            },
+            Fail);
 
     private static ErrorOr<ToolPayload> Fail() =>
         throw new InvalidOperationException("坏了");

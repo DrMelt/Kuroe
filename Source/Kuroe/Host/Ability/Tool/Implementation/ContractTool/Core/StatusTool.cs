@@ -13,8 +13,9 @@ public sealed class StatusTool(
     int maxAttempts)
 {
     /// <summary>本工具的函数。</summary>
-    public ToolFunction Function { get; } = ContractToolDefinitions.Status()
-        .BindData(() => Describe(requests, attempt, maxAttempts));
+    public ToolFunction Function { get; } = ToolFunction.Bind(
+        ContractToolDefinitions.Status(),
+        () => Describe(requests, attempt, maxAttempts));
 
     /// <summary>本轮契约状态的结构化数据。</summary>
     private static ErrorOr<ToolPayload> Describe(

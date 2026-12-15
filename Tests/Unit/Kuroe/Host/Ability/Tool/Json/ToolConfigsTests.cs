@@ -114,7 +114,7 @@ public sealed class ToolConfigsTests
             ReturnSchema = ToolReturnSchema.Empty,
         };
 
-        return new(definition, path, _ => definition.BindData(() => ToolPayload.Empty));
+        return new(definition, path, _ => ToolFunction.Bind(definition, () => ToolPayload.Empty));
     }
 
     /// <summary>测试用配置格式：解释结果由构造时给定。</summary>

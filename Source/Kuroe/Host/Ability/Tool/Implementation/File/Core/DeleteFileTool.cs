@@ -45,7 +45,7 @@ public sealed class DeleteFileTool
     public DeleteFileTool(IFileScope scope)
     {
         _scope = scope;
-        Function = Definition.BindData(FileToolJson.Default.DeleteFileInput, Delete);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.DeleteFileInput, Delete);
     }
 
     /// <summary>删除工作目录内的文件或目录；错误与拒绝以 ErrorOr 表达。</summary>

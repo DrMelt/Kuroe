@@ -4,50 +4,30 @@ using System.Text.Json.Serialization;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
-using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Contract.Tests;
 
 /// <summary>类型化工具输入：输入 schema 与实参绑定使用同一份 JSON 类型元数据。</summary>
-public sealed class ToolDefinitionBindingTests
+public sealed class ToolInputTests
 {
-    [Fact(DisplayName = "绑定按输入模型接收实参")]
-    public void BindDataReadsTheTypedInputModel()
+    [Fact(DisplayName = "实参绑定按输入模型接收取值")]
+    public void ToInputReadsTheTypedInputModel()
     {
-        BindingSampleInput? captured = null;
-        ToolFunction function = Definition.BindData(BindingSampleJson.Default.BindingSampleInput, input =>
-        {
-            captured = input;
-
-            return ToolPayload.Empty;
-        });
-
-        ErrorOr<ToolPayload> result = function.Invoke(new ToolCallArguments(new Dictionary<string, object?>
+        ToolCallArguments arguments = new(new Dictionary<string, object?>
         {
             ["text"] = "值",
             ["flag"] = true,
             ["files"] = values,
-        }));
+        });
+
+        ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
 
         Assert.False(result.IsError);
-        BindingSampleInput input = Assert.IsType<BindingSampleInput>(captured);
-        Assert.Equal("值", input.Text);
-        Assert.True(input.Flag);
-        Assert.Equal(["一", "二"], input.Files);
-    }
-
-    [Fact(DisplayName = "绑定拒绝缺失必填属性")]
-    public void BindDataRejectsAMissingRequiredProperty()
-    {
-        ToolFunction function = Definition.BindData(BindingSampleJson.Default.BindingSampleInput, _ => ToolPayload.Empty);
-
-        ErrorOr<ToolPayload> result = function.Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
-
-        Assert.True(result.IsError);
-        Assert.Contains("缺少参数 text", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Equal("值", result.Value.Text);
+        Assert.True(result.Value.Flag);
+        Assert.Equal(["一", "二"], result.Value.Files);
     }
 
     [Fact(DisplayName = "实参绑定拒绝缺失必填属性")]
@@ -109,13 +89,6 @@ public sealed class ToolDefinitionBindingTests
         Assert.Equal(["text"], schema.GetProperty("required").EnumerateArray().Select(item => item.GetString()));
     }
 
-    private static readonly ToolDefinition Definition = new(
-        new ToolPath("Test"),
-        "测试",
-        ToolInputSchema.FromType(BindingSampleJson.Default.BindingSampleInput))
-    {
-        ReturnSchema = ToolReturnSchema.Empty,
-    };
     private static readonly string[] values = ["一", "二"];
 }
 

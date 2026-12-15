@@ -21,7 +21,7 @@ public sealed class FlowDetailKuroeInfoTool(IFlowTemplateCatalog flows)
 
     /// <summary>本工具的函数。</summary>
     public ToolFunction Function { get; } =
-        Definition.BindData(KuroeInfoToolJson.Default.GetFlowInput, input => Show(flows, input));
+        ToolFunction.Bind(Definition, KuroeInfoToolJson.Default.GetFlowInput, input => Show(flows, input));
 
     private static ErrorOr<ToolPayload> Show(IFlowTemplateCatalog flows, GetFlowInput input)
     {

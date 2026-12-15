@@ -18,7 +18,7 @@ public sealed class TaskListKuroeInfoTool(ITaskReader registry)
         KuroeInfoToolJson.Default.TasksData);
 
     /// <summary>本工具的函数。</summary>
-    public ToolFunction Function { get; } = Definition.BindData(() => List(registry));
+    public ToolFunction Function { get; } = ToolFunction.Bind(Definition, () => List(registry));
 
     /// <summary>任务列表。</summary>
     private static ErrorOr<ToolPayload> List(ITaskReader registry)

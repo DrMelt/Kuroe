@@ -158,8 +158,8 @@ public sealed class KuroeToolFactoryTests
             ReturnSchema = ToolReturnSchema.Empty,
         };
         FilteringToolSource source = new(
-            ToolEntry.Of(one, () => one.BindData(() => ToolPayload.Empty)),
-            ToolEntry.Of(two, () => two.BindData(() => ToolPayload.Empty)));
+            ToolEntry.Of(one, () => ToolFunction.Bind(one, () => ToolPayload.Empty)),
+            ToolEntry.Of(two, () => ToolFunction.Bind(two, () => ToolPayload.Empty)));
         ToolContext context = new(
             new FixedPortAccess(new ExecutionPortName(PathVariables.RootName), "C:/workspace"),
             new Dictionary<string, IReadOnlyDictionary<string, ExecutionPortName>>(),
@@ -246,7 +246,7 @@ public sealed class KuroeToolFactoryTests
                 {
                     Bindings[definition.Path.Value] = context.For(definition.Path.Value);
 
-                    return definition.BindData(() => ToolPayload.Empty);
+                    return ToolFunction.Bind(definition, () => ToolPayload.Empty);
                 }),
             ];
     }
@@ -265,7 +265,7 @@ public sealed class KuroeToolFactoryTests
             [
                 .. Definitions
                     .Where(definition => context.Allows(definition.Path))
-                    .Select(definition => definition.BindData(() => ToolPayload.Empty)),
+                    .Select(definition => ToolFunction.Bind(definition, () => ToolPayload.Empty)),
             ];
         }
     }

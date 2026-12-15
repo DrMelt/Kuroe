@@ -49,7 +49,7 @@ public sealed class ListDirectoryTool
     public ListDirectoryTool(IFileScope scope)
     {
         _scope = scope;
-        Function = Definition.BindData(FileToolJson.Default.ListDirectoryInput, List);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.ListDirectoryInput, List);
     }
 
     /// <summary>列出目录条目，按相对路径序数排序并标注目录；错误与拒绝以 ErrorOr 表达。</summary>

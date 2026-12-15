@@ -30,7 +30,7 @@ public sealed class ExecutionDetailKuroeInfoTool
     {
         _registry = registry;
         _view = new TaskInfoView(time);
-        Function = Definition.BindData(KuroeInfoToolJson.Default.GetExecutionInput, Show);
+        Function = ToolFunction.Bind(Definition, KuroeInfoToolJson.Default.GetExecutionInput, Show);
     }
 
     /// <summary>按执行号查看详情，执行号非法或不存在时返回拒绝错误。</summary>

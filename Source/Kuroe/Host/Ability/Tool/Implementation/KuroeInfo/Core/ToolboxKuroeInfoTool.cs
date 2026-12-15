@@ -33,7 +33,7 @@ public sealed class ToolboxKuroeInfoTool
     {
         _dialogueGroups = dialogueGroups;
         _configuredTools = configuredTools;
-        Function = Definition.BindData(Describe);
+        Function = ToolFunction.Bind(Definition, Describe);
     }
 
     /// <summary>工具面的结构化概况。</summary>

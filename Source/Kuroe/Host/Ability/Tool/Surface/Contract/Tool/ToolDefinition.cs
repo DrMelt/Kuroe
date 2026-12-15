@@ -1,6 +1,4 @@
 using System.Text.Json.Serialization.Metadata;
-using ErrorOr;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 
@@ -48,29 +46,4 @@ public sealed record ToolDefinition(
         {
             ReturnSchema = ToolReturnSchema.Of(dataSchema),
         };
-
-    /// <summary>把定义绑上类型化调用体。实参按输入模型的 JSON 类型元数据绑定。</summary>
-    public ToolFunction BindData<TInput>(
-        JsonTypeInfo<TInput> inputType,
-        Func<TInput, ErrorOr<ToolPayload>> invoke)
-        where TInput : class, IToolInput
-    {
-        ArgumentNullException.ThrowIfNull(inputType);
-        ArgumentNullException.ThrowIfNull(invoke);
-
-        return new ToolFunction(this, arguments =>
-        {
-            ErrorOr<TInput> input = arguments.ToInput(inputType);
-
-            return input.IsError ? input.ErrorsOrEmptyList : invoke(input.Value);
-        });
-    }
-
-    /// <summary>把定义绑上没有输入的调用体。</summary>
-    public ToolFunction BindData(Func<ErrorOr<ToolPayload>> invoke)
-    {
-        ArgumentNullException.ThrowIfNull(invoke);
-
-        return new ToolFunction(this, _ => invoke());
-    }
 }

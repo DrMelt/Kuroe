@@ -44,7 +44,7 @@ public sealed class GetFileInfoTool
     public GetFileInfoTool(IFileScope scope)
     {
         _scope = scope;
-        Function = Definition.BindData(FileToolJson.Default.GetFileInfoInput, Info);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.GetFileInfoInput, Info);
     }
 
     /// <summary>取一个文件的文件系统事实并渲染成文本，错误与拒绝以 ErrorOr 表达。目录不受理，提示改用 ListDirectory。</summary>

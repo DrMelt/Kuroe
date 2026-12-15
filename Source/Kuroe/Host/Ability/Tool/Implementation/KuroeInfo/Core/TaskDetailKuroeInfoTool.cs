@@ -28,7 +28,7 @@ public sealed class TaskDetailKuroeInfoTool
     {
         _registry = registry;
         _view = new TaskInfoView(time);
-        Function = Definition.BindData(KuroeInfoToolJson.Default.GetTaskInput, Show);
+        Function = ToolFunction.Bind(Definition, KuroeInfoToolJson.Default.GetTaskInput, Show);
     }
 
     /// <summary>按任务号查看详情，任务号非法或不存在时返回拒绝错误。</summary>

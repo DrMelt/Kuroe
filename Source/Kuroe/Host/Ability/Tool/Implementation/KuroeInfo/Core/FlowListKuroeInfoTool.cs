@@ -17,7 +17,7 @@ public sealed class FlowListKuroeInfoTool(IFlowTemplateCatalog flows)
         KuroeInfoToolJson.Default.FlowsData);
 
     /// <summary>本工具的函数。</summary>
-    public ToolFunction Function { get; } = Definition.BindData(() => List(flows));
+    public ToolFunction Function { get; } = ToolFunction.Bind(Definition, () => List(flows));
 
     private static ErrorOr<ToolPayload> List(IFlowTemplateCatalog flows) =>
         ToolDataJson.Payload(

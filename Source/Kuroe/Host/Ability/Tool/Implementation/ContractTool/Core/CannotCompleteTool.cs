@@ -10,8 +10,10 @@ namespace Kuroe.Host.Ability.Tool.Implementation.ContractTool;
 public sealed class CannotCompleteTool(IExecutionRequestEntry requests)
 {
     /// <summary>本工具的函数。</summary>
-    public ToolFunction Function { get; } = ContractToolDefinitions.CannotComplete()
-        .BindData(ContractToolJson.Default.CannotCompleteInput, input => Report(requests, input));
+    public ToolFunction Function { get; } = ToolFunction.Bind(
+        ContractToolDefinitions.CannotComplete(),
+        ContractToolJson.Default.CannotCompleteInput,
+        input => Report(requests, input));
 
     /// <summary>上报本轮无法完成并把上报后的本轮契约状态写成回执，错误原样交回模型。</summary>
     private static ErrorOr<ToolPayload> Report(

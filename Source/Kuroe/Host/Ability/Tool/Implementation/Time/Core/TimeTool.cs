@@ -20,7 +20,7 @@ public sealed class TimeTool(TimeProvider time)
 
     /// <summary>本工具的函数。</summary>
     public ToolFunction Function { get; } =
-        Definition.BindData(() =>
+        ToolFunction.Bind(Definition, () =>
         {
             DateTimeOffset now = time.GetLocalNow();
 

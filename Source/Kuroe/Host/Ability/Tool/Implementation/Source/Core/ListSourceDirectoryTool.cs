@@ -30,7 +30,7 @@ public sealed class ListSourceDirectoryTool(IFileScope scope)
 
     /// <summary>本工具的函数。</summary>
     public ToolFunction Function { get; } =
-        Definition.BindData(SourceToolJson.Default.ListSourceDirectoryInput, input => List(scope, input));
+        ToolFunction.Bind(Definition, SourceToolJson.Default.ListSourceDirectoryInput, input => List(scope, input));
 
     /// <summary>导出目录内一个目录的直接子项，按名字序数排序并标注目录，超上限截断。</summary>
     private static ErrorOr<ToolPayload> List(IFileScope scope, ListSourceDirectoryInput input)

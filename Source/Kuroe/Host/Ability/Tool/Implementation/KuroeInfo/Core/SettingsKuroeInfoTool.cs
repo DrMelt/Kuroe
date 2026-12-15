@@ -25,7 +25,7 @@ public sealed class SettingsKuroeInfoTool
     public SettingsKuroeInfoTool(ISettingsView settings)
     {
         _settings = settings;
-        Function = Definition.BindData(Describe);
+        Function = ToolFunction.Bind(Definition, Describe);
     }
 
     /// <summary>配置各节的结构化概况。</summary>

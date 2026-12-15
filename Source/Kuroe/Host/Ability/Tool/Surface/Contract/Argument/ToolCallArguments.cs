@@ -23,14 +23,35 @@ public sealed class ToolCallArguments
     {
         ArgumentNullException.ThrowIfNull(inputType);
 
-        foreach (JsonPropertyInfo property in inputType.Properties)
+        if (MissingRequired(inputType) is { } missing)
         {
-            if (property.IsRequired && !Has(property.Name))
-            {
-                return ToolErrors.Argument($"缺少参数 {property.Name}。");
-            }
+            return missing;
         }
 
+        byte[] json = WriteArguments(inputType);
+
+        try
+        {
+            TInput? value = JsonSerializer.Deserialize(json, inputType);
+
+            return value is null ? ToolErrors.Argument("工具实参不是对象。") : value;
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        {
+            return ToolErrors.Argument($"参数不合法：{ex.Message}");
+        }
+    }
+
+    /// <summary>缺少的必填属性，全部给出时为空。</summary>
+    private Error? MissingRequired(JsonTypeInfo inputType) =>
+        inputType.Properties
+            .Where(property => property.IsRequired && !Has(property.Name))
+            .Select(property => (Error?)ToolErrors.Argument($"缺少参数 {property.Name}。"))
+            .FirstOrDefault();
+
+    /// <summary>把给出的实参写成 JSON 对象字节。输入模型含扩展数据属性时写出全部实参，否则只写声明的属性。</summary>
+    private byte[] WriteArguments(JsonTypeInfo inputType)
+    {
         using MemoryStream buffer = new();
         using (Utf8JsonWriter writer = new(buffer))
         {
@@ -62,18 +83,7 @@ public sealed class ToolCallArguments
             writer.WriteEndObject();
         }
 
-        using JsonDocument document = JsonDocument.Parse(buffer.ToArray());
-
-        try
-        {
-            TInput? value = JsonSerializer.Deserialize(document.RootElement, inputType);
-
-            return value is null ? ToolErrors.Argument("工具实参不是对象。") : value;
-        }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
-        {
-            return ToolErrors.Argument($"参数不合法：{ex.Message}");
-        }
+        return buffer.ToArray();
     }
 
     /// <summary>某个名字是否给出可用值。缺失、null 与 undefined 都算未给出。</summary>

@@ -29,7 +29,7 @@ public sealed class SchemaTool
     public SchemaTool(IReadOnlyList<ToolDefinition> definitions)
     {
         _definitions = definitions;
-        Function = Definition.BindData(SchemaToolJson.Default.GetToolSchemaInput, Resolve);
+        Function = ToolFunction.Bind(Definition, SchemaToolJson.Default.GetToolSchemaInput, Resolve);
     }
 
     /// <summary>按工具路径或模型调用名取返回 schema，找不到可用工具时拒绝调用。</summary>

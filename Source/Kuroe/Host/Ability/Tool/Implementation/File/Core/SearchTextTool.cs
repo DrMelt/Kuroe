@@ -62,7 +62,7 @@ public sealed class SearchTextTool
     {
         _scope = scope;
         _search = search;
-        Function = Definition.BindData(FileToolJson.Default.SearchTextInput, Search);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.SearchTextInput, Search);
     }
 
     /// <summary>按路径范围、名称筛选与文本搜索，错误与拒绝以 ErrorOr 表达。unique 为真时要求恰好出现 1 次。</summary>

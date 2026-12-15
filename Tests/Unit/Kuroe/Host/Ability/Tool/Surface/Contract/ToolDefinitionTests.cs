@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
@@ -7,7 +6,7 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Contract.Tests;
 
-/// <summary>工具声明：定义承载路径、说明、参数、返回 schema 与调用体，路径的末段是函数名。</summary>
+/// <summary>工具声明：定义承载路径、说明、输入 schema、返回 schema 与路径变量，路径的末段是函数名。</summary>
 public sealed class ToolDefinitionTests
 {
     [Fact(DisplayName = "工具定义暴露其声明")]
@@ -17,13 +16,12 @@ public sealed class ToolDefinitionTests
         {
             ReturnSchema = TextSchema,
         };
-        ToolFunction function = definition.BindData(() => Text("现在"));
 
-        Assert.Equal(new ToolPath("GetTime"), function.Definition.Path);
-        Assert.Equal(new ToolName("GetTime"), function.Definition.Path.Name);
-        Assert.Equal("取时间", function.Definition.Description);
-        Assert.Equal("object", function.Definition.InputSchema.Json.GetProperty("type").GetString());
-        Assert.Equal("现在", function.Invoke(new ToolCallArguments(new Dictionary<string, object?>())).Value.Data.GetProperty("text").GetString());
+        Assert.Equal(new ToolPath("GetTime"), definition.Path);
+        Assert.Equal(new ToolName("GetTime"), definition.Path.Name);
+        Assert.Equal("取时间", definition.Description);
+        Assert.Equal("object", definition.InputSchema.Json.GetProperty("type").GetString());
+        Assert.Same(TextSchema, definition.ReturnSchema);
     }
 
     [Fact(DisplayName = "按 data 类型元数据建立定义")]
@@ -91,6 +89,4 @@ public sealed class ToolDefinitionTests
             required = TextRequired,
             additionalProperties = false,
         })));
-
-    private static ToolPayload Text(string value) => TestPayloads.Text(value);
 }

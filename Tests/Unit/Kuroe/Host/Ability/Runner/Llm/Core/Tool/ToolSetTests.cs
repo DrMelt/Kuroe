@@ -219,7 +219,7 @@ public sealed class ToolSetTests
         };
 
     private static ToolFunction FailingFunction(Action? onInvoke = null) =>
-        EmptyDefinition("cmd/Run").BindData(() =>
+        ToolFunction.Bind(EmptyDefinition("cmd/Run"), () =>
         {
             onInvoke?.Invoke();
 
@@ -229,34 +229,36 @@ public sealed class ToolSetTests
     private static readonly string[] value = ["text"];
 
     private static ToolFunction TimedFunction(Action onInvoke, string result) =>
-        new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
-        {
-            ReturnSchema = ToolReturnSchema.Of(
-                ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
-                {
-                    type = "object",
-                    properties = new { text = new { type = "string" } },
-                    required = value,
-                    additionalProperties = false,
-                }))),
-        }.BindData(() =>
-        {
-            onInvoke();
+        ToolFunction.Bind(
+            new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
+            {
+                ReturnSchema = ToolReturnSchema.Of(
+                    ToolDataSchema.FromJson(JsonSerializer.SerializeToElement(new
+                    {
+                        type = "object",
+                        properties = new { text = new { type = "string" } },
+                        required = value,
+                        additionalProperties = false,
+                    }))),
+            },
+            () =>
+            {
+                onInvoke();
 
-            return ToolDataJson.Payload(
-                new TestTextData(result),
-                TestTextJson.Default.TestTextData);
-        });
+                return ToolDataJson.Payload(
+                    new TestTextData(result),
+                    TestTextJson.Default.TestTextData);
+            });
 
     private static ToolFunction ThrowingFunction(Action onInvoke) =>
-        EmptyDefinition("cmd/Run").BindData(() =>
+        ToolFunction.Bind(EmptyDefinition("cmd/Run"), () =>
         {
             onInvoke();
             throw new InvalidOperationException("坏了");
         });
 
     private static ToolFunction Function(string path) =>
-        EmptyDefinition(path).BindData(() => ToolPayload.Empty);
+        ToolFunction.Bind(EmptyDefinition(path), () => ToolPayload.Empty);
 
     private sealed class SteppingTimeProvider : TimeProvider
     {

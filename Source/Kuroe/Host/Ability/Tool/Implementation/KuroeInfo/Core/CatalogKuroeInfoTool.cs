@@ -25,7 +25,7 @@ public sealed class CatalogKuroeInfoTool
     public CatalogKuroeInfoTool(ICatalogView catalog)
     {
         _catalog = catalog;
-        Function = Definition.BindData(Describe);
+        Function = ToolFunction.Bind(Definition, Describe);
     }
 
     /// <summary>目录的结构化概况。</summary>

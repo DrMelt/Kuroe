@@ -47,7 +47,7 @@ public sealed class WriteFileTool
     public WriteFileTool(IFileScope scope)
     {
         _scope = scope;
-        Function = Definition.BindData(FileToolJson.Default.WriteFileInput, Write);
+        Function = ToolFunction.Bind(Definition, FileToolJson.Default.WriteFileInput, Write);
     }
 
     /// <summary>把文本覆盖或追加写入工作目录内的文件，父目录缺失时自动创建；错误与拒绝以 ErrorOr 表达。编码按 encoding 参数，缺省 UTF-8 无 BOM。</summary>
