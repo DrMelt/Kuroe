@@ -13,7 +13,7 @@ using Xunit;
 namespace Kuroe.Console.Tests.Presentation;
 
 /// <summary>执行详情的时间线：概要、输入取值、输出取值、执行器表现或 LLM 执行信息、LLM 消息块、失败说明与过程记录
-/// 按次序给出，正文完整不截断，过程记录按发生顺序排列。</summary>
+/// 按次序给出，只有概要默认展开，其余项默认折叠，正文完整不截断，过程记录按发生顺序排列。</summary>
 public sealed class ExecutionDetailTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 10, 0, TimeSpan.Zero);
@@ -96,6 +96,52 @@ public sealed class ExecutionDetailTests
         Assert.Equal("过程记录 0 条", items[5].Header);
     }
 
+    [Fact(DisplayName = "执行详情只有概要默认展开，其余各项默认折叠")]
+    public void OnlyTheSummaryStartsExpanded()
+    {
+        ExecutionSnapshot baseExecution = TaskSnapshots.Snapshot(
+            7,
+            ExecutionState.Failed,
+            [new ExecutionInputValue(new ExecutionPortName("任务"), "内容", "来源")]);
+        ExecutionSnapshot execution = baseExecution with
+        {
+            Request = baseExecution.Request with
+            {
+                InputPorts =
+                [
+                    new ExecutionInputPort(
+                        new ExecutionPortName("任务"),
+                        ExecutionPortKind.Text,
+                        true,
+                        null,
+                        "任务内容"),
+                ],
+            },
+            Failures = ["失败一"],
+        };
+        TaskSnapshot task = TaskWithRecords(
+            Step("节点甲"),
+            [
+                new ProcessRecordEntry(
+                    Now,
+                    ProcessRecordLevel.Information,
+                    "思考",
+                    "记录",
+                    new ExecutionId(7)),
+            ]);
+
+        IReadOnlyList<PageTimelineItem> items = Items(
+            new ExecutionDetail(TestPresentations.MessageCatalog()).Segments(task, execution, Now));
+
+        Assert.Contains(items, item => item.Key == "inputs");
+        Assert.Contains(items, item => item.Key == "outputs");
+        Assert.Contains(items, item => item.Key == "executor");
+        Assert.Contains(items, item => item.Key.StartsWith("input-message:", StringComparison.Ordinal));
+        Assert.Contains(items, item => item.Key == "failures");
+        Assert.Contains(items, item => item.Key.StartsWith("record:", StringComparison.Ordinal));
+        Assert.Equal(["summary"], items.Where(item => item.Expanded).Select(item => item.Key));
+    }
+
     [Fact(DisplayName = "输入取值按端口、类型、来源与分段组织，完整内容都保留")]
     public void InputsKeepPortTypeSourcePartsAndTheFullValue()
     {
@@ -140,7 +186,7 @@ public sealed class ExecutionDetailTests
         Assert.Contains("绑定", inputs.Body, StringComparison.Ordinal);
         Assert.Contains("路径", inputs.Body, StringComparison.Ordinal);
         Assert.DoesNotContain(Truncation.Mark, inputs.Body, StringComparison.Ordinal);
-        Assert.True(inputs.Expanded);
+        Assert.False(inputs.Expanded);
     }
 
     [Fact(DisplayName = "消息呈现方式把 LLM 输入拆成实际上下文消息")]
@@ -204,13 +250,13 @@ public sealed class ExecutionDetailTests
         Assert.Contains("# 全量文档检查", inputs.Body, StringComparison.Ordinal);
         Assert.Contains("上下文一", inputs.Body, StringComparison.Ordinal);
         Assert.Contains("[3] 端口  触发信号", inputs.Body, StringComparison.Ordinal);
-        Assert.True(inputs.Expanded);
+        Assert.False(inputs.Expanded);
 
         Assert.Equal(2, messages.Count);
         Assert.Equal("上下文", messages[0].Header);
         Assert.Contains("输入端口「上下文」：历史上下文", messages[0].Body, StringComparison.Ordinal);
         Assert.Contains("上下文一", messages[0].Body, StringComparison.Ordinal);
-        Assert.True(messages[0].Expanded);
+        Assert.False(messages[0].Expanded);
         Assert.Equal("任务", messages[1].Header);
         Assert.Contains("输入端口「任务」：任务内容", messages[1].Body, StringComparison.Ordinal);
         Assert.Contains("# 全量文档检查", messages[1].Body, StringComparison.Ordinal);
@@ -298,7 +344,7 @@ public sealed class ExecutionDetailTests
         Assert.Contains("第一段", outputs.Body, StringComparison.Ordinal);
         Assert.Contains("第二段", outputs.Body, StringComparison.Ordinal);
         Assert.DoesNotContain(Truncation.Mark, outputs.Body, StringComparison.Ordinal);
-        Assert.True(outputs.Expanded);
+        Assert.False(outputs.Expanded);
     }
 
     [Fact(DisplayName = "没有产出时给完整提示")]
@@ -310,7 +356,7 @@ public sealed class ExecutionDetailTests
 
         Assert.Equal("输出 0 个", outputs.Header);
         Assert.Equal("没有产出。", outputs.Body);
-        Assert.True(outputs.Expanded);
+        Assert.False(outputs.Expanded);
     }
 
     [Fact(DisplayName = "没有产出时仍给出契约端口与未交回端口")]
@@ -326,12 +372,12 @@ public sealed class ExecutionDetailTests
 
         Assert.Equal("输出 0 个", outputs.Header);
         Assert.Contains("契约端口", outputs.Body, StringComparison.Ordinal);
-        Assert.True(outputs.Expanded);
+        Assert.False(outputs.Expanded);
         Assert.Contains("未交回端口", outputs.Body, StringComparison.Ordinal);
         Assert.Contains("没有产出。", outputs.Body, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "失败说明进入独立项，保留完整换行并默认展开")]
+    [Fact(DisplayName = "失败说明进入独立项，保留完整换行并默认折叠")]
     public void FailuresFormAFullItem()
     {
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Failed) with
@@ -342,7 +388,7 @@ public sealed class ExecutionDetailTests
         PageTimelineItem failures = Item(Detail().Segments(Task(Step("节点甲")), execution, Now), "failures");
 
         Assert.Equal("失败 2 条", failures.Header);
-        Assert.True(failures.Expanded);
+        Assert.False(failures.Expanded);
         Assert.Equal(Tone.Error, failures.HeaderTone);
         Assert.Contains("第一行", failures.Body, StringComparison.Ordinal);
         Assert.Contains("  第二行", failures.Body, StringComparison.Ordinal);
@@ -385,7 +431,7 @@ public sealed class ExecutionDetailTests
 
         Assert.Equal("过程记录 0 条", empty.Header);
         Assert.Equal("没有过程记录。", empty.Body);
-        Assert.True(empty.Expanded);
+        Assert.False(empty.Expanded);
     }
 
     /// <summary>登记了固定提供者的执行详情构建器。</summary>

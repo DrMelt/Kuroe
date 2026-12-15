@@ -11,10 +11,11 @@ using Kuroe.Kernel.TaskModel.Presentation.Contract;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>过程时间线的内容构建：执行详情按概要、输入取值、输出取值、执行器表现或 LLM 执行信息、
-/// LLM 消息块、失败说明、过程记录的次序给出完整正文；任务过程记录页只给全部记录。正文不裁剪，展开与折叠由界面承担。</summary>
+/// LLM 消息块、失败说明、过程记录的次序给出完整正文，只有概要默认展开，其余项默认折叠；
+/// 任务过程记录页只给全部记录。正文不裁剪，展开与折叠由界面承担。</summary>
 internal static class ProcessTimeline
 {
-    /// <summary>执行详情的一页时间线。</summary>
+    /// <summary>执行详情的一页时间线：只有概要默认展开，其余项默认折叠。</summary>
     /// <param name="task">执行所属的任务快照。</param>
     /// <param name="execution">执行快照。</param>
     /// <param name="now">取当前时刻以算未收口执行的耗时。</param>
@@ -50,7 +51,8 @@ internal static class ProcessTimeline
             task,
             execution.Id,
             withExecution: false,
-            emptyHint: execution.State.IsLive() ? "还没有记录。" : "没有过程记录。"));
+            emptyHint: execution.State.IsLive() ? "还没有记录。" : "没有过程记录。",
+            emptyExpanded: false));
 
         return new PageSegment.Timeline(items)
         {
@@ -58,7 +60,7 @@ internal static class ProcessTimeline
         };
     }
 
-    /// <summary>任务过程记录页的一页时间线，按发生顺序给出全部记录。</summary>
+    /// <summary>任务过程记录页的一页时间线，按发生顺序给出全部记录，没有记录时的提示项默认展开。</summary>
     /// <param name="task">任务快照。</param>
     public static PageSegment.Timeline ForTask(TaskSnapshot task)
     {
@@ -66,7 +68,8 @@ internal static class ProcessTimeline
             task,
             execution: null,
             withExecution: true,
-            emptyHint: "还没有记录。");
+            emptyHint: "还没有记录。",
+            emptyExpanded: true);
 
         return new PageSegment.Timeline(records)
         {
@@ -127,7 +130,7 @@ internal static class ProcessTimeline
             Expanded: false);
     }
 
-    /// <summary>按端口分组的输入项：按输入给出端口、类型、来源、分段与完整内容，默认展开。</summary>
+    /// <summary>按端口分组的输入项：按输入给出端口、类型、来源、分段与完整内容，默认折叠。</summary>
     private static PageTimelineItem PortInputs(ExecutionSnapshot execution)
     {
         IReadOnlyList<ExecutionInputValue> inputs = execution.Request.Inputs;
@@ -139,7 +142,7 @@ internal static class ProcessTimeline
                 "没有取到任何来源内容。",
                 Tone.Hint,
                 Tone.Hint,
-                Expanded: true);
+                Expanded: false);
         }
 
         List<string> lines = [];
@@ -158,10 +161,10 @@ internal static class ProcessTimeline
             string.Join('\n', lines),
             Tone.Normal,
             Tone.Normal,
-            Expanded: true);
+            Expanded: false);
     }
 
-    /// <summary>在公有输入分组之外追加实际消息：过滤空文本与信号输入，上下文输入排在普通输入之前。</summary>
+    /// <summary>在公有输入分组之外追加实际消息：过滤空文本与信号输入，上下文输入排在普通输入之前，消息项默认折叠。</summary>
     private static List<PageTimelineItem> MessageItems(ExecutionSnapshot execution)
     {
         List<(int Index, ExecutionInputValue Value, ExecutionInputPort? Port)> messages = [];
@@ -200,7 +203,7 @@ internal static class ProcessTimeline
                 MessageText(input, port),
                 Tone.Normal,
                 Tone.Normal,
-                Expanded: true));
+                Expanded: false));
         }
 
         if (items.Count == 0)
@@ -211,7 +214,7 @@ internal static class ProcessTimeline
                 "没有上下文消息。",
                 Tone.Hint,
                 Tone.Hint,
-                Expanded: true));
+                Expanded: false));
         }
 
         return items;
@@ -228,7 +231,7 @@ internal static class ProcessTimeline
         return $"输入端口「{input.Port.Value}」：{description.ReplaceLineEndings(" ").Trim()}\n{input.Text}";
     }
 
-    /// <summary>输出取值项：先给契约端口与未交回端口，再按输出给出端口、类型、触发位、产出方、分段与完整内容，默认展开。</summary>
+    /// <summary>输出取值项：先给契约端口与未交回端口，再按输出给出端口、类型、触发位、产出方、分段与完整内容，默认折叠。</summary>
     private static PageTimelineItem Outputs(ExecutionSnapshot execution)
     {
         IReadOnlyList<OutputEntry> outputs = OutputEntries(execution);
@@ -243,7 +246,7 @@ internal static class ProcessTimeline
                     "没有产出。",
                     Tone.Hint,
                     Tone.Hint,
-                    Expanded: true);
+                    Expanded: false);
             }
 
             lines.Add("没有产出。");
@@ -254,7 +257,7 @@ internal static class ProcessTimeline
                 string.Join('\n', lines),
                 Tone.Normal,
                 Tone.Normal,
-                Expanded: true);
+                Expanded: false);
         }
 
         for (int index = 0; index < outputs.Count; index++)
@@ -272,7 +275,7 @@ internal static class ProcessTimeline
             string.Join('\n', lines),
             Tone.Normal,
             Tone.Normal,
-            Expanded: true);
+            Expanded: false);
     }
 
     /// <summary>通用输出端口状态：契约端口与仍未交回的契约端口。</summary>
@@ -450,7 +453,7 @@ internal static class ProcessTimeline
     private static string SourceText(string? source, string? fallback) =>
         source is { Length: > 0 } ? source : fallback is { Length: > 0 } ? fallback : "—";
 
-    /// <summary>失败说明项：逐条保留原始换行，正文完整，默认展开。</summary>
+    /// <summary>失败说明项：逐条保留原始换行，正文完整，默认折叠。</summary>
     private static PageTimelineItem Failures(ExecutionSnapshot execution)
     {
         List<string> lines = [];
@@ -474,15 +477,16 @@ internal static class ProcessTimeline
             string.Join('\n', lines),
             Tone.Error,
             Tone.Error,
-            Expanded: true);
+            Expanded: false);
     }
 
-    /// <summary>过程记录项：按发生顺序给出全部记录，正文完整，默认折叠。</summary>
+    /// <summary>过程记录项：按发生顺序给出全部记录，正文完整，默认折叠；空提示项的初始展开状态由调用页面给出。</summary>
     private static List<PageTimelineItem> Records(
         TaskSnapshot task,
         ExecutionId? execution,
         bool withExecution,
-        string emptyHint)
+        string emptyHint,
+        bool emptyExpanded)
     {
         List<PageTimelineItem> items = [];
         for (int index = 0; index < task.RecordEntries.Count; index++)
@@ -504,7 +508,7 @@ internal static class ProcessTimeline
                 emptyHint,
                 Tone.Hint,
                 Tone.Hint,
-                Expanded: true));
+                Expanded: emptyExpanded));
         }
 
         return items;

@@ -6,7 +6,8 @@ using Kuroe.Kernel.TaskModel.Presentation.Contract;
 namespace Kuroe.Console.Presentation;
 
 /// <summary>执行详情的内容构建：正文是一条按次序排列的时间线，依次是概要、输入取值、输出取值、
-/// 执行器表现或 LLM 执行信息、LLM 消息块、失败说明与过程记录。段内正文保留完整原文，展开与折叠由界面承担。</summary>
+/// 执行器表现或 LLM 执行信息、LLM 消息块、失败说明与过程记录。只有概要默认展开，其余项默认折叠。
+/// 段内正文保留完整原文，展开与折叠由界面承担。</summary>
 /// <param name="presentations">执行表现目录。</param>
 internal sealed class ExecutionDetail(ExecutionPresentationCatalog presentations)
 {
