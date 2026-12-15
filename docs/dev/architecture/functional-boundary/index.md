@@ -4,7 +4,7 @@
 flowchart TD
     LEntry["宿主入口<br>Kuroe/Console<br>Kuroe/Cli"]
     LHost["宿主<br>Kuroe/Host/{Ability,Assistant,Composition,FlowIntegration,Platform}"]
-    LFlow["流程实现<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Library,Persistence,Record}<br>Kuroe/Maf/{Compilation,Control,Definition,Persistence,Record}<br>Kuroe/CodeFlow"]
+    LFlow["流程实现<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Persistence,Record}<br>Kuroe/Maf/{Compilation,Control,Definition,Persistence,Record}<br>Kuroe/CodeFlow"]
     LDescription["流程描述<br>Kuroe/FlowDescription"]
     LKernel["内核<br>Kuroe/Kernel"]
     LSystem["系统能力<br>FileSystem<br>Process"]

@@ -1,6 +1,8 @@
+using ErrorOr;
 using Kuroe.Flow.Compilation;
 using Kuroe.FlowDescription.Compilation;
 using Kuroe.FlowDescription.Compilation.NodeType;
+using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Json;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Container;
@@ -8,8 +10,9 @@ using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition.Tests.Support;
-using Kuroe.Flow.Library;
-using Kuroe.Flow.Library.FileSystem;
+using Kuroe.Host.FlowIntegration.Library;
+using Kuroe.Host.FlowIntegration.Library.FileSystem;
+using Kuroe.Host.FlowIntegration.GraphFlow;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
 
@@ -18,13 +21,13 @@ namespace Kuroe.Host.Composition.Tests.Workflow.Flow;
 /// <summary>流程库按流程隔离编译：不支持的节点只让所在流程不可用。</summary>
 public sealed class FlowLibraryTests
 {
-    [Fact(DisplayName = "宽容加载保留可编译流程并报告不可用")]
-    public void TolerantLoadKeepsCompilableFlowsAndReportsUnavailable()
+    [Fact(DisplayName = "加载保留可编译流程并报告不可用")]
+    public void LoadKeepsCompilableFlowsAndReportsUnavailable()
     {
-        WithLibrary((store, compiler) =>
+        WithLibrary((store, descriptionCompiler, compiler) =>
         {
-            FlowLibrary library = FlowLibrary.Create(store, compiler, tolerateFailures: true).ThrowIfError();
-            FlowCatalog catalog = new(library);
+            FlowLibrary library = FlowLibrary.Create(store, descriptionCompiler).ThrowIfError();
+            GraphFlowCatalog catalog = new(library, compiler);
 
             Assert.Contains(catalog.All(), flow => flow.Name.Value == "可运行");
             FlowFailure failure = Assert.Single(library.Failures);
@@ -34,23 +37,46 @@ public sealed class FlowLibraryTests
         });
     }
 
-    [Fact(DisplayName = "严格加载对不可用流程返回错误")]
-    public void StrictLoadReturnsErrorsForUnavailableFlow()
+    [Fact(DisplayName = "整份文档编译失败按名查询返回文档级错误")]
+    public void WholeDocumentFailureIsReportedOnLookup()
     {
-        WithLibrary((store, compiler) =>
+        WithLibrary((store, descriptionCompiler, compiler) =>
         {
-            var created = FlowLibrary.Create(store, compiler, tolerateFailures: false);
+            IReadOnlyList<FlowEntry> flows = new JsonFlowFormat().Read(Mixed).ThrowIfError();
+            FlowDescriptionSet document = new([], [flows[0], flows[0]]);
+            GraphFlowCatalog catalog = new(new FixedLibrary(document), compiler);
+            FlowName name = new("可运行");
 
-            Assert.True(created.IsError);
-            Assert.Contains(created.ErrorsOrEmptyList, error => error.Description.Contains("Input", StringComparison.Ordinal));
+            Assert.NotEmpty(catalog.DocumentErrors);
+            Assert.Empty(catalog.All());
+            Assert.Empty(catalog.Failures);
+            var found = catalog.FindCompiled(name);
+            Assert.True(found.IsError);
+            Assert.Contains(
+                found.ErrorsOrEmptyList,
+                error => error.Description.Contains("流程名重复", StringComparison.Ordinal));
         });
     }
 
-    private static void WithLibrary(Action<FlowStore, IFlowCompiler> check) =>
-        WithLibraryFiles((store, compiler, _, _) => check(store, compiler));
+    private sealed class FixedLibrary(FlowDescriptionSet document) : IFlowLibrary
+    {
+        public FlowDescriptionSet Document => document;
+
+        public IReadOnlyList<FlowFailure> Failures => [];
+
+        public ErrorOr<FlowImport> Import(string source) => throw new NotSupportedException();
+
+        public ErrorOr<FlowImport> ImportText(string relativePath, string text) => throw new NotSupportedException();
+
+        public ErrorOr<Success> Reload() => throw new NotSupportedException();
+    }
+
+    private static void WithLibrary(Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler> check) =>
+        WithLibraryFiles((store, descriptionCompiler, compiler, _, _) =>
+            check(store, descriptionCompiler, compiler));
 
     private static void WithLibraryFiles(
-        Action<FlowStore, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
+        Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
     {
         string root = Path.Combine(Path.GetTempPath(), $"kuroe-isolation-{Guid.NewGuid():N}");
         string config = Path.Combine(root, ".kuroe");
@@ -62,9 +88,11 @@ public sealed class FlowLibraryTests
         ContainerNodeTypeDescriptions.RegisterInto(types);
         LlmNodeTypeDescriptions.RegisterInto(types);
         FlowSemanticsAnalyzer semantics = new();
-        FlowCompilation compiler = new(
-            new FlowDescriptionCompiler(types, new NodeLibraryExpander(), semantics),
-            new FlowGraphCompiler(semantics));
+        FlowDescriptionCompiler descriptionCompiler = new(
+            types,
+            new NodeLibraryExpander(),
+            semantics);
+        FlowCompilation compiler = new(descriptionCompiler, new FlowGraphCompiler(semantics));
         JsonNodeFormat nodeFormat = new();
         JsonFlowFormat flowFormat = new();
         FlowStore store = new(
@@ -74,7 +102,7 @@ public sealed class FlowLibraryTests
             flowFormat,
             files);
 
-        check(store, compiler, files, root);
+        check(store, descriptionCompiler, compiler, files, root);
     }
 
     private const string Mixed = """

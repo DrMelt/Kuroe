@@ -3,8 +3,9 @@ using ErrorOr;
 using FileSystem.Contract;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Json.Contract;
+using Kuroe.Host.FlowIntegration.Library.FileSystem.Contract;
 
-namespace Kuroe.Flow.Library.FileSystem;
+namespace Kuroe.Host.FlowIntegration.Library.FileSystem;
 
 /// <summary>配置目录下的流程文件存取：递归发现节点库与流程文件，逐文件读取并原子写入安装目标。
 /// 文本与流程描述的转换由格式实现承担。</summary>
@@ -13,7 +14,7 @@ public sealed class FlowStore(
     string baseDirectory,
     INodeFormatReader nodeReader,
     IFlowFormatReader flowReader,
-    IWorkspaceFiles files)
+    IWorkspaceFiles files) : IFlowStore
 {
     private readonly string _configDirectory = Path.GetFullPath(configDirectory);
     private readonly string _baseDirectory = Path.GetFullPath(baseDirectory);

@@ -1,11 +1,12 @@
 using ErrorOr;
+using Kuroe.Flow.Compilation;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Flow.Record.Contract;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Json.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 
-namespace Kuroe.Flow.Library;
+namespace Kuroe.Host.FlowIntegration.GraphFlow;
 
 /// <summary>把存档快照重新编译为可运行流程，不依赖流程库状态。</summary>
 public sealed class FlowSnapshotCompiler(

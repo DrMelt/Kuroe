@@ -31,8 +31,9 @@
         <ProjectReference Include="..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\Process\Core\Process.csproj" />
         <ProjectReference Include="..\..\..\..\Flow\Catalog\Contract\Kuroe.Flow.Catalog.Contract.csproj" />
-        <ProjectReference Include="..\..\..\..\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
-        <ProjectReference Include="..\..\..\..\Flow\Library\FileSystem\Core\Kuroe.Flow.Library.FileSystem.csproj" />
+        <ProjectReference Include="..\..\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
+        <ProjectReference Include="..\..\Library\FileSystem\Contract\Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\..\Library\FileSystem\Core\Kuroe.Host.FlowIntegration.Library.FileSystem.csproj" />
         <ProjectReference Include="..\..\..\..\Flow\Compilation\Core\Kuroe.Flow.Compilation.csproj" />
         <ProjectReference Include="..\..\..\..\Flow\Control\Core\Kuroe.Flow.Control.csproj" />
         <ProjectReference Include="..\..\..\..\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />

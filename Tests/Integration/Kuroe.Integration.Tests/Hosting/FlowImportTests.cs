@@ -5,7 +5,7 @@ using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.FlowDescription.Definition.Contract.Flow;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;

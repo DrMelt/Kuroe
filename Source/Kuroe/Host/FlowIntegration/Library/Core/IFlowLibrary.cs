@@ -1,11 +1,15 @@
 using ErrorOr;
+using Kuroe.FlowDescription.Description.Contract;
 
-namespace Kuroe.Flow.Library;
+namespace Kuroe.Host.FlowIntegration.Library;
 
-/// <summary>宿主可用的流程库操作：不可用流程、文件安装导入与重新加载。</summary>
+/// <summary>宿主可用的流程库操作：当前流程文档、语言校验失败、文件安装导入与重新加载。</summary>
 public interface IFlowLibrary
 {
-    /// <summary>不可用流程：流程名与编译错误，按文件顺序。</summary>
+    /// <summary>当前流程描述文档，未经目标编译选择裁剪。状态不变时返回同一实例，状态替换时返回新实例。</summary>
+    FlowDescriptionSet Document { get; }
+
+    /// <summary>不可用流程：流程名与语言校验错误，按文件顺序。</summary>
     IReadOnlyList<FlowFailure> Failures { get; }
 
     /// <summary>安装节点库或流程文件并重新装配，校验失败时不写入。</summary>

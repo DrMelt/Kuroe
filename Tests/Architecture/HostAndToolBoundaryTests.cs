@@ -1,9 +1,10 @@
 using Xunit;
+using static Kuroe.Architecture.Tests.Support.RepositoryAssertions;
 using static Kuroe.Architecture.Tests.Support.RepositoryLayout;
 
 namespace Kuroe.Architecture.Tests;
 
-/// <summary>宿主与工具边界：除交互终端外宿主不引用图运行期与图共享层；交互终端注册图节点能力，只额外引用图共享层与图契约层。
+/// <summary>宿主与工具边界：除交互终端外宿主不引用图运行期与图共享层；交互终端注册图节点能力，只额外引用图契约层。
 /// 工具共享项不依赖同模块核心与文件访问。</summary>
 public sealed class HostAndToolBoundaryTests
 {
@@ -131,7 +132,7 @@ public sealed class HostAndToolBoundaryTests
         string host = Path.Combine(KuroeRoot, "Host");
         string composition = Path.Combine(host, "Composition");
         string hostInputs = Path.Combine(host, "FlowIntegration", "HostInput");
-        string flowLibrary = Path.Combine(KuroeRoot, "Flow", "Library");
+        string flowLibrary = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "Library");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.NotEmpty(references);
@@ -183,36 +184,128 @@ public sealed class HostAndToolBoundaryTests
         }
     }
 
-    [Fact(DisplayName = "交互终端只额外引用图共享层与图契约层")]
-    public void InteractiveTerminalsReferenceOnlyGraphSharedAndGraphContractsFromFlow()
+    [Fact(DisplayName = "交互终端只额外引用图契约层")]
+    public void InteractiveTerminalReferencesOnlyGraphContract()
     {
-        string[] projects =
-        [
-            Path.Combine(KuroeRoot, "Console", "Kuroe.Console.csproj"),
-        ];
+        string project = Path.Combine(KuroeRoot, "Console", "Kuroe.Console.csproj");
         string flow = Path.Combine(KuroeRoot, "Flow");
-        string graphShared = Path.Combine(flow, "Graph", "Contract", "Kuroe.Flow.Graph.Contract.csproj");
-        string control = Path.Combine(flow, "Control", "Core", "Kuroe.Flow.Control.csproj");
-        string records = Path.Combine(flow, "Record", "Contract", "Kuroe.Flow.Record.Contract.csproj");
-        string library = Path.Combine(flow, "Library", "Core", "Kuroe.Flow.Library.csproj");
+        string graphContract = Path.Combine(flow, "Graph", "Contract", "Kuroe.Flow.Graph.Contract.csproj");
         string graphFlow = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
+        IReadOnlyList<string> references = ProjectReferences(project);
 
-        foreach (string project in projects)
-        {
-            string name = Path.GetFileNameWithoutExtension(project);
-            IReadOnlyList<string> references = ProjectReferences(project);
+        Assert.Contains(graphContract, references);
+        Assert.Contains(graphFlow, references);
+        Assert.All(
+            references.Where(reference => IsUnder(reference, flow)),
+            reference => Assert.True(
+                string.Equals(reference, graphContract, StringComparison.OrdinalIgnoreCase),
+                $"{Path.GetFileNameWithoutExtension(project)} 引用了图区域的 {reference}。"));
+    }
 
-            Assert.Contains(graphShared, references);
-            Assert.Contains(graphFlow, references);
-            Assert.All(
-                references.Where(reference => IsUnder(reference, flow)),
-                reference => Assert.True(
-                    string.Equals(reference, graphShared, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(reference, control, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(reference, records, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(reference, library, StringComparison.OrdinalIgnoreCase),
-                    $"{name} 引用了图区域的 {reference}。"));
-        }
+    [Fact(DisplayName = "命令行入口不引用流程实现与描述契约")]
+    public void CommandLineEntryStaysOutOfFlowImplementationsAndDescription()
+    {
+        string project = Path.Combine(KuroeRoot, "Cli", "Kuroe.Cli.csproj");
+        string flow = Path.Combine(KuroeRoot, "Flow");
+        string maf = Path.Combine(KuroeRoot, "Maf");
+        string description = Path.Combine(KuroeRoot, "FlowDescription");
+        string mafAssembly = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "Maf");
+        string controlRuntime = Path.Combine(KernelRoot, "Control", "Runtime");
+        string nodes = Path.Combine(AbilityRoot, "Node");
+        IReadOnlyList<string> references = ProjectReferences(project);
+
+        Assert.NotEmpty(references);
+        Assert.DoesNotContain(references, reference => IsUnder(reference, maf));
+        Assert.DoesNotContain(references, reference => IsUnder(reference, description));
+        Assert.DoesNotContain(references, reference => IsUnder(reference, mafAssembly));
+        Assert.DoesNotContain(references, reference => IsUnder(reference, controlRuntime));
+        Assert.DoesNotContain(references, reference => IsUnder(reference, nodes));
+        Assert.DoesNotContain(references, reference => IsUnder(reference, flow));
+    }
+
+    [Fact(DisplayName = "共享流程库只引用描述、任务与存储契约")]
+    public void SharedFlowLibraryStaysFreeOfImplementations()
+    {
+        string project = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Library",
+            "Core",
+            "Kuroe.Host.FlowIntegration.Library.csproj");
+        string contract = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Library",
+            "FileSystem",
+            "Contract",
+            "Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj");
+        string storageContract = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Library",
+            "FileSystem",
+            "Contract");
+        string description = Path.Combine(KuroeRoot, "FlowDescription");
+        IReadOnlyList<string> references = ProjectReferences(project);
+
+        Assert.Contains(contract, references);
+        ReferencesStayUnder(
+            project,
+            "共享流程库",
+            "描述、任务与存储契约",
+            Path.Combine(SourceRoot, "FileSystem", "Contract"),
+            storageContract,
+            Path.Combine(description, "Description", "Contract"),
+            Path.Combine(description, "Definition", "Contract"),
+            Path.Combine(description, "Compilation", "Contract"),
+            Path.Combine(description, "Semantics", "Contract"),
+            Path.Combine(KernelRoot, "TaskModel", "Contract"));
+    }
+
+    [Fact(DisplayName = "共享流程库文件系统层只实现契约")]
+    public void SharedFlowLibraryFileSystemImplementsTheContract()
+    {
+        string contract = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Library",
+            "FileSystem",
+            "Contract",
+            "Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj");
+        string storage = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Library",
+            "FileSystem",
+            "Core",
+            "Kuroe.Host.FlowIntegration.Library.FileSystem.csproj");
+        string library = Path.Combine(
+            KuroeRoot,
+            "Host",
+            "FlowIntegration",
+            "Library",
+            "Core",
+            "Kuroe.Host.FlowIntegration.Library.csproj");
+        string description = Path.Combine(
+            KuroeRoot,
+            "FlowDescription",
+            "Description",
+            "Contract",
+            "Kuroe.FlowDescription.Description.Contract.csproj");
+        IReadOnlyList<string> storageReferences = ProjectReferences(storage);
+
+        Assert.Contains(contract, storageReferences);
+        Assert.DoesNotContain(storageReferences, reference => IsUnder(reference, library));
+        Assert.All(
+            ProjectReferences(contract),
+            reference => Assert.True(
+                string.Equals(reference, description, StringComparison.OrdinalIgnoreCase),
+                $"流程库文件系统契约引用了 {reference}。"));
     }
 
     [Fact(DisplayName = "工具配置层不含文件访问与具体格式")]

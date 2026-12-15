@@ -1,4 +1,6 @@
-namespace Kuroe.Flow.Library.FileSystem;
+using Kuroe.Host.FlowIntegration.Library.FileSystem.Contract;
+
+namespace Kuroe.Host.FlowIntegration.Library.FileSystem;
 
 /// <summary>流程配置文件的命名约定：节点库与流程按后缀区分类别，文件可位于配置目录的任意层级。</summary>
 public static class FlowFileNames

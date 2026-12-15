@@ -12,7 +12,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Composition\Core\Kuroe.Host.Composition.csproj" />
         <ProjectReference Include="..\..\HostInput\Core\Kuroe.Host.FlowIntegration.HostInput.csproj" />
-        <ProjectReference Include="..\..\..\..\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\..\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
         <ProjectReference Include="..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
     </ItemGroup>

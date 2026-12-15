@@ -1,8 +1,9 @@
 using ErrorOr;
 using FileSystem.Contract;
 using Kuroe.Flow.Compilation;
-using Kuroe.Flow.Library;
-using Kuroe.Flow.Library.FileSystem;
+using Kuroe.Host.FlowIntegration.Library;
+using Kuroe.Host.FlowIntegration.Library.FileSystem;
+using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.FlowDescription.Compilation;
 using Kuroe.FlowDescription.Compilation.Library;
 using Kuroe.FlowDescription.Compilation.NodeType;
@@ -28,7 +29,7 @@ public sealed class FlowLibraryFilesTests
         fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "a.flow.json"), Flow("成员"));
         fixture.Files.AddFile(Path.Combine(fixture.Config, "flows", "ignored.json"), Flow("忽略"));
 
-        FlowCatalog catalog = Catalog(fixture);
+        GraphFlowCatalog catalog = Catalog(fixture);
 
         Assert.Equal(["成员", "目标"], catalog.All().Select(flow => flow.Name.Value));
     }
@@ -110,7 +111,7 @@ public sealed class FlowLibraryFilesTests
         Assert.True(fixture.Files.FileExists(Path.Combine(fixture.Config, "flow.flow.json")));
         Assert.EndsWith("flow.flow.json", imported.Target);
         Assert.Contains("新增文件 flow.flow.json", imported.Notes);
-        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "成员");
+        Assert.Contains(new GraphFlowCatalog(library, fixture.Compiler).All(), flow => flow.Name.Value == "成员");
     }
 
     [Fact(DisplayName = "导入跨文件同名流程被拒绝且不写入")]
@@ -126,7 +127,7 @@ public sealed class FlowLibraryFilesTests
         Assert.True(imported.IsError);
         Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("流程名重复"));
         Assert.False(fixture.Files.FileExists(Path.Combine(fixture.Config, "b.flow.json")));
-        Assert.Single(new FlowCatalog(library).All());
+        Assert.Single(new GraphFlowCatalog(library, fixture.Compiler).All());
     }
 
     [Fact(DisplayName = "导入拒绝不匹配后缀的文件")]
@@ -150,7 +151,7 @@ public sealed class FlowLibraryFilesTests
         string file = Path.Combine(fixture.Config, "a.flow.json");
         fixture.Files.AddFile(file, Flow("成员"));
         FlowLibrary library = fixture.Build().ThrowIfError();
-        FlowCatalog catalog = new(library);
+        GraphFlowCatalog catalog = new(library, fixture.Compiler);
 
         fixture.Files.WriteTextAtomic(file, Flow("目标"));
         library.Reload().ThrowIfError();
@@ -175,7 +176,7 @@ public sealed class FlowLibraryFilesTests
         library.Import("a.flow.json").ThrowIfError();
         library.Reload().ThrowIfError();
 
-        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "成员");
+        Assert.Contains(new GraphFlowCatalog(library, fixture.Compiler).All(), flow => flow.Name.Value == "成员");
         Assert.Contains("\"Flows\"", fixture.Files.ReadText(target));
     }
 
@@ -194,11 +195,11 @@ public sealed class FlowLibraryFilesTests
         Assert.True(imported.IsError);
         Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("库节点"));
         Assert.Contains("库节点", fixture.Files.ReadText(nodes));
-        Assert.Contains(new FlowCatalog(library).All(), flow => flow.Name.Value == "成员");
+        Assert.Contains(new GraphFlowCatalog(library, fixture.Compiler).All(), flow => flow.Name.Value == "成员");
     }
 
-    private static FlowCatalog Catalog(Fixture fixture) =>
-        new(fixture.Build().ThrowIfError());
+    private static GraphFlowCatalog Catalog(Fixture fixture) =>
+        new(fixture.Build().ThrowIfError(), fixture.Compiler);
 
     private static Fixture Create()
     {
@@ -210,11 +211,13 @@ public sealed class FlowLibraryFilesTests
         ContainerNodeTypeDescriptions.RegisterInto(types);
         LlmNodeTypeDescriptions.RegisterInto(types);
         FlowSemanticsAnalyzer semantics = new();
-        FlowCompilation compiler = new(
-            new FlowDescriptionCompiler(types, new NodeLibraryExpander(), semantics),
-            new FlowGraphCompiler(semantics));
+        FlowDescriptionCompiler descriptionCompiler = new(
+            types,
+            new NodeLibraryExpander(),
+            semantics);
+        FlowCompilation compiler = new(descriptionCompiler, new FlowGraphCompiler(semantics));
 
-        return new Fixture(root, config, files, compiler);
+        return new Fixture(root, config, files, descriptionCompiler, compiler);
     }
 
     private static string Flow(string name) =>
@@ -247,13 +250,13 @@ public sealed class FlowLibraryFilesTests
         string Root,
         string Config,
         InMemoryWorkspaceFiles Files,
+        FlowDescriptionCompiler DescriptionCompiler,
         IFlowCompiler Compiler)
     {
         public ErrorOr<FlowLibrary> Build() =>
             FlowLibrary.Create(
                 new FlowStore(Config, Root, new JsonNodeFormat(), new JsonFlowFormat(), Files),
-                Compiler,
-                tolerateFailures: true);
+                DescriptionCompiler);
     }
 
     private const string NodeFile = """

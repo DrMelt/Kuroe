@@ -4,7 +4,7 @@ using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Kernel.Execution.Contract.Notice;
 
 namespace Kuroe.Cli.CommandGroup;
@@ -88,7 +88,7 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
             {
                 FlowFailure? failure =
                     implementation.Value == GraphImplementation
-                        ? session.Library.Failures.FirstOrDefault(candidate => candidate.Name == flow.Value)
+                        ? session.Failures.FirstOrDefault(candidate => candidate.Name == flow.Value)
                         : null;
                 output.Report(failure is null ? submitted.ErrorsOrEmptyList : failure.Errors);
 
@@ -150,9 +150,15 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
     /// <summary>没有可提交变体时取图流程编译失败原因。</summary>
     private ErrorOr<FlowTemplateView> Failure(FlowName flow)
     {
-        FlowFailure? failure = session.Library.Failures.FirstOrDefault(candidate => candidate.Name == flow);
+        FlowFailure? failure = session.Failures.FirstOrDefault(candidate => candidate.Name == flow);
+        if (failure is not null)
+        {
+            return [.. failure.Errors];
+        }
 
-        return failure is null ? FlowErrors.FlowNotFound(flow.Value) : [.. failure.Errors];
+        IReadOnlyList<Error> documentErrors = session.DocumentErrors;
+
+        return documentErrors.Count > 0 ? [.. documentErrors] : FlowErrors.FlowNotFound(flow.Value);
     }
 
     /// <summary>把 端口=值 形式的参数解析成开始输入表。</summary>

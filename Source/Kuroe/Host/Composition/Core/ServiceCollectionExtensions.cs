@@ -129,7 +129,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(flowTemplates);
         services.AddSingleton<IFlowTemplateCatalog>(flowTemplates);
         services.AddSingleton(presentations);
-        services.AddSingleton(new ProcessRecordPresentationCatalog());
 
         ModelService modelService = new(settings.Value, catalog.Value);
         services.AddSingleton(modelService);

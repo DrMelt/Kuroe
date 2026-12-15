@@ -41,7 +41,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
-        <ProjectReference Include="..\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\Host\FlowIntegration\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
         <ProjectReference Include="..\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
     </ItemGroup>
 

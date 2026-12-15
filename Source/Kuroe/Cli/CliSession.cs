@@ -7,7 +7,7 @@ using Kuroe.Kernel.Control.Contract;
 using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.Host.FlowIntegration.Flow;
 using Kuroe.Host.FlowIntegration.Example;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,6 +19,7 @@ namespace Kuroe.Cli;
 internal sealed class CliSession : IAsyncDisposable
 {
     private readonly ServiceProvider _provider;
+    private readonly IReadOnlyList<IFlowImplementationFailures> _failuresSources;
 
     private CliSession(ServiceProvider provider)
     {
@@ -26,6 +27,7 @@ internal sealed class CliSession : IAsyncDisposable
         Registry = provider.GetRequiredService<TaskRegistry>();
         Tasks = provider.GetRequiredService<ITaskControl>();
         Library = provider.GetRequiredService<IFlowLibrary>();
+        _failuresSources = [.. provider.GetServices<IFlowImplementationFailures>()];
         Templates = provider.GetRequiredService<IFlowTemplateCatalog>();
         Catalog = provider.GetRequiredService<CatalogService>();
         Models = provider.GetRequiredService<ModelService>();
@@ -41,6 +43,14 @@ internal sealed class CliSession : IAsyncDisposable
 
     /// <summary>流程库操作。</summary>
     public IFlowLibrary Library { get; }
+
+    /// <summary>流程实现的目标编译不可用流程。</summary>
+    public IReadOnlyList<FlowFailure> Failures =>
+        [.. _failuresSources.SelectMany(source => source.Failures)];
+
+    /// <summary>流程实现的文档级编译错误。</summary>
+    public IReadOnlyList<Error> DocumentErrors =>
+        [.. _failuresSources.SelectMany(source => source.DocumentErrors)];
 
     /// <summary>流程模板目录。</summary>
     public IFlowTemplateCatalog Templates { get; }

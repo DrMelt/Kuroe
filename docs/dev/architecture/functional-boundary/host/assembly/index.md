@@ -5,6 +5,7 @@
 ```mermaid
 flowchart TD
     Composition["核心服务与装配<br>Kuroe/Host/Composition"]
+    Library["共享流程库<br>Kuroe/Host/FlowIntegration/Library"]
     GraphFlow["图流程装配<br>Kuroe/Host/FlowIntegration/GraphFlow"]
     Maf["MAF 装配<br>Kuroe/Host/FlowIntegration/Maf"]
     Flow["流程实现共同装配<br>Kuroe/Host/FlowIntegration/Flow"]
@@ -12,11 +13,14 @@ flowchart TD
     HostInput["宿主开始输入<br>Kuroe/Host/FlowIntegration/HostInput"]
     Assistant["内置助手<br>Kuroe/Host/Assistant"]
     Flow --> Composition
+    Flow --> Library
     Flow --> GraphFlow
     Flow --> Maf
     Example --> Composition
+    Example --> Library
     Example --> HostInput
     GraphFlow --> Composition
+    GraphFlow --> Library
     GraphFlow --> HostInput
     Assistant --> Composition
 ```
@@ -24,6 +28,9 @@ flowchart TD
 | 子域 | 项目 | 文件 |
 | --- | --- | --- |
 | 核心服务与装配 | `Kuroe.Host.Composition` | [kuroe-host-composition](composition/kuroe-host-composition.md) |
+| 共享流程库 | `Kuroe.Host.FlowIntegration.Library` | [kuroe-host-flow-integration-library](library/kuroe-host-flow-integration-library.md) |
+| 共享流程库 | `Kuroe.Host.FlowIntegration.Library.FileSystem.Contract` | [kuroe-host-flow-integration-library-file-system-contract](library/kuroe-host-flow-integration-library-file-system-contract.md) |
+| 共享流程库 | `Kuroe.Host.FlowIntegration.Library.FileSystem` | [kuroe-host-flow-integration-library-file-system](library/kuroe-host-flow-integration-library-file-system.md) |
 | 图流程装配 | `Kuroe.Host.FlowIntegration.GraphFlow` | [kuroe-host-flow-integration-graph-flow](graph-flow/kuroe-host-flow-integration-graph-flow.md) |
 | MAF 装配 | `Kuroe.Host.FlowIntegration.Maf` | [kuroe-host-flow-integration-maf](maf/kuroe-host-flow-integration-maf.md) |
 | 流程实现共同装配 | `Kuroe.Host.FlowIntegration.Flow` | [kuroe-host-flow-integration-flow](flow/kuroe-host-flow-integration-flow.md) |

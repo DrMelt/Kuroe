@@ -3,8 +3,6 @@ using Kuroe.Flow.Catalog.Contract;
 using Kuroe.Flow.Compilation;
 using Kuroe.Flow.Control.Runtime.Engine;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using Kuroe.Flow.Library;
-using Kuroe.Flow.Library.FileSystem;
 using Kuroe.Flow.Persistence.Serialization.Graph;
 using Kuroe.Flow.Record.Contract;
 using Kuroe.FlowDescription.Compilation;
@@ -31,6 +29,8 @@ using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Host.FlowIntegration.HostInput;
+using Kuroe.Host.FlowIntegration.Library;
+using Kuroe.Host.FlowIntegration.Library.FileSystem;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.TaskModel.Record.Contract;
@@ -39,14 +39,11 @@ using Process;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow;
 
-/// <summary>图流程装配选项：节点类型、流程库失败策略与命令节点的进程边界。</summary>
+/// <summary>图流程装配选项：节点类型与命令节点的进程边界。</summary>
 public sealed record GraphFlowOptions
 {
     /// <summary>追加节点类型描述。图流程固定注册 Container、Llm、FileRead、FileWrite 与 Command。</summary>
     public Action<INodeTypeDescriptionRegistry, GraphNodeCapabilities, FlowNodeExecutionRunners>? RegisterNodeTypes { get; init; }
-
-    /// <summary>流程库个别流程编译失败时是否继续装配。为 false 时按启动错误返回。</summary>
-    public bool AllowFlowFailures { get; init; }
 
     /// <summary>命令节点的进程执行边界，未给出时使用系统进程。命令工具使用自己的进程边界。</summary>
     public IProcessRunner? CommandNodeProcessRunner { get; init; }
@@ -61,7 +58,7 @@ public sealed record GraphFlowOptions
 /// <summary>图流程装配结果：流程库、流程目录、流程描述编译器、执行运行器与宿主开始输入，供同一宿主装配其他流程实现。</summary>
 public sealed record GraphFlowComposition(
     FlowLibrary Library,
-    FlowCatalog Catalog,
+    GraphFlowCatalog Catalog,
     IFlowSemanticCompiler Compiler,
     FlowNodeExecutionRunners Runners,
     IHostStartInputs HostStartInputs);
@@ -137,19 +134,19 @@ public static class GraphFlowServiceCollectionExtensions
                 nodeFormat,
                 flowFormat,
                 composition.Files),
-            flowCompiler,
-            graphOptions.AllowFlowFailures);
+            descriptionCompiler);
         if (flows.IsError)
         {
             return flows.ErrorsOrEmptyList;
         }
-        FlowCatalog catalog = new(flows.Value);
+        GraphFlowCatalog catalog = new(flows.Value, flowCompiler);
         FlowSnapshotSource snapshots = new(flows.Value, nodeFormat, flowFormat);
         FlowSnapshotCompiler snapshotCompiler = new(nodeFormat, flowFormat, flowCompiler);
         services.AddSingleton(flows.Value);
         services.AddSingleton(catalog);
         services.AddSingleton<IFlowCatalog>(catalog);
         services.AddSingleton<IFlowLibrary>(flows.Value);
+        services.AddSingleton<IFlowImplementationFailures>(catalog);
         services.AddSingleton<IFlowRuntimeCatalog>(catalog);
         services.AddSingleton<IFlowSnapshotSource>(snapshots);
         services.AddSingleton<IFlowSnapshotCompiler>(snapshotCompiler);

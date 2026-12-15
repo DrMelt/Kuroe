@@ -30,12 +30,8 @@ public static class FlowIntegrationServiceCollectionExtensions
         KuroeComposition composition,
         GraphFlowOptions? options = null)
     {
-        GraphFlowOptions graphOptions = (options ?? new GraphFlowOptions()) with
-        {
-            AllowFlowFailures = true,
-        };
         ErrorOr<GraphFlowComposition> graph =
-            services.AddKuroeGraphFlowsComposition(composition, graphOptions);
+            services.AddKuroeGraphFlowsComposition(composition, options);
         if (graph.IsError)
         {
             return graph.ErrorsOrEmptyList;
@@ -97,11 +93,12 @@ public static class FlowIntegrationServiceCollectionExtensions
             .ToDictionary(
                 group => group.Key,
                 group => (IReadOnlyList<Error>)[.. group.SelectMany(failure => failure.Errors)]);
-        Dictionary<FlowName, IReadOnlyList<Error>> graphFailures = graph.Library.Failures
+        Dictionary<FlowName, IReadOnlyList<Error>> graphFailures = graph.Catalog.Failures
             .GroupBy(failure => failure.Name)
             .ToDictionary(
                 group => group.Key,
                 group => (IReadOnlyList<Error>)[.. group.SelectMany(failure => failure.Errors)]);
+        IReadOnlyList<Error> documentErrors = graph.Catalog.DocumentErrors;
         foreach (FlowEntry entry in graph.Library.Document.Flows)
         {
             ErrorOr<FlowName> name = FlowName.Create(entry.Name);
@@ -137,10 +134,13 @@ public static class FlowIntegrationServiceCollectionExtensions
             }
         }
 
-        warnings.AddRange(graph.Library.Failures
+        warnings.AddRange(graph.Catalog.Failures
             .Where(failure => !seen.Contains(failure.Name))
             .SelectMany(failure => failure.Errors)
             .Select(error => Error.Validation(FlowErrorCodes.FlowAssembly, $"图流程未装配：{error.Description}")));
+        warnings.AddRange(documentErrors.Select(error => Error.Validation(
+            FlowErrorCodes.FlowAssembly,
+            $"图流程未装配：{error.Description}")));
 
         return new FlowIntegrationResult(unavailable, warnings);
     }

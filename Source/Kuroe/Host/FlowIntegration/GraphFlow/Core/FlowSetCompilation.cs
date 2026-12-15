@@ -1,9 +1,11 @@
 using ErrorOr;
+using Kuroe.Flow.Compilation;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Kernel.TaskModel.Contract;
 
-namespace Kuroe.Flow.Library;
+namespace Kuroe.Host.FlowIntegration.GraphFlow;
 
 /// <summary>流程描述集合的编译：整体成功直接用结果，整体失败时逐条流程编译，把失败隔离在单条流程。</summary>
 internal static class FlowSetCompilation

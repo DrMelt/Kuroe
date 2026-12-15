@@ -1,18 +1,20 @@
+using ErrorOr;
 using Kuroe.Kernel.Presentation.Contract;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 
 namespace Kuroe.Cli.ViewComponent;
 
 /// <summary>流程列表与节点树的纯文本呈现。</summary>
 internal static class PlainFlowView
 {
-    /// <summary>按文件顺序列出流程与规模，随后列出不可用流程。</summary>
+    /// <summary>按文件顺序列出流程与规模，随后列出不可用流程与文档级错误。</summary>
     public static void List(
         CliOutput output,
         IReadOnlyList<FlowTemplateView> flows,
-        IReadOnlyList<FlowFailure> failures)
+        IReadOnlyList<FlowFailure> failures,
+        IReadOnlyList<Error> documentErrors)
     {
-        if (flows.Count == 0 && failures.Count == 0)
+        if (flows.Count == 0 && failures.Count == 0 && documentErrors.Count == 0)
         {
             output.Hint("流程库为空，用 flow add <文件> 导入流程。");
 
@@ -40,6 +42,20 @@ internal static class PlainFlowView
             {
                 string reason = failure.Errors.Count > 0 ? failure.Errors[0].Description : "流程不可用。";
                 output.Line($"{failure.Name.Value}\t{reason}");
+            }
+        }
+
+        if (documentErrors.Count > 0)
+        {
+            if (flows.Count > 0 || failures.Count > 0)
+            {
+                output.Line();
+            }
+
+            output.Line("文档级错误");
+            foreach (Error error in documentErrors)
+            {
+                output.Line(error.Description);
             }
         }
     }

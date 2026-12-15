@@ -9,9 +9,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\FileSystem\Contract\Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
-        <ProjectReference Include="..\..\..\..\FlowDescription\Json\Contract\Kuroe.FlowDescription.Json.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\FlowDescription\Semantics\Contract\Kuroe.FlowDescription.Semantics.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
     </ItemGroup>
 </Project>

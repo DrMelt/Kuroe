@@ -1,29 +1,27 @@
 using ErrorOr;
-using Kuroe.Flow.Library.FileSystem;
+using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Host.FlowIntegration.Library.FileSystem.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 
-namespace Kuroe.Flow.Library;
+namespace Kuroe.Host.FlowIntegration.Library;
 
-/// <summary>运行期的流程模板库。流程文件是授权来源，编译结果是运行期来源，落盘交给 <see cref="FlowStore"/>。
-/// 流程文件集聚合为一份描述，查询与快照由组合组件提供。</summary>
+/// <summary>运行期的流程来源库。流程文件是授权来源，落盘交给 <see cref="IFlowStore"/>。
+/// 流程文件集聚合为一份描述并做语言校验，目标编译由流程实现承担。</summary>
 public sealed class FlowLibrary : IFlowLibrary
 {
-    private readonly FlowStore _store;
-    private readonly IFlowCompiler _compiler;
-    private readonly bool _tolerateFailures;
+    private readonly IFlowStore _store;
+    private readonly IFlowSemanticCompiler _compiler;
     private readonly Lock _gate = new();
     private FlowLibraryState _state;
 
     private FlowLibrary(
-        FlowStore store,
-        IFlowCompiler compiler,
-        bool tolerateFailures,
+        IFlowStore store,
+        IFlowSemanticCompiler compiler,
         FlowLibraryState state)
     {
         _store = store;
         _compiler = compiler;
-        _tolerateFailures = tolerateFailures;
         _state = state;
     }
 
@@ -39,11 +37,10 @@ public sealed class FlowLibrary : IFlowLibrary
         }
     }
 
-    /// <summary>从流程文件存储读取全部流程文件并编译。严格模式任一条流程不合法时返回全部错误，宽容模式保留失败流程。</summary>
+    /// <summary>从流程文件存储读取全部流程文件并做语言校验。按流程隔离失败，文件读取与文档级校验失败时返回全部错误。</summary>
     public static ErrorOr<FlowLibrary> Create(
-        FlowStore store,
-        IFlowCompiler compiler,
-        bool tolerateFailures)
+        IFlowStore store,
+        IFlowSemanticCompiler compiler)
     {
         ErrorOr<FlowFileSet?> loaded = store.Load();
         if (loaded.IsError)
@@ -54,7 +51,6 @@ public sealed class FlowLibrary : IFlowLibrary
         FlowLibrary library = new(
             store,
             compiler,
-            tolerateFailures,
             new FlowLibraryState(FlowFileSet.Empty, new FlowDescriptionSet([], []), [], []));
         ErrorOr<FlowLibraryState> state = library.Build(loaded.Value ?? FlowFileSet.Empty, null, null);
         if (state.IsError)
@@ -70,7 +66,7 @@ public sealed class FlowLibrary : IFlowLibrary
     /// <summary>当前流程描述文档，未经编译选择裁剪。</summary>
     public FlowDescriptionSet Document => Current.Document;
 
-    /// <summary>不可用流程：流程名与编译错误，按文件顺序。</summary>
+    /// <summary>不可用流程：流程名与语言校验错误，按文件顺序。</summary>
     public IReadOnlyList<FlowFailure> Failures => Current.Failures;
 
     /// <summary>安装节点库或流程文件：先装配候选文件集，通过后写入并替换状态。</summary>
@@ -166,16 +162,11 @@ public sealed class FlowLibrary : IFlowLibrary
         }
 
         FlowDescriptionSet document = Aggregate(files);
-        ErrorOr<FlowSetCompilation.CompileResult> compiled =
-            FlowSetCompilation.Compile(document, _compiler);
+        ErrorOr<FlowDescriptionValidation.Result> compiled =
+            FlowDescriptionValidation.Validate(document, _compiler);
         if (compiled.IsError)
         {
             return compiled.ErrorsOrEmptyList;
-        }
-
-        if (!_tolerateFailures && compiled.Value.Failures.Count > 0)
-        {
-            return [.. compiled.Value.Failures.SelectMany(failure => failure.Errors)];
         }
 
         if (imported is not null)
@@ -187,7 +178,7 @@ public sealed class FlowLibrary : IFlowLibrary
             }
         }
 
-        return new FlowLibraryState(files, document, compiled.Value.Flows, compiled.Value.Failures);
+        return new FlowLibraryState(files, document, compiled.Value.Available, compiled.Value.Failures);
     }
 
     private static FlowDescriptionSet Aggregate(FlowFileSet files) =>
@@ -197,14 +188,14 @@ public sealed class FlowLibrary : IFlowLibrary
 
     /// <summary>导入校验：导入的流程必须可用，节点文件不能使原本可用的流程变为不可用。</summary>
     private static List<Error> ImportErrors(
-        FlowSetCompilation.CompileResult compiled,
+        FlowDescriptionValidation.Result compiled,
         FlowSourceFile imported,
         FlowLibraryState? previous)
     {
         List<Error> errors = [];
         if (imported.Kind == FlowFileKind.Flows)
         {
-            HashSet<FlowName> available = [.. compiled.Flows.Select(flow => flow.Definition.Name)];
+            HashSet<FlowName> available = [.. compiled.Available];
             foreach (FlowEntry flow in imported.Flows)
             {
                 FlowName name = NameOf(flow);
@@ -234,8 +225,8 @@ public sealed class FlowLibrary : IFlowLibrary
             return errors;
         }
 
-        HashSet<FlowName> before = [.. previous.Compiled.Select(flow => flow.Definition.Name)];
-        HashSet<FlowName> after = [.. compiled.Flows.Select(flow => flow.Definition.Name)];
+        HashSet<FlowName> before = [.. previous.Available];
+        HashSet<FlowName> after = [.. compiled.Available];
         foreach (FlowName name in before.Where(name => !after.Contains(name)))
         {
             FlowFailure? failure = compiled.Failures.FirstOrDefault(candidate => candidate.Name == name);

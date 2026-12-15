@@ -91,6 +91,7 @@ public sealed class FlowAreaTests
         string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
         string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
         string compilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Core");
+        string compilationContract = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Contract");
         string semantics = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
         string graph = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
@@ -103,6 +104,7 @@ public sealed class FlowAreaTests
             description,
             definition,
             compilation,
+            compilationContract,
             semantics,
             tasks);
     }
@@ -127,43 +129,6 @@ public sealed class FlowAreaTests
                     reference => IsUnder(reference, host));
             }
         }
-    }
-
-    [Fact(DisplayName = "流程库不引用宿主、节点、运行器与工具")]
-    public void FlowLibraryStaysFreeOfHostNodeRunnerAndTool()
-    {
-        string project = Path.Combine(
-            KuroeRoot,
-            "Flow",
-            "Library",
-            "Core",
-            "Kuroe.Flow.Library.csproj");
-        string host = Path.Combine(KuroeRoot, "Host");
-        string nodes = Path.Combine(AbilityRoot, "Node");
-        string runners = Path.Combine(AbilityRoot, "Runner");
-        string tools = Path.Combine(AbilityRoot, "Tool");
-        IReadOnlyList<string> references = ProjectReferences(project);
-
-        Assert.DoesNotContain(references, reference => IsUnder(reference, host));
-        Assert.DoesNotContain(references, reference => IsUnder(reference, nodes));
-        Assert.DoesNotContain(references, reference => IsUnder(reference, runners));
-        Assert.DoesNotContain(references, reference => IsUnder(reference, tools));
-    }
-
-    [Fact(DisplayName = "流程库不引用控制实现")]
-    public void FlowLibraryDoesNotReferenceControlImplementation()
-    {
-        string project = Path.Combine(
-            KuroeRoot,
-            "Flow",
-            "Library",
-            "Core",
-            "Kuroe.Flow.Library.csproj");
-        string control = Path.Combine(KuroeRoot, "Flow", "Control", "Core");
-
-        Assert.DoesNotContain(
-            ProjectReferences(project),
-            reference => IsUnder(reference, control));
     }
 
     [Fact(DisplayName = "流程区域不含任务与表现项目")]

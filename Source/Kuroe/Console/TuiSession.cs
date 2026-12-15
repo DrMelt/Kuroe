@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Ability.Runner.Llm.Tool;
