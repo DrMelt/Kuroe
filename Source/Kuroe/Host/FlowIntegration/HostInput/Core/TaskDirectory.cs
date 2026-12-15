@@ -94,7 +94,7 @@ public sealed class TaskDirectory
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                return Error.Failure(ErrorCodes.TaskWorkspaceCreate, $"删除任务目录 {id.Short} 失败：{ex.Message}");
+                return Error.Failure(ErrorCodes.TaskWorkspaceCreate, $"删除任务目录 {id.DisplayKey} 失败：{ex.Message}");
             }
         }
     }

@@ -23,8 +23,8 @@ public sealed class CommandNodeTypeDescriptionTests
                 new ParameterField("Arguments", ParameterValueKind.Texts),
                 new ParameterField("WorkingPath", ParameterValueKind.Text),
                 new ParameterField("Variables", ParameterValueKind.Map),
-                new ParameterField("TimeoutSeconds", ParameterValueKind.Integer),
-                new ParameterField("MaxChars", ParameterValueKind.Integer),
+                new ParameterField("TimeoutSeconds", ParameterValueKind.Number),
+                new ParameterField("MaxChars", ParameterValueKind.Number),
                 new ParameterField("FailOnNonZeroExitCode", ParameterValueKind.Boolean),
             ],
             description.Fields);

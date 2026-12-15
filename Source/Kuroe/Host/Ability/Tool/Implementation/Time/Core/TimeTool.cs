@@ -43,4 +43,4 @@ public sealed record TimeToolData(
 /// <summary>时间工具 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TimeToolData))]
-internal partial class TimeToolJson : JsonSerializerContext;
+internal sealed partial class TimeToolJson : JsonSerializerContext;

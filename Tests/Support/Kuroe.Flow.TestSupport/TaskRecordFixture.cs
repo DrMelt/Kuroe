@@ -42,7 +42,7 @@ public static class TaskRecordFixture
                 new GraphFlowDefinitionRecord(flow, """{"Nodes":[]}""", """{"Flows":[]}"""),
                 new GraphFlowStateRecord(
                     new TaskStartSnapshot(
-                        StartInputs.Single(target, "目标内容"),
+                        new StartInputs(target, "目标内容"),
                         new Dictionary<PortName, string> { [target] = "目标内容" }),
                     [
                         new ExecutableNodeRecord(

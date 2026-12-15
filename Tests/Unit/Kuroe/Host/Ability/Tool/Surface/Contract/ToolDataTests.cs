@@ -33,4 +33,4 @@ internal sealed record SampleData(
 /// <summary>测试数据的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(SampleData))]
-internal partial class SampleJson : JsonSerializerContext;
+internal sealed partial class SampleJson : JsonSerializerContext;

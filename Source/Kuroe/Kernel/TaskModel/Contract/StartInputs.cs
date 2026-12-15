@@ -17,7 +17,10 @@ public sealed class StartInputs
     public IReadOnlyList<StartInput> Values => _values;
 
     /// <summary>只含一个端口与文本的输入表。</summary>
-    public static StartInputs Single(PortName port, string text) => new([new StartInput(port, text)]);
+    public StartInputs(PortName port, string text)
+        : this([new StartInput(port, text)])
+    {
+    }
 
     /// <summary>按端口取输入文本，未给出时为空。</summary>
     public string? Text(PortName port)

@@ -41,19 +41,19 @@ public sealed class LlmNodeType(
             : NodeOutputOrigin.Contract;
 
     /// <summary>节点声明的工具与系统指令块。</summary>
-    public IReadOnlyList<NodeAttribute> Attributes
+    public IReadOnlyList<NodeAttributeEntry> Attributes
     {
         get
         {
-            List<NodeAttribute> attributes = [];
+            List<NodeAttributeEntry> attributes = [];
             if (Parameters?.Tools is { Count: > 0 } tools)
             {
-                attributes.Add(new NodeAttribute("工具", string.Join("、", tools)));
+                attributes.Add(new NodeAttributeEntry("工具", string.Join("、", tools)));
             }
 
             if (Parameters?.SystemPrompt is { Count: > 0 } blocks)
             {
-                attributes.Add(new NodeAttribute("系统指令", $"{blocks.Count} 块"));
+                attributes.Add(new NodeAttributeEntry("系统指令", $"{blocks.Count} 块"));
             }
 
             return attributes;

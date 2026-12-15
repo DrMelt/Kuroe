@@ -21,7 +21,7 @@ public sealed class FileNodeTypeDescriptionTests
             [
                 new ParameterField("Path", ParameterValueKind.Text),
                 new ParameterField("Variables", ParameterValueKind.Map),
-                new ParameterField("MaxChars", ParameterValueKind.Integer),
+                new ParameterField("MaxChars", ParameterValueKind.Number),
             ],
             description.Fields);
     }
@@ -37,7 +37,7 @@ public sealed class FileNodeTypeDescriptionTests
             [
                 new ParameterField("Path", ParameterValueKind.Text),
                 new ParameterField("Variables", ParameterValueKind.Map),
-                new ParameterField("MaxChars", ParameterValueKind.Integer),
+                new ParameterField("MaxChars", ParameterValueKind.Number),
             ],
             description.Fields);
     }

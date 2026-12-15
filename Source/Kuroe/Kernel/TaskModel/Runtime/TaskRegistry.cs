@@ -68,7 +68,7 @@ public sealed class TaskRegistry : ITaskChangeSource
         {
             return _tasks.TryGetValue(id.Value, out WorkTask? task)
                 ? task
-                : [TaskErrors.NotFound(id.Short)];
+                : [TaskErrors.NotFound(id.DisplayKey)];
         }
     }
 

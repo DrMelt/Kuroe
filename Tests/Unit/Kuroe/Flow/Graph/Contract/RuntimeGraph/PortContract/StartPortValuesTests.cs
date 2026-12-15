@@ -31,7 +31,7 @@ public sealed class StartPortValuesTests
         StartPortValues values = new(
             [new Port(port, PortTypes.Text, value: "固定", mode: PortMode.Constant)],
             new PortTexts(new Dictionary<PortName, string> { [port] = "宿主" }),
-            StartInputs.Single(port, "提交"));
+            new StartInputs(port, "提交"));
 
         Assert.Equal("固定", values.Text(port));
     }
@@ -42,7 +42,7 @@ public sealed class StartPortValuesTests
         StartPortValues values = new(
             [new Port(Model, PortTypes.Text)],
             new PortTexts(new Dictionary<PortName, string> { [Model] = "宿主" }),
-            StartInputs.Single(Model, "提交"));
+            new StartInputs(Model, "提交"));
 
         Assert.Equal("宿主", values.Text(Model));
     }
@@ -54,7 +54,7 @@ public sealed class StartPortValuesTests
         StartPortValues values = new(
             [new Port(context, PortTypes.Context, mode: PortMode.Constant)],
             PortTexts.Empty,
-            StartInputs.Single(context, "提交"));
+            new StartInputs(context, "提交"));
 
         Assert.Equal("提交", values.Text(context));
     }

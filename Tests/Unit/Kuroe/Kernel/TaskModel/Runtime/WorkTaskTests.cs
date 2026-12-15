@@ -75,7 +75,7 @@ public sealed class WorkTaskTests
     [Fact(DisplayName = "构造只绑定一次状态")]
     public void ConstructionBindsStateOnce()
     {
-        StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");
+        StartInputs inputs = new(new PortName("目标"), "目标");
         TestProvider provider = new();
 
         _ = new WorkTask(
@@ -213,7 +213,7 @@ public sealed class WorkTaskTests
     public void TaskTimestampsFollowTheInjectedClock()
     {
         StubTimeProvider time = new(TestTime.At);
-        StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");
+        StartInputs inputs = new(new PortName("目标"), "目标");
         WorkTask task = new(
             new TaskRegistry(new ExecutionIndex()),
             Runtime(),
@@ -240,7 +240,7 @@ public sealed class WorkTaskTests
 
     private static WorkTask CreateTask(TaskRegistry? registry = null)
     {
-        StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标");
+        StartInputs inputs = new(new PortName("目标"), "目标");
         TestProvider provider = new();
 
         return new WorkTask(

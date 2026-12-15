@@ -30,7 +30,7 @@ public sealed class TaskListKuroeInfoTool(ITaskReader registry)
                 .. tasks
                     .TakeLast(KuroeInfoOutputLimit.Tasks)
                     .Select(task => new TaskListItemData(
-                        task.Id.Short,
+                        task.Id.DisplayKey,
                         task.Title,
                         task.State,
                         task.ProgressSteps,

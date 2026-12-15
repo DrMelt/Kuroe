@@ -19,7 +19,7 @@ internal sealed class FileReadNodeTypeDescription(string rootDirectory) : INodeT
     [
         new(FileParameterNames.Path, ParameterValueKind.Text),
         new(FileParameterNames.Variables, ParameterValueKind.Map),
-        new(FileParameterNames.MaxChars, ParameterValueKind.Integer),
+        new(FileParameterNames.MaxChars, ParameterValueKind.Number),
     ];
 
     /// <summary>读出参数段并建出类型实例。</summary>

@@ -50,7 +50,7 @@ public sealed class TaskKuroeInfoToolTests
     private sealed class FakeTaskReader : ITaskReader
     {
         public ErrorOr<TaskSnapshot> Find(TaskId id) =>
-            Error.NotFound("Task.NotFound", $"没有任务 {id.Short}。");
+            Error.NotFound("Task.NotFound", $"没有任务 {id.DisplayKey}。");
 
         public ErrorOr<TaskSnapshot> FindByReference(string reference) =>
             Error.NotFound("Task.NotFound", $"没有任务 {reference}。");

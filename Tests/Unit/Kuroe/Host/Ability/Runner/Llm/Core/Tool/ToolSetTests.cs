@@ -10,12 +10,12 @@ using Xunit;
 namespace Kuroe.Host.Ability.Runner.Llm.Tests.Tool;
 
 /// <summary>工具面的白名单：按路径给出函数，父路径覆盖子树，模型侧名字不含路径分隔符。</summary>
-public sealed class ToolCollectionTests
+public sealed class ToolSetTests
 {
     [Fact(DisplayName = "工具面按白名单过滤")]
     public void ToolFaceFiltersToWhitelist()
     {
-        ToolCollection tools = new(
+        ToolSet tools = new(
         [
             Function("GetLocalTime"),
             Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
@@ -35,7 +35,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "白名单父路径授予全部后代")]
     public void WhitelistParentPathGrantsAllDescendants()
     {
-        ToolCollection tools = new(
+        ToolSet tools = new(
         [
             Function("GetLocalTime"),
             Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
@@ -53,7 +53,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "白名单完整路径只授予该函数")]
     public void WhitelistFullPathGrantsOnlyThatFunction()
     {
-        ToolCollection tools = new(
+        ToolSet tools = new(
         [
             Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
         ],
@@ -68,7 +68,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "模型接口只接受字母、数字、下划线与连字符，路径含层级时交给模型的名字必须已扁平化")]
     public void ModelFacingNamesFitTheModelInterfaceCharacterSet()
     {
-        ToolCollection tools = new(
+        ToolSet tools = new(
         [
             Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
             Function("file/read/ReadFile"),
@@ -88,7 +88,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "定义按声明顺序保留完整路径")]
     public void DefinitionsKeepFullPathsInDeclarationOrder()
     {
-        ToolCollection tools = new(
+        ToolSet tools = new(
             [Function("GetLocalTime"), Function("KuroeInfo/ListTasks"), Function("file/read/ReadFile")],
             new ToolJson());
 
@@ -100,7 +100,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "相似前缀的白名单不匹配组")]
     public void WhitelistWithSimilarPrefixDoesNotMatchGroup()
     {
-        ToolCollection tools = new(
+        ToolSet tools = new(
         [
             Function("KuroeInfo/ListTasks"), Function("KuroeInfo/GetTask"), Function("KuroeInfo/GetExecution"),
         ],
@@ -115,7 +115,7 @@ public sealed class ToolCollectionTests
     [Fact(DisplayName = "工具函数暴露返回 schema")]
     public void BuiltFunctionsExposeTheReturnSchema()
     {
-        ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
+        ToolSet tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(Record(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         Assert.NotNull(function.ReturnJsonSchema);
@@ -133,7 +133,7 @@ public sealed class ToolCollectionTests
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         List<string> progress = [];
         recordWriter.ProgressReported += progress.Add;
-        ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
+        ToolSet tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
 
         await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -146,7 +146,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
-        ToolCollection tools = new([TimedFunction(() => time.Advance(820), "结果")], new ToolJson());
+        ToolSet tools = new([TimedFunction(() => time.Advance(820), "结果")], new ToolJson());
         AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -163,7 +163,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
-        ToolCollection tools = new([Function("GetLocalTime")], new ToolJson());
+        ToolSet tools = new([Function("GetLocalTime")], new ToolJson());
         AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -179,7 +179,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
-        ToolCollection tools = new([FailingFunction(() => time.Advance(820))], new ToolJson());
+        ToolSet tools = new([FailingFunction(() => time.Advance(820))], new ToolJson());
         AIFunction function = tools.Build(recordWriter, [new ToolPath("cmd/Run")], time).Single();
 
         object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
@@ -198,7 +198,7 @@ public sealed class ToolCollectionTests
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
-        ToolCollection tools = new([ThrowingFunction(() => time.Advance(820))], new ToolJson());
+        ToolSet tools = new([ThrowingFunction(() => time.Advance(820))], new ToolJson());
         AIFunction function = tools.Build(recordWriter, [new ToolPath("cmd/Run")], time).Single();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -275,4 +275,4 @@ internal sealed record TestTextData(string Text) : IToolData;
 /// <summary>测试文本 data 的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TestTextData))]
-internal partial class TestTextJson : JsonSerializerContext;
+internal sealed partial class TestTextJson : JsonSerializerContext;

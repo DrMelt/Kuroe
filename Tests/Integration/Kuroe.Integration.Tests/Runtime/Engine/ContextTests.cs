@@ -110,7 +110,7 @@ public sealed class ContextTests
         {
             "missing" => (
                 MultiStartFlow,
-                StartInputs.Single(new PortName("目标"), "补齐 README"),
+                new StartInputs(new PortName("目标"), "补齐 README"),
                 "开始端口 风格 没有输入。"),
             "duplicate" => (
                 MultiStartFlow,
@@ -123,7 +123,7 @@ public sealed class ContextTests
                 "开始端口 目标 的输入重复。"),
             _ => (
                 StartConstantFlow,
-                StartInputs.Single(new PortName("背景"), "覆盖"),
+                new StartInputs(new PortName("背景"), "覆盖"),
                 "开始端口 背景 带固定值"),
         };
 
@@ -141,7 +141,7 @@ public sealed class ContextTests
         using TestEnvironment environment = TestEnvironment.Create(StartDefaultFlow);
 
         TaskSnapshot done = environment.Settle(environment.Submit(
-            StartInputs.Single(new PortName("目标"), "补齐 README")));
+            new StartInputs(new PortName("目标"), "补齐 README")));
         ExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
 
         Assert.Equal("main", done.Inputs.Text(new PortName("分支")));

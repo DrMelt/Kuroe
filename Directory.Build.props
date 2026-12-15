@@ -6,8 +6,9 @@
         <EnablePlatformAnalyzer>true</EnablePlatformAnalyzer>
         <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
 
-        <WarningsAsErrors>nullable</WarningsAsErrors>
-        <AnalysisLevel>latest-recommended</AnalysisLevel>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+        <AnalysisMode>Recommended</AnalysisMode>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
         <InvariantGlobalization>true</InvariantGlobalization>

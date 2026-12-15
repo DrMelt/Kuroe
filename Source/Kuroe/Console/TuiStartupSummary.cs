@@ -16,7 +16,7 @@ internal sealed class TuiStartupSummary(
     CatalogService catalog,
     ModelService models,
     IFlowTemplateCatalog flows,
-    ToolCollection tools)
+    ToolSet tools)
 {
     /// <summary>未选择模型时的展示名。</summary>
     public const string NoModel = "未选择";

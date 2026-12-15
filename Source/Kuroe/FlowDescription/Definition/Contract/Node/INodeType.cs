@@ -22,5 +22,5 @@ public interface INodeType
     NodeOutputOrigin OutputOrigin(Port port) => NodeOutputOrigin.Contract;
 
     /// <summary>类型提供给信息查询的属性，按展示顺序。</summary>
-    IReadOnlyList<NodeAttribute> Attributes => [];
+    IReadOnlyList<NodeAttributeEntry> Attributes => [];
 }

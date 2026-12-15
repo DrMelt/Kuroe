@@ -21,8 +21,8 @@ internal sealed class CommandNodeTypeDescription(string rootDirectory) : INodeTy
         new(CommandParameterNames.Arguments, ParameterValueKind.Texts),
         new(CommandParameterNames.WorkingPath, ParameterValueKind.Text),
         new(CommandParameterNames.Variables, ParameterValueKind.Map),
-        new(CommandParameterNames.TimeoutSeconds, ParameterValueKind.Integer),
-        new(CommandParameterNames.MaxChars, ParameterValueKind.Integer),
+        new(CommandParameterNames.TimeoutSeconds, ParameterValueKind.Number),
+        new(CommandParameterNames.MaxChars, ParameterValueKind.Number),
         new(CommandParameterNames.FailOnNonZeroExitCode, ParameterValueKind.Boolean),
     ];
 

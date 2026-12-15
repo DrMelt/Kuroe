@@ -159,7 +159,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IToolFactory>(toolFactory);
         services.AddSingleton(_ => sessions);
         services.AddSingleton<IExecutionRunnerFactory>(llmRunner);
-        services.AddSingleton(sp => ToolCollection.ForDisplay(
+        services.AddSingleton(sp => ToolSet.ForDisplay(
             composition.ToolSources.SelectMany(source => source.Definitions),
             toolJson));
         services.AddSingleton<ExecutionDispatcher>();

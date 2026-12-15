@@ -83,4 +83,4 @@ internal sealed record BindingSampleInput(
 /// <summary>绑定测试输入的 JSON 类型元数据。</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(BindingSampleInput))]
-internal partial class BindingSampleJson : JsonSerializerContext;
+internal sealed partial class BindingSampleJson : JsonSerializerContext;

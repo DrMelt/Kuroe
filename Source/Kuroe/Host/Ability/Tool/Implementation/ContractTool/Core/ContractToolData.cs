@@ -173,4 +173,4 @@ public sealed record ContractRuleData
 [JsonSerializable(typeof(CannotCompleteInput))]
 [JsonSerializable(typeof(PortInput))]
 [JsonSerializable(typeof(PortTextInput))]
-internal partial class ContractToolJson : JsonSerializerContext;
+internal sealed partial class ContractToolJson : JsonSerializerContext;

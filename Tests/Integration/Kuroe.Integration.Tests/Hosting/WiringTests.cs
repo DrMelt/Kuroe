@@ -49,7 +49,7 @@ public sealed class WiringTests : IDisposable
 
         using ServiceProvider provider = Services();
 
-        ToolCollection tools = provider.GetRequiredService<ToolCollection>();
+        ToolSet tools = provider.GetRequiredService<ToolSet>();
         Assert.Contains(new ToolName("RunDiff"), tools.Names);
         Assert.Contains(new ToolName("GetLocalTime"), tools.Names);
     }
@@ -104,7 +104,7 @@ public sealed class WiringTests : IDisposable
     {
         using ServiceProvider provider = Services();
 
-        IReadOnlyList<string> names = [.. provider.GetRequiredService<ToolCollection>()
+        IReadOnlyList<string> names = [.. provider.GetRequiredService<ToolSet>()
             .Definitions
             .Select(definition => definition.Path.CallName.Value)];
 
@@ -118,7 +118,7 @@ public sealed class WiringTests : IDisposable
         using ServiceProvider provider = Services();
 
         IReadOnlyList<string> paths =
-            [.. provider.GetRequiredService<ToolCollection>()
+            [.. provider.GetRequiredService<ToolSet>()
                 .Definitions.Select(definition => definition.Path.Value)];
         Assert.Contains("git/read/Status", paths);
         Assert.Contains("git/write/Restore", paths);
@@ -131,7 +131,7 @@ public sealed class WiringTests : IDisposable
         using ServiceProvider provider = Services();
 
         IReadOnlyList<string> paths =
-            [.. provider.GetRequiredService<ToolCollection>()
+            [.. provider.GetRequiredService<ToolSet>()
                 .Definitions.Select(definition => definition.Path.Value)];
 
         Assert.Contains("dotnet/read/Info", paths);
@@ -147,7 +147,7 @@ public sealed class WiringTests : IDisposable
         Assert.NotNull(provider.GetRequiredService<CatalogService>());
         Assert.NotNull(provider.GetRequiredService<FlowLibrary>());
         Assert.NotNull(provider.GetRequiredService<ModelService>());
-        Assert.NotNull(provider.GetRequiredService<ToolCollection>());
+        Assert.NotNull(provider.GetRequiredService<ToolSet>());
         Assert.NotNull(provider.GetRequiredService<TaskRegistry>());
         Assert.NotNull(provider.GetRequiredService<Kernel.Execution.ExecutionDispatcher>());
         Assert.NotNull(provider.GetRequiredService<IExecutionRuntime>());

@@ -24,7 +24,7 @@ public sealed class TaskTitleTests
     [Fact(DisplayName = "显式标题优先于首条输入")]
     public void ExplicitTitleWinsOverTheFirstInput()
     {
-        StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标文本");
+        StartInputs inputs = new(new PortName("目标"), "目标文本");
 
         Assert.Equal("显式标题", TaskTitle.Compose(inputs, new FlowName("默认"), "显式标题"));
     }
@@ -32,7 +32,7 @@ public sealed class TaskTitleTests
     [Fact(DisplayName = "没有显式标题时使用首条输入")]
     public void FirstInputIsUsedWithoutAnExplicitTitle()
     {
-        StartInputs inputs = StartInputs.Single(new PortName("目标"), "目标文本");
+        StartInputs inputs = new(new PortName("目标"), "目标文本");
 
         Assert.Equal("目标文本", TaskTitle.Compose(inputs, new FlowName("默认"), null));
     }
