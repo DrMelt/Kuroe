@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -64,6 +65,7 @@ public sealed class TextQueryTests
         ErrorOr<ITextPattern> pattern = query.Value.CreatePattern();
 
         Assert.True(pattern.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, pattern.FirstError.Code);
         Assert.Contains("pattern", pattern.FirstError.Description);
     }
 }

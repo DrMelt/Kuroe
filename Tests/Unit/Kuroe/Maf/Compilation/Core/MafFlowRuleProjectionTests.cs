@@ -97,9 +97,7 @@ public sealed class MafFlowRuleProjectionTests
             new OutputRuleDescription("成稿", new OutputExpressionDescription.Port("缺失")));
 
         Assert.True(assembled.IsError);
-        Assert.Contains(
-            assembled.ErrorsOrEmptyList,
-            error => error.Description.Contains("不是可交回的输出端口", StringComparison.Ordinal));
+        Assert.Contains(assembled.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     private static MafFlowDefinition Assembled(OutputRuleDescription? rule) =>

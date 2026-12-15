@@ -28,7 +28,7 @@ public sealed class ApprovalExecutionRunnerTests
         ApprovalExecutionRunner runner = new(
             channel,
             new ApprovalExecutionParameters("确认计划", Step),
-            new Entry(Request()), TimeProvider.System);
+            new Entry(Request()), TestTime.Clock());
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
 
@@ -66,7 +66,7 @@ public sealed class ApprovalExecutionRunnerTests
                 {
                     Origin = ExecutionOutputOrigin.Executor,
                 })),
-            TimeProvider.System);
+            TestTime.Clock());
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
         (FlowStepPath _, FlowPendingKind _, string? _, InputReceiver receive) = Assert.Single(channel.Declared);
@@ -87,7 +87,7 @@ public sealed class ApprovalExecutionRunnerTests
         ApprovalExecutionRunner runner = new(
             channel,
             new ApprovalExecutionParameters(null, Step),
-            new Entry(Request()), TimeProvider.System);
+            new Entry(Request()), TestTime.Clock());
         using CancellationTokenSource cancellation = new();
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(cancellation.Token);

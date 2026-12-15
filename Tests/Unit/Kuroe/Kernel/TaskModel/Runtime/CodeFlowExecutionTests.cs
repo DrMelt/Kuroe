@@ -113,7 +113,7 @@ public sealed class CodeFlowExecutionTests
         public static Harness Create()
         {
             ExecutionIndex index = new();
-            ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
+            ExecutionRuntime runtime = new(new ExecutionDispatcher(), TestTime.Clock());
             StartInputs inputs = new(new PortName("目标"), "目标");
             FlowProvider provider = new(
                 new CodeIdentity(),
@@ -132,7 +132,7 @@ public sealed class CodeFlowExecutionTests
                 provider,
                 new CodeState(inputs),
                 definition: null,
-                time: TimeProvider.System);
+                time: TestTime.Clock());
 
             return new Harness(task, index, runtime);
         }
@@ -160,7 +160,7 @@ public sealed class CodeFlowExecutionTests
         public static Task<ErrorOr<Success>> RunAsync(
             IExecution execution,
             IExecutionRunnerFactory factory) =>
-            new ExecutionRuntime(new ExecutionDispatcher(), TimeProvider.System)
+            new ExecutionRuntime(new ExecutionDispatcher(), TestTime.Clock())
                 .RunAsync(
                     execution,
                     new ExecutionInvocation(

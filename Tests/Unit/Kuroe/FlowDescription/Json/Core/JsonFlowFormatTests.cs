@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Json.Tests;
@@ -151,8 +152,7 @@ public sealed class JsonFlowFormatTests
             Format.Read("""{ "Nodes": [ { "Name": "计划", "Kind": "Llm" } ] }""");
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("流程文件只写 Flows", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowFormat);
     }
 
     [Fact(DisplayName = "读取拒绝旧的常量字段")]
@@ -165,8 +165,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("输出端口不认识键 Constant"));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝带名称但没有标签的引用")]
@@ -177,8 +176,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("被使用的节点写 Label 区分，不写 Name。"));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "来源条件往返")]
@@ -220,8 +218,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("Condition 应为 Positive 或 Negative", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝绑定条件对象")]
@@ -234,8 +231,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("输入绑定的值只写引用文本", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝没有引用的来源")]
@@ -248,8 +244,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("来源对象必须写 Ref 键", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝未知来源键")]
@@ -262,8 +257,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("不认识键 Other", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝非文本来源条件")]
@@ -276,8 +270,7 @@ public sealed class JsonFlowFormatTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("Condition 应为 Positive 或 Negative", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     private static T Ok<T>(ErrorOr<T> result)

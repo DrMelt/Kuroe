@@ -102,7 +102,7 @@ public sealed class TaskCommandRouterTests
     public void BlankAnswerGoesToThePortAndItsErrorIsReported()
     {
         StubPendingDelivery delivery = new();
-        delivery.Results.Enqueue([Error.Validation("Task.Answer", "回答内容不能为空。")]);
+        delivery.Results.Enqueue([Error.Validation(FlowErrorCodes.TaskAnswerEmpty, "回答内容不能为空。")]);
         RecordingOutput output = new();
         TaskCommandRouter router = Router(delivery, new ScriptedInteraction([], ["   "]), output);
         TaskSnapshot task = TaskSnapshots.Waiting(1, new PendingStepView("节点甲", PendingStepKind.Input, null));

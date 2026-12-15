@@ -116,6 +116,7 @@ public sealed class FileExecutionRunnerTests
             .ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
+        Assert.Equal("File.Failed", result.FirstError.Code);
         Assert.Contains("读取 {root}/missing.txt 失败", result.FirstError.Description);
     }
 

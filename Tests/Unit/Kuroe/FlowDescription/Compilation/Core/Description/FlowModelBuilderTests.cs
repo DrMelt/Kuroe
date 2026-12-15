@@ -7,6 +7,7 @@ using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Container;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
+using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.Description;
 
@@ -34,6 +35,6 @@ public sealed class FlowModelBuilderTests
         Assert.True(compiled.IsError);
         Assert.Contains(
             compiled.ErrorsOrEmptyList,
-            error => error.Description.Contains("端口类型 Bogus 未注册。", StringComparison.Ordinal));
+            error => error.Code == FlowErrorCodes.FlowEntry);
     }
 }

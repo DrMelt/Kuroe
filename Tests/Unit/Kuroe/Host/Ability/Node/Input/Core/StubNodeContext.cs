@@ -6,6 +6,7 @@ using Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Host.Ability.Node.Input.Tests;
 
@@ -16,7 +17,7 @@ internal sealed class StubNodeContext : INodeContext
 
     public TaskId Id { get; } = new(1);
 
-    public TimeProvider Time => TimeProvider.System;
+    public TimeProvider Time => TestTime.Clock();
 
     public NodeInputPlan? Plan(NodePath node) => new()
     {

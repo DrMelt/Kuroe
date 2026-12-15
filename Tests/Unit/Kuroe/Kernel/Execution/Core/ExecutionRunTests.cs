@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.TestSupport;
 using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
 using Kuroe.Kernel.Execution.Contract;
@@ -32,7 +33,7 @@ public sealed class ExecutionRunTests
 
             return Task.FromResult<ErrorOr<ExecutionOutput>>(ExecutionOutput.FromPorts([]));
         };
-        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
@@ -55,7 +56,7 @@ public sealed class ExecutionRunTests
             OnExecute = _ => Task.FromResult<ErrorOr<ExecutionOutput>>(
                 Error.Failure("Test.Failure", "失败。")),
         };
-        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
@@ -76,7 +77,7 @@ public sealed class ExecutionRunTests
             Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"failed\"}"),
             OnExecute = _ => throw new InvalidOperationException("坏了"),
         };
-        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
@@ -97,7 +98,7 @@ public sealed class ExecutionRunTests
             Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"interrupted\"}"),
             OnExecute = token => throw new OperationCanceledException(token),
         };
-        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
         execution.Interrupt("测试中断。");
 
@@ -115,7 +116,7 @@ public sealed class ExecutionRunTests
     public async Task AnExecutionWithoutAReportKeepsTheNotRecordedReport()
     {
         TestRunner runner = new();
-        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
@@ -134,7 +135,7 @@ public sealed class ExecutionRunTests
         {
             Report = new ExecutionReport(Executor, "test.report.v1", "{\"phase\":\"succeeded\"}"),
         };
-        NeutralExecution execution = new(new ExecutionId(2), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(2), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
         ExecutionRestoreContext context = new(
             execution.Id,
@@ -163,7 +164,7 @@ public sealed class ExecutionRunTests
     public async Task RunRequiresARecordWriter()
     {
         TestRunner runner = new();
-        NeutralExecution execution = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
 
         ExecutionRun run = ExecutionRun.Create(execution, Invocation(runner));
         await run.ExecuteAsync();

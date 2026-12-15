@@ -25,7 +25,7 @@ public static class TestTypeFiles
         .. new FileToolSource(new InMemoryWorkspaceFiles(), Path.GetTempPath()).Definitions,
         .. new GitToolSource(Path.GetTempPath()).Definitions,
         .. new DotnetToolSource(Path.GetTempPath()).Definitions,
-        .. new TimeToolSource(TimeProvider.System).Definitions,
+        .. new TimeToolSource(TestTime.Clock()).Definitions,
     ]);
 
     /// <summary>测试节点类型使用的执行运行器工厂，不建立运行器。</summary>

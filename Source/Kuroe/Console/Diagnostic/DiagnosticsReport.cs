@@ -94,13 +94,14 @@ internal sealed class DiagnosticsReport(IOutputPort output)
         FlowErrorCodes.FlowEntry or FlowErrorCodes.FlowComposition or FlowErrorCodes.FlowName
             or FlowErrorCodes.FlowFormat =>
             $"流程文件是工作目录 `.kuroe/` 下任意层级的 `.node.json` 与 `.flow.json`，改完在「{PageNames.Flows}」菜单刷新。",
-        ErrorCodes.ToolDuplicate or ErrorCodes.ToolInvalid or ErrorCodes.ToolFormat =>
+        ErrorCodes.ToolDuplicate or ErrorCodes.ToolCallName or ErrorCodes.ToolInvalid or ErrorCodes.ToolFormat =>
             $"命令工具文件是工作目录 `.kuroe/` 下的 tools.json，改完在「{PageNames.Tools}」菜单确认是否加载成功。",
         ErrorCodes.TaskStartInput =>
             "检查工作目录 `.kuroe/` 下 hostStartInputs.json 的流程名、开始端口与宿主输入名，改完重启 Kuroe。",
         FlowErrorCodes.TaskPaused => $"任务已暂停，在「{PageNames.Tasks}」菜单里恢复后再操作。",
         FlowErrorCodes.TaskTerminated => $"任务已终止，在「{PageNames.Tasks}」菜单里另提交一个任务。",
-        AnswerFailed or ApproveFailed => $"在「{PageNames.Tasks}」菜单里查看任务的等待节点。",
+        AnswerFailed or ApproveFailed or FlowErrorCodes.TaskAnswerEmpty or FlowErrorCodes.TaskAnswerAmbiguous =>
+            $"在「{PageNames.Tasks}」菜单里查看任务的等待节点。",
         _ => null,
     };
 }

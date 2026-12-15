@@ -60,7 +60,7 @@ public sealed class GraphExecutionInputBuilderTests
             Outputs = [new Port(conclusion, PortTypes.Text)],
             MaxExecutions = ExecutableSpec.DefaultMaxExecutions,
         };
-        RuntimeExecutable node = new(executable, TimeProvider.System);
+        RuntimeExecutable node = new(executable, TestTime.Clock());
         NodeInputValues inputs = new([], new HashSet<PortName>());
 
         GraphExecutionInput input = GraphExecutionInputBuilder.Build(
@@ -184,7 +184,7 @@ public sealed class GraphExecutionInputBuilderTests
 
     private static InputValue Build(ExecutableNode executable, NodeGraph graph, PortName port, string text)
     {
-        RuntimeExecutable node = new(executable, TimeProvider.System);
+        RuntimeExecutable node = new(executable, TestTime.Clock());
         NodeInputValues inputs = new(
             [],
             new HashSet<PortName>(),
@@ -219,5 +219,5 @@ public sealed class GraphExecutionInputBuilderTests
         ],
         Outputs = [],
         MaxExecutions = ExecutableSpec.DefaultMaxExecutions,
-    }, TimeProvider.System);
+    }, TestTime.Clock());
 }

@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.TestSupport;
 using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
 using Kuroe.Kernel.Execution.Contract;
@@ -23,7 +24,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "标记运行只通知一次并记录开始")]
     public void MarkRunningNotifiesOnceAndRecordsStart()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         int started = 0;
         unit.Started += () => started++;
 
@@ -42,7 +43,7 @@ public sealed class ExecutionTests
         NeutralExecution unit = new(
             new ExecutionId(1),
             Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)),
-            TimeProvider.System);
+            TestTime.Clock());
         ErrorOr<ExecutionStatus> submitted = new ExecutionRequestEntry(unit)
             .SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
         Assert.False(submitted.IsError, submitted.FirstError.Description);
@@ -62,7 +63,7 @@ public sealed class ExecutionTests
         NeutralExecution unit = new(
             new ExecutionId(1),
             Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)),
-            TimeProvider.System);
+            TestTime.Clock());
         ExecutionRequestEntry requests = new(unit);
         unit.MarkRunning();
 
@@ -90,7 +91,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "没有上报时撤回返回错误")]
     public void WithdrawWithoutAReportReturnsAnError()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         unit.MarkRunning();
 
         ErrorOr<ExecutionStatus> withdrawn = new ExecutionRequestEntry(unit).WithdrawCannotComplete();
@@ -106,7 +107,7 @@ public sealed class ExecutionTests
         NeutralExecution unit = new(
             new ExecutionId(1),
             Request(new ExecutionOutputPort(port, ExecutionPortKind.Text, true, false)),
-            TimeProvider.System);
+            TestTime.Clock());
         ExecutionRequestEntry requests = new(unit);
         unit.MarkRunning();
         Assert.False(requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]).IsError);
@@ -121,7 +122,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "以无法完成收口的执行记为失败且不带产出")]
     public void ACannotCompleteExecutionSettlesAsFailedWithoutOutput()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         unit.MarkRunning();
         Assert.False(new ExecutionRequestEntry(unit).ReportCannotComplete("缺少资料").IsError);
 
@@ -166,7 +167,7 @@ public sealed class ExecutionTests
             Request(
                 new ExecutionOutputPort(conclusion, ExecutionPortKind.Text, true, false),
                 new ExecutionOutputPort(reason, ExecutionPortKind.Text, true, false)),
-            TimeProvider.System);
+            TestTime.Clock());
         ExecutionRequestEntry requests = new(unit);
 
         ErrorOr<ExecutionStatus> first = requests.SubmitOutputs([new ExecutionOutputValue(conclusion, "结论产出")]);
@@ -192,7 +193,7 @@ public sealed class ExecutionTests
             Request(
                 new ExecutionOutputPort(conclusion, ExecutionPortKind.Text, true, false),
                 new ExecutionOutputPort(reason, ExecutionPortKind.Text, true, false)),
-            TimeProvider.System);
+            TestTime.Clock());
         ExecutionRequestEntry requests = new(unit);
 
         Assert.False(requests.SubmitOutputs(
@@ -210,7 +211,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "中断后收口记录原因")]
     public void InterruptThenSettleRecordsReason()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         unit.MarkRunning();
 
         unit.Interrupt("任务终止。");
@@ -240,7 +241,7 @@ public sealed class ExecutionTests
             outputs,
             ExecutionReport.NotRecorded(request.Executor),
             null,
-            TimeProvider.System);
+            TestTime.Clock());
 
     [Fact(DisplayName = "恢复运行中状态标记为已中断")]
     public void RestoringALiveStateMarksInterrupted()
@@ -259,7 +260,7 @@ public sealed class ExecutionTests
             ExecutionOutputState.Empty,
             ExecutionReport.NotRecorded(new ExecutorIdentity("test.executor")),
             null,
-            TimeProvider.System);
+            TestTime.Clock());
 
         Assert.Equal(ExecutionState.Interrupted, unit.State);
         Assert.Contains("进程退出前未收口。", unit.Snapshot().Failures);
@@ -354,7 +355,7 @@ public sealed class ExecutionTests
                 .WriteTo(ExecutionOutputOrigin.Executor, [new ExecutionOutputValue(executor, "执行器产出")]));
         NeutralExecution source = Restored(request, outputs);
 
-        NeutralExecution target = new(new ExecutionId(2), request, TimeProvider.System);
+        NeutralExecution target = new(new ExecutionId(2), request, TestTime.Clock());
         target.ContinueFrom(source);
 
         ExecutionSnapshot inherited = target.Snapshot();
@@ -367,7 +368,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "运行拒绝与请求不匹配的目标")]
     public async Task RunRejectsATargetThatDoesNotMatchTheRequest()
     {
-        ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
+        ExecutionRuntime runtime = new(new ExecutionDispatcher(), TestTime.Clock());
         IExecution execution = runtime.Create(new ExecutionId(1), Request());
         ExecutionInvocation invocation = new(
             new ExecutionStepId("其他"),
@@ -386,7 +387,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "运行拒绝执行器身份不一致的目标")]
     public async Task RunRejectsATargetWithADifferentExecutor()
     {
-        ExecutionRuntime runtime = new(new ExecutionDispatcher(), TimeProvider.System);
+        ExecutionRuntime runtime = new(new ExecutionDispatcher(), TestTime.Clock());
         IExecution execution = runtime.Create(new ExecutionId(1), Request());
         ExecutionInvocation invocation = new(
             new ExecutionStepId("节点"),
@@ -420,7 +421,7 @@ public sealed class ExecutionTests
             ExecutionOutputState.Empty,
             ExecutionReport.NotRecorded(new ExecutorIdentity("test.executor")),
             null,
-            TimeProvider.System);
+            TestTime.Clock());
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal("test.executor", snapshot.Request.Executor.Value);
@@ -440,7 +441,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "过程记录写入记录入口且进度进入快照")]
     public void RecordEntriesContentAndProgressReachTheSnapshot()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         TestRecordWriter recordWriter = new();
         unit.AttachRecordWriter(recordWriter);
         unit.MarkRunning();
@@ -458,7 +459,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "用量读取器跟随到收口")]
     public void UsageReaderIsFollowedUntilSettled()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         TestUsageReader reader = new()
         {
             Usage = new ExecutionUsage(1, 0, new TokenUsage(10, 2, 12, null, null)),
@@ -478,7 +479,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "成功之后保留恢复数据读取器")]
     public void RestoreDataReaderIsKeptAfterSuccess()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         TestRestoreReader reader = new()
         {
             RestoreData = new ExecutionRestoreState("test", "data"),
@@ -495,7 +496,7 @@ public sealed class ExecutionTests
     [Fact(DisplayName = "开始事件只触发一次")]
     public void StartedEventFiresOnce()
     {
-        NeutralExecution unit = new(new ExecutionId(1), Request(), TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         int started = 0;
         unit.Started += () => started++;
 
@@ -758,14 +759,14 @@ public sealed class ExecutionTests
                 {
                     Origin = ExecutionOutputOrigin.Executor,
                 }),
-            TimeProvider.System);
+            TestTime.Clock());
         source.MarkRunning();
         Assert.False(source.RecordExecutorOutput(
             ExecutionOutput.FromPorts([new ExecutionOutputValue(executor, "执行器产出")])).IsError);
         Assert.False(new ExecutionRequestEntry(source)
             .SubmitOutputs([new ExecutionOutputValue(contract, "契约产出")]).IsError);
 
-        NeutralExecution target = new(new ExecutionId(2), source.Request, TimeProvider.System);
+        NeutralExecution target = new(new ExecutionId(2), source.Request, TestTime.Clock());
         target.ContinueFrom(source);
 
         ExecutionSnapshot inherited = target.Snapshot();
@@ -779,7 +780,7 @@ public sealed class ExecutionTests
 
     private static NeutralExecution Live(ExecutionRequest request)
     {
-        NeutralExecution unit = new(new ExecutionId(1), request, TimeProvider.System);
+        NeutralExecution unit = new(new ExecutionId(1), request, TestTime.Clock());
         unit.MarkRunning();
 
         return unit;

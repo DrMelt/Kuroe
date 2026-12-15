@@ -29,7 +29,7 @@ public sealed class InputExecutionRunnerTests
         InputExecutionRunner runner = new(
             channel,
             new InputExecutionParameters("要做什么", Step),
-            new Entry(Request(Port(answer))), TimeProvider.System);
+            new Entry(Request(Port(answer))), TestTime.Clock());
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
 
@@ -65,7 +65,7 @@ public sealed class InputExecutionRunnerTests
         InputExecutionRunner runner = new(
             channel,
             new InputExecutionParameters("要做什么", Step),
-            new Entry(Request()), TimeProvider.System);
+            new Entry(Request()), TestTime.Clock());
         using CancellationTokenSource cancellation = new();
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(cancellation.Token);
@@ -89,7 +89,7 @@ public sealed class InputExecutionRunnerTests
         InputExecutionRunner runner = new(
             channel,
             new InputExecutionParameters("要做什么", Step),
-            new Entry(Request(Port(answer), Port(done, ExecutionPortKind.Signal))), TimeProvider.System);
+            new Entry(Request(Port(answer), Port(done, ExecutionPortKind.Signal))), TestTime.Clock());
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(CancellationToken.None);
         (_, _, _, InputReceiver receive) = Assert.Single(channel.Declared);
@@ -109,7 +109,7 @@ public sealed class InputExecutionRunnerTests
         InputExecutionRunner runner = new(
             channel,
             new InputExecutionParameters(null, Step),
-            new Entry(Request()), TimeProvider.System);
+            new Entry(Request()), TestTime.Clock());
         using CancellationTokenSource cancellation = new();
 
         Task<ErrorOr<ExecutionOutput>> running = runner.ExecuteAsync(cancellation.Token);

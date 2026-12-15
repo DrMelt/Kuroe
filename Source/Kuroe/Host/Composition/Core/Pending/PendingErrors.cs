@@ -18,7 +18,7 @@ public static class PendingErrors
         failures.Count > 0 ? string.Join("；", failures) : "本轮对话没有收口。");
 
     /// <summary>回答内容为空，不构成输入。</summary>
-    public static Error EmptyAnswer() => Error.Validation("Task.Answer", "回答内容不能为空。");
+    public static Error EmptyAnswer() => Error.Validation(FlowErrorCodes.TaskAnswerEmpty, "回答内容不能为空。");
 
     /// <summary>该任务没有停在给定等待种类的节点。</summary>
     public static Error NoAwaiting(TaskId task, PendingKind kind) => kind == PendingKind.Approve
@@ -37,7 +37,7 @@ public static class PendingErrors
 
     /// <summary>多个节点等待回答，必须指定节点路径。</summary>
     public static Error AmbiguousInput(TaskId task, int count) => Error.Validation(
-        "Task.Answer", $"{task} 有 {count} 个输入节点等待回答，请指定节点路径。");
+        FlowErrorCodes.TaskAnswerAmbiguous, $"{task} 有 {count} 个输入节点等待回答，请指定节点路径。");
 
     /// <summary>该节点没有等待回答的输入。</summary>
     public static Error NoAwaitingNode(string nodePath) => Error.Validation(

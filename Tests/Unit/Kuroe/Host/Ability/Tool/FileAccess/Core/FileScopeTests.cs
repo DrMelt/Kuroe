@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
@@ -27,6 +28,7 @@ public sealed class FileScopeTests
         ErrorOr<ResolvedPath> resolved = Scope().Resolve(P(Path.Combine("..", "escape.txt")));
 
         Assert.True(resolved.IsError);
+        Assert.Equal(ToolErrorCodes.Path, resolved.FirstError.Code);
         Assert.Contains("工作目录", resolved.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -52,6 +54,7 @@ public sealed class FileScopeTests
         ErrorOr<IReadOnlyList<DirectoryEntry>> entries = Scope().ListEntries(P("a.txt"), "ReadFile");
 
         Assert.True(entries.IsError);
+        Assert.Equal(ToolErrorCodes.Path, entries.FirstError.Code);
         Assert.Contains("ReadFile", entries.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -123,6 +126,7 @@ public sealed class FileScopeTests
             "ListDirectory");
 
         Assert.True(read.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, read.FirstError.Code);
         Assert.Contains("超出文件长度", read.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -155,6 +159,7 @@ public sealed class FileScopeTests
             "ListDirectory");
 
         Assert.True(read.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, read.FirstError.Code);
         Assert.Contains("超出文件长度", read.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -170,6 +175,7 @@ public sealed class FileScopeTests
             "ListDirectory");
 
         Assert.True(read.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, read.FirstError.Code);
         Assert.Contains("字符预算", read.FirstError.Description, StringComparison.Ordinal);
     }
 

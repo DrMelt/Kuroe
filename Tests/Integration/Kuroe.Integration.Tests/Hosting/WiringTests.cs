@@ -10,6 +10,7 @@ using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow;
+using Kuroe.Host.Platform;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.TaskModel.Runtime;
@@ -73,7 +74,7 @@ public sealed class WiringTests : IDisposable
         ErrorOr<KuroeComposition> startup = services.AddKuroeComposition(KuroePaths.At(_root), TestEnvironment.Options);
 
         Assert.True(startup.IsError);
-        Assert.Contains(startup.ErrorsOrEmptyList, error => error.Description.Contains("重复", StringComparison.Ordinal));
+        Assert.Contains(startup.ErrorsOrEmptyList, error => error.Code == ErrorCodes.ToolDuplicate);
     }
 
     [Fact(DisplayName = "命令工具与内置调用名冲突时启动失败")]
@@ -95,8 +96,7 @@ public sealed class WiringTests : IDisposable
         ErrorOr<KuroeComposition> startup = services.AddKuroeComposition(KuroePaths.At(_root), TestEnvironment.Options);
 
         Assert.True(startup.IsError);
-        Assert.Contains(startup.ErrorsOrEmptyList,
-            error => error.Description.Contains("模型调用名", StringComparison.Ordinal));
+        Assert.Contains(startup.ErrorsOrEmptyList, error => error.Code == ErrorCodes.ToolCallName);
     }
 
     [Fact(DisplayName = "每个注册工具都有模型接口接受的名称")]

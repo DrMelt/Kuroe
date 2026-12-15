@@ -7,6 +7,7 @@ using Kuroe.Flow.Graph.Contract.RuntimeGraph.Readiness;
 
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Flow.Record.Contract.Tests;
@@ -20,7 +21,7 @@ public sealed class InputProgressRecordsTests
         NodePath source = NodePath.Of("来源");
         PortName port = new("结论");
         ConsumptionKey key = new(source, port);
-        InputProgress original = new(TimeProvider.System);
+        InputProgress original = new(TestTime.Clock());
         original.Started();
         original.RecordGroup(2);
         original.RequestRerun();
@@ -41,7 +42,7 @@ public sealed class InputProgressRecordsTests
 
         NodePath node = NodePath.Of("来源");
         NodeCommonRecord record = InputProgressRecords.Capture(original);
-        InputProgress restored = new(TimeProvider.System);
+        InputProgress restored = new(TestTime.Clock());
         InputProgressRecords.RestorePorts(restored, PortPublicationRecords.Capture(node, original.History));
         InputProgressRecords.Restore(restored, record);
 

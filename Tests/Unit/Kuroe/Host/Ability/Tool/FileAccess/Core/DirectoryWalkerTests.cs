@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
@@ -122,6 +123,7 @@ public sealed class DirectoryWalkerTests
             new DirectoryWalker(Scope()).Walk(P("a.txt"), 1, DirectoryKind.All, FileFilter.Empty);
 
         Assert.True(entries.IsError);
+        Assert.Equal(ToolErrorCodes.Path, entries.FirstError.Code);
         Assert.Contains("是文件", entries.FirstError.Description);
     }
 
@@ -132,6 +134,7 @@ public sealed class DirectoryWalkerTests
             new DirectoryWalker(Scope()).Walk(P("nope"), 1, DirectoryKind.All, FileFilter.Empty);
 
         Assert.True(entries.IsError);
+        Assert.Equal(ToolErrorCodes.Path, entries.FirstError.Code);
         Assert.Contains("不存在", entries.FirstError.Description);
     }
 

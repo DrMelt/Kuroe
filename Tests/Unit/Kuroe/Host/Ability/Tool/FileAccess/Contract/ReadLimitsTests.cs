@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -36,6 +37,7 @@ public sealed class ReadLimitsTests
         ErrorOr<ReadLimits> limits = ReadLimits.Parse("50001");
 
         Assert.True(limits.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, limits.FirstError.Code);
         Assert.Contains("maxChars", limits.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -48,6 +50,7 @@ public sealed class ReadLimitsTests
         ErrorOr<ReadLimits> limits = ReadLimits.Parse(maxChars);
 
         Assert.True(limits.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, limits.FirstError.Code);
         Assert.Contains(expected, limits.FirstError.Description, StringComparison.Ordinal);
     }
 

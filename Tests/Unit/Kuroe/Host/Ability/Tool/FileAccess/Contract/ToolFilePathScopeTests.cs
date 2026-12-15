@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
 using Xunit;
 
@@ -30,6 +31,7 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<ResolvedPath> absolute = scope.Resolve(P(Path.Combine(root.Value, "..", "escape.txt")));
 
         Assert.True(escaped.IsError);
+        Assert.Equal(ToolErrorCodes.Path, escaped.FirstError.Code);
         Assert.Contains("不在工作目录内", escaped.FirstError.Description, StringComparison.Ordinal);
         Assert.True(absolute.IsError);
     }
@@ -70,6 +72,7 @@ public sealed class ToolFilePathScopeTests
             access);
 
         Assert.True(denied.IsError);
+        Assert.Equal(ToolErrorCodes.Path, denied.FirstError.Code);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -84,6 +87,7 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<ResolvedPath> prefix = scope.Resolve(P(Path.Combine("src2", "readme.md")), access);
 
         Assert.True(outside.IsError);
+        Assert.Equal(ToolErrorCodes.Path, outside.FirstError.Code);
         Assert.Contains("白名单", outside.FirstError.Description, StringComparison.Ordinal);
         Assert.True(prefix.IsError);
     }
@@ -109,6 +113,7 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<Success> verified = scope.Verify(outside);
 
         Assert.True(verified.IsError);
+        Assert.Equal(ToolErrorCodes.Path, verified.FirstError.Code);
         Assert.Contains("不在工作目录内", verified.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -124,6 +129,7 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<ResolvedPath> allowed = scope.Resolve(P(Path.Combine(".KUROE", "catalog.json")), sensitive);
 
         Assert.True(denied.IsError);
+        Assert.Equal(ToolErrorCodes.Path, denied.FirstError.Code);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
         Assert.False(allowed.IsError);
     }

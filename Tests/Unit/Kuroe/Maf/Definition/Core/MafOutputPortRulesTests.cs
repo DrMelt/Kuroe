@@ -73,7 +73,8 @@ public sealed class MafOutputPortRulesTests
 
         Assert.Contains(
             flow.Validate(),
-            error => error.Description.Contains("不由执行产出的端口「固定」", StringComparison.Ordinal));
+            error => error.Code == FlowErrorCodes.FlowComposition
+                && error.Description.Contains("不由执行产出的端口「固定」", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "定义校验接受只引用可执行端口的规则")]

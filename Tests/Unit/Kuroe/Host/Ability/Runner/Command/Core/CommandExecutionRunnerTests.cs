@@ -8,6 +8,7 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Host.Ability.Runner.Command.Tests;
 
@@ -153,6 +154,7 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
+        Assert.Equal("Command.Failed", result.FirstError.Code);
         Assert.Equal("命令在 5 秒内未结束，已终止。", result.FirstError.Description);
     }
 
@@ -182,6 +184,7 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
+        Assert.Equal("Command.Failed", result.FirstError.Code);
         Assert.Equal("无法启动 dotnet。", result.FirstError.Description);
     }
 
@@ -360,7 +363,7 @@ public sealed class CommandExecutionRunnerTests
         CommandExecutionParameters parameters,
         FakeProcessRunner process,
         ExecutionRequest? request = null) =>
-        new(parameters, process, new Entry(request ?? Input()), TimeProvider.System);
+        new(parameters, process, new Entry(request ?? Input()), TestTime.Clock());
 
     private static ExecutionRequest Input(
         params (string Port, string Text)[] texts)

@@ -37,7 +37,7 @@ public sealed class RuntimeContainerTests
             },
         };
         StubContext context = new(NodeInputPlan.Of(container), containerPath, member, gate);
-        RuntimeContainer runtime = new(container, context, TimeProvider.System);
+        RuntimeContainer runtime = new(container, context, TestTime.Clock());
 
         Assert.True(runtime.ContentReady);
 
@@ -59,7 +59,7 @@ public sealed class RuntimeContainerTests
     {
         public TaskId Id { get; } = new(1);
 
-        public TimeProvider Time => TimeProvider.System;
+        public TimeProvider Time => TestTime.Clock();
 
         public bool GateReleased { get; set; }
 

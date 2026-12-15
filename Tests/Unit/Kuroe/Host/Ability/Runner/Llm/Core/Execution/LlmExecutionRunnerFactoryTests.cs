@@ -52,7 +52,7 @@ public sealed class LlmExecutionRunnerFactoryTests
     }
 
     private static SessionFactory Factory() =>
-        new(new ModelAccess(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        new(new ModelAccess(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
     private static ExecutionRestoreContext Context(
         ExecutionContract contract,

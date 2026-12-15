@@ -34,7 +34,7 @@ public sealed class InputProgressTests
             ],
         };
         Sources sources = new() { Revision = 3 };
-        InputProgress progress = new(TimeProvider.System);
+        InputProgress progress = new(TestTime.Clock());
 
         Assert.Equal(0, progress.ConsumedRevision(key));
 
@@ -50,7 +50,7 @@ public sealed class InputProgressTests
     [Fact(DisplayName = "发布设置修订失效保留修订")]
     public void PublishSetsTheRevisionAndInvalidateKeepsIt()
     {
-        InputProgress progress = new(TimeProvider.System);
+        InputProgress progress = new(TestTime.Clock());
         Publication publication = new(
             2,
             new Dictionary<PortName, bool>(),
@@ -95,7 +95,7 @@ public sealed class InputProgressTests
     [Fact(DisplayName = "已开始计数执行且重跑被消费")]
     public void StartedCountsExecutionsAndRerunIsConsumed()
     {
-        InputProgress progress = new(TimeProvider.System);
+        InputProgress progress = new(TestTime.Clock());
 
         progress.Started();
         progress.Started();

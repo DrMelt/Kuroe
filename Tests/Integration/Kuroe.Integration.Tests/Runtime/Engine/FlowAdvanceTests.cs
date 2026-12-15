@@ -19,8 +19,7 @@ public sealed class FlowAdvanceTests
             new StartInputs(new PortName("目标"), "补齐 README"), new FlowName("默认"), null);
 
         Assert.True(submitted.IsError);
-        Assert.Contains(submitted.ErrorsOrEmptyList,
-            error => error.Description.Contains("没有名为 默认 的流程"));
+        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowNotFound);
     }
 
     [Fact(DisplayName = "计划与实施节点完成整条任务")]

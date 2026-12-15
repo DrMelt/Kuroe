@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -32,6 +33,7 @@ public sealed class LineRangeTests
         ErrorOr<LineRange> range = LineRange.Parse(from, to, 1, 200);
 
         Assert.True(range.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, range.FirstError.Code);
         Assert.Contains(expected, range.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -41,6 +43,7 @@ public sealed class LineRangeTests
         ErrorOr<LineRange> range = LineRange.Parse("9", "3", 1, 200);
 
         Assert.True(range.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, range.FirstError.Code);
         Assert.Contains("不能小于", range.FirstError.Description, StringComparison.Ordinal);
     }
 

@@ -19,7 +19,7 @@ public sealed class KuroeInfoToolTests
         TaskId id = environment.Submit("写一段百字以内的欢迎致辞");
 
         TaskListKuroeInfoTool listTool = new(environment.TaskReader);
-        TaskDetailKuroeInfoTool detailTool = new(environment.TaskReader, TimeProvider.System);
+        TaskDetailKuroeInfoTool detailTool = new(environment.TaskReader, TestTime.Clock());
         JsonElement list = Data(listTool.Function);
         JsonElement detail = Data(detailTool.Function, ("taskId", id.Value.ToString()));
 
@@ -40,7 +40,7 @@ public sealed class KuroeInfoToolTests
         ErrorOr<Success> reply = await environment.SayAsync("你好", null);
 
         TaskListKuroeInfoTool listTool = new(environment.TaskReader);
-        TaskDetailKuroeInfoTool detailTool = new(environment.TaskReader, TimeProvider.System);
+        TaskDetailKuroeInfoTool detailTool = new(environment.TaskReader, TestTime.Clock());
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Empty(Data(listTool.Function).GetProperty("tasks").EnumerateArray());
@@ -64,7 +64,7 @@ public sealed class KuroeInfoToolTests
         await environment.SettleAsync(id);
 
         ExecutionId executionId = new(environment.Snapshot(id).Executions[0].Id.Value);
-        ExecutionDetailKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
+        ExecutionDetailKuroeInfoTool tool = new(environment.TaskReader, TestTime.Clock());
         JsonElement data = Data(tool.Function, ("executionId", executionId.Value.ToString()));
 
         Assert.Equal(executionId.Value, data.GetProperty("executionId").GetInt32());
@@ -100,8 +100,8 @@ public sealed class KuroeInfoToolTests
             .First(execution => execution.State == ExecutionState.Running)
             .Id.Value);
 
-        ExecutionDetailKuroeInfoTool executionTool = new(environment.TaskReader, TimeProvider.System);
-        TaskDetailKuroeInfoTool taskTool = new(environment.TaskReader, TimeProvider.System);
+        ExecutionDetailKuroeInfoTool executionTool = new(environment.TaskReader, TestTime.Clock());
+        TaskDetailKuroeInfoTool taskTool = new(environment.TaskReader, TestTime.Clock());
 
         Assert.Equal("Running", Data(executionTool.Function, ("executionId", executionId.Value.ToString()))
             .GetProperty("state").GetString());
@@ -135,7 +135,7 @@ public sealed class KuroeInfoToolTests
             .First(execution => execution.State == ExecutionState.Running)
             .Id.Value);
 
-        ExecutionDetailKuroeInfoTool tool = new(environment.TaskReader, TimeProvider.System);
+        ExecutionDetailKuroeInfoTool tool = new(environment.TaskReader, TestTime.Clock());
         JsonElement data = Data(tool.Function, ("executionId", executionId.Value.ToString()));
 
         Assert.Equal("Running", data.GetProperty("state").GetString());

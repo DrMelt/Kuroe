@@ -18,6 +18,7 @@
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\Support\Kuroe.Flow.TestSupport\Kuroe.Flow.TestSupport.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />

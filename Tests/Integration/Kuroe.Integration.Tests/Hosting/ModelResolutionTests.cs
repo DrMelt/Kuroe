@@ -24,6 +24,7 @@ public sealed class ModelResolutionTests
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: null, declare: false, bind: false), Host());
 
         Assert.True(resolved.IsError);
+        Assert.Equal("Node.Model", resolved.FirstError.Code);
         Assert.Equal("节点 干活 没有声明模型输入端口 MODEL_NAME。", resolved.FirstError.Description);
     }
 
@@ -68,6 +69,7 @@ public sealed class ModelResolutionTests
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: null), Host());
 
         Assert.True(resolved.IsError);
+        Assert.Equal("Node.Model", resolved.FirstError.Code);
         Assert.Equal("节点 干活 的模型输入端口 MODEL_NAME 没有任务启动值，无法确定使用的模型。", resolved.FirstError.Description);
     }
 

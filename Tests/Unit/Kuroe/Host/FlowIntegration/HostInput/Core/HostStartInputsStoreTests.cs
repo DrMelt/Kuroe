@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Platform;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
@@ -78,6 +79,7 @@ public sealed class HostStartInputsStoreTests
             """);
 
         Assert.Equal(3, errors.Count);
+        Assert.All(errors, error => Assert.Equal(ErrorCodes.TaskStartInput, error.Code));
         Assert.Contains(errors, error => error.Description.Contains("流程名不能为空", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.Description.Contains("空的开始端口名", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.Description.Contains("端口 启动路径 重复", StringComparison.Ordinal));

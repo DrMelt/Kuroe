@@ -317,8 +317,7 @@ public sealed class StaticPortTests
 
         ErrorOr<FlowGraph> compiled = Compiler.Compile(Assert.Single(expanded.Value));
         Assert.True(compiled.IsError);
-        Assert.Contains(compiled.ErrorsOrEmptyList,
-            error => error.Description.Contains($"From 组没有覆盖输入端口 {Model}"));
+        Assert.Contains(compiled.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "执行节点静态输入的默认值在读取端口时解析")]

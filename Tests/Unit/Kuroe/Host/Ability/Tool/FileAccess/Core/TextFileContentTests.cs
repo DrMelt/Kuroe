@@ -3,6 +3,7 @@ using ErrorOr;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
@@ -309,6 +310,7 @@ public sealed class TextFileContentTests
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.ReadFailed, result.FirstError.Code);
         Assert.Contains("二进制", result.FirstError.Description);
     }
 
@@ -321,6 +323,7 @@ public sealed class TextFileContentTests
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.ReadFailed, result.FirstError.Code);
         Assert.Contains("读取失败", result.FirstError.Description);
     }
 
@@ -330,6 +333,7 @@ public sealed class TextFileContentTests
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(Path.Combine(_root, "missing.txt")));
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.ReadFailed, result.FirstError.Code);
         Assert.Contains("读取失败", result.FirstError.Description);
     }
 

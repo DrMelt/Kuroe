@@ -1,4 +1,4 @@
-namespace Kuroe.Flow.TestSupport;
+namespace Kuroe.TestSupport;
 
 /// <summary>可控时钟桩：给出固定时刻并可推进，避免用例读取真实时钟。</summary>
 public sealed class StubTimeProvider(DateTimeOffset now) : TimeProvider

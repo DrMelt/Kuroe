@@ -311,7 +311,7 @@ public sealed class TestEnvironment : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         var runner = new FakeRunner();
-        TimeProvider clock = time ?? TimeProvider.System;
+        TimeProvider clock = time ?? new StubTimeProvider(TestTime.At);
 
         ErrorOr<KuroeComposition> composition = services.AddKuroeComposition(
             paths,

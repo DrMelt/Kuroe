@@ -18,6 +18,7 @@ public sealed class KuroeTaskStartAcceptanceTests
             null);
 
         Assert.True(submitted.IsError);
+        Assert.Equal("Runtime.Model", submitted.FirstError.Code);
         Assert.Equal("当前未选择模型。", submitted.FirstError.Description);
     }
 }

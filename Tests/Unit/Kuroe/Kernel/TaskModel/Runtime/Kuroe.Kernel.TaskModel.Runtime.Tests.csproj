@@ -20,6 +20,7 @@
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Execution\Record\Contract\Kuroe.Kernel.Execution.Record.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
     <ProjectReference Include="..\..\..\..\..\Support\Kuroe.Flow.TestSupport\Kuroe.Flow.TestSupport.csproj" />
+    <ProjectReference Include="..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
   </ItemGroup>
 
 <ItemGroup>

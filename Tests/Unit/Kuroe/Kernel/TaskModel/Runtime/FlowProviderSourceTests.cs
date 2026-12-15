@@ -16,7 +16,7 @@ public sealed class FlowProviderSourceTests
 {
     /// <summary>测试用的执行核，派发器不启动后台任务。</summary>
     private static Execution.ExecutionRuntime Runtime() =>
-        new(new Execution.ExecutionDispatcher(), TimeProvider.System);
+        new(new Execution.ExecutionDispatcher(), TestTime.Clock());
     [Fact(DisplayName = "身份按实现查找提供方")]
     public void IdentityFindsProviderByImplementation()
     {
@@ -86,7 +86,7 @@ public sealed class FlowProviderSourceTests
             Runtime(),
             new FlowProviderSource([first, second]),
             new UnusedRuntime(),
-            TimeProvider.System);
+            TestTime.Clock());
 
         TaskSnapshot snapshot = runtime.Restore(CodeTask("second")).ThrowIfError();
 

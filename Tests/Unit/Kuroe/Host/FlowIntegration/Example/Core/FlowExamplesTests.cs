@@ -11,6 +11,9 @@ namespace Kuroe.Host.FlowIntegration.Example.Tests;
 /// <summary>示例安装：只在配置目录不存在时创建流程文件与宿主开始输入表。</summary>
 public sealed class FlowExamplesTests
 {
+    /// <summary>桩流程库给出的安装失败错误码。</summary>
+    private const string InstallFailure = "Test.InstallFailure";
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
     private readonly InMemoryWorkspaceFiles _files = new();
 
@@ -86,16 +89,14 @@ public sealed class FlowExamplesTests
         StubFlowLibrary library = new()
         {
             Target = FlowFile,
-            Failure = Error.Validation("Flow.Invalid", "流程不可用。"),
+            Failure = Error.Validation(InstallFailure, "流程不可用。"),
         };
         FlowExamples examples = Create(library);
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
         Assert.True(installed.IsError);
-        Assert.Contains(
-            installed.ErrorsOrEmptyList,
-            error => error.Description.Contains("流程不可用", StringComparison.Ordinal));
+        Assert.Contains(installed.ErrorsOrEmptyList, error => error.Code == InstallFailure);
         Assert.False(_files.FileExists(HostInputsFile));
         Assert.False(_files.DirectoryExists(ConfigDirectory));
     }

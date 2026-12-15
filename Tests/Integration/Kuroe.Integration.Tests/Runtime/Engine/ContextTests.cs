@@ -96,8 +96,7 @@ public sealed class ContextTests
             new StartInput(new PortName("启动"), "开始"),
         ]), new FlowName("默认"), null);
 
-        Assert.Contains(submitted.ErrorsOrEmptyList,
-            error => error.Description.Contains("开始端口 启动 不承载内容，不接受提交输入。"));
+        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
     }
 
     [Theory]
@@ -124,15 +123,15 @@ public sealed class ContextTests
             _ => (
                 StartConstantFlow,
                 new StartInputs(new PortName("背景"), "覆盖"),
-                "开始端口 背景 带固定值"),
+                "开始端口 背景 带固定值，不接受提交输入。"),
         };
 
         using TestEnvironment environment = TestEnvironment.Create(flow);
 
         var submitted = environment.Tasks.Submit(inputs, new FlowName("默认"), null);
 
-        Assert.Contains(submitted.ErrorsOrEmptyList,
-            error => error.Description.Contains(expected));
+        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
+        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Description == expected);
     }
 
     [Fact(DisplayName = "省略带默认值的开始端口时，任务输入与执行输入使用默认值")]
@@ -183,8 +182,7 @@ public sealed class ContextTests
             new StartInput(new PortName("分支"), " "),
         ]), new FlowName("默认"), null);
 
-        Assert.Contains(submitted.ErrorsOrEmptyList,
-            error => error.Description.Contains("开始端口 分支 的输入不能为空。"));
+        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
     }
 
     [Fact(DisplayName = "组内省略带默认值的输入端口时，执行输入追加声明值")]

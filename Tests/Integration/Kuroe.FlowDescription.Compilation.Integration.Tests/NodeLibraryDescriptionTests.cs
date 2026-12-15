@@ -38,10 +38,11 @@ public sealed class NodeLibraryDescriptionTests
     private static FlowGraph FindCompiled(string json, FlowName name) =>
         Compile(json).ThrowIfError().Single(flow => flow.Definition.Name == name);
 
-    /// <summary>断言编译失败且错误说明包含给定文本。</summary>
+    /// <summary>断言编译失败，错误码为节点条目错误，说明包含给定文本。</summary>
     private static void AssertFails(string json, string expected) =>
         Assert.Contains(Compile(json, ensureFromInputs: false).ErrorsOrEmptyList,
-            error => error.Description.Contains(expected));
+            error => error.Code == FlowErrorCodes.FlowEntry
+                && error.Description.Contains(expected, StringComparison.Ordinal));
 
     [Fact(DisplayName = "流程引用库叶子与容器并带端口绑定")]
     public void FlowReferencesLibraryLeafAndContainerWithPortBinding()

@@ -18,7 +18,7 @@ public sealed class SessionFactoryTests
     [Fact(DisplayName = "为执行创建时报告缺少模型")]
     public async Task ForExecutionReportsAMissingModel()
     {
-        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -34,7 +34,7 @@ public sealed class SessionFactoryTests
     [Fact(DisplayName = "为执行创建时报告访问错误")]
     public async Task ForExecutionReportsTheAccessError()
     {
-        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -82,7 +82,7 @@ public sealed class SessionFactoryTests
             "fake",
             CancellationToken.None);
 
-        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),

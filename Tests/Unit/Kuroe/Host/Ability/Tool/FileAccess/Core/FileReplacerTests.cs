@@ -2,6 +2,7 @@ using System.Text;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
@@ -104,6 +105,7 @@ public sealed class FileReplacerTests
             .Replace(Selection([".."]), Replacement("needle", "x"), dryRun: false, encodingOverride: null);
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Path, result.FirstError.Code);
         Assert.Contains("不在工作目录内", result.FirstError.Description);
     }
 

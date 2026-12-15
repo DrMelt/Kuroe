@@ -2,6 +2,7 @@ using System.Text;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
@@ -189,6 +190,7 @@ public sealed class FileSearchTests
             .Search(Selection([]), Query("needle"), new TextSearchOptions(0));
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Argument, result.FirstError.Code);
         Assert.Contains("出现次数上限", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -328,6 +330,7 @@ public sealed class FileSearchTests
             .Search(Selection(["nope"]), Query("needle"), new TextSearchOptions(int.MaxValue));
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Path, result.FirstError.Code);
         Assert.Contains("不存在", result.FirstError.Description, StringComparison.Ordinal);
     }
 

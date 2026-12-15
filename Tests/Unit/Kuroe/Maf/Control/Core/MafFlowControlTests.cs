@@ -18,6 +18,7 @@ using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Maf.Control.Tests;
 
@@ -648,7 +649,7 @@ public sealed class MafFlowControlTests
             ExecutionIndex index = new();
             IExecutionRuntime executions = new ExecutionRuntime(
                 new ExecutionDispatcher(),
-                TimeProvider.System);
+                TestTime.Clock());
             Registry = new TaskRegistry(index, pauseOnRestore: false);
             Gateway = new TaskExecutionGateway(index, executions);
             Flow = new FlowRuntime(executions);
@@ -673,7 +674,7 @@ public sealed class MafFlowControlTests
                 provider,
                 submission.State,
                 submission.Definition,
-                time: TimeProvider.System);
+                time: TestTime.Clock());
             Registry.Adopt(Work);
         }
 

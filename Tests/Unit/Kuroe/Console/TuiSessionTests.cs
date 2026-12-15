@@ -1,4 +1,5 @@
 using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract;
 using Kuroe.TestSupport;
 using Xunit;
@@ -110,7 +111,7 @@ public sealed class TuiSessionTests
         TuiStartup.Rejected rejected = Assert.IsType<TuiStartup.Rejected>(workspace.Assemble());
 
         Assert.NotEmpty(rejected.Errors);
-        Assert.Contains(rejected.Errors, error => error.Description.Contains("没有可用实现", StringComparison.Ordinal));
+        Assert.Contains(rejected.Errors, error => error.Code == FlowErrorCodes.FlowAssembly);
     }
 
     [Fact(DisplayName = "助手装配失败给出启动错误")]

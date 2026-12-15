@@ -112,8 +112,7 @@ public sealed class FlowImportTests
         ErrorOr<FlowImport> imported = environment.Flows.Import("both.flow.json");
 
         Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList,
-            error => error.Description.Contains("流程文件只写 Flows", StringComparison.Ordinal));
+        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowFormat);
     }
 
     [Fact(DisplayName = "导入拒绝重复的流程名")]
@@ -125,7 +124,7 @@ public sealed class FlowImportTests
         ErrorOr<FlowImport> imported = environment.Flows.Import("duplicated.flow.json");
 
         Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("流程名重复"));
+        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowName);
     }
 
     [Fact(DisplayName = "导入保存后保持库与引用形状")]
@@ -185,8 +184,8 @@ public sealed class FlowImportTests
         ErrorOr<FlowImport> imported = environment.Flows.Import("reuse.flow.json");
 
         Assert.Equal(
-            ["流程 复用 的节点 干活：引用的节点 外部库 不在节点库。"],
-            imported.ErrorsOrEmptyList.Select(error => error.Description));
+            [FlowErrorCodes.FlowEntry],
+            imported.ErrorsOrEmptyList.Select(error => error.Code));
     }
 
     private const string SingleFunnelFlow = """

@@ -21,14 +21,13 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 public sealed class RestartPresentationTests : IDisposable
 {
     private const string Output = "1.2.3";
-    private static readonly DateTimeOffset Now = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
     private static readonly ExecutionUsage LlmUsage = new(1, 0, new TokenUsage(10, 5, 15, null, null))
     {
         ContextTokens = 10,
     };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-    private readonly FixedTime _clock = new(Now);
+    private readonly StubTimeProvider _clock = new(TestTime.At);
 
     [Fact(DisplayName = "重启后按记录重建快照，各执行器按身份取到自己的表现段")]
     public void EveryExecutorKeepsItsPresentationAfterARestart()
@@ -211,13 +210,6 @@ public sealed class RestartPresentationTests : IDisposable
             string workingDirectory,
             TimeSpan timeout) =>
             new(Output, 0, TimedOut: false);
-    }
-
-    /// <summary>固定时刻的时钟替身，不读真实时间。</summary>
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        /// <inheritdoc/>
-        public override DateTimeOffset GetUtcNow() => now;
     }
 
     /// <summary>回答与批准各停一次，随后命令、写入与 Llm 三条执行，共五次执行。</summary>

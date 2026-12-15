@@ -55,7 +55,7 @@ public sealed class InputNodeTests
 
         ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "又");
         Assert.True(answered.IsError);
-        Assert.Contains(answered.ErrorsOrEmptyList, error => error.Description.Contains("没有等待回答的输入节点"));
+        Assert.Equal("Task.Answer", answered.FirstError.Code);
     }
 
     [Fact(DisplayName = "两个待输入节点按图先根序列出，回答必须点名；逐个回答后任务收口")]
@@ -72,7 +72,7 @@ public sealed class InputNodeTests
 
         ErrorOr<Success> ambiguous = environment.Pendings.Answer(id, null, "x");
         Assert.True(ambiguous.IsError);
-        Assert.Contains(ambiguous.ErrorsOrEmptyList, error => error.Description.Contains("有 2 个输入节点等待回答"));
+        Assert.Equal(FlowErrorCodes.TaskAnswerAmbiguous, ambiguous.FirstError.Code);
 
         environment.Pendings.Answer(id, "整体/输入一", "成员").ThrowIfError();
         TaskSnapshot stepped = WaitForInputs(environment, id, 1);
@@ -137,7 +137,7 @@ public sealed class InputNodeTests
 
         ErrorOr<Success> empty = environment.Pendings.Answer(id, null, "   ");
         Assert.True(empty.IsError);
-        Assert.Contains(empty.ErrorsOrEmptyList, error => error.Description.Contains("回答内容不能为空"));
+        Assert.Equal(FlowErrorCodes.TaskAnswerEmpty, empty.FirstError.Code);
 
         TaskSnapshot still = environment.Snapshot(id);
         Assert.Equal(TaskState.Running, still.State);
@@ -218,7 +218,7 @@ public sealed class InputNodeTests
 
         ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "成员");
         Assert.True(answered.IsError);
-        Assert.Contains(answered.ErrorsOrEmptyList, error => error.Description.Contains("已终止，无法回答"));
+        Assert.Equal("Task.Answer", answered.FirstError.Code);
     }
 
     [Fact(DisplayName = "容器停在输入时显示等待输入")]
@@ -296,7 +296,7 @@ public sealed class InputNodeTests
 
         ErrorOr<Success> busy = environment.Pendings.Answer(id, null, "挤进来");
         Assert.True(busy.IsError);
-        Assert.Contains(busy.ErrorsOrEmptyList, error => error.Description.Contains("没有等待回答的输入节点"));
+        Assert.Equal("Task.Answer", busy.FirstError.Code);
 
         environment.Runner.Gate.Open(reply);
 

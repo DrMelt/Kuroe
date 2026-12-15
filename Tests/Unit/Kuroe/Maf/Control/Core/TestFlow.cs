@@ -10,6 +10,7 @@ using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Maf.Control.Tests;
 
@@ -230,7 +231,7 @@ internal sealed class FakeRunner : IExecutionRunner
 /// <summary>只记录最后一次恢复计划的执行网关，其他调用表示测试越界。</summary>
 internal sealed class RecordingGateway : ITaskExecutionGateway
 {
-    private readonly ExecutionRuntime _runtime = new(new ExecutionDispatcher(), TimeProvider.System);
+    private readonly ExecutionRuntime _runtime = new(new ExecutionDispatcher(), TestTime.Clock());
 
     /// <summary>最后一次收到的恢复计划，没有恢复时为空。</summary>
     internal ExecutionRestorePlan? Plan { get; private set; }

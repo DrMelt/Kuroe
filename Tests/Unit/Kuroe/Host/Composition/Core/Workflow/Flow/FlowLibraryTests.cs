@@ -32,7 +32,7 @@ public sealed class FlowLibraryTests
             Assert.Contains(catalog.All(), flow => flow.Name.Value == "可运行");
             FlowFailure failure = Assert.Single(library.Failures);
             Assert.Equal("待输入", failure.Name.Value);
-            Assert.Contains(failure.Errors, error => error.Description.Contains("未注册", StringComparison.Ordinal));
+            Assert.Contains(failure.Errors, error => error.Code == FlowErrorCodes.FlowEntry);
             Assert.True(catalog.FindCompiled(new FlowName("待输入")).IsError);
         });
     }
@@ -52,9 +52,7 @@ public sealed class FlowLibraryTests
             Assert.Empty(catalog.Failures);
             var found = catalog.FindCompiled(name);
             Assert.True(found.IsError);
-            Assert.Contains(
-                found.ErrorsOrEmptyList,
-                error => error.Description.Contains("流程名重复", StringComparison.Ordinal));
+            Assert.Contains(found.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowComposition);
         });
     }
 

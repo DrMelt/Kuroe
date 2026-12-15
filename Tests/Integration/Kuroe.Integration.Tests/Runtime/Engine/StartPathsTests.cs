@@ -95,6 +95,7 @@ public sealed class StartPathsTests
         ErrorOr<TaskSnapshot> missing = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
         Assert.True(missing.IsError);
+        Assert.Equal(FlowErrorCodes.TaskInput, missing.FirstError.Code);
         Assert.Equal("开始端口 WORKSPACE_PATH 没有输入。", missing.FirstError.Description);
 
         TaskId id = environment.Submit(new StartInputs(
@@ -169,6 +170,7 @@ public sealed class StartPathsTests
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
         Assert.True(submitted.IsError);
+        Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
         Assert.Equal("流程 默认 的开始端口 环境 带固定值，不能由宿主给值。", submitted.FirstError.Description);
     }
 

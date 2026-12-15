@@ -22,5 +22,6 @@
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Flow\Control\Core\Kuroe.Flow.Control.csproj" />
     <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
 </Project>

@@ -176,7 +176,7 @@ public sealed class AgentSessionTests
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolSet tools = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => Reply("完成"));
@@ -221,7 +221,7 @@ public sealed class AgentSessionTests
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolSet tools = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => throw new InvalidOperationException("请求失败"));

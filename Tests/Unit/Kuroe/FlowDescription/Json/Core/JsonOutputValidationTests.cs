@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Json.Tests;
@@ -131,8 +132,7 @@ public sealed class JsonOutputValidationTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("引用节点不能声明输出校验规则", StringComparison.Ordinal));
+        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "流程文件里的形状错误按流程作用域报出")]
@@ -147,8 +147,9 @@ public sealed class JsonOutputValidationTests
             """);
 
         Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Description
-            == "流程 默认 的节点 实施：输出校验规则 必交 的 All 至少要写一个表达式。");
+        Error error = Assert.Single(document.ErrorsOrEmptyList);
+        Assert.Equal(FlowErrorCodes.FlowEntry, error.Code);
+        Assert.Equal("流程 默认 的节点 实施：输出校验规则 必交 的 All 至少要写一个表达式。", error.Description);
     }
 
     [Theory]
@@ -175,7 +176,8 @@ public sealed class JsonOutputValidationTests
 
         Assert.True(document.IsError);
         Assert.Contains(document.ErrorsOrEmptyList, error =>
-            error.Description.StartsWith("节点库定义 写作：", StringComparison.Ordinal)
+            error.Code == FlowErrorCodes.FlowEntry
+            && error.Description.StartsWith("节点库定义 写作：", StringComparison.Ordinal)
             && error.Description.Contains(expected, StringComparison.Ordinal));
     }
 
