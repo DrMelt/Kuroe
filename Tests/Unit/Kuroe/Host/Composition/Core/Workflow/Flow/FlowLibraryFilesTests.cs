@@ -204,7 +204,7 @@ public sealed class FlowLibraryFilesTests
 
     private static Fixture Create()
     {
-        string root = Path.Combine(Path.GetTempPath(), $"kuroe-flow-files-{Guid.NewGuid():N}");
+        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "flow-library-files-tests");
         string config = Path.Combine(root, ".kuroe");
         InMemoryWorkspaceFiles files = new();
         files.AddDirectory(config);

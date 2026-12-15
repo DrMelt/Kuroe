@@ -10,7 +10,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>根目录内的文件访问：路径解析、越界拒绝、相对路径、列目录排序与按范围读取。</summary>
 public sealed class FileScopeTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "file-scope-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "相对路径解析到根目录内")]

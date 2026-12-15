@@ -30,7 +30,7 @@ public sealed class FileToolsTests
     private static readonly string[] Subdirectory = ["sub"];
     private static readonly string[] ParentPath = [".."];
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "file-tools-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
     private static readonly string[] stringArray1 = ["Source"];
     private static readonly string[] stringArray0 = [" "];

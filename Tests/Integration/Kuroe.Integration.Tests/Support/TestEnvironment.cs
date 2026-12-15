@@ -42,19 +42,26 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Support;
 
-/// <summary>在临时工作目录里装配一套 Kuroe，用假执行器驱动流程。</summary>
+/// <summary>在固定根路径的内存工作区里装配一套 Kuroe，用假执行器驱动流程。
+/// 文件存取与任务租约都走内存替身，不落真实磁盘。</summary>
 public sealed class TestEnvironment : IDisposable
 {
     private readonly ServiceProvider _provider;
     private readonly ContractToolSource _contractTools;
     private readonly NotifiedTaskWaiter _waiter;
 
-    private TestEnvironment(string root, ServiceProvider provider, FakeRunner runner, bool ownsWorkingDirectory)
+    private TestEnvironment(
+        string root,
+        InMemoryWorkspaceFiles files,
+        InMemoryTaskLeaseStores leases,
+        ServiceProvider provider,
+        FakeRunner runner)
     {
         Root = root;
+        Files = files;
+        Leases = leases;
         _provider = provider;
         Runner = runner;
-        OwnsWorkingDirectory = ownsWorkingDirectory;
         Registry = provider.GetRequiredService<TaskRegistry>();
         TaskReader = provider.GetRequiredService<ITaskReader>();
         Executions = provider.GetRequiredService<ExecutionIndex>();
@@ -69,11 +76,14 @@ public sealed class TestEnvironment : IDisposable
             CreateContractTools(GraphExecution(requests.Id), requests);
     }
 
-    /// <summary>临时工作目录。</summary>
+    /// <summary>工作目录根，固定路径，不落真实磁盘。</summary>
     public string Root { get; }
 
-    /// <summary>本实例是否负责删除工作目录。同一目录装配多次时由调用方自己删除。</summary>
-    private bool OwnsWorkingDirectory { get; }
+    /// <summary>内存文件访问，用例经它读写工作目录内的文件。</summary>
+    public InMemoryWorkspaceFiles Files { get; }
+
+    /// <summary>内存任务租约，用例经它探测租约占用。</summary>
+    public InMemoryTaskLeaseStores Leases { get; }
 
     public FakeRunner Runner { get; }
 
@@ -226,6 +236,36 @@ public sealed class TestEnvironment : IDisposable
     public IReadOnlyList<Host.Ability.Tool.Json.ConfiguredTool> ConfiguredTools =>
         _provider.GetRequiredService<IReadOnlyList<Host.Ability.Tool.Json.ConfiguredTool>>();
 
+    /// <summary>工作目录下的路径。</summary>
+    public string PathOf(params string[] segments) => Path.Combine([Root, .. segments]);
+
+    /// <summary>在内存工作区写入一个文本文件，父目录一并建立。</summary>
+    public void WriteFile(string path, string text) => Files.AddFile(path, text);
+
+    /// <summary>读出内存工作区里一个文本文件的原文。</summary>
+    public string ReadFile(string path) => Files.ReadText(path);
+
+    /// <summary>内存工作区里是否存在该文件。</summary>
+    public bool FileExists(string path) => Files.FileExists(path);
+
+    /// <summary>内存工作区里是否存在该目录。</summary>
+    public bool DirectoryExists(string path) => Files.DirectoryExists(path);
+
+    /// <summary>任务目录的根。</summary>
+    public string TasksDirectory => KuroePaths.At(Root).TasksDirectory;
+
+    /// <summary>内存工作区里给定目录的直接子目录名字，按序数排序。</summary>
+    public IReadOnlyList<string> Subdirectories(string directory) =>
+        [.. Files.Directories(directory)
+            .Select(path => Path.GetFileName(path))
+            .Order(StringComparer.Ordinal)];
+
+    /// <summary>内存工作区里给定目录的直接文件名字，按序数排序。</summary>
+    public IReadOnlyList<string> FileNames(string directory) =>
+        [.. Files.Files(directory)
+            .Select(path => Path.GetFileName(path))
+            .Order(StringComparer.Ordinal)];
+
     /// <summary>测试默认写入的流程文件与宿主开始输入表，模型经宿主输入 MODEL 取当前选择，供按名提交的执行测试使用。</summary>
     private const string TestFlowFile = """
         {
@@ -255,9 +295,7 @@ public sealed class TestEnvironment : IDisposable
         }
         """;
 
-    /// <summary>完整装配的核心选项。默认不写存档，持久化用例显式打开。</summary>
-    internal static KuroeCompositionOptions Options => new() { PersistTasks = false };
-
+    /// <summary>图流程选项：其余内置节点使用真实运行器，Llm 走替身执行器。命令节点仍走进程边界。</summary>
     private static GraphFlowOptions CreateGraphOptions(
         IProcessRunner? process,
         IExecutionRunnerFactory runner,
@@ -288,24 +326,35 @@ public sealed class TestEnvironment : IDisposable
         new ApprovalExecutionRunnerFactory(composition.InputChannel, time));
 
     /// <summary>装配失败时返回错误，用于校验类断言。未给流程文件时写入测试自带流程，flowsJson 传空对象即空流程库。</summary>
+    /// <param name="flowsJson">流程夹具，空对象即空流程库。</param>
+    /// <param name="seedCatalog">是否预置并选中 fake 模型。</param>
+    /// <param name="persistTasks">是否写任务存档并占用租约。</param>
+    /// <param name="process">命令节点的进程边界。</param>
+    /// <param name="root">工作目录根，固定内存路径。</param>
+    /// <param name="files">内存文件访问，同一工作目录装配多次时传入同一实例。</param>
+    /// <param name="leases">内存任务租约，与 files 一并传入以共享同一工作区。</param>
+    /// <param name="realRunners">文件与等待型节点是否使用真实运行器。</param>
+    /// <param name="time">固定时钟。</param>
     public static ErrorOr<TestEnvironment> TryCreate(
         string? flowsJson = null,
         bool seedCatalog = true,
         bool persistTasks = false,
         IProcessRunner? process = null,
         string? root = null,
+        InMemoryWorkspaceFiles? files = null,
+        InMemoryTaskLeaseStores? leases = null,
         bool realRunners = false,
-        TimeProvider? time = null,
-        bool ownsRoot = true)
+        TimeProvider? time = null)
     {
-        root ??= Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        root ??= FixedTestRoot.Of("integration");
+        InMemoryWorkspaceFiles workspace = files ?? new InMemoryWorkspaceFiles();
+        InMemoryTaskLeaseStores store = leases ?? new InMemoryTaskLeaseStores();
 
         KuroePaths paths = KuroePaths.At(root);
         string? flowsText = flowsJson ?? TestFlowFile;
         if (flowsText is not null)
         {
-            WriteFlowFiles(paths, flowsText);
+            WriteFlowFiles(workspace, paths, flowsText);
         }
 
         var services = new ServiceCollection();
@@ -315,7 +364,7 @@ public sealed class TestEnvironment : IDisposable
 
         ErrorOr<KuroeComposition> composition = services.AddKuroeComposition(
             paths,
-            new KuroeCompositionOptions { PersistTasks = persistTasks, Time = clock });
+            Options(workspace, store, persistTasks, clock));
         if (composition.IsError)
         {
             return composition.ErrorsOrEmptyList;
@@ -370,8 +419,25 @@ public sealed class TestEnvironment : IDisposable
             provider.GetRequiredService<ModelService>().Select(ModelName.Create("fake").Value).ThrowIfError();
         }
 
-        return new TestEnvironment(root, provider, runner, ownsRoot);
+        return new TestEnvironment(root, workspace, store, provider, runner);
     }
+
+    /// <summary>装配选项：内存文件存取、内存租约与固定时钟。</summary>
+    /// <param name="files">内存文件访问。</param>
+    /// <param name="leases">内存任务租约。</param>
+    /// <param name="persistTasks">是否写任务存档并占用租约。</param>
+    /// <param name="time">固定时钟。</param>
+    public static KuroeCompositionOptions Options(
+        InMemoryWorkspaceFiles files,
+        InMemoryTaskLeaseStores leases,
+        bool persistTasks = false,
+        TimeProvider? time = null) => new()
+        {
+            PersistTasks = persistTasks,
+            Files = files,
+            LeaseStores = leases.Create,
+            Time = time ?? new StubTimeProvider(TestTime.At),
+        };
 
     public static TestEnvironment Create(
         string? flowsJson = null,
@@ -379,9 +445,10 @@ public sealed class TestEnvironment : IDisposable
         bool persistTasks = false,
         IProcessRunner? process = null,
         string? root = null,
+        InMemoryWorkspaceFiles? files = null,
+        InMemoryTaskLeaseStores? leases = null,
         bool realRunners = false,
-        TimeProvider? time = null,
-        bool ownsRoot = true)
+        TimeProvider? time = null)
     {
         TestEnvironment environment = TryCreate(
             flowsJson,
@@ -389,20 +456,21 @@ public sealed class TestEnvironment : IDisposable
             persistTasks,
             process,
             root,
+            files,
+            leases,
             realRunners,
-            time,
-            ownsRoot).ThrowIfError();
+            time).ThrowIfError();
         TestContext.Current.TestOutputHelper?.WriteLine($"工作目录：{environment.Root}");
 
         return environment;
     }
 
     /// <summary>把测试夹具按顶层字段写成节点库、流程与宿主开始输入表，空对象不写文件。</summary>
-    private static void WriteFlowFiles(KuroePaths paths, string text)
+    private static void WriteFlowFiles(InMemoryWorkspaceFiles files, KuroePaths paths, string text)
     {
         text = LlmTestDefaults.ApplyJson(text);
         text = FlowTestDefaults.EnsureFromInputsJson(text);
-        Directory.CreateDirectory(paths.ConfigDirectory);
+        files.AddDirectory(paths.ConfigDirectory);
         string nodesFile = Path.Combine(paths.ConfigDirectory, "library.node.json");
         string flowsFile = Path.Combine(paths.ConfigDirectory, "flows.flow.json");
 
@@ -421,17 +489,17 @@ public sealed class TestEnvironment : IDisposable
                 {
                     if (string.Equals(property.Name, "Nodes", StringComparison.OrdinalIgnoreCase))
                     {
-                        File.WriteAllText(nodesFile, $"{{\"Nodes\":{property.Value.GetRawText()}}}");
+                        files.WriteTextAtomic(nodesFile, $"{{\"Nodes\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                     else if (string.Equals(property.Name, "Flows", StringComparison.OrdinalIgnoreCase))
                     {
-                        File.WriteAllText(flowsFile, $"{{\"Flows\":{property.Value.GetRawText()}}}");
+                        files.WriteTextAtomic(flowsFile, $"{{\"Flows\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                     else if (string.Equals(property.Name, "HostStartInputs", StringComparison.OrdinalIgnoreCase))
                     {
-                        File.WriteAllText(paths.HostStartInputsFile, $"{{\"HostStartInputs\":{property.Value.GetRawText()}}}");
+                        files.WriteTextAtomic(paths.HostStartInputsFile, $"{{\"HostStartInputs\":{property.Value.GetRawText()}}}");
                         written = true;
                     }
                 }
@@ -439,12 +507,12 @@ public sealed class TestEnvironment : IDisposable
 
             if (!written && text.Trim() is not "{}")
             {
-                File.WriteAllText(flowsFile, text);
+                files.WriteTextAtomic(flowsFile, text);
             }
         }
         catch (JsonException)
         {
-            File.WriteAllText(flowsFile, text);
+            files.WriteTextAtomic(flowsFile, text);
         }
     }
 
@@ -500,36 +568,24 @@ public sealed class TestEnvironment : IDisposable
         _waiter.Dispose();
         Tasks.ShutdownAsync().GetAwaiter().GetResult();
         _provider.Dispose();
-
-        if (!OwnsWorkingDirectory)
-        {
-            return;
-        }
-
-        try
-        {
-            Directory.Delete(Root, recursive: true);
-        }
-        catch (IOException)
-        {
-            // 临时目录可能已被清理或占用，收尾不再上报
-        }
     }
 }
 
 public static class ErrorOrExtensions
 {
-    /// <summary>出错时把全部错误说明拼进异常信息。</summary>
+    /// <summary>出错时把全部错误码与说明拼进异常信息。</summary>
     public static T ThrowIfError<T>(this ErrorOr<T> result) =>
         result.IsError
-            ? throw new InvalidOperationException(string.Join("；", result.ErrorsOrEmptyList.Select(error => error.Description)))
+            ? throw new InvalidOperationException(
+                string.Join("；", result.ErrorsOrEmptyList.Select(error => $"{error.Code} {error.Description}")))
             : result.Value;
 
     public static void ThrowIfError(this ErrorOr<Success> result)
     {
         if (result.IsError)
         {
-            throw new InvalidOperationException(string.Join("；", result.ErrorsOrEmptyList.Select(error => error.Description)));
+            throw new InvalidOperationException(
+                string.Join("；", result.ErrorsOrEmptyList.Select(error => $"{error.Code} {error.Description}")));
         }
     }
 }

@@ -2,6 +2,7 @@ using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
@@ -261,6 +262,7 @@ public sealed class CommandToolConfigFormatTests
         ErrorOr<ToolPayload> denied = tool.Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
 
         Assert.True(denied.IsError);
+        Assert.Equal(ToolErrorCodes.Path, denied.FirstError.Code);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
     }
 

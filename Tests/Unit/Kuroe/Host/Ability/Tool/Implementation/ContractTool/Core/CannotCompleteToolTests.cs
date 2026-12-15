@@ -53,6 +53,7 @@ public sealed class CannotCompleteToolTests
             }));
 
         Assert.True(result.IsError);
+        Assert.Equal("CannotComplete.Reason", result.FirstError.Code);
         Assert.Equal("上报无法完成时必须给出原因。", result.FirstError.Description);
     }
 

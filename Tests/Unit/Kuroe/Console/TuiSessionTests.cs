@@ -230,7 +230,7 @@ public sealed class TuiSessionTests
         /// <summary>建一套工作目录，给出流程文件时写进配置目录。</summary>
         public static TestWorkspace Create(string? flows)
         {
-            string root = Path.Combine(Path.GetTempPath(), "kuroe-tui-tests", Guid.NewGuid().ToString("N"));
+            string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "tui-session-tests");
             InMemoryWorkspaceFiles files = new();
             TestWorkspace workspace = new(root, files, new InMemoryTaskLeaseStores());
             if (flows is not null)

@@ -14,7 +14,7 @@ public sealed class FlowExamplesTests
     /// <summary>桩流程库给出的安装失败错误码。</summary>
     private const string InstallFailure = "Test.InstallFailure";
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "flow-examples-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     private string ConfigDirectory => Path.Combine(_root, ".kuroe");

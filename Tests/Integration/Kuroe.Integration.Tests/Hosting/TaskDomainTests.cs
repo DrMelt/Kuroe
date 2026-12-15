@@ -33,9 +33,10 @@ public sealed class TaskDomainTests
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Equal(new TaskId(1), id);
-        string tasks = Path.Combine(environment.Root, ".kuroe_tasks");
-        string created = Assert.Single(Directory.GetDirectories(tasks), path => Path.GetFileName(path) != ".records");
-        Assert.Equal(id.Value, Path.GetFileName(created));
+        string created = Assert.Single(
+            environment.Subdirectories(environment.TasksDirectory),
+            name => name != ".records");
+        Assert.Equal(id.Value, created);
     }
 
     [Fact(DisplayName = "用户任务域查不到对话任务及其执行")]

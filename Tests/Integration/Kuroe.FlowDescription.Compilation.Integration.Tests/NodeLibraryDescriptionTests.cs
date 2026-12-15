@@ -11,6 +11,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 using Kuroe.FlowDescription.Compilation.Library;
 
 namespace Kuroe.FlowDescription.Compilation.Integration.Tests;
@@ -99,8 +100,7 @@ public sealed class NodeLibraryDescriptionTests
 
     [Fact(DisplayName = "库执行定义的次数上限非正，未经引用也在库校验阶段拒绝")]
     public void LibraryExecutableWithNonPositiveMaxExecutionsIsRejected() =>
-        Assert.Equal(
-            ["节点库定义 干活库：MaxExecutions 必须是正整数。"],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活库"),
@@ -108,15 +108,12 @@ public sealed class NodeLibraryDescriptionTests
                 Type = LlmType(),
                 Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
                 Spec = new ExecutableSpec { MaxExecutions = 0 },
-            }));
+            }),
+            Library("节点库定义 干活库：MaxExecutions 必须是正整数。"));
 
     [Fact(DisplayName = "库容器定义的非正发布次数上限，未经引用也在库校验阶段拒绝")]
     public void LibraryContainerWithNonPositiveMaxExecutionsIsRejected() =>
-        Assert.Equal(
-            [
-                "节点库定义 干活组：MaxExecutions 必须是正整数。",
-                "节点库定义 干活：输入端口 MODEL_NAME 没有来源。",
-            ],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活组"),
@@ -124,18 +121,19 @@ public sealed class NodeLibraryDescriptionTests
                 Type = ContainerNodeTypes.Type,
                 MaxExecutions = 0,
                 Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
-            }));
+            }),
+            Library("节点库定义 干活组：MaxExecutions 必须是正整数。"),
+            Library("节点库定义 干活：输入端口 MODEL_NAME 没有来源。"));
 
     [Fact(DisplayName = "库容器定义必须声明子节点，缺子节点在库校验阶段拒绝")]
     public void LibraryContainerWithoutChildrenIsRejected() =>
-        Assert.Equal(
-            ["节点库定义 空组：容器节点必须声明子节点。"],
-            LibraryErrors(new NodeSpec { Name = new NodeName("空组"), Label = new NodeLabel("空组"), Type = ContainerNodeTypes.Type }));
+        AssertErrors(
+            LibraryErrors(new NodeSpec { Name = new NodeName("空组"), Label = new NodeLabel("空组"), Type = ContainerNodeTypes.Type }),
+            Library("节点库定义 空组：容器节点必须声明子节点。"));
 
     [Fact(DisplayName = "库执行定义不能声明子节点，子节点只属于容器")]
     public void LibraryExecutableWithChildrenIsRejected() =>
-        Assert.Equal(
-            ["节点库定义 干活库：执行节点与输入节点不能声明子节点，子节点只属于容器。"],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活库"),
@@ -151,15 +149,12 @@ public sealed class NodeLibraryDescriptionTests
                     Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
                     Spec = new ExecutableSpec(),
                 }],
-            }));
+            }),
+            Library("节点库定义 干活库：执行节点与输入节点不能声明子节点，子节点只属于容器。"));
 
     [Fact(DisplayName = "库容器定义的输出必须有来源")]
     public void LibraryContainerWithExecutionFieldsIsRejected() =>
-        Assert.Equal(
-            [
-                "节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。",
-                "节点库定义 干活：输入端口 MODEL_NAME 没有来源。",
-            ],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活组"),
@@ -167,7 +162,9 @@ public sealed class NodeLibraryDescriptionTests
                 Type = ContainerNodeTypes.Type,
                 Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
                 Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
-            }));
+            }),
+            Library("节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。"),
+            Library("节点库定义 干活：输入端口 MODEL_NAME 没有来源。"));
 
     [Fact(DisplayName = "流程名与库作用域名相同时错误仍按流程作用域给出")]
     public void FlowNamedLikeLibraryScopeKeepsFlowErrors()
@@ -175,8 +172,11 @@ public sealed class NodeLibraryDescriptionTests
         ErrorOr<IReadOnlyList<FlowGraph>> compiled = Compile(FlowNamedLikeLibraryScope);
 
         Assert.NotEmpty(compiled.ErrorsOrEmptyList);
-        Assert.All(compiled.ErrorsOrEmptyList,
-            error => Assert.StartsWith("流程 节点库", error.Description));
+        Assert.All(compiled.ErrorsOrEmptyList, error =>
+        {
+            Assert.Equal(FlowErrorCodes.FlowEntry, error.Code);
+            Assert.StartsWith("流程 节点库", error.Description);
+        });
     }
 
     [Fact(DisplayName = "端口绑定值解析外层成员名")]
@@ -886,7 +886,12 @@ public sealed class NodeLibraryDescriptionTests
         { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] } ] } } ] }
         """;
 
-    /// <summary>校验节点库，取错误说明。</summary>
-    private static IReadOnlyList<string> LibraryErrors(params NodeSpec[] library) =>
-        [.. new NodeLibraryExpander().Expand([], library).ErrorsOrEmptyList.Select(error => error.Description)];
+    /// <summary>校验节点库，取错误码与说明。节点库作用的错误都是节点条目错误。</summary>
+    private static IReadOnlyList<(string Code, string Description)> LibraryErrors(params NodeSpec[] library) =>
+        [.. new NodeLibraryExpander().Expand([], library).ErrorsOrEmptyList
+            .Select(error => (error.Code, error.Description))];
+
+    /// <summary>节点库作用域的预期错误：错误码是节点条目错误。</summary>
+    private static (string Code, string Description) Library(string description) =>
+        (FlowErrorCodes.FlowEntry, description);
 }

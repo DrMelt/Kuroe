@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>文本文件内容：编码与 BOM 保持、原文匹配、原文换行与行索引。</summary>
 public sealed class TextFileContentTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "text-file-content-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "读取与写入保留 UTF-8 BOM")]

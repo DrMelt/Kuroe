@@ -71,6 +71,7 @@ public sealed class ExecutionTests
 
         ErrorOr<ExecutionStatus> blocked = requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
         Assert.True(blocked.IsError);
+        Assert.Equal("Tool.Argument", blocked.FirstError.Code);
         Assert.Contains("撤回", blocked.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ExecutionStatus> withdrawn = requests.WithdrawCannotComplete();
@@ -97,6 +98,7 @@ public sealed class ExecutionTests
         ErrorOr<ExecutionStatus> withdrawn = new ExecutionRequestEntry(unit).WithdrawCannotComplete();
 
         Assert.True(withdrawn.IsError);
+        Assert.Equal("Tool.Argument", withdrawn.FirstError.Code);
         Assert.Contains("没有上报无法完成", withdrawn.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -115,6 +117,7 @@ public sealed class ExecutionTests
         ErrorOr<ExecutionStatus> reported = requests.ReportCannotComplete("缺少资料");
 
         Assert.True(reported.IsError);
+        Assert.Equal("Tool.Argument", reported.FirstError.Code);
         Assert.Contains("不能上报无法完成", reported.FirstError.Description, StringComparison.Ordinal);
         Assert.Null(unit.Snapshot().Contract.CannotComplete);
     }
@@ -400,6 +403,7 @@ public sealed class ExecutionTests
             invocation);
 
         Assert.True(result.IsError);
+        Assert.Equal("Execution.Dispatch", result.FirstError.Code);
         Assert.Contains("不一致", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(ExecutionState.Failed, execution.State);
     }

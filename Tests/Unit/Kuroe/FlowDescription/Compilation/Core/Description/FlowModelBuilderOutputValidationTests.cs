@@ -10,6 +10,7 @@ using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.Description;
 
@@ -130,10 +131,9 @@ public sealed class FlowModelBuilderOutputValidationTests
 
         ErrorOr<IReadOnlyList<NodeSpec>> built = new FlowModelBuilder(Types()).BuildLibrary([container]);
 
-        Assert.True(built.IsError);
-        Assert.Equal(
-            ["节点库定义 整体：容器节点不是执行节点，不能声明输出校验规则。"],
-            built.ErrorsOrEmptyList.Select(error => error.Description));
+        AssertErrors(
+            built.ErrorsOrEmptyList,
+            (FlowErrorCodes.FlowEntry, "节点库定义 整体：容器节点不是执行节点，不能声明输出校验规则。"));
     }
 
     [Fact(DisplayName = "引用条目不承载规则")]
@@ -155,10 +155,9 @@ public sealed class FlowModelBuilderOutputValidationTests
 
         ErrorOr<IReadOnlyList<NodeSpec>> built = new FlowModelBuilder(Types()).BuildLibrary([document]);
 
-        Assert.True(built.IsError);
-        Assert.Equal(
-            ["节点库定义 写作：输出校验规则 成稿 的端口名 正文@结论 不能为空或含 @。"],
-            built.ErrorsOrEmptyList.Select(error => error.Description));
+        AssertErrors(
+            built.ErrorsOrEmptyList,
+            (FlowErrorCodes.FlowEntry, "节点库定义 写作：输出校验规则 成稿 的端口名 正文@结论 不能为空或含 @。"));
     }
 
     private static NodeSpec Build(NodeDefinitionDescription document)

@@ -45,7 +45,7 @@ public sealed class CliApplicationTests
     [Fact(DisplayName = "流程清单经命令树运行")]
     public async Task FlowListRunsThroughTheCommandTree()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-cli-tests", Guid.NewGuid().ToString("N"));
+        string root = TestSupport.FixedTestRoot.Of("cli-application-tests");
         TestSupport.InMemoryWorkspaceFiles files = new();
         files.AddFile(Path.Combine(root, ".kuroe", "flows.flow.json"), CliFlows.Done);
 
@@ -60,6 +60,7 @@ public sealed class CliApplicationTests
                 {
                     Files = files,
                     LeaseStores = new TestSupport.InMemoryTaskLeaseStores().Create,
+                    Time = TestSupport.TestTime.Clock(),
                 }));
 
         RootCommand rootCommand = CliCommandLine.Build(application);

@@ -130,8 +130,9 @@ public sealed class ContextTests
 
         var submitted = environment.Tasks.Submit(inputs, new FlowName("默认"), null);
 
-        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
-        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Description == expected);
+        var errors = submitted.ErrorsOrEmptyList;
+        Assert.Contains(errors, error => error.Code == FlowErrorCodes.TaskInput);
+        Assert.Contains(errors, error => error.Description == expected);
     }
 
     [Fact(DisplayName = "省略带默认值的开始端口时，任务输入与执行输入使用默认值")]

@@ -54,8 +54,9 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("退出码 2", result.FirstError.Description);
-        Assert.Contains("错误", result.FirstError.Description);
+        Assert.Equal("Command.Failed", result.FirstError.Code);
+        Assert.Contains("退出码 2", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("错误", result.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "执行交回可解码的成功报告")]
@@ -239,7 +240,8 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("含未映射的变量 missing", result.FirstError.Description);
+        Assert.Equal("Command.Failed", result.FirstError.Code);
+        Assert.Contains("含未映射的变量 missing", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(0, process.Calls);
     }
 
@@ -280,7 +282,11 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("WorkingPath {root}/../escape 不是工作区内的合法路径", result.FirstError.Description);
+        Assert.Equal("Command.Failed", result.FirstError.Code);
+        Assert.Contains(
+            "WorkingPath {root}/../escape 不是工作区内的合法路径",
+            result.FirstError.Description,
+            StringComparison.Ordinal);
         Assert.Equal(0, process.Calls);
     }
 
@@ -342,7 +348,8 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("不是工作区内的合法路径", result.FirstError.Description);
+        Assert.Equal("Command.Failed", result.FirstError.Code);
+        Assert.Contains("不是工作区内的合法路径", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(0, process.Calls);
     }
 

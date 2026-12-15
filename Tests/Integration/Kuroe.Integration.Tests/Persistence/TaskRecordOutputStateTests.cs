@@ -47,49 +47,33 @@ public sealed class TaskRecordOutputStateTests
     [Fact(DisplayName = "恢复后的执行最终产出由输出状态与执行端口计算")]
     public async Task RestoredExecutionsAssembleTheirOutputFromTheStoredState()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-        TestEnvironment first = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true, root: root);
+        using TestEnvironment first = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
+        TaskId id = first.Submit("恢复输出状态");
+        await first.SettleAsync(id);
+        await first.Tasks.ShutdownAsync();
 
-        try
+        using TestEnvironment second = TestEnvironment.Create(
+            TestFlows.PortFlow,
+            seedCatalog: false,
+            persistTasks: true,
+            root: first.Root,
+            files: first.Files,
+            leases: first.Leases);
+        WorkTask restored = second.Registry.Find(id).ThrowIfError();
+        IReadOnlyList<KernelExecutionSnapshot> succeeded =
+        [
+            .. restored.Executions
+                .Select(execution => execution.Snapshot())
+                .Where(snapshot => snapshot.State == ExecutionState.Succeeded),
+        ];
+
+        Assert.NotEmpty(succeeded);
+        Assert.All(succeeded, snapshot =>
         {
-            TaskId id = first.Submit("恢复输出状态");
-            await first.SettleAsync(id);
-            await first.Tasks.ShutdownAsync();
-
-            using TestEnvironment second = TestEnvironment.Create(
-                TestFlows.PortFlow,
-                seedCatalog: false,
-                persistTasks: true,
-                root: root);
-            WorkTask restored = second.Registry.Find(id).ThrowIfError();
-            IReadOnlyList<KernelExecutionSnapshot> succeeded =
-            [
-                .. restored.Executions
-                    .Select(execution => execution.Snapshot())
-                    .Where(snapshot => snapshot.State == ExecutionState.Succeeded),
-            ];
-
-            Assert.NotEmpty(succeeded);
-            Assert.All(succeeded, snapshot =>
-            {
-                ExecutionOutput? output = snapshot.Output;
-                Assert.NotNull(output);
-                Assert.Equal(ExpectedPorts(snapshot), output.Values.Select(value => value.Port));
-            });
-        }
-        finally
-        {
-            first.Dispose();
-
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // 第二个实例可能已经清理临时目录
-            }
-        }
+            ExecutionOutput? output = snapshot.Output;
+            Assert.NotNull(output);
+            Assert.Equal(ExpectedPorts(snapshot), output.Values.Select(value => value.Port));
+        });
     }
 
     /// <summary>按执行请求的输出端口声明序取已产出端口，作为最终产出的期望顺序。</summary>

@@ -4,13 +4,24 @@ using Xunit;
 
 namespace FileSystem.Tests;
 
-/// <summary>系统文件访问的薄适配：编码与 BOM、目录枚举、文件事实与写入移动删除。</summary>
+/// <summary>系统文件访问的薄适配：编码与 BOM、目录枚举、文件事实与写入移动删除。本类验证的就是系统磁盘适配本身。</summary>
 public sealed class SystemWorkspaceFilesTests : IDisposable
 {
     private readonly SystemWorkspaceFiles _files = new();
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(
+        Path.GetTempPath(),
+        "kuroe-tests",
+        "filesystem-system-workspace-files");
 
-    public SystemWorkspaceFilesTests() => _files.CreateDirectory(_root);
+    public SystemWorkspaceFilesTests()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+
+        _files.CreateDirectory(_root);
+    }
 
     [Fact(DisplayName = "写入文本使用编码前导")]
     public void WriteTextUsesTheEncodingPreamble()
@@ -164,7 +175,7 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
         }
         catch (IOException)
         {
-            // 临时目录可能已被清理或占用，收尾不再上报
+            // 固定根目录可能已被清理或占用，收尾不再上报
         }
     }
 }

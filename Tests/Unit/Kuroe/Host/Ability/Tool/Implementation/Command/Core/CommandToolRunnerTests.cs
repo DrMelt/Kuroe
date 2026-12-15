@@ -62,6 +62,7 @@ public sealed class CommandToolRunnerTests
         ErrorOr<ToolPayload> result = Invoke(definition, Root(), Given(("text", value)), process);
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Execute, result.FirstError.Code);
         Assert.Equal($"命令：cmd echo {expected}\n无法启动 cmd。", result.FirstError.Description);
     }
 
@@ -262,6 +263,7 @@ public sealed class CommandToolRunnerTests
             process);
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Path, result.FirstError.Code);
         Assert.Contains("不在工作路径内", result.FirstError.Description, StringComparison.Ordinal);
         Assert.False(process.Called);
     }
@@ -282,6 +284,7 @@ public sealed class CommandToolRunnerTests
         ErrorOr<ToolPayload> result = Invoke(definition, Root(), Given(), process);
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Path, result.FirstError.Code);
         Assert.Contains(
             "工作路径 ../escape 不是工作区内的合法路径",
             result.FirstError.Description,
@@ -312,6 +315,7 @@ public sealed class CommandToolRunnerTests
         ErrorOr<ToolPayload> blocked = Invoke(definition, root, Given(("path", "docs/b.txt")), denied);
 
         Assert.True(blocked.IsError);
+        Assert.Equal(ToolErrorCodes.Path, blocked.FirstError.Code);
         Assert.Contains("白名单", blocked.FirstError.Description, StringComparison.Ordinal);
         Assert.False(denied.Called);
     }
@@ -330,6 +334,7 @@ public sealed class CommandToolRunnerTests
             process);
 
         Assert.True(result.IsError);
+        Assert.Equal(ToolErrorCodes.Path, result.FirstError.Code);
         Assert.Contains("docs/b", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains("白名单", result.FirstError.Description, StringComparison.Ordinal);
         Assert.False(process.Called);
@@ -365,7 +370,7 @@ public sealed class CommandToolRunnerTests
     }
 
     /// <summary>临时测试根目录，路径不需要实际存在。</summary>
-    private static string Root() => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    private static string Root() => Path.Combine(Path.GetTempPath(), "kuroe-tests", "command-tool-runner-tests");
 
     /// <summary>测试用的命令定义，程序固定，超时与输出上限可调。</summary>
     private static CommandToolDefinition Definition(int timeoutSeconds = 5, int outputLimit = 200) =>

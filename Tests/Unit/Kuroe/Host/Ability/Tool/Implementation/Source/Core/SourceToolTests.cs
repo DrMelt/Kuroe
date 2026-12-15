@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Source.Tests;
 /// <summary>导出资料的查阅工具：列出导出目录内的路径与按行号范围读取原文，路径限制在导出目录内。</summary>
 public sealed class SourceToolTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "source-tool-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "列源码目录列出根条目")]
@@ -252,7 +252,7 @@ public sealed class SourceToolTests
 
         Assert.Contains("不在导出目录内", output);
 
-        string outside = Path.Combine(Path.GetTempPath(), $"kuroe-source-{Guid.NewGuid():N}.cs");
+        string outside = Path.Combine(Path.GetTempPath(), "kuroe-tests", "source-outside.cs");
         Assert.Contains("不在导出目录内", Call("ReadSourceFile", ("path", outside)));
     }
 

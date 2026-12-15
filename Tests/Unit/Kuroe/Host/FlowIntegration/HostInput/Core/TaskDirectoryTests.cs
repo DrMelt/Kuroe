@@ -9,7 +9,7 @@ namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
 /// <summary>任务工作目录的命名与建立。</summary>
 public sealed class TaskDirectoryTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "task-directory-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "无关目录被忽略")]
@@ -45,7 +45,7 @@ public sealed class TaskDirectoryTests
     [Fact(DisplayName = "根被文件占用时报告工作区错误")]
     public void ARootOccupiedByAFileReportsTheWorkspaceError()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "task-directory-tests-occupied");
         _files.AddFile(root, "occupied");
 
         TaskDirectory directory = TaskDirectory.Create(root, _files).Value;

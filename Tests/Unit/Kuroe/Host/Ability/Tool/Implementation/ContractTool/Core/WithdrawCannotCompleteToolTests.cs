@@ -49,6 +49,7 @@ public sealed class WithdrawCannotCompleteToolTests
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
         Assert.True(result.IsError);
+        Assert.Equal("CannotComplete.Reason", result.FirstError.Code);
         Assert.Equal("本轮没有上报无法完成。", result.FirstError.Description);
     }
 

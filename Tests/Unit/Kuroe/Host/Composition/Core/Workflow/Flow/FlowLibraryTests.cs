@@ -76,7 +76,7 @@ public sealed class FlowLibraryTests
     private static void WithLibraryFiles(
         Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
     {
-        string root = Path.Combine(Path.GetTempPath(), $"kuroe-isolation-{Guid.NewGuid():N}");
+        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "flow-library-tests");
         string config = Path.Combine(root, ".kuroe");
         string flowsFile = Path.Combine(config, "flows.flow.json");
         TestSupport.InMemoryWorkspaceFiles files = new();

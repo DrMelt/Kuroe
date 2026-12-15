@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Persistence;
 
-/// <summary>存档文件随任务清理一起删除。</summary>
+/// <summary>存档文件随任务清理一起删除。存档落在内存文件访问上。</summary>
 public sealed class TaskRecordCleanupTests : IDisposable
 {
     private static readonly TaskRecordCodec Codec = Flow.TestSupport.TaskRecordCodecs.Codec();
@@ -16,8 +16,8 @@ public sealed class TaskRecordCleanupTests : IDisposable
     {
         TaskId id = _environment.Submit("清理任务");
         await _environment.SettleAsync(id);
-        string directory = Path.Combine(_environment.Root, ".kuroe_tasks", ".records");
-        FileTaskRecordStore store = new(directory, Codec, new FileSystem.SystemWorkspaceFiles());
+        string directory = _environment.PathOf(".kuroe_tasks", ".records");
+        FileTaskRecordStore store = new(directory, Codec, _environment.Files);
         await _environment.Records.FlushAsync(id);
         Assert.Contains(store.ReadAll().Records, record => record.Identity.Id == id);
 
@@ -25,7 +25,7 @@ public sealed class TaskRecordCleanupTests : IDisposable
 
         Assert.DoesNotContain(store.ReadAll().Records, record => record.Identity.Id == id);
         string recordFile = Path.Combine(directory, $"{id.Value}{Codec.FileExtension}");
-        Assert.False(File.Exists(recordFile), $"{recordFile} 不应存在。");
+        Assert.False(_environment.FileExists(recordFile), $"{recordFile} 不应存在。");
     }
 
     public void Dispose() => _environment.Dispose();

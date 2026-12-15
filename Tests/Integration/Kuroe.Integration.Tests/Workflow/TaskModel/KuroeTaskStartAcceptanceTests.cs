@@ -17,8 +17,6 @@ public sealed class KuroeTaskStartAcceptanceTests
             new FlowName("默认"),
             null);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal("Runtime.Model", submitted.FirstError.Code);
-        Assert.Equal("当前未选择模型。", submitted.FirstError.Description);
+        submitted.AssertError("Runtime.Model", "当前未选择模型。");
     }
 }

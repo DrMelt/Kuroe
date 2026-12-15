@@ -98,7 +98,8 @@ public sealed class WorkingPathTests
             [PathVariables.RootName]);
 
         Assert.True(resolved.IsError);
-        Assert.Contains("含未映射的路径变量", resolved.FirstError.Description, StringComparison.Ordinal);
+        Assert.Equal("Path", resolved.FirstError.Code);
+        Assert.Equal("工作路径 {缺少}/src 含未映射的路径变量。", resolved.FirstError.Description);
     }
 
     [Fact(DisplayName = "工作路径越出工作区时拒绝")]
@@ -113,7 +114,8 @@ public sealed class WorkingPathTests
             [PathVariables.RootName]);
 
         Assert.True(resolved.IsError);
-        Assert.Contains("不是工作区内的合法路径", resolved.FirstError.Description, StringComparison.Ordinal);
+        Assert.Equal("Path", resolved.FirstError.Code);
+        Assert.Equal("工作路径 ../escape 不是工作区内的合法路径。", resolved.FirstError.Description);
     }
 
     [Fact(DisplayName = "工作路径可以是根变量所在的上级工作区目录")]
@@ -143,11 +145,12 @@ public sealed class WorkingPathTests
             [PathVariables.RootName]);
 
         Assert.True(resolved.IsError);
-        Assert.Contains("路径变量 root 未连接或为空", resolved.FirstError.Description, StringComparison.Ordinal);
+        Assert.Equal("Path", resolved.FirstError.Code);
+        Assert.Equal("路径变量 root 未连接或为空。", resolved.FirstError.Description);
     }
 
     private static string Workspace() =>
-        Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+        Path.Combine(Path.GetTempPath(), "kuroe-tests", "working-path-tests");
 
     private static Func<string, string?> Variable(params (string Name, string Value)[] values)
     {

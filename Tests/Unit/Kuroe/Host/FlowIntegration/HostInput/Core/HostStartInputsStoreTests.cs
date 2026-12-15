@@ -9,7 +9,7 @@ namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
 /// <summary>hostStartInputs.json 的读取：文件不存在或空对象没有表项，结构、名字与值的问题一次给全。</summary>
 public sealed class HostStartInputsStoreTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "host-start-inputs-store-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     private string FilePath => Path.Combine(_root, "hostStartInputs.json");

@@ -136,7 +136,7 @@ public sealed class ToolFilePathScopeTests
 
     /// <summary>临时测试根目录，路径不需要实际存在。</summary>
     private static ResolvedPath Root() =>
-        ResolvedPath.FromAbsolute(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+        ResolvedPath.FromAbsolute(Path.Combine(Path.GetTempPath(), "kuroe-tests", "tool-file-path-scope-tests"));
 
     private static PathArgument P(string value) =>
         PathArgument.Create(value, "path").Value;

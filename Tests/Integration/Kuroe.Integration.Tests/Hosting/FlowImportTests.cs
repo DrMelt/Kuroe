@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;
 
-/// <summary>流程文件的加载与导入：真实工作目录、同名覆盖与相对路径解析。</summary>
+/// <summary>流程文件的加载与导入：内存工作区、同名覆盖与相对路径解析。</summary>
 public sealed class FlowImportTests
 {
     [Fact(DisplayName = "加载并导入自定义流程定义")]
@@ -19,30 +19,24 @@ public sealed class FlowImportTests
         using TestEnvironment environment = TestEnvironment.Create(SingleFunnelFlow);
         Assert.Contains(environment.FlowCatalog.All(), flow => flow.Name == new FlowName("默认"));
 
-        string source = Path.Combine(Path.GetTempPath(), $"kuroe-flow-{Guid.NewGuid():N}.flow.json");
-        Write(source, TwoCustomFlows);
-        try
-        {
-            FlowImport imported = environment.Flows.Import(source).ThrowIfError();
+        string source = environment.PathOf("two.flow.json");
+        Write(environment, "two.flow.json", TwoCustomFlows);
 
-            Assert.Single(imported.Flows);
-            Assert.Contains(environment.FlowCatalog.All(), flow => flow.Name == new FlowName("两级"));
-            IReadOnlyList<NodeSpec>? nodes = environment.FlowCatalog.Find(new FlowName("两级"))
-                .ThrowIfError().RootNode.Nodes;
-            Assert.NotNull(nodes);
-            Assert.Equal(2, nodes.Count);
-        }
-        finally
-        {
-            File.Delete(source);
-        }
+        FlowImport imported = environment.Flows.Import(source).ThrowIfError();
+
+        Assert.Single(imported.Flows);
+        Assert.Contains(environment.FlowCatalog.All(), flow => flow.Name == new FlowName("两级"));
+        IReadOnlyList<NodeSpec>? nodes = environment.FlowCatalog.Find(new FlowName("两级"))
+            .ThrowIfError().RootNode.Nodes;
+        Assert.NotNull(nodes);
+        Assert.Equal(2, nodes.Count);
     }
 
     [Fact(DisplayName = "输入节点挂点的环：回复回边两侧都声明 Signal，载入后类型保持，写回文件仍写 Signal")]
     public void LoopWithInputNodeLoads()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "flows.flow.json"), LoopWithInputNode);
+        Write(environment, "flows.flow.json", LoopWithInputNode);
 
         environment.Flows.Import("flows.flow.json").ThrowIfError();
 
@@ -53,7 +47,8 @@ public sealed class FlowImportTests
         Assert.Equal(PortTypes.Signal, rootNodes[0].Inputs.Find(new PortName("回复"))?.Type);
         Assert.Equal(PortTypes.Signal, rootNodes[1].Outputs.Find(new PortName("回复"))?.Type);
 
-        string text = File.ReadAllText(Path.Combine(KuroePaths.At(environment.Root).ConfigDirectory, "flows.flow.json"));
+        string text = environment.Files.ReadText(
+            Path.Combine(KuroePaths.At(environment.Root).ConfigDirectory, "flows.flow.json"));
         Assert.Contains("\"Type\": \"Signal\"", text);
     }
 
@@ -71,7 +66,7 @@ public sealed class FlowImportTests
     public void ImportResolvesARelativePathAgainstTheWorkDirectory()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
+        Write(environment, "extra.flow.json", ExtraFlow);
 
         FlowImport imported = environment.Flows.Import("extra.flow.json").ThrowIfError();
 
@@ -83,7 +78,7 @@ public sealed class FlowImportTests
     public void ImportReportsNewFlow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "extra.flow.json"), ExtraFlow);
+        Write(environment, "extra.flow.json", ExtraFlow);
 
         FlowImport imported = environment.Flows.Import("extra.flow.json").ThrowIfError();
 
@@ -95,7 +90,7 @@ public sealed class FlowImportTests
     public void ImportReportsOverwrittenFlow()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "flows.flow.json"), OverwritingFlow);
+        Write(environment, "flows.flow.json", OverwritingFlow);
 
         FlowImport imported = environment.Flows.Import("flows.flow.json").ThrowIfError();
 
@@ -107,32 +102,30 @@ public sealed class FlowImportTests
     public void ImportRejectsAFileWithBothSections()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "both.flow.json"), """{ "Nodes": [], "Flows": [] }""");
+        Write(environment, "both.flow.json", """{ "Nodes": [], "Flows": [] }""");
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("both.flow.json");
 
-        Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowFormat);
+        imported.AssertErrorCode(FlowErrorCodes.FlowFormat);
     }
 
     [Fact(DisplayName = "导入拒绝重复的流程名")]
     public void ImportRejectsDuplicatedFlowNames()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "duplicated.flow.json"), DuplicateImportedFlows);
+        Write(environment, "duplicated.flow.json", DuplicateImportedFlows);
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("duplicated.flow.json");
 
-        Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowName);
+        imported.AssertErrorCode(FlowErrorCodes.FlowName);
     }
 
     [Fact(DisplayName = "导入保存后保持库与引用形状")]
     public void ImportKeepsLibraryAndReferenceShapeOnSave()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        Write(Path.Combine(environment.Root, "library.node.json"), LibraryNodes);
-        Write(Path.Combine(environment.Root, "flows.flow.json"), LibraryFlows);
+        Write(environment, "library.node.json", LibraryNodes);
+        Write(environment, "flows.flow.json", LibraryFlows);
 
         FlowImport nodeImport = environment.Flows.Import("library.node.json").ThrowIfError();
         Assert.Equal(["执行", "交付"], nodeImport.Nodes);
@@ -142,10 +135,10 @@ public sealed class FlowImportTests
         Assert.Single(flowImport.Flows);
 
         KuroePaths paths = KuroePaths.At(environment.Root);
-        string nodesText = File.ReadAllText(Path.Combine(paths.ConfigDirectory, "library.node.json"));
+        string nodesText = environment.Files.ReadText(Path.Combine(paths.ConfigDirectory, "library.node.json"));
         Assert.Contains("\"Nodes\"", nodesText);
 
-        string flowsText = File.ReadAllText(Path.Combine(paths.ConfigDirectory, "flows.flow.json"));
+        string flowsText = environment.Files.ReadText(Path.Combine(paths.ConfigDirectory, "flows.flow.json"));
         Assert.Multiple(
             () => Assert.Contains("\"Flows\"", flowsText),
             () => Assert.Contains("\"Use\"", flowsText),
@@ -179,14 +172,19 @@ public sealed class FlowImportTests
     public void ImportRejectsFlowReferencingLibraryNodeOutsideTheFile()
     {
         using TestEnvironment environment = TestEnvironment.Create(LibraryNodes);
-        Write(Path.Combine(environment.Root, "reuse.flow.json"), LibraryReferenceOnlyFlow);
+        Write(environment, "reuse.flow.json", LibraryReferenceOnlyFlow);
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("reuse.flow.json");
 
-        Assert.Equal(
-            [FlowErrorCodes.FlowEntry],
-            imported.ErrorsOrEmptyList.Select(error => error.Code));
+        Assert.True(imported.IsError);
+        Assert.Equal([FlowErrorCodes.FlowEntry], imported.ErrorsOrEmptyList.Select(error => error.Code));
     }
+
+    /// <summary>把测试夹具按默认规则补齐后写入内存工作区。</summary>
+    private static void Write(TestEnvironment environment, string relative, string text) =>
+        environment.WriteFile(
+            environment.PathOf(relative),
+            FlowTestDefaults.EnsureFromInputsJson(LlmTestDefaults.ApplyJson(text)));
 
     private const string SingleFunnelFlow = """
         {
@@ -239,6 +237,7 @@ public sealed class FlowImportTests
           { "Name": "分析", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] }
         ] } } ] }
         """;
+
     private const string ExtraFlow = """
         { "Flows": [
           { "Name": "额外", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
@@ -307,7 +306,4 @@ public sealed class FlowImportTests
           ]
         }
         """;
-
-    private static void Write(string path, string text) =>
-        File.WriteAllText(path, FlowTestDefaults.EnsureFromInputsJson(LlmTestDefaults.ApplyJson(text)));
 }

@@ -12,7 +12,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>根目录内的文本搜索：范围展开、后缀过滤、字面匹配与数量上限。</summary>
 public sealed class FileSearchTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "file-search-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "搜索按路径顺序返回匹配")]

@@ -58,7 +58,7 @@ public sealed class CatalogTests
     [Fact(DisplayName = "旧目录缺少提供方模型名时读回本地名")]
     public void LegacyCatalogWithoutTheProviderModelNameReadsBackTheLocalName()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "catalog-tests");
         KuroePaths paths = KuroePaths.At(root);
         InMemoryWorkspaceFiles files = new();
         files.AddFile(paths.CatalogFile, """

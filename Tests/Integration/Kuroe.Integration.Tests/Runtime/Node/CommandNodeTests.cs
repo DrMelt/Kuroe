@@ -21,8 +21,8 @@ public sealed class CommandNodeTests
 
         Assert.Equal(TaskState.Done, done.State);
 
-        Assert.Equal(Version, File.ReadAllText(Path.Combine(environment.Root, "out", "version.txt")));
-        Assert.Equal(Version, File.ReadAllText(Path.Combine(environment.Root, "out", "completed.txt")));
+        Assert.Equal(Version, environment.ReadFile(environment.PathOf("out", "version.txt")));
+        Assert.Equal(Version, environment.ReadFile(environment.PathOf("out", "completed.txt")));
     }
 
     [Fact(DisplayName = "缺少程序时任务阻塞并记录原因")]
@@ -37,7 +37,8 @@ public sealed class CommandNodeTests
 
         Assert.Contains(blocked.RecordEntries,
             entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("无法启动"));
-        Assert.False(File.Exists(Path.Combine(environment.Root, "out", "completed.txt")), $"{Path.Combine(environment.Root, "out", "completed.txt")} 不应存在。");
+        string completed = environment.PathOf("out", "completed.txt");
+        Assert.False(environment.FileExists(completed), $"{completed} 不应存在。");
     }
 
     /// <summary>进程替身：一律给出固定版本输出。</summary>

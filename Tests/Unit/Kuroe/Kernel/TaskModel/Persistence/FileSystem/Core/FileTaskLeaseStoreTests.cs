@@ -8,7 +8,9 @@ namespace Kuroe.Kernel.TaskModel.Persistence.FileSystem.Tests;
 /// <summary>任务租约的文件实现：独占、释放与锁文件保留。</summary>
 public sealed class FileTaskLeaseStoreTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private const string RootName = "file-task-lease-store-tests";
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", RootName);
 
     [Fact(DisplayName = "获取后释放保留锁文件")]
     public void AcquireThenReleaseKeepsTheLockFile()

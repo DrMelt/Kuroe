@@ -87,7 +87,7 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "含非数据端口的开始节点被拒绝")]
     public void StartWithNonDataPortIsRejected() =>
         Assert.Equal(
-            ["流程 默认：开始端口 目标 的动态类型只能是 Text 或 Signal，常量端口可以使用任意类型。"],
+            [BodyError("开始端口 目标 的动态类型只能是 Text 或 Signal，常量端口可以使用任意类型。")],
             Errors(new FlowDefinition(new FlowName("默认"), null,
                 [ContextPort("目标")], Container("整体", Exec("干活", new ExecutableSpec()) with { From = [] }))));
 
@@ -121,13 +121,13 @@ public sealed class FlowRulesTests
     [Fact(DisplayName = "空白值的开始端口被拒绝")]
     public void StartWithBlankValueIsRejected() =>
         Assert.Equal(
-            ["流程 默认：开始端口 背景 的 Value 不能为空。"],
+            [BodyError("开始端口 背景 的 Value 不能为空。")],
             Errors(StartFlow([StartOutput, P("背景") with { Value = " " }])));
 
     [Fact(DisplayName = "重复的开始端口被拒绝")]
     public void StartWithDuplicatePortIsRejected() =>
         Assert.Equal(
-            ["流程 默认：开始端口 背景 重复。"],
+            [BodyError("开始端口 背景 重复。")],
             Errors(StartFlow([StartOutput, P("背景") with { Value = "成员" }, P("背景") with { Value = "目标" }])));
 
     [Fact(DisplayName = "开始端口名可以取宿主输入名，流程编译不把命名当作绑定")]
@@ -684,15 +684,20 @@ public sealed class FlowRulesTests
         new(new FlowName("默认"), null, ports,
             Container("整体", Exec("干活", new ExecutableSpec())));
 
-    /// <summary>流程内某个节点的错误说明。</summary>
-    private static string NodeError(string node, string message) =>
-        $"流程 默认 的节点 {node}：{message}";
+    /// <summary>流程内某个节点的预期错误：错误码是节点条目错误，说明是节点作用域文本。</summary>
+    private static (string Code, string Description) NodeError(string node, string message) =>
+        (FlowErrorCodes.FlowEntry, $"流程 默认 的节点 {node}：{message}");
 
-    /// <summary>根容器 整体 的直接成员的错误说明，节点按树路径展示。</summary>
-    private static string MemberError(string node, string message) =>
+    /// <summary>根容器 整体 的直接成员的预期错误，节点按树路径展示。</summary>
+    private static (string Code, string Description) MemberError(string node, string message) =>
         NodeError($"整体/{node}", message);
 
-    /// <summary>校验流程，取错误说明。类型规则按引擎内置类型注册表判定。</summary>
-    private static IReadOnlyList<string> Errors(FlowDefinition flow) =>
-        [.. new FlowGraphCompiler(new FlowSemanticsAnalyzer()).Compile(flow).ErrorsOrEmptyList.Select(error => error.Description)];
+    /// <summary>流程整体的预期错误：错误码是流程组合错误，说明是流程作用域文本。</summary>
+    private static (string Code, string Description) BodyError(string message) =>
+        (FlowErrorCodes.FlowComposition, $"流程 默认：{message}");
+
+    /// <summary>校验流程，取全部错误的错误码与说明。类型规则按引擎内置类型注册表判定。</summary>
+    private static IReadOnlyList<(string Code, string Description)> Errors(FlowDefinition flow) =>
+        [.. new FlowGraphCompiler(new FlowSemanticsAnalyzer()).Compile(flow).ErrorsOrEmptyList
+            .Select(error => (error.Code, error.Description))];
 }

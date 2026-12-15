@@ -24,7 +24,7 @@ public sealed class FileExecutionRunnerTests
     private static readonly NodePath TargetPath = NodePath.Of("整体", "节点");
     private static readonly PortName ContentPort = new("正文");
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "file-execution-runner-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
     private readonly Entry _entry = new();
 
@@ -117,7 +117,7 @@ public sealed class FileExecutionRunnerTests
 
         Assert.True(result.IsError);
         Assert.Equal("File.Failed", result.FirstError.Code);
-        Assert.Contains("读取 {root}/missing.txt 失败", result.FirstError.Description);
+        Assert.Contains("读取 {root}/missing.txt 失败", result.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "读取按声明上限截断")]
@@ -160,7 +160,11 @@ public sealed class FileExecutionRunnerTests
             .ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("Path {root}/../escape.txt 不是工作区内的合法路径", result.FirstError.Description);
+        Assert.Equal("File.Failed", result.FirstError.Code);
+        Assert.Contains(
+            "Path {root}/../escape.txt 不是工作区内的合法路径",
+            result.FirstError.Description,
+            StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "文件执行变量根在工作区之外失败")]
@@ -174,7 +178,8 @@ public sealed class FileExecutionRunnerTests
             .ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("不是工作区内的合法路径", result.FirstError.Description);
+        Assert.Equal("File.Failed", result.FirstError.Code);
+        Assert.Contains("不是工作区内的合法路径", result.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "已取消执行不读取")]
@@ -233,7 +238,8 @@ public sealed class FileExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.True(result.IsError);
-        Assert.Contains("写入内容超过上限 100 字符", result.FirstError.Description);
+        Assert.Equal("File.Failed", result.FirstError.Code);
+        Assert.Contains("写入内容超过上限 100 字符", result.FirstError.Description, StringComparison.Ordinal);
         Assert.False(_files.FileExists(Path.Combine(_root, "out.txt")));
 
         FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);

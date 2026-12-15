@@ -13,7 +13,7 @@ namespace Kuroe.Host.Composition.Tests.Configuration;
 /// <summary>偏好路径、声明表与用户层形状的一致性。</summary>
 public sealed class SettingsTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "settings-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
     private readonly SettingsProvider _settings;
 

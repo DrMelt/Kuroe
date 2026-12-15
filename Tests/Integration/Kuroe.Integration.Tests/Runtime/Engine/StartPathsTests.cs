@@ -57,9 +57,9 @@ public sealed class StartPathsTests
         TaskId id = environment.Submit("整理目录");
         TaskSnapshot task = environment.Settle(id);
         IGraphExecution execution = Assert.Single(environment.Runner.Started);
-        string taskDirectory = Assert.Single(
-            Directory.GetDirectories(Path.Combine(environment.Root, ".kuroe_tasks")),
-            path => Path.GetFileName(path) != ".records");
+        string taskDirectory = Path.Combine(
+            environment.TasksDirectory,
+            Assert.Single(environment.Subdirectories(environment.TasksDirectory), name => name != ".records"));
 
         Assert.Equal(TaskState.Done, task.State);
         Assert.NotNull(task.StartTexts);
@@ -82,9 +82,9 @@ public sealed class StartPathsTests
             new FlowName("默认"),
             null);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal(FlowErrorCodes.TaskInput, submitted.FirstError.Code);
-        Assert.Equal("开始端口 启动 由宿主提供，不接受提交输入。", submitted.FirstError.Description);
+        submitted.AssertError(
+            FlowErrorCodes.TaskInput,
+            "开始端口 启动 由宿主提供，不接受提交输入。");
     }
 
     [Fact(DisplayName = "开始端口名与宿主输入名相同但不在表里时按普通用户输入处理，不接受宿主值")]
@@ -94,9 +94,7 @@ public sealed class StartPathsTests
 
         ErrorOr<TaskSnapshot> missing = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
-        Assert.True(missing.IsError);
-        Assert.Equal(FlowErrorCodes.TaskInput, missing.FirstError.Code);
-        Assert.Equal("开始端口 WORKSPACE_PATH 没有输入。", missing.FirstError.Description);
+        missing.AssertError(FlowErrorCodes.TaskInput, "开始端口 WORKSPACE_PATH 没有输入。");
 
         TaskId id = environment.Submit(new StartInputs(
         [
@@ -130,9 +128,9 @@ public sealed class StartPathsTests
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
-        Assert.Equal("流程 默认 的开始入口没有声明开始输入表里的端口 未声明。", submitted.FirstError.Description);
+        submitted.AssertError(
+            ErrorCodes.TaskStartInput,
+            "流程 默认 的开始入口没有声明开始输入表里的端口 未声明。");
     }
 
     [Fact(DisplayName = "表里的宿主输入名必须受支持，提交时报告")]
@@ -143,9 +141,9 @@ public sealed class StartPathsTests
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
-        Assert.Equal("流程 默认 的开始端口 启动 引用了不受支持的宿主输入 NOPE。", submitted.FirstError.Description);
+        submitted.AssertError(
+            ErrorCodes.TaskStartInput,
+            "流程 默认 的开始端口 启动 引用了不受支持的宿主输入 NOPE。");
     }
 
     [Fact(DisplayName = "非 Text 开始端口不能由宿主给值，提交时报告而不是丢弃")]
@@ -156,9 +154,9 @@ public sealed class StartPathsTests
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
-        Assert.Equal("流程 默认 的开始端口 触发 不是 Text 端口，不能由宿主给值。", submitted.FirstError.Description);
+        submitted.AssertError(
+            ErrorCodes.TaskStartInput,
+            "流程 默认 的开始端口 触发 不是 Text 端口，不能由宿主给值。");
     }
 
     [Fact(DisplayName = "带固定值的开始端口不能进表，提交时报告")]
@@ -169,9 +167,9 @@ public sealed class StartPathsTests
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "整理目录"), new FlowName("默认"), null);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, submitted.FirstError.Code);
-        Assert.Equal("流程 默认 的开始端口 环境 带固定值，不能由宿主给值。", submitted.FirstError.Description);
+        submitted.AssertError(
+            ErrorCodes.TaskStartInput,
+            "流程 默认 的开始端口 环境 带固定值，不能由宿主给值。");
     }
 
     /// <summary>开始端口名取宿主输入名，但表里没有该流程的表项，端口按用户输入处理。</summary>
@@ -344,12 +342,12 @@ public sealed class StartPathsTests
 
         TaskId id = environment.Submit("写入任务目录");
         TaskSnapshot done = environment.Settle(id);
-        string taskDirectory = Assert.Single(
-            Directory.GetDirectories(Path.Combine(environment.Root, ".kuroe_tasks")),
-            path => Path.GetFileName(path) != ".records");
+        string taskDirectory = Path.Combine(
+            environment.TasksDirectory,
+            Assert.Single(environment.Subdirectories(environment.TasksDirectory), name => name != ".records"));
 
         Assert.Equal(TaskState.Done, done.State);
-        Assert.Equal("正文产出", File.ReadAllText(Path.Combine(taskDirectory, "out", "result.txt")));
+        Assert.Equal("正文产出", environment.ReadFile(Path.Combine(taskDirectory, "out", "result.txt")));
     }
 
     /// <summary>任务启动时的开始端口文本，任务没有开始端口文本时失败。</summary>
