@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-    GraphFlow["图流程<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Library,Persistence,Record}"]
+    GraphFlow["图流程<br>Kuroe/Flow/{Catalog,Compilation,Control,Graph,Persistence,Record}"]
     MafFlow["MAF 流程<br>Kuroe/Maf/{Compilation,Control,Definition,Persistence,Record}"]
     CodeFlow["代码流程存档<br>Kuroe/CodeFlow"]
 ```

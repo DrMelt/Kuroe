@@ -15,7 +15,7 @@
     <ProjectReference Include="..\..\..\..\Source\Kuroe\Flow\Control\Core\Kuroe.Flow.Control.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\FlowIntegration\GraphFlow\Core\Kuroe.Host.FlowIntegration.GraphFlow.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\FlowIntegration\Example\Core\Kuroe.Host.FlowIntegration.Example.csproj" />
-        <ProjectReference Include="..\..\..\..\Source\Kuroe\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\FlowIntegration\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Kernel\TaskModel\Persistence\FileSystem\Core\Kuroe.Kernel.TaskModel.Persistence.FileSystem.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Kernel\TaskModel\Persistence\FileSystem\Contract\Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Kernel\TaskModel\Persistence\Serialization\Json\Core\Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.csproj" />

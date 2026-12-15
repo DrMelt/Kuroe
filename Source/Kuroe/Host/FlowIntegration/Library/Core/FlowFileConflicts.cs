@@ -1,8 +1,8 @@
 using ErrorOr;
-using Kuroe.Flow.Library.FileSystem;
+using Kuroe.Host.FlowIntegration.Library.FileSystem.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 
-namespace Kuroe.Flow.Library;
+namespace Kuroe.Host.FlowIntegration.Library;
 
 /// <summary>跨文件标识冲突：节点定义名与流程名在整个文件集内唯一，重复时给出涉及的文件。</summary>
 internal static class FlowFileConflicts

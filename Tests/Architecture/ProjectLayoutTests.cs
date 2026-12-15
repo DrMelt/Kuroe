@@ -129,10 +129,46 @@ public sealed partial class ProjectLayoutTests
     [Fact(DisplayName = "域目录与结构文档一致")]
     public void DomainSubdirectoriesMatchTheStructuralMap()
     {
-        AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Library", "Persistence", "Record");
+        AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Persistence", "Record");
+        AssertDomain("Kuroe/Maf", "Compilation", "Control", "Definition", "Persistence", "Record");
+        AssertDomain("Kuroe/CodeFlow", "Persistence", "Record");
+        AssertDomain("Kuroe/FlowDescription", "Compilation", "Definition", "Description", "Json", "Semantics");
         AssertDomain("Kuroe/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
         AssertDomain("Kuroe/Host/Ability", "Node", "Runner", "Tool");
-        AssertDomain("Kuroe/Host/FlowIntegration", "Example", "Flow", "GraphFlow", "HostInput", "Maf");
+        AssertDomain("Kuroe/Host/Ability/Tool", "FileAccess", "Implementation", "Json", "Surface");
+        AssertDomain("Kuroe/Host/FlowIntegration", "Example", "Flow", "GraphFlow", "HostInput", "Library", "Maf");
+        AssertDomain("Kuroe/Kernel", "Control", "Execution", "Input", "Presentation", "Serialization", "TaskModel");
+        AssertDomain("Kuroe/Kernel/TaskModel", "Contract", "Persistence", "Presentation", "Record", "Runtime");
+        AssertDomain("Kuroe/Kernel/TaskModel/Persistence", "FileSystem", "Restoring", "Saving", "Serialization");
+        AssertDomain("FileSystem", "Contract", "Core");
+        AssertDomain("Process", "Core");
+    }
+
+    [Fact(DisplayName = "边界文档与源项目一一对应")]
+    public void BoundaryDocumentsMatchSourceProjects()
+    {
+        string boundaryRoot = Path.Combine(
+            Root,
+            "docs",
+            "dev",
+            "architecture",
+            "functional-boundary");
+        string[] documented =
+        [
+            .. Directory
+                .EnumerateFiles(boundaryRoot, "*.md", SearchOption.AllDirectories)
+                .Where(file => Path.GetFileName(file) != "index.md")
+                .Select(file => Path.GetFileNameWithoutExtension(file))
+                .Order(StringComparer.Ordinal),
+        ];
+        string[] expected =
+        [
+            .. ProjectFiles(SourceRoot)
+                .Select(project => DocumentSlug(Path.GetFileNameWithoutExtension(project)))
+                .Order(StringComparer.Ordinal),
+        ];
+
+        Assert.Equal(expected, documented);
     }
 
     [Fact(DisplayName = "通用项目不引用产品项目")]
@@ -166,6 +202,12 @@ public sealed partial class ProjectLayoutTests
         Path.GetRelativePath(SourceRoot, DirectoryOf(project))
             .Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
 
+    private static string DocumentSlug(string project) =>
+        string.Join(
+            '-',
+            project.Split('.').Select(segment =>
+                MyRegex().Replace(segment, "-").ToLowerInvariant()));
+
     private static string ExpectedSourceProjectName(string project)
     {
         string relative = Path.GetRelativePath(SourceRoot, DirectoryOf(project));
@@ -179,4 +221,7 @@ public sealed partial class ProjectLayoutTests
 
         return string.Join('.', segments);
     }
+
+    [GeneratedRegex("(?<!^)(?=[A-Z])")]
+    private static partial Regex MyRegex();
 }

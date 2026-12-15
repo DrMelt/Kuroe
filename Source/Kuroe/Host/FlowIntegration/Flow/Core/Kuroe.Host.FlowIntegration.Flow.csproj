@@ -22,7 +22,7 @@
         <ProjectReference Include="..\..\..\..\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
-        <ProjectReference Include="..\..\..\..\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\..\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\Control\Runtime\Kuroe.Kernel.Control.Runtime.csproj" />
         <ProjectReference Include="..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />

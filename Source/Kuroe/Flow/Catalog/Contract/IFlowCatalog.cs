@@ -4,7 +4,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Catalog.Contract;
 
-/// <summary>运行期的流程模板查询。实现由流程库提供。</summary>
+/// <summary>运行期的流程模板查询。实现由流程实现装配提供。</summary>
 public interface IFlowCatalog
 {
     /// <summary>全部流程，按文件顺序。</summary>

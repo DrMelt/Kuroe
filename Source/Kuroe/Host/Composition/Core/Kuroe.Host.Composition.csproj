@@ -70,7 +70,6 @@
             Include="..\..\..\Kernel\Input\Runtime\Kuroe.Kernel.Input.Runtime.csproj" />
         <ProjectReference
             Include="..\..\..\Kernel\Execution\Core\Kuroe.Kernel.Execution.csproj" />
-        <ProjectReference Include="..\..\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
         <ProjectReference Include="..\..\Ability\Runner\Contract\Kuroe.Host.Ability.Runner.Contract.csproj" />
         <ProjectReference Include="..\..\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
     </ItemGroup>

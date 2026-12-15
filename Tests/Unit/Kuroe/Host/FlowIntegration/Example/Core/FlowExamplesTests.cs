@@ -1,5 +1,6 @@
 using ErrorOr;
-using Kuroe.Flow.Library;
+using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.FlowIntegration.HostInput;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
@@ -129,6 +130,8 @@ public sealed class FlowExamplesTests
     /// <summary>记录安装请求的流程库替身，可返回失败。</summary>
     private sealed class StubFlowLibrary : IFlowLibrary
     {
+        public FlowDescriptionSet Document => new([], []);
+
         public IReadOnlyList<FlowFailure> Failures => [];
 
         public bool Imported { get; private set; }

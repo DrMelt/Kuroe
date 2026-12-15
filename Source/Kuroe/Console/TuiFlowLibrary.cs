@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Console.PortContract;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 
 namespace Kuroe.Console;
 

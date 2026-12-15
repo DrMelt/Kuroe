@@ -7,7 +7,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Host\FlowIntegration\Example\Core\Kuroe.Host.FlowIntegration.Example.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Host\FlowIntegration\HostInput\Core\Kuroe.Host.FlowIntegration.HostInput.csproj" />
-        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Flow\Library\Core\Kuroe.Flow.Library.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Host\FlowIntegration\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\Source\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />

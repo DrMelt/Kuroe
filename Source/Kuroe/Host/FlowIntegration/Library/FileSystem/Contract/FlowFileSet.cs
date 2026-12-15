@@ -1,4 +1,4 @@
-namespace Kuroe.Flow.Library.FileSystem;
+namespace Kuroe.Host.FlowIntegration.Library.FileSystem.Contract;
 
 /// <summary>配置目录下的流程文件集合：按相对路径排序，提供按路径查找与替换。</summary>
 public sealed record FlowFileSet(IReadOnlyList<FlowSourceFile> Files)

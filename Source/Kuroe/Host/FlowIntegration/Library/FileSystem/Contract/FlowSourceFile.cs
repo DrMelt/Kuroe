@@ -1,6 +1,6 @@
 using Kuroe.FlowDescription.Description.Contract;
 
-namespace Kuroe.Flow.Library.FileSystem;
+namespace Kuroe.Host.FlowIntegration.Library.FileSystem.Contract;
 
 /// <summary>一个已读取的流程配置文件：绝对路径、相对配置目录的显示路径、类别与内容。</summary>
 /// <param name="Path">文件绝对路径。</param>

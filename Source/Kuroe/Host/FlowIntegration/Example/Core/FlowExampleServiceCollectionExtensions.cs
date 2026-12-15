@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.Composition;
 using Kuroe.Host.FlowIntegration.HostInput;
 using Microsoft.Extensions.DependencyInjection;

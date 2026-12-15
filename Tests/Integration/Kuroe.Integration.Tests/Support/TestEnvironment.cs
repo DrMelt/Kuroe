@@ -5,7 +5,7 @@ using Kuroe.Flow.Control.Runtime;
 using Kuroe.Flow.Control.Runtime.Graph;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Flow.TestSupport;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Host.Ability.Node.Approval;
@@ -148,7 +148,7 @@ public sealed class TestEnvironment : IDisposable
     public FlowLibrary Flows => _provider.GetRequiredService<FlowLibrary>();
 
     /// <summary>流程库只读查询。</summary>
-    public FlowCatalog FlowCatalog => _provider.GetRequiredService<FlowCatalog>();
+    public GraphFlowCatalog FlowCatalog => _provider.GetRequiredService<GraphFlowCatalog>();
 
     /// <summary>流程模板目录。</summary>
     public IFlowTemplateCatalog Templates => _provider.GetRequiredService<IFlowTemplateCatalog>();
@@ -462,7 +462,7 @@ public sealed class TestEnvironment : IDisposable
             return submitted.Value.Id;
         }
 
-        FlowFailure? failure = Flows.Failures.FirstOrDefault(candidate => candidate.Name == name);
+        FlowFailure? failure = FlowCatalog.Failures.FirstOrDefault(candidate => candidate.Name == name);
         if (failure is not null)
         {
             throw new InvalidOperationException(string.Join("；", failure.Errors.Select(error => error.Description)));

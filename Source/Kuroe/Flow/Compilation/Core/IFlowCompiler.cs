@@ -1,11 +1,10 @@
 using ErrorOr;
-using Kuroe.Flow.Compilation;
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.FlowDescription.Semantics.Contract;
 
-namespace Kuroe.Flow.Library;
+namespace Kuroe.Flow.Compilation;
 
 /// <summary>图流程编译：描述编译后逐流程建立执行视图。</summary>
 public interface IFlowCompiler

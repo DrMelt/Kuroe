@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Cli.ViewComponent;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.Flow.Library;
+using Kuroe.Host.FlowIntegration.Library;
 
 namespace Kuroe.Cli.CommandGroup;
 
@@ -15,9 +15,9 @@ internal sealed class FlowCommands(CliSession session, CliOutput output)
         HashSet<string> available = [.. all.Select(flow => flow.Name)];
         FlowFailure[] failures =
         [
-            .. session.Library.Failures.Where(failure => !available.Contains(failure.Name.Value)),
+            .. session.Failures.Where(failure => !available.Contains(failure.Name.Value)),
         ];
-        PlainFlowView.List(output, all, failures);
+        PlainFlowView.List(output, all, failures, session.DocumentErrors);
 
         return ExitCodes.Success;
     }

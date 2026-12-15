@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.TaskModel.Contract;
 
-namespace Kuroe.Flow.Library.FileSystem;
+namespace Kuroe.Host.FlowIntegration.Library.FileSystem;
 
 /// <summary>节点库与流程文件存取域的错误构造。</summary>
 static class FlowFileErrors

@@ -33,8 +33,9 @@
     <Project Path="Source/Kuroe/Host/FlowIntegration/Example/Core/Kuroe.Host.FlowIntegration.Example.csproj" />
     <Project Path="Source/Kuroe/Flow/Catalog/Contract/Kuroe.Flow.Catalog.Contract.csproj" />
     <Project Path="Source/Kuroe/Flow/Compilation/Core/Kuroe.Flow.Compilation.csproj" />
-    <Project Path="Source/Kuroe/Flow/Library/Core/Kuroe.Flow.Library.csproj" />
-    <Project Path="Source/Kuroe/Flow/Library/FileSystem/Core/Kuroe.Flow.Library.FileSystem.csproj" />
+    <Project Path="Source/Kuroe/Host/FlowIntegration/Library/Core/Kuroe.Host.FlowIntegration.Library.csproj" />
+    <Project Path="Source/Kuroe/Host/FlowIntegration/Library/FileSystem/Contract/Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj" />
+    <Project Path="Source/Kuroe/Host/FlowIntegration/Library/FileSystem/Core/Kuroe.Host.FlowIntegration.Library.FileSystem.csproj" />
     <Project Path="Source/Kuroe/FlowDescription/Description/Contract/Kuroe.FlowDescription.Description.Contract.csproj" />
     <Project Path="Source/Kuroe/FlowDescription/Definition/Contract/Kuroe.FlowDescription.Definition.Contract.csproj" />
     <Project Path="Source/Kuroe/FlowDescription/Compilation/Contract/Kuroe.FlowDescription.Compilation.Contract.csproj" />
