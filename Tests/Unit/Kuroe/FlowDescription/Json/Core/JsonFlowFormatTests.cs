@@ -202,7 +202,7 @@ public sealed class JsonFlowFormatTests
         Assert.Equal(text, Ok(Format.Write(Ok(Format.Read(text)))));
     }
 
-    [Theory]
+    [Theory(DisplayName = "读取拒绝未知的来源条件词")]
     [InlineData("Sometimes", Label = "非已知条件词")]
     [InlineData("1", Label = "数字条件一")]
     [InlineData("2", Label = "数字条件二")]

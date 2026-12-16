@@ -195,7 +195,7 @@ public sealed class FileToolsTests
         Assert.False(data.GetProperty("truncated").GetBoolean());
     }
 
-    [Theory]
+    [Theory(DisplayName = "读取拒绝非法的最大字符数并给出非法说明")]
     [InlineData("x", "要写成数字", Label = "最大字符非数字")]
     [InlineData("0", "maxChars", Label = "最大字符为零")]
     [InlineData("50001", "maxChars", Label = "最大字符超上限")]

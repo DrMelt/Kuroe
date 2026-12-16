@@ -21,7 +21,7 @@ public sealed class LlmExecutionRunnerFactoryTests
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(new ExecutionContract(CannotComplete: new CannotCompleteReport("缺少资料")));
 
-        factory.Prepare(context).AssertErrorCode("Llm.Restore");
+        factory.Prepare(context).AssertErrorCode(LlmErrorCodes.Restore);
     }
 
     [Fact(DisplayName = "准备接受可读取的会话负载")]
@@ -39,7 +39,7 @@ public sealed class LlmExecutionRunnerFactoryTests
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty, model: "other");
 
-        factory.Prepare(context).AssertErrorCode("Llm.Restore");
+        factory.Prepare(context).AssertErrorCode(LlmErrorCodes.Restore);
     }
 
     [Fact(DisplayName = "准备拒绝未知负载格式")]
@@ -48,7 +48,7 @@ public sealed class LlmExecutionRunnerFactoryTests
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty, format: "llm.session.v2");
 
-        factory.Prepare(context).AssertErrorCode("Llm.Restore");
+        factory.Prepare(context).AssertErrorCode(LlmErrorCodes.Restore);
     }
 
     private static SessionFactory Factory() =>
@@ -88,7 +88,7 @@ public sealed class LlmExecutionRunnerFactoryTests
     private sealed class ModelAccess : IModelAccess
     {
         public ErrorOr<ModelConnection> Connect(ModelName model) =>
-            Error.Validation("Model.Missing", "模型不存在。");
+            Error.Validation("Stub.ModelMissing", "模型不存在。");
 
         public ErrorOr<Success> Check(ModelName model) => Result.Success;
     }

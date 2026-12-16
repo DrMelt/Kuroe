@@ -64,7 +64,7 @@ internal sealed class Session(
         }
         catch (Exception ex)
         {
-            return Error.Failure("Llm.Request", $"模型请求失败：{ex.Message}");
+            return Error.Failure(LlmErrorCodes.Request, $"模型请求失败：{ex.Message}");
         }
 
         NormalizeHistory();

@@ -5,6 +5,7 @@ using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant.Dialogue;
+using RunnerModelErrorCodes = Kuroe.Host.Ability.Runner.Contract.ModelErrorCodes;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.Control.Contract;
@@ -26,7 +27,7 @@ public sealed class DialogueHostTests
 
         ErrorOr<Success> reply = await environment.SayAsync("你好", null);
 
-        reply.AssertError("Runtime.Model", "当前未选择模型。");
+        reply.AssertError(RunnerModelErrorCodes.NotSelected, "当前未选择模型。");
     }
 
     [Fact(DisplayName = "选择模型后通过对话任务回复")]
@@ -191,7 +192,7 @@ public sealed class DialogueHostTests
 
         ErrorOr<Success> second = await environment.Dialogue.SendAsync(session.Id, "第二问");
 
-        second.AssertErrorCode("Dialogue.Busy");
+        second.AssertErrorCode(DialogueErrorCodes.Busy);
         Assert.Contains("正在执行", second.FirstError.Description, StringComparison.Ordinal);
 
         environment.Runner.Gate.ClearHolds();
@@ -439,7 +440,7 @@ public sealed class DialogueHostTests
     {
         Error error = PendingErrors.DialogueSettled(TaskState.Blocked);
 
-        Assert.Equal("Task.Ask", error.Code);
+        Assert.Equal(FlowErrorCodes.TaskAsk, error.Code);
         Assert.Equal("对话已阻塞，无法继续对话。", error.Description);
     }
 
@@ -463,7 +464,7 @@ public sealed class DialogueHostTests
 
         await WaitUntilSettledAsync(execution);
         Assert.Equal(ExecutionState.Interrupted, execution.State);
-        (await running.WaitAsync(TestContext.Current.CancellationToken)).AssertErrorCode("Task.Ask");
+        (await running.WaitAsync(TestContext.Current.CancellationToken)).AssertErrorCode(FlowErrorCodes.TaskAsk);
 
         lock (owner.Gate)
         {

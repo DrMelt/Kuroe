@@ -8,7 +8,7 @@ namespace Kuroe.Integration.Tests.Runtime.Node;
 /// <summary>触发端口：交回触发值，启动组按值决定是否启动；不承载触发的端口不能给出不触发值。</summary>
 public sealed class TriggerPortTests
 {
-    [Theory]
+    [Theory(DisplayName = "文本触发端口的值决定下游是否启动")]
     [InlineData(false, Label = "触发为假")]
     [InlineData(true, Label = "触发为真")]
     public void TextTriggerValueDecidesWhetherDownstreamStarts(bool trigger)
@@ -41,7 +41,7 @@ public sealed class TriggerPortTests
             && entry.Text.Contains("来源@结论", StringComparison.Ordinal));
     }
 
-    [Theory]
+    [Theory(DisplayName = "翻转条件的触发绑定只接受 Sources 的未触发值")]
     [InlineData(false, Label = "触发为假")]
     [InlineData(true, Label = "触发为真")]
     public void FlippedTriggerBindingAdmitsOnlyAFalseSourceValue(bool trigger)
@@ -71,7 +71,7 @@ public sealed class TriggerPortTests
         Assert.Contains(downstream.Input.Inputs, value => value.Text == "继续");
     }
 
-    [Theory]
+    [Theory(DisplayName = "裁决触发位反转门控返工与暂存两个分支")]
     [InlineData(false, Label = "触发为假")]
     [InlineData(true, Label = "触发为真")]
     public void VerdictGatesReworkAndCommitOnOppositeValues(bool passed)
@@ -251,7 +251,7 @@ public sealed class TriggerPortTests
         Assert.Empty(environment.GraphExecutions(snapshot, "下游"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "容器传入触发位门控容器发布")]
     [InlineData(false, Label = "触发为假")]
     [InlineData(true, Label = "触发为真")]
     public void ContainerInputTriggerGatesContainerPublication(bool trigger)
@@ -305,7 +305,7 @@ public sealed class TriggerPortTests
         Assert.Single(environment.GraphExecutions(done, "下游"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "翻转条件的容器传入触发绑定只接受未触发值")]
     [InlineData(false, Label = "触发为假")]
     [InlineData(true, Label = "触发为真")]
     public void FlippedContainerInputTriggerAdmitsOnlyAFalseSourceValue(bool trigger)

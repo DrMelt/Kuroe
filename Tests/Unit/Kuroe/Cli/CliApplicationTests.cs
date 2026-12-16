@@ -1,5 +1,6 @@
 using System.CommandLine;
 using Kuroe.Cli.Tests.Support;
+using Kuroe.Host.Platform;
 
 using Xunit;
 
@@ -22,7 +23,7 @@ public sealed class CliApplicationTests
 
         Assert.Equal(ExitCodes.Failure, code);
         Assert.Empty(output.ToString());
-        Assert.Contains("WorkDirectory.Invalid", error.ToString());
+        Assert.Contains(ErrorCodes.WorkDirectoryInvalid, error.ToString());
     }
 
     [Fact(DisplayName = "会话创建异常报告内部错误码")]
@@ -38,7 +39,7 @@ public sealed class CliApplicationTests
         int code = await application.ExecuteAsync(null, (_, _) => ExitCodes.Success);
 
         Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("Cli.Internal", error.ToString());
+        Assert.Contains(ErrorCodes.CliInternal, error.ToString());
         Assert.Contains("boom", error.ToString());
     }
 

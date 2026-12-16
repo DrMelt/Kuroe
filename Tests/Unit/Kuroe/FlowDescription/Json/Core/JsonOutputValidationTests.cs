@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using static Kuroe.TestSupport.ErrorAssertions;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Json.Tests;
@@ -145,39 +146,36 @@ public sealed class JsonOutputValidationTests
             }
             """);
 
-        document.AssertErrorCode(FlowErrorCodes.FlowEntry);
-        Error error = Assert.Single(document.ErrorsOrEmptyList);
-        Assert.Equal(FlowErrorCodes.FlowEntry, error.Code);
-        Assert.Equal("流程 默认 的节点 实施：输出校验规则 必交 的 All 至少要写一个表达式。", error.Description);
+        AssertErrorsAt(
+            document.ErrorsOrEmptyList,
+            ExpectedError.Node("默认", "实施", "输出校验规则 必交 的 All 至少要写一个表达式。"));
     }
 
-    [Theory]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": {} } ] }""", "OutputValidation 必须是规则数组")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ "Port" ] } ] }""", "规则条目必须是带 Name 与 Expression 的对象")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Expression": { "Port": "正文" } } ] } ] }""", "缺少 Name 键")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿" } ] } ] }""", "缺少 Expression 键")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" }, "Other": 1 } ] } ] }""", "不认识键 Other")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文", "Any": [] } } ] } ] }""", "表达式只写一个键")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Nope": [] } } ] } ] }""", "表达式不认识键 Nope")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "All": [] } } ] } ] }""", "All 至少要写一个表达式")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "All": { "Port": "正文" } } } ] } ] }""", "All 必须是表达式数组")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "" } } ] } ] }""", "Port 必须是输出端口名")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": { "Name": "正文", "State": "Sometimes" } } } ] } ] }""", "State 应为 Fired 或 Unfired")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": { "Name": "正文", "Mode": "Plain" } } } ] } ] }""", "Port 不认识键 Mode")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "Sometimes", "Value": 1 } } } ] } ] }""", "Comparison 应为 AtLeast、AtMost 或 Exactly")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "AtLeast", "Value": -1 } } } ] } ] }""", "Value 必须是非负整数")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "AtLeast" } } } ] } ] }""", "Count 必须写 Value 键")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" } }, { "Name": "成稿", "Expression": { "Port": "正文" } } ] } ] }""", "规则名 成稿 重复")]
-    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" }, "Message": 1 } ] } ] }""", "Message 键必须是提示文本")]
+    [Theory(DisplayName = "规则表形状错误按节点作用域报出")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": {} } ] }""", "OutputValidation 必须是规则数组，条目写 Name、Expression 与可选 Message。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ "Port" ] } ] }""", "OutputValidation 的规则条目必须是带 Name 与 Expression 的对象。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Expression": { "Port": "正文" } } ] } ] }""", "输出校验规则 第 1 条 缺少 Name 键。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿" } ] } ] }""", "输出校验规则 成稿 缺少 Expression 键。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" }, "Other": 1 } ] } ] }""", "输出校验规则 成稿 不认识键 Other，条目写 Name、Expression 与 Message。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文", "Any": [] } } ] } ] }""", "输出校验规则 成稿 的表达式只写一个键，取 All、Any、Not、Port 或 Count。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Nope": [] } } ] } ] }""", "输出校验规则 成稿 的表达式不认识键 Nope，表达式写 All、Any、Not、Port 或 Count。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "All": [] } } ] } ] }""", "输出校验规则 成稿 的 All 至少要写一个表达式。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "All": { "Port": "正文" } } } ] } ] }""", "输出校验规则 成稿 的 All 必须是表达式数组。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "" } } ] } ] }""", "输出校验规则 成稿 的 Port 必须是输出端口名。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": { "Name": "正文", "State": "Sometimes" } } } ] } ] }""", "输出校验规则 成稿 的 Port 的 State 应为 Fired 或 Unfired。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": { "Name": "正文", "Mode": "Plain" } } } ] } ] }""", "输出校验规则 成稿 的 Port 不认识键 Mode，只写 Name 与 State。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "Sometimes", "Value": 1 } } } ] } ] }""", "输出校验规则 成稿 的 Count 的 Comparison 应为 AtLeast、AtMost 或 Exactly。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "AtLeast", "Value": -1 } } } ] } ] }""", "输出校验规则 成稿 的 Count 的 Value 必须是非负整数。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Count": { "Operands": [{ "Port": "正文" }], "Comparison": "AtLeast" } } } ] } ] }""", "输出校验规则 成稿 的 Count 必须写 Value 键。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" } }, { "Name": "成稿", "Expression": { "Port": "正文" } } ] } ] }""", "OutputValidation 的规则名 成稿 重复。")]
+    [InlineData("""{ "Nodes": [ { "Name": "写作", "Kind": "Llm", "OutputValidation": [ { "Name": "成稿", "Expression": { "Port": "正文" }, "Message": 1 } ] } ] }""", "输出校验规则 成稿 的 Message 键必须是提示文本。")]
     public void ReadReportsShapeErrorsInTheNodeScope(string file, string expected)
     {
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> document = Nodes.Read(file);
 
-        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
-        Assert.Contains(document.ErrorsOrEmptyList, error =>
-            error.Code == FlowErrorCodes.FlowEntry
-            && error.Description.StartsWith("节点库定义 写作：", StringComparison.Ordinal)
-            && error.Description.Contains(expected, StringComparison.Ordinal));
+        AssertErrorsContain(
+            document.ErrorsOrEmptyList,
+            ExpectedError.Library("写作", expected));
     }
 
     private static T Ok<T>(ErrorOr<T> result)

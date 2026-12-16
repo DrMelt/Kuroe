@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Xunit;
 
@@ -27,8 +28,8 @@ public sealed class ToolResultTests
     {
         List<Error> errors =
         [
-            Error.Validation("Tool.Argument", "条目缺少字段。"),
-            Error.Validation("Tool.Argument", "分支越界。"),
+            Error.Validation(ToolErrorCodes.Argument, "条目缺少字段。"),
+            Error.Validation(ToolErrorCodes.Argument, "分支越界。"),
         ];
 
         using JsonDocument document = JsonDocument.Parse(ToolResult.Render(errors));
@@ -37,7 +38,7 @@ public sealed class ToolResultTests
         Assert.False(root.GetProperty("ok").GetBoolean());
         JsonElement items = root.GetProperty("errors");
         Assert.Equal(2, items.GetArrayLength());
-        Assert.Equal("Tool.Argument", items[0].GetProperty("code").GetString());
+        Assert.Equal(ToolErrorCodes.Argument, items[0].GetProperty("code").GetString());
         Assert.Equal("条目缺少字段。", items[0].GetProperty("message").GetString());
     }
 }

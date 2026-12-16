@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract;
@@ -90,7 +91,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成", "trigger": false }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("不认识端口 trigger", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains("应提交 结论", result.FirstError.Description, StringComparison.Ordinal);
     }
@@ -104,7 +105,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "trigger": "完成" }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("不认识端口 trigger", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains("应提交 Trigger", result.FirstError.Description, StringComparison.Ordinal);
     }
@@ -130,7 +131,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "Text": "完成", "trigger": true } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("不认识键 Text", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -157,7 +158,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成", " 结论 ": "重复" }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("重复提交", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -169,7 +170,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": null }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("普通端口只接受文本", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -226,7 +227,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("取值必须是对象", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -239,7 +240,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成" } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("对象必须写 trigger", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -253,7 +254,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "信号": false }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("取值必须是对象", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -267,7 +268,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "信号": {} }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("对象必须写 trigger", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -329,7 +330,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "trigger": true } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("对象必须写 text", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -342,7 +343,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": 1, "trigger": true } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("text 必须是文本", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -355,7 +356,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成", "trigger": true, "其他": 1 } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("不认识键 其他", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -369,7 +370,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "信号": { "trigger": "是" } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("trigger 必须是 true 或 false", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -381,7 +382,7 @@ public sealed class PortToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": { "text": "完成" } }""")));
 
-        result.AssertErrorCode("Tool.Argument");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("普通端口只接受文本", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -432,14 +433,15 @@ public sealed class PortToolTests
     {
         FakeEntry submitter = new()
         {
-            Failure = Error.Validation("Port.Rejected", "端口值不合法。"),
+            Failure = Error.Validation(ToolErrorCodes.Argument, "端口值不合法。"),
         };
         PortTool tool = new(submitter, [Port(Conclusion)]);
 
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(Given(("valuesJson", """{ "结论": "完成" }""")));
 
-        result.AssertError("Port.Rejected", "端口值不合法。");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        result.AssertErrorShownContains("端口值不合法。");
     }
 
     [Fact(DisplayName = "规则要求触发时该端口写出触发条件摘要")]

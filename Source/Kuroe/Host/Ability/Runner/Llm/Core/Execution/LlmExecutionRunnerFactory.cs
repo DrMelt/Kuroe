@@ -25,7 +25,7 @@ public sealed class LlmExecutionRunnerFactory(
         {
             if (context.Contract.CannotComplete is { } report)
             {
-                return Error.Failure("Llm.Restore", $"执行已上报无法完成：{report.Reason}");
+                return Error.Failure(LlmErrorCodes.Restore, $"执行已上报无法完成：{report.Reason}");
             }
 
             LlmAgentSessionPayload restored = AgentSessionCodec.Decode(context.Payload);
@@ -33,7 +33,7 @@ public sealed class LlmExecutionRunnerFactory(
             if (restored.Model != model)
             {
                 return Error.Failure(
-                    "Llm.Restore",
+                    LlmErrorCodes.Restore,
                     $"恢复数据属于模型 {restored.Model}，当前执行使用 {model ?? "未声明模型"}。");
             }
 
@@ -41,7 +41,7 @@ public sealed class LlmExecutionRunnerFactory(
         }
         catch (Exception ex)
         {
-            return Error.Failure("Llm.Restore", $"恢复数据不可读：{ex.Message}");
+            return Error.Failure(LlmErrorCodes.Restore, $"恢复数据不可读：{ex.Message}");
         }
     }
 

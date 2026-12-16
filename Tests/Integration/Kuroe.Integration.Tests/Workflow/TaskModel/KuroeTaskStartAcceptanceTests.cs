@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Runner.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
@@ -17,6 +18,6 @@ public sealed class KuroeTaskStartAcceptanceTests
             new FlowName("默认"),
             null);
 
-        submitted.AssertError("Runtime.Model", "当前未选择模型。");
+        submitted.AssertError(ModelErrorCodes.NotSelected, "当前未选择模型。");
     }
 }

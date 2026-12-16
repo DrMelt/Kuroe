@@ -445,7 +445,8 @@ public sealed class DotnetToolsTests
     {
         IReadOnlyList<ToolFunction> functions =
         [
-            .. DotnetTools.Definitions.Select(definition => new CommandTool(definition, Path.GetTempPath()).Function),
+            .. DotnetTools.Definitions.Select(definition =>
+                new CommandTool(definition, FixedTestRoot.Of("dotnet-tools-tests")).Function),
         ];
 
         Assert.Equal(DotnetTools.Definitions.Count, functions.Count);

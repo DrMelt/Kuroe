@@ -12,6 +12,7 @@ using Kuroe.FlowDescription.Semantics;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using static Kuroe.TestSupport.ErrorAssertions;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
 
@@ -643,10 +644,7 @@ public sealed class StaticPortTests
     private static IReadOnlyList<Error> Errors(FlowDefinition flow) =>
         [.. Compiler.Compile(flow).ErrorsOrEmptyList];
 
-    /// <summary>断言校验错误里有一条节点条目错误，且说明文本包含给定片段。</summary>
+    /// <summary>断言校验错误里有一条节点条目错误：判定取错误码，说明包含给定片段只作展示断言。</summary>
     private static void AssertNodeError(FlowDefinition flow, string text) =>
-        Assert.Contains(
-            Errors(flow),
-            error => error.Code == FlowErrorCodes.FlowEntry
-                && error.Description.Contains(text, StringComparison.Ordinal));
+        AssertErrorsShownContain(Errors(flow), FlowErrorCodes.FlowEntry, text);
 }

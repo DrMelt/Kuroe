@@ -42,8 +42,23 @@ public static class FlowErrorCodes
     /// <summary>命令里的文件参数无法解析为路径。</summary>
     public const string FlowInvalidPath = "Flow.InvalidPath";
 
+    /// <summary>流程快照恢复失败。</summary>
+    public const string FlowRestore = "Flow.Restore";
+
     /// <summary>任务已暂停，不能交付外部输入或发起推进动作。</summary>
     public const string TaskPaused = "Task.Paused";
+
+    /// <summary>对话轮次没有可收口的执行节点或对话无法继续。</summary>
+    public const string TaskAsk = "Task.Ask";
+
+    /// <summary>任务没有等待批准的审批节点，或已终止无法批准。</summary>
+    public const string TaskApprove = "Task.Approve";
+
+    /// <summary>任务没有等待回答的输入节点，或该节点没有等待回答的输入。</summary>
+    public const string TaskAnswer = "Task.Answer";
+
+    /// <summary>任务没有可重新执行的阻塞步骤。</summary>
+    public const string TaskRerun = "Task.Rerun";
 
     /// <summary>回答内容为空，不构成输入。</summary>
     public const string TaskAnswerEmpty = "Task.AnswerEmpty";

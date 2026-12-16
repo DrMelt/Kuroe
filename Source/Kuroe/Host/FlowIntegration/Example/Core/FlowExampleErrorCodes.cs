@@ -1,7 +1,7 @@
 namespace Kuroe.Host.FlowIntegration.Example;
 
 /// <summary>示例安装的错误码。</summary>
-internal static class FlowExampleErrorCodes
+public static class FlowExampleErrorCodes
 {
     /// <summary>示例名不存在。</summary>
     public const string Unknown = "FlowExample.Unknown";

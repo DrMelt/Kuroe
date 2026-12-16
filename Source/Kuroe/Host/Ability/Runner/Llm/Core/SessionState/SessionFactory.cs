@@ -115,7 +115,7 @@ public sealed class SessionFactory(
         }
         catch (Exception ex)
         {
-            return Error.Failure("Llm.Conversation", $"会话历史不可读：{ex.Message}");
+            return Error.Failure(LlmErrorCodes.Conversation, $"会话历史不可读：{ex.Message}");
         }
     }
 
@@ -247,7 +247,7 @@ public sealed class SessionFactory(
         }
         catch (Exception ex)
         {
-            return Error.Failure("Llm.Restore", $"会话恢复失败：{ex.Message}");
+            return Error.Failure(LlmErrorCodes.Restore, $"会话恢复失败：{ex.Message}");
         }
 
         if (!continuesRound)

@@ -70,7 +70,7 @@ public sealed class ExecutionTests
         Assert.False(requests.ReportCannotComplete("缺少资料").IsError);
 
         ErrorOr<ExecutionStatus> blocked = requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
-        blocked.AssertErrorCode("Tool.Argument");
+        blocked.AssertErrorCode(ExecutionCoreErrorCodes.ToolArgument);
         Assert.Contains("撤回", blocked.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ExecutionStatus> withdrawn = requests.WithdrawCannotComplete();
@@ -96,7 +96,7 @@ public sealed class ExecutionTests
 
         ErrorOr<ExecutionStatus> withdrawn = new ExecutionRequestEntry(unit).WithdrawCannotComplete();
 
-        withdrawn.AssertErrorCode("Tool.Argument");
+        withdrawn.AssertErrorCode(ExecutionCoreErrorCodes.ToolArgument);
         Assert.Contains("没有上报无法完成", withdrawn.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -114,7 +114,7 @@ public sealed class ExecutionTests
 
         ErrorOr<ExecutionStatus> reported = requests.ReportCannotComplete("缺少资料");
 
-        reported.AssertErrorCode("Tool.Argument");
+        reported.AssertErrorCode(ExecutionCoreErrorCodes.ToolArgument);
         Assert.Contains("不能上报无法完成", reported.FirstError.Description, StringComparison.Ordinal);
         Assert.Null(unit.Snapshot().Contract.CannotComplete);
     }
@@ -380,7 +380,7 @@ public sealed class ExecutionTests
             execution,
             invocation);
 
-        result.AssertErrorCode("Execution.Dispatch");
+        result.AssertErrorCode(ExecutionErrorCodes.Dispatch);
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
 
@@ -399,7 +399,7 @@ public sealed class ExecutionTests
             execution,
             invocation);
 
-        result.AssertErrorCode("Execution.Dispatch");
+        result.AssertErrorCode(ExecutionErrorCodes.Dispatch);
         Assert.Contains("不一致", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
@@ -629,7 +629,7 @@ public sealed class ExecutionTests
         ExecutionRequestEntry requests = new(unit);
         Assert.False(requests.ReportCannotComplete("缺少资料").IsError);
 
-        requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]).AssertErrorCode("Tool.Argument");
+        requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]).AssertErrorCode(ExecutionCoreErrorCodes.ToolArgument);
     }
 
     [Fact(DisplayName = "收口时输出不完整返回输出不完整错误且不进入规则求值")]

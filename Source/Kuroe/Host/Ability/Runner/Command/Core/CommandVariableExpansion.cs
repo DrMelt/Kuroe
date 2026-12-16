@@ -6,12 +6,6 @@ namespace Kuroe.Host.Ability.Runner.Command;
 /// <summary>命令变量的解析与参数展开：变量原文来自输入端口，路径结果必须落在工作区根内。</summary>
 internal static class CommandVariableExpansion
 {
-    /// <summary>命令路径解析错误的错误码。</summary>
-    private const string PathErrorCode = "Command.Path";
-
-    /// <summary>命令参数展开错误的错误码。</summary>
-    private const string ArgumentErrorCode = "Command.Argument";
-
     /// <summary>从映射端口读出变量原文，路径变量 <see cref="PathVariables.RootName"/> 解析为工作区内的相对路径基准。</summary>
     internal static ErrorOr<CommandVariableValues> Resolve(
         IReadOnlyDictionary<string, string> variables,
@@ -24,7 +18,7 @@ internal static class CommandVariableExpansion
             string? value = portText(port);
             if (string.IsNullOrWhiteSpace(value))
             {
-                return Error.Validation(PathErrorCode, $"命令变量 {name} 未连接或为空。");
+                return Error.Validation(CommandErrorCodes.Path, $"命令变量 {name} 未连接或为空。");
             }
 
             values[name] = value;
@@ -34,7 +28,7 @@ internal static class CommandVariableExpansion
         if (values.TryGetValue(PathVariables.RootName, out string? root)
             && !WorkspacePath.TryResolve(rootDirectory, root, out baseDirectory))
         {
-            return Error.Validation(PathErrorCode, $"命令变量 root 的值 {root} 不是工作区内的合法路径。");
+            return Error.Validation(CommandErrorCodes.Path, $"命令变量 root 的值 {root} 不是工作区内的合法路径。");
         }
 
         return new CommandVariableValues(values, baseDirectory);
@@ -72,7 +66,7 @@ internal static class CommandVariableExpansion
                 .FirstOrDefault(placeholder => !variables.ContainsKey(placeholder));
             if (missing is not null)
             {
-                return Error.Validation(ArgumentErrorCode, $"命令参数 {argument} 含未映射的变量 {missing}。");
+                return Error.Validation(CommandErrorCodes.Argument, $"命令参数 {argument} 含未映射的变量 {missing}。");
             }
 
             expanded.Add(PathTemplate.Expand(argument, variables));

@@ -13,7 +13,10 @@ public sealed class ToolConfigDocumentsTests
     public void ReadReturnsNoDocumentWhenNothingIsRegistered()
     {
         ErrorOr<IReadOnlyList<ToolConfigDocument>> read =
-            ToolConfigDocuments.Read(new ToolConfigFormats(), new InMemoryWorkspaceFiles(), Path.GetTempPath());
+            ToolConfigDocuments.Read(
+                new ToolConfigFormats(),
+                new InMemoryWorkspaceFiles(),
+                FixedTestRoot.Of("tool-config-documents-tests"));
 
         Assert.False(read.IsError);
         Assert.Empty(read.Value);
@@ -26,7 +29,10 @@ public sealed class ToolConfigDocumentsTests
         formats.Register(new StubFormat("tools.json"));
 
         ErrorOr<IReadOnlyList<ToolConfigDocument>> read =
-            ToolConfigDocuments.Read(formats, new InMemoryWorkspaceFiles(), Path.GetTempPath());
+            ToolConfigDocuments.Read(
+                formats,
+                new InMemoryWorkspaceFiles(),
+                FixedTestRoot.Of("tool-config-documents-tests"));
 
         Assert.False(read.IsError);
         Assert.Empty(read.Value);
@@ -35,7 +41,7 @@ public sealed class ToolConfigDocumentsTests
     [Fact(DisplayName = "按注册顺序读出文档")]
     public void ReadReturnsDocumentsInRegistrationOrder()
     {
-        string directory = Path.GetTempPath();
+        string directory = FixedTestRoot.Of("tool-config-documents-tests");
         InMemoryWorkspaceFiles files = new();
         files.AddFile(Path.Combine(directory, "a.json"), """{ "Tools": [] }""");
         files.AddFile(Path.Combine(directory, "b.json"), """{ "Tools": [ 1 ] }""");

@@ -330,7 +330,7 @@ public sealed class CommandToolConfigFormatTests
         Assert.False(loaded.IsError);
     }
 
-    [Theory]
+    [Theory(DisplayName = "加载拒绝不合法的工具定义并给出错误码")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x"], "Parameters": [ { "Name": "p", "Flag": true, "Default": false, "Path": true } ] } ] }""", "不能同时是布尔与路径", Label = "不能同时是布尔与路径")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Allow": ["src"] } ] } ] }""", "不是路径参数", Label = "不是路径参数")]
     [InlineData("""{ "Tools": [ { "Name": "A", "Template": ["x", "{p}"], "Parameters": [ { "Name": "p", "Path": true, "Allow": [""] } ] } ] }""", "Allow 条目不能为空", Label = "Allow 条目不能为空")]
@@ -419,7 +419,7 @@ public sealed class CommandToolConfigFormatTests
     private ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string json) =>
         _format.Read(
             new ToolConfigDocument("tools.json", "tools.json", json),
-            new ToolConfigContext(Path.GetTempPath()));
+            new ToolConfigContext(FixedTestRoot.Of("command-tool-config-format-tests")));
 
     private static ToolBinding EmptyBinding() =>
         new(new EmptyPortAccess(), new Dictionary<string, ExecutionPortName>());

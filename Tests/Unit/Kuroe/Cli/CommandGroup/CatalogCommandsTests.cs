@@ -1,5 +1,6 @@
 using ApiHub.Shared.Models;
 using Kuroe.Cli.CommandGroup;
+using Kuroe.Host.Platform;
 using Kuroe.Cli.Tests.Support;
 using Xunit;
 
@@ -107,7 +108,7 @@ public sealed class CatalogCommandsTests
         int code = providers.Add("p4", "https://example.invalid/v4", null);
 
         Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("Cli.CredentialMissing", error.ToString());
+        Assert.Contains(ErrorCodes.CliCredentialMissing, error.ToString());
     }
 
     private static (ProviderCommands Providers, ModelCommands Models, StringWriter Output, StringWriter Error) Build(

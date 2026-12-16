@@ -4,6 +4,10 @@ using Kuroe.Console.Input;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
+using Kuroe.Host.Ability.Runner.Contract;
+using Kuroe.Host.Composition.CatalogModel;
+using Kuroe.Host.Platform;
+
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
@@ -15,6 +19,12 @@ namespace Kuroe.Console.Tests.Presentation;
 /// 导出与导入的占位符凭据给出更换指引，设置写入按库给出的影响给措辞。全程以端口替身驱动。</summary>
 public sealed class MaintenanceCommandTests
 {
+    /// <summary>替身目录端口导出失败的错误码，只由本用例组的替身给出。</summary>
+    private const string StubCatalogExportFailure = "Stub.CatalogExportFailure";
+
+    /// <summary>替身目录端口导入失败的错误码，只由本用例组的替身给出。</summary>
+    private const string StubCatalogImportFailure = "Stub.CatalogImportFailure";
+
     private static readonly PagePath AssistantPage =
         PagePath.Empty.Append(PageNames.Root).Append(PageNames.Assistant);
 
@@ -189,7 +199,8 @@ public sealed class MaintenanceCommandTests
         Assert.Contains(output.Lines, line => line.Tone == Tone.Success && line.Text.Contains("新对话", StringComparison.Ordinal));
 
         StubAssistantSessions rejected = new();
-        rejected.Results.Enqueue([Error.Validation("Runtime.Model", "当前未选择模型。")]);
+        rejected.Results.Enqueue([ModelErrors.ModelNotSelected()]);
+
         RecordingOutput failed = new();
         TaskCommandRouter refusing = Router(new ScriptedInteraction(), failed, assistant: rejected);
 
@@ -365,7 +376,7 @@ public sealed class MaintenanceCommandTests
         Assert.Empty(none.Lines);
 
         StubCatalogPort failing = Catalog();
-        failing.Results.Enqueue([Error.Validation("Catalog.Export", "目标不可写。")]);
+        failing.Results.Enqueue([Error.Validation(StubCatalogExportFailure, "目标不可写。")]);
         RecordingOutput failed = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏目标"]), failed, catalog: failing);
 
@@ -389,7 +400,7 @@ public sealed class MaintenanceCommandTests
         Assert.Empty(none.Lines);
 
         StubCatalogPort failing = Catalog();
-        failing.Results.Enqueue([Error.Validation("Catalog.Import", "来源不可读。")]);
+        failing.Results.Enqueue([Error.Validation(StubCatalogImportFailure, "来源不可读。")]);
         RecordingOutput failed = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["坏来源"]), failed, catalog: failing);
 
@@ -556,7 +567,7 @@ public sealed class MaintenanceCommandTests
         Assert.Equal((CatalogResults.ModelSelected("示例模型"), Tone.Success), Assert.Single(output.Lines));
 
         StubCatalogPort rejecting = Catalog();
-        rejecting.Results.Enqueue([Error.Validation("Catalog.ModelNotFound", "没有这个模型。")]);
+        rejecting.Results.Enqueue([Error.Validation(CatalogErrorCodes.ModelNotFound, "没有这个模型。")]);
         RecordingOutput failed = new();
         TaskCommandRouter refusing = Router(new ScriptedInteraction(0), failed, catalog: rejecting);
 
@@ -636,7 +647,7 @@ public sealed class MaintenanceCommandTests
     public void AFailedUnselectAfterRemovalIsReported()
     {
         StubCatalogPort catalog = Catalog();
-        catalog.RemovalFailures = [Error.Failure("Settings.Write", "写入失败。")];
+        catalog.RemovalFailures = [Error.Failure(SettingsErrorCodes.Write, "写入失败。")];
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([0], [], [true]), output, catalog: catalog);
 
@@ -792,7 +803,7 @@ public sealed class MaintenanceCommandTests
     public void SettingWriteFailureWritesTheError()
     {
         StubSettingsPort settings = new();
-        settings.Results.Enqueue([Error.Validation("Settings.Path", "不是已定义的设置项。")]);
+        settings.Results.Enqueue([Error.Validation(SettingsErrorCodes.Path, "不是已定义的设置项。")]);
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new ScriptedInteraction([], ["值"]), output, settings: settings);
 

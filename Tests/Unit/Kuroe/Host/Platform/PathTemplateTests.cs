@@ -1,3 +1,5 @@
+using ErrorOr;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Platform.Tests;
@@ -67,21 +69,19 @@ public sealed class PathTemplateTests
     [Fact(DisplayName = "展开解析模板并拒绝未映射或越界路径")]
     public void ExpandResolvesATemplateAndRejectsUnmappedOrEscapingPaths()
     {
-        string root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "kuroe-expand"));
+        string root = FixedTestRoot.Of("path-template-tests");
         Dictionary<string, string> variables = new() { ["root"] = root };
 
         Assert.Equal(
             Path.Combine(root, "out", "file.md"),
             PathVariables.Expand("{root}/out/file.md", variables, root, root, "Path").Value);
 
-        Assert.Contains(
-            "含未映射的路径变量",
-            PathVariables.Expand("{root}/{missing}", variables, root, root, "Path").FirstError.Description,
-            StringComparison.Ordinal);
+        ErrorOr<string> unmapped = PathVariables.Expand("{root}/{missing}", variables, root, root, "Path");
+        unmapped.AssertErrorCode(PathErrorCodes.Path);
+        unmapped.AssertErrorShownContains("含未映射的路径变量");
 
-        Assert.Contains(
-            "不是工作区内的合法路径",
-            PathVariables.Expand("{root}/../escape.md", variables, root, root, "Path").FirstError.Description,
-            StringComparison.Ordinal);
+        ErrorOr<string> escaping = PathVariables.Expand("{root}/../escape.md", variables, root, root, "Path");
+        escaping.AssertErrorCode(PathErrorCodes.Path);
+        escaping.AssertErrorShownContains("不是工作区内的合法路径");
     }
 }

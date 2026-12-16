@@ -39,11 +39,15 @@ public sealed class NodeLibraryDescriptionTests
     private static FlowGraph FindCompiled(string json, FlowName name) =>
         Compile(json).ThrowIfError().Single(flow => flow.Definition.Name == name);
 
-    /// <summary>断言编译失败，错误码为节点条目错误，说明包含给定文本。</summary>
-    private static void AssertFails(string json, string expected) =>
-        Assert.Contains(Compile(json, ensureFromInputs: false).ErrorsOrEmptyList,
-            error => error.Code == FlowErrorCodes.FlowEntry
-                && error.Description.Contains(expected, StringComparison.Ordinal));
+    /// <summary>断言编译失败：判定取节点条目错误码与节点定位，说明包含给定片段只作展示断言。</summary>
+    private static void AssertFails(string json, string expected)
+    {
+        IReadOnlyList<Error> errors = Compile(json, ensureFromInputs: false).ErrorsOrEmptyList;
+
+        Assert.Contains(errors, error =>
+            error.Code == FlowErrorCodes.FlowEntry && ErrorLocation.Of(error).Node is not null);
+        AssertErrorsShownContain(errors, FlowErrorCodes.FlowEntry, expected);
+    }
 
     [Fact(DisplayName = "流程引用库叶子与容器并带端口绑定")]
     public void FlowReferencesLibraryLeafAndContainerWithPortBinding()
@@ -109,7 +113,7 @@ public sealed class NodeLibraryDescriptionTests
                 Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
                 Spec = new ExecutableSpec { MaxExecutions = 0 },
             }),
-            Library("节点库定义 干活库：MaxExecutions 必须是正整数。"));
+            Library("干活库", "MaxExecutions 必须是正整数。"));
 
     [Fact(DisplayName = "库容器定义的非正发布次数上限，未经引用也在库校验阶段拒绝")]
     public void LibraryContainerWithNonPositiveMaxExecutionsIsRejected() =>
@@ -122,14 +126,14 @@ public sealed class NodeLibraryDescriptionTests
                 MaxExecutions = 0,
                 Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
             }),
-            Library("节点库定义 干活组：MaxExecutions 必须是正整数。"),
-            Library("节点库定义 干活：输入端口 MODEL_NAME 没有来源。"));
+            Library("干活组", "MaxExecutions 必须是正整数。"),
+            Library("干活", "输入端口 MODEL_NAME 没有来源。"));
 
     [Fact(DisplayName = "库容器定义必须声明子节点，缺子节点在库校验阶段拒绝")]
     public void LibraryContainerWithoutChildrenIsRejected() =>
         AssertErrors(
             LibraryErrors(new NodeSpec { Name = new NodeName("空组"), Label = new NodeLabel("空组"), Type = ContainerNodeTypes.Type }),
-            Library("节点库定义 空组：容器节点必须声明子节点。"));
+            Library("空组", "容器节点必须声明子节点。"));
 
     [Fact(DisplayName = "库执行定义不能声明子节点，子节点只属于容器")]
     public void LibraryExecutableWithChildrenIsRejected() =>
@@ -150,7 +154,7 @@ public sealed class NodeLibraryDescriptionTests
                     Spec = new ExecutableSpec(),
                 }],
             }),
-            Library("节点库定义 干活库：执行节点与输入节点不能声明子节点，子节点只属于容器。"));
+            Library("干活库", "执行节点与输入节点不能声明子节点，子节点只属于容器。"));
 
     [Fact(DisplayName = "库容器定义的输出必须有来源")]
     public void LibraryContainerWithExecutionFieldsIsRejected() =>
@@ -163,8 +167,8 @@ public sealed class NodeLibraryDescriptionTests
                 Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
                 Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
             }),
-            Library("节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。"),
-            Library("节点库定义 干活：输入端口 MODEL_NAME 没有来源。"));
+            Library("干活组", "容器输出端口 结论 没有来源，写 Publish.Sources。"),
+            Library("干活", "输入端口 MODEL_NAME 没有来源。"));
 
     [Fact(DisplayName = "流程名与库作用域名相同时错误仍按流程作用域给出")]
     public void FlowNamedLikeLibraryScopeKeepsFlowErrors()
@@ -175,6 +179,8 @@ public sealed class NodeLibraryDescriptionTests
         Assert.All(compiled.ErrorsOrEmptyList, error =>
         {
             Assert.Equal(FlowErrorCodes.FlowEntry, error.Code);
+            ErrorLocation location = ErrorLocation.Of(error);
+            Assert.Equal(("flow", "节点库"), (location.Scope, location.Flow));
             Assert.StartsWith("流程 节点库", error.Description);
         });
     }
@@ -232,7 +238,7 @@ public sealed class NodeLibraryDescriptionTests
         Assert.Equal("计划@上下文", Assert.Single(Assert.Single(reviewed.From).Links).Ref.Display);
     }
 
-    [Theory]
+    [Theory(DisplayName = "非法节点库文档在装载校验阶段被拒绝")]
     [InlineData(LibraryDuplicateName, "节点名重复", Label = "节点名重复")]
     [InlineData(LibraryReferenceAtRoot, "定义条目不能是引用", Label = "定义条目不能是引用")]
     [InlineData(LibraryLeafFrom, "执行节点库定义的接线由引用处提供", Label = "执行节点库定义的接线由引用处提供")]
@@ -886,12 +892,11 @@ public sealed class NodeLibraryDescriptionTests
         { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] } ] } } ] }
         """;
 
-    /// <summary>校验节点库，取错误码与说明。节点库作用的错误都是节点条目错误。</summary>
-    private static IReadOnlyList<(string Code, string Description)> LibraryErrors(params NodeSpec[] library) =>
-        [.. new NodeLibraryExpander().Expand([], library).ErrorsOrEmptyList
-            .Select(error => (error.Code, error.Description))];
+    /// <summary>校验节点库，取全部错误。节点库作用的错误都是节点条目错误。</summary>
+    private static List<Error> LibraryErrors(params NodeSpec[] library) =>
+        [.. new NodeLibraryExpander().Expand([], library).ErrorsOrEmptyList];
 
-    /// <summary>节点库作用域的预期错误：错误码是节点条目错误。</summary>
-    private static (string Code, string Description) Library(string description) =>
-        (FlowErrorCodes.FlowEntry, description);
+    /// <summary>节点库作用域的预期错误：判定取节点条目错误码与节点库侧的节点定位。</summary>
+    private static ExpectedError Library(string node, string description) =>
+        ExpectedError.Library(node, description);
 }

@@ -85,7 +85,7 @@ public sealed class CatalogTests
 
         ErrorOr<Success> added = fixture.Catalog.AddProvider("test", "https://example.invalid/v2", "k2");
 
-        added.AssertErrorCode("Catalog.ProviderAlreadyExists");
+        added.AssertErrorCode(CatalogErrorCodes.ProviderAlreadyExists);
     }
 
     [Fact(DisplayName = "仍被模型引用的提供方拒绝删除")]
@@ -95,7 +95,7 @@ public sealed class CatalogTests
 
         ErrorOr<Success> removed = fixture.Catalog.RemoveProvider("test");
 
-        removed.AssertErrorCode("Catalog.ProviderInUse");
+        removed.AssertErrorCode(CatalogErrorCodes.ProviderInUse);
         Assert.Contains(fixture.Catalog.Snapshot().Providers,
             provider => provider.ProviderName.Value == "test");
     }
@@ -148,7 +148,7 @@ public sealed class CatalogTests
         Assert.True(fixture.Files.FileExists(relative), $"{relative} 不存在。");
     }
 
-    [Theory]
+    [Theory(DisplayName = "导出拒绝指向目录文件与非法路径的目标")]
     [InlineData("catalog", "CatalogFile.OverwritesCatalog", Label = "目标指向目录")]
     [InlineData("invalid", "CatalogFile.InvalidPath", Label = "目标路径非法")]
     public void InvalidExportTargetIsRejected(string target, string expected)

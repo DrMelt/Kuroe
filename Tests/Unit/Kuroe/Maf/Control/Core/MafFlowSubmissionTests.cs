@@ -21,13 +21,16 @@ namespace Kuroe.Maf.Control.Tests;
 /// <summary>MAF 流程的提交与恢复：开始输入校验、默认值补齐与存档往返。</summary>
 public sealed class MafFlowSubmissionTests
 {
+    /// <summary>替身装配工厂给出的失败码，只由本用例组的替身给出。</summary>
+    private const string StubInvocationFailure = "Stub.InvocationFailure";
+
     private const string Member = "成员";
     private const string Target = "目标";
 
     private static IExecutionRunnerFactory TestRunner { get; } =
         new FakeRunnerFactory(() => new FakeRunner());
 
-    [Theory]
+    [Theory(DisplayName = "步骤标识拒绝空白文本与含斜杠的文本")]
     [InlineData("", Label = "空文本")]
     [InlineData("  ", Label = "空白文本")]
     [InlineData("成员/目标", Label = "含斜杠")]
@@ -379,7 +382,7 @@ public sealed class MafFlowSubmissionTests
             Definition([step], []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        prepared.AssertErrorCode("Maf.Invocation");
+        prepared.AssertErrorCode(StubInvocationFailure);
     }
 
     [Fact(DisplayName = "准备拒绝目标标识不匹配")]
@@ -602,7 +605,7 @@ public sealed class MafFlowSubmissionTests
         public ExecutorIdentity Executor => TestFlow.Executor;
 
         public ErrorOr<ExecutionInvocation> Create(MafNodeId nodeId, string model, ExecutionParameterContext context) =>
-            Error.Validation("Maf.Invocation", "没有执行装配。");
+            Error.Validation(StubInvocationFailure, "没有执行装配。");
     }
 
     private sealed class MismatchedInvocationFactory : IMafStepInvocationFactory

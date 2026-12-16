@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Runner.Contract;
 using Kuroe.Host.Platform;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
@@ -29,7 +30,7 @@ public sealed class KuroeTaskStartTests
             new TaskId(1),
             new Dictionary<PortName, string> { [Model] = StartSources.Model });
 
-        values.AssertError("Runtime.Model", "当前未选择模型。");
+        values.AssertError(ModelErrorCodes.NotSelected, "当前未选择模型。");
     }
 
     [Fact(DisplayName = "未知的宿主输入名返回错误，不抛异常")]
@@ -44,5 +45,5 @@ public sealed class KuroeTaskStartTests
     }
 
     private static KuroeTaskStart Start(Func<string?> currentModel) =>
-        new(Path.GetTempPath(), null, currentModel);
+        new(FixedTestRoot.Of("kuroe-task-start-tests"), null, currentModel);
 }

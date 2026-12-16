@@ -3,8 +3,8 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Host.Platform;
 using Kuroe.Host.Platform.Configuration;
-using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -88,7 +88,7 @@ public sealed class SettingsTests
         Assert.Equal("Runtime:LogLevel", SettingsProvider.ResolvePath("runtime:loglevel").ThrowIfError());
         Assert.Equal("Assistant:Language", SettingsProvider.ResolvePath("assistant:language").ThrowIfError());
         Assert.Equal("Network:Proxy", SettingsProvider.ResolvePath("network:proxy").ThrowIfError());
-        SettingsProvider.ResolvePath("Runtime:Nope").AssertErrorCode("Settings.Undefined");
+        SettingsProvider.ResolvePath("Runtime:Nope").AssertErrorCode(SettingsErrorCodes.Undefined);
     }
 
     [Fact(DisplayName = "语言变更影响新建对话会话")]

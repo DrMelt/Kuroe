@@ -53,6 +53,6 @@ public sealed class FlowRecordCodecRegistrationTests
                 ? new FlowRecordData(
                     JsonSerializer.SerializeToElement(new { customDefinition.Value }),
                     JsonSerializer.SerializeToElement(new { customState.Value }))
-                : Error.Failure("Record.Write", "记录类型不受支持。");
+                : Error.Failure(FlowErrorCodes.RecordWrite, "记录类型不受支持。");
     }
 }

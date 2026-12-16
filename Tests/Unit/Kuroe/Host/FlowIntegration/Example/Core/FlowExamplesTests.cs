@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.Host.FlowIntegration.Library;
+using Kuroe.Host.Platform;
 using Kuroe.Host.FlowIntegration.HostInput;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
@@ -105,13 +106,13 @@ public sealed class FlowExamplesTests
         StubHostInputsFile hostInputs = new(HostInputsFile, _files)
         {
             Written = "existing",
-            Failure = Error.Conflict("Task.StartInput", "开始输入表已存在。"),
+            Failure = Error.Conflict(ErrorCodes.TaskStartInput, "开始输入表已存在。"),
         };
         FlowExamples examples = new(library, hostInputs, ConfigDirectory, _files, [Example]);
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        installed.AssertErrorCode("Task.StartInput");
+        installed.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.False(library.Imported);
         Assert.True(_files.FileExists(HostInputsFile));
         Assert.Equal("existing", _files.ReadText(HostInputsFile));

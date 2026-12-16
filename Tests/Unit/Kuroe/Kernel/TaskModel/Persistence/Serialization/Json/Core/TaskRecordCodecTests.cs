@@ -67,7 +67,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.Equal(FlowErrorCodes.RecordVersion, TaskRecordCodecs.Codec().Read(legacy).FirstError.Code);
     }
 
-    [Theory]
+    [Theory(DisplayName = "读取拒绝旧版本存档")]
     [InlineData(13, Label = "版本十三")]
     [InlineData(14, Label = "版本十四")]
     [InlineData(15, Label = "版本十五")]

@@ -7,7 +7,6 @@ using Kuroe.Kernel.TaskModel.Runtime.Persistence;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Runtime.Tests;

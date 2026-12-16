@@ -9,7 +9,6 @@ using Kuroe.Host.Ability.Node.Container;
 
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.FlowIntegration.Library.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow;
@@ -74,12 +73,12 @@ public sealed class FlowLibraryTests
             check(store, descriptionCompiler, compiler));
 
     private static void WithLibraryFiles(
-        Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
+        Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, InMemoryWorkspaceFiles, string> check)
     {
         string root = FixedTestRoot.Of("flow-library-tests");
         string config = Path.Combine(root, ".kuroe");
         string flowsFile = Path.Combine(config, "flows.flow.json");
-        TestSupport.InMemoryWorkspaceFiles files = new();
+        InMemoryWorkspaceFiles files = new();
         files.AddFile(flowsFile, Mixed);
 
         NodeTypeDescriptionRegistry types = new();

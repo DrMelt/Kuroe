@@ -239,7 +239,7 @@ public sealed class RestoreTests
         environment.Wait(id, _ => environment.Awaiting(id, PendingKind.Answer).Count == 1);
         environment.Tasks.Pause(id).ThrowIfError();
 
-        environment.Tasks.Rerun(id).AssertErrorCode("Task.Rerun");
+        environment.Tasks.Rerun(id).AssertErrorCode(FlowErrorCodes.TaskRerun);
         Assert.Equal(TaskState.Paused, environment.Snapshot(id).State);
     }
 

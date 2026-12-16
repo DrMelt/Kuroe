@@ -607,7 +607,8 @@ public sealed class GitToolsTests
 
         ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("paths", MagicPaths))));
 
-        result.AssertError(ToolErrorCodes.Argument, "路径参数 paths 不能以 : 开头。");
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        result.AssertErrorShownContains("路径参数 paths 不能以 : 开头。");
     }
 
     [Fact(DisplayName = "切换携带分支与可选创建")]

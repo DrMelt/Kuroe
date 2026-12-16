@@ -176,6 +176,6 @@ public sealed class TaskRecordSerializationMapperTests
                 ? new FlowRecordData(
                     JsonSerializer.SerializeToElement(new { fakeDefinition.Value }),
                     JsonSerializer.SerializeToElement(new { fakeState.Value }))
-                : Error.Failure("Record.Write", "记录类型不受支持。");
+                : Error.Failure(FlowErrorCodes.RecordWrite, "记录类型不受支持。");
     }
 }

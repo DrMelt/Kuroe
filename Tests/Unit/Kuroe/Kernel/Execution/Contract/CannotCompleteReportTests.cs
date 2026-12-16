@@ -24,9 +24,8 @@ public sealed class CannotCompleteReportTests
     {
         ErrorOr<CannotCompleteReport> created = CannotCompleteReport.Create(reason);
 
-        created.AssertError(
-            ExecutionErrorCodes.Contract,
-            "无法完成原因不能为空白。");
+        created.AssertErrorCode(ExecutionErrorCodes.Contract);
+        created.AssertErrorShownContains("无法完成原因不能为空白。");
     }
 
     [Fact(DisplayName = "构造拒绝空白原因")]

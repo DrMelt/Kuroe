@@ -43,8 +43,10 @@ public sealed class OutputValidationDescriptionTests
 
         AssertErrors(
             compiled.ErrorsOrEmptyList,
-            (FlowErrorCodes.FlowEntry,
-                "流程 默认 的节点 实施：输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"));
+            ExpectedError.Node(
+                "默认",
+                "实施",
+                "输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"));
     }
 
     [Fact(DisplayName = "固定常量输出端口不能被规则引用")]
@@ -55,8 +57,10 @@ public sealed class OutputValidationDescriptionTests
 
         AssertErrors(
             compiled.ErrorsOrEmptyList,
-            (FlowErrorCodes.FlowEntry,
-                "流程 默认 的节点 实施：输出校验规则 必交 的端口 版本 不是可交回的输出端口。"));
+            ExpectedError.Node(
+                "默认",
+                "实施",
+                "输出校验规则 必交 的端口 版本 不是可交回的输出端口。"));
     }
 
     [Fact(DisplayName = "库定义里的规则经引用实例继承到定义")]
@@ -80,8 +84,7 @@ public sealed class OutputValidationDescriptionTests
 
         AssertErrorsContain(
             compiled.ErrorsOrEmptyList,
-            (FlowErrorCodes.FlowEntry,
-                "节点库定义 实施：输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"));
+            ExpectedError.Library("实施", "输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"));
     }
 
     private static FlowGraph Compile(string json)

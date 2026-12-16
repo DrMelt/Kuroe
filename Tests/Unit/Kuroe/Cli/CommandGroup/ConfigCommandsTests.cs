@@ -1,4 +1,5 @@
 using Kuroe.Cli.CommandGroup;
+using Kuroe.Host.Platform;
 using Kuroe.Cli.Tests.Support;
 using Xunit;
 
@@ -59,7 +60,7 @@ public sealed class ConfigCommandsTests
         int code = command.Set("Runtime:Model", "fake");
 
         Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("Settings.ModelPath", error.ToString());
+        Assert.Contains(ErrorCodes.SettingsModelPath, error.ToString());
     }
 
     private static (ConfigCommands Command, StringWriter Output, StringWriter Error) Build(CliEnvironment environment)

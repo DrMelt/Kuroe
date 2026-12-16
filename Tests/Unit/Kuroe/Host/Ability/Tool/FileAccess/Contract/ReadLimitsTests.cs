@@ -41,7 +41,7 @@ public sealed class ReadLimitsTests
         Assert.Contains("maxChars", limits.FirstError.Description, StringComparison.Ordinal);
     }
 
-    [Theory]
+    [Theory(DisplayName = "非法的最大字符数上限被拒绝")]
     [InlineData("x", "要写成数字", Label = "最大字符非数字")]
     [InlineData("0", "maxChars", Label = "最大字符为零")]
     [InlineData("50001", "maxChars", Label = "最大字符超上限")]

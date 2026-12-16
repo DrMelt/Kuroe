@@ -62,13 +62,13 @@ internal sealed class LlmExecutionRunner(
                 if (seeded.Model != _parameters.Model)
                 {
                     return Failure(
-                        "Llm.Session",
+                        LlmErrorCodes.Session,
                         $"会话种子属于模型 {seeded.Model}，当前执行使用 {_parameters.Model ?? "未声明模型"}。");
                 }
             }
             catch (Exception ex)
             {
-                return Failure("Llm.Session", $"会话种子不可读：{ex.Message}");
+                return Failure(LlmErrorCodes.Session, $"会话种子不可读：{ex.Message}");
             }
         }
 

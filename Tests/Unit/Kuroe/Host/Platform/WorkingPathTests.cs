@@ -98,7 +98,7 @@ public sealed class WorkingPathTests
             "{缺少}/src",
             [PathVariables.RootName]);
 
-        resolved.AssertErrorCode("Path");
+        resolved.AssertErrorCode(PathErrorCodes.Path);
         Assert.Equal("工作路径 {缺少}/src 含未映射的路径变量。", resolved.FirstError.Description);
     }
 
@@ -113,7 +113,7 @@ public sealed class WorkingPathTests
             "../escape",
             [PathVariables.RootName]);
 
-        resolved.AssertErrorCode("Path");
+        resolved.AssertErrorCode(PathErrorCodes.Path);
         Assert.Equal("工作路径 ../escape 不是工作区内的合法路径。", resolved.FirstError.Description);
     }
 
@@ -143,7 +143,7 @@ public sealed class WorkingPathTests
             null,
             [PathVariables.RootName]);
 
-        resolved.AssertErrorCode("Path");
+        resolved.AssertErrorCode(PathErrorCodes.Path);
         Assert.Equal("路径变量 root 未连接或为空。", resolved.FirstError.Description);
     }
 

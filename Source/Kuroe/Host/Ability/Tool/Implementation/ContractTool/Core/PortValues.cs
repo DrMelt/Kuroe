@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTool;
@@ -144,8 +145,8 @@ internal static class PortValues
     private static string Names(IReadOnlyList<ExecutionOutputPort> ports) =>
         string.Join('、', ports.Select(port => port.Name.Value));
 
-    private static Error PortError(string reason) => Error.Validation("Tool.Argument", $"{reason}。");
+    private static Error PortError(string reason) => ToolErrors.Argument($"{reason}。");
 
-    private static Error ValueError(ExecutionOutputPort port, string reason) => Error.Validation(
-        "Tool.Argument", $"端口 {port.Name} {reason}。");
+    private static Error ValueError(ExecutionOutputPort port, string reason) =>
+        ToolErrors.Argument($"端口 {port.Name} {reason}。");
 }

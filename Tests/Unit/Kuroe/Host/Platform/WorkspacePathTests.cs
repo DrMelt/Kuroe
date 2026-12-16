@@ -1,3 +1,4 @@
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Platform.Tests;
@@ -5,7 +6,7 @@ namespace Kuroe.Host.Platform.Tests;
 /// <summary>工作区路径关系判断的纯函数行为。</summary>
 public sealed class WorkspacePathTests
 {
-    private static readonly string Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "kuroe-workspace"));
+    private static readonly string Root = FixedTestRoot.Of("workspace-path-tests");
 
     [Fact(DisplayName = "相同判定忽略末尾目录分隔符")]
     public void IsSameIgnoresTrailingDirectorySeparators()
@@ -56,7 +57,7 @@ public sealed class WorkspacePathTests
     [Fact(DisplayName = "相对路径拒绝基准目录之外的路径")]
     public void RelativeRejectsAPathOutsideTheBaseDirectory()
     {
-        string outside = Path.Combine(Path.GetTempPath(), "kuroe-workspace-other");
+        string outside = FixedTestRoot.Of("workspace-path-other");
 
         Assert.Throws<ArgumentException>(() => WorkspacePath.Relative(Root, outside));
     }

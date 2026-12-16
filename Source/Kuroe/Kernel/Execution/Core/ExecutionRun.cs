@@ -88,11 +88,11 @@ internal sealed class ExecutionRun(
         }
         catch (OperationCanceledException)
         {
-            Execution.MarkFailed([Error.Failure("Execution.Timeout", "模型请求超时，执行未收口。")]);
+            Execution.MarkFailed([Error.Failure(ExecutionCoreErrorCodes.Timeout, "模型请求超时，执行未收口。")]);
         }
         catch (Exception ex)
         {
-            Execution.MarkFailed([Error.Failure("Execution.Failure", $"执行失败：{ex.Message}")]);
+            Execution.MarkFailed([Error.Failure(ExecutionCoreErrorCodes.Failure, $"执行失败：{ex.Message}")]);
         }
         finally
         {

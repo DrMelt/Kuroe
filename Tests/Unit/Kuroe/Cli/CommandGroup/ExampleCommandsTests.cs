@@ -1,4 +1,5 @@
 using Kuroe.Cli.CommandGroup;
+using Kuroe.Host.FlowIntegration.Example;
 using Kuroe.Cli.Tests.Support;
 using Kuroe.TestSupport;
 using Xunit;
@@ -51,7 +52,7 @@ public sealed class ExampleCommandsTests
         int code = new ExampleCommands(environment.Session, new CliOutput(output, error)).Add("快速开始");
 
         Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("FlowExample.ConfigurationExists", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains(FlowExampleErrorCodes.ConfigurationExists, error.ToString(), StringComparison.Ordinal);
         Assert.False(environment.Files.FileExists(FlowFile(environment)));
         Assert.Empty(output.ToString());
     }
@@ -67,7 +68,7 @@ public sealed class ExampleCommandsTests
         int code = new ExampleCommands(environment.Session, new CliOutput(output, error)).Add("快速开始");
 
         Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("FlowExample.ConfigurationExists", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains(FlowExampleErrorCodes.ConfigurationExists, error.ToString(), StringComparison.Ordinal);
         Assert.False(environment.Files.FileExists(FlowFile(environment)));
     }
 
@@ -85,7 +86,7 @@ public sealed class ExampleCommandsTests
         int code = commands.Add("快速开始");
 
         Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("FlowExample.ConfigurationExists", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains(FlowExampleErrorCodes.ConfigurationExists, error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "示例列表打印内置示例")]

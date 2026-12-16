@@ -21,7 +21,7 @@ public sealed class PathArgumentTests
     {
         ErrorOr<PathArgument> path = PathArgument.Create(" ", "path");
 
-        path.AssertErrorCode("Path");
+        path.AssertErrorCode(PathErrorCodes.Path);
         Assert.Contains("路径参数 path 不能为空", path.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -30,7 +30,7 @@ public sealed class PathArgumentTests
     {
         ErrorOr<PathArgument> path = PathArgument.Create(":path", "path");
 
-        path.AssertErrorCode("Path");
+        path.AssertErrorCode(PathErrorCodes.Path);
         Assert.Contains("路径参数 path 不能以 : 开头", path.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -39,6 +39,6 @@ public sealed class PathArgumentTests
     {
         ErrorOr<PathArgument> path = PathArgument.Create(null, "path");
 
-        path.AssertErrorCode("Path");
+        path.AssertErrorCode(PathErrorCodes.Path);
     }
 }

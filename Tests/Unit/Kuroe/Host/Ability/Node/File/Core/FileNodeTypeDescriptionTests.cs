@@ -1,6 +1,7 @@
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Node.File.Tests;
@@ -8,7 +9,7 @@ namespace Kuroe.Host.Ability.Node.File.Tests;
 /// <summary>文件节点的描述契约：字段表与参数读取。</summary>
 public sealed class FileNodeTypeDescriptionTests
 {
-    private static readonly string Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "kuroe-file-description-tests"));
+    private static readonly string Root = FixedTestRoot.Of("file-description-tests");
 
     [Fact(DisplayName = "读取描述声明种类形状与字段")]
     public void ReadDescriptionDeclaresTheKindShapeAndFields()

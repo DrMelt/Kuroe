@@ -9,27 +9,30 @@ namespace Kuroe.Host.Composition.Tests.Configuration.FileSystem;
 /// <summary>启动参数里工作目录的解析。</summary>
 public sealed class KuroePathsTests
 {
-    [Fact(DisplayName = "缺失或空白时使用进程目录")]
-    public void MissingOrBlankUsesTheProcessDirectory()
+    [Fact(DisplayName = "缺失或空白时与点目录给出同一工作目录")]
+    public void MissingOrBlankMatchesTheDotDirectory()
     {
-        string cwd = Directory.GetCurrentDirectory();
+        string dot = KuroePaths.Resolve(".").Value.WorkingDirectory;
 
-        Assert.Equal(cwd, KuroePaths.Resolve(null).Value.WorkingDirectory);
-        Assert.Equal(cwd, KuroePaths.Resolve(string.Empty).Value.WorkingDirectory);
-        Assert.Equal(cwd, KuroePaths.Resolve("   ").Value.WorkingDirectory);
+        Assert.Equal(dot, KuroePaths.Resolve(null).Value.WorkingDirectory);
+        Assert.Equal(dot, KuroePaths.Resolve(string.Empty).Value.WorkingDirectory);
+        Assert.Equal(dot, KuroePaths.Resolve("   ").Value.WorkingDirectory);
+        Assert.True(Path.IsPathFullyQualified(dot));
     }
 
-    [Fact(DisplayName = "相对路径转为绝对路径")]
-    public void RelativePathBecomesAbsolute()
+    [Fact(DisplayName = "相对路径按点目录解析为绝对路径")]
+    public void RelativePathResolvesAgainstTheDotDirectory()
     {
-        Assert.Equal(Path.GetFullPath("workspace"), KuroePaths.Resolve("workspace").Value.WorkingDirectory);
-        Assert.Equal(Path.GetFullPath(".."), KuroePaths.Resolve("..").Value.WorkingDirectory);
+        string dot = KuroePaths.Resolve(".").Value.WorkingDirectory;
+
+        Assert.Equal(Path.Combine(dot, "workspace"), KuroePaths.Resolve("workspace").Value.WorkingDirectory);
+        Assert.Equal(Path.GetDirectoryName(dot), KuroePaths.Resolve("..").Value.WorkingDirectory);
     }
 
     [Fact(DisplayName = "助手记录位于助手目录下")]
     public void AssistantRecordsLiveUnderTheAssistantDirectory()
     {
-        KuroePaths paths = KuroePaths.At(Path.Combine(Path.GetTempPath(), "kuroe-paths"));
+        KuroePaths paths = KuroePaths.At(FixedTestRoot.Of("kuroe-paths-tests"));
 
         Assert.Equal(Path.Combine(paths.WorkingDirectory, ".kuroe_assistant"), paths.AssistantDirectory);
         Assert.Equal(Path.Combine(paths.AssistantDirectory, "records"), paths.AssistantRecordsDirectory);

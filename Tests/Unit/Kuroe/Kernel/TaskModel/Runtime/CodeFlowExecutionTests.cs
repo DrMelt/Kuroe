@@ -10,13 +10,13 @@ using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.TestSupport;
 
 namespace Kuroe.Kernel.TaskModel.Runtime.Tests;
 
@@ -56,7 +56,7 @@ public sealed class CodeFlowExecutionTests
 
         ErrorOr<Success> run = await Harness.RunAsync(execution, new ThrowingRunnerFactory());
 
-        run.AssertErrorCode("Execution.Dispatch");
+        run.AssertErrorCode(ExecutionErrorCodes.Dispatch);
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
 

@@ -16,7 +16,7 @@ internal static class TaskErrors
 
     /// <summary>该任务没有被阻塞的步骤。</summary>
     public static Error NotBlocked(TaskId task) =>
-        Error.Validation("Task.Rerun", $"{task} 没有被阻塞的步骤。");
+        Error.Validation(FlowErrorCodes.TaskRerun, $"{task} 没有被阻塞的步骤。");
 
     /// <summary>任务已暂停，不能推进或交付输入。</summary>
     public static Error Paused(TaskId task) =>

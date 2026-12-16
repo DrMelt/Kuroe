@@ -99,7 +99,7 @@ public sealed class ContextTests
         Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
     }
 
-    [Theory]
+    [Theory(DisplayName = "提交校验开始输入：缺少、重复与覆盖固定值被拒绝")]
     [InlineData("missing", Label = "缺少输入")]
     [InlineData("duplicate", Label = "重复输入")]
     [InlineData("fixed", Label = "覆盖固定值")]

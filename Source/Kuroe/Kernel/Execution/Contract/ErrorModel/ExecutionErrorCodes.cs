@@ -20,4 +20,13 @@ public static class ExecutionErrorCodes
 
     /// <summary>执行未附加记录写入口。</summary>
     public const string Records = "Execution.Records";
+
+    /// <summary>该执行已结束。</summary>
+    public const string Settled = "Execution.Settled";
+
+    /// <summary>该执行尚未启动。</summary>
+    public const string NotStarted = "Execution.NotStarted";
+
+    /// <summary>执行派发异常。</summary>
+    public const string Dispatch = "Execution.Dispatch";
 }

@@ -22,7 +22,7 @@ public sealed class ToolPathTests
         Assert.Equal(new ToolName("KuroeInfo_ListTasks"), new ToolPath("KuroeInfo/ListTasks").CallName);
     }
 
-    [Theory]
+    [Theory(DisplayName = "白名单接受条目自身与其子树")]
     [InlineData("KuroeInfo", "KuroeInfo", Label = "条目自身")]
     [InlineData("KuroeInfo", "KuroeInfo/GetTask", Label = "条目子树")]
     [InlineData("KuroeInfo/GetTask", "KuroeInfo/GetTask", Label = "完整路径自身")]
@@ -30,7 +30,7 @@ public sealed class ToolPathTests
     public void AllowsAcceptsTheEntryAndItsSubtree(string entry, string path) =>
         Assert.True(new ToolPath(entry).Allows(path));
 
-    [Theory]
+    [Theory(DisplayName = "白名单拒绝条目之外的路径")]
     [InlineData("KuroeInfo", "KuroeInfoX", Label = "名称前缀相似")]
     [InlineData("KuroeInfo/GetTask", "KuroeInfo", Label = "父路径")]
     [InlineData("Kuroeinfo", "KuroeInfo", Label = "大小写不同")]
@@ -46,7 +46,7 @@ public sealed class ToolPathTests
         Assert.False(entry.Allows("KuroeInfo"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "非法原因拒绝以斜杠开头或结尾的路径")]
     [InlineData("/git", Label = "前导斜杠")]
     [InlineData("git/", Label = "末尾斜杠")]
     public void InvalidReasonRejectsLeadingOrTrailingSlash(string value) =>
@@ -61,7 +61,7 @@ public sealed class ToolPathTests
         Assert.Equal("路径 git//x 的段不能为空。", ToolPath.InvalidReason("git//x"));
     }
 
-    [Theory]
+    [Theory(DisplayName = "格式校验接受空白与合规的工具路径")]
     [InlineData("", Label = "空字符串")]
     [InlineData("  ", Label = "空白")]
     [InlineData("KuroeInfo/GetTask", Label = "完整路径")]

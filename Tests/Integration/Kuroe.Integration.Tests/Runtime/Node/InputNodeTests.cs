@@ -54,7 +54,7 @@ public sealed class InputNodeTests
         environment.Settle(id);
 
         ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "又");
-        answered.AssertErrorCode("Task.Answer");
+        answered.AssertErrorCode(FlowErrorCodes.TaskAnswer);
     }
 
     [Fact(DisplayName = "两个待输入节点按图先根序列出，回答必须点名；逐个回答后任务收口")]
@@ -214,7 +214,7 @@ public sealed class InputNodeTests
         Assert.Equal(TaskState.Terminated, canceled.State);
 
         ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "成员");
-        answered.AssertErrorCode("Task.Answer");
+        answered.AssertErrorCode(FlowErrorCodes.TaskAnswer);
     }
 
     [Fact(DisplayName = "容器停在输入时显示等待输入")]
@@ -291,7 +291,7 @@ public sealed class InputNodeTests
         environment.Wait(id, snapshot => snapshot.LiveExecutions == 1);
 
         ErrorOr<Success> busy = environment.Pendings.Answer(id, null, "挤进来");
-        busy.AssertErrorCode("Task.Answer");
+        busy.AssertErrorCode(FlowErrorCodes.TaskAnswer);
 
         environment.Runner.Gate.Open(reply);
 

@@ -50,7 +50,8 @@ public sealed class KuroePaths
     /// <summary>按存储目录组装文件路径，相对目录按进程当前目录解析。</summary>
     public static KuroePaths At(string directory) => new(directory);
 
-    /// <summary>解析启动参数给出的工作目录：空白用进程当前目录，相对路径转绝对路径，非法路径返回错误。</summary>
+    /// <summary>解析启动参数给出的工作目录：空白用进程当前目录，相对路径转绝对路径，非法路径返回错误。
+    /// 进程当前目录只在这里读取，是入口省略工作目录时的唯一取法；工作目录确定后，命令里的文件参数一律相对它解析。</summary>
     public static ErrorOr<KuroePaths> Resolve(string? directory)
     {
         if (string.IsNullOrWhiteSpace(directory))

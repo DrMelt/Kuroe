@@ -41,7 +41,7 @@ public sealed class CommandToolRunnerTests
         Assert.False(result.Value.Data.GetProperty("truncated").GetBoolean());
     }
 
-    [Theory]
+    [Theory(DisplayName = "执行失败的说明里按需用引号包裹实参")]
     [InlineData("一 二", "\"一 二\"", Label = "含空格")]
     [InlineData("一\"二", "\"一\"\"二\"", Label = "含引号")]
     [InlineData("", "\"\"", Label = "空字符串")]

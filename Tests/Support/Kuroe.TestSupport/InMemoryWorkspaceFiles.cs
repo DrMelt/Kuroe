@@ -13,7 +13,8 @@ public sealed class InMemoryWorkspaceFiles : IWorkspaceFiles
     private readonly Dictionary<string, byte[]> _files;
     private readonly Dictionary<string, FileFacts> _facts;
 
-    /// <summary>建立内存文件访问，当前目录视为已存在，与真实文件系统一致。</summary>
+    /// <summary>建立内存文件访问，路径键按绝对路径保存。
+    /// 路径基准由用例给出的固定根路径决定，不预置进程当前目录，因此用例不依赖进程目录。</summary>
     /// <param name="comparison">路径键的比较规则，默认按序数比较。</param>
     public InMemoryWorkspaceFiles(StringComparison comparison = StringComparison.Ordinal)
     {
@@ -22,7 +23,6 @@ public sealed class InMemoryWorkspaceFiles : IWorkspaceFiles
         _directories = new HashSet<string>(_comparer);
         _files = new Dictionary<string, byte[]>(_comparer);
         _facts = new Dictionary<string, FileFacts>(_comparer);
-        AddDirectoryCore(Directory.GetCurrentDirectory());
     }
 
     /// <summary>加入一个目录，父目录一并加入。</summary>

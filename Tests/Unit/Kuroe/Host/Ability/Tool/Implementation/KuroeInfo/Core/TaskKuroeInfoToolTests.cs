@@ -51,16 +51,16 @@ public sealed class TaskKuroeInfoToolTests
     private sealed class FakeTaskReader : ITaskReader
     {
         public ErrorOr<TaskSnapshot> Find(TaskId id) =>
-            Error.NotFound("Task.NotFound", $"没有任务 {id.DisplayKey}。");
+            Error.NotFound(FlowErrorCodes.TaskNotFound, $"没有任务 {id.DisplayKey}。");
 
         public ErrorOr<TaskSnapshot> FindByReference(string reference) =>
-            Error.NotFound("Task.NotFound", $"没有任务 {reference}。");
+            Error.NotFound(FlowErrorCodes.TaskNotFound, $"没有任务 {reference}。");
 
         public ErrorOr<ExecutionSnapshot> FindExecution(ExecutionId id) =>
-            Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+            Error.NotFound(FlowErrorCodes.ExecutionNotFound, $"没有执行 {id}。");
 
         ErrorOr<(TaskSnapshot Task, ExecutionSnapshot Execution)> ITaskReader.FindOwnedExecution(ExecutionId id) =>
-            Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+            Error.NotFound(FlowErrorCodes.ExecutionNotFound, $"没有执行 {id}。");
 
         public IReadOnlyList<TaskSnapshot> Snapshots() => [];
 
