@@ -36,7 +36,7 @@ public sealed class NodeSpecRulesIdentityTests
 
         AssertErrors(
             Errors(node, NodeRuleContext.Reference),
-            ExpectedError.Node(FlowName, "一@二", "节点标签不能含 @，@ 是端口引用的分隔符。"));
+            ExpectedError.Node(FlowName, node.Label.Value, "节点标签不能含 @，@ 是端口引用的分隔符。"));
     }
 
     [Fact(DisplayName = "定义标签必须与节点名一致")]
@@ -46,7 +46,7 @@ public sealed class NodeSpecRulesIdentityTests
 
         AssertErrors(
             Errors(node, NodeRuleContext.FlowDefinition),
-            ExpectedError.Node(FlowName, "二", "定义条目的标签取节点名 一 的文本，不能另写标识。"));
+            ExpectedError.Node(FlowName, node.Label.Value, "定义条目的标签取节点名 一 的文本，不能另写标识。"));
     }
 
     [Fact(DisplayName = "合法定义没有身份错误")]

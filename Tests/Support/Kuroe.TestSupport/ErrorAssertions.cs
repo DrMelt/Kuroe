@@ -1,5 +1,6 @@
 using ErrorOr;
 using Xunit;
+using Kuroe.FlowDescription.Description.Contract.Reporting;
 using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.TestSupport;
@@ -9,16 +10,16 @@ namespace Kuroe.TestSupport;
 public readonly record struct ErrorLocation(string Scope, string? Flow, string? Node, string? Port, string? Tool)
 {
     /// <summary>节点库定义作用域的节点定位。</summary>
-    public static ErrorLocation LibraryNode(string node) => new("library", null, node, null, null);
+    public static ErrorLocation LibraryNode(string node) => new(NodeScope.LibraryScope, null, node, null, null);
 
     /// <summary>流程作用域的节点定位。</summary>
-    public static ErrorLocation FlowNode(string flow, string node) => new("flow", flow, node, null, null);
+    public static ErrorLocation FlowNode(string flow, string node) => new(NodeScope.FlowScope, flow, node, null, null);
 
     /// <summary>流程作用域的整体定位，没有节点。</summary>
-    public static ErrorLocation FlowBody(string flow) => new("flow", flow, null, null, null);
+    public static ErrorLocation FlowBody(string flow) => new(NodeScope.FlowScope, flow, null, null, null);
 
     /// <summary>开始输入作用域的开始端口定位。</summary>
-    public static ErrorLocation TaskInputPort(string port) => new("task-input", null, null, port, null);
+    public static ErrorLocation TaskInputPort(string port) => new(FlowErrors.TaskInputScope, null, null, port, null);
 
     /// <summary>宿主开始输入表作用域的端口定位。</summary>
     public static ErrorLocation HostInputPort(string flow, string port) => new("host-input", flow, null, port, null);
@@ -41,10 +42,10 @@ public readonly record struct ErrorLocation(string Scope, string? Flow, string? 
     /// <summary>按错误元数据取出定位，缺项为空。</summary>
     public static ErrorLocation Of(Error error) =>
         new(
-            error.Metadata?.GetValueOrDefault("scope")?.ToString() ?? string.Empty,
-            error.Metadata?.GetValueOrDefault("flow")?.ToString(),
-            error.Metadata?.GetValueOrDefault("node")?.ToString(),
-            error.Metadata?.GetValueOrDefault("port")?.ToString(),
+            error.Metadata?.GetValueOrDefault(FlowErrors.ScopeKey)?.ToString() ?? string.Empty,
+            error.Metadata?.GetValueOrDefault(FlowErrors.FlowKey)?.ToString(),
+            error.Metadata?.GetValueOrDefault(NodeScope.NodeKey)?.ToString(),
+            error.Metadata?.GetValueOrDefault(FlowErrors.PortKey)?.ToString(),
             error.Metadata?.GetValueOrDefault("tool")?.ToString());
 }
 
