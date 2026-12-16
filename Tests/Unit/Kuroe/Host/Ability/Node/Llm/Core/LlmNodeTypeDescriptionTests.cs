@@ -1,12 +1,16 @@
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Node;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Llm.Tests;
 
 /// <summary>Llm 节点的描述契约：字段表、必填项、能力路径与系统指令块的规则、类型实例的读取。</summary>
 public sealed class LlmNodeTypeDescriptionTests
 {
+    private const string NodeLabel = "干活";
+
     private const string ModelName = "Model";
     private const string PromptInputsName = "PromptInputs";
     private const string ContextInputsName = "ContextInputs";
@@ -67,21 +71,25 @@ public sealed class LlmNodeTypeDescriptionTests
     [Fact(DisplayName = "读取要求设置模型")]
     public void ReadRequiresTheModelField()
     {
-        List<string> errors = [];
+        NodeValidationErrors errors = NodeValidationErrors.Library(NodeLabel);
 
-        File.Read(new Reader(hasModel: false, promptInputs: []), errors.Add);
+        File.Read(new Reader(hasModel: false, promptInputs: []), errors.Fail);
 
-        Assert.Contains("字段 Model 必须设置，用于指定模型输入端口。", errors);
+        AssertErrorsContain(
+            errors.Errors,
+            ExpectedError.Library(NodeLabel, "字段 Model 必须设置，用于指定模型输入端口。"));
     }
 
     [Fact(DisplayName = "读取要求设置上下文输入")]
     public void ReadRequiresPromptInputs()
     {
-        List<string> errors = [];
+        NodeValidationErrors errors = NodeValidationErrors.Library(NodeLabel);
 
-        File.Read(new Reader(hasPromptInputs: false), errors.Add);
+        File.Read(new Reader(hasPromptInputs: false), errors.Fail);
 
-        Assert.Contains("字段 PromptInputs 必须设置，空数组表示没有输入进入模型上下文。", errors);
+        AssertErrorsContain(
+            errors.Errors,
+            ExpectedError.Library(NodeLabel, "字段 PromptInputs 必须设置，空数组表示没有输入进入模型上下文。"));
     }
 
     [Fact(DisplayName = "空上下文输入是合法取值")]
@@ -95,19 +103,23 @@ public sealed class LlmNodeTypeDescriptionTests
     [Fact(DisplayName = "读取报告非法的能力路径")]
     public void ReadReportsAnIllegalCapabilityPath()
     {
-        List<string> errors = [];
-        File.Read(new Reader(tools: ["file/写入 文件"]), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Library(NodeLabel);
+        File.Read(new Reader(tools: ["file/写入 文件"]), errors.Fail);
 
-        Assert.Equal(["路径 file/写入 文件 的段 写入 文件 只能写字母、数字、下划线与连字符。"], errors);
+        AssertErrors(
+            errors.Errors,
+            ExpectedError.Library(NodeLabel, "路径 file/写入 文件 的段 写入 文件 只能写字母、数字、下划线与连字符。"));
     }
 
     [Fact(DisplayName = "读取报告空白的系统块")]
     public void ReadReportsABlankSystemBlock()
     {
-        List<string> errors = [];
-        File.Read(new Reader(blocks: ["恒定块", " "]), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Library(NodeLabel);
+        File.Read(new Reader(blocks: ["恒定块", " "]), errors.Fail);
 
-        Assert.Equal(["系统指令块不能为空。"], errors);
+        AssertErrors(
+            errors.Errors,
+            ExpectedError.Library(NodeLabel, "系统指令块不能为空。"));
     }
 
     private static LlmParameters Declared(INodeType type) =>

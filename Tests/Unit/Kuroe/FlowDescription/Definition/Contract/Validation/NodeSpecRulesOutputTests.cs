@@ -1,10 +1,13 @@
+using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Definition.Contract.Tests.Support;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Tests.Validation;
 
@@ -12,6 +15,8 @@ namespace Kuroe.FlowDescription.Definition.Contract.Tests.Validation;
 /// 端口引用必须落在可交回输出端口集合内，规则数量、表达式深度与单项子表达式数量都有上限。</summary>
 public sealed class NodeSpecRulesOutputTests
 {
+    private const string FlowName = "测试";
+
     private static readonly PortName Text = new("正文");
     private static readonly PortName Signal = new("结论");
     private static readonly PortName Fixed = new("固定");
@@ -35,9 +40,9 @@ public sealed class NodeSpecRulesOutputTests
             Outputs = Outputs("固定值"),
         };
 
-        Assert.Equal(
-            ["引用节点不能声明输出校验规则，规则属于被引用的定义。"],
-            Errors(node));
+        AssertErrors(
+            Errors(node),
+            ExpectedError.Node(FlowName, "副本", "引用节点不能声明输出校验规则，规则属于被引用的定义。"));
     }
 
     [Fact(DisplayName = "容器不能携带规则")]
@@ -51,7 +56,9 @@ public sealed class NodeSpecRulesOutputTests
             Outputs = Outputs("固定值"),
         };
 
-        Assert.Equal(["容器不是执行节点，不能声明输出校验规则。"], Errors(node));
+        AssertErrors(
+            Errors(node),
+            ExpectedError.Node(FlowName, "组", "容器不是执行节点，不能声明输出校验规则。"));
     }
 
     [Fact(DisplayName = "不派发执行的节点不能携带规则")]
@@ -68,51 +75,53 @@ public sealed class NodeSpecRulesOutputTests
             Outputs = Outputs("固定值"),
         };
 
-        Assert.Equal(["Passive 节点不派发执行，不能声明输出校验规则。"], Errors(node));
+        AssertErrors(
+            Errors(node),
+            ExpectedError.Node(FlowName, "承接", "Passive 节点不派发执行，不能声明输出校验规则。"));
     }
 
     [Fact(DisplayName = "规则名不能是空白")]
     public void RuleNameCannotBeBlank() =>
-        Assert.Equal(
-            ["输出校验规则名不能为空。"],
-            Errors(Executable(new OutputValidation([Rule("  ", Port(Text))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("  ", Port(Text))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则名不能为空。"));
 
     [Fact(DisplayName = "规则名在表内唯一")]
     public void RuleNamesAreUniqueInATable() =>
-        Assert.Equal(
-            ["输出校验规则名 成稿 重复。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", Port(Text)), Rule("成稿", Port(Signal))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", Port(Text)), Rule("成稿", Port(Signal))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则名 成稿 重复。"));
 
     [Fact(DisplayName = "空 All 被拒绝")]
     public void EmptyAllIsRejected() =>
-        Assert.Equal(
-            ["输出校验规则 成稿 的 All 至少要写一个表达式。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.All([]))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.All([]))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则 成稿 的 All 至少要写一个表达式。"));
 
     [Fact(DisplayName = "空 Any 被拒绝")]
     public void EmptyAnyIsRejected() =>
-        Assert.Equal(
-            ["输出校验规则 成稿 的 Any 至少要写一个表达式。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.Any([]))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.Any([]))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则 成稿 的 Any 至少要写一个表达式。"));
 
     [Fact(DisplayName = "空 Count 子项被拒绝")]
     public void EmptyCountOperandsAreRejected() =>
-        Assert.Equal(
-            ["输出校验规则 成稿 的 Count 至少要写一个表达式。"],
+        AssertErrors(
             Errors(Executable(new OutputValidation(
-                [Rule("成稿", new OutputExpression.Count([], OutputComparison.AtLeast, 0))]))));
+                [Rule("成稿", new OutputExpression.Count([], OutputComparison.AtLeast, 0))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则 成稿 的 Count 至少要写一个表达式。"));
 
     [Fact(DisplayName = "Count 给定值超出子项数被拒绝")]
     public void CountValueAboveOperandCountIsRejected() =>
-        Assert.Equal(
-            ["输出校验规则 成稿 的 Count 给定值必须在 0 到 2 之间。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", Count(3))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", Count(3))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则 成稿 的 Count 给定值必须在 0 到 2 之间。"));
 
     [Fact(DisplayName = "Count 给定值为负被拒绝")]
     public void CountValueBelowZeroIsRejected() =>
-        Assert.Equal(
-            ["输出校验规则 成稿 的 Count 给定值必须在 0 到 2 之间。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", Count(-1))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", Count(-1))]))),
+            ExpectedError.Node(FlowName, "写作", "输出校验规则 成稿 的 Count 给定值必须在 0 到 2 之间。"));
 
     [Fact(DisplayName = "Count 给定值落在子项数之内被接受")]
     public void CountValueWithinOperandCountPasses() =>
@@ -120,15 +129,15 @@ public sealed class NodeSpecRulesOutputTests
 
     [Fact(DisplayName = "端口不在可交回输出端口集合内被拒绝")]
     public void PortOutsideTheSubmittableSetIsRejected() =>
-        Assert.Equal(
-            [$"输出校验规则 成稿 的端口 {Unknown.Value} 不是可交回的输出端口。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", Port(Unknown))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", Port(Unknown))]))),
+            ExpectedError.Node(FlowName, "写作", $"输出校验规则 成稿 的端口 {Unknown.Value} 不是可交回的输出端口。"));
 
     [Fact(DisplayName = "固定常量端口不可交回，被拒")]
     public void FixedConstantPortIsNotSubmittable() =>
-        Assert.Equal(
-            [$"输出校验规则 成稿 的端口 {Fixed.Value} 不是可交回的输出端口。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", Port(Fixed))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", Port(Fixed))]))),
+            ExpectedError.Node(FlowName, "写作", $"输出校验规则 成稿 的端口 {Fixed.Value} 不是可交回的输出端口。"));
 
     [Fact(DisplayName = "运行期常量端口可交回")]
     public void RuntimeConstantPortIsSubmittable() =>
@@ -146,9 +155,9 @@ public sealed class NodeSpecRulesOutputTests
                 .Select(index => Rule($"规则{index}", Port(Text))),
         ];
 
-        Assert.Equal(
-            [$"输出校验规则最多声明 {OutputValidation.MaxRules} 条。"],
-            Errors(Executable(new OutputValidation(rules))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation(rules))),
+            ExpectedError.Node(FlowName, "写作", $"输出校验规则最多声明 {OutputValidation.MaxRules} 条。"));
     }
 
     [Fact(DisplayName = "表达式深度超过上限被拒绝")]
@@ -160,9 +169,9 @@ public sealed class NodeSpecRulesOutputTests
             expression = new OutputExpression.Negation(expression);
         }
 
-        Assert.Equal(
-            [$"输出校验规则 成稿 的表达式嵌套超过 {OutputValidation.MaxExpressionDepth} 层。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", expression)]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", expression)]))),
+            ExpectedError.Node(FlowName, "写作", $"输出校验规则 成稿 的表达式嵌套超过 {OutputValidation.MaxExpressionDepth} 层。"));
     }
 
     [Fact(DisplayName = "深度在上限之内的表达式被接受")]
@@ -185,9 +194,9 @@ public sealed class NodeSpecRulesOutputTests
             .. Enumerable.Range(0, OutputValidation.MaxOperands + 1).Select(_ => Port(Text)),
         ];
 
-        Assert.Equal(
-            [$"输出校验规则 成稿 的 All 子表达式最多 {OutputValidation.MaxOperands} 个。"],
-            Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.All(operands))]))));
+        AssertErrors(
+            Errors(Executable(new OutputValidation([Rule("成稿", new OutputExpression.All(operands))]))),
+            ExpectedError.Node(FlowName, "写作", $"输出校验规则 成稿 的 All 子表达式最多 {OutputValidation.MaxOperands} 个。"));
     }
 
     [Fact(DisplayName = "子表达式数量在上限之内被接受")]
@@ -240,11 +249,11 @@ public sealed class NodeSpecRulesOutputTests
     private static OutputExpression.Count Count(int value) =>
         new([Port(Text), Port(Signal)], OutputComparison.AtLeast, value);
 
-    private static List<string> Errors(NodeSpec node)
+    private static IReadOnlyList<Error> Errors(NodeSpec node)
     {
-        List<string> errors = [];
-        node.CheckOutputValidation(errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, node.Label.Value);
+        node.CheckOutputValidation(errors.Fail);
 
-        return errors;
+        return errors.Errors;
     }
 }

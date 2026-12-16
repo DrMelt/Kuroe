@@ -1,21 +1,28 @@
+using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Definition.Contract.Tests.Support;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Tests.Validation;
 
 /// <summary>节点结构规则：容器与执行节点的结构互斥。</summary>
 public sealed class NodeSpecRulesStructureTests
 {
+    private const string FlowName = "测试";
+
     [Fact(DisplayName = "容器形状要求子节点")]
     public void ContainerShapeRequiresChildren()
     {
         NodeSpec node = Container();
 
-        Assert.Equal(["容器节点必须声明子节点。"], Errors(node, NodeRuleContext.FlowDefinition));
+        AssertErrors(
+            Errors(node, NodeRuleContext.FlowDefinition),
+            ExpectedError.Node(FlowName, node.Label.Value, "容器节点必须声明子节点。"));
     }
 
     [Fact(DisplayName = "容器不能声明执行配置")]
@@ -27,7 +34,9 @@ public sealed class NodeSpecRulesStructureTests
             Spec = new ExecutableSpec(),
         };
 
-        Assert.Equal(["容器不能同时声明执行配置。"], Errors(node, NodeRuleContext.FlowDefinition));
+        AssertErrors(
+            Errors(node, NodeRuleContext.FlowDefinition),
+            ExpectedError.Node(FlowName, node.Label.Value, "容器不能同时声明执行配置。"));
     }
 
     [Fact(DisplayName = "执行节点不能声明子节点")]
@@ -39,9 +48,9 @@ public sealed class NodeSpecRulesStructureTests
             Nodes = [Member()],
         };
 
-        Assert.Equal(
-            ["Executable 节点不能声明子节点，子节点只属于容器。"],
-            Errors(node, NodeRuleContext.FlowDefinition));
+        AssertErrors(
+            Errors(node, NodeRuleContext.FlowDefinition),
+            ExpectedError.Node(FlowName, node.Label.Value, "Executable 节点不能声明子节点，子节点只属于容器。"));
     }
 
     [Fact(DisplayName = "库执行节点要求执行配置")]
@@ -52,7 +61,9 @@ public sealed class NodeSpecRulesStructureTests
             Type = Executable(),
         };
 
-        Assert.Equal(["节点必须声明执行配置。"], Errors(node, NodeRuleContext.LibraryDefinition));
+        AssertErrors(
+            Errors(node, NodeRuleContext.LibraryDefinition),
+            ExpectedError.Library(node.Label.Value, "节点必须声明执行配置。"));
     }
 
     [Fact(DisplayName = "流程执行节点可以不写配置")]
@@ -84,11 +95,13 @@ public sealed class NodeSpecRulesStructureTests
         OutputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
     });
 
-    private static List<string> Errors(NodeSpec node, NodeRuleContext context)
+    private static IReadOnlyList<Error> Errors(NodeSpec node, NodeRuleContext context)
     {
-        List<string> errors = [];
-        node.CheckStructure(node.Type?.Shape, context, errors.Add);
+        NodeValidationErrors errors = context == NodeRuleContext.LibraryDefinition
+            ? NodeValidationErrors.Library(node.Label.Value)
+            : NodeValidationErrors.Flow(FlowName, node.Label.Value);
+        node.CheckStructure(node.Type?.Shape, context, errors.Fail);
 
-        return errors;
+        return errors.Errors;
     }
 }

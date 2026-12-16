@@ -1,16 +1,20 @@
-using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Approval.Tests;
 
 /// <summary>审批节点类型的形状与类型规则：启动执行后等待批准，对外端口由输入端口派生，放行后放出停驻时的取值。</summary>
 public sealed class ApprovalNodeTypeTests
 {
+    private const string FlowName = "测试";
+    private const string NodeLabel = "把关";
+
     private static readonly ApprovalNodeType NodeType = new(null);
 
     [Fact(DisplayName = "审批节点名称是文件书写的种类")]
@@ -49,17 +53,19 @@ public sealed class ApprovalNodeTypeTests
 
     [Fact(DisplayName = "没有输入端口的节点被拒绝")]
     public void NodeWithoutInputPortIsRejected() =>
-        Assert.Equal(["流程 测试 的节点 把关：审批节点必须声明输入端口，对外端口取自身输入端口。"], Failures(Node()));
+        AssertErrors(
+            Failures(Node()),
+            ExpectedError.Node(FlowName, NodeLabel, "审批节点必须声明输入端口，对外端口取自身输入端口。"));
 
     [Fact(DisplayName = "第二个上下文输入端口被拒绝")]
     public void SecondContextInputPortIsRejected() =>
-        Assert.Equal(
-            ["流程 测试 的节点 把关：审批节点至多声明一个 Context 输入端口。"],
+        AssertErrors(
             Failures(Node(
             [
                 new InputPort(new PortName("一"), PortTypes.Context),
                 new InputPort(new PortName("二"), PortTypes.Context),
-            ])));
+            ])),
+            ExpectedError.Node(FlowName, NodeLabel, "审批节点至多声明一个 Context 输入端口。"));
 
     [Fact(DisplayName = "执行配置被拒绝")]
     public void ExecutionConfigIsRejected()
@@ -69,27 +75,24 @@ public sealed class ApprovalNodeTypeTests
             MaxExecutions = 3,
         };
 
-        string[] errors = [.. Failures(node)];
-
-        Assert.Single(errors);
-        Assert.Contains(errors, error => error.EndsWith("审批节点不能声明 MaxExecutions。"));
+        AssertErrors(
+            Failures(node),
+            ExpectedError.Node(FlowName, NodeLabel, "审批节点不能声明 MaxExecutions。"));
     }
 
-    private static IReadOnlyList<string> Failures(NodeSpec node)
+    private static IReadOnlyList<Error> Failures(NodeSpec node)
     {
-        List<Error> errors = [];
-        NodeType.Validate(node, NodeScope.Flow("测试"), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
+        NodeType.Validate(node, errors.Scope, errors.Add);
 
-        return [.. errors.Select(error => error.Description)];
+        return errors.Errors;
     }
 
     private static NodeSpec Node(IReadOnlyList<InputPort>? inputs = null) => new()
     {
-        Label = new NodeLabel("把关"),
+        Label = new NodeLabel(NodeLabel),
         Type = ApprovalNodeTypes.Create(null),
         Inputs = inputs ?? [],
         Spec = new ExecutableSpec(),
     };
-
-
 }

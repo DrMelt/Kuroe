@@ -3,12 +3,15 @@ using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Command.Tests;
 
 /// <summary>命令节点的描述契约：字段表与参数读取。</summary>
 public sealed class CommandNodeTypeDescriptionTests
 {
+    private const string NodeLabel = "执行";
+
     private static readonly string Root = FixedTestRoot.Of("command-description-tests");
 
     [Fact(DisplayName = "描述声明种类形状与字段")]
@@ -34,15 +37,15 @@ public sealed class CommandNodeTypeDescriptionTests
     [Fact(DisplayName = "读取保留程序实参目录与上限")]
     public void ReadKeepsProgramArgumentsDirectoryAndLimits()
     {
-        List<string> failures = [];
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
         INodeType type = new CommandNodeTypeDescription(Root)
             .Read(new Reader("dotnet", ["build", "--no-restore"], "{root}/src", 30, 1200,
-                new Dictionary<string, string> { ["root"] = "任务路径" }, failOnNonZeroExitCode: true), failures.Add);
+                new Dictionary<string, string> { ["root"] = "任务路径" }, failOnNonZeroExitCode: true), failures.Fail);
 
         CommandExecutionParameters parameters =
             Assert.IsType<CommandExecutionParameters>(Assert.IsType<CommandNodeType>(type).Parameters);
 
-        Assert.Empty(failures);
+        Assert.Empty(failures.Errors);
         Assert.Equal("dotnet", parameters.Program);
         Assert.Equal(["build", "--no-restore"], parameters.Arguments);
         Assert.Equal("{root}/src", parameters.WorkingPath);
@@ -56,43 +59,49 @@ public sealed class CommandNodeTypeDescriptionTests
     [Fact(DisplayName = "缺少程序被报告")]
     public void MissingProgramIsReported()
     {
-        List<string> failures = [];
-        _ = new CommandNodeTypeDescription(Root).Read(new Reader(), failures.Add);
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
+        _ = new CommandNodeTypeDescription(Root).Read(new Reader(), failures.Fail);
 
-        Assert.Equal(["命令执行节点必须声明 Program。"], failures);
+        AssertErrors(
+            failures.Errors,
+            ExpectedError.Library(NodeLabel, "命令执行节点必须声明 Program。"));
     }
 
     [Fact(DisplayName = "非正超时被报告")]
     public void NonPositiveTimeoutIsReported()
     {
-        List<string> failures = [];
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
         _ = new CommandNodeTypeDescription(Root)
-            .Read(new Reader("dotnet", timeoutSeconds: 0), failures.Add);
+            .Read(new Reader("dotnet", timeoutSeconds: 0), failures.Fail);
 
-        Assert.Equal(["TimeoutSeconds 必须是正整数。"], failures);
+        AssertErrors(
+            failures.Errors,
+            ExpectedError.Library(NodeLabel, "TimeoutSeconds 必须是正整数。"));
     }
 
     [Fact(DisplayName = "命令节点负数最大字符数被报告")]
     public void NegativeMaxCharsIsReported()
     {
-        List<string> failures = [];
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
         _ = new CommandNodeTypeDescription(Root)
-            .Read(new Reader("dotnet", maxChars: -1), failures.Add);
+            .Read(new Reader("dotnet", maxChars: -1), failures.Fail);
 
-        Assert.Equal(["MaxChars 不能是负数。"], failures);
+        AssertErrors(
+            failures.Errors,
+            ExpectedError.Library(NodeLabel, "MaxChars 不能是负数。"));
     }
 
     [Fact(DisplayName = "默认值使用工作区根与声明上限")]
     public void DefaultsUseTheWorkspaceRootAndDeclaredLimits()
     {
-        List<string> failures = [];
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
         INodeType type = new CommandNodeTypeDescription(Root)
-            .Read(new Reader("dotnet"), failures.Add);
+            .Read(new Reader("dotnet"), failures.Fail);
 
         CommandExecutionParameters parameters =
             Assert.IsType<CommandExecutionParameters>(Assert.IsType<CommandNodeType>(type).Parameters);
 
-        Assert.Empty(failures);
+        Assert.Empty(failures.Errors);
         Assert.Null(parameters.WorkingPath);
         Assert.Equal(Root, parameters.RootDirectory);
         Assert.Equal(CommandNodeTypes.DefaultTimeoutSeconds, parameters.TimeoutSeconds);
@@ -163,6 +172,4 @@ public sealed class CommandNodeTypeDescriptionTests
 
         public IReadOnlyList<NodeKind> Kinds => [.. _descriptions.Select(description => description.Kind)];
     }
-
-
 }

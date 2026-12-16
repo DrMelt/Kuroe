@@ -1,17 +1,22 @@
-using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.File.Tests;
 
 /// <summary>文件节点类型的形状与类型规则：派发执行，按版本读写工作目录内文件。</summary>
 public sealed class FileNodeTypeTests
 {
+    private const string FlowName = "测试";
+    private const string ReadLabel = "读入";
+    private const string WriteLabel = "写出";
+
     private static readonly FileExecutionParameters Parameters = new()
     {
         Path = "{root}/a.txt",
@@ -74,10 +79,10 @@ public sealed class FileNodeTypeTests
     }
 
     [Fact(DisplayName = "普通读取节点通过")]
-    public void PlainReadNodePasses() => Assert.Empty(Failures(ReadType, ReadNode()));
+    public void PlainReadNodePasses() => Assert.Empty(Failures(ReadType, ReadLabel, ReadNode()));
 
     [Fact(DisplayName = "普通写入节点通过")]
-    public void PlainWriteNodePasses() => Assert.Empty(Failures(WriteType, WriteNode()));
+    public void PlainWriteNodePasses() => Assert.Empty(Failures(WriteType, WriteLabel, WriteNode()));
 
     [Fact(DisplayName = "读取拒绝非正的执行上限")]
     public void ReadRejectsNonPositiveMaxExecutions()
@@ -87,10 +92,9 @@ public sealed class FileNodeTypeTests
             Spec = new ExecutableSpec { MaxExecutions = 0 },
         };
 
-        string[] errors = [.. Failures(ReadType, node)];
-
-        var item = Assert.Single(errors);
-        Assert.EndsWith("MaxExecutions 必须是正整数。", item);
+        AssertErrors(
+            Failures(ReadType, ReadLabel, node),
+            ExpectedError.Node(FlowName, ReadLabel, "MaxExecutions 必须是正整数。"));
     }
 
     [Fact(DisplayName = "写入拒绝非正的执行上限")]
@@ -101,20 +105,25 @@ public sealed class FileNodeTypeTests
             Spec = new ExecutableSpec { MaxExecutions = 0 },
         };
 
-        string[] errors = [.. Failures(WriteType, node)];
-
-        var item = Assert.Single(errors);
-        Assert.EndsWith("MaxExecutions 必须是正整数。", item);
+        AssertErrors(
+            Failures(WriteType, WriteLabel, node),
+            ExpectedError.Node(FlowName, WriteLabel, "MaxExecutions 必须是正整数。"));
     }
 
     [Fact(DisplayName = "读取要求一个触发输入与恰好一个输出")]
     public void ReadRequiresOneTriggerInputAndExactlyOneOutput()
     {
-        string[] errors = [.. Failures(ReadType, ReadNode() with { Inputs = [], Outputs = [] })];
+        IReadOnlyList<Error> errors = Failures(ReadType, ReadLabel, ReadNode() with { Inputs = [], Outputs = [] });
 
-        Assert.Contains(errors, error => error.EndsWith("文件读取节点必须声明至少一个 Signal 输入端口作为触发。"));
-        Assert.Contains(errors, error => error.EndsWith("路径变量 root 映射到未声明的输入端口 任务路径。"));
-        Assert.Contains(errors, error => error.EndsWith("文件读取节点必须声明一个输出端口，读取内容写入该端口。"));
+        AssertErrorsContain(
+            errors,
+            ExpectedError.Node(FlowName, ReadLabel, "文件读取节点必须声明至少一个 Signal 输入端口作为触发。"));
+        AssertErrorsContain(
+            errors,
+            ExpectedError.Node(FlowName, ReadLabel, "路径变量 root 映射到未声明的输入端口 任务路径。"));
+        AssertErrorsContain(
+            errors,
+            ExpectedError.Node(FlowName, ReadLabel, "文件读取节点必须声明一个输出端口，读取内容写入该端口。"));
     }
 
     [Fact(DisplayName = "读取拒绝路径变量之外的文本输入")]
@@ -127,8 +136,9 @@ public sealed class FileNodeTypeTests
             new(new PortName("正文"), PortTypes.Text),
         ];
 
-        Assert.Contains(Failures(ReadType, ReadNode(inputs)),
-            error => error.EndsWith("文件读取节点的 Text 输入必须是路径变量端口。"));
+        AssertErrorsContain(
+            Failures(ReadType, ReadLabel, ReadNode(inputs)),
+            ExpectedError.Node(FlowName, ReadLabel, "文件读取节点的 Text 输入必须是路径变量端口。"));
     }
 
     [Fact(DisplayName = "读取拒绝信号变量端口")]
@@ -140,8 +150,9 @@ public sealed class FileNodeTypeTests
             new(new PortName("触发"), PortTypes.Signal),
         ];
 
-        Assert.Contains(Failures(ReadType, ReadNode(inputs)),
-            error => error.EndsWith("路径变量 root 映射到的输入端口 任务路径 必须是 Text。"));
+        AssertErrorsContain(
+            Failures(ReadType, ReadLabel, ReadNode(inputs)),
+            ExpectedError.Node(FlowName, ReadLabel, "路径变量 root 映射到的输入端口 任务路径 必须是 Text。"));
     }
 
     [Fact(DisplayName = "读取拒绝多于一个输出")]
@@ -153,8 +164,9 @@ public sealed class FileNodeTypeTests
             new(new PortName("二"), PortTypes.Text),
         ];
 
-        Assert.Contains(Failures(ReadType, ReadNode(outputs: outputs)),
-            error => error.EndsWith("文件读取节点必须声明一个输出端口，读取内容写入该端口。"));
+        AssertErrorsContain(
+            Failures(ReadType, ReadLabel, ReadNode(outputs: outputs)),
+            ExpectedError.Node(FlowName, ReadLabel, "文件读取节点必须声明一个输出端口，读取内容写入该端口。"));
     }
 
     [Fact(DisplayName = "写入要求恰好一个文本输入")]
@@ -167,8 +179,9 @@ public sealed class FileNodeTypeTests
             new(new PortName("任务路径"), PortTypes.Text),
         ];
 
-        Assert.Contains(Failures(WriteType, WriteNode(inputs)),
-            error => error.EndsWith("文件写入节点必须声明一个 Text 输入端口，写入内容取自它。"));
+        AssertErrorsContain(
+            Failures(WriteType, WriteLabel, WriteNode(inputs)),
+            ExpectedError.Node(FlowName, WriteLabel, "文件写入节点必须声明一个 Text 输入端口，写入内容取自它。"));
     }
 
     [Fact(DisplayName = "写入要求变量端口")]
@@ -176,8 +189,9 @@ public sealed class FileNodeTypeTests
     {
         InputPort[] inputs = [new(new PortName("正文"), PortTypes.Text)];
 
-        Assert.Contains(Failures(WriteType, WriteNode(inputs)),
-            error => error.EndsWith("路径变量 root 映射到未声明的输入端口 任务路径。"));
+        AssertErrorsContain(
+            Failures(WriteType, WriteLabel, WriteNode(inputs)),
+            ExpectedError.Node(FlowName, WriteLabel, "路径变量 root 映射到未声明的输入端口 任务路径。"));
     }
 
     [Fact(DisplayName = "写入接受文本输入旁的信号输入")]
@@ -190,7 +204,7 @@ public sealed class FileNodeTypeTests
             new(new PortName("批准"), PortTypes.Signal),
         ];
 
-        Assert.Empty(Failures(WriteType, WriteNode(inputs)));
+        Assert.Empty(Failures(WriteType, WriteLabel, WriteNode(inputs)));
     }
 
     [Fact(DisplayName = "写入拒绝多于一个输出")]
@@ -202,8 +216,9 @@ public sealed class FileNodeTypeTests
             new(new PortName("二"), PortTypes.Signal),
         ];
 
-        Assert.Contains(Failures(WriteType, WriteNode(outputs: outputs)),
-            error => error.EndsWith("文件写入节点最多声明一个输出端口。"));
+        AssertErrorsContain(
+            Failures(WriteType, WriteLabel, WriteNode(outputs: outputs)),
+            ExpectedError.Node(FlowName, WriteLabel, "文件写入节点最多声明一个输出端口。"));
     }
 
     [Fact(DisplayName = "文件节点执行上限必须为正")]
@@ -212,21 +227,25 @@ public sealed class FileNodeTypeTests
         NodeSpec read = ReadNode() with { Spec = new ExecutableSpec { MaxExecutions = 0 } };
         NodeSpec write = WriteNode() with { Spec = new ExecutableSpec { MaxExecutions = 0 } };
 
-        Assert.Contains(Failures(ReadType, read), error => error.EndsWith("MaxExecutions 必须是正整数。"));
-        Assert.Contains(Failures(WriteType, write), error => error.EndsWith("MaxExecutions 必须是正整数。"));
+        AssertErrorsContain(
+            Failures(ReadType, ReadLabel, read),
+            ExpectedError.Node(FlowName, ReadLabel, "MaxExecutions 必须是正整数。"));
+        AssertErrorsContain(
+            Failures(WriteType, WriteLabel, write),
+            ExpectedError.Node(FlowName, WriteLabel, "MaxExecutions 必须是正整数。"));
     }
 
-    private static IReadOnlyList<string> Failures(INodeType type, NodeSpec node)
+    private static IReadOnlyList<Error> Failures(INodeType type, string label, NodeSpec node)
     {
-        List<Error> errors = [];
-        type.Validate(node, NodeScope.Flow("测试"), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, label);
+        type.Validate(node, errors.Scope, errors.Add);
 
-        return [.. errors.Select(error => error.Description)];
+        return errors.Errors;
     }
 
     private static NodeSpec ReadNode(InputPort[]? inputs = null, Port[]? outputs = null) => new()
     {
-        Label = new NodeLabel("读入"),
+        Label = new NodeLabel(ReadLabel),
         Type = ReadType,
         Spec = new ExecutableSpec(),
         Inputs = inputs
@@ -239,7 +258,7 @@ public sealed class FileNodeTypeTests
 
     private static NodeSpec WriteNode(InputPort[]? inputs = null, Port[]? outputs = null) => new()
     {
-        Label = new NodeLabel("写出"),
+        Label = new NodeLabel(WriteLabel),
         Type = WriteType,
         Spec = new ExecutableSpec(),
         Inputs = inputs
@@ -249,6 +268,4 @@ public sealed class FileNodeTypeTests
             ],
         Outputs = outputs ?? [],
     };
-
-
 }

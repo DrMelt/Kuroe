@@ -3,12 +3,15 @@ using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.File.Tests;
 
 /// <summary>文件节点的描述契约：字段表与参数读取。</summary>
 public sealed class FileNodeTypeDescriptionTests
 {
+    private const string NodeLabel = "文档";
+
     private static readonly string Root = FixedTestRoot.Of("file-description-tests");
 
     [Fact(DisplayName = "读取描述声明种类形状与字段")]
@@ -46,12 +49,12 @@ public sealed class FileNodeTypeDescriptionTests
     [Fact(DisplayName = "读取保留路径与工作区根")]
     public void ReadKeepsThePathAndTheWorkspaceRoot()
     {
-        List<string> failures = [];
-        INodeType type = new FileReadNodeTypeDescription(Root).Read(new Reader("a/b.txt"), failures.Add);
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
+        INodeType type = new FileReadNodeTypeDescription(Root).Read(new Reader("a/b.txt"), failures.Fail);
 
         FileExecutionParameters parameters = Assert.IsType<FileExecutionParameters>(Assert.IsType<FileReadNodeType>(type).Parameters);
 
-        Assert.Empty(failures);
+        Assert.Empty(failures.Errors);
         Assert.Equal("a/b.txt", parameters.Path);
         Assert.Equal(Root, parameters.RootDirectory);
         Assert.Equal(FileReadNodeTypes.DefaultMaxChars, parameters.MaxChars);
@@ -60,12 +63,12 @@ public sealed class FileNodeTypeDescriptionTests
     [Fact(DisplayName = "写入保留路径与工作区根")]
     public void WriteKeepsThePathAndTheWorkspaceRoot()
     {
-        List<string> failures = [];
-        INodeType type = new FileWriteNodeTypeDescription(Root).Read(new Reader("a/b.txt"), failures.Add);
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
+        INodeType type = new FileWriteNodeTypeDescription(Root).Read(new Reader("a/b.txt"), failures.Fail);
 
         FileExecutionParameters parameters = Assert.IsType<FileExecutionParameters>(Assert.IsType<FileWriteNodeType>(type).Parameters);
 
-        Assert.Empty(failures);
+        Assert.Empty(failures.Errors);
         Assert.Equal("a/b.txt", parameters.Path);
         Assert.Equal(Root, parameters.RootDirectory);
         Assert.Equal(FileWriteNodeTypes.DefaultMaxChars, parameters.MaxChars);
@@ -74,23 +77,25 @@ public sealed class FileNodeTypeDescriptionTests
     [Fact(DisplayName = "缺少路径被报告")]
     public void MissingPathIsReported()
     {
-        List<string> failures = [];
-        _ = new FileReadNodeTypeDescription(Root).Read(new Reader(), failures.Add);
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
+        _ = new FileReadNodeTypeDescription(Root).Read(new Reader(), failures.Fail);
 
-        Assert.Equal(["文件读取节点必须声明 Path。"], failures);
+        AssertErrors(
+            failures.Errors,
+            ExpectedError.Library(NodeLabel, "文件读取节点必须声明 Path。"));
     }
 
     [Fact(DisplayName = "读取与写入都读取最大字符数")]
     public void MaxCharsIsReadForReadAndWrite()
     {
-        List<string> failures = [];
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
 
         FileExecutionParameters read = Assert.IsType<FileExecutionParameters>(Assert.IsType<FileReadNodeType>(
-            new FileReadNodeTypeDescription(Root).Read(new Reader("a.txt", 1200), failures.Add)).Parameters);
+            new FileReadNodeTypeDescription(Root).Read(new Reader("a.txt", 1200), failures.Fail)).Parameters);
         FileExecutionParameters write = Assert.IsType<FileExecutionParameters>(Assert.IsType<FileWriteNodeType>(
-            new FileWriteNodeTypeDescription(Root).Read(new Reader("a.txt", 1200), failures.Add)).Parameters);
+            new FileWriteNodeTypeDescription(Root).Read(new Reader("a.txt", 1200), failures.Fail)).Parameters);
 
-        Assert.Empty(failures);
+        Assert.Empty(failures.Errors);
         Assert.Equal(1200, read.MaxChars);
         Assert.Equal(1200, write.MaxChars);
     }
@@ -99,16 +104,16 @@ public sealed class FileNodeTypeDescriptionTests
     public void VariablesAreReadForReadAndWrite()
     {
         Dictionary<string, string> variables = new() { ["root"] = "任务路径" };
-        List<string> failures = [];
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
 
         FileExecutionParameters read = Assert.IsType<FileExecutionParameters>(Assert.IsType<FileReadNodeType>(
             new FileReadNodeTypeDescription(Root)
-                .Read(new Reader("{root}/a.txt", variables: variables), failures.Add)).Parameters);
+                .Read(new Reader("{root}/a.txt", variables: variables), failures.Fail)).Parameters);
         FileExecutionParameters write = Assert.IsType<FileExecutionParameters>(Assert.IsType<FileWriteNodeType>(
             new FileWriteNodeTypeDescription(Root)
-                .Read(new Reader("{root}/a.txt", variables: variables), failures.Add)).Parameters);
+                .Read(new Reader("{root}/a.txt", variables: variables), failures.Fail)).Parameters);
 
-        Assert.Empty(failures);
+        Assert.Empty(failures.Errors);
         Assert.Equal(variables, read.Variables);
         Assert.Equal(variables, write.Variables);
     }
@@ -116,10 +121,12 @@ public sealed class FileNodeTypeDescriptionTests
     [Fact(DisplayName = "文件节点负数最大字符数被报告")]
     public void NegativeMaxCharsIsReported()
     {
-        List<string> failures = [];
-        _ = new FileReadNodeTypeDescription(Root).Read(new Reader("a.txt", -1), failures.Add);
+        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
+        _ = new FileReadNodeTypeDescription(Root).Read(new Reader("a.txt", -1), failures.Fail);
 
-        Assert.Equal(["MaxChars 不能是负数。"], failures);
+        AssertErrors(
+            failures.Errors,
+            ExpectedError.Library(NodeLabel, "MaxChars 不能是负数。"));
     }
 
     [Fact(DisplayName = "注册加入两种文件节点")]
@@ -170,6 +177,4 @@ public sealed class FileNodeTypeDescriptionTests
 
         public IReadOnlyList<NodeKind> Kinds => [.. _descriptions.Select(description => description.Kind)];
     }
-
-
 }

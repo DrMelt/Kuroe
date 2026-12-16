@@ -1,16 +1,20 @@
-using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Command.Tests;
 
 /// <summary>命令节点类型的形状与类型规则：派发执行，不调用模型，按版本执行工作目录内的命令。</summary>
 public sealed class CommandNodeTypeTests
 {
+    private const string FlowName = "测试";
+    private const string NodeLabel = "执行";
+
     private static readonly CommandExecutionParameters Parameters = new()
     {
         Program = "dotnet",
@@ -59,12 +63,10 @@ public sealed class CommandNodeTypeTests
     public void PlainCommandNodePasses() => Assert.Empty(Failures(Type, Node()));
 
     [Fact(DisplayName = "要求触发")]
-    public void TriggerIsRequired()
-    {
-        string[] errors = [.. Failures(Type, Node() with { Inputs = [] })];
-
-        Assert.EndsWith("命令执行节点必须声明至少一个 Signal 输入端口作为触发。", Assert.Single(errors));
-    }
+    public void TriggerIsRequired() =>
+        AssertErrors(
+            Failures(Type, Node() with { Inputs = [] }),
+            ExpectedError.Node(FlowName, NodeLabel, "命令执行节点必须声明至少一个 Signal 输入端口作为触发。"));
 
     [Fact(DisplayName = "没有变量映射的文本输入被拒绝")]
     public void TextInputWithoutAVariableMappingIsRejected()
@@ -75,8 +77,9 @@ public sealed class CommandNodeTypeTests
             new(new PortName("说明"), PortTypes.Text),
         ];
 
-        Assert.Contains(Failures(Type, Node(inputs)),
-            error => error.EndsWith("命令执行节点的 Text 输入必须是命令变量端口。"));
+        AssertErrorsContain(
+            Failures(Type, Node(inputs)),
+            ExpectedError.Node(FlowName, NodeLabel, "命令执行节点的 Text 输入必须是命令变量端口。"));
     }
 
     [Fact(DisplayName = "信号变量端口被拒绝")]
@@ -94,8 +97,9 @@ public sealed class CommandNodeTypeTests
             new(new PortName("触发"), PortTypes.Signal),
         ];
 
-        Assert.Contains(Failures(type, Node(inputs, type: type)),
-            error => error.EndsWith("命令变量 root 映射到的输入端口 任务路径 必须是 Text。"));
+        AssertErrorsContain(
+            Failures(type, Node(inputs, type: type)),
+            ExpectedError.Node(FlowName, NodeLabel, "命令变量 root 映射到的输入端口 任务路径 必须是 Text。"));
     }
 
     [Fact(DisplayName = "实参占位符要求变量映射")]
@@ -107,8 +111,9 @@ public sealed class CommandNodeTypeTests
         };
         CommandNodeType type = new(parameters);
 
-        Assert.Contains(Failures(type, Node(type: type)),
-            error => error.EndsWith("命令占位符 {branch} 没有对应的命令变量映射。"));
+        AssertErrorsContain(
+            Failures(type, Node(type: type)),
+            ExpectedError.Node(FlowName, NodeLabel, "命令占位符 {branch} 没有对应的命令变量映射。"));
     }
 
     [Fact(DisplayName = "实参占位符接受已映射的文本输入")]
@@ -144,8 +149,9 @@ public sealed class CommandNodeTypeTests
             new(new PortName("触发"), PortTypes.Signal),
         ];
 
-        Assert.Contains(Failures(type, Node(inputs, type: type)),
-            error => error.EndsWith("命令变量 url 没有被 WorkingPath 或 Arguments 引用。"));
+        AssertErrorsContain(
+            Failures(type, Node(inputs, type: type)),
+            ExpectedError.Node(FlowName, NodeLabel, "命令变量 url 没有被 WorkingPath 或 Arguments 引用。"));
     }
 
     [Fact(DisplayName = "变量名不能包含空白")]
@@ -163,8 +169,9 @@ public sealed class CommandNodeTypeTests
             new(new PortName("触发"), PortTypes.Signal),
         ];
 
-        Assert.Contains(Failures(type, Node(inputs, type: type)),
-            error => error.EndsWith("命令变量名 bad name 不能含空白与花括号。"));
+        AssertErrorsContain(
+            Failures(type, Node(inputs, type: type)),
+            ExpectedError.Node(FlowName, NodeLabel, "命令变量名 bad name 不能含空白与花括号。"));
     }
 
     [Fact(DisplayName = "命令节点执行上限必须为正")]
@@ -172,27 +179,27 @@ public sealed class CommandNodeTypeTests
     {
         NodeSpec node = Node() with { Spec = new ExecutableSpec { MaxExecutions = 0 } };
 
-        Assert.Contains(Failures(Type, node), error => error.EndsWith("MaxExecutions 必须是正整数。"));
+        AssertErrorsContain(
+            Failures(Type, node),
+            ExpectedError.Node(FlowName, NodeLabel, "MaxExecutions 必须是正整数。"));
     }
 
-    private static IReadOnlyList<string> Failures(CommandNodeType type, NodeSpec node)
+    private static IReadOnlyList<Error> Failures(CommandNodeType type, NodeSpec node)
     {
-        List<Error> errors = [];
-        type.Validate(node, NodeScope.Flow("测试"), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
+        type.Validate(node, errors.Scope, errors.Add);
 
-        return [.. errors.Select(error => error.Description)];
+        return errors.Errors;
     }
 
     private static NodeSpec Node(
         InputPort[]? inputs = null,
         CommandNodeType? type = null) => new()
         {
-            Label = new NodeLabel("执行"),
+            Label = new NodeLabel(NodeLabel),
             Type = type ?? Type,
             Spec = new ExecutableSpec(),
             Inputs = inputs ?? [new InputPort(new PortName("触发"), PortTypes.Signal)],
             Outputs = [.. Assert.IsType<OutputDeclaration.Given>(CommandNodeTypes.Shape.Outputs).Ports],
         };
-
-
 }

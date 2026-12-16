@@ -1,15 +1,20 @@
-using Kuroe.FlowDescription.Description.Contract.Reporting;
+using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Llm.Tests;
 
 /// <summary>Llm 节点类型：类型名与注册、静态形状与类型规则。</summary>
 public sealed class LlmNodeTypeTests
 {
+    private const string FlowName = "测试";
+    private const string NodeLabel = "干活";
+
     private static readonly PortName ModelPort = new("MODEL_NAME");
     private static readonly PortName Goal = new("目标");
 
@@ -60,198 +65,168 @@ public sealed class LlmNodeTypeTests
         Assert.Equal(NodeOutputOrigin.Contract, type.OutputOrigin(new Port(new PortName("结论"), PortTypes.Text)));
         Assert.Equal(NodeOutputOrigin.Contract, type.OutputOrigin(new Port(new PortName("完成"), PortTypes.Signal)));
     }
+
     [Fact(DisplayName = "执行上限小于一被拒绝")]
     public void MaxExecutionsBelowOneIsRejected()
     {
-        List<string> errors = [];
         LlmNodeType type = Type();
 
-        type.Validate(
-            Node(type, new ExecutableSpec { MaxExecutions = 0 }),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Equal(["流程 测试 的节点 干活：MaxExecutions 必须是正整数。"], errors);
+        AssertErrors(
+            Failures(type, Node(type, new ExecutableSpec { MaxExecutions = 0 })),
+            ExpectedError.Node(FlowName, NodeLabel, "MaxExecutions 必须是正整数。"));
     }
 
     [Fact(DisplayName = "未设置模型被拒绝")]
     public void MissingModelIsRejected()
     {
-        List<string> errors = [];
         LlmNodeType type = new(new LlmParameters { PromptInputs = [] });
 
-        type.Validate(
-            Node(type, new ExecutableSpec()),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：Llm 节点必须设置 Model 指定模型输入端口。", errors);
+        AssertErrorsContain(
+            Failures(type, Node(type, new ExecutableSpec())),
+            ExpectedError.Node(FlowName, NodeLabel, "Llm 节点必须设置 Model 指定模型输入端口。"));
     }
 
     [Fact(DisplayName = "模型端口必须声明")]
     public void ModelPortMustBeDeclared()
     {
-        List<string> errors = [];
         LlmNodeType type = Type();
 
-        type.Validate(
-            Node(type, new ExecutableSpec(), inputs: [new InputPort(Goal, PortTypes.Text)]),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：Llm 节点必须声明模型输入端口 MODEL_NAME。", errors);
+        AssertErrorsContain(
+            Failures(type, Node(type, new ExecutableSpec(), inputs: [new InputPort(Goal, PortTypes.Text)])),
+            ExpectedError.Node(FlowName, NodeLabel, "Llm 节点必须声明模型输入端口 MODEL_NAME。"));
     }
 
     [Fact(DisplayName = "模型端口必须是文本")]
     public void ModelPortMustBeText()
     {
-        List<string> errors = [];
         LlmNodeType type = Type();
 
-        type.Validate(
-            Node(type, new ExecutableSpec(), inputs: [new InputPort(ModelPort, PortTypes.Signal)]),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：Llm 节点的模型输入 MODEL_NAME 类型只能是 Text。", errors);
+        AssertErrorsContain(
+            Failures(type, Node(type, new ExecutableSpec(), inputs: [new InputPort(ModelPort, PortTypes.Signal)])),
+            ExpectedError.Node(FlowName, NodeLabel, "Llm 节点的模型输入 MODEL_NAME 类型只能是 Text。"));
     }
 
     [Fact(DisplayName = "模型端口不能是可选输入")]
     public void ModelPortCannotBeOptional()
     {
-        List<string> errors = [];
         LlmNodeType type = Type();
 
-        type.Validate(
-            Node(type, new ExecutableSpec(), inputs: [new InputPort(ModelPort, PortTypes.Text, optional: true)]),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：Llm 节点的模型输入 MODEL_NAME 不能是可选输入。", errors);
+        AssertErrorsContain(
+            Failures(
+                type,
+                Node(type, new ExecutableSpec(), inputs: [new InputPort(ModelPort, PortTypes.Text, optional: true)])),
+            ExpectedError.Node(FlowName, NodeLabel, "Llm 节点的模型输入 MODEL_NAME 不能是可选输入。"));
     }
 
     [Fact(DisplayName = "模型端口不能只依赖默认值")]
     public void ModelPortCannotRelyOnADefault()
     {
-        List<string> errors = [];
         LlmNodeType type = Type();
 
-        type.Validate(
-            Node(
+        AssertErrorsContain(
+            Failures(
                 type,
-                new ExecutableSpec(),
-                inputs: [new InputPort(ModelPort, PortTypes.Text, defaultValue: "fake")],
-                binding: false),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：Llm 节点的模型输入 MODEL_NAME 不能只依赖默认值。", errors);
+                Node(
+                    type,
+                    new ExecutableSpec(),
+                    inputs: [new InputPort(ModelPort, PortTypes.Text, defaultValue: "fake")],
+                    binding: false)),
+            ExpectedError.Node(FlowName, NodeLabel, "Llm 节点的模型输入 MODEL_NAME 不能只依赖默认值。"));
     }
 
     [Fact(DisplayName = "模型端口不能来自上游")]
     public void ModelPortCannotComeFromUpstream()
     {
-        List<string> errors = [];
         LlmNodeType type = Type();
         NodeSpec node = Node(type, new ExecutableSpec(), binding: false) with
         {
             From = [new FromGroup([new FromLink(ModelPort, PortRef.Start(ModelPort))])],
         };
 
-        type.Validate(node, NodeScope.Flow("测试"), error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：Llm 节点的模型输入 MODEL_NAME 只能经 Bindings 提供。", errors);
+        AssertErrorsContain(
+            Failures(type, node),
+            ExpectedError.Node(FlowName, NodeLabel, "Llm 节点的模型输入 MODEL_NAME 只能经 Bindings 提供。"));
     }
 
     [Fact(DisplayName = "上下文输入端口不能重复")]
     public void PromptInputPortsCannotRepeat()
     {
-        List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [Goal, Goal]);
 
-        type.Validate(
-            Node(type, new ExecutableSpec(), inputs:
-            [
-                new InputPort(ModelPort, PortTypes.Text),
-                new InputPort(Goal, PortTypes.Text),
-            ]),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：PromptInputs 的端口 目标 重复。", errors);
+        AssertErrorsContain(
+            Failures(
+                type,
+                Node(
+                    type,
+                    new ExecutableSpec(),
+                    inputs:
+                    [
+                        new InputPort(ModelPort, PortTypes.Text),
+                        new InputPort(Goal, PortTypes.Text),
+                    ])),
+            ExpectedError.Node(FlowName, NodeLabel, "PromptInputs 的端口 目标 重复。"));
     }
 
     [Fact(DisplayName = "PromptInputs 的端口必须已声明")]
     public void PromptInputPortsMustBeDeclared()
     {
-        List<string> errors = [];
         PortName report = new("检查报告");
         LlmNodeType type = Type(promptInputs: [report]);
 
-        type.Validate(
-            Node(type, new ExecutableSpec()),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：PromptInputs 的端口 检查报告 没有在 Inputs 中声明。", errors);
+        AssertErrorsContain(
+            Failures(type, Node(type, new ExecutableSpec())),
+            ExpectedError.Node(FlowName, NodeLabel, "PromptInputs 的端口 检查报告 没有在 Inputs 中声明。"));
     }
 
     [Fact(DisplayName = "PromptInputs 的端口必须是文本")]
     public void PromptInputPortsMustBeText()
     {
-        List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [Goal]);
 
-        type.Validate(
-            Node(type, new ExecutableSpec(), inputs:
-            [
-                new InputPort(ModelPort, PortTypes.Text),
-                new InputPort(Goal, PortTypes.Signal),
-            ]),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：PromptInputs 的端口 目标 类型只能是 Text。", errors);
+        AssertErrorsContain(
+            Failures(
+                type,
+                Node(
+                    type,
+                    new ExecutableSpec(),
+                    inputs:
+                    [
+                        new InputPort(ModelPort, PortTypes.Text),
+                        new InputPort(Goal, PortTypes.Signal),
+                    ])),
+            ExpectedError.Node(FlowName, NodeLabel, "PromptInputs 的端口 目标 类型只能是 Text。"));
     }
 
     [Fact(DisplayName = "PromptInputs 的端口名不能为空")]
     public void PromptInputPortNamesCannotBeBlank()
     {
-        List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [new PortName(" ")]);
 
-        type.Validate(
-            Node(type, new ExecutableSpec()),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Equal(["流程 测试 的节点 干活：PromptInputs 的端口名不能为空。"], errors);
+        AssertErrors(
+            Failures(type, Node(type, new ExecutableSpec())),
+            ExpectedError.Node(FlowName, NodeLabel, "PromptInputs 的端口名不能为空。"));
     }
-
-
 
     [Fact(DisplayName = "声明的文本 PromptInputs 端口被接受")]
     public void DeclaredTextPromptInputsAreAccepted()
     {
-        List<string> errors = [];
         LlmNodeType type = Type(promptInputs: [Goal]);
 
-        type.Validate(
-            Node(type, new ExecutableSpec(), inputs:
-            [
-                new InputPort(ModelPort, PortTypes.Text),
-                new InputPort(Goal, PortTypes.Text),
-            ]),
-            NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Empty(errors);
+        Assert.Empty(Failures(
+            type,
+            Node(
+                type,
+                new ExecutableSpec(),
+                inputs:
+                [
+                    new InputPort(ModelPort, PortTypes.Text),
+                    new InputPort(Goal, PortTypes.Text),
+                ])));
     }
 
     [Fact(DisplayName = "显式绑定的 Context 输入与输出被接受")]
     public void BoundContextPortsAreAccepted()
     {
-        List<string> errors = [];
         PortName contextInput = new("上轮");
         PortName contextOutput = new("上下文");
         LlmNodeType type = new(new LlmParameters
@@ -262,16 +237,12 @@ public sealed class LlmNodeTypeTests
             ContextOutput = contextOutput,
         });
 
-        type.Validate(ContextNode(type, contextInput, contextOutput, bindContext: true), NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Empty(errors);
+        Assert.Empty(Failures(type, ContextNode(type, contextInput, contextOutput, bindContext: true)));
     }
 
     [Fact(DisplayName = "Context 输入没有绑定被拒绝")]
     public void UnboundContextInputIsRejected()
     {
-        List<string> errors = [];
         PortName contextInput = new("上轮");
         PortName contextOutput = new("上下文");
         LlmNodeType type = new(new LlmParameters
@@ -282,16 +253,14 @@ public sealed class LlmNodeTypeTests
             ContextOutput = contextOutput,
         });
 
-        type.Validate(ContextNode(type, contextInput, contextOutput, bindContext: false), NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
-
-        Assert.Contains("流程 测试 的节点 干活：ContextInputs 的端口 上轮 必须经 Bindings 或 From 绑定。", errors);
+        AssertErrorsContain(
+            Failures(type, ContextNode(type, contextInput, contextOutput, bindContext: false)),
+            ExpectedError.Node(FlowName, NodeLabel, "ContextInputs 的端口 上轮 必须经 Bindings 或 From 绑定。"));
     }
 
     [Fact(DisplayName = "声明 Context 输出时必须配置 ContextOutput")]
     public void ContextOutputRequiresAConfiguredPort()
     {
-        List<string> errors = [];
         PortName contextInput = new("上轮");
         PortName contextOutput = new("上下文");
         LlmNodeType type = new(new LlmParameters
@@ -301,10 +270,17 @@ public sealed class LlmNodeTypeTests
             ContextInputs = [contextInput],
         });
 
-        type.Validate(ContextNode(type, contextInput, contextOutput, bindContext: true), NodeScope.Flow("测试"),
-            error => errors.Add(error.Description));
+        AssertErrorsContain(
+            Failures(type, ContextNode(type, contextInput, contextOutput, bindContext: true)),
+            ExpectedError.Node(FlowName, NodeLabel, "声明了 Context 输出时必须设置 ContextOutput 指定承载端口。"));
+    }
 
-        Assert.Contains("流程 测试 的节点 干活：声明了 Context 输出时必须设置 ContextOutput 指定承载端口。", errors);
+    private static IReadOnlyList<Error> Failures(LlmNodeType type, NodeSpec node)
+    {
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
+        type.Validate(node, errors.Scope, errors.Add);
+
+        return errors.Errors;
     }
 
     private static NodeSpec ContextNode(
@@ -313,7 +289,7 @@ public sealed class LlmNodeTypeTests
         PortName contextOutput,
         bool bindContext) => new()
         {
-            Label = new NodeLabel("干活"),
+            Label = new NodeLabel(NodeLabel),
             Type = type,
             Inputs =
             [
@@ -345,12 +321,12 @@ public sealed class LlmNodeTypeTests
         IReadOnlyList<InputPort>? inputs = null,
         bool binding = true) => new()
         {
-            Label = new NodeLabel("干活"),
+            Label = new NodeLabel(NodeLabel),
             Type = type,
             Inputs = inputs ?? [new InputPort(ModelPort, PortTypes.Text)],
             Bindings = binding
-            ? new Dictionary<PortName, PortRef> { [ModelPort] = PortRef.Start(ModelPort) }
-            : null,
+                ? new Dictionary<PortName, PortRef> { [ModelPort] = PortRef.Start(ModelPort) }
+                : null,
             Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
             Spec = spec,
         };

@@ -1,4 +1,4 @@
-using Kuroe.FlowDescription.Description.Contract.Reporting;
+using ErrorOr;
 using Kuroe.FlowDescription.Compilation.NodeType;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
@@ -6,16 +6,20 @@ using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.NodeType;
 
 /// <summary>参数字段的描述读取：按字段表转换取值、未知字段与形状不符的报出。</summary>
 public sealed class NodeParameterReaderTests
 {
+    private const string FlowName = "测试";
+    private const string NodeLabel = "干活";
+
     [Fact(DisplayName = "读取按声明形状转换值")]
     public void ReadConvertsValuesByTheDeclaredShape()
     {
-        List<string> errors = [];
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
 
         ParameterNodeType type = Assert.IsType<ParameterNodeType>(ReadParameters(
             [
@@ -26,7 +30,7 @@ public sealed class NodeParameterReaderTests
             ],
             errors));
 
-        Assert.Empty(errors);
+        Assert.Empty(errors.Errors);
         TestParameters parameters = Assert.IsType<TestParameters>(type.Parameters);
         Assert.Equal("展开", parameters.Text);
         Assert.Equal(["一", "二"], parameters.Texts);
@@ -37,11 +41,11 @@ public sealed class NodeParameterReaderTests
     [Fact(DisplayName = "读取对缺失字段采用安全默认值")]
     public void ReadTakesSafeDefaultsForMissingFields()
     {
-        List<string> errors = [];
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
 
         ParameterNodeType type = Assert.IsType<ParameterNodeType>(ReadParameters([], errors));
 
-        Assert.Empty(errors);
+        Assert.Empty(errors.Errors);
         TestParameters parameters = Assert.IsType<TestParameters>(type.Parameters);
         Assert.Null(parameters.Text);
         Assert.Empty(parameters.Texts);
@@ -51,55 +55,55 @@ public sealed class NodeParameterReaderTests
 
     [Fact(DisplayName = "读取报告未知字段")]
     public void ReadReportsUnknownFields() =>
-        Assert.Equal(
-            ["流程 测试 的节点 干活：字段 Extra 不属于 Test 节点。"],
-            Errors([("Text", new FlowValue.Text("展开")), ("Extra", new FlowValue.Text("多余"))]));
+        AssertErrors(
+            Errors([("Text", new FlowValue.Text("展开")), ("Extra", new FlowValue.Text("多余"))]),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Extra 不属于 Test 节点。"));
 
     [Fact(DisplayName = "读取报告形状错误的值")]
     public void ReadReportsValuesOfTheWrongShape() =>
-        Assert.Equal(
-            [
-                "流程 测试 的节点 干活：字段 Text 必须是文本。",
-                "流程 测试 的节点 干活：字段 Texts 必须是文本数组。",
-                "流程 测试 的节点 干活：字段 Number 必须是整数。",
-                "流程 测试 的节点 干活：字段 Flag 必须是布尔值。",
-            ],
+        AssertErrors(
             Errors(
                 [
                     ("Text", new FlowValue.Number("5")),
                     ("Texts", new FlowValue.Text("一")),
                     ("Number", new FlowValue.Text("五")),
                     ("Flag", new FlowValue.Text("真")),
-                ]));
+                ]),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Text 必须是文本。"),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Texts 必须是文本数组。"),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Number 必须是整数。"),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Flag 必须是布尔值。"));
 
     [Fact(DisplayName = "读取报告非整数的数字")]
     public void ReadReportsNumbersThatAreNotIntegers() =>
-        Assert.Equal(
-            ["流程 测试 的节点 干活：字段 Number 必须是整数。"],
-            Errors([("Number", new FlowValue.Number("1.5"))]));
+        AssertErrors(
+            Errors([("Number", new FlowValue.Number("1.5"))]),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Number 必须是整数。"));
 
     [Fact(DisplayName = "读取报告形状错误的数组项")]
     public void ReadReportsArrayItemsOfTheWrongShape() =>
-        Assert.Equal(
-            ["流程 测试 的节点 干活：字段 Texts 的元素必须是文本。"],
-            Errors([("Texts", new FlowValue.Array([new FlowValue.Number("1"), new FlowValue.Text("一")]))]));
+        AssertErrors(
+            Errors([("Texts", new FlowValue.Array([new FlowValue.Number("1"), new FlowValue.Text("一")]))]),
+            ExpectedError.Node(FlowName, NodeLabel, "字段 Texts 的元素必须是文本。"));
 
     private static readonly TestNodeTypeDescription Description = new();
 
-    private static INodeType? ReadParameters((string Name, FlowValue Value)[] entries, List<string> errors) =>
+    private static INodeType? ReadParameters(
+        (string Name, FlowValue Value)[] entries,
+        NodeValidationErrors errors) =>
         NodeParameterReader.Read(
             Description,
             new NodeParameters(entries.ToDictionary(entry => entry.Name, entry => entry.Value)),
-            NodeScope.Flow("测试"),
-            new NodeLabel("干活"),
-            error => errors.Add(error.Description));
+            errors.Scope,
+            new NodeLabel(NodeLabel),
+            errors.Add);
 
-    private static List<string> Errors((string Name, FlowValue Value)[] entries)
+    private static IReadOnlyList<Error> Errors((string Name, FlowValue Value)[] entries)
     {
-        List<string> errors = [];
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
         ReadParameters(entries, errors);
 
-        return errors;
+        return errors.Errors;
     }
 
     private sealed class TestNodeTypeDescription : INodeTypeDescription

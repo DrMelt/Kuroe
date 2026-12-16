@@ -1,16 +1,20 @@
-using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Input.Tests;
 
 /// <summary>输入节点类型的形状与类型规则：启动执行后等待回答，只以用户回答为产出。</summary>
 public sealed class InputNodeTypeTests
 {
+    private const string FlowName = "测试";
+    private const string NodeLabel = "收话";
+
     private static readonly InputNodeType NodeType = new(null);
 
     [Fact(DisplayName = "输入节点名称是文件书写的种类")]
@@ -49,6 +53,7 @@ public sealed class InputNodeTypeTests
         Assert.Equal(NodeOutputOrigin.Executor, NodeType.OutputOrigin(new Port(new PortName("回答"), PortTypes.Text)));
         Assert.Equal(NodeOutputOrigin.Executor, NodeType.OutputOrigin(new Port(new PortName("完成"), PortTypes.Signal)));
     }
+
     [Fact(DisplayName = "普通等待节点通过")]
     public void PlainWaitingNodePasses() =>
         Assert.Empty(Failures(Node()));
@@ -65,23 +70,23 @@ public sealed class InputNodeTypeTests
             ],
         };
 
-        Assert.Equal(["流程 测试 的节点 收话：输入节点最多声明一个输出端口，回答写入该端口。"], Failures(node));
+        AssertErrors(
+            Failures(node),
+            ExpectedError.Node(FlowName, NodeLabel, "输入节点最多声明一个输出端口，回答写入该端口。"));
     }
 
-    private static IReadOnlyList<string> Failures(NodeSpec node)
+    private static IReadOnlyList<Error> Failures(NodeSpec node)
     {
-        List<Error> errors = [];
-        NodeType.Validate(node, NodeScope.Flow("测试"), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
+        NodeType.Validate(node, errors.Scope, errors.Add);
 
-        return [.. errors.Select(error => error.Description)];
+        return errors.Errors;
     }
 
     private static NodeSpec Node(ExecutableSpec? spec = null) => new()
     {
-        Label = new NodeLabel("收话"),
+        Label = new NodeLabel(NodeLabel),
         Type = InputNodeTypes.Create(null),
         Spec = spec ?? new ExecutableSpec(),
     };
-
-
 }
