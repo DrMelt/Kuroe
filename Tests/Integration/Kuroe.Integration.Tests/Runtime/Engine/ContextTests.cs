@@ -96,21 +96,22 @@ public sealed class ContextTests
             new StartInput(new PortName("启动"), "开始"),
         ]), new FlowName("默认"), null);
 
-        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
+        submitted.AssertErrorsContainAt(
+            FlowErrorCodes.TaskInput,
+            ErrorLocation.TaskInputPort("启动"));
     }
 
     [Theory(DisplayName = "提交校验开始输入：缺少、重复与覆盖固定值被拒绝")]
-    [InlineData("missing", Label = "缺少输入")]
-    [InlineData("duplicate", Label = "重复输入")]
-    [InlineData("fixed", Label = "覆盖固定值")]
-    public void SubmitValidatesStartInputs(string kind)
+    [InlineData("missing", "风格", "开始端口 风格 没有输入。", Label = "缺少输入")]
+    [InlineData("duplicate", "目标", "开始端口 目标 的输入重复。", Label = "重复输入")]
+    [InlineData("fixed", "背景", "开始端口 背景 带固定值，不接受提交输入。", Label = "覆盖固定值")]
+    public void SubmitValidatesStartInputs(string kind, string port, string description)
     {
-        (string flow, StartInputs inputs, string expected) = kind switch
+        (string flow, StartInputs inputs) = kind switch
         {
             "missing" => (
                 MultiStartFlow,
-                new StartInputs(new PortName("目标"), "补齐 README"),
-                "开始端口 风格 没有输入。"),
+                new StartInputs(new PortName("目标"), "补齐 README")),
             "duplicate" => (
                 MultiStartFlow,
                 new StartInputs(
@@ -118,21 +119,18 @@ public sealed class ContextTests
                     new StartInput(new PortName("目标"), "成员"),
                     new StartInput(new PortName("目标"), "目标"),
                     new StartInput(new PortName("风格"), "第三个值"),
-                ]),
-                "开始端口 目标 的输入重复。"),
+                ])),
             _ => (
                 StartConstantFlow,
-                new StartInputs(new PortName("背景"), "覆盖"),
-                "开始端口 背景 带固定值，不接受提交输入。"),
+                new StartInputs(new PortName("背景"), "覆盖")),
         };
 
         using TestEnvironment environment = TestEnvironment.Create(flow);
 
         var submitted = environment.Tasks.Submit(inputs, new FlowName("默认"), null);
 
-        var errors = submitted.ErrorsOrEmptyList;
-        Assert.Contains(errors, error => error.Code == FlowErrorCodes.TaskInput);
-        Assert.Contains(errors, error => error.Description == expected);
+        submitted.AssertErrorsContain(
+            ExpectedError.TaskInput(port, description));
     }
 
     [Fact(DisplayName = "省略带默认值的开始端口时，任务输入与执行输入使用默认值")]
@@ -183,7 +181,9 @@ public sealed class ContextTests
             new StartInput(new PortName("分支"), " "),
         ]), new FlowName("默认"), null);
 
-        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
+        submitted.AssertErrorsContainAt(
+            FlowErrorCodes.TaskInput,
+            ErrorLocation.TaskInputPort("分支"));
     }
 
     [Fact(DisplayName = "组内省略带默认值的输入端口时，执行输入追加声明值")]

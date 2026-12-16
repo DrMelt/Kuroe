@@ -56,7 +56,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        AssertNodeError(flow, $"From 不能连接已由 Bindings 提供值的输入端口 {Model}");
+        AssertNodeError(flow, "检查", $"From 不能连接已由 Bindings 提供值的输入端口 {Model}。");
     }
 
     [Fact(DisplayName = "静态来源指向执行节点的动态输出时报错")]
@@ -96,7 +96,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        AssertNodeError(flow, "输出端口 结论 不是常量端口");
+        AssertNodeError(flow, "整体/检查", "节点 整体/来源 的输出端口 结论 不是常量端口。");
     }
 
     [Fact(DisplayName = "常量开始端口没有 Value 时保留为开始端口的来源绑定，值在任务启动后由注入的开始端口文本给出")]
@@ -162,7 +162,7 @@ public sealed class StaticPortTests
                 From = [new FromGroup([new FromLink(Goal, PortRef.Start(Model))])],
             });
 
-        AssertNodeError(flow, $"常量输出端口 @{Model} 不进入 From");
+        AssertNodeError(flow, "检查", $"常量输出端口 @{Model} 不进入 From，使用 Bindings 读取。");
     }
 
     [Fact(DisplayName = "常量转发输入可以读取没有常量模式的开始端口，并在实例建立时取定")]
@@ -245,7 +245,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        AssertNodeError(flow, "常量依赖形成环");
+        AssertNodeError(flow, "整体", "常量依赖形成环：整体/交付/检查。");
     }
 
     [Fact(DisplayName = "容器常量输出绑定执行节点的动态输出时报错")]
@@ -286,7 +286,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        AssertNodeError(flow, "常量性必须与来源");
+        AssertNodeError(flow, "整体", $"输出端口 {Model} 的常量性必须与来源 整体/目标@{Result} 一致。");
     }
 
     [Fact(DisplayName = "容器类型声明的静态输入必须由引用处绑定")]
@@ -372,7 +372,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        AssertNodeError(flow, "Emission 为 Once 的节点不能声明 From");
+        AssertNodeError(flow, "检查", "Emission 为 Once 的节点不能声明 From。");
     }
 
     [Fact(DisplayName = "两个节点互相绑定对方的运行期常量时报出常量依赖环")]
@@ -399,7 +399,7 @@ public sealed class StaticPortTests
                 Nodes = [Node("一", "二"), Node("二", "一")],
             });
 
-        AssertNodeError(flow, "常量依赖形成环");
+        AssertNodeError(flow, "整体", "常量依赖形成环：整体/一、整体/二。");
     }
     [Fact(DisplayName = "Once 节点可以声明多个运行期常量输出，一次执行全部交回")]
     public void RuntimeConstantNodeCanDeclareMultipleOutputs()
@@ -450,7 +450,7 @@ public sealed class StaticPortTests
                 ],
             });
 
-        AssertNodeError(flow, "运行期常量输出需要节点声明 Emission 为 Once");
+        AssertNodeError(flow, "检查", "运行期常量输出需要节点声明 Emission 为 Once。");
     }
 
     [Fact(DisplayName = "运行期常量节点没有输入时仍按静态就绪启动，执行上限保持配置值")]
@@ -630,7 +630,7 @@ public sealed class StaticPortTests
         Assert.False(expanded.IsError,
             string.Join("；", expanded.ErrorsOrEmptyList.Select(error => error.Description)));
 
-        AssertNodeError(Assert.Single(expanded.Value), "触发条件要求来源 外层/来源@目标 是触发端口。");
+        AssertNodeError(Assert.Single(expanded.Value), "外层/整体", "触发条件要求来源 外层/来源@目标 是触发端口。");
     }
 
     private static Dictionary<PortName, PortRef> RootBindings() => new()
@@ -644,7 +644,7 @@ public sealed class StaticPortTests
     private static IReadOnlyList<Error> Errors(FlowDefinition flow) =>
         [.. Compiler.Compile(flow).ErrorsOrEmptyList];
 
-    /// <summary>断言校验错误里有一条节点条目错误：判定取错误码，说明包含给定片段只作展示断言。</summary>
-    private static void AssertNodeError(FlowDefinition flow, string text) =>
-        AssertErrorsShownContain(Errors(flow), FlowErrorCodes.FlowEntry, text);
+    /// <summary>断言校验错误里有一条节点条目错误：判定取错误码与结构化定位，说明全文作展示断言。</summary>
+    private static void AssertNodeError(FlowDefinition flow, string node, string description) =>
+        AssertErrorsContain(Errors(flow), ExpectedError.Node("默认", node, description));
 }

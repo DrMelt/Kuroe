@@ -79,9 +79,11 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowLibrary> library = fixture.Build();
 
-        library.AssertErrorsContainCode(FlowErrorCodes.FlowName);
-        Assert.Contains(library.ErrorsOrEmptyList, error => error.Description.Contains("a.flow.json"));
-        Assert.Contains(library.ErrorsOrEmptyList, error => error.Description.Contains("b.flow.json"));
+        Error error = Assert.Single(library.ErrorsOrEmptyList);
+        Assert.Equal(FlowErrorCodes.FlowName, error.Code);
+        Assert.Equal(ErrorLocation.ConflictFlow("重复"), ErrorLocation.Of(error));
+        Assert.Contains("a.flow.json", error.Description, StringComparison.Ordinal);
+        Assert.Contains("b.flow.json", error.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "跨文件节点名重复在加载时拒绝")]
@@ -93,7 +95,7 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowLibrary> library = fixture.Build();
 
-        library.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
+        library.AssertErrorCodeAt(FlowErrorCodes.FlowEntry, ErrorLocation.ConflictNode("库节点"));
     }
 
     [Fact(DisplayName = "导入外部文件安装到配置目录并重新装配")]

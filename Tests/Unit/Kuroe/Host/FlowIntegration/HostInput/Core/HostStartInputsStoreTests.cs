@@ -3,6 +3,7 @@ using Kuroe.Host.Platform;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
 
@@ -78,11 +79,20 @@ public sealed class HostStartInputsStoreTests
             }
             """);
 
-        Assert.Equal(3, errors.Count);
-        Assert.All(errors, error => Assert.Equal(ErrorCodes.TaskStartInput, error.Code));
-        Assert.Contains(errors, error => error.Description.Contains("流程名不能为空", StringComparison.Ordinal));
-        Assert.Contains(errors, error => error.Description.Contains("空的开始端口名", StringComparison.Ordinal));
-        Assert.Contains(errors, error => error.Description.Contains("端口 启动路径 重复", StringComparison.Ordinal));
+        AssertErrorsAt(
+            errors,
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputFile(),
+                "输入表里的流程名不能为空。"),
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputFlow("默认"),
+                "流程 默认 的输入表里有空的开始端口名。"),
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "启动路径"),
+                "流程 默认 的输入表里端口 启动路径 重复。"));
     }
 
     [Fact(DisplayName = "宿主输入名必须是非空字符串")]
@@ -96,8 +106,16 @@ public sealed class HostStartInputsStoreTests
             }
             """);
 
-        Assert.Equal(2, errors.Count);
-        Assert.All(errors, error => Assert.Contains("必须给非空的宿主输入名", error.Description, StringComparison.Ordinal));
+        AssertErrorsAt(
+            errors,
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "启动"),
+                "流程 默认 的端口 启动 必须给非空的宿主输入名。"),
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "模型"),
+                "流程 默认 的端口 模型 必须给非空的宿主输入名。"));
     }
 
     [Fact(DisplayName = "新建表文件写入一条流程表项")]

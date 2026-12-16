@@ -170,7 +170,7 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
             int separator = input.IndexOf('=');
             if (separator <= 0)
             {
-                return [Error.Validation(FlowErrorCodes.TaskInput, $"输入要写成 端口=值，收到 {input}。")];
+                return [FlowErrors.TaskInput(null, $"输入要写成 端口=值，收到 {input}。")];
             }
 
             ErrorOr<PortName> port = PortName.Create(input[..separator]);

@@ -151,13 +151,13 @@ public sealed class HostStartInputsStore(string file, IWorkspaceFiles files) : I
             string name = flow.Name.Trim();
             if (name.Length == 0)
             {
-                errors.Add(HostStartInputsErrors.Format(_file, "输入表里的流程名不能为空。"));
+                errors.Add(HostStartInputsErrors.MissingFlowName());
                 continue;
             }
 
             if (forms.ContainsKey(name))
             {
-                errors.Add(HostStartInputsErrors.Format(_file, $"输入表里流程 {name} 重复。"));
+                errors.Add(HostStartInputsErrors.DuplicateFlow(name));
                 continue;
             }
 
@@ -173,13 +173,13 @@ public sealed class HostStartInputsStore(string file, IWorkspaceFiles files) : I
                 string portName = port.Name.Trim();
                 if (portName.Length == 0)
                 {
-                    errors.Add(HostStartInputsErrors.Format(_file, $"流程 {name} 的输入表里有空的开始端口名。"));
+                    errors.Add(HostStartInputsErrors.MissingPortName(name));
                     continue;
                 }
 
                 if (ports.ContainsKey(portName))
                 {
-                    errors.Add(HostStartInputsErrors.Format(_file, $"流程 {name} 的输入表里端口 {portName} 重复。"));
+                    errors.Add(HostStartInputsErrors.DuplicatePort(name, portName));
                     continue;
                 }
 
@@ -187,7 +187,7 @@ public sealed class HostStartInputsStore(string file, IWorkspaceFiles files) : I
                     || port.Value.GetString() is not { } input
                     || input.Trim() is not { Length: > 0 } trimmed)
                 {
-                    errors.Add(HostStartInputsErrors.Format(_file, $"流程 {name} 的端口 {portName} 必须给非空的宿主输入名。"));
+                    errors.Add(HostStartInputsErrors.InvalidPortValue(name, portName));
                     continue;
                 }
 

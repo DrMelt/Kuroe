@@ -47,8 +47,8 @@ public sealed class MafHostSubmissionTests
             new StartInputs([new StartInput(TaskPath, "用户值")]),
             "标题");
 
-        prepared.AssertErrorCode(FlowErrorCodes.TaskInput);
-        Assert.Contains("由宿主提供", prepared.FirstError.Description, StringComparison.Ordinal);
+        prepared.AssertErrorsContain(
+            ExpectedError.TaskInput(TaskPath.Value, $"开始端口 {TaskPath} 由宿主提供，不接受提交输入。"));
     }
 
     [Fact(DisplayName = "模板把宿主绑定端口标为由宿主给值")]

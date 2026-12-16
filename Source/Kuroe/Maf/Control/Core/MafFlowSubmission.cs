@@ -55,7 +55,8 @@ public sealed class MafFlowSubmission(
         string model = effective.Text(MafFlowDefinition.ModelPort) ?? string.Empty;
         if (definition.RequiresModel && model.Length == 0)
         {
-            return [Error.Validation(FlowErrorCodes.TaskInput,
+            return [FlowErrors.TaskInput(
+                MafFlowDefinition.ModelPort.Value,
                 $"开始端口 {MafFlowDefinition.ModelPort} 没有给出模型。")];
         }
 
@@ -356,17 +357,17 @@ public sealed class MafFlowSubmission(
         inputs.Values.ToDictionary(input => input.Port, input => input.Text);
 
     private static Error MissingInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 没有输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 没有输入。");
 
     private static Error UnknownInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"流程没有开始端口 {port}。");
+        FlowErrors.TaskInput(port.Value, $"流程没有开始端口 {port}。");
 
     private static Error DuplicateInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的输入重复。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的输入重复。");
 
     private static Error FixedInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 是固定值，不接受提交输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 是固定值，不接受提交输入。");
 
     private static Error NonContentInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 不承载内容，不接受提交输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 不承载内容，不接受提交输入。");
 }

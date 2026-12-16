@@ -322,29 +322,29 @@ public sealed class GraphFlowSubmission(
         return errors;
     }
     private static Error MissingInput(PortName port) =>
-            Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 没有输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 没有输入。");
 
     private static Error BlankInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的输入不能为空。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的输入不能为空。");
 
     private static Error UnknownInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"流程没有开始端口 {port}。");
+        FlowErrors.TaskInput(port.Value, $"流程没有开始端口 {port}。");
 
     private static Error ConstantInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 带固定值，不接受提交输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 带固定值，不接受提交输入。");
 
     private static Error HostInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 由宿主提供，不接受提交输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 由宿主提供，不接受提交输入。");
 
     private static Error NonContentInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 不承载内容，不接受提交输入。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 不承载内容，不接受提交输入。");
 
     private static Error MissingHostValue(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的宿主输入没有给出值。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的宿主输入没有给出值。");
 
     private static Error BlankHostValue(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的宿主输入不能为空。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的宿主输入不能为空。");
 
     private static Error DuplicateInput(PortName port) =>
-        Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的输入重复。");
+        FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的输入重复。");
 }

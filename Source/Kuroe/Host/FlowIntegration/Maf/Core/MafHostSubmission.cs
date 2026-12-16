@@ -35,7 +35,7 @@ internal sealed class MafHostSubmission(
         [
             .. inputs.Values
                 .Where(input => bindings.ContainsKey(input.Port))
-                .Select(input => Error.Validation(FlowErrorCodes.TaskInput,
+                .Select(input => FlowErrors.TaskInput(input.Port.Value,
                     $"开始端口 {input.Port} 由宿主提供，不接受提交输入。")),
         ];
         if (errors.Count > 0)
@@ -55,12 +55,12 @@ internal sealed class MafHostSubmission(
             string? text = hostValues.Value.Text(port);
             if (text is null)
             {
-                return [Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的宿主输入没有给出值。")];
+                return [FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的宿主输入没有给出值。")];
             }
 
             if (text.Length == 0)
             {
-                return [Error.Validation(FlowErrorCodes.TaskInput, $"开始端口 {port} 的宿主输入不能为空。")];
+                return [FlowErrors.TaskInput(port.Value, $"开始端口 {port} 的宿主输入不能为空。")];
             }
 
             values.Add(new StartInput(port, text));

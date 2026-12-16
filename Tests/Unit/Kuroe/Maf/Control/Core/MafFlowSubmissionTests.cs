@@ -65,7 +65,10 @@ public sealed class MafFlowSubmissionTests
     {
         ErrorOr<FlowSubmission> prepared = Submit([]);
 
-        prepared.AssertErrorsContainCode(FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContain(
+            ExpectedError.TaskInput(
+                MafFlowDefinition.ModelPort.Value,
+                $"开始端口 {MafFlowDefinition.ModelPort} 没有输入。"));
     }
 
     [Fact(DisplayName = "准备拒绝未知开始端口")]
@@ -77,7 +80,8 @@ public sealed class MafFlowSubmissionTests
             new StartInput(new PortName("其他"), "多余"),
         ]);
 
-        prepared.AssertErrorCode(FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContain(
+            ExpectedError.TaskInput("其他", "流程没有开始端口 其他。"));
     }
 
     [Fact(DisplayName = "准备填充声明的默认值")]
@@ -98,7 +102,10 @@ public sealed class MafFlowSubmissionTests
             new StartInput(new PortName("目标"), "做点事"),
         ]);
 
-        prepared.AssertErrorCode(FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContain(
+            ExpectedError.TaskInput(
+                MafFlowDefinition.ModelPort.Value,
+                $"开始端口 {MafFlowDefinition.ModelPort} 没有输入。"));
     }
 
     [Fact(DisplayName = "准备用当前模型补入模型开始端口")]
@@ -501,7 +508,8 @@ public sealed class MafFlowSubmissionTests
             new StartInput(MafFlowDefinition.ModelPort, "test-model"),
         ]);
 
-        prepared.AssertErrorsContainCode(FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContain(
+            ExpectedError.TaskInput("固定", "开始端口 固定 是固定值，不接受提交输入。"));
     }
 
     [Fact(DisplayName = "不承载内容的开始端口拒绝提交输入")]
@@ -522,7 +530,8 @@ public sealed class MafFlowSubmissionTests
             new StartInput(MafFlowDefinition.ModelPort, "test-model"),
         ]);
 
-        prepared.AssertErrorsContainCode(FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContain(
+            ExpectedError.TaskInput("放行", "开始端口 放行 不承载内容，不接受提交输入。"));
     }
 
     [Fact(DisplayName = "准备拒绝从入口不可达的步骤")]
