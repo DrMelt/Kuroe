@@ -1,10 +1,12 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Ability.Tool.Implementation.Command;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Git.Tests;
@@ -306,11 +308,11 @@ public sealed class GitToolsTests
     [Fact(DisplayName = "差异拒绝名称模式与状态模式同时使用")]
     public void DiffRejectsNameOnlyAndNameStatusTogether()
     {
-        CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
+        CommandTool tool = new(Definition("git/read/Diff"), FixedTestRoot.Of("git-tools-tests"));
 
         ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("nameOnly", true), ("nameStatus", true))));
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -530,32 +532,32 @@ public sealed class GitToolsTests
     [Fact(DisplayName = "合并与变基拒绝冲突的模式参数")]
     public void MergeAndRebaseRejectConflictingModeArguments()
     {
-        CommandTool merge = new(Definition("git/branch/Merge"), Path.GetTempPath());
-        CommandTool rebase = new(Definition("git/branch/Rebase"), Path.GetTempPath());
+        CommandTool merge = new(Definition("git/branch/Merge"), FixedTestRoot.Of("git-tools-tests"));
+        CommandTool rebase = new(Definition("git/branch/Rebase"), FixedTestRoot.Of("git-tools-tests"));
 
         ErrorOr<ToolPayload> bothFastForward = merge.Function.Invoke(new ToolCallArguments(Given(("revision", "topic"), ("fastForwardOnly", true), ("noFastForward", true))));
 
-        Assert.True(bothFastForward.IsError);
+        bothFastForward.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", bothFastForward.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ToolPayload> revisionWithAbort = merge.Function.Invoke(new ToolCallArguments(Given(("revision", "topic"), ("abort", true))));
 
-        Assert.True(revisionWithAbort.IsError);
+        revisionWithAbort.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", revisionWithAbort.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ToolPayload> fastForwardWithContinue = merge.Function.Invoke(new ToolCallArguments(Given(("fastForwardOnly", true), ("continue", true))));
 
-        Assert.True(fastForwardWithContinue.IsError);
+        fastForwardWithContinue.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", fastForwardWithContinue.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ToolPayload> upstreamWithAbort = rebase.Function.Invoke(new ToolCallArguments(Given(("upstream", "main"), ("abort", true))));
 
-        Assert.True(upstreamWithAbort.IsError);
+        upstreamWithAbort.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", upstreamWithAbort.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ToolPayload> autostashWithSkip = rebase.Function.Invoke(new ToolCallArguments(Given(("autostash", true), ("skip", true))));
 
-        Assert.True(autostashWithSkip.IsError);
+        autostashWithSkip.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", autostashWithSkip.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -601,12 +603,12 @@ public sealed class GitToolsTests
     [Fact(DisplayName = "路径魔法在展开前被拒绝")]
     public void PathMagicIsRejectedBeforeExpanding()
     {
-        CommandTool tool = new(Definition("git/read/Diff"), Path.GetTempPath());
+        CommandTool tool = new(Definition("git/read/Diff"), FixedTestRoot.Of("git-tools-tests"));
 
         ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("paths", MagicPaths))));
 
-        Assert.True(result.IsError);
-        Assert.Equal("路径参数 paths 不能以 : 开头。", result.FirstError.Description);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        result.AssertErrorShownContains("路径参数 paths 不能以 : 开头。");
     }
 
     [Fact(DisplayName = "切换携带分支与可选创建")]
@@ -766,7 +768,7 @@ public sealed class GitToolsTests
     {
         IReadOnlyList<ToolFunction> functions =
         [
-            .. GitTools.Definitions.Select(definition => new CommandTool(definition, Path.GetTempPath()).Function),
+            .. GitTools.Definitions.Select(definition => new CommandTool(definition, FixedTestRoot.Of("git-tools-tests")).Function),
         ];
 
         Assert.Equal(GitTools.Definitions.Count, functions.Count);
@@ -809,7 +811,7 @@ public sealed class GitToolsTests
     {
         ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
-        Assert.True(argv.IsError);
+        argv.AssertErrorCode(ToolErrorCodes.Argument);
 
         return argv.FirstError.Description;
     }

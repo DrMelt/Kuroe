@@ -1,8 +1,10 @@
 using Xunit;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
 
@@ -34,7 +36,7 @@ public sealed class ExecutionContractRulesTests
                 [new ExecutionPortName("unknown")] = new(new ExecutionPortName("unknown"), "done"),
             });
 
-        Assert.True(ExecutionContractRules.Validate(request, contract).IsError);
+        ExecutionContractRules.Validate(request, contract).AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "校验只管端口归属，齐备由执行输出完整性判定")]
@@ -43,7 +45,8 @@ public sealed class ExecutionContractRulesTests
         ExecutionRequest request = Request(new ExecutionOutputPort(Required, ExecutionPortKind.Text, true, false));
 
         Assert.False(ExecutionContractRules.Validate(request, ExecutionContract.Empty).IsError);
-        Assert.True(ExecutionOutputRules.EnsureComplete(request, ExecutionOutputCache.Empty).IsError);
+        ExecutionOutputRules.EnsureComplete(request, ExecutionOutputCache.Empty)
+            .AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
     }
 
     [Fact(DisplayName = "无法完成的失败原因文本统一")]
@@ -121,7 +124,7 @@ public sealed class ExecutionContractRulesTests
             existing,
             [new ExecutionOutputValue(Required, "新值")]);
 
-        Assert.True(merged.IsError);
+        merged.AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "合并输出拒绝普通端口上的静默位")]

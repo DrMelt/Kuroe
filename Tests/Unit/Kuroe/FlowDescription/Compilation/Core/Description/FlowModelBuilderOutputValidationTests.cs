@@ -10,6 +10,7 @@ using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.Description;
 
@@ -71,7 +72,7 @@ public sealed class FlowModelBuilderOutputValidationTests
         Assert.IsType<OutputExpression.Any>(count.Operands[1]);
     }
 
-    [Theory]
+    [Theory(DisplayName = "端口触发状态描述双向映射到执行侧状态")]
     [InlineData(TriggerStateDescription.Fired, TriggerState.Fired)]
     [InlineData(TriggerStateDescription.Unfired, TriggerState.Unfired)]
     public void PortStateMapsBothWays(TriggerStateDescription description, TriggerState expected)
@@ -87,7 +88,7 @@ public sealed class FlowModelBuilderOutputValidationTests
         Assert.Equal(expected, port.State);
     }
 
-    [Theory]
+    [Theory(DisplayName = "比较词描述双向映射到执行侧比较")]
     [InlineData(OutputComparisonDescription.AtLeast, OutputComparison.AtLeast)]
     [InlineData(OutputComparisonDescription.AtMost, OutputComparison.AtMost)]
     [InlineData(OutputComparisonDescription.Exactly, OutputComparison.Exactly)]
@@ -130,10 +131,9 @@ public sealed class FlowModelBuilderOutputValidationTests
 
         ErrorOr<IReadOnlyList<NodeSpec>> built = new FlowModelBuilder(Types()).BuildLibrary([container]);
 
-        Assert.True(built.IsError);
-        Assert.Equal(
-            ["节点库定义 整体：容器节点不是执行节点，不能声明输出校验规则。"],
-            built.ErrorsOrEmptyList.Select(error => error.Description));
+        AssertErrorsAt(
+            built.ErrorsOrEmptyList,
+            ExpectedError.Library("整体", "容器节点不是执行节点，不能声明输出校验规则。"));
     }
 
     [Fact(DisplayName = "引用条目不承载规则")]
@@ -155,10 +155,9 @@ public sealed class FlowModelBuilderOutputValidationTests
 
         ErrorOr<IReadOnlyList<NodeSpec>> built = new FlowModelBuilder(Types()).BuildLibrary([document]);
 
-        Assert.True(built.IsError);
-        Assert.Equal(
-            ["节点库定义 写作：输出校验规则 成稿 的端口名 正文@结论 不能为空或含 @。"],
-            built.ErrorsOrEmptyList.Select(error => error.Description));
+        AssertErrorsAt(
+            built.ErrorsOrEmptyList,
+            ExpectedError.Library("写作", "输出校验规则 成稿 的端口名 正文@结论 不能为空或含 @。"));
     }
 
     private static NodeSpec Build(NodeDefinitionDescription document)

@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -11,7 +13,7 @@ public sealed class TextReplacementTests
     {
         ErrorOr<TextReplacement> result = TextReplacement.Create(Query("old"), null);
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("replacement", result.FirstError.Description);
     }
 
@@ -20,7 +22,7 @@ public sealed class TextReplacementTests
     {
         ErrorOr<TextReplacement> result = TextReplacement.Create(Query("old"), "old");
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("相同", result.FirstError.Description);
     }
 

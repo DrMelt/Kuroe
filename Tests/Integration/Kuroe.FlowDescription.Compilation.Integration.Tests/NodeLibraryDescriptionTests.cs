@@ -11,6 +11,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 using Kuroe.FlowDescription.Compilation.Library;
 
 namespace Kuroe.FlowDescription.Compilation.Integration.Tests;
@@ -18,6 +19,12 @@ namespace Kuroe.FlowDescription.Compilation.Integration.Tests;
 /// <summary>节点库的展开、引用绑定与装载校验：直接编译文档，不经宿主装配。</summary>
 public sealed class NodeLibraryDescriptionTests
 {
+    /// <summary>节点库定义作用域，与 <see cref="ErrorLocation"/> 的作用域取值对应。</summary>
+    private const string LibraryScope = "library";
+
+    /// <summary>流程作用域，与 <see cref="ErrorLocation"/> 的作用域取值对应。</summary>
+    private const string FlowScope = "flow";
+
     /// <summary>编译一份流程文档，任一条失败时返回全部错误。</summary>
     private static ErrorOr<IReadOnlyList<FlowGraph>> Compile(string json, bool ensureFromInputs = true)
     {
@@ -38,10 +45,9 @@ public sealed class NodeLibraryDescriptionTests
     private static FlowGraph FindCompiled(string json, FlowName name) =>
         Compile(json).ThrowIfError().Single(flow => flow.Definition.Name == name);
 
-    /// <summary>断言编译失败且错误说明包含给定文本。</summary>
-    private static void AssertFails(string json, string expected) =>
-        Assert.Contains(Compile(json, ensureFromInputs: false).ErrorsOrEmptyList,
-            error => error.Description.Contains(expected));
+    /// <summary>断言编译失败，且错误里有一条与给定预期配对的节点条目错误：判定取错误码与结构化定位，说明全文作展示断言。</summary>
+    private static void AssertFails(string json, ExpectedError expected) =>
+        AssertErrorsContain(Compile(json, ensureFromInputs: false).ErrorsOrEmptyList, expected);
 
     [Fact(DisplayName = "流程引用库叶子与容器并带端口绑定")]
     public void FlowReferencesLibraryLeafAndContainerWithPortBinding()
@@ -90,16 +96,19 @@ public sealed class NodeLibraryDescriptionTests
 
     [Fact(DisplayName = "未知引用报告缺失定义")]
     public void UnknownReferenceReportsTheMissingDefinition() =>
-        AssertFails(UnknownReferenceWithoutStatic, "不在节点库");
+        AssertFails(
+            UnknownReferenceWithoutStatic,
+            ExpectedError.Node("默认", "实施", "引用的节点 不存在 不在节点库。"));
 
     [Fact(DisplayName = "库容器内成员的上游接线条目必须落在子树或声明端口内，环外成员不可见")]
     public void MemberFromOutsideContainerScopeIsRejected() =>
-        AssertFails(MemberFromOutOfScope, "From 引用的节点 外来 不在容器 交付 的作用域里");
+        AssertFails(
+            MemberFromOutOfScope,
+            ExpectedError.Library("实施", "From 引用的节点 外来 不在容器 交付 的作用域里。"));
 
     [Fact(DisplayName = "库执行定义的次数上限非正，未经引用也在库校验阶段拒绝")]
     public void LibraryExecutableWithNonPositiveMaxExecutionsIsRejected() =>
-        Assert.Equal(
-            ["节点库定义 干活库：MaxExecutions 必须是正整数。"],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活库"),
@@ -107,15 +116,12 @@ public sealed class NodeLibraryDescriptionTests
                 Type = LlmType(),
                 Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
                 Spec = new ExecutableSpec { MaxExecutions = 0 },
-            }));
+            }),
+            Library("干活库", "MaxExecutions 必须是正整数。"));
 
     [Fact(DisplayName = "库容器定义的非正发布次数上限，未经引用也在库校验阶段拒绝")]
     public void LibraryContainerWithNonPositiveMaxExecutionsIsRejected() =>
-        Assert.Equal(
-            [
-                "节点库定义 干活组：MaxExecutions 必须是正整数。",
-                "节点库定义 干活：输入端口 MODEL_NAME 没有来源。",
-            ],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活组"),
@@ -123,18 +129,19 @@ public sealed class NodeLibraryDescriptionTests
                 Type = ContainerNodeTypes.Type,
                 MaxExecutions = 0,
                 Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
-            }));
+            }),
+            Library("干活组", "MaxExecutions 必须是正整数。"),
+            Library("干活", "输入端口 MODEL_NAME 没有来源。"));
 
     [Fact(DisplayName = "库容器定义必须声明子节点，缺子节点在库校验阶段拒绝")]
     public void LibraryContainerWithoutChildrenIsRejected() =>
-        Assert.Equal(
-            ["节点库定义 空组：容器节点必须声明子节点。"],
-            LibraryErrors(new NodeSpec { Name = new NodeName("空组"), Label = new NodeLabel("空组"), Type = ContainerNodeTypes.Type }));
+        AssertErrors(
+            LibraryErrors(new NodeSpec { Name = new NodeName("空组"), Label = new NodeLabel("空组"), Type = ContainerNodeTypes.Type }),
+            Library("空组", "容器节点必须声明子节点。"));
 
     [Fact(DisplayName = "库执行定义不能声明子节点，子节点只属于容器")]
     public void LibraryExecutableWithChildrenIsRejected() =>
-        Assert.Equal(
-            ["节点库定义 干活库：执行节点与输入节点不能声明子节点，子节点只属于容器。"],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活库"),
@@ -150,15 +157,12 @@ public sealed class NodeLibraryDescriptionTests
                     Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text)],
                     Spec = new ExecutableSpec(),
                 }],
-            }));
+            }),
+            Library("干活库", "执行节点与输入节点不能声明子节点，子节点只属于容器。"));
 
     [Fact(DisplayName = "库容器定义的输出必须有来源")]
     public void LibraryContainerWithExecutionFieldsIsRejected() =>
-        Assert.Equal(
-            [
-                "节点库定义 干活组：容器输出端口 结论 没有来源，写 Publish.Sources。",
-                "节点库定义 干活：输入端口 MODEL_NAME 没有来源。",
-            ],
+        AssertErrors(
             LibraryErrors(new NodeSpec
             {
                 Name = new NodeName("干活组"),
@@ -166,7 +170,9 @@ public sealed class NodeLibraryDescriptionTests
                 Type = ContainerNodeTypes.Type,
                 Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
                 Nodes = [new NodeSpec { Name = new NodeName("干活"), Label = new NodeLabel("干活"), Type = LlmType(), Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text, "执行者")], Spec = new ExecutableSpec() }],
-            }));
+            }),
+            Library("干活组", "容器输出端口 结论 没有来源，写 Publish.Sources。"),
+            Library("干活", "输入端口 MODEL_NAME 没有来源。"));
 
     [Fact(DisplayName = "流程名与库作用域名相同时错误仍按流程作用域给出")]
     public void FlowNamedLikeLibraryScopeKeepsFlowErrors()
@@ -174,8 +180,13 @@ public sealed class NodeLibraryDescriptionTests
         ErrorOr<IReadOnlyList<FlowGraph>> compiled = Compile(FlowNamedLikeLibraryScope);
 
         Assert.NotEmpty(compiled.ErrorsOrEmptyList);
-        Assert.All(compiled.ErrorsOrEmptyList,
-            error => Assert.StartsWith("流程 节点库", error.Description));
+        Assert.All(compiled.ErrorsOrEmptyList, error =>
+        {
+            Assert.Equal(FlowErrorCodes.FlowEntry, error.Code);
+            ErrorLocation location = ErrorLocation.Of(error);
+            Assert.Equal(("flow", "节点库"), (location.Scope, location.Flow));
+            Assert.StartsWith("流程 节点库", error.Description);
+        });
     }
 
     [Fact(DisplayName = "端口绑定值解析外层成员名")]
@@ -231,49 +242,61 @@ public sealed class NodeLibraryDescriptionTests
         Assert.Equal("计划@上下文", Assert.Single(Assert.Single(reviewed.From).Links).Ref.Display);
     }
 
-    [Theory]
-    [InlineData(LibraryDuplicateName, "节点名重复", Label = "节点名重复")]
-    [InlineData(LibraryReferenceAtRoot, "定义条目不能是引用", Label = "定义条目不能是引用")]
-    [InlineData(LibraryLeafFrom, "执行节点库定义的接线由引用处提供", Label = "执行节点库定义的接线由引用处提供")]
-    [InlineData(UnknownLibraryReference, "不在节点库", Label = "不在节点库")]
-    [InlineData(UnboundPort, "没有绑定来源", Label = "没有绑定来源")]
-    [InlineData(ReferenceWithBody, "引用成员不能同时声明子节点", Label = "引用成员不能同时声明子节点")]
-    [InlineData(ReferenceWithParameters, "引用节点的类型参数由被引用的库定义决定", Label = "引用节点的类型参数由被引用的库定义决定")]
-    [InlineData(ContainerWithQuestion, "字段 Question 不属于 Container 节点", Label = "字段 Question 不属于 Container 节点")]
-    [InlineData(UnknownPortBinding, "不是已声明的输入端口", Label = "不是已声明的输入端口")]
-    [InlineData(PortNotDeclared, "没有在容器", Label = "没有在容器")]
-    [InlineData(ReferenceContainerFrom, "From 组没有覆盖输入端口 MODEL_NAME", Label = "From 组没有覆盖输入端口 MODEL_NAME")]
+    [Theory(DisplayName = "非法节点库文档在装载校验阶段被拒绝")]
+    [InlineData(LibraryDuplicateName, LibraryScope, "执行", "节点名重复。", Label = "节点名重复")]
+    [InlineData(LibraryReferenceAtRoot, LibraryScope, "", "定义条目不能是引用。", Label = "定义条目不能是引用")]
+    [InlineData(LibraryLeafFrom, LibraryScope, "执行", "执行节点库定义的接线由引用处提供，不能写 From。", Label = "执行节点库定义的接线由引用处提供")]
+    [InlineData(UnknownLibraryReference, LibraryScope, "实施", "引用的节点 不存在 不在节点库。", Label = "不在节点库")]
+    [InlineData(UnboundPort, FlowScope, "计划", "端口 @计划 没有绑定来源。", Label = "没有绑定来源")]
+    [InlineData(ReferenceWithBody, LibraryScope, "实施", "引用成员不能同时声明子节点。", Label = "引用成员不能同时声明子节点")]
+    [InlineData(ReferenceWithParameters, FlowScope, "实施", "引用节点的类型参数由被引用的库定义决定，不写 Parameters。", Label = "引用节点的类型参数由被引用的库定义决定")]
+    [InlineData(ContainerWithQuestion, FlowScope, "整体", "字段 Question 不属于 Container 节点。", Label = "字段 Question 不属于 Container 节点")]
+    [InlineData(UnknownPortBinding, FlowScope, "交付", "绑定目标 来源 不是已声明的输入端口。", Label = "不是已声明的输入端口")]
+    [InlineData(PortNotDeclared, LibraryScope, "实施", "端口 @来源 没有在容器 交付 上声明。", Label = "没有在容器")]
+    [InlineData(ReferenceContainerFrom, FlowScope, "交付", "From 组没有覆盖输入端口 MODEL_NAME。", Label = "From 组没有覆盖输入端口 MODEL_NAME")]
 
-    [InlineData(LibraryLeafIn, "执行节点库定义的端口由引用处绑定", Label = "执行节点库定义的端口由引用处绑定")]
-    [InlineData(ContainerWithFrom, "库容器定义不接线", Label = "库容器定义不接线")]
-    [InlineData(ReferenceWithInputs, "引用节点不能声明输入端口", Label = "引用节点不能声明输入端口")]
-    [InlineData(LeafWithInputs, "输入端口没有绑定与默认值时必须给出一组 From", Label = "输入端口没有绑定与默认值时必须给出一组 From")]
+    [InlineData(LibraryLeafIn, LibraryScope, "执行", "执行节点库定义的端口由引用处绑定，不能写输入绑定。", Label = "执行节点库定义的端口由引用处绑定")]
+    [InlineData(ContainerWithFrom, LibraryScope, "组", "库容器定义不接线，不能声明 From。", Label = "库容器定义不接线")]
+    [InlineData(ReferenceWithInputs, FlowScope, "实施", "引用节点不能声明输入端口，端口声明属于被引用的定义。", Label = "引用节点不能声明输入端口")]
+    [InlineData(LeafWithInputs, FlowScope, "实施", "输入端口没有绑定与默认值时必须给出一组 From 启动条件。", Label = "输入端口没有绑定与默认值时必须给出一组 From")]
 
-    [InlineData(GroupReferenceWithFrom, "From 连接的目标输入端口", Label = "From 连接的目标输入端口")]
-    [InlineData(MemberFromOutOfScope, "From 引用的节点", Label = "From 引用的节点")]
-    [InlineData(MemberUsesStart, "没有在容器 交付 上声明", Label = "没有在容器 交付 上声明")]
-    [InlineData(MemberGroupOutsideScope, "From 引用的节点", Label = "From 引用的节点")]
-    [InlineData(MemberGroupUndeclaredPort, "没有在容器", Label = "没有在容器")]
+    [InlineData(GroupReferenceWithFrom, FlowScope, "引用组", "From 连接的目标输入端口 结论 没有在节点上声明。", Label = "From 连接的目标输入端口")]
+    [InlineData(MemberFromOutOfScope, LibraryScope, "实施", "From 引用的节点 外来 不在容器 交付 的作用域里。", Label = "From 引用的节点")]
+    [InlineData(MemberUsesStart, LibraryScope, "实施", "端口 @目标 没有在容器 交付 上声明。", Label = "没有在容器 交付 上声明")]
+    [InlineData(MemberGroupOutsideScope, LibraryScope, "成员", "From 引用的节点 局外 不在容器 交付 的作用域里。", Label = "From 引用的节点")]
+    [InlineData(MemberGroupUndeclaredPort, LibraryScope, "成员", "端口 @计划 没有在容器 交付 上声明。", Label = "没有在容器")]
 
-    [InlineData(LibraryPortOnInput, "最多声明一个输出端口", Label = "最多声明一个输出端口")]
-    [InlineData(LibraryQuestionOnText, "字段 Question 不属于 Llm 节点", Label = "字段 Question 不属于 Llm 节点")]
-    [InlineData(LibraryContainerWithOutputs, "容器输出端口 结论 没有来源", Label = "容器输出端口 结论 没有来源")]
-    [InlineData(MemberReferenceWithOutputs, "引用节点不能声明输出端口", Label = "引用节点不能声明输出端口")]
-    [InlineData(LibraryContainerOutMissingMember, "不在容器 交付 的子树里", Label = "不在容器 交付 的子树里")]
-    [InlineData(LibraryContainerOutBadPort, "没有输出端口 不存在", Label = "没有输出端口 不存在")]
-    [InlineData(LibraryContainerOutSubContainer, "没有输出端口 结论", Label = "没有输出端口 结论")]
-    [InlineData(LibraryContainerOutInputContext, "类型必须与来源", Label = "类型必须与来源")]
-    [InlineData(LeafWithOut, "缺少 @", Label = "缺少 @")]
-    [InlineData(ReferenceWithOut, "引用节点不能声明输出端口", Label = "引用节点不能声明输出端口")]
-    [InlineData(AssemblyContainerOut, "没有输出端口", Label = "没有输出端口")]
-    [InlineData(LibraryNameWithAt, "节点名不能含 @", Label = "节点名不能含 @")]
-    [InlineData(MemberNameWithAt, "成员标签 成员@目标 不能含 @", Label = "成员标签 成员@目标 不能含 @")]
-    [InlineData(LibraryInputPortWithAt, "端口名不能为空或含 @", Label = "端口名不能为空或含 @")]
+    [InlineData(LibraryPortOnInput, LibraryScope, "收集", "输入节点最多声明一个输出端口，回答写入该端口。", Label = "最多声明一个输出端口")]
+    [InlineData(LibraryQuestionOnText, LibraryScope, "干活库", "字段 Question 不属于 Llm 节点。", Label = "字段 Question 不属于 Llm 节点")]
+    [InlineData(LibraryContainerWithOutputs, LibraryScope, "交付", "容器输出端口 结论 没有来源，写 Publish.Sources。", Label = "容器输出端口 结论 没有来源")]
+    [InlineData(MemberReferenceWithOutputs, LibraryScope, "实施", "引用节点不能声明输出端口。", Label = "引用节点不能声明输出端口")]
+    [InlineData(LibraryContainerOutMissingMember, LibraryScope, "交付", "容器输出端口 结论 的来源 外部@结论 不在容器 交付 的子树里。", Label = "不在容器 交付 的子树里")]
+    [InlineData(LibraryContainerOutBadPort, LibraryScope, "交付", "容器输出端口 结论 的来源 实施@不存在 没有输出端口 不存在。", Label = "没有输出端口 不存在")]
+    [InlineData(LibraryContainerOutSubContainer, LibraryScope, "交付", "容器输出端口 结果 的来源 撰写组@结论 没有输出端口 结论。", Label = "没有输出端口 结论")]
+    [InlineData(LibraryContainerOutInputContext, LibraryScope, "交付", "输出端口 结果 的类型必须与来源 收集@背景 一致。", Label = "类型必须与来源")]
+    [InlineData(ReferenceWithOut, LibraryScope, "实施", "引用节点不能声明输出端口。", Label = "引用节点不能声明输出端口")]
+    [InlineData(AssemblyContainerOut, FlowScope, "整体", "输出端口 结论 的来源节点 整体/实施 没有输出端口 不存在。", Label = "没有输出端口")]
+    [InlineData(LibraryNameWithAt, LibraryScope, "成员@目标", "节点名不能含 @，@ 是端口引用的分隔符。", Label = "节点名不能含 @")]
+    [InlineData(MemberNameWithAt, LibraryScope, "交付", "成员标签 成员@目标 不能含 @，@ 是端口引用的分隔符。", Label = "成员标签 成员@目标 不能含 @")]
+    [InlineData(LibraryInputPortWithAt, LibraryScope, "交付", "端口名不能为空或含 @。", Label = "端口名不能为空或含 @")]
 
-    [InlineData(LibraryContainerWithInputDefault, "容器输入端口 计划 不能声明默认值", Label = "容器输入端口 计划 不能声明默认值")]
-    [InlineData(LibraryContainerWithDuplicateInputs, "输入端口 计划 重复", Label = "输入端口 计划 重复")]
-    public void InvalidLibraryFailsLoading(string flowsJson, string expected) =>
-        AssertFails(flowsJson, expected);
+    [InlineData(LibraryContainerWithInputDefault, LibraryScope, "交付", "容器输入端口 计划 不能声明默认值，值由引用处的绑定或 From 提供。", Label = "容器输入端口 计划 不能声明默认值")]
+    [InlineData(LibraryContainerWithDuplicateInputs, LibraryScope, "交付", "输入端口 计划 重复。", Label = "输入端口 计划 重复")]
+    public void InvalidLibraryFailsLoading(string flowsJson, string scope, string node, string description) =>
+        AssertFails(
+            flowsJson,
+            scope == LibraryScope
+                ? ExpectedError.Library(node, description)
+                : ExpectedError.Node("默认", node, description));
+
+    [Fact(DisplayName = "容器输出端口的来源引用缺少 @ 按节点条目错误拒绝")]
+    public void ContainerOutputSourceWithoutAtIsRejected() =>
+        AssertFails(
+            LeafWithOut,
+            new ExpectedError(
+                FlowErrorCodes.FlowEntry,
+                ErrorLocation.LibraryNode("实施"),
+                "端口引用 实施 缺少 @，必须写 来源@端口 或 @端口。"));
 
     /// <summary>流程名取库作用域的固定文本，用于验证错误按流程作用域给出。</summary>
     private const string FlowNamedLikeLibraryScope = """
@@ -885,7 +908,11 @@ public sealed class NodeLibraryDescriptionTests
         { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Outputs": [{"Name": "结论"}], "Publish": { "Sources": { "结论": "实施@不存在" } }, "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ], "Nodes": [ { "Name": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Inputs": [{ "Name": "目标" }], "From": [ { "目标": "@目标" } ] } ] } } ] }
         """;
 
-    /// <summary>校验节点库，取错误说明。</summary>
-    private static IReadOnlyList<string> LibraryErrors(params NodeSpec[] library) =>
-        [.. new NodeLibraryExpander().Expand([], library).ErrorsOrEmptyList.Select(error => error.Description)];
+    /// <summary>校验节点库，取全部错误。节点库作用的错误都是节点条目错误。</summary>
+    private static List<Error> LibraryErrors(params NodeSpec[] library) =>
+        [.. new NodeLibraryExpander().Expand([], library).ErrorsOrEmptyList];
+
+    /// <summary>节点库作用域的预期错误：判定取节点条目错误码与节点库侧的节点定位。</summary>
+    private static ExpectedError Library(string node, string description) =>
+        ExpectedError.Library(node, description);
 }

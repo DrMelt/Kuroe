@@ -15,10 +15,13 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 /// <summary>会话装配：模型缺失与接入错误在建立会话前给出，工具调用包住历史持久化。</summary>
 public sealed class SessionFactoryTests
 {
+    /// <summary>替身模型接入的拒绝码，只由本用例组的替身给出。</summary>
+    private const string MissingModelCode = "Stub.ModelMissing";
+
     [Fact(DisplayName = "为执行创建时报告缺少模型")]
     public async Task ForExecutionReportsAMissingModel()
     {
-        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -27,14 +30,13 @@ public sealed class SessionFactoryTests
             null,
             CancellationToken.None);
 
-        Assert.True(created.IsError);
-        Assert.Equal("Runtime.Model", created.FirstError.Code);
+        created.AssertErrorCode(ModelErrorCodes.NotSelected);
     }
 
     [Fact(DisplayName = "为执行创建时报告访问错误")]
     public async Task ForExecutionReportsTheAccessError()
     {
-        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        using SessionFactory factory = new(new Access(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -43,8 +45,7 @@ public sealed class SessionFactoryTests
             null,
             CancellationToken.None);
 
-        Assert.True(created.IsError);
-        Assert.Equal("Model.Missing", created.FirstError.Code);
+        created.AssertErrorCode(MissingModelCode);
     }
 
     [Fact(DisplayName = "函数调用包装保存历史的客户端")]
@@ -82,7 +83,7 @@ public sealed class SessionFactoryTests
             "fake",
             CancellationToken.None);
 
-        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson(), TimeProvider.System);
+        using SessionFactory factory = new(new AvailableAccess(), new ToolFactory(), new ToolJson(), TestTime.Clock());
 
         ErrorOr<IConversation> created = await factory.ForExecutionAsync(
             new Entry(Request()),
@@ -108,7 +109,7 @@ public sealed class SessionFactoryTests
     private sealed class Access : IModelAccess
     {
         public ErrorOr<ModelConnection> Connect(ModelName model) =>
-            Error.Validation("Model.Missing", "模型不存在。");
+            Error.Validation(MissingModelCode, "模型不存在。");
 
         public ErrorOr<Success> Check(ModelName model) => Result.Success;
     }
@@ -126,7 +127,7 @@ public sealed class SessionFactoryTests
                         ProviderName.Create("test").Value,
                         ProviderEndpoint.Create("https://example.invalid/v1").Value,
                         ApiKey.Create("key").Value))
-                : Error.Validation("Model.Missing", "模型不存在。");
+                : Error.Validation(MissingModelCode, "模型不存在。");
 
         public ErrorOr<Success> Check(ModelName model) => Result.Success;
     }

@@ -194,14 +194,14 @@ internal static class FlowRuntimeTestDoubles
             provider,
             new TestState(inputs),
             null,
-            time: TimeProvider.System);
+            time: TestTime.Clock());
         control.Owner = task;
 
         return task;
     }
 
     internal static IExecutionRuntime Runtime() =>
-        new ExecutionRuntime(new ExecutionDispatcher(), TimeProvider.System);
+        new ExecutionRuntime(new ExecutionDispatcher(), TestTime.Clock());
 }
 
 internal sealed class TestControl : IFlowControl, IFlowRerun

@@ -21,6 +21,9 @@ public static class ErrorCodes
     /// <summary>配置的工具与其他已注册工具重名。</summary>
     public const string ToolDuplicate = "Tool.Duplicate";
 
+    /// <summary>多条工具路径的模型调用名相同，模型无法区分。</summary>
+    public const string ToolCallName = "Tool.CallName";
+
     /// <summary>工具面附加路径不在已注册的工具定义中。</summary>
     public const string ToolFace = "Tool.Face";
 

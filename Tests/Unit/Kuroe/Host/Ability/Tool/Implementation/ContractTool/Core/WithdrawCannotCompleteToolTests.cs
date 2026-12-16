@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -8,6 +9,7 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTool.Tests;
@@ -41,15 +43,15 @@ public sealed class WithdrawCannotCompleteToolTests
     {
         FakeEntry entry = new()
         {
-            Failure = Error.Validation("CannotComplete.Reason", "本轮没有上报无法完成。"),
+            Failure = Error.Validation(ToolErrorCodes.Argument, "本轮没有上报无法完成。"),
         };
         WithdrawCannotCompleteTool tool = new(entry);
 
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
-        Assert.True(result.IsError);
-        Assert.Equal("本轮没有上报无法完成。", result.FirstError.Description);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        result.AssertErrorShownContains("本轮没有上报无法完成。");
     }
 
     private sealed class FakeEntry : IExecutionRequestEntry

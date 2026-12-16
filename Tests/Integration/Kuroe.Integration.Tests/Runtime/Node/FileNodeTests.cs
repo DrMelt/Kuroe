@@ -11,20 +11,20 @@ public sealed class FileNodeTests
     public void ReadThenWriteCopiesTheFile()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReadWriteFlow);
-        File.WriteAllText(Path.Combine(environment.Root, "in.txt"), "文件内容");
+        environment.WriteFile(environment.PathOf("in.txt"), "文件内容");
 
         TaskId id = environment.Submit("复制文件");
         TaskSnapshot done = environment.Settle(id);
 
         Assert.Equal(TaskState.Done, done.State);
-        Assert.Equal("文件内容", File.ReadAllText(Path.Combine(environment.Root, "out", "result.txt")));
+        Assert.Equal("文件内容", environment.ReadFile(environment.PathOf("out", "result.txt")));
     }
 
     [Fact(DisplayName = "读取内容进入下游执行输入")]
     public async Task ReadContentEntersTheDownstreamExecutionInput()
     {
         using TestEnvironment environment = TestEnvironment.Create(ReadThenLlmFlow);
-        await File.WriteAllTextAsync(Path.Combine(environment.Root, "in.txt"), "文件内容", TestContext.Current.CancellationToken);
+        environment.WriteFile(environment.PathOf("in.txt"), "文件内容");
 
         TaskId id = environment.Submit("读取后实施");
         await environment.SettleAsync(id);
@@ -46,24 +46,24 @@ public sealed class FileNodeTests
         Assert.Contains(blocked.RecordEntries,
             entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("读取 {root}/in.txt 失败"));
 
-        File.WriteAllText(Path.Combine(environment.Root, "in.txt"), "恢复内容");
+        environment.WriteFile(environment.PathOf("in.txt"), "恢复内容");
         environment.Tasks.Rerun(id).ThrowIfError();
 
         TaskSnapshot done = environment.Settle(id);
         Assert.Equal(TaskState.Done, done.State);
-        Assert.Equal("恢复内容", File.ReadAllText(Path.Combine(environment.Root, "out", "result.txt")));
+        Assert.Equal("恢复内容", environment.ReadFile(environment.PathOf("out", "result.txt")));
     }
 
     [Fact(DisplayName = "配置的最大字符数截断文件内容")]
     public void ConfiguredMaxCharsTruncatesTheFileContent()
     {
         using TestEnvironment environment = TestEnvironment.Create(LimitedReadFlow);
-        File.WriteAllText(Path.Combine(environment.Root, "in.txt"), "文件内容");
+        environment.WriteFile(environment.PathOf("in.txt"), "文件内容");
 
         TaskId id = environment.Submit("限长复制");
         environment.Settle(id);
 
-        Assert.Equal("文件…内容已截断", File.ReadAllText(Path.Combine(environment.Root, "out", "result.txt")));
+        Assert.Equal("文件…内容已截断", environment.ReadFile(environment.PathOf("out", "result.txt")));
     }
 
     [Fact(DisplayName = "工作目录之外的路径阻塞任务")]

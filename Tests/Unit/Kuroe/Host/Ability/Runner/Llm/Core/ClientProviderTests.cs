@@ -9,6 +9,9 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 /// 接入信息未变时复用客户端，变化时重建。</summary>
 public sealed class ClientProviderTests
 {
+    /// <summary>替身模型接入的拒绝码，只由本用例组的替身给出。</summary>
+    private const string MissingModelCode = "Stub.ModelMissing";
+
     [Fact(DisplayName = "解析为已注册模型返回客户端")]
     public void ResolveReturnsAClientForARegisteredModel()
     {
@@ -27,8 +30,8 @@ public sealed class ClientProviderTests
 
         ErrorOr<ResolvedClient> client = provider.Resolve(ModelName.Create("missing").Value);
 
-        Assert.True(client.IsError);
-        Assert.Equal("Model.Missing", Assert.Single(client.Errors).Code);
+        client.AssertErrorCode(MissingModelCode);
+        Assert.Single(client.Errors);
     }
 
     [Fact(DisplayName = "连接未变时解析复用客户端")]
@@ -76,7 +79,7 @@ public sealed class ClientProviderTests
                         ProviderName.Create("test").Value,
                         ProviderEndpoint.Create("https://example.invalid/v1").Value,
                         ApiKey.Create(Key).Value))
-                : Error.Validation("Model.Missing", "模型不存在。");
+                : Error.Validation(MissingModelCode, "模型不存在。");
 
         public ErrorOr<Success> Check(ModelName model) => Result.Success;
     }

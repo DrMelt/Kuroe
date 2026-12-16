@@ -37,5 +37,6 @@
     <ProjectReference Include="..\..\..\Source\Kuroe\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <ProjectReference Include="..\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
 </Project>

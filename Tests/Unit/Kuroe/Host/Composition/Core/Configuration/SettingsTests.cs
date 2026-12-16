@@ -3,8 +3,8 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.FileSystem;
+using Kuroe.Host.Platform;
 using Kuroe.Host.Platform.Configuration;
-using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -13,7 +13,7 @@ namespace Kuroe.Host.Composition.Tests.Configuration;
 /// <summary>偏好路径、声明表与用户层形状的一致性。</summary>
 public sealed class SettingsTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = FixedTestRoot.Of("settings-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
     private readonly SettingsProvider _settings;
 
@@ -21,8 +21,9 @@ public sealed class SettingsTests
     {
         KuroePaths paths = KuroePaths.At(_root);
         _files.AddDirectory(paths.ConfigDirectory);
-        _settings = SettingsProvider.Create(paths, _files).ThrowIfError();
+        _settings = SettingsProvider.Create(paths, _files, _ => { }).ThrowIfError();
     }
+
     [Fact(DisplayName = "列出的节与项来自声明表，路径与设置项同源")]
     public void ListingComesFromTheDeclaredItems()
     {
@@ -87,7 +88,7 @@ public sealed class SettingsTests
         Assert.Equal("Runtime:LogLevel", SettingsProvider.ResolvePath("runtime:loglevel").ThrowIfError());
         Assert.Equal("Assistant:Language", SettingsProvider.ResolvePath("assistant:language").ThrowIfError());
         Assert.Equal("Network:Proxy", SettingsProvider.ResolvePath("network:proxy").ThrowIfError());
-        Assert.Contains("不是已定义的设置项", SettingsProvider.ResolvePath("Runtime:Nope").FirstError.Description);
+        SettingsProvider.ResolvePath("Runtime:Nope").AssertErrorCode(SettingsErrorCodes.Undefined);
     }
 
     [Fact(DisplayName = "语言变更影响新建对话会话")]
@@ -110,23 +111,18 @@ public sealed class SettingsTests
         Assert.False(proxy.AffectsNewDialogueSessions);
     }
 
-    [Fact(DisplayName = "创建提供方应用配置的代理")]
-    public void ProviderCreationAppliesTheConfiguredProxy()
+    [Fact(DisplayName = "创建提供方把配置的代理交给给定的写入动作")]
+    public void ProviderCreationApplyTheConfiguredProxy()
     {
-        _files.AddFile(_settings.UserSettingsFile, """{"Network":{"Proxy":"http://127.0.0.1:7890"}}""");
-        IWebProxy original = HttpClient.DefaultProxy;
-        try
-        {
-            SettingsProvider.Create(KuroePaths.At(_root), _files).ThrowIfError();
+        KuroePaths paths = KuroePaths.At(_root);
+        _files.AddFile(paths.UserSettingsFile, """{"Network":{"Proxy":"http://127.0.0.1:7890"}}""");
+        IWebProxy? assigned = null;
 
-            WebProxy applied = Assert.IsType<WebProxy>(HttpClient.DefaultProxy);
+        SettingsProvider.Create(paths, _files, proxy => assigned = proxy).ThrowIfError();
 
-            Assert.Equal(new Uri("http://127.0.0.1:7890"), applied.Address);
-        }
-        finally
-        {
-            HttpClient.DefaultProxy = original;
-        }
+        WebProxy applied = Assert.IsType<WebProxy>(assigned);
+
+        Assert.Equal(new Uri("http://127.0.0.1:7890"), applied.Address);
     }
 
     [Fact(DisplayName = "写入配置不添加版本")]

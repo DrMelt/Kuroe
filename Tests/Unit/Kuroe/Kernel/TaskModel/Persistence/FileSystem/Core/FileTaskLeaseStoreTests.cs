@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.FileSystem.Tests;
@@ -8,7 +8,9 @@ namespace Kuroe.Kernel.TaskModel.Persistence.FileSystem.Tests;
 /// <summary>任务租约的文件实现：独占、释放与锁文件保留。</summary>
 public sealed class FileTaskLeaseStoreTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private const string RootName = "file-task-lease-store-tests";
+
+    private readonly string _root = FixedTestRoot.Of(RootName);
 
     [Fact(DisplayName = "获取后释放保留锁文件")]
     public void AcquireThenReleaseKeepsTheLockFile()
@@ -47,8 +49,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
         first.TryAcquire(id).ThrowIfError();
         ErrorOr<Success> busy = second.TryAcquire(id);
 
-        Assert.True(busy.IsError);
-        Assert.Equal(FlowErrorCodes.TaskLease, busy.FirstError.Code);
+        busy.AssertErrorCode(FlowErrorCodes.TaskLease);
         Assert.Equal(ErrorType.Conflict, busy.FirstError.Type);
 
         first.Release(id);
@@ -64,8 +65,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
         store.TryAcquire(id).ThrowIfError();
         ErrorOr<Success> second = store.TryAcquire(id);
 
-        Assert.True(second.IsError);
-        Assert.Equal(FlowErrorCodes.TaskLease, second.FirstError.Code);
+        second.AssertErrorCode(FlowErrorCodes.TaskLease);
         Assert.Equal(ErrorType.Conflict, second.FirstError.Type);
     }
 
@@ -115,25 +115,11 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
 
         ErrorOr<Success> acquired = store.TryAcquire(new TaskId(13));
 
-        Assert.True(acquired.IsError);
-        Assert.Equal(FlowErrorCodes.TaskLease, acquired.FirstError.Code);
+        acquired.AssertErrorCode(FlowErrorCodes.TaskLease);
         Assert.Equal(ErrorType.Failure, acquired.FirstError.Type);
     }
 
     private string LockFile(TaskId id) => Path.Combine(_root, $"{id.Value}.lock");
 
-    public void Dispose()
-    {
-        try
-        {
-            if (Directory.Exists(_root))
-            {
-                Directory.Delete(_root, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-            // 临时目录可能已被清理或占用，收尾不再上报
-        }
-    }
+    public void Dispose() => FixedTestRoot.Remove(RootName);
 }

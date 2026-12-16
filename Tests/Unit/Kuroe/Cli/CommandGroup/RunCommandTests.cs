@@ -21,7 +21,7 @@ public sealed class RunCommandTests
         Assert.Contains("已完成", error.ToString());
     }
 
-    [Theory]
+    [Theory(DisplayName = "含等待节点的流程没有可用实现，命令失败并报错")]
     [InlineData(CliFlows.Input, Label = "输入节点流程")]
     [InlineData(CliFlows.Approval, Label = "审批节点流程")]
     public async Task WaitingNodeFlowIsUnavailable(string flowsJson)

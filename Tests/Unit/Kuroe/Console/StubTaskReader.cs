@@ -9,8 +9,8 @@ namespace Kuroe.Console.Tests;
 /// <summary>任务查询替身：按用例给出的任务与执行快照返回，其余查询按找不到处理。</summary>
 internal sealed class StubTaskReader(params TaskSnapshot[] snapshots) : ITaskReader
 {
-    /// <summary>任务与执行配对查询的错误码。</summary>
-    public const string NotFoundCode = "Execution.NotFound";
+    /// <summary>任务与执行配对查询的错误码，取生产错误码常量。</summary>
+    public const string NotFoundCode = FlowErrorCodes.ExecutionNotFound;
 
     /// <inheritdoc/>
     public ErrorOr<TaskSnapshot> Find(TaskId id) =>

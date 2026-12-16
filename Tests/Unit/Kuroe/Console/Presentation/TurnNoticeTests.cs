@@ -11,6 +11,9 @@ namespace Kuroe.Console.Tests.Presentation;
 /// 不在后台线程直接写屏幕。</summary>
 public sealed class TurnNoticeTests
 {
+    /// <summary>替身轮次失败的错误码，只由本用例给出。</summary>
+    private const string StubTurnFailure = "Stub.TurnFailure";
+
     [Fact(DisplayName = "成功的轮次给一行完成提示")]
     public void ASuccessfulTurnWritesOneLine()
     {
@@ -28,7 +31,7 @@ public sealed class TurnNoticeTests
     {
         DialogueTurnArrival arrival = new(
             new TaskId(1),
-            [Error.Failure("Dialogue.Round", "模型调用失败。")]);
+            [Error.Failure(StubTurnFailure, "模型调用失败。")]);
 
         (string text, Tone tone) = AssistantResults.TurnNotice(arrival);
 

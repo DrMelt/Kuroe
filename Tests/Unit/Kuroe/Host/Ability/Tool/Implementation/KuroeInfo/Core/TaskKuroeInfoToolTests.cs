@@ -7,6 +7,7 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
@@ -28,7 +29,7 @@ public sealed class TaskKuroeInfoToolTests
     [Fact(DisplayName = "任务查询报告缺失任务")]
     public void GetTaskReportsAMissingTask()
     {
-        TaskDetailKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
+        TaskDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock());
 
         Assert.Contains("没有任务 x", Call(tool.Function, ("taskId", "x")), StringComparison.Ordinal);
         Assert.Contains("没有任务 99", Call(tool.Function, ("taskId", "99")), StringComparison.Ordinal);
@@ -37,7 +38,7 @@ public sealed class TaskKuroeInfoToolTests
     [Fact(DisplayName = "执行查询报告实参错误")]
     public void GetExecutionReportsBadArguments()
     {
-        ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TimeProvider.System);
+        ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock());
 
         Assert.Contains("执行号要写成数字", Call(tool.Function, ("executionId", "x")), StringComparison.Ordinal);
         Assert.Contains("没有执行", Call(tool.Function, ("executionId", "99")), StringComparison.Ordinal);
@@ -50,16 +51,16 @@ public sealed class TaskKuroeInfoToolTests
     private sealed class FakeTaskReader : ITaskReader
     {
         public ErrorOr<TaskSnapshot> Find(TaskId id) =>
-            Error.NotFound("Task.NotFound", $"没有任务 {id.DisplayKey}。");
+            Error.NotFound(FlowErrorCodes.TaskNotFound, $"没有任务 {id.DisplayKey}。");
 
         public ErrorOr<TaskSnapshot> FindByReference(string reference) =>
-            Error.NotFound("Task.NotFound", $"没有任务 {reference}。");
+            Error.NotFound(FlowErrorCodes.TaskNotFound, $"没有任务 {reference}。");
 
         public ErrorOr<ExecutionSnapshot> FindExecution(ExecutionId id) =>
-            Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+            Error.NotFound(FlowErrorCodes.ExecutionNotFound, $"没有执行 {id}。");
 
         ErrorOr<(TaskSnapshot Task, ExecutionSnapshot Execution)> ITaskReader.FindOwnedExecution(ExecutionId id) =>
-            Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+            Error.NotFound(FlowErrorCodes.ExecutionNotFound, $"没有执行 {id}。");
 
         public IReadOnlyList<TaskSnapshot> Snapshots() => [];
 

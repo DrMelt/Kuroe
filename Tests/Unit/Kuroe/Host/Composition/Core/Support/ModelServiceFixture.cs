@@ -41,7 +41,7 @@ internal sealed class ModelServiceFixture
     /// <summary>在内存文件访问上装配目录与偏好，默认注册并选中 fake 模型。</summary>
     public static ModelServiceFixture Create(bool selectModel = true, bool seedCatalog = true)
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+        string root = FixedTestRoot.Of("model-service-fixture");
         KuroePaths paths = KuroePaths.At(root);
         InMemoryWorkspaceFiles files = new();
         files.AddDirectory(paths.ConfigDirectory);

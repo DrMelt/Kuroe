@@ -174,7 +174,7 @@ internal sealed class CommandExecutionRunner(
             outputChars,
             message);
 
-        return Error.Failure("Command.Failed", message);
+        return Error.Failure(CommandErrorCodes.Failed, message);
     }
 
     /// <summary>写出当前报告，报告变化经执行变更通知转给订阅者。</summary>

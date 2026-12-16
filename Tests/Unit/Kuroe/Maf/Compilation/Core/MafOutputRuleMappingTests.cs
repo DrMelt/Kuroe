@@ -3,6 +3,7 @@ using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Compilation.Projection;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Maf.Compilation.Tests;
@@ -129,9 +130,8 @@ public sealed class MafOutputRuleMappingTests
             new OutputRule("成稿", new OutputExpression.Port(Text)),
             new OutputRule("成稿", new OutputExpression.Port(Signal)));
 
-        Assert.True(mapped.IsError);
+        mapped.AssertErrorCode(FlowErrorCodes.FlowComposition);
         Error error = mapped.FirstError;
-        Assert.Equal(FlowErrorCodes.FlowComposition, error.Code);
         Assert.Contains("执行规则名 成稿 重复", error.Description, StringComparison.Ordinal);
     }
 
@@ -140,8 +140,7 @@ public sealed class MafOutputRuleMappingTests
     {
         ErrorOr<ExecutionRuleTable?> mapped = Mapped(new OutputRule(" ", new OutputExpression.Port(Text)));
 
-        Assert.True(mapped.IsError);
-        Assert.Equal(FlowErrorCodes.FlowComposition, mapped.FirstError.Code);
+        mapped.AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     private static OutputExpression.Count Count(OutputComparison comparison, int value) =>

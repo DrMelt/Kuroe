@@ -5,6 +5,7 @@ using Kuroe.Flow.Record.Contract;
 using Kuroe.Flow.Graph.Contract.Graph.Record;
 using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
 using Kuroe.Kernel.TaskModel.Record.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.Persistence;
@@ -27,7 +28,7 @@ public sealed class RunArchiveTests
         Assert.True(environment.Files.FileExists(recordFile), $"{recordFile} 不存在。");
 
         ITaskLeaseStore probe = environment.Leases.Create(records);
-        Assert.True(probe.TryAcquire(id).IsError);
+        probe.TryAcquire(id).AssertErrorCode(FlowErrorCodes.TaskLease);
 
         await environment.Session.Tasks.ShutdownAsync();
 

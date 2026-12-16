@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;
@@ -21,8 +22,7 @@ public sealed class PageShapeRegistryTests
         Assert.False(registry.Register(new LabelledShape(shape, "第一")).IsError);
         ErrorOr<Success> duplicate = registry.Register(new LabelledShape(shape, "第二"));
 
-        Assert.True(duplicate.IsError);
-        Assert.Equal(TuiErrorCodes.PageShape, duplicate.FirstError.Code);
+        duplicate.AssertErrorCode(TuiErrorCodes.PageShape);
         Assert.Equal("第一", OnlyLine(registry.Of(shape, []).Value));
     }
 
@@ -34,7 +34,7 @@ public sealed class PageShapeRegistryTests
 
         ErrorOr<Success> duplicate = registry.Register(new LabelledShape(FlowPageShapes.Block, "第二"));
 
-        Assert.True(duplicate.IsError);
+        duplicate.AssertErrorCode(TuiErrorCodes.PageShape);
         PageViewModel.BlockPage block = Assert.IsType<PageViewModel.BlockPage>(
             registry.Of(FlowPageShapes.Block, segments).Value);
         Assert.Same(segments[0], Assert.Single(block.Segments));
@@ -47,8 +47,7 @@ public sealed class PageShapeRegistryTests
 
         ErrorOr<Success> missing = registry.Verify([FlowPageShapes.Block, FlowPageShapes.Chat, Extra]);
 
-        Assert.True(missing.IsError);
-        Assert.Equal(TuiErrorCodes.PageShape, missing.FirstError.Code);
+        missing.AssertErrorCode(TuiErrorCodes.PageShape);
         Error error = Assert.Single(missing.ErrorsOrEmptyList);
         Assert.Contains(FlowPageShapes.Block.Value, error.Description, StringComparison.Ordinal);
         Assert.Contains(FlowPageShapes.Chat.Value, error.Description, StringComparison.Ordinal);
@@ -72,8 +71,7 @@ public sealed class PageShapeRegistryTests
             FlowPageShapes.Chat,
             [new PageSegment.Text([PageLine.Plain("正文")])]);
 
-        Assert.True(view.IsError);
-        Assert.Equal(TuiErrorCodes.PageShape, view.FirstError.Code);
+        view.AssertErrorCode(TuiErrorCodes.PageShape);
     }
 
     [Fact(DisplayName = "未登记形态取构造返回错误而不退化到块页面")]
@@ -83,8 +81,7 @@ public sealed class PageShapeRegistryTests
 
         ErrorOr<PageViewModel> view = registry.Of(Extra, [new PageSegment.Text([PageLine.Plain("正文")])]);
 
-        Assert.True(view.IsError);
-        Assert.Equal(TuiErrorCodes.PageShape, view.FirstError.Code);
+        view.AssertErrorCode(TuiErrorCodes.PageShape);
     }
 
     /// <summary>块页面里唯一一行文本。</summary>

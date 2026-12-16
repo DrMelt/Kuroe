@@ -7,6 +7,9 @@ namespace Kuroe.Host.Ability.Runner.Llm.Tests.Execution;
 /// <summary>LlmExecutionRunner 的补发循环：产出契约缺项时在同一会话里补发，补满上限即止，失败不再补发。</summary>
 public sealed class LlmExecutionRunnerTests
 {
+    /// <summary>替身模型回复的失败码，只由本用例组的替身给出。</summary>
+    private const string FailureCode = "Stub.ModelFailed";
+
     [Fact(DisplayName = "没有缺失时只询问一次")]
     public async Task MissingNothingAsksOnce()
     {
@@ -61,7 +64,7 @@ public sealed class LlmExecutionRunnerTests
             () => "补交要求");
 
         Assert.Equal(["本轮指令"], asked);
-        Assert.True(outcome.IsError);
+        outcome.AssertErrorCode(FailureCode);
     }
 
     [Fact(DisplayName = "执行报告编解码往返")]
@@ -111,6 +114,6 @@ public sealed class LlmExecutionRunnerTests
     {
         asked.Add(text ?? string.Empty);
 
-        return Task.FromResult<ErrorOr<Success>>(Error.Failure("Execution.Failed", "模型失败"));
+        return Task.FromResult<ErrorOr<Success>>(Error.Failure(FailureCode, "模型失败"));
     }
 }

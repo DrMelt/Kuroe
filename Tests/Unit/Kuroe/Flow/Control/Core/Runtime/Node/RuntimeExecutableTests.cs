@@ -78,20 +78,20 @@ public sealed class RuntimeExecutableTests
             Type = executable.Type,
             OutputPorts = executable.Outputs,
         };
-        Kernel.Execution.ExecutionRuntime runtime = new(new Kernel.Execution.ExecutionDispatcher(), TimeProvider.System);
+        Kernel.Execution.ExecutionRuntime runtime = new(new Kernel.Execution.ExecutionDispatcher(), TestTime.Clock());
         Kernel.Execution.Contract.State.IExecution unit = runtime.Create(
             new Kernel.Execution.Contract.Identity.ExecutionId(1),
             RuntimeExecution.BuildRequest(input, TestNodeCapabilities.Build()));
         ((IProcessRecordAttachable)unit).AttachRecordWriter(new NullRecordWriter());
         RuntimeExecution execution = new(input, unit, 0, TestNodeCapabilities.Build());
 
-        return (new RuntimeExecutable(executable, TimeProvider.System), execution);
+        return (new RuntimeExecutable(executable, TestTime.Clock()), execution);
     }
 
     private static Task<ErrorOr<Success>> SubmitAsync(
         RuntimeExecution execution,
         Dictionary<PortName, PortValue> values) =>
-        new Kernel.Execution.ExecutionRuntime(new Kernel.Execution.ExecutionDispatcher(), TimeProvider.System)
+        new Kernel.Execution.ExecutionRuntime(new Kernel.Execution.ExecutionDispatcher(), TestTime.Clock())
             .RunAsync(
                 execution.Unit,
                 new ExecutionInvocation(

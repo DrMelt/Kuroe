@@ -7,6 +7,7 @@ using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
 using Kuroe.Flow.Control.Runtime.Node;
 using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Notice;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -669,7 +670,7 @@ internal sealed class GraphFlowControl(
         }
         catch (Exception ex)
         {
-            run = Error.Failure("Task.Dispatch", $"执行派发异常：{ex.Message}");
+            run = Error.Failure(ExecutionErrorCodes.Dispatch, $"执行派发异常：{ex.Message}");
         }
 
         if (run.IsError)

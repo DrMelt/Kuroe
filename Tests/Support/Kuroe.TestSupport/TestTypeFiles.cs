@@ -19,13 +19,13 @@ namespace Kuroe.TestSupport;
 /// <summary>测试用的节点类型描述注册表：引擎内置的容器与扩展提供的各节点类型。</summary>
 public static class TestTypeFiles
 {
-    /// <summary>核心可变变量工具的契约，供直接编译流程的测试校验 ToolPorts。</summary>
+    /// <summary>核心可变变量工具的契约，供直接编译流程的测试校验 ToolPorts。路径基准取固定根路径，不落盘。</summary>
     public static IToolContractCatalog Contracts { get; } = new ToolContractCatalog(
     [
-        .. new FileToolSource(new InMemoryWorkspaceFiles(), Path.GetTempPath()).Definitions,
-        .. new GitToolSource(Path.GetTempPath()).Definitions,
-        .. new DotnetToolSource(Path.GetTempPath()).Definitions,
-        .. new TimeToolSource(TimeProvider.System).Definitions,
+        .. new FileToolSource(new InMemoryWorkspaceFiles(), FixedTestRoot.Of("test-type-files")).Definitions,
+        .. new GitToolSource(FixedTestRoot.Of("test-type-files")).Definitions,
+        .. new DotnetToolSource(FixedTestRoot.Of("test-type-files")).Definitions,
+        .. new TimeToolSource(TestTime.Clock()).Definitions,
     ]);
 
     /// <summary>测试节点类型使用的执行运行器工厂，不建立运行器。</summary>

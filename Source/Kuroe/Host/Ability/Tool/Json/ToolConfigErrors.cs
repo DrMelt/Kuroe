@@ -19,6 +19,6 @@ public static class ToolConfigErrors
 
     /// <summary>两条路径的模型调用名相同，模型无法区分。</summary>
     public static Error CallNameConflict(string callName, IReadOnlyList<string> paths) =>
-        Error.Validation(ErrorCodes.ToolDuplicate,
+        Error.Validation(ErrorCodes.ToolCallName,
             $"路径 {string.Join(" 与 ", paths)} 的模型调用名都是 {callName}，模型无法区分。");
 }

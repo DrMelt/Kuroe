@@ -30,7 +30,7 @@ public sealed class ExecutionPresentationVerificationTests
 
         ErrorOr<Success> verified = FlowExecutionPresentations.Verify(catalog, templates);
 
-        Assert.True(verified.IsError);
+        verified.AssertErrorCode(PresentationErrorCodes.Provider);
         Error error = Assert.Single(verified.ErrorsOrEmptyList);
         Assert.Equal(PresentationErrorCodes.Provider, error.Code);
         Assert.Contains(UnknownFirst.Value, error.Description, StringComparison.Ordinal);
@@ -44,10 +44,11 @@ public sealed class ExecutionPresentationVerificationTests
         ExecutionPresentationCatalog catalog = Registered();
         int before = catalog.Providers.Count;
 
-        Assert.True(FlowExecutionPresentations.Verify(catalog, [Template(UnknownFirst)]).IsError);
+        FlowExecutionPresentations.Verify(catalog, [Template(UnknownFirst)])
+            .AssertErrorCode(PresentationErrorCodes.Provider);
         Assert.Equal(before, catalog.Providers.Count);
         Assert.DoesNotContain(catalog.Providers, provider => provider.Executor == UnknownFirst);
-        Assert.True(catalog.Section(Snapshot(UnknownFirst)).IsError);
+        catalog.Section(Snapshot(UnknownFirst)).AssertErrorCode(PresentationErrorCodes.Provider);
     }
 
     [Fact(DisplayName = "全部步骤身份都有提供者时校验通过")]

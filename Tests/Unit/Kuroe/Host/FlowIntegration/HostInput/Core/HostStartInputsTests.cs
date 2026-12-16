@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Platform;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
@@ -53,9 +54,11 @@ public sealed class HostStartInputsTests
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((new PortName("未声明"), StartSources.Workspace)).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, resolved.FirstError.Code);
-        Assert.Equal("流程 默认 的开始入口没有声明开始输入表里的端口 未声明。", resolved.FirstError.Description);
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "未声明"),
+                "流程 默认 的开始入口没有声明开始输入表里的端口 未声明。"));
     }
 
     [Fact(DisplayName = "带固定值的开始端口不能进表")]
@@ -64,8 +67,11 @@ public sealed class HostStartInputsTests
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((FixedPort, StartSources.Workspace)).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("流程 默认 的开始端口 环境 带固定值，不能由宿主给值。", resolved.FirstError.Description);
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "环境"),
+                "流程 默认 的开始端口 环境 带固定值，不能由宿主给值。"));
     }
 
     [Fact(DisplayName = "带默认值的开始端口可以进表，进表后由宿主给值")]
@@ -86,8 +92,11 @@ public sealed class HostStartInputsTests
             Table((trigger, StartSources.Workspace))
                 .Resolve(Name, Ports(new HostStartPort(trigger, null, CarriesText: false)));
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("流程 默认 的开始端口 触发 不是 Text 端口，不能由宿主给值。", resolved.FirstError.Description);
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "触发"),
+                "流程 默认 的开始端口 触发 不是 Text 端口，不能由宿主给值。"));
     }
 
     [Fact(DisplayName = "表单给出的宿主输入名必须受支持")]
@@ -96,8 +105,11 @@ public sealed class HostStartInputsTests
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((StartPath, "NOT_AN_INPUT")).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("流程 默认 的开始端口 启动路径 引用了不受支持的宿主输入 NOT_AN_INPUT。", resolved.FirstError.Description);
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "启动路径"),
+                "流程 默认 的开始端口 启动路径 引用了不受支持的宿主输入 NOT_AN_INPUT。"));
     }
 
     [Fact(DisplayName = "表项的错误一次给全")]
@@ -108,8 +120,21 @@ public sealed class HostStartInputsTests
             (FixedPort, StartSources.Task),
             (Model, "NOT_AN_INPUT")).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal(3, resolved.ErrorsOrEmptyList.Count);
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "未声明"),
+                "流程 默认 的开始入口没有声明开始输入表里的端口 未声明。"));
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "环境"),
+                "流程 默认 的开始端口 环境 带固定值，不能由宿主给值。"));
+        resolved.AssertErrorsContain(
+            new ExpectedError(
+                ErrorCodes.TaskStartInput,
+                ErrorLocation.HostInputPort("默认", "模型"),
+                "流程 默认 的开始端口 模型 引用了不受支持的宿主输入 NOT_AN_INPUT。"));
     }
 
     [Fact(DisplayName = "表里的流程名不是合法流程名时在建立输入表时报错")]
@@ -119,8 +144,7 @@ public sealed class HostStartInputsTests
             new Dictionary<string, IReadOnlyDictionary<string, string>> { ["  "] = new Dictionary<string, string>() },
             StartSources.Supported);
 
-        Assert.True(created.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, created.FirstError.Code);
+        created.AssertErrorCodeAt(ErrorCodes.TaskStartInput, ErrorLocation.HostInputFile());
     }
 
     private static HostStartInputs Table(params (PortName Port, string Input)[] entries) =>

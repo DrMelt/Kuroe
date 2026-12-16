@@ -97,7 +97,7 @@ public sealed class DiagnosticsReportTests
         RecordingOutput output = new();
         DiagnosticsReport diagnostics = new(output);
 
-        diagnostics.Hints([Error.Failure("Flow.Assembly", "流程装配失败。")]);
+        diagnostics.Hints([Error.Failure(FlowErrorCodes.FlowAssembly, "流程装配失败。")]);
 
         Assert.Equal([("流程装配失败。", Tone.Hint)], output.Lines);
     }

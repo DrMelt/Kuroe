@@ -34,7 +34,8 @@ public sealed class FlowTemplateCatalogTests
             new Source(Template("默认", "graph")),
         ]);
 
-        Assert.True(catalog.Find(new FlowName("默认"), new FlowImplementation("graph")).IsError);
+        catalog.Find(new FlowName("默认"), new FlowImplementation("graph"))
+            .AssertErrorCode(FlowErrorCodes.FlowName);
     }
 
     private static FlowTemplateView Template(string name, string implementation) =>

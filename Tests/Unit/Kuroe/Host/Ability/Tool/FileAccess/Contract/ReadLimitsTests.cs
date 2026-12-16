@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -35,11 +37,11 @@ public sealed class ReadLimitsTests
     {
         ErrorOr<ReadLimits> limits = ReadLimits.Parse("50001");
 
-        Assert.True(limits.IsError);
+        limits.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("maxChars", limits.FirstError.Description, StringComparison.Ordinal);
     }
 
-    [Theory]
+    [Theory(DisplayName = "非法的最大字符数上限被拒绝")]
     [InlineData("x", "要写成数字", Label = "最大字符非数字")]
     [InlineData("0", "maxChars", Label = "最大字符为零")]
     [InlineData("50001", "maxChars", Label = "最大字符超上限")]
@@ -47,7 +49,7 @@ public sealed class ReadLimitsTests
     {
         ErrorOr<ReadLimits> limits = ReadLimits.Parse(maxChars);
 
-        Assert.True(limits.IsError);
+        limits.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains(expected, limits.FirstError.Description, StringComparison.Ordinal);
     }
 

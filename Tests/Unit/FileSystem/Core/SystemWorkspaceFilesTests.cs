@@ -1,16 +1,17 @@
 using System.Text;
 using FileSystem.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace FileSystem.Tests;
 
-/// <summary>系统文件访问的薄适配：编码与 BOM、目录枚举、文件事实与写入移动删除。</summary>
+/// <summary>系统文件访问的薄适配：编码与 BOM、目录枚举、文件事实与写入移动删除。本类验证的就是系统磁盘适配本身。</summary>
 public sealed class SystemWorkspaceFilesTests : IDisposable
 {
-    private readonly SystemWorkspaceFiles _files = new();
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private const string RootName = "filesystem-system-workspace-files";
 
-    public SystemWorkspaceFilesTests() => _files.CreateDirectory(_root);
+    private readonly SystemWorkspaceFiles _files = new();
+    private readonly string _root = FixedTestRoot.Reset(RootName);
 
     [Fact(DisplayName = "写入文本使用编码前导")]
     public void WriteTextUsesTheEncodingPreamble()
@@ -153,18 +154,5 @@ public sealed class SystemWorkspaceFilesTests : IDisposable
         Assert.Equal("内容", Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2));
     }
 
-    public void Dispose()
-    {
-        try
-        {
-            if (Directory.Exists(_root))
-            {
-                Directory.Delete(_root, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-            // 临时目录可能已被清理或占用，收尾不再上报
-        }
-    }
+    public void Dispose() => FixedTestRoot.Remove(RootName);
 }

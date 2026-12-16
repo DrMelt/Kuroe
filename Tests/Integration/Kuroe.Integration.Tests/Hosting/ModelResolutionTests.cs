@@ -9,6 +9,7 @@ using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
+using Kuroe.Host.Composition.CatalogModel;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Hosting;
@@ -23,8 +24,7 @@ public sealed class ModelResolutionTests
 
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: null, declare: false, bind: false), Host());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("节点 干活 没有声明模型输入端口 MODEL_NAME。", resolved.FirstError.Description);
+        resolved.AssertError(ModelErrorCodes.Node, "节点 干活 没有声明模型输入端口 MODEL_NAME。");
     }
 
     [Fact(DisplayName = "常量模型解析到已注册模型")]
@@ -45,8 +45,7 @@ public sealed class ModelResolutionTests
 
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: "nope"), Host());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("Catalog.ModelNotFound", resolved.FirstError.Code);
+        resolved.AssertErrorCode(CatalogErrorCodes.ModelNotFound);
     }
 
     [Fact(DisplayName = "注入模型解析任务开始输入值")]
@@ -67,8 +66,9 @@ public sealed class ModelResolutionTests
 
         ErrorOr<INodeDeclaration> resolved = Resolve(environment, Graph(value: null), Host());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("节点 干活 的模型输入端口 MODEL_NAME 没有任务启动值，无法确定使用的模型。", resolved.FirstError.Description);
+        resolved.AssertError(
+            ModelErrorCodes.Node,
+            "节点 干活 的模型输入端口 MODEL_NAME 没有任务启动值，无法确定使用的模型。");
     }
 
     private static ErrorOr<INodeDeclaration> Resolve(TestEnvironment environment, NodeGraph graph, IPortTexts startTexts)

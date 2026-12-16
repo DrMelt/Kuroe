@@ -5,6 +5,7 @@ using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Compilation.Integration.Tests;
 
@@ -40,10 +41,12 @@ public sealed class OutputValidationDescriptionTests
         ErrorOr<IReadOnlyList<FlowGraph>> compiled =
             GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), Read(FlowWithUnknownPortRule));
 
-        Assert.True(compiled.IsError);
-        Assert.Equal(
-            ["流程 默认 的节点 实施：输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"],
-            compiled.ErrorsOrEmptyList.Select(error => error.Description));
+        AssertErrors(
+            compiled.ErrorsOrEmptyList,
+            ExpectedError.Node(
+                "默认",
+                "实施",
+                "输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"));
     }
 
     [Fact(DisplayName = "固定常量输出端口不能被规则引用")]
@@ -52,10 +55,12 @@ public sealed class OutputValidationDescriptionTests
         ErrorOr<IReadOnlyList<FlowGraph>> compiled =
             GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), Read(FlowWithFixedPortRule));
 
-        Assert.True(compiled.IsError);
-        Assert.Equal(
-            ["流程 默认 的节点 实施：输出校验规则 必交 的端口 版本 不是可交回的输出端口。"],
-            compiled.ErrorsOrEmptyList.Select(error => error.Description));
+        AssertErrors(
+            compiled.ErrorsOrEmptyList,
+            ExpectedError.Node(
+                "默认",
+                "实施",
+                "输出校验规则 必交 的端口 版本 不是可交回的输出端口。"));
     }
 
     [Fact(DisplayName = "库定义里的规则经引用实例继承到定义")]
@@ -77,9 +82,9 @@ public sealed class OutputValidationDescriptionTests
         ErrorOr<IReadOnlyList<FlowGraph>> compiled =
             GraphCompilerTestHelper.Compile(TestTypeFiles.Registry(), Read(LibraryMemberWithUnknownPort));
 
-        Assert.True(compiled.IsError);
-        Assert.Contains(compiled.ErrorsOrEmptyList, error => error.Description
-            == "节点库定义 实施：输出校验规则 必交 的端口 不存在 不是可交回的输出端口。");
+        AssertErrorsContain(
+            compiled.ErrorsOrEmptyList,
+            ExpectedError.Library("实施", "输出校验规则 必交 的端口 不存在 不是可交回的输出端口。"));
     }
 
     private static FlowGraph Compile(string json)

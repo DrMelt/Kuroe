@@ -11,7 +11,7 @@ using Kuroe.FlowDescription.Json;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Composition.Tests.Support;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -67,8 +67,7 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowImport> imported = library.Import("a.flow.json");
 
-        Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("重解析点"));
+        imported.AssertErrorsContainCode(FlowErrorCodes.FlowRead);
     }
 
     [Fact(DisplayName = "跨文件流程名重复在加载时拒绝")]
@@ -80,10 +79,11 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowLibrary> library = fixture.Build();
 
-        Assert.True(library.IsError);
-        Assert.Contains(library.ErrorsOrEmptyList, error => error.Description.Contains("流程名重复"));
-        Assert.Contains(library.ErrorsOrEmptyList, error => error.Description.Contains("a.flow.json"));
-        Assert.Contains(library.ErrorsOrEmptyList, error => error.Description.Contains("b.flow.json"));
+        Error error = Assert.Single(library.ErrorsOrEmptyList);
+        Assert.Equal(FlowErrorCodes.FlowName, error.Code);
+        Assert.Equal(ErrorLocation.ConflictFlow("重复"), ErrorLocation.Of(error));
+        Assert.Contains("a.flow.json", error.Description, StringComparison.Ordinal);
+        Assert.Contains("b.flow.json", error.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "跨文件节点名重复在加载时拒绝")]
@@ -95,8 +95,7 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowLibrary> library = fixture.Build();
 
-        Assert.True(library.IsError);
-        Assert.Contains(library.ErrorsOrEmptyList, error => error.Description.Contains("节点名重复"));
+        library.AssertErrorCodeAt(FlowErrorCodes.FlowEntry, ErrorLocation.ConflictNode("库节点"));
     }
 
     [Fact(DisplayName = "导入外部文件安装到配置目录并重新装配")]
@@ -124,8 +123,7 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowImport> imported = library.Import("b.flow.json");
 
-        Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("流程名重复"));
+        imported.AssertErrorsContainCode(FlowErrorCodes.FlowName);
         Assert.False(fixture.Files.FileExists(Path.Combine(fixture.Config, "b.flow.json")));
         Assert.Single(new GraphFlowCatalog(library, fixture.Compiler).All());
     }
@@ -139,8 +137,7 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowImport> imported = library.Import("flow.json");
 
-        Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains(".flow.json"));
+        imported.AssertErrorsContainCode(FlowErrorCodes.FlowFormat);
         Assert.False(fixture.Files.FileExists(Path.Combine(fixture.Config, "flow.json")));
     }
 
@@ -192,8 +189,7 @@ public sealed class FlowLibraryFilesTests
 
         ErrorOr<FlowImport> imported = library.Import("a.node.json");
 
-        Assert.True(imported.IsError);
-        Assert.Contains(imported.ErrorsOrEmptyList, error => error.Description.Contains("库节点"));
+        imported.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
         Assert.Contains("库节点", fixture.Files.ReadText(nodes));
         Assert.Contains(new GraphFlowCatalog(library, fixture.Compiler).All(), flow => flow.Name.Value == "成员");
     }
@@ -203,7 +199,7 @@ public sealed class FlowLibraryFilesTests
 
     private static Fixture Create()
     {
-        string root = Path.Combine(Path.GetTempPath(), $"kuroe-flow-files-{Guid.NewGuid():N}");
+        string root = FixedTestRoot.Of("flow-library-files-tests");
         string config = Path.Combine(root, ".kuroe");
         InMemoryWorkspaceFiles files = new();
         files.AddDirectory(config);

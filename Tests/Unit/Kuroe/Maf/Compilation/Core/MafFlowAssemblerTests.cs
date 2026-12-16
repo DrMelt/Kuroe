@@ -169,7 +169,7 @@ public sealed class MafFlowAssemblerTests
         Assert.False(created.IsError, Describe(created.ErrorsOrEmptyList));
         Assert.Single(created.Value.All());
         Assert.True(created.Value.Find(new FlowName("单链")).IsSuccess);
-        Assert.True(created.Value.Find(new FlowName("缺少")).IsError);
+        created.Value.Find(new FlowName("缺少")).AssertErrorCode(FlowErrorCodes.FlowNotFound);
     }
 
     [Fact(DisplayName = "流程级编译失败不阻止其他流程")]

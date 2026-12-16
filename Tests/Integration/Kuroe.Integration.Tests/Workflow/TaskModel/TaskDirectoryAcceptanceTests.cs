@@ -14,9 +14,8 @@ public sealed class TaskDirectoryAcceptanceTests
 
         TaskId id = environment.Submit("修复登录超时");
 
-        string tasks = Path.Combine(environment.Root, ".kuroe_tasks");
-        string created = Assert.Single(Directory.GetDirectories(tasks), path => Path.GetFileName(path) != ".records");
-        Assert.Equal(id.Value, Path.GetFileName(created));
+        string created = Assert.Single(environment.Subdirectories(environment.TasksDirectory), name => name != ".records");
+        Assert.Equal(id.Value, created);
         Assert.Equal(new TaskId(1), id);
     }
 
@@ -24,13 +23,17 @@ public sealed class TaskDirectoryAcceptanceTests
     public void UnrelatedDirectoriesDoNotAffectANewSubmission()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        string tasks = Path.Combine(environment.Root, ".kuroe_tasks");
-        Directory.CreateDirectory(Path.Combine(tasks, "0001-默认-修复登录超时"));
+        environment.Files.AddDirectory(Path.Combine(environment.TasksDirectory, "0001-默认-修复登录超时"));
 
         TaskId id = environment.Submit("修复登录超时");
 
-        Assert.Equal(2, Directory.GetDirectories(tasks).Count(path => Path.GetFileName(path) != ".records"));
-        Assert.True(Directory.Exists(Path.Combine(tasks, id.Value)), $"{Path.Combine(tasks, id.Value)} 不存在。");
+        string[] names = ["0001-默认-修复登录超时", id.Value];
+        Assert.Equal(
+            names.Order(StringComparer.Ordinal),
+            environment.Subdirectories(environment.TasksDirectory));
+        Assert.True(
+            environment.DirectoryExists(Path.Combine(environment.TasksDirectory, id.Value)),
+            $"{Path.Combine(environment.TasksDirectory, id.Value)} 不存在。");
     }
 
     [Fact(DisplayName = "对话任务没有任务目录")]
@@ -42,6 +45,8 @@ public sealed class TaskDirectoryAcceptanceTests
         ErrorOr<Success> reply = await environment.SayAsync("你好", null);
 
         Assert.False(reply.IsError, reply.ErrorsText());
-        Assert.False(Directory.Exists(Path.Combine(environment.Root, ".kuroe_tasks")), $"{Path.Combine(environment.Root, ".kuroe_tasks")} 不应存在。");
+        Assert.False(
+            environment.DirectoryExists(environment.TasksDirectory),
+            $"{environment.TasksDirectory} 不应存在。");
     }
 }

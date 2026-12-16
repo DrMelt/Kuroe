@@ -25,7 +25,7 @@ public sealed class ToolSetTests
 
         IReadOnlyList<AIFunction> built = tools.Build(
             Record(),
-            [new ToolPath("GetLocalTime"), new ToolPath("KuroeInfo"), new ToolPath("file")], TimeProvider.System);
+            [new ToolPath("GetLocalTime"), new ToolPath("KuroeInfo"), new ToolPath("file")], TestTime.Clock());
 
         Assert.Equal(
             ["GetLocalTime", "KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution", "file_read_ReadFile"],
@@ -43,7 +43,7 @@ public sealed class ToolSetTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Record(), [new ToolPath("KuroeInfo")], TimeProvider.System);
+            Record(), [new ToolPath("KuroeInfo")], TestTime.Clock());
 
         Assert.Equal(
             ["KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution"],
@@ -60,7 +60,7 @@ public sealed class ToolSetTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Record(), [new ToolPath("KuroeInfo/GetTask")], TimeProvider.System);
+            Record(), [new ToolPath("KuroeInfo/GetTask")], TestTime.Clock());
 
         Assert.Equal(["KuroeInfo_GetTask"], built.Select(tool => tool.Name));
     }
@@ -77,7 +77,7 @@ public sealed class ToolSetTests
 
         IReadOnlyList<AIFunction> built = tools.Build(
             Record(),
-            [new ToolPath("KuroeInfo"), new ToolPath("file")], TimeProvider.System);
+            [new ToolPath("KuroeInfo"), new ToolPath("file")], TestTime.Clock());
 
         Assert.Equal(
             ["KuroeInfo_ListTasks", "KuroeInfo_GetTask", "KuroeInfo_GetExecution", "file_read_ReadFile"],
@@ -107,7 +107,7 @@ public sealed class ToolSetTests
         new ToolJson());
 
         IReadOnlyList<AIFunction> built = tools.Build(
-            Record(), [new ToolPath("KuroeInfoX")], TimeProvider.System);
+            Record(), [new ToolPath("KuroeInfoX")], TestTime.Clock());
 
         Assert.Empty(built);
     }
@@ -116,7 +116,7 @@ public sealed class ToolSetTests
     public void BuiltFunctionsExposeTheReturnSchema()
     {
         ToolSet tools = new([TimedFunction(() => { }, "结果")], new ToolJson());
-        AIFunction function = tools.Build(Record(), [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
+        AIFunction function = tools.Build(Record(), [new ToolPath("GetLocalTime")], TestTime.Clock()).Single();
 
         Assert.NotNull(function.ReturnJsonSchema);
         Assert.True(function.ReturnJsonSchema.Value.TryGetProperty("anyOf", out _));
@@ -135,7 +135,7 @@ public sealed class ToolSetTests
         List<string> progress = [];
         recordWriter.ProgressReported += progress.Add;
         ToolSet tools = new([Function("GetLocalTime")], new ToolJson());
-        AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System).Single();
+        AIFunction function = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock()).Single();
 
         await function.InvokeAsync([], TestContext.Current.CancellationToken);
 

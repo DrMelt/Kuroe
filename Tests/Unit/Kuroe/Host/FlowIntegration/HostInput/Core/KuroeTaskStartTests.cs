@@ -1,5 +1,8 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Runner.Contract;
+using Kuroe.Host.Platform;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
@@ -27,8 +30,7 @@ public sealed class KuroeTaskStartTests
             new TaskId(1),
             new Dictionary<PortName, string> { [Model] = StartSources.Model });
 
-        Assert.True(values.IsError);
-        Assert.Equal("当前未选择模型。", values.FirstError.Description);
+        values.AssertError(ModelErrorCodes.NotSelected, "当前未选择模型。");
     }
 
     [Fact(DisplayName = "未知的宿主输入名返回错误，不抛异常")]
@@ -38,10 +40,10 @@ public sealed class KuroeTaskStartTests
             new TaskId(1),
             new Dictionary<PortName, string> { [Model] = "NOPE" });
 
-        Assert.True(values.IsError);
+        values.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Contains("未知的宿主开始输入 NOPE", values.FirstError.Description, StringComparison.Ordinal);
     }
 
     private static KuroeTaskStart Start(Func<string?> currentModel) =>
-        new(Path.GetTempPath(), null, currentModel);
+        new(FixedTestRoot.Of("kuroe-task-start-tests"), null, currentModel);
 }

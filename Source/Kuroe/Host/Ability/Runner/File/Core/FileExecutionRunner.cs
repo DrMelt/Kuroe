@@ -108,7 +108,7 @@ internal abstract class FileExecutionRunner(
         _requests.AppendEntry(FileRecordFormats.Problem, "文件", message, string.Empty, ProcessRecordLevel.Warning);
         Publish(ExecutionReportPhase.Failed, action, string.Empty, 0, false, rejection, message);
 
-        return Error.Failure("File.Failed", message);
+        return Error.Failure(FileErrorCodes.Failed, message);
     }
 
     /// <summary>把文件系统异常转成失败结果，说明包含动作、路径与异常消息。</summary>

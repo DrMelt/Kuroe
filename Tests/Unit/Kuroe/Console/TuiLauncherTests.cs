@@ -1,6 +1,8 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Platform;
+using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract;
 using Xunit;
 
@@ -9,7 +11,10 @@ namespace Kuroe.Console.Tests;
 /// <summary>启动器：判定、解析、装配、恢复、界面与收口的串接，以及各失败点的退出码与 stderr 输出。</summary>
 public sealed class TuiLauncherTests
 {
-    private static readonly KuroePaths Root = KuroePaths.At(Path.Combine(Path.GetTempPath(), "kuroe-tui-tests", "启动器"));
+    /// <summary>替身装配给出的可用性警告码，只由本用例组的替身给出。</summary>
+    private const string StubAvailableWarning = "Stub.FlowAvailableWarning";
+
+    private static readonly KuroePaths Root = KuroePaths.At(FixedTestRoot.Of("tui-launcher-tests", "启动器"));
 
     [Fact(DisplayName = "非交互环境拒绝启动并先于装配")]
     public async Task NonInteractiveEnvironmentIsRejectedBeforeAssembly()
@@ -47,8 +52,8 @@ public sealed class TuiLauncherTests
         using Harness harness = new()
         {
             Assemble = _ => new TuiStartup.Rejected(
-                [Error.Validation("Flow.Available", "某流程只有一个实现可用。")],
-                [Error.Validation("Flow.Assembly", "流程 默认 没有可用实现。")])
+                [Error.Validation(StubAvailableWarning, "某流程只有一个实现可用。")],
+                [Error.Validation(FlowErrorCodes.FlowAssembly, "流程 默认 没有可用实现。")])
         };
 
         int code = await harness.Launcher.RunAsync(null);
@@ -57,7 +62,7 @@ public sealed class TuiLauncherTests
         Assert.False(harness.ShellCreated);
         Assert.False(harness.Session.Disposed);
         Assert.Contains("某流程只有一个实现可用。", harness.Error.ToString());
-        Assert.Contains("Flow.Assembly", harness.Error.ToString());
+        Assert.Contains(FlowErrorCodes.FlowAssembly, harness.Error.ToString());
     }
 
     [Fact(DisplayName = "成功启动先恢复再进入界面，界面结束后收口")]
@@ -65,7 +70,7 @@ public sealed class TuiLauncherTests
     {
         using Harness harness = new();
         harness.Assemble = _ => new TuiStartup.Started(
-            [Error.Validation("Flow.Available", "某流程只有一个实现可用。")],
+            [Error.Validation(StubAvailableWarning, "某流程只有一个实现可用。")],
             harness.Session);
 
         int code = await harness.Launcher.RunAsync(null);
@@ -86,8 +91,8 @@ public sealed class TuiLauncherTests
                 [],
                 [],
                 [
-                    new TaskLoadFailure(null, "a.json", [Error.Failure("Record.Read", "读取存档失败。")]),
-                    new TaskLoadFailure(null, "b.json", [Error.Failure("Record.Format", "存档格式不符。")]),
+                    new TaskLoadFailure(null, "a.json", [Error.Failure(FlowErrorCodes.RecordRead, "读取存档失败。")]),
+                    new TaskLoadFailure(null, "b.json", [Error.Failure(FlowErrorCodes.RecordFormat, "存档格式不符。")]),
                 ])
         };
         harness.Assemble = _ => new TuiStartup.Started([], harness.Session);

@@ -17,7 +17,7 @@ public sealed class WorkTaskTests
 {
     /// <summary>测试用的执行核，派发器不启动后台任务。</summary>
     private static Execution.ExecutionRuntime Runtime() =>
-        new(new Execution.ExecutionDispatcher(), TimeProvider.System);
+        new(new Execution.ExecutionDispatcher(), TestTime.Clock());
     [Fact(DisplayName = "暂停接受瞬时完成快照")]
     public void PauseAcceptsTransientDoneSnapshot()
     {
@@ -56,8 +56,7 @@ public sealed class WorkTaskTests
 
         ErrorOr<Success> paused = task.UnderLock(task.Pause);
 
-        Assert.True(paused.IsError);
-        Assert.Equal(FlowErrorCodes.TaskDoneCannotPause, paused.FirstError.Code);
+        paused.AssertErrorCode(FlowErrorCodes.TaskDoneCannotPause);
     }
 
     [Fact(DisplayName = "终止拒绝已完成任务")]
@@ -68,8 +67,7 @@ public sealed class WorkTaskTests
 
         ErrorOr<Success> terminated = task.UnderLock(task.Terminate);
 
-        Assert.True(terminated.IsError);
-        Assert.Equal(FlowErrorCodes.TaskDoneCannotTerminate, terminated.FirstError.Code);
+        terminated.AssertErrorCode(FlowErrorCodes.TaskDoneCannotTerminate);
     }
 
     [Fact(DisplayName = "构造只绑定一次状态")]
@@ -88,7 +86,7 @@ public sealed class WorkTaskTests
             provider.Provider,
             new TestState(inputs),
             null,
-            time: TimeProvider.System);
+            time: TestTime.Clock());
 
         Assert.Equal(1, provider.Binder.Binds);
     }
@@ -253,7 +251,7 @@ public sealed class WorkTaskTests
             provider.Provider,
             new TestState(inputs),
             null,
-            time: TimeProvider.System);
+            time: TestTime.Clock());
     }
 
     private static void MarkCompleted(WorkTask task) =>

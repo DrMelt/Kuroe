@@ -1,3 +1,4 @@
+using ErrorOr;
 using Kuroe.Flow.Compilation;
 using Kuroe.Host.Ability.Node.Container;
 using Kuroe.FlowDescription.Definition.Contract.Model;
@@ -7,58 +8,59 @@ using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Semantics;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Compilation.Tests.Validation;
 
-/// <summary>流程静态校验规则：直接构造模型，一条规则一个测试，断言完整错误说明集合。</summary>
+/// <summary>流程静态校验规则：直接构造模型，一条规则一个测试；判定取错误码与结构化定位，说明全文作展示断言。</summary>
 public sealed class FlowRulesTests
 {
     [Fact(DisplayName = "没有名称的节点被拒绝")]
     public void NodeWithoutNameIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("(未命名)", "节点名不能为空。")],
             Errors(Flow(Container("整体", Plan(string.Empty)))));
 
     [Fact(DisplayName = "含 at 符号的节点名被拒绝")]
     public void NodeNameWithAtIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("成员@目标", "节点名不能含 @，@ 是端口引用的分隔符。")],
             Errors(Flow(Container("整体", Text("成员@目标")))));
 
     [Fact(DisplayName = "含 at 符号的节点标签被拒绝")]
     public void NodeWithAtLabelIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("成员@目标", "节点标签不能含 @，@ 是端口引用的分隔符。")],
             Errors(Flow(Container("整体", Reference("成员@目标", "干活")))));
 
     [Fact(DisplayName = "重复节点标签被拒绝")]
     public void DuplicateNodeLabelIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("制定计划", "同一容器内的节点标签重复。")],
             Errors(Flow(
                 Container("整体", Plan("制定计划"), Text("制定计划")))));
 
     [Fact(DisplayName = "执行节点执行上限为零被拒绝")]
     public void ExecutableMaxExecutionsZeroIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("干活", "MaxExecutions 必须是正整数。")],
             Errors(Flow(Container("整体", Exec("干活", new ExecutableSpec { MaxExecutions = 0 })))));
 
     [Fact(DisplayName = "执行节点执行上限为负被拒绝")]
     public void ExecutableMaxExecutionsNegativeIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("干活", "MaxExecutions 必须是正整数。")],
             Errors(Flow(Container("整体", Exec("干活", new ExecutableSpec { MaxExecutions = -1 })))));
 
     [Fact(DisplayName = "容器执行上限为零被拒绝")]
     public void ContainerMaxExecutionsZeroIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("整体", "MaxExecutions 必须是正整数。")],
             Errors(Flow(Container("整体", Text("干活")) with { MaxExecutions = 0 })));
 
     [Fact(DisplayName = "容器执行上限为负被拒绝")]
     public void ContainerMaxExecutionsNegativeIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("整体", "MaxExecutions 必须是正整数。")],
             Errors(Flow(Container("整体", Text("干活")) with { MaxExecutions = -2 })));
 
@@ -74,7 +76,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "容器来源目标必须声明")]
     public void ContainerFromTargetMustBeDeclared() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("容器", "From 连接的目标输入端口 结论 没有在节点上声明。")],
             Errors(Flow(
                 Container("容器", Plan("规划")) with { From = [Ref("规划", "结论")] })));
@@ -86,8 +88,8 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "含非数据端口的开始节点被拒绝")]
     public void StartWithNonDataPortIsRejected() =>
-        Assert.Equal(
-            ["流程 默认：开始端口 目标 的动态类型只能是 Text 或 Signal，常量端口可以使用任意类型。"],
+        ErrorsAre(
+            [BodyError("开始端口 目标 的动态类型只能是 Text 或 Signal，常量端口可以使用任意类型。")],
             Errors(new FlowDefinition(new FlowName("默认"), null,
                 [ContextPort("目标")], Container("整体", Exec("干活", new ExecutableSpec()) with { From = [] }))));
 
@@ -101,7 +103,7 @@ public sealed class FlowRulesTests
             From = [StartRef()],
         };
 
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("干活", "From 连接的目标输入端口 目标 没有在节点上声明。")],
             Errors(Flow(Container("整体", node))));
     }
@@ -120,14 +122,14 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "空白值的开始端口被拒绝")]
     public void StartWithBlankValueIsRejected() =>
-        Assert.Equal(
-            ["流程 默认：开始端口 背景 的 Value 不能为空。"],
+        ErrorsAre(
+            [BodyError("开始端口 背景 的 Value 不能为空。")],
             Errors(StartFlow([StartOutput, P("背景") with { Value = " " }])));
 
     [Fact(DisplayName = "重复的开始端口被拒绝")]
     public void StartWithDuplicatePortIsRejected() =>
-        Assert.Equal(
-            ["流程 默认：开始端口 背景 重复。"],
+        ErrorsAre(
+            [BodyError("开始端口 背景 重复。")],
             Errors(StartFlow([StartOutput, P("背景") with { Value = "成员" }, P("背景") with { Value = "目标" }])));
 
     [Fact(DisplayName = "开始端口名可以取宿主输入名，流程编译不把命名当作绑定")]
@@ -163,20 +165,20 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "两个上下文端口被拒绝")]
     public void TwoContextPortsAreRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("分析", "Context 输出端口至多声明一个。")],
             Errors(Flow(
                 Container("整体", Text("分析") with { Outputs = [ContextPort("成员"), ContextPort("目标")] }))));
 
     [Fact(DisplayName = "重复输出端口被拒绝")]
     public void DuplicateOutputPortIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("分析", "输出端口 结论 重复。")],
             Errors(Flow(Container("整体", Text("分析") with { Outputs = [P("结论"), P("结论")] }))));
 
     [Fact(DisplayName = "流程规则节点输出默认值被拒绝")]
     public void NodeOutputDefaultIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("干活", "输出端口 结论 不能写 Default，Default 只用于开始端口。")],
             Errors(Flow(
                 Container("整体", Exec("干活", new ExecutableSpec()) with
@@ -186,7 +188,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "引用缺失节点被拒绝")]
     public void ReferenceToMissingNodeIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [MemberError("容器/内部", "引用的节点 不存在 不在流程里。")],
             Errors(Flow(
                 Container("整体",
@@ -195,7 +197,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "信号来自缺失节点被拒绝")]
     public void SignalFromMissingNodeIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("触发", "引用的节点 不存在 不在流程里。")],
             Errors(Flow(Text("触发") with
             {
@@ -205,7 +207,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "引用缺失端口被拒绝")]
     public void ReferenceToMissingPortIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [MemberError("实施", "节点 整体/分析 没有输出端口 不存在。")],
             Errors(Flow(
                 Container("整体",
@@ -214,7 +216,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "文本输出接上下文输入被拒绝")]
     public void ContextInputFromTextOutputIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [MemberError("实施", "Context 输入来源 整体/箱子@结论 必须产出 Context 端口，实际来源端口 结论 是 Text。")],
             Errors(Flow(
                 Container("整体",
@@ -227,7 +229,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "绑定端口接上下文输入被拒绝")]
     public void ContextInputFromBoundPortIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [
                 MemberError("实施", "引用 @输入 没有绑定来源。"),
             ],
@@ -235,7 +237,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "重复来源链接被拒绝")]
     public void DuplicateFromLinkIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("接收", "From 组内的目标输入端口 结论 出现多次。")],
             Errors(Flow(
                 Container("整体",
@@ -244,7 +246,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "组间来源端口不重复：同一来源端口出现在多个组里即接线重复")]
     public void SourcePortRepeatedAcrossGroupsIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [MemberError("汇合", "From 的来源端口 整体/成员@结论 出现在多个组里。")],
             Errors(Flow(
                 Container("整体",
@@ -292,7 +294,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "非触发来源上的来源条件被拒绝")]
     public void FromConditionOnANonTriggerSourceIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [MemberError("接收", "触发条件要求来源 整体/来源@结论 是触发端口。")],
             Errors(Flow(
                 Container("整体",
@@ -350,7 +352,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "容器输出绑定缺少端口的子容器被拒绝")]
     public void ContainerOutBoundToSubContainerWithoutThePortIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("整体/交付", "输出端口 结果 的来源节点 整体/交付/撰写组 没有输出端口 结论。")],
             Errors(Flow(
                 Container("整体",
@@ -362,7 +364,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "没有来源的引用环被拒绝")]
     public void ReferenceCycleWithoutSourceIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [
                 MemberError("目标", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
                 MemberError("成员", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
@@ -385,7 +387,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "执行节点引用自身容器被拒绝")]
     public void ExecutableReferencingItsOwnContainerIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [
                 MemberError("交付/撰写", "执行节点不能从自身所在容器取输入，容器会永远等不到齐备。"),
                 MemberError("交付/撰写", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
@@ -406,7 +408,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "执行节点带同级引用自身容器被拒绝")]
     public void ExecutableReferencingItsOwnContainerWithSiblingIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [
                 MemberError("交付/撰写", "执行节点不能从自身所在容器取输入，容器会永远等不到齐备。"),
                 MemberError("交付/撰写", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
@@ -428,7 +430,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "跨作用域的容器环被拒绝")]
     public void ContainerCycleAcrossScopesIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [
                 NodeError("整体/容器目标/目标", "引用环没有环外来源且环内没有输入节点，任务无法启动。"),
                 NodeError("整体/容器成员/成员", "从开始不可达，不会被触发，请用 From 接到来源节点或把静态输入绑定到常量来源与 @目标。"),
@@ -493,7 +495,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "没有默认值的输入端口仍必须由每个组覆盖")]
     public void GroupStillCoversInputWithoutDefault() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("实施", "From 组没有覆盖输入端口 依据。")],
             Errors(Flow(
                 Container("整体",
@@ -517,7 +519,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "默认值只用于 Text 输入端口，Context 输入端口不能声明")]
     public void DefaultOnContextInputIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("实施", "输入端口 结论 的默认值只用于 Text 输入端口。")],
             Errors(Flow(
                 Container("整体",
@@ -530,7 +532,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "默认值只用于 Text 输入端口，Signal 输入端口不能声明")]
     public void DefaultOnSignalInputIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("实施", "输入端口 结论 的默认值只用于 Text 输入端口。")],
             Errors(Flow(
                 Container("整体",
@@ -543,7 +545,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "默认值不能是空白文本")]
     public void BlankInputDefaultIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("实施", "输入端口 背景 的默认值不能为空。")],
             Errors(Flow(
                 Container("整体",
@@ -556,7 +558,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "容器输入端口是绑定接口，不声明默认值")]
     public void ContainerInputDefaultIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("整体", "容器输入端口 计划 不能声明默认值，值由引用处的绑定或 From 提供。")],
             Errors(Flow(
                 Container("整体", Text("干活")) with
@@ -567,7 +569,7 @@ public sealed class FlowRulesTests
 
     [Fact(DisplayName = "输入端口名在同一节点内唯一，与输出端口同一份规则")]
     public void DuplicateInputPortIsRejected() =>
-        Assert.Equal(
+        ErrorsAre(
             [NodeError("接收", "输入端口 结论 重复。")],
             Errors(Flow(
                 Container("整体",
@@ -684,15 +686,23 @@ public sealed class FlowRulesTests
         new(new FlowName("默认"), null, ports,
             Container("整体", Exec("干活", new ExecutableSpec())));
 
-    /// <summary>流程内某个节点的错误说明。</summary>
-    private static string NodeError(string node, string message) =>
-        $"流程 默认 的节点 {node}：{message}";
+    /// <summary>流程内某个节点的预期错误：判定取节点条目错误码与节点定位，说明全文只作展示断言。</summary>
+    private static ExpectedError NodeError(string node, string message) =>
+        ExpectedError.Node("默认", node, message);
 
-    /// <summary>根容器 整体 的直接成员的错误说明，节点按树路径展示。</summary>
-    private static string MemberError(string node, string message) =>
+    /// <summary>根容器 整体 的直接成员的预期错误，节点定位取树路径。</summary>
+    private static ExpectedError MemberError(string node, string message) =>
         NodeError($"整体/{node}", message);
 
-    /// <summary>校验流程，取错误说明。类型规则按引擎内置类型注册表判定。</summary>
-    private static IReadOnlyList<string> Errors(FlowDefinition flow) =>
-        [.. new FlowGraphCompiler(new FlowSemanticsAnalyzer()).Compile(flow).ErrorsOrEmptyList.Select(error => error.Description)];
+    /// <summary>流程整体的预期错误：判定取流程组合错误码与流程定位。</summary>
+    private static ExpectedError BodyError(string message) =>
+        ExpectedError.Body("默认", message);
+
+    /// <summary>校验流程，取全部错误。类型规则按引擎内置类型注册表判定。</summary>
+    private static List<Error> Errors(FlowDefinition flow) =>
+        new FlowGraphCompiler(new FlowSemanticsAnalyzer()).Compile(flow).ErrorsOrEmptyList;
+
+    /// <summary>断言错误的完整判定与展示：预期在前，实际错误在后。</summary>
+    private static void ErrorsAre(ExpectedError[] expected, IReadOnlyList<Error> actual) =>
+        AssertErrorsAt(actual, expected);
 }

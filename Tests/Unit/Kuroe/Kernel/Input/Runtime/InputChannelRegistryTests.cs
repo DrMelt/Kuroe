@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Input.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Input.Runtime.Tests;
@@ -95,6 +96,6 @@ public sealed class InputChannelRegistryTests
         channel.Accept(Task, Step, FlowPendingKind.Input, null, _ => { });
 
         Assert.Empty(channel.Pending(other));
-        Assert.True(channel.Deliver(other, Step, "回答").IsError);
+        channel.Deliver(other, Step, "回答").AssertErrorCode(InputErrors.NotAwaiting);
     }
 }

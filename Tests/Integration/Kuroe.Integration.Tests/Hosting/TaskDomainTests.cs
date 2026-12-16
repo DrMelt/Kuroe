@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -33,9 +34,10 @@ public sealed class TaskDomainTests
 
         Assert.False(reply.IsError, reply.ErrorsText());
         Assert.Equal(new TaskId(1), id);
-        string tasks = Path.Combine(environment.Root, ".kuroe_tasks");
-        string created = Assert.Single(Directory.GetDirectories(tasks), path => Path.GetFileName(path) != ".records");
-        Assert.Equal(id.Value, Path.GetFileName(created));
+        string created = Assert.Single(
+            environment.Subdirectories(environment.TasksDirectory),
+            name => name != ".records");
+        Assert.Equal(id.Value, created);
     }
 
     [Fact(DisplayName = "用户任务域查不到对话任务及其执行")]
@@ -48,8 +50,10 @@ public sealed class TaskDomainTests
         IExecution round = Assert.Single(environment.Runner.StartedCode);
 
         Assert.False(reply.IsError, reply.ErrorsText());
-        Assert.True(environment.TaskReader.Find(new TaskId(round.Request.Owner.Value)).IsError);
-        Assert.True(environment.TaskReader.FindExecution(round.Id).IsError);
+        environment.TaskReader.Find(new TaskId(round.Request.Owner.Value))
+            .AssertErrorCode(FlowErrorCodes.TaskNotFound);
+        environment.TaskReader.FindExecution(round.Id)
+            .AssertErrorCode(ExecutionErrorCodes.NotFound);
         Assert.False(environment.Executions.FindOwned(round.Id).IsError);
     }
 

@@ -29,7 +29,7 @@ internal sealed class DialogueFlowSubmission(
     {
         if (name != DialogueFlow.Name)
         {
-            return [Error.Validation("Flow.Name", $"代码流程不处理流程 {name}。")];
+            return [Error.Validation(FlowErrorCodes.FlowName, $"代码流程不处理流程 {name}。")];
         }
 
         string? model = inputs.Text(DialogueFlow.ModelPort);
@@ -62,12 +62,12 @@ internal sealed class DialogueFlowSubmission(
         if (record.Flow.Definition is not CodeFlowDefinitionRecord definition
             || definition.Implementation != DialogueFlow.Implementation)
         {
-            return [Error.Failure("Flow.Restore", "存档不是对话流程定义。")];
+            return [Error.Failure(FlowErrorCodes.FlowRestore, "存档不是对话流程定义。")];
         }
 
         if (record.Flow.State is not CodeFlowStateRecord saved)
         {
-            return [Error.Failure("Flow.Restore", "存档缺少对话流程状态。")];
+            return [Error.Failure(FlowErrorCodes.FlowRestore, "存档缺少对话流程状态。")];
         }
 
         string language = saved.Values.GetValueOrDefault(DialogueFlow.LanguageKey) ?? settings.AssistantLanguage;

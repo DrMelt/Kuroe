@@ -17,7 +17,7 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 /// <summary>单节点最高执行次数：路径达上限后不再启动新执行，未成功的停在阻塞且重新执行不放行。</summary>
 public sealed class ExecutionLimitTests
 {
-    [Theory]
+    [Theory(DisplayName = "达到执行上限后阻塞并拒绝重新执行")]
     [InlineData("failed", Label = "执行失败")]
     [InlineData("uncollected", Label = "输出未收口")]
     public void ExhaustedLimitBlocksAndRejectsRerun(string reason)
@@ -43,7 +43,7 @@ public sealed class ExecutionLimitTests
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
         Assert.Equal(TaskState.Blocked, blocked.State);
         Assert.Equal(2, Executions(task, "干活"));
-        Assert.True(environment.Tasks.Rerun(id).IsError, "达到上限的节点不能再重新执行");
+        environment.Tasks.Rerun(id).AssertErrorCode(FlowErrorCodes.TaskRerun);
 
         if (reason == "failed")
         {
@@ -175,13 +175,13 @@ public sealed class ExecutionLimitTests
         JsonObject incomplete = JsonNode.Parse(data.State.GetRawText())!.AsObject();
         incomplete.Remove("ExecutionInstances");
         FlowRecordData missing = data with { State = JsonSerializer.SerializeToElement(incomplete) };
-        Assert.True(codec.ReadState(missing).IsError);
+        codec.ReadState(missing).AssertErrorCode(FlowErrorCodes.RecordFormat);
 
         JsonObject malformed = JsonNode.Parse(data.State.GetRawText())!.AsObject();
         JsonObject malformedExecution = malformed["ExecutionInstances"]!.AsArray()[0]!.AsObject();
         malformedExecution["Instance"]!.AsObject().Remove("Sequence");
         FlowRecordData invalid = data with { State = JsonSerializer.SerializeToElement(malformed) };
-        Assert.True(codec.ReadState(invalid).IsError);
+        codec.ReadState(invalid).AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     /// <summary>恒失败的单个节点，满 2 次后停在阻塞。</summary>

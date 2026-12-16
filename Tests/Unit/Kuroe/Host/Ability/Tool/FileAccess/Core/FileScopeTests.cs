@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
@@ -9,7 +10,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>根目录内的文件访问：路径解析、越界拒绝、相对路径、列目录排序与按范围读取。</summary>
 public sealed class FileScopeTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = FixedTestRoot.Of("file-scope-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "相对路径解析到根目录内")]
@@ -26,7 +27,7 @@ public sealed class FileScopeTests
     {
         ErrorOr<ResolvedPath> resolved = Scope().Resolve(P(Path.Combine("..", "escape.txt")));
 
-        Assert.True(resolved.IsError);
+        resolved.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("工作目录", resolved.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -51,7 +52,7 @@ public sealed class FileScopeTests
 
         ErrorOr<IReadOnlyList<DirectoryEntry>> entries = Scope().ListEntries(P("a.txt"), "ReadFile");
 
-        Assert.True(entries.IsError);
+        entries.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("ReadFile", entries.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -122,7 +123,7 @@ public sealed class FileScopeTests
             int.MaxValue,
             "ListDirectory");
 
-        Assert.True(read.IsError);
+        read.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("超出文件长度", read.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -154,7 +155,7 @@ public sealed class FileScopeTests
             int.MaxValue,
             "ListDirectory");
 
-        Assert.True(read.IsError);
+        read.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("超出文件长度", read.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -169,7 +170,7 @@ public sealed class FileScopeTests
             0,
             "ListDirectory");
 
-        Assert.True(read.IsError);
+        read.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("字符预算", read.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -201,7 +202,7 @@ public sealed class FileScopeTests
         FileScope scope = new(root, inside, "工作目录", "工作目录", _files);
 
         Assert.Equal("sub", scope.RelativePath(inside));
-        Assert.True(scope.Resolve(P(Path.Combine("..", "outside.txt"))).IsError);
+        scope.Resolve(P(Path.Combine("..", "outside.txt"))).AssertErrorCode(ToolErrorCodes.Path);
     }
 
     private FileScope Scope() => new(ResolvedPath.FromAbsolute(_root), "工作目录", _files);

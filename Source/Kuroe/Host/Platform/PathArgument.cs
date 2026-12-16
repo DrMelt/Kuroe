@@ -22,12 +22,12 @@ public readonly record struct PathArgument
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            return Error.Validation("Path", $"路径参数 {name} 不能为空。");
+            return Error.Validation(PathErrorCodes.Path, $"路径参数 {name} 不能为空。");
         }
 
         if (value.StartsWith(':'))
         {
-            return Error.Validation("Path", $"路径参数 {name} 不能以 : 开头。");
+            return Error.Validation(PathErrorCodes.Path, $"路径参数 {name} 不能以 : 开头。");
         }
 
         return new PathArgument(value);

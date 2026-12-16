@@ -3,6 +3,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\Source\FileSystem\Core\FileSystem.csproj" />
         <ProjectReference Include="..\..\..\..\Source\FileSystem\Contract\FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
 
 </Project>

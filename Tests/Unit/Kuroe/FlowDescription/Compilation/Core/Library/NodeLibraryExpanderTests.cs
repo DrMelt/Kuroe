@@ -40,8 +40,7 @@ public sealed class NodeLibraryExpanderTests
 
         ErrorOr<IReadOnlyList<FlowDefinition>> expanded = new NodeLibraryExpander().Expand([flow], []);
 
-        Assert.True(expanded.IsError);
-        Assert.Contains(expanded.ErrorsOrEmptyList, error => error.Description.Contains("不在节点库", StringComparison.Ordinal));
+        expanded.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     private static NodeSpec Library() => NodeSpec.Define(Delivery) with

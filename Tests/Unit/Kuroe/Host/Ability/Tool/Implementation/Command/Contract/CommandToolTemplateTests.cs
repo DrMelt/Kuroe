@@ -1,5 +1,7 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Contract.Tests;
@@ -457,7 +459,7 @@ public sealed class CommandToolTemplateTests
     {
         ErrorOr<IReadOnlyList<string>> argv = Expand(template, parameters, values);
 
-        Assert.True(argv.IsError);
+        argv.AssertErrorCode(ToolErrorCodes.Argument);
 
         return argv.FirstError.Description;
     }

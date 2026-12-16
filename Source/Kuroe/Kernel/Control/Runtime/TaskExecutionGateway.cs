@@ -31,13 +31,13 @@ public sealed class TaskExecutionGateway(
         if (context.Invocation.Step != context.Request.Step)
         {
             return Error.Failure(
-                "Execution.Assembly",
+                ControlRuntimeErrorCodes.Assembly,
                 $"执行步骤 {context.Invocation.Step} 与请求步骤 {context.Request.Step} 不一致。");
         }
 
         if (context.Invocation.Factory is not IExecutionRestorer restorer)
         {
-            return Error.Failure("Execution.Assembly", "执行器工厂不支持恢复。");
+            return Error.Failure(ControlRuntimeErrorCodes.Assembly, "执行器工厂不支持恢复。");
         }
 
         ErrorOr<IExecutionRestoreData> data = restorer.Prepare(context);

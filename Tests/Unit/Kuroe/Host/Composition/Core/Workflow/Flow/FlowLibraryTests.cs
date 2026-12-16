@@ -9,10 +9,10 @@ using Kuroe.Host.Ability.Node.Container;
 
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Ability.Node.Llm;
-using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.FlowIntegration.Library.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow;
+using Kuroe.TestSupport;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
 
@@ -32,8 +32,8 @@ public sealed class FlowLibraryTests
             Assert.Contains(catalog.All(), flow => flow.Name.Value == "可运行");
             FlowFailure failure = Assert.Single(library.Failures);
             Assert.Equal("待输入", failure.Name.Value);
-            Assert.Contains(failure.Errors, error => error.Description.Contains("未注册", StringComparison.Ordinal));
-            Assert.True(catalog.FindCompiled(new FlowName("待输入")).IsError);
+            Assert.Contains(failure.Errors, error => error.Code == FlowErrorCodes.FlowEntry);
+            catalog.FindCompiled(new FlowName("待输入")).AssertErrorCode(FlowErrorCodes.FlowEntry);
         });
     }
 
@@ -51,10 +51,7 @@ public sealed class FlowLibraryTests
             Assert.Empty(catalog.All());
             Assert.Empty(catalog.Failures);
             var found = catalog.FindCompiled(name);
-            Assert.True(found.IsError);
-            Assert.Contains(
-                found.ErrorsOrEmptyList,
-                error => error.Description.Contains("流程名重复", StringComparison.Ordinal));
+            found.AssertErrorsContainCode(FlowErrorCodes.FlowComposition);
         });
     }
 
@@ -76,12 +73,12 @@ public sealed class FlowLibraryTests
             check(store, descriptionCompiler, compiler));
 
     private static void WithLibraryFiles(
-        Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
+        Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, InMemoryWorkspaceFiles, string> check)
     {
-        string root = Path.Combine(Path.GetTempPath(), $"kuroe-isolation-{Guid.NewGuid():N}");
+        string root = FixedTestRoot.Of("flow-library-tests");
         string config = Path.Combine(root, ".kuroe");
         string flowsFile = Path.Combine(config, "flows.flow.json");
-        TestSupport.InMemoryWorkspaceFiles files = new();
+        InMemoryWorkspaceFiles files = new();
         files.AddFile(flowsFile, Mixed);
 
         NodeTypeDescriptionRegistry types = new();

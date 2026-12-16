@@ -11,6 +11,7 @@ using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Compilation.Integration.Tests;
 
@@ -27,39 +28,40 @@ public sealed class FlowDescriptionSetTests
 
     [Fact(DisplayName = "没有根节点的流程被拒绝")]
     public void FlowWithoutRootNodeIsRejected() =>
-        Assert.Equal(["流程 默认：流程缺少根节点。"], Errors(NoNodes));
+        AssertErrors(Errors(NoNodes), Body("默认", "流程缺少根节点。"));
 
     [Fact(DisplayName = "审批节点非法输入端口被拒绝")]
     public void ApprovalNodeWithInvalidInputPortIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 审阅：端口名不能为空或含 @。"], Errors(ApprovalInputPortWithoutName));
+        AssertErrors(Errors(ApprovalInputPortWithoutName), Node("审阅", "端口名不能为空或含 @。"));
 
     [Fact(DisplayName = "开始端口默认值被接受")]
     public void StartDefaultIsAccepted() => Assert.Empty(Errors(StartDefaultFlow));
 
     [Fact(DisplayName = "开始端口值与默认值互斥")]
     public void StartValueAndDefaultAreMutuallyExclusive() =>
-        Assert.Contains(Errors(StartValueAndDefaultFlow),
-            error => error.Contains("开始端口 分支 不能同时写 Value 与 Default。"));
+        AssertErrorsContain(Errors(StartValueAndDefaultFlow), Body("默认", "开始端口 分支 不能同时写 Value 与 Default。"));
 
     [Fact(DisplayName = "非文本开始端口的默认值被拒绝")]
     public void DefaultOnNonTextStartPortIsRejected() =>
-        Assert.Contains(Errors(NonTextDefaultStartFlow),
-            error => error.Contains("开始端口 启动 的 Default 只用于需要值的端口。"));
+        AssertErrorsContain(
+            Errors(NonTextDefaultStartFlow),
+            Body("默认", "开始端口 启动 的 Default 只用于需要值的端口。"));
 
     [Fact(DisplayName = "非文本常量开始端口要求值")]
     public void NonTextConstantStartPortRequiresValue() =>
-        Assert.Contains(Errors(NonTextConstantStartFlow),
-            error => error.Contains("内容为空的常量开始端口 触发 必须写 Value。"));
+        AssertErrorsContain(
+            Errors(NonTextConstantStartFlow),
+            Body("默认", "内容为空的常量开始端口 触发 必须写 Value。"));
 
     [Fact(DisplayName = "流程文件不认宿主输入绑定，写着 HostStartInputs 的文件在读取时即被拒绝")]
     public void HostStartInputsAreRejectedByTheFlowFile() =>
-        Assert.Contains(Errors(StartDefaultWithHostInputFlow),
-            error => error.Contains("HostStartInputs"));
+        AssertErrorsContainCode(Errors(StartDefaultWithHostInputFlow), FlowErrorCodes.FlowFormat);
 
     [Fact(DisplayName = "流程文档节点输出默认值被拒绝")]
     public void NodeOutputDefaultIsRejected() =>
-        Assert.Contains(Errors(NodeOutputDefaultFlow),
-            error => error.Contains("输出端口不认识键 Default"));
+        AssertErrorsContain(
+            Errors(NodeOutputDefaultFlow),
+            Node("干活", "输出端口不认识键 Default，条目写 Name、Type、Mode、Description 与 Value。"));
 
     [Fact(DisplayName = "开始端口默认值经写读往返保留")]
     public void StartDefaultSurvivesAWriteReadRoundTrip()
@@ -86,14 +88,14 @@ public sealed class FlowDescriptionSetTests
 
     [Fact(DisplayName = "审批输出不携带触发值，翻转条件绑定审批输出在编译期被拒绝")]
     public void NegativeConditionOnApprovalOutputIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 整体/接收：触发条件要求来源 整体/审阅@结论 是触发端口。"],
+        AssertErrors(
             Errors("""
                 { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Signal", "Mode": "Plain" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标", "Type": "Signal" }], "From": [ { "目标": "@目标" } ], "Nodes": [
                   { "Name": "审阅", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal", "Optional": true }], "From": [ { "结论": "@目标" } ] },
                   { "Name": "接收", "Kind": "Approval", "Inputs": [{ "Name": "结论", "Type": "Signal", "Optional": true }], "From": [ { "结论": { "Ref": "审阅@结论", "Condition": "Negative" } } ] }
                 ] } } ] }
-                """));
+                """),
+            Node("整体/接收", "触发条件要求来源 整体/审阅@结论 是触发端口。"));
 
     [Fact(DisplayName = "类型给出的输出端口由节点类型提供，流程不声明")]
     public void GivenOutputPortsComeFromTheNodeType()
@@ -108,9 +110,15 @@ public sealed class FlowDescriptionSetTests
     }
 
     [Fact(DisplayName = "类型给出的输出端口不允许流程重新声明")]
-    public void GivenOutputPortsCannotBeDeclaredInTheDocument() =>
-        Assert.Contains(CompileWith(new GivenOutputDescription(), GivenOutputWithDeclaredPortsFlow).ErrorsOrEmptyList,
-            error => error.Description.EndsWith("Given节点不声明输出端口，对外端口由类型给出。"));
+    public void GivenOutputPortsCannotBeDeclaredInTheDocument()
+    {
+        ErrorOr<IReadOnlyList<FlowGraph>> compiled =
+            CompileWith(new GivenOutputDescription(), GivenOutputWithDeclaredPortsFlow);
+
+        AssertErrors(
+            compiled.ErrorsOrEmptyList,
+            Node("执行", "Given节点不声明输出端口，对外端口由类型给出。"));
+    }
 
     [Fact(DisplayName = "节点库定义的输出端口由类型给出，引用处继承这些端口")]
     public void GivenOutputPortsReachALibraryReference()
@@ -126,141 +134,119 @@ public sealed class FlowDescriptionSetTests
 
     [Fact(DisplayName = "非法执行上限的容器被拒绝")]
     public void ContainerWithInvalidMaxExecutionsIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 整体：MaxExecutions 必须是正整数。"], Errors(ContainerWithZeroMaxExecutions));
+        AssertErrors(Errors(ContainerWithZeroMaxExecutions), Node("整体", "MaxExecutions 必须是正整数。"));
 
     [Fact(DisplayName = "参数对象之外的类型字段被拒绝")]
     public void TypeFieldOutsideTheParametersObjectIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 制定计划：字段 Mode 不是节点结构字段，类型专属字段写在 Parameters 对象里。"],
-            Errors(BadNodeMode));
+        AssertErrors(Errors(BadNodeMode), Node("制定计划", "字段 Mode 不是节点结构字段，类型专属字段写在 Parameters 对象里。"));
 
     [Fact(DisplayName = "容器类型拒绝参数")]
     public void ContainerParametersAreRejectedByTheContainerType() =>
-        Assert.Equal(["流程 默认 的节点 容器：字段 Question 不属于 Container 节点。"], Errors(ContainerParameters));
+        AssertErrors(Errors(ContainerParameters), Node("容器", "字段 Question 不属于 Container 节点。"));
 
     [Fact(DisplayName = "LLM 节点的问题字段被拒绝")]
     public void LlmQuestionIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 规划：字段 Question 不属于 Llm 节点。"], Errors(QuestionOnLlm));
+        AssertErrors(Errors(QuestionOnLlm), Node("规划", "字段 Question 不属于 Llm 节点。"));
 
     [Fact(DisplayName = "种类之外的字段被拒绝")]
     public void FieldOutsideTheKindIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 规划：字段 备注 不属于 Llm 节点。"], Errors(FieldOutsideKind));
+        AssertErrors(Errors(FieldOutsideKind), Node("规划", "字段 备注 不属于 Llm 节点。"));
 
     [Fact(DisplayName = "参数名区分大小写")]
     public void ParameterNameIsCaseSensitive() =>
-        Assert.Equal(["流程 默认 的节点 规划：字段 PROMPT 不属于 Llm 节点。"], Errors(CaseSensitiveParameterName));
+        AssertErrors(Errors(CaseSensitiveParameterName), Node("规划", "字段 PROMPT 不属于 Llm 节点。"));
 
     [Fact(DisplayName = "参数必须是对象")]
     public void ParametersMustBeAnObject() =>
-        Assert.Equal(["流程 默认 的节点 规划：Parameters 必须是对象，键是节点类型声明的字段名。"], Errors(ParametersNotObject));
+        AssertErrors(Errors(ParametersNotObject), Node("规划", "Parameters 必须是对象，键是节点类型声明的字段名。"));
 
     [Fact(DisplayName = "工具参数必须是文本数组")]
     public void ToolsParameterMustBeATextArray() =>
-        Assert.Equal(["流程 默认 的节点 规划：字段 Tools 必须是文本数组。"], Errors(ToolsNotArray));
+        AssertErrors(Errors(ToolsNotArray), Node("规划", "字段 Tools 必须是文本数组。"));
 
     [Fact(DisplayName = "输入节点的问题参数必须是文本")]
     public void InputQuestionParameterMustBeText() =>
-        Assert.Equal(["流程 默认 的节点 收集：字段 Question 必须是文本。"], Errors(InputQuestionNotText));
+        AssertErrors(Errors(InputQuestionNotText), Node("收集", "字段 Question 必须是文本。"));
 
     [Fact(DisplayName = "LLM 系统提示块不能为空白")]
     public void LlmSystemPromptBlockMustNotBeBlank() =>
-        Assert.Equal(["流程 默认 的节点 规划：系统指令块不能为空。"], Errors(BlankSystemPromptBlock));
+        AssertErrors(Errors(BlankSystemPromptBlock), Node("规划", "系统指令块不能为空。"));
 
     [Fact(DisplayName = "没有种类的节点被拒绝")]
     public void NodeWithoutKindIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 实施：节点必须声明 Kind，可用类型名：Container、Llm、Input、Approval。"], Errors(NodeWithoutKind));
+        AssertErrors(Errors(NodeWithoutKind), Node("实施", "节点必须声明 Kind，可用类型名：Container、Llm、Input、Approval。"));
 
     [Fact(DisplayName = "未注册种类的节点被拒绝")]
     public void NodeWithUnregisteredKindIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 实施：节点类型名 Bogus 未注册，可用类型名：Container、Llm、Input、Approval。"], Errors(NodeWithUnknownKind));
+        AssertErrors(Errors(NodeWithUnknownKind), Node("实施", "节点类型名 Bogus 未注册，可用类型名：Container、Llm、Input、Approval。"));
 
     [Fact(DisplayName = "带种类的引用节点被拒绝")]
     public void ReferenceNodeWithKindIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 实施：引用节点的类型由被引用的库定义决定，不写 Kind。"], Errors(ReferenceNodeWithKind));
+        AssertErrors(Errors(ReferenceNodeWithKind), Node("实施", "引用节点的类型由被引用的库定义决定，不写 Kind。"));
 
     [Fact(DisplayName = "没有子节点的容器被拒绝")]
     public void ContainerWithoutChildrenIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 整体：容器节点必须声明子节点。"], Errors(ContainerWithoutChildren));
+        AssertErrors(Errors(ContainerWithoutChildren), Node("整体", "容器节点必须声明子节点。"));
 
     [Fact(DisplayName = "带子节点的执行节点被拒绝")]
     public void ExecutableWithChildrenIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 整体：Llm 节点不能声明子节点，子节点只属于容器。"], Errors(ExecutableWithChildren));
+        AssertErrors(Errors(ExecutableWithChildren), Node("整体", "Llm 节点不能声明子节点，子节点只属于容器。"));
 
     [Fact(DisplayName = "含非数据端口的输入节点被拒绝")]
     public void InputNodeWithNonDataPortIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 收集：输出端口 背景 的类型只能是 Text。"], Errors(InputWithContextPort));
+        AssertErrors(Errors(InputWithContextPort), Node("收集", "输出端口 背景 的类型只能是 Text。"));
 
     [Fact(DisplayName = "执行节点动态绑定被拒绝")]
     public void ExecutionDynamicBindingIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 实施：From 不能连接已由 Bindings 提供值的输入端口 计划。"],
-            Errors(ExecutionWithDynamicBinding));
+        AssertErrors(Errors(ExecutionWithDynamicBinding), Node("实施", "From 不能连接已由 Bindings 提供值的输入端口 计划。"));
 
     [Fact(DisplayName = "输入节点动态绑定被拒绝")]
     public void InputDynamicBindingIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 收集：From 不能连接已由 Bindings 提供值的输入端口 计划。"],
-            Errors(InputWithDynamicBinding));
+        AssertErrors(Errors(InputWithDynamicBinding), Node("收集", "From 不能连接已由 Bindings 提供值的输入端口 计划。"));
 
     [Fact(DisplayName = "带输出的引用节点被拒绝")]
     public void ReferenceNodeWithOutputsIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 分析：引用节点不能声明输出端口。"], Errors(ReferenceWithOutputs));
+        AssertErrors(Errors(ReferenceWithOutputs), Node("分析", "引用节点不能声明输出端口。"));
 
     [Fact(DisplayName = "域外输入类型被拒绝")]
     public void InputTypeOutOfDomainIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 实施：端口类型 Bogus 未注册。"], Errors(InputTypeOutOfDomain));
+        AssertErrors(Errors(InputTypeOutOfDomain), Node("实施", "端口类型 Bogus 未注册。"));
 
     [Fact(DisplayName = "域外输出类型被拒绝")]
     public void OutputTypeOutOfDomainIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 准备：端口类型 Bogus 未注册。"], Errors(OutputTypeOutOfDomain));
+        AssertErrors(Errors(OutputTypeOutOfDomain), Node("准备", "端口类型 Bogus 未注册。"));
 
     [Fact(DisplayName = "引用容器缺少端口被拒绝")]
     public void ReferencedContainerPortMissingIsRejected() =>
-        Assert.Equal(
-        [
-            "节点库定义 交付：容器输出端口 结论 的来源 实施@不存在 没有输出端口 不存在。",
-        ], Errors(ContainerOutPortMissing));
+        AssertErrors(
+            Errors(ContainerOutPortMissing),
+            ExpectedError.Library("交付", "容器输出端口 结论 的来源 实施@不存在 没有输出端口 不存在。"));
 
     [Fact(DisplayName = "跨容器成员引用被拒绝")]
     public void CrossContainerMemberReferenceIsRejected() =>
-        Assert.Equal(
-            [
-                "流程 默认 的节点 整体：引用的节点 交付.实施 不在流程里。",
-                "流程 默认 的节点 整体/复盘：引用的节点 交付.实施 不在流程里。",
-            ],
-            Errors(ContainerOutCrossContainer));
+        AssertErrors(
+            Errors(ContainerOutCrossContainer),
+            Nodes(
+                ("整体", "引用的节点 交付.实施 不在流程里。"),
+                ("整体/复盘", "引用的节点 交付.实施 不在流程里。")));
 
     [Fact(DisplayName = "引用容器来源必须指向输入")]
     public void ReferenceContainerFromMustTargetAnInput() =>
-        Assert.Equal(["流程 默认 的节点 组实例：From 连接的目标输入端口 做 没有在节点上声明。"],
-            RawErrors(ReferenceContainerFrom));
+        AssertErrors(RawErrors(ReferenceContainerFrom), Node("组实例", "From 连接的目标输入端口 做 没有在节点上声明。"));
 
     [Fact(DisplayName = "结构字段经写读往返保留")]
     public void StructuralFieldsSurviveAWriteReadRoundTrip()
     {
-        string root = Path.Combine(Path.GetTempPath(), $"kuroe-map-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(root);
-        string file = Path.Combine(root, "flows.json");
-        File.WriteAllText(file, StructuralFlow);
-        try
-        {
-            FlowDescriptionSet document = FlowDescriptionSetSource.Read(File.ReadAllText(file)).ThrowIfError();
-            GraphTestCompiler.Compile(document).ThrowIfError();
-            File.WriteAllText(file, FlowDescriptionSetSource.WriteFlows(document).ThrowIfError());
-            string once = File.ReadAllText(file);
+        string once = RoundTrip(StructuralFlow);
 
-            Assert.Contains("\"Prompt\": \"写出计划\"", once);
-            Assert.Contains("\"SystemPrompt\": [", once);
-            Assert.DoesNotContain("\": null", once);
+        Assert.Contains("\"Prompt\": \"写出计划\"", once);
+        Assert.Contains("\"SystemPrompt\": [", once);
+        Assert.DoesNotContain("\": null", once);
 
-            string again = FlowDescriptionSetSource.WriteFlows(FlowDescriptionSetSource.Read(once).ThrowIfError()).ThrowIfError();
+        string again = FlowDescriptionSetSource.WriteFlows(
+            FlowDescriptionSetSource.Read(once).ThrowIfError()).ThrowIfError();
 
-            Assert.Equal(once, again);
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        Assert.Equal(once, again);
     }
 
     [Fact(DisplayName = "容器发布配置写读往返保留")]
@@ -296,46 +282,39 @@ public sealed class FlowDescriptionSetTests
         Assert.Equal("成员@结果", parsed.Publish?.Sources?["结论"]);
     }
 
-    [Fact(DisplayName = "类型参数段的字段随写出回到文件：能力白名单与等待型节点的提问")]
+    [Fact(DisplayName = "类型参数段的字段随写出回到文本：能力白名单与等待型节点的提问")]
     public void ParametersSurviveAWriteReadRoundTrip()
     {
-        string root = Path.Combine(Path.GetTempPath(), $"kuroe-params-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(root);
-        string file = Path.Combine(root, "flows.json");
-        File.WriteAllText(file, FlowSamples.ReviewFlow);
-        try
-        {
-            FlowDescriptionSet document = FlowDescriptionSetSource.Read(File.ReadAllText(file)).ThrowIfError();
-            GraphTestCompiler.Compile(document).ThrowIfError();
-            File.WriteAllText(file, FlowDescriptionSetSource.WriteFlows(document).ThrowIfError());
-            string text = File.ReadAllText(file);
+        string text = RoundTrip(FlowSamples.ReviewFlow);
 
-            Assert.Contains("\"Tools\": [", text);
-            Assert.Contains("\"Question\": \"确认计划\"", text);
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        Assert.Contains("\"Tools\": [", text);
+        Assert.Contains("\"Question\": \"确认计划\"", text);
+    }
+
+    /// <summary>读入流程 JSON，编译校验后写出文本。读写都在字符串上进行。</summary>
+    private static string RoundTrip(string json)
+    {
+        FlowDescriptionSet document = FlowDescriptionSetSource.Read(json).ThrowIfError();
+        GraphTestCompiler.Compile(document).ThrowIfError();
+
+        return FlowDescriptionSetSource.WriteFlows(document).ThrowIfError();
     }
 
     [Fact(DisplayName = "动态节点输出上的值被拒绝")]
     public void ValueOnDynamicNodeOutputIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 干活：动态输出端口 结论 不能写 Value。"], Errors(NodeOutputWithValue));
+        AssertErrors(Errors(NodeOutputWithValue), Node("干活", "动态输出端口 结论 不能写 Value。"));
 
     [Fact(DisplayName = "节点输入上的值被拒绝")]
     public void ValueOnNodeInputIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 干活：输入端口不认识键 Value，条目写 Name、Type、Description、Default 与 Optional。"],
-            Errors(NodeInputWithValue));
+        AssertErrors(Errors(NodeInputWithValue), Node("干活", "输入端口不认识键 Value，条目写 Name、Type、Description、Default 与 Optional。"));
 
     [Fact(DisplayName = "定义条目写了标签，节点名与标签的写位置互斥")]
     public void DefinitionEntryWritingLabelIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 实施：定义条目写节点名 Name，Label 只属于被使用的节点。"], Errors(DefinitionWithLabel));
+        AssertErrors(Errors(DefinitionWithLabel), Node("实施", "定义条目写节点名 Name，Label 只属于被使用的节点。"));
 
     [Fact(DisplayName = "被使用的节点写了节点名，实例用标签区分")]
     public void ReferenceEntryWritingNameIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 副本：被使用的节点写 Label 区分，不写 Name。"], Errors(ReferenceWithName));
+        AssertErrors(Errors(ReferenceWithName), Node("副本", "被使用的节点写 Label 区分，不写 Name。"));
 
     [Fact(DisplayName = "库定义的节点名可以取 Start，开始端口不再占用节点名")]
     public void LibraryDefinitionNamedLikeStartIsAccepted() =>
@@ -343,11 +322,11 @@ public sealed class FlowDescriptionSetTests
 
     [Fact(DisplayName = "同一容器内两次引用同一个定义给相同标签，标签的唯一性被破坏")]
     public void SameLabelTwiceInOneContainerIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 副本：同一容器内的节点标签重复。"], Errors(SameLabelTwice));
+        AssertErrors(Errors(SameLabelTwice), Node("副本", "同一容器内的节点标签重复。"));
 
     [Fact(DisplayName = "被使用的节点必须写标签，缺标签时节点在图里没有标识段")]
     public void ReferenceEntryWithoutLabelIsRejected() =>
-        Assert.Equal(["流程 默认 的节点 执行：被使用的节点必须写 Label，它是节点在图里的标识段。"], Errors(LabelLessReferenceFlow));
+        AssertErrors(Errors(LabelLessReferenceFlow), Node("执行", "被使用的节点必须写 Label，它是节点在图里的标识段。"));
 
     private const string DefinitionWithLabel = """
         { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Label": "实施", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" } } } ] }
@@ -587,7 +566,7 @@ public sealed class FlowDescriptionSetTests
     [Fact(DisplayName = "未知工具的工具端口映射被拒绝")]
     public void ToolPortMappingForAnUnknownToolIsRejected()
     {
-        string[] errors = [.. Errors("""
+        IReadOnlyList<Error> errors = Errors("""
             {
               "Flows": [
                 {
@@ -604,15 +583,17 @@ public sealed class FlowDescriptionSetTests
                 }
               ]
             }
-            """)];
+            """);
 
-        Assert.Contains(errors, error => error.Contains("工具路径 missing 没有匹配任何已注册工具", StringComparison.Ordinal));
+        AssertErrorsContain(
+            errors,
+            Node("实施", "工具路径 missing 没有匹配任何已注册工具。"));
     }
 
     [Fact(DisplayName = "白名单工具缺少映射被拒绝")]
     public void WhitelistedToolWithoutAMappingIsRejected()
     {
-        string[] errors = [.. Errors("""
+        IReadOnlyList<Error> errors = Errors("""
             {
               "Flows": [
                 {
@@ -629,9 +610,9 @@ public sealed class FlowDescriptionSetTests
                 }
               ]
             }
-            """)];
+            """);
 
-        Assert.Contains(errors, error => error.Contains("缺少路径变量 root 的映射", StringComparison.Ordinal));
+        AssertErrorsContain(errors, Node("实施", "工具 file/read/ReadFile 缺少路径变量 root 的映射。"));
     }
 
     [Fact(DisplayName = "成员节点引用外层作用域的端口")]
@@ -659,8 +640,7 @@ public sealed class FlowDescriptionSetTests
 
     [Fact(DisplayName = "容器成员不能引用容器外的节点，跨边界传值经容器的 Bindings 与 @端口")]
     public void ContainerMemberCannotReferenceANodeOutsideTheContainer() =>
-        Assert.Equal(
-            ["流程 默认 的节点 实施：From 引用的节点 准备 不在容器 内层 的作用域里。"],
+        AssertErrors(
             Errors("""
                 {
                   "Flows": [
@@ -689,7 +669,8 @@ public sealed class FlowDescriptionSetTests
                     }
                   ]
                 }
-                """));
+                """),
+            Node("实施", "From 引用的节点 准备 不在容器 内层 的作用域里。"));
 
     [Fact(DisplayName = "成员节点的输入引用外层作用域的端口")]
     public void ContainerMemberInReferencesTheOuterScopePort() =>
@@ -758,8 +739,7 @@ public sealed class FlowDescriptionSetTests
 
     [Fact(DisplayName = "容器 In 的键必须是容器声明的传入端口")]
     public void ContainerInWithAnUndeclaredPortIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 整体：绑定目标 风格 不是已声明的输入端口。"],
+        AssertErrors(
             Errors("""
                 {
                   "Flows": [
@@ -779,12 +759,12 @@ public sealed class FlowDescriptionSetTests
                     }
                   ]
                 }
-                """));
+                """),
+            Node("整体", "绑定目标 风格 不是已声明的输入端口。"));
 
     [Fact(DisplayName = "容器输入端口名在同一节点内唯一")]
     public void ContainerDuplicateInputPortIsRejected() =>
-        Assert.Equal(
-            ["流程 默认 的节点 整体：输入端口 目标 重复。"],
+        AssertErrors(
             Errors("""
                 {
                   "Flows": [
@@ -804,14 +784,12 @@ public sealed class FlowDescriptionSetTests
                     }
                   ]
                 }
-                """));
+                """),
+            Node("整体", "输入端口 目标 重复。"));
 
     [Fact(DisplayName = "容器声明的传入端口全部要给出绑定，未使用的端口也不例外")]
     public void ContainerInputWithoutBindingIsRejected() =>
-        Assert.Equal(
-            [
-                "流程 默认 的节点 目标：端口 @目标 没有绑定来源。",
-            ],
+        AssertErrors(
             Errors("""
                 {
                   "Flows": [
@@ -830,12 +808,12 @@ public sealed class FlowDescriptionSetTests
                     }
                   ]
                 }
-                """));
+                """),
+            Node("目标", "端口 @目标 没有绑定来源。"));
 
     [Fact(DisplayName = "根容器的传入端口只能引用流程开始端口")]
     public void RootContainerInCannotReferenceANonStartNode() =>
-        Assert.Equal(
-            ["流程 默认 的节点 整体：引用的节点 自造 不在流程里。"],
+        AssertErrors(
             Errors("""
                 {
                   "Flows": [
@@ -855,12 +833,12 @@ public sealed class FlowDescriptionSetTests
                     }
                   ]
                 }
-                """));
+                """),
+            Node("整体", "引用的节点 自造 不在流程里。"));
 
     [Fact(DisplayName = "根容器没有更外层作用域，未声明的开始端口不能取用")]
     public void RootContainerInCannotReferenceAnOuterPort() =>
-        Assert.Equal(
-            ["流程 默认 的节点 计划：端口 @计划 没有绑定来源。"],
+        AssertErrors(
             Errors("""
                 {
                   "Flows": [
@@ -880,7 +858,8 @@ public sealed class FlowDescriptionSetTests
                     }
                   ]
                 }
-                """));
+                """),
+            Node("计划", "端口 @计划 没有绑定来源。"));
 
     private const string StartDefaultFlow = """
         {
@@ -1079,26 +1058,39 @@ public sealed class FlowDescriptionSetTests
         }
     }
 
-    /// <summary>把文件形状的 JSON 装配成流程，取错误说明。</summary>
-    private static IReadOnlyList<string> Errors(string json) =>
+    /// <summary>一条流程的节点预期错误：判定取错误码与节点定位，说明全文只作展示断言。</summary>
+    private static ExpectedError Node(string flow, string node, string message) =>
+        ExpectedError.Node(flow, node, message);
+
+    /// <summary>默认流程的一条节点预期错误，节点定位取完整路径。</summary>
+    private static ExpectedError Node(string node, string message) =>
+        ExpectedError.Node("默认", node, message);
+
+    /// <summary>默认流程的多条节点预期错误，按给定顺序。</summary>
+    private static ExpectedError[] Nodes(params (string Node, string Message)[] expected) =>
+        [.. expected.Select(item => Node(item.Node, item.Message))];
+
+    /// <summary>流程整体的预期错误：判定取流程组合错误码与流程定位。</summary>
+    private static ExpectedError Body(string flow, string message) =>
+        ExpectedError.Body(flow, message);
+
+    /// <summary>把文件形状的 JSON 装配成流程，取全部错误。</summary>
+    private static List<Error> Errors(string json) =>
         CompileErrors(json, ensureFromInputs: true);
 
-    private static IReadOnlyList<string> RawErrors(string json) =>
+    private static List<Error> RawErrors(string json) =>
         CompileErrors(json, ensureFromInputs: false);
 
-    private static IReadOnlyList<string> CompileErrors(string json, bool ensureFromInputs)
+    private static List<Error> CompileErrors(
+        string json,
+        bool ensureFromInputs)
     {
         ErrorOr<FlowDescriptionSet> content = FlowDescriptionSetSource.Read(json);
         if (content.IsError)
         {
-            return [.. content.ErrorsOrEmptyList.Select(error => error.Description)];
+            return [.. content.ErrorsOrEmptyList];
         }
 
-        return
-        [
-            .. GraphTestCompiler.Compile(content.Value, ensureFromInputs)
-                .ErrorsOrEmptyList
-                .Select(error => error.Description),
-        ];
+        return [.. GraphTestCompiler.Compile(content.Value, ensureFromInputs).ErrorsOrEmptyList];
     }
 }

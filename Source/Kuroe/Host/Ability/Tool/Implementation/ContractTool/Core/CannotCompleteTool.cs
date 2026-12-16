@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.Execution.Contract;
@@ -22,7 +23,7 @@ public sealed class CannotCompleteTool(IExecutionRequestEntry requests)
     {
         if (string.IsNullOrWhiteSpace(input.Reason))
         {
-            return Error.Validation("Tool.Argument", "上报无法完成时必须给出原因。");
+            return ToolErrors.Argument("上报无法完成时必须给出原因。");
         }
 
         ErrorOr<ExecutionStatus> outcome = requests.ReportCannotComplete(input.Reason);

@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -8,6 +9,7 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTool.Tests;
@@ -42,7 +44,7 @@ public sealed class CannotCompleteToolTests
     {
         FakeEntry submitter = new()
         {
-            Failure = Error.Validation("CannotComplete.Reason", "上报无法完成时必须给出原因。"),
+            Failure = Error.Validation(ToolErrorCodes.Argument, "上报无法完成时必须给出原因。"),
         };
         CannotCompleteTool tool = new(submitter);
 
@@ -52,8 +54,8 @@ public sealed class CannotCompleteToolTests
                 ["reason"] = "缺少输入资料",
             }));
 
-        Assert.True(result.IsError);
-        Assert.Equal("上报无法完成时必须给出原因。", result.FirstError.Description);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        result.AssertErrorShownContains("上报无法完成时必须给出原因。");
     }
 
     private sealed class FakeEntry : IExecutionRequestEntry

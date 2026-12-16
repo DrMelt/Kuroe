@@ -27,7 +27,7 @@ public sealed class DocFlowExamplesTests
         LlmNodeTypeDescriptions.RegisterInto(files, TestTypeFiles.Contracts);
         InputNodeTypeDescriptions.RegisterInto(files);
         ApprovalNodeTypeDescriptions.RegisterInto(files);
-        FileNodeTypeDescriptions.RegisterInto(files, Path.GetTempPath());
+        FileNodeTypeDescriptions.RegisterInto(files, FixedTestRoot.Of("doc-flow-examples-tests"));
 
         IFlowDescriptionCompiler compiler = new FlowDescriptionCompiler(files, new NodeLibraryExpander(), new FlowSemanticsAnalyzer());
         return compiler.Compile(document);
@@ -52,7 +52,7 @@ public sealed class DocFlowExamplesTests
         return examples;
     }
 
-    [Theory]
+    [Theory(DisplayName = "文档页面的流程示例按当前格式读取并通过编译")]
     [MemberData(nameof(Examples))]
     public void DocumentedFlowExampleReadsAndCompiles(string page, string heading, string nodes, string flows)
     {

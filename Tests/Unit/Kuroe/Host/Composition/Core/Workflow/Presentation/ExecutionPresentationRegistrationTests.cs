@@ -6,6 +6,7 @@ using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Composition.Tests.Workflow.Presentation;
@@ -40,8 +41,7 @@ public sealed class ExecutionPresentationRegistrationTests
 
         ErrorOr<Success> again = FlowExecutionPresentations.Register(catalog);
 
-        Assert.True(again.IsError);
-        Assert.Equal(PresentationErrorCodes.Provider, again.FirstError.Code);
+        again.AssertErrorCode(PresentationErrorCodes.Provider);
         Assert.Equal(6, catalog.Providers.Count);
     }
 }

@@ -58,7 +58,7 @@ public sealed class CliCommandLineTests
         Assert.NotEmpty(Build().Parse(["ask", "你好"]).Errors);
     }
 
-    [Theory]
+    [Theory(DisplayName = "等待节点选项按命令行规则报错")]
     [InlineData("--answer", Label = "回答长选项")]
     [InlineData("--answer=背景", Label = "带值回答长选项")]
     [InlineData("-a", Label = "回答短选项")]
@@ -78,7 +78,7 @@ public sealed class CliCommandLineTests
             error => error.Message.Contains("run 不接受 --answer 或 --approve", StringComparison.Ordinal));
     }
 
-    [Theory]
+    [Theory(DisplayName = "等待节点选项缺值被拒绝")]
     [InlineData("--answer", Label = "回答长选项")]
     [InlineData("--approve", Label = "批准长选项")]
     public void WaitingNodeOptionWithoutValueIsRejected(string token)
@@ -88,7 +88,7 @@ public sealed class CliCommandLineTests
         Assert.NotEmpty(result.Errors);
     }
 
-    [Theory]
+    [Theory(DisplayName = "输入文本可以写成选项形状的值")]
     [InlineData("--answer", Label = "回答长选项")]
     [InlineData("-a", Label = "回答短选项")]
     [InlineData("--approve", Label = "批准长选项")]

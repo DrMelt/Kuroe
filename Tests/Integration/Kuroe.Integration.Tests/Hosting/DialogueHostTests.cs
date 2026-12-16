@@ -5,6 +5,7 @@ using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant.Dialogue;
+using RunnerModelErrorCodes = Kuroe.Host.Ability.Runner.Contract.ModelErrorCodes;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.Control.Contract;
@@ -26,8 +27,7 @@ public sealed class DialogueHostTests
 
         ErrorOr<Success> reply = await environment.SayAsync("你好", null);
 
-        Assert.True(reply.IsError);
-        Assert.Equal("当前未选择模型。", reply.ErrorsText());
+        reply.AssertError(RunnerModelErrorCodes.NotSelected, "当前未选择模型。");
     }
 
     [Fact(DisplayName = "选择模型后通过对话任务回复")]
@@ -192,8 +192,8 @@ public sealed class DialogueHostTests
 
         ErrorOr<Success> second = await environment.Dialogue.SendAsync(session.Id, "第二问");
 
-        Assert.True(second.IsError, "第二问应被拒绝。");
-        Assert.Contains("正在执行", second.ErrorsText());
+        second.AssertErrorCode(DialogueErrorCodes.Busy);
+        Assert.Contains("正在执行", second.FirstError.Description, StringComparison.Ordinal);
 
         environment.Runner.Gate.ClearHolds();
         ErrorOr<Success> first = await running.WaitAsync(TestContext.Current.CancellationToken);
@@ -302,8 +302,8 @@ public sealed class DialogueHostTests
         await environment.Dialogue.CloseAsync();
 
         string records = KuroePaths.At(environment.Root).AssistantRecordsDirectory;
-        Assert.True(Directory.Exists(records), $"{records} 不存在。");
-        Assert.NotEmpty(Directory.EnumerateFiles(records));
+        Assert.True(environment.DirectoryExists(records), $"{records} 不存在。");
+        Assert.NotEmpty(environment.FileNames(records));
     }
 
     [Fact(DisplayName = "删除已持久化的会话同时删除其记录")]
@@ -314,47 +314,34 @@ public sealed class DialogueHostTests
         string record = Path.Combine(
             KuroePaths.At(environment.Root).AssistantRecordsDirectory,
             $"{session.Id.Value}.json");
-        Assert.True(File.Exists(record), $"{record} 不存在。");
+        Assert.True(environment.FileExists(record), $"{record} 不存在。");
 
         (await environment.Dialogue.DeleteAsync(session.Id, TestContext.Current.CancellationToken)).ThrowIfError();
 
-        Assert.False(File.Exists(record), $"{record} 不应存在。");
+        Assert.False(environment.FileExists(record), $"{record} 不应存在。");
     }
 
     [Fact(DisplayName = "新实例从助手记录恢复会话")]
     public async Task ANewInstanceRestoresSessionsFromTheAssistantRecords()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-        TestEnvironment first = TestEnvironment.Create(persistTasks: true, root: root);
+        using TestEnvironment first = TestEnvironment.Create(persistTasks: true);
+        first.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = first.Dialogue.Create().ThrowIfError();
+        await first.Dialogue.SendAsync(session.Id, "第一问");
+        await first.Tasks.ShutdownAsync();
+        await first.Dialogue.CloseAsync();
 
-        try
-        {
-            first.Runner.CodeReply = _ => "回复";
-            DialogueSessionInfo session = first.Dialogue.Create().ThrowIfError();
-            await first.Dialogue.SendAsync(session.Id, "第一问");
-            await first.Tasks.ShutdownAsync();
-            await first.Dialogue.CloseAsync();
+        using TestEnvironment second = TestEnvironment.Create(
+            seedCatalog: false,
+            persistTasks: true,
+            root: first.Root,
+            files: first.Files,
+            leases: first.Leases);
+        var report = second.Dialogue.Restore();
 
-            using TestEnvironment second = TestEnvironment.Create(seedCatalog: false, persistTasks: true, root: root);
-            var report = second.Dialogue.Restore();
-
-            Assert.Empty(report.Failures);
-            DialogueSessionInfo restored = Assert.Single(second.Dialogue.Sessions);
-            Assert.Equal("第一问", restored.Title);
-        }
-        finally
-        {
-            first.Dispose();
-
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // 第二个实例可能已经清理临时目录
-            }
-        }
+        Assert.Empty(report.Failures);
+        DialogueSessionInfo restored = Assert.Single(second.Dialogue.Sessions);
+        Assert.Equal("第一问", restored.Title);
     }
 
     [Fact(DisplayName = "对话轮次不发任务通知")]
@@ -453,6 +440,7 @@ public sealed class DialogueHostTests
     {
         Error error = PendingErrors.DialogueSettled(TaskState.Blocked);
 
+        Assert.Equal(FlowErrorCodes.TaskAsk, error.Code);
         Assert.Equal("对话已阻塞，无法继续对话。", error.Description);
     }
 
@@ -476,7 +464,7 @@ public sealed class DialogueHostTests
 
         await WaitUntilSettledAsync(execution);
         Assert.Equal(ExecutionState.Interrupted, execution.State);
-        Assert.True((await running.WaitAsync(TestContext.Current.CancellationToken)).IsError);
+        (await running.WaitAsync(TestContext.Current.CancellationToken)).AssertErrorCode(FlowErrorCodes.TaskAsk);
 
         lock (owner.Gate)
         {

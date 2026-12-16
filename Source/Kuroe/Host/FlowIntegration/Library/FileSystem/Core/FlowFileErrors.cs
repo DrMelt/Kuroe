@@ -7,11 +7,11 @@ namespace Kuroe.Host.FlowIntegration.Library.FileSystem;
 static class FlowFileErrors
 {
     public static Error Read(string path, string message) =>
-        Error.Failure("Flow.Read", $"读取 {path} 失败：{message}");
+        Error.Failure(FlowErrorCodes.FlowRead, $"读取 {path} 失败：{message}");
 
     /// <summary>配置目录不可读。</summary>
     public static Error Directory(string path, string message) =>
-        Error.Failure("Flow.Read", $"读取目录 {path} 失败：{message}");
+        Error.Failure(FlowErrorCodes.FlowRead, $"读取目录 {path} 失败：{message}");
 
     /// <summary>导入文件的后缀不是流程文件或节点库文件。</summary>
     public static Error Kind(string path) =>
@@ -20,7 +20,7 @@ static class FlowFileErrors
             $"文件 {path} 必须以 {FlowFileNames.NodeSuffix} 或 {FlowFileNames.FlowSuffix} 结尾。");
 
     public static Error Write(string path, string message) =>
-        Error.Failure("Flow.Write", $"写入 {path} 失败：{message}");
+        Error.Failure(FlowErrorCodes.FlowWrite, $"写入 {path} 失败：{message}");
 
     /// <summary>文件不是合法的 JSON 形状。</summary>
     public static Error Format(string message) => Error.Validation(FlowErrorCodes.FlowFormat, message);

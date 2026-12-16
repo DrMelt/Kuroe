@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -113,8 +115,8 @@ public sealed class TextPatternTests
     [Fact(DisplayName = "正则创建拒绝非法模式与不支持的构造")]
     public void RegexCreateRejectsInvalidPatternsAndUnsupportedConstructs()
     {
-        Assert.True(RegexTextPattern.Create("(").IsError);
-        Assert.True(RegexTextPattern.Create("(?=a)").IsError);
+        RegexTextPattern.Create("(").AssertErrorCode(ToolErrorCodes.Argument);
+        RegexTextPattern.Create("(?=a)").AssertErrorCode(ToolErrorCodes.Argument);
     }
 
     private static LiteralTextPattern Literal(string source) =>

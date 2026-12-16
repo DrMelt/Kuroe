@@ -109,7 +109,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             errors.AddRange(from.ErrorsOrEmptyList);
         }
 
-        ErrorOr<Dictionary<PortName, PortRef>?> bindings = ToBindings(document.Bindings);
+        ErrorOr<Dictionary<PortName, PortRef>?> bindings = ToBindings(document.Bindings, scope, label);
         if (bindings.IsError)
         {
             errors.AddRange(bindings.ErrorsOrEmptyList);
@@ -184,7 +184,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             errors.AddRange(from.ErrorsOrEmptyList);
         }
 
-        ErrorOr<Dictionary<PortName, PortRef>?> bindings = ToBindings(document.Bindings);
+        ErrorOr<Dictionary<PortName, PortRef>?> bindings = ToBindings(document.Bindings, scope, label);
         if (bindings.IsError)
         {
             errors.AddRange(bindings.ErrorsOrEmptyList);
@@ -392,7 +392,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             ErrorOr<PortName> name = PortName.Create(entry.Name);
             if (name.IsError)
             {
-                errors.AddRange(name.ErrorsOrEmptyList);
+                errors.AddRange(name.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                 continue;
             }
 
@@ -434,7 +434,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             ErrorOr<PortRef> parsed = ParsePortRef(triggerText);
             if (parsed.IsError)
             {
-                publishErrors.AddRange(parsed.ErrorsOrEmptyList);
+                publishErrors.AddRange(parsed.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
             }
             else if (parsed.Value.Source is null)
             {
@@ -453,14 +453,14 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             ErrorOr<PortName> port = PortName.Create(name);
             if (port.IsError)
             {
-                publishErrors.AddRange(port.ErrorsOrEmptyList);
+                publishErrors.AddRange(port.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                 continue;
             }
 
             ErrorOr<PortRef> parsed = ParsePortRef(text);
             if (parsed.IsError)
             {
-                publishErrors.AddRange(parsed.ErrorsOrEmptyList);
+                publishErrors.AddRange(parsed.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                 continue;
             }
 
@@ -617,14 +617,14 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                 ErrorOr<PortName> input = PortName.Create(link.Input);
                 if (input.IsError)
                 {
-                    errors.AddRange(input.ErrorsOrEmptyList);
+                    errors.AddRange(input.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                     continue;
                 }
 
                 ErrorOr<PortRef> reference = ParsePortRef(link.Ref);
                 if (reference.IsError)
                 {
-                    errors.AddRange(reference.ErrorsOrEmptyList);
+                    errors.AddRange(reference.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                     continue;
                 }
 
@@ -756,8 +756,11 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
         return memberFrom.Contains(input.Name.Value) ? ForwardMode.Signal : ForwardMode.Constant;
     }
 
+    /// <summary>把输入绑定转成模型，键与引用的端口名或引用写法不合法时按节点作用域报错。</summary>
     private static ErrorOr<Dictionary<PortName, PortRef>?> ToBindings(
-        IReadOnlyDictionary<string, string>? bindings)
+        IReadOnlyDictionary<string, string>? bindings,
+        NodeScope scope,
+        string nodeLabel)
     {
         if (bindings is not { Count: > 0 })
         {
@@ -771,14 +774,14 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             ErrorOr<PortName> port = PortName.Create(key);
             if (port.IsError)
             {
-                errors.AddRange(port.ErrorsOrEmptyList);
+                errors.AddRange(port.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                 continue;
             }
 
             ErrorOr<PortRef> parsed = ParsePortRef(value);
             if (parsed.IsError)
             {
-                errors.AddRange(parsed.ErrorsOrEmptyList);
+                errors.AddRange(parsed.ErrorsOrEmptyList.Select(error => scope.At(nodeLabel, error)));
                 continue;
             }
 

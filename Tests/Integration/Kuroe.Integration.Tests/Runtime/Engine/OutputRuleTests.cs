@@ -43,46 +43,30 @@ public sealed class OutputRuleTests
     [Fact(DisplayName = "恢复路径的执行请求携带同一份规则")]
     public async Task ARestoredExecutionRequestCarriesTheSameRules()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-        TestEnvironment first = TestEnvironment.Create(TestFlows.OutputRuleFlow, persistTasks: true, root: root);
+        using TestEnvironment first = TestEnvironment.Create(TestFlows.OutputRuleFlow, persistTasks: true);
+        TaskId id = first.Submit("目标");
+        await first.SettleAsync(id);
+        IReadOnlyList<string> created = [.. RulesOf(Ruled(first)).Select(rule => rule.Name.Value)];
+        await first.Tasks.ShutdownAsync();
 
-        try
-        {
-            TaskId id = first.Submit("目标");
-            await first.SettleAsync(id);
-            IReadOnlyList<string> created = [.. RulesOf(Ruled(first)).Select(rule => rule.Name.Value)];
-            await first.Tasks.ShutdownAsync();
+        using TestEnvironment second = TestEnvironment.Create(
+            TestFlows.OutputRuleFlow,
+            seedCatalog: false,
+            persistTasks: true,
+            root: first.Root,
+            files: first.Files,
+            leases: first.Leases);
+        ExecutionRequest restored = second.Registry
+            .Find(id)
+            .ThrowIfError()
+            .Executions
+            .Select(execution => execution.Request)
+            .Single(request => request.Rules is not null);
+        ExecutionRule rule = Assert.Single(RulesOf(restored));
 
-            using TestEnvironment second = TestEnvironment.Create(
-                TestFlows.OutputRuleFlow,
-                seedCatalog: false,
-                persistTasks: true,
-                root: root);
-            ExecutionRequest restored = second.Registry
-                .Find(id)
-                .ThrowIfError()
-                .Executions
-                .Select(execution => execution.Request)
-                .Single(request => request.Rules is not null);
-            ExecutionRule rule = Assert.Single(RulesOf(restored));
-
-            Assert.Equal("成稿", rule.Name.Value);
-            Assert.Equal("结论必须触发", rule.Message);
-            Assert.Equal(created, RulesOf(restored).Select(rule => rule.Name.Value));
-        }
-        finally
-        {
-            first.Dispose();
-
-            try
-            {
-                Directory.Delete(root, recursive: true);
-            }
-            catch (IOException)
-            {
-                // 第二个实例可能已经清理临时目录
-            }
-        }
+        Assert.Equal("成稿", rule.Name.Value);
+        Assert.Equal("结论必须触发", rule.Message);
+        Assert.Equal(created, RulesOf(restored).Select(rule => rule.Name.Value));
     }
 
     [Fact(DisplayName = "规则不成立时收口失败并给出规则名与提示文本")]

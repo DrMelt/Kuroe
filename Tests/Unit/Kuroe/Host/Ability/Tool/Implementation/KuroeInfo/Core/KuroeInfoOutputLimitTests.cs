@@ -13,6 +13,7 @@ using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests;
@@ -56,7 +57,7 @@ public sealed class KuroeInfoOutputLimitTests
             ],
         };
         FakeTaskReader reader = new([task]);
-        TaskDetailKuroeInfoTool tool = new(reader, TimeProvider.System);
+        TaskDetailKuroeInfoTool tool = new(reader, TestTime.Clock());
 
         JsonElement data = Data(tool.Function, ("taskId", task.Id.Value));
 
@@ -120,7 +121,7 @@ public sealed class KuroeInfoOutputLimitTests
             [
                 .. Enumerable.Range(1, KuroeInfoOutputLimit.ProcessRecordEntries + 2)
                     .Select(_ => new ProcessRecordEntry(
-                        DateTimeOffset.UtcNow,
+                        TestTime.At,
                         ProcessRecordLevel.Information,
                         "记录",
                         new string('j', KuroeInfoOutputLimit.ProcessRecordCharacters + 1),
@@ -128,7 +129,7 @@ public sealed class KuroeInfoOutputLimitTests
             ],
         };
         FakeTaskReader reader = new([task with { Executions = [execution] }]);
-        ExecutionDetailKuroeInfoTool tool = new(reader, TimeProvider.System);
+        ExecutionDetailKuroeInfoTool tool = new(reader, TestTime.Clock());
 
         JsonElement data = Data(tool.Function, ("executionId", execution.Id.Value.ToString()));
 
@@ -188,17 +189,17 @@ public sealed class KuroeInfoOutputLimitTests
         public ErrorOr<TaskSnapshot> Find(TaskId id) =>
             tasks.FirstOrDefault(task => task.Id == id) is { } task
                 ? task
-                : Error.NotFound("Task.NotFound", $"没有任务 {id.DisplayKey}。");
+                : Error.NotFound(FlowErrorCodes.TaskNotFound, $"没有任务 {id.DisplayKey}。");
 
         public ErrorOr<TaskSnapshot> FindByReference(string reference) =>
             tasks.FirstOrDefault(task => task.Id.MatchesShort(reference)) is { } task
                 ? task
-                : Error.NotFound("Task.NotFound", $"没有任务 {reference}。");
+                : Error.NotFound(FlowErrorCodes.TaskNotFound, $"没有任务 {reference}。");
 
         public ErrorOr<ExecutionSnapshot> FindExecution(ExecutionId id) =>
             tasks.SelectMany(task => task.Executions).FirstOrDefault(execution => execution.Id == id) is { } execution
                 ? execution
-                : Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+                : Error.NotFound(FlowErrorCodes.ExecutionNotFound, $"没有执行 {id}。");
 
         public ErrorOr<(TaskSnapshot Task, ExecutionSnapshot Execution)> FindOwnedExecution(ExecutionId id)
         {
@@ -210,7 +211,7 @@ public sealed class KuroeInfoOutputLimitTests
                 }
             }
 
-            return Error.NotFound("Execution.NotFound", $"没有执行 {id}。");
+            return Error.NotFound(FlowErrorCodes.ExecutionNotFound, $"没有执行 {id}。");
         }
 
         public IReadOnlyList<TaskSnapshot> Snapshots() => tasks;

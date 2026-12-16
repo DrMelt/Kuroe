@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Input\Runtime\Kuroe.Kernel.Input.Runtime.csproj" />
     <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Input\Contract\Kuroe.Kernel.Input.Contract.csproj" />
     <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+    <ProjectReference Include="..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
   </ItemGroup>
 
 </Project>

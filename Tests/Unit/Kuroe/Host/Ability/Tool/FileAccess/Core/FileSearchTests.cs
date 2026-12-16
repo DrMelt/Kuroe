@@ -2,6 +2,7 @@ using System.Text;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
@@ -11,7 +12,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>根目录内的文本搜索：范围展开、后缀过滤、字面匹配与数量上限。</summary>
 public sealed class FileSearchTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = FixedTestRoot.Of("file-search-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "搜索按路径顺序返回匹配")]
@@ -188,7 +189,7 @@ public sealed class FileSearchTests
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
             .Search(Selection([]), Query("needle"), new TextSearchOptions(0));
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("出现次数上限", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -327,7 +328,7 @@ public sealed class FileSearchTests
         ErrorOr<TextSearchResult> result = new FileSearch(Scope())
             .Search(Selection(["nope"]), Query("needle"), new TextSearchOptions(int.MaxValue));
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("不存在", result.FirstError.Description, StringComparison.Ordinal);
     }
 

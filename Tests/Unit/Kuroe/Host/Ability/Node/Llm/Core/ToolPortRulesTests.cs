@@ -2,17 +2,21 @@ using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
-using Kuroe.FlowDescription.Description.Contract.Reporting;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Host.Ability.Node.Llm.Tests;
 
 /// <summary>工具路径与路径变量的装载期规则：映射落在白名单内并覆盖每个可用工具的全部变量。</summary>
 public sealed class ToolPortRulesTests
 {
+    private const string FlowName = "测试";
+    private const string NodeLabel = "干活";
+
     private static readonly ToolContract Build = new("build/Build", ["root"]);
     private static readonly ToolContract Read = new("file/read/ReadFile", ["root"]);
     private static readonly ToolContract Write = new("file/write/WriteFile", ["project"]);
@@ -37,8 +41,9 @@ public sealed class ToolPortRulesTests
     {
         LlmParameters parameters = new() { Tools = [new ToolPath("file/read")] };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("工具 file/read/ReadFile 缺少路径变量 root 的映射", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 file/read/ReadFile 缺少路径变量 root 的映射。"));
     }
 
     [Fact(DisplayName = "未知变量被拒绝")]
@@ -57,8 +62,9 @@ public sealed class ToolPortRulesTests
             },
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("路径变量 extra 不属于工具定义", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 build/Build 的路径变量 extra 不属于工具定义。"));
     }
 
     [Fact(DisplayName = "缺少变量被拒绝")]
@@ -73,8 +79,9 @@ public sealed class ToolPortRulesTests
             },
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("工具 build/Build 缺少路径变量 root 的映射", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 build/Build 缺少路径变量 root 的映射。"));
     }
 
     [Fact(DisplayName = "未知工具被拒绝")]
@@ -86,8 +93,9 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("missing", ("root", "任务路径"))),
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("工具路径 missing 没有匹配任何已注册工具", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具路径 missing 没有匹配任何已注册工具。"));
     }
 
     [Fact(DisplayName = "白名单之外的映射被拒绝")]
@@ -99,8 +107,9 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("file/write", ("project", "项目路径"))),
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径"), Text("项目路径")),
-            error => error.Contains("工具路径 file/write 不在工具白名单内", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径"), Text("项目路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具路径 file/write 不在工具白名单内。"));
     }
 
     [Fact(DisplayName = "为没有变量的工具做映射被拒绝")]
@@ -112,8 +121,9 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("KuroeInfo", ("root", "任务路径"))),
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("工具 KuroeInfo/GetTask 没有路径变量，不能写映射", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 KuroeInfo/GetTask 没有路径变量，不能写映射。"));
     }
 
     [Fact(DisplayName = "最长前缀优先且具体映射覆盖父项")]
@@ -141,8 +151,9 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("build", ("root", "任务路径"))),
         };
 
-        Assert.Contains(Failures(parameters, new InputPort(new PortName("任务路径"), PortTypes.Signal)),
-            error => error.Contains("输入端口 任务路径 必须是 Text", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, new InputPort(new PortName("任务路径"), PortTypes.Signal)),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 build 的路径变量 root 映射到的输入端口 任务路径 必须是 Text。"));
     }
 
     [Fact(DisplayName = "映射端口必须已声明")]
@@ -154,8 +165,9 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("build", ("root", "任务路径"))),
         };
 
-        Assert.Contains(Failures(parameters),
-            error => error.Contains("映射到未声明的输入端口 任务路径", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 build 的路径变量 root 映射到未声明的输入端口 任务路径。"));
     }
 
     [Fact(DisplayName = "空映射键被拒绝")]
@@ -167,8 +179,9 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("", ("root", "任务路径"))),
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("工具路径不能为空", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具路径不能为空。"));
     }
 
     [Fact(DisplayName = "空变量名被拒绝")]
@@ -180,11 +193,12 @@ public sealed class ToolPortRulesTests
             ToolPorts = Mapping(("build", ("", "任务路径"))),
         };
 
-        Assert.Contains(Failures(parameters, Text("任务路径")),
-            error => error.Contains("路径变量名不能为空", StringComparison.Ordinal));
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 build 的路径变量名不合法：路径变量名不能为空。"));
     }
 
-    private static IReadOnlyList<string> Failures(
+    private static IReadOnlyList<Error> Failures(
         LlmParameters parameters,
         params InputPort[] inputs)
     {
@@ -197,17 +211,17 @@ public sealed class ToolPortRulesTests
             Catalog);
         NodeSpec node = new()
         {
-            Label = new NodeLabel("干活"),
+            Label = new NodeLabel(NodeLabel),
             Type = type,
             Inputs = [new InputPort(new PortName("MODEL_NAME"), PortTypes.Text), .. inputs],
             Outputs = [new Port(new PortName("结论"), PortTypes.Text)],
             Spec = new ExecutableSpec(),
         };
 
-        List<Error> errors = [];
-        type.Validate(node, NodeScope.Flow("测试"), errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, NodeLabel);
+        type.Validate(node, errors.Scope, errors.Add);
 
-        return [.. errors.Select(error => error.Description)];
+        return errors.Errors;
     }
 
     private static InputPort Text(string name) => new(new PortName(name), PortTypes.Text);
@@ -225,6 +239,4 @@ public sealed class ToolPortRulesTests
     {
         public IReadOnlyList<ToolContract> Contracts { get; } = contracts;
     }
-
-
 }

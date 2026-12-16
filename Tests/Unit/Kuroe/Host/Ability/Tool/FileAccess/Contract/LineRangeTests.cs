@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -22,7 +24,7 @@ public sealed class LineRangeTests
         Assert.Equal(new LineRange(3, 9), range);
     }
 
-    [Theory]
+    [Theory(DisplayName = "非法的起止行号被拒绝并给出非法说明")]
     [InlineData("x", null, "要写成数字", Label = "起始行非数字")]
     [InlineData("0", null, "起始行号", Label = "起始行为零")]
     [InlineData(null, "x", "要写成数字", Label = "结束行非数字")]
@@ -31,7 +33,7 @@ public sealed class LineRangeTests
     {
         ErrorOr<LineRange> range = LineRange.Parse(from, to, 1, 200);
 
-        Assert.True(range.IsError);
+        range.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains(expected, range.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -40,7 +42,7 @@ public sealed class LineRangeTests
     {
         ErrorOr<LineRange> range = LineRange.Parse("9", "3", 1, 200);
 
-        Assert.True(range.IsError);
+        range.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("不能小于", range.FirstError.Description, StringComparison.Ordinal);
     }
 

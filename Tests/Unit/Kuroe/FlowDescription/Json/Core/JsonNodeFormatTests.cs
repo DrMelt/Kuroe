@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
+using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.FlowDescription.Json.Tests;
@@ -21,9 +22,7 @@ public sealed class JsonNodeFormatTests
 
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> reference =
             Format.Read("""{ "Nodes": [ { "Label": "副本", "Use": "计划" } ] }""");
-        Assert.True(reference.IsError);
-        Assert.Contains(reference.ErrorsOrEmptyList,
-            error => error.Description.Contains("定义条目不能是引用。"));
+        reference.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝流程字段")]
@@ -32,9 +31,7 @@ public sealed class JsonNodeFormatTests
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> document =
             Format.Read("""{ "Flows": [ { "Name": "默认" } ] }""");
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList,
-            error => error.Description.Contains("节点文件只写 Nodes", StringComparison.Ordinal));
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowFormat);
     }
 
     [Fact(DisplayName = "写入保留参数并往返")]

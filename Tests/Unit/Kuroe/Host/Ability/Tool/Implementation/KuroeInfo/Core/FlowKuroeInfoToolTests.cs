@@ -101,6 +101,6 @@ public sealed class FlowKuroeInfoToolTests
         public ErrorOr<FlowTemplateView> Find(FlowName name, FlowImplementation implementation) =>
             name.Value == Flow.Name && Flow.Implementation == implementation
                 ? Flow
-                : Error.NotFound("Flow.NotFound", $"没有流程 {name}。");
+                : Error.NotFound(FlowErrorCodes.FlowNotFound, $"没有流程 {name}。");
     }
 }

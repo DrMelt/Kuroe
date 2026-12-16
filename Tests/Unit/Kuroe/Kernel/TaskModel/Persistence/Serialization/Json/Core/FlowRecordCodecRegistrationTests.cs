@@ -4,6 +4,7 @@ using System.Text.Json;
 using Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.Tests;
@@ -52,6 +53,6 @@ public sealed class FlowRecordCodecRegistrationTests
                 ? new FlowRecordData(
                     JsonSerializer.SerializeToElement(new { customDefinition.Value }),
                     JsonSerializer.SerializeToElement(new { customState.Value }))
-                : Error.Failure("Record.Write", "记录类型不受支持。");
+                : Error.Failure(FlowErrorCodes.RecordWrite, "记录类型不受支持。");
     }
 }

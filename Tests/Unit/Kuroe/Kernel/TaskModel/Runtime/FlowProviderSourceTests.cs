@@ -16,7 +16,7 @@ public sealed class FlowProviderSourceTests
 {
     /// <summary>测试用的执行核，派发器不启动后台任务。</summary>
     private static Execution.ExecutionRuntime Runtime() =>
-        new(new Execution.ExecutionDispatcher(), TimeProvider.System);
+        new(new Execution.ExecutionDispatcher(), TestTime.Clock());
     [Fact(DisplayName = "身份按实现查找提供方")]
     public void IdentityFindsProviderByImplementation()
     {
@@ -37,7 +37,7 @@ public sealed class FlowProviderSourceTests
 
         ErrorOr<FlowProvider> found = source.Find(CodeRecord("missing").Identity);
 
-        Assert.True(found.IsError);
+        found.AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "同一身份的多个提供方被拒绝")]
@@ -47,7 +47,7 @@ public sealed class FlowProviderSourceTests
 
         ErrorOr<FlowProvider> found = source.Find(CodeRecord("same").Identity);
 
-        Assert.True(found.IsError);
+        found.AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "名称解析到拥有它的提供方")]
@@ -69,7 +69,7 @@ public sealed class FlowProviderSourceTests
         FlowProvider second = Provider("共享", "maf");
         FlowProviderSource source = new([first, second]);
 
-        Assert.True(source.Resolve(new FlowName("共享")).IsError);
+        source.Resolve(new FlowName("共享")).AssertErrorCode(FlowErrorCodes.FlowName);
         Assert.Same(second, source.Resolve(new FlowName("共享"), new FlowImplementation("maf")).Value);
         Assert.Equal(2, source.FindAll(new FlowName("共享")).Count);
     }
@@ -86,7 +86,7 @@ public sealed class FlowProviderSourceTests
             Runtime(),
             new FlowProviderSource([first, second]),
             new UnusedRuntime(),
-            TimeProvider.System);
+            TestTime.Clock());
 
         TaskSnapshot snapshot = runtime.Restore(CodeTask("second")).ThrowIfError();
 

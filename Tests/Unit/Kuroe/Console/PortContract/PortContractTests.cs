@@ -86,6 +86,6 @@ public sealed class PortContractTests
         Assert.True(new DialogueTurnArrival(new Kernel.TaskModel.Contract.TaskId(1), []).Succeeded);
         Assert.False(new DialogueTurnArrival(
             new Kernel.TaskModel.Contract.TaskId(1),
-            [Error.Failure("Dialogue.Round", "失败。")]).Succeeded);
+            [Error.Failure("Stub.TurnFailure", "失败。")]).Succeeded);
     }
 }

@@ -1,16 +1,21 @@
+using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Validation;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.FlowDescription.Definition.Contract.Tests.Support;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Tests.Validation;
 
 /// <summary>节点接口规则：端口类型落在类型值域，静态端口不能声明为动态输入，默认值只用于派发执行的 Text 输入。</summary>
 public sealed class NodeSpecRulesInterfaceTests
 {
+    private const string FlowName = "测试";
+
     private static readonly PortName Input = new("输入");
 
     [Fact(DisplayName = "形状之外的输入端口类型被拒绝")]
@@ -22,7 +27,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Inputs = [new InputPort(new PortName("背景"), PortTypes.Context)],
         };
 
-        Assert.Equal(["输入端口 背景 的类型只能是 Text。"], Errors(node, Shape(input: [PortTypes.Text])));
+        AssertErrors(
+            Errors(node, Shape(input: [PortTypes.Text])),
+            ExpectedError.Node(FlowName, node.Label.Value, "输入端口 背景 的类型只能是 Text。"));
     }
 
     [Fact(DisplayName = "未知形状跳过端口类型域检查")]
@@ -46,9 +53,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Inputs = [new InputPort(new PortName("背景"), PortTypes.Context, null, "默认")],
         };
 
-        Assert.Equal(
-            ["输入端口 背景 的默认值只用于 Text 输入端口。"],
-            Errors(node, Shape()));
+        AssertErrors(
+            Errors(node, Shape()),
+            ExpectedError.Node(FlowName, node.Label.Value, "输入端口 背景 的默认值只用于 Text 输入端口。"));
     }
 
     [Fact(DisplayName = "容器静态输入不能声明默认值")]
@@ -65,9 +72,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };
 
-        Assert.Equal(
-            ["容器输入端口 输入 不能声明默认值，值由引用处的绑定或 From 提供。"],
-            Errors(node, node.Type?.Shape));
+        AssertErrors(
+            Errors(node, node.Type?.Shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "容器输入端口 输入 不能声明默认值，值由引用处的绑定或 From 提供。"));
     }
 
     [Fact(DisplayName = "容器输入可以声明触发")]
@@ -98,7 +105,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Outputs = [new Port(new PortName("输出"), PortTypes.Text, value: "固定")],
         };
 
-        Assert.Equal(["动态输出端口 输出 不能写 Value。"], Errors(node, node.Type?.Shape));
+        AssertErrors(
+            Errors(node, node.Type?.Shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "动态输出端口 输出 不能写 Value。"));
     }
 
     [Fact(DisplayName = "容器动态输出没有发布配置被拒绝")]
@@ -115,9 +124,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Nodes = [NodeSpec.Define(new NodeName("成员"))],
         };
 
-        Assert.Equal(
-            ["容器输出端口 结果 没有来源，写 Publish.Sources。"],
-            Errors(node, node.Type?.Shape));
+        AssertErrors(
+            Errors(node, node.Type?.Shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "容器输出端口 结果 没有来源，写 Publish.Sources。"));
     }
 
     [Fact(DisplayName = "执行节点不能声明发布配置")]
@@ -130,9 +139,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Publish = new NodePublish(null, new Dictionary<PortName, PortRef>()),
         };
 
-        Assert.Equal(
-            ["执行节点不能声明 Publish，发布配置只属于容器。"],
-            Errors(node, node.Type?.Shape));
+        AssertErrors(
+            Errors(node, node.Type?.Shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "执行节点不能声明 Publish，发布配置只属于容器。"));
     }
 
     [Fact(DisplayName = "静态输入接受非文本类型")]
@@ -169,9 +178,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Outputs = [new Port(new PortName("输出"), PortTypes.Context, mode: PortMode.Trigger)],
         };
 
-        Assert.Equal(
-            ["输出端口 输出 的类型 Context 不支持模式 Trigger。"],
-            Errors(node, node.Type?.Shape));
+        AssertErrors(
+            Errors(node, node.Type?.Shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "输出端口 输出 的类型 Context 不支持模式 Trigger。"));
     }
 
     [Fact(DisplayName = "给定输出类型不需要声明的类型范围")]
@@ -207,7 +216,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Outputs = [new Port(new PortName("其他"), PortTypes.Text)],
         };
 
-        Assert.Equal(["输出端口必须与类型给出的端口一致。"], Errors(node, shape));
+        AssertErrors(
+            Errors(node, shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "输出端口必须与类型给出的端口一致。"));
     }
 
     [Fact(DisplayName = "含 at 符号的给定输出端口名被拒绝")]
@@ -225,7 +236,9 @@ public sealed class NodeSpecRulesInterfaceTests
             Outputs = [new Port(new PortName("一@二"), PortTypes.Text)],
         };
 
-        Assert.Equal(["输出端口名 一@二 不能含 @。"], Errors(node, shape));
+        AssertErrors(
+            Errors(node, shape),
+            ExpectedError.Node(FlowName, node.Label.Value, "输出端口名 一@二 不能含 @。"));
     }
 
     private static NodeTypeShape Shape(IReadOnlyList<PortType>? input = null) => new()
@@ -235,11 +248,11 @@ public sealed class NodeSpecRulesInterfaceTests
         OutputTypes = [PortTypes.Text, PortTypes.Context, PortTypes.Signal],
     };
 
-    private static List<string> Errors(NodeSpec node, NodeTypeShape? shape)
+    private static IReadOnlyList<Error> Errors(NodeSpec node, NodeTypeShape? shape)
     {
-        List<string> errors = [];
-        node.CheckInterface(shape, errors.Add);
+        NodeValidationErrors errors = NodeValidationErrors.Flow(FlowName, node.Label.Value);
+        node.CheckInterface(shape, errors.Fail);
 
-        return errors;
+        return errors.Errors;
     }
 }

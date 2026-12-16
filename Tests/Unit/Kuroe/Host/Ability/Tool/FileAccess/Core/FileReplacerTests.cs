@@ -2,6 +2,7 @@ using System.Text;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
 using Kuroe.TestSupport;
 using Xunit;
@@ -11,7 +12,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>批量文本替换：范围展开、名称过滤、二进制跳过、预览、编码与原文换行保持。</summary>
 public sealed class FileReplacerTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = FixedTestRoot.Of("file-replacer-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "替换改变每个匹配的文件")]
@@ -103,7 +104,7 @@ public sealed class FileReplacerTests
         ErrorOr<TextReplaceResult> result = new FileReplacer(Scope())
             .Replace(Selection([".."]), Replacement("needle", "x"), dryRun: false, encodingOverride: null);
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("不在工作目录内", result.FirstError.Description);
     }
 

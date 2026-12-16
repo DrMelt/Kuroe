@@ -67,8 +67,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
                 ApprovalExecutionReports.Executor,
                 ExecutionReport.NotRecorded(ApprovalExecutionReports.Executor)));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "其它执行器的报告格式按格式错误报出")]
@@ -79,8 +78,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
                 ApprovalExecutionReports.Executor,
                 new ExecutionReport(ApprovalExecutionReports.Executor, "other.execution.report.v1", "{}")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "负载不可读按格式错误报出")]
@@ -91,8 +89,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
                 ApprovalExecutionReports.Executor,
                 new ExecutionReport(ApprovalExecutionReports.Executor, ApprovalExecutionReports.Format, "不是 JSON")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     private static FlowPresentationSection Section(ApprovalExecutionReportPayload payload)

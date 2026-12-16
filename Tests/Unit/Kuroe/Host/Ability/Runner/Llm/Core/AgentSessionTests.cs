@@ -176,7 +176,7 @@ public sealed class AgentSessionTests
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolSet tools = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => Reply("完成"));
@@ -208,7 +208,7 @@ public sealed class AgentSessionTests
 
         ErrorOr<Success> outcome = await created.Session.AskAsync("问题", CancellationToken.None);
 
-        Assert.True(outcome.IsError);
+        outcome.AssertErrorCode(LlmErrorCodes.Request);
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
             ?? throw new InvalidOperationException("没有恢复数据。");
         AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
@@ -221,7 +221,7 @@ public sealed class AgentSessionTests
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolSet tools = new([FakeFunction()], new ToolJson());
-        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TimeProvider.System);
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
         FakeClient client = new(
             _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
             _ => throw new InvalidOperationException("请求失败"));
@@ -229,7 +229,7 @@ public sealed class AgentSessionTests
 
         ErrorOr<Success> outcome = await created.Session.AskAsync("问题", CancellationToken.None);
 
-        Assert.True(outcome.IsError);
+        outcome.AssertErrorCode(LlmErrorCodes.Request);
         List<ChatMessage> messages = created.Provider.GetMessages(created.AgentSession);
         Assert.Equal(
             "call-1",
@@ -376,7 +376,7 @@ public sealed class AgentSessionTests
         ErrorOr<ExecutionConversation> conversation = await new ExecutionConversationReader()
             .ReadAsync(new ExecutionRestoreState("unknown", "{}"), CancellationToken.None);
 
-        Assert.True(conversation.IsError);
+        conversation.AssertErrorCode(LlmErrorCodes.Conversation);
     }
 
     private static async Task<TestSession> CreateSession(

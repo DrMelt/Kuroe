@@ -18,17 +18,16 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 /// <summary>重启后的执行表现：同一工作目录装配两次，第二次按记录重建快照，再经执行表现目录按执行器身份取表现段。
 /// 命令的退出码与耗时、文件的路径与大小、输入与审批的提问与结果、Llm 的模型与用量与契约端口各自可见。
 /// 时钟固定，命令走进程替身，Llm 走替身执行器，文件与等待型节点走真实运行器。</summary>
-public sealed class RestartPresentationTests : IDisposable
+public sealed class RestartPresentationTests
 {
     private const string Output = "1.2.3";
-    private static readonly DateTimeOffset Now = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
     private static readonly ExecutionUsage LlmUsage = new(1, 0, new TokenUsage(10, 5, 15, null, null))
     {
         ContextTokens = 10,
     };
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
-    private readonly FixedTime _clock = new(Now);
+    private static readonly string Root = FixedTestRoot.Of("integration-restart-presentation");
+    private readonly StubTimeProvider _clock = new(TestTime.At);
 
     [Fact(DisplayName = "重启后按记录重建快照，各执行器按身份取到自己的表现段")]
     public void EveryExecutorKeepsItsPresentationAfterARestart()
@@ -113,16 +112,21 @@ public sealed class RestartPresentationTests : IDisposable
     }
 
     /// <summary>第一次装配：跑到任务完成并写出存档，随后关停释放租约。</summary>
+    private readonly InMemoryWorkspaceFiles _files = new();
+
+    private readonly InMemoryTaskLeaseStores _leases = new();
+
     private TaskId Run()
     {
         using TestEnvironment environment = TestEnvironment.Create(
             ExecutionFlow,
             persistTasks: true,
             process: new FixedProcess(),
-            root: _root,
+            root: Root,
+            files: _files,
+            leases: _leases,
             realRunners: true,
-            time: _clock,
-            ownsRoot: false);
+            time: _clock);
         environment.Runner.Usage = LlmUsage;
         environment.Runner.ReportFor = ReportFor;
 
@@ -137,12 +141,14 @@ public sealed class RestartPresentationTests : IDisposable
         return id;
     }
 
-    /// <summary>第二次装配：同一工作目录，流程库为空，任务由存档重建。</summary>
+    /// <summary>第二次装配：同一内存工作区，流程库为空，任务由存档重建。</summary>
     private TestEnvironment Assemble() => TestEnvironment.Create(
         "{}",
         seedCatalog: false,
         persistTasks: true,
-        root: _root,
+        root: Root,
+        files: _files,
+        leases: _leases,
         realRunners: true,
         time: _clock);
 
@@ -162,7 +168,7 @@ public sealed class RestartPresentationTests : IDisposable
             candidate => candidate.Request.Executor == executor);
         ErrorOr<FlowPresentationSection> section = environment.Presentations.Section(execution);
 
-        Assert.False(section.IsError, section.FirstError.Description);
+        Assert.False(section.IsError, $"{section.FirstError.Code} {section.FirstError.Description}");
         check(section.Value);
     }
 
@@ -213,13 +219,6 @@ public sealed class RestartPresentationTests : IDisposable
             new(Output, 0, TimedOut: false);
     }
 
-    /// <summary>固定时刻的时钟替身，不读真实时间。</summary>
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        /// <inheritdoc/>
-        public override DateTimeOffset GetUtcNow() => now;
-    }
-
     /// <summary>回答与批准各停一次，随后命令、写入与 Llm 三条执行，共五次执行。</summary>
     private const string ExecutionFlow = """
         {
@@ -251,15 +250,4 @@ public sealed class RestartPresentationTests : IDisposable
         }
         """;
 
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-        catch (IOException)
-        {
-            // 临时目录可能已被清理或占用，收尾不再上报
-        }
-    }
 }

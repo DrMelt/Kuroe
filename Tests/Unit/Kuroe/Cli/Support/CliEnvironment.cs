@@ -65,7 +65,7 @@ internal sealed class CliEnvironment : IAsyncDisposable
 
     private static CliEnvironment CreateEnvironment(string? flowsJson, bool addModel)
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-cli-tests", Guid.NewGuid().ToString("N"));
+        string root = FixedTestRoot.Of("cli-tests");
         string config = Path.Combine(root, ".kuroe");
         InMemoryWorkspaceFiles files = new();
         if (flowsJson is not null)
@@ -116,7 +116,12 @@ internal sealed class CliEnvironment : IAsyncDisposable
                 services.AddSingleton<NeutralExecutionRunnerFactory>(runner);
             },
             new GraphFlowOptions { LlmRunnerFactory = runner },
-            new KuroeCompositionOptions { Files = files, LeaseStores = leases.Create });
+            new KuroeCompositionOptions
+            {
+                Files = files,
+                LeaseStores = leases.Create,
+                Time = TestTime.Clock(),
+            });
 
     /// <summary>把测试夹具按顶层字段写成流程文件与宿主开始输入表，其余内容整体写进流程文件。</summary>
     private static void WriteFlowFiles(InMemoryWorkspaceFiles files, string config, string text)
@@ -205,22 +210,6 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
 
             return Task.FromResult<ErrorOr<NeutralExecutionOutput>>(
                 NeutralExecutionOutput.FromPorts([]));
-        }
-    }
-}
-
-internal static class ErrorOrExtensions
-{
-    public static T ThrowIfError<T>(this ErrorOr<T> result) =>
-        result.IsError
-            ? throw new InvalidOperationException(string.Join('；', result.ErrorsOrEmptyList.Select(error => error.Description)))
-            : result.Value;
-
-    public static void ThrowIfError(this ErrorOr<Success> result)
-    {
-        if (result.IsError)
-        {
-            throw new InvalidOperationException(string.Join('；', result.ErrorsOrEmptyList.Select(error => error.Description)));
         }
     }
 }

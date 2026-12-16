@@ -6,6 +6,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Console\Kuroe.Console.csproj" />
+        <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Ability\Runner\Contract\Kuroe.Host.Ability.Runner.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Composition\Core\Kuroe.Host.Composition.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\FlowIntegration\Flow\Core\Kuroe.Host.FlowIntegration.Flow.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />

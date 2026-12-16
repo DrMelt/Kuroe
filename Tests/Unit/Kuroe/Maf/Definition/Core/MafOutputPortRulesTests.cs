@@ -5,7 +5,9 @@ using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
+using static Kuroe.TestSupport.ErrorAssertions;
 
 namespace Kuroe.Maf.Definition.Tests;
 
@@ -71,9 +73,11 @@ public sealed class MafOutputPortRulesTests
         MafStep step = Step(Rules(new ExecutionExpression.Port(new ExecutionPortName(Fixed.Value))));
         MafFlowDefinition flow = new(new FlowName("流程"), [], [step], []);
 
-        Assert.Contains(
+        AssertErrorsContainAtShown(
             flow.Validate(),
-            error => error.Description.Contains("不由执行产出的端口「固定」", StringComparison.Ordinal));
+            FlowErrorCodes.FlowComposition,
+            ErrorLocation.FlowBody("流程"),
+            "不由执行产出的端口「固定」");
     }
 
     [Fact(DisplayName = "定义校验接受只引用可执行端口的规则")]

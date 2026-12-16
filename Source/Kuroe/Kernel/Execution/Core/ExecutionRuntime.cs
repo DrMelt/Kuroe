@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
@@ -111,9 +112,9 @@ public sealed class ExecutionRuntime(
     private static ErrorOr<Success> DispatchFailure(IExecution execution, Exception exception)
     {
         string message = $"执行派发异常：{exception.Message}";
-        Unit(execution).MarkFailed([Error.Failure("Execution.Dispatch", message)]);
+        Unit(execution).MarkFailed([Error.Failure(ExecutionErrorCodes.Dispatch, message)]);
 
-        return Error.Failure("Execution.Dispatch", message);
+        return Error.Failure(ExecutionErrorCodes.Dispatch, message);
     }
 
     private static ExecutionInstance Unit(IExecution execution) => (ExecutionInstance)execution;

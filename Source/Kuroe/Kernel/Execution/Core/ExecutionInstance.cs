@@ -436,13 +436,13 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         {
             if (!_state.IsLive())
             {
-                return Error.Validation("Tool.Argument", "只有进行中的执行能提交端口产出。");
+                return Error.Validation(ExecutionCoreErrorCodes.ToolArgument, "只有进行中的执行能提交端口产出。");
             }
 
             if (_outputs.CannotComplete is { } report)
             {
                 return Error.Validation(
-                    "Tool.Argument",
+                    ExecutionCoreErrorCodes.ToolArgument,
                     $"本轮已上报无法完成：{report.Reason}。撤回后才能交回端口产出。");
             }
 
@@ -480,7 +480,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         {
             if (!_state.IsLive())
             {
-                return Error.Validation("Tool.Argument", "只有进行中的执行能上报无法完成。");
+                return Error.Validation(ExecutionCoreErrorCodes.ToolArgument, "只有进行中的执行能上报无法完成。");
             }
 
             ErrorOr<CannotCompleteReport> report = CannotCompleteReport.Create(reason);
@@ -491,7 +491,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
 
             if (_outputs.Outputs.ContractOutputs.Count > 0)
             {
-                return Error.Validation("Tool.Argument", "本轮已交回端口产出，不能上报无法完成。");
+                return Error.Validation(ExecutionCoreErrorCodes.ToolArgument, "本轮已交回端口产出，不能上报无法完成。");
             }
 
             _outputs = _outputs with { CannotComplete = report.Value };
@@ -507,12 +507,12 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         {
             if (!_state.IsLive())
             {
-                return Error.Validation("Tool.Argument", "只有进行中的执行能撤回无法完成。");
+                return Error.Validation(ExecutionCoreErrorCodes.ToolArgument, "只有进行中的执行能撤回无法完成。");
             }
 
             if (_outputs.CannotComplete is null)
             {
-                return Error.Validation("Tool.Argument", "本轮没有上报无法完成。");
+                return Error.Validation(ExecutionCoreErrorCodes.ToolArgument, "本轮没有上报无法完成。");
             }
 
             _outputs = _outputs with { CannotComplete = null };

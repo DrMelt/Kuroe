@@ -14,6 +14,9 @@ namespace Kuroe.Console.Tests.Presentation;
 /// 会话列表一行一会话。全程以端口替身驱动，不启动终端。</summary>
 public sealed class AssistantPageTests
 {
+    /// <summary>替身会话历史读取失败的错误码，只由本用例组的替身给出。</summary>
+    private const string StubHistoryReadFailure = "Stub.HistoryReadFailure";
+
     private static readonly StartupSummary Summary = new("示例模型", 1, 1, 1, 1);
 
     [Fact(DisplayName = "会话页给出会话标题、模型、回复语言、模式与状态")]
@@ -267,7 +270,7 @@ public sealed class AssistantPageTests
             HistoryView = new DialogueHistoryView(
                 [],
                 [new DialogueTailView("再来一轮", ExecutionState.Running, [])],
-                [Error.Failure("History.Read", "恢复数据不可读。")]),
+                [Error.Failure(StubHistoryReadFailure, "恢复数据不可读。")]),
         };
 
         IReadOnlyList<PageLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
@@ -284,7 +287,7 @@ public sealed class AssistantPageTests
         StubAssistantSessions assistant = new()
         {
             CurrentSession = Session("第一次对话"),
-            HistoryErrors = [Error.Failure("History.Read", "没有会话记录。")],
+            HistoryErrors = [Error.Failure(StubHistoryReadFailure, "没有会话记录。")],
         };
 
         IReadOnlyList<PageLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));

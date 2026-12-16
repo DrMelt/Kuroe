@@ -1,7 +1,9 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
+using Kuroe.Host.Platform;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Json.Tests;
@@ -69,9 +71,7 @@ public sealed class ToolConfigsTests
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded =
             ToolConfigs.Load(formats, [Document("a"), Document("b")], new ToolConfigContext("work"));
 
-        Assert.True(loaded.IsError);
-        Assert.Contains(loaded.ErrorsOrEmptyList,
-            error => error.Description.Contains("重复", StringComparison.Ordinal));
+        loaded.AssertErrorsContainCode(ErrorCodes.ToolDuplicate);
     }
 
     [Fact(DisplayName = "装载收集每份文档的错误")]
@@ -84,9 +84,7 @@ public sealed class ToolConfigsTests
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded =
             ToolConfigs.Load(formats, [Document("a"), Document("b")], new ToolConfigContext("work"));
 
-        Assert.True(loaded.IsError);
-        Assert.Contains(loaded.ErrorsOrEmptyList,
-            error => error.Description.Contains("不是合法的 JSON 形状", StringComparison.Ordinal));
+        loaded.AssertErrorsContainCode(ErrorCodes.ToolFormat);
     }
 
     [Fact(DisplayName = "装载报告未注册的配置格式")]
@@ -95,9 +93,7 @@ public sealed class ToolConfigsTests
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded =
             ToolConfigs.Load(new ToolConfigFormats(), [Document("missing")], new ToolConfigContext("work"));
 
-        Assert.True(loaded.IsError);
-        Assert.Contains(loaded.ErrorsOrEmptyList,
-            error => error.Description.Contains("未注册", StringComparison.Ordinal));
+        loaded.AssertErrorsContainCode(ErrorCodes.ToolFormat);
     }
 
     /// <summary>测试用配置格式。</summary>

@@ -10,6 +10,7 @@ using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow;
+using Kuroe.Host.Platform;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.TaskModel.Runtime;
@@ -20,9 +21,9 @@ namespace Kuroe.Integration.Tests.Hosting;
 
 /// <summary>不接模型地解析整张服务图：推进、执行与会话装配都建得起来。
 /// 其余测试用替身运行器接管 Llm 节点，内建节点使用各自运行器。</summary>
-public sealed class WiringTests : IDisposable
+public sealed class WiringTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private static readonly string Root = FixedTestRoot.Of("integration-wiring");
 
     [Fact(DisplayName = "真实执行运行器可解析")]
     public void RealExecutionRunnerResolves()
@@ -37,9 +38,8 @@ public sealed class WiringTests : IDisposable
     [Fact(DisplayName = "配置的命令工具加入工具面")]
     public void ConfiguredCommandToolsJoinTheToolFace()
     {
-        Directory.CreateDirectory(_root);
-        Directory.CreateDirectory(Path.Combine(_root, ".kuroe"));
-        File.WriteAllText(Path.Combine(_root, ".kuroe", "tools.json"), """
+        InMemoryWorkspaceFiles files = Workspace();
+        files.AddFile(Path.Combine(Root, ".kuroe", "tools.json"), """
             {
               "Tools": [
                 { "Name": "RunDiff", "Template": ["git", "diff", "{path}"], "Parameters": [ { "Name": "path", "Required": true } ] }
@@ -47,7 +47,7 @@ public sealed class WiringTests : IDisposable
             }
             """);
 
-        using ServiceProvider provider = Services();
+        using ServiceProvider provider = Services(files);
 
         ToolSet tools = provider.GetRequiredService<ToolSet>();
         Assert.Contains(new ToolName("RunDiff"), tools.Names);
@@ -57,9 +57,8 @@ public sealed class WiringTests : IDisposable
     [Fact(DisplayName = "命令工具重复内置路径时启动失败")]
     public void CommandToolDuplicatingBuiltinPathFailsStartup()
     {
-        Directory.CreateDirectory(_root);
-        Directory.CreateDirectory(Path.Combine(_root, ".kuroe"));
-        File.WriteAllText(Path.Combine(_root, ".kuroe", "tools.json"), """
+        InMemoryWorkspaceFiles files = Workspace();
+        files.AddFile(Path.Combine(Root, ".kuroe", "tools.json"), """
             {
               "Tools": [
                 { "Name": "GetLocalTime", "Template": ["cmd", "/c", "echo", "x"] }
@@ -67,21 +66,16 @@ public sealed class WiringTests : IDisposable
             }
             """);
 
-        var services = new ServiceCollection();
-        services.AddLogging();
+        ErrorOr<KuroeComposition> startup = Compose(new ServiceCollection(), files);
 
-        ErrorOr<KuroeComposition> startup = services.AddKuroeComposition(KuroePaths.At(_root), TestEnvironment.Options);
-
-        Assert.True(startup.IsError);
-        Assert.Contains(startup.ErrorsOrEmptyList, error => error.Description.Contains("重复", StringComparison.Ordinal));
+        startup.AssertErrorCode(ErrorCodes.ToolDuplicate);
     }
 
     [Fact(DisplayName = "命令工具与内置调用名冲突时启动失败")]
     public void CommandToolCollidingWithABuiltinCallNameFailsStartup()
     {
-        Directory.CreateDirectory(_root);
-        Directory.CreateDirectory(Path.Combine(_root, ".kuroe"));
-        File.WriteAllText(Path.Combine(_root, ".kuroe", "tools.json"), """
+        InMemoryWorkspaceFiles files = Workspace();
+        files.AddFile(Path.Combine(Root, ".kuroe", "tools.json"), """
             {
               "Tools": [
                 { "Name": "ReadFile", "Group": "file_read", "Template": ["cmd", "/c", "echo", "x"] }
@@ -89,14 +83,9 @@ public sealed class WiringTests : IDisposable
             }
             """);
 
-        var services = new ServiceCollection();
-        services.AddLogging();
+        ErrorOr<KuroeComposition> startup = Compose(new ServiceCollection(), files);
 
-        ErrorOr<KuroeComposition> startup = services.AddKuroeComposition(KuroePaths.At(_root), TestEnvironment.Options);
-
-        Assert.True(startup.IsError);
-        Assert.Contains(startup.ErrorsOrEmptyList,
-            error => error.Description.Contains("模型调用名", StringComparison.Ordinal));
+        Assert.Equal(ErrorCodes.ToolCallName, startup.FirstError.Code);
     }
 
     [Fact(DisplayName = "每个注册工具都有模型接口接受的名称")]
@@ -156,33 +145,31 @@ public sealed class WiringTests : IDisposable
         Assert.NotEmpty(provider.GetServices<IToolSource>());
     }
 
-    private ServiceProvider Services()
+    private static InMemoryWorkspaceFiles Workspace() => new();
+
+    private static ErrorOr<KuroeComposition> Compose(
+        IServiceCollection services,
+        InMemoryWorkspaceFiles files) =>
+        services.AddKuroeComposition(
+            KuroePaths.At(Root),
+            TestEnvironment.Options(files, new InMemoryTaskLeaseStores()));
+
+    private static ServiceProvider Services() => Services(Workspace());
+
+    private static ServiceProvider Services(InMemoryWorkspaceFiles files)
     {
-        Directory.CreateDirectory(_root);
         var services = new ServiceCollection();
         services.AddLogging();
 
-        ErrorOr<KuroeComposition> composition = services.AddKuroeComposition(KuroePaths.At(_root), TestEnvironment.Options);
+        ErrorOr<KuroeComposition> composition = Compose(services, files);
         Assert.False(composition.IsError, composition.ErrorsText());
 
         ErrorOr<Success> graph = services.AddKuroeGraphFlows(composition.Value);
         Assert.False(graph.IsError, graph.ErrorsText());
 
-        ErrorOr<Success> assistant = services.AddKuroeAssistant(composition.Value, Path.Combine(_root, "source"));
+        ErrorOr<Success> assistant = services.AddKuroeAssistant(composition.Value, Path.Combine(Root, "source"));
         Assert.False(assistant.IsError, assistant.ErrorsText());
 
         return services.BuildServiceProvider();
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_root, recursive: true);
-        }
-        catch (IOException)
-        {
-            // 临时目录可能已被清理或占用，收尾不再上报
-        }
     }
 }

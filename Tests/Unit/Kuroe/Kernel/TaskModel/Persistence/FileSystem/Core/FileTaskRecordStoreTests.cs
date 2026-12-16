@@ -13,7 +13,7 @@ namespace Kuroe.Kernel.TaskModel.Persistence.FileSystem.Tests;
 public sealed class FileTaskRecordStoreTests : TaskRecordStoreContractTests
 {
     private static readonly TaskRecordCodec Codec = TaskRecordCodecs.Codec();
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = FixedTestRoot.Of("file-task-record-store-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     protected override ITaskRecordStore CreateStore() =>

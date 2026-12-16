@@ -5,6 +5,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Surface.Contract.Tests;
@@ -37,8 +38,7 @@ public sealed class ToolInputTests
 
         ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
 
-        Assert.True(result.IsError);
-        Assert.Equal(ToolErrorCodes.Argument, result.FirstError.Code);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("缺少参数 text", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -71,8 +71,7 @@ public sealed class ToolInputTests
 
         ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
 
-        Assert.True(result.IsError);
-        Assert.Equal(ToolErrorCodes.Argument, result.FirstError.Code);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("参数不合法", result.FirstError.Description, StringComparison.Ordinal);
     }
 

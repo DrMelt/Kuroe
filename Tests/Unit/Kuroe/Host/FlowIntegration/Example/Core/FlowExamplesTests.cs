@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.Host.FlowIntegration.Library;
+using Kuroe.Host.Platform;
 using Kuroe.Host.FlowIntegration.HostInput;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
@@ -11,7 +12,10 @@ namespace Kuroe.Host.FlowIntegration.Example.Tests;
 /// <summary>示例安装：只在配置目录不存在时创建流程文件与宿主开始输入表。</summary>
 public sealed class FlowExamplesTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", Guid.NewGuid().ToString("N"));
+    /// <summary>桩流程库给出的安装失败错误码。</summary>
+    private const string InstallFailure = "Test.InstallFailure";
+
+    private readonly string _root = FixedTestRoot.Of("flow-examples-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     private string ConfigDirectory => Path.Combine(_root, ".kuroe");
@@ -60,8 +64,7 @@ public sealed class FlowExamplesTests
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        Assert.True(installed.IsError);
-        Assert.Equal(FlowExampleErrorCodes.ConfigurationExists, installed.FirstError.Code);
+        installed.AssertErrorCode(FlowExampleErrorCodes.ConfigurationExists);
         Assert.False(library.Imported);
         Assert.False(_files.FileExists(HostInputsFile));
     }
@@ -74,8 +77,7 @@ public sealed class FlowExamplesTests
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("不存在");
 
-        Assert.True(installed.IsError);
-        Assert.Equal(FlowExampleErrorCodes.Unknown, installed.FirstError.Code);
+        installed.AssertErrorCode(FlowExampleErrorCodes.Unknown);
         Assert.False(library.Imported);
         Assert.False(_files.DirectoryExists(ConfigDirectory));
     }
@@ -86,16 +88,13 @@ public sealed class FlowExamplesTests
         StubFlowLibrary library = new()
         {
             Target = FlowFile,
-            Failure = Error.Validation("Flow.Invalid", "流程不可用。"),
+            Failure = Error.Validation(InstallFailure, "流程不可用。"),
         };
         FlowExamples examples = Create(library);
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        Assert.True(installed.IsError);
-        Assert.Contains(
-            installed.ErrorsOrEmptyList,
-            error => error.Description.Contains("流程不可用", StringComparison.Ordinal));
+        installed.AssertErrorsContainCode(InstallFailure);
         Assert.False(_files.FileExists(HostInputsFile));
         Assert.False(_files.DirectoryExists(ConfigDirectory));
     }
@@ -107,13 +106,13 @@ public sealed class FlowExamplesTests
         StubHostInputsFile hostInputs = new(HostInputsFile, _files)
         {
             Written = "existing",
-            Failure = Error.Conflict("Task.StartInput", "开始输入表已存在。"),
+            Failure = Error.Conflict(ErrorCodes.TaskStartInput, "开始输入表已存在。"),
         };
         FlowExamples examples = new(library, hostInputs, ConfigDirectory, _files, [Example]);
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        Assert.True(installed.IsError);
+        installed.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.False(library.Imported);
         Assert.True(_files.FileExists(HostInputsFile));
         Assert.Equal("existing", _files.ReadText(HostInputsFile));
