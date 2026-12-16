@@ -571,21 +571,3 @@ public sealed class TestEnvironment : IDisposable
     }
 }
 
-public static class ErrorOrExtensions
-{
-    /// <summary>出错时把全部错误码与说明拼进异常信息。</summary>
-    public static T ThrowIfError<T>(this ErrorOr<T> result) =>
-        result.IsError
-            ? throw new InvalidOperationException(
-                string.Join("；", result.ErrorsOrEmptyList.Select(error => $"{error.Code} {error.Description}")))
-            : result.Value;
-
-    public static void ThrowIfError(this ErrorOr<Success> result)
-    {
-        if (result.IsError)
-        {
-            throw new InvalidOperationException(
-                string.Join("；", result.ErrorsOrEmptyList.Select(error => $"{error.Code} {error.Description}")));
-        }
-    }
-}

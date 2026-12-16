@@ -14,7 +14,7 @@ public sealed class FlowExamplesTests
     /// <summary>桩流程库给出的安装失败错误码。</summary>
     private const string InstallFailure = "Test.InstallFailure";
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "flow-examples-tests");
+    private readonly string _root = FixedTestRoot.Of("flow-examples-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     private string ConfigDirectory => Path.Combine(_root, ".kuroe");
@@ -63,8 +63,7 @@ public sealed class FlowExamplesTests
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        Assert.True(installed.IsError);
-        Assert.Equal(FlowExampleErrorCodes.ConfigurationExists, installed.FirstError.Code);
+        installed.AssertErrorCode(FlowExampleErrorCodes.ConfigurationExists);
         Assert.False(library.Imported);
         Assert.False(_files.FileExists(HostInputsFile));
     }
@@ -77,8 +76,7 @@ public sealed class FlowExamplesTests
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("不存在");
 
-        Assert.True(installed.IsError);
-        Assert.Equal(FlowExampleErrorCodes.Unknown, installed.FirstError.Code);
+        installed.AssertErrorCode(FlowExampleErrorCodes.Unknown);
         Assert.False(library.Imported);
         Assert.False(_files.DirectoryExists(ConfigDirectory));
     }
@@ -95,8 +93,7 @@ public sealed class FlowExamplesTests
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        Assert.True(installed.IsError);
-        Assert.Contains(installed.ErrorsOrEmptyList, error => error.Code == InstallFailure);
+        installed.AssertErrorsContainCode(InstallFailure);
         Assert.False(_files.FileExists(HostInputsFile));
         Assert.False(_files.DirectoryExists(ConfigDirectory));
     }
@@ -114,7 +111,7 @@ public sealed class FlowExamplesTests
 
         ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
 
-        Assert.True(installed.IsError);
+        installed.AssertErrorCode("Task.StartInput");
         Assert.False(library.Imported);
         Assert.True(_files.FileExists(HostInputsFile));
         Assert.Equal("existing", _files.ReadText(HostInputsFile));

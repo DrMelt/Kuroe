@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Rule;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
@@ -28,8 +29,7 @@ public sealed class ExecutionRuleTableTests
     {
         ErrorOr<ExecutionRuleName> created = ExecutionRuleName.Create(name);
 
-        Assert.True(created.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, created.FirstError.Code);
+        created.AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "规则表接受名字互不相同的规则")]
@@ -57,8 +57,7 @@ public sealed class ExecutionRuleTableTests
             new ExecutionRule(new ExecutionRuleName("成稿"), Holds),
         ]);
 
-        Assert.True(table.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, table.FirstError.Code);
+        table.AssertErrorCode(ExecutionErrorCodes.Contract);
         Assert.Contains("成稿", table.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -70,8 +69,7 @@ public sealed class ExecutionRuleTableTests
             new ExecutionRule(new ExecutionRuleName("  "), Holds),
         ]);
 
-        Assert.True(table.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, table.FirstError.Code);
+        table.AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "构造拒绝重复的规则名")]

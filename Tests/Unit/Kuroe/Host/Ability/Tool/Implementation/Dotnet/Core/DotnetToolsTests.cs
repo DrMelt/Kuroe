@@ -1,8 +1,10 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Ability.Tool.Implementation.Command;
 using Kuroe.Host.Ability.Tool.Implementation.Command.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Dotnet.Tests;
@@ -283,7 +285,7 @@ public sealed class DotnetToolsTests
         ErrorOr<IReadOnlyList<string>> both = definition.CommandLine(
             CommandToolInput.FromValues(Given(("project", "Tests/Kuroe.Tests"), ("solution", "Kuroe.slnx"))));
 
-        Assert.True(both.IsError);
+        both.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Equal("参数 project、solution 只能给出一个。", both.FirstError.Description);
         Assert.Equal(
             [new ToolName("project"), new ToolName("solution")],
@@ -486,7 +488,7 @@ public sealed class DotnetToolsTests
     {
         ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
-        Assert.True(argv.IsError);
+        argv.AssertErrorCode(ToolErrorCodes.Argument);
 
         return argv.FirstError.Description;
     }

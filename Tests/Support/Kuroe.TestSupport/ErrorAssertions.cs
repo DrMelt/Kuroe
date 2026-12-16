@@ -83,6 +83,20 @@ public static class ErrorAssertions
     public static void AssertErrorsContainCode(IReadOnlyList<Error> errors, string code) =>
         Assert.Contains(errors, error => error.Code == code);
 
+    /// <summary>断言结果出错且错误集合里存在给定错误码。</summary>
+    public static void AssertErrorsContainCode<T>(this ErrorOr<T> result, string code)
+    {
+        Assert.True(result.IsError, $"应当出错并给出错误码 {code}。");
+        Assert.Contains(result.ErrorsOrEmptyList, error => error.Code == code);
+    }
+
+    /// <summary>断言结果出错且错误集合里存在给定错误码。</summary>
+    public static void AssertErrorsContainCode(this ErrorOr<Success> result, string code)
+    {
+        Assert.True(result.IsError, $"应当出错并给出错误码 {code}。");
+        Assert.Contains(result.ErrorsOrEmptyList, error => error.Code == code);
+    }
+
     /// <summary>断言错误集合的错误码与说明逐条对应给定预期。</summary>
     public static void AssertErrors(
         IReadOnlyList<Error> errors,

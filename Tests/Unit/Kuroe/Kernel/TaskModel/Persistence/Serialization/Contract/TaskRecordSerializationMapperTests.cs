@@ -5,6 +5,7 @@ using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.Execution.Record.Contract;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract.Tests;

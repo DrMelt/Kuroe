@@ -8,6 +8,7 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTool.Tests;
@@ -52,8 +53,7 @@ public sealed class CannotCompleteToolTests
                 ["reason"] = "缺少输入资料",
             }));
 
-        Assert.True(result.IsError);
-        Assert.Equal("CannotComplete.Reason", result.FirstError.Code);
+        result.AssertErrorCode("CannotComplete.Reason");
         Assert.Equal("上报无法完成时必须给出原因。", result.FirstError.Description);
     }
 

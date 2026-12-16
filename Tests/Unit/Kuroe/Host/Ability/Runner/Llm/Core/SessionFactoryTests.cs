@@ -27,8 +27,7 @@ public sealed class SessionFactoryTests
             null,
             CancellationToken.None);
 
-        Assert.True(created.IsError);
-        Assert.Equal("Runtime.Model", created.FirstError.Code);
+        created.AssertErrorCode("Runtime.Model");
     }
 
     [Fact(DisplayName = "为执行创建时报告访问错误")]
@@ -43,8 +42,7 @@ public sealed class SessionFactoryTests
             null,
             CancellationToken.None);
 
-        Assert.True(created.IsError);
-        Assert.Equal("Model.Missing", created.FirstError.Code);
+        created.AssertErrorCode("Model.Missing");
     }
 
     [Fact(DisplayName = "函数调用包装保存历史的客户端")]

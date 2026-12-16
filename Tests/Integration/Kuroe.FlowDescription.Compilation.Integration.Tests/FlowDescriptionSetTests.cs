@@ -1095,8 +1095,7 @@ public sealed class FlowDescriptionSetTests
     /// <summary>断言结果出错并给出给定错误码，说明文本包含给定片段。</summary>
     private static void AssertError(ErrorOr<IReadOnlyList<FlowGraph>> compiled, string code, string text)
     {
-        Assert.True(compiled.IsError, $"应当出错并给出错误码 {code}。");
-        Assert.Contains(compiled.ErrorsOrEmptyList, error => error.Code == code);
+        compiled.AssertErrorsContainCode(code);
         Assert.Contains(
             compiled.ErrorsOrEmptyList,
             error => error.Description.Contains(text, StringComparison.Ordinal));

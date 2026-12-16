@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -9,8 +11,8 @@ public sealed class FileFilterTests
     [Fact(DisplayName = "名称筛选拒绝非法条目")]
     public void CreateRejectsInvalidEntries()
     {
-        Assert.True(FileFilter.Create([""], null).IsError);
-        Assert.True(FileFilter.Create(null, ["a/b"]).IsError);
+        FileFilter.Create([""], null).AssertErrorCode(ToolErrorCodes.Argument);
+        FileFilter.Create(null, ["a/b"]).AssertErrorCode(ToolErrorCodes.Argument);
     }
 
     [Fact(DisplayName = "空筛选接受全部名称")]

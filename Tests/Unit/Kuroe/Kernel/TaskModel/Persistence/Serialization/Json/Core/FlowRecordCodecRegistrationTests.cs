@@ -4,6 +4,7 @@ using System.Text.Json;
 using Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.Tests;

@@ -96,8 +96,7 @@ public sealed class MafFlowRuleProjectionTests
         ErrorOr<IReadOnlyList<MafFlowDefinition>> assembled = Assemble(
             new OutputRuleDescription("成稿", new OutputExpressionDescription.Port("缺失")));
 
-        Assert.True(assembled.IsError);
-        Assert.Contains(assembled.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        assembled.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     private static MafFlowDefinition Assembled(OutputRuleDescription? rule) =>

@@ -213,19 +213,3 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
         }
     }
 }
-
-internal static class ErrorOrExtensions
-{
-    public static T ThrowIfError<T>(this ErrorOr<T> result) =>
-        result.IsError
-            ? throw new InvalidOperationException(string.Join('；', result.ErrorsOrEmptyList.Select(error => error.Description)))
-            : result.Value;
-
-    public static void ThrowIfError(this ErrorOr<Success> result)
-    {
-        if (result.IsError)
-        {
-            throw new InvalidOperationException(string.Join('；', result.ErrorsOrEmptyList.Select(error => error.Description)));
-        }
-    }
-}

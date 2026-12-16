@@ -24,7 +24,7 @@ public sealed class FileExecutionRunnerTests
     private static readonly NodePath TargetPath = NodePath.Of("整体", "节点");
     private static readonly PortName ContentPort = new("正文");
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "file-execution-runner-tests");
+    private readonly string _root = FixedTestRoot.Of("file-execution-runner-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
     private readonly Entry _entry = new();
 
@@ -84,7 +84,7 @@ public sealed class FileExecutionRunnerTests
         FileReadExecutionRunner runner = Reader(Parameters("missing.txt", FileReadNodeTypes.DefaultMaxChars));
         Input(node, ("任务路径", _root));
 
-        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+        (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode("File.Failed");
 
         FileExecutionReportPayload report = FileReportCodec.Decode(runner.Report);
         Assert.Equal(ExecutionReportPhase.Failed, report.Phase);
@@ -115,8 +115,7 @@ public sealed class FileExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await Reader(Parameters("missing.txt", FileReadNodeTypes.DefaultMaxChars))
             .ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("File.Failed", result.FirstError.Code);
+        result.AssertErrorCode("File.Failed");
         Assert.Contains("读取 {root}/missing.txt 失败", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -159,8 +158,7 @@ public sealed class FileExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await Reader(Parameters("../escape.txt", FileReadNodeTypes.DefaultMaxChars))
             .ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("File.Failed", result.FirstError.Code);
+        result.AssertErrorCode("File.Failed");
         Assert.Contains(
             "Path {root}/../escape.txt 不是工作区内的合法路径",
             result.FirstError.Description,
@@ -177,8 +175,7 @@ public sealed class FileExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await Reader(Parameters("in.txt", FileReadNodeTypes.DefaultMaxChars))
             .ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("File.Failed", result.FirstError.Code);
+        result.AssertErrorCode("File.Failed");
         Assert.Contains("不是工作区内的合法路径", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -237,8 +234,7 @@ public sealed class FileExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("File.Failed", result.FirstError.Code);
+        result.AssertErrorCode("File.Failed");
         Assert.Contains("写入内容超过上限 100 字符", result.FirstError.Description, StringComparison.Ordinal);
         Assert.False(_files.FileExists(Path.Combine(_root, "out.txt")));
 

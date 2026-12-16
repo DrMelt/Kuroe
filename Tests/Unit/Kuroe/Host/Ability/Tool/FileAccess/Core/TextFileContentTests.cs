@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>文本文件内容：编码与 BOM 保持、原文匹配、原文换行与行索引。</summary>
 public sealed class TextFileContentTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "text-file-content-tests");
+    private readonly string _root = FixedTestRoot.Of("text-file-content-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "读取与写入保留 UTF-8 BOM")]
@@ -309,8 +309,7 @@ public sealed class TextFileContentTests
 
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ToolErrorCodes.ReadFailed, result.FirstError.Code);
+        result.AssertErrorCode(ToolErrorCodes.ReadFailed);
         Assert.Contains("二进制", result.FirstError.Description);
     }
 
@@ -322,8 +321,7 @@ public sealed class TextFileContentTests
 
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(file));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ToolErrorCodes.ReadFailed, result.FirstError.Code);
+        result.AssertErrorCode(ToolErrorCodes.ReadFailed);
         Assert.Contains("读取失败", result.FirstError.Description);
     }
 
@@ -332,8 +330,7 @@ public sealed class TextFileContentTests
     {
         ErrorOr<TextFileContent> result = TextFileContent.Read(Scope(), ResolvedPath.FromAbsolute(Path.Combine(_root, "missing.txt")));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ToolErrorCodes.ReadFailed, result.FirstError.Code);
+        result.AssertErrorCode(ToolErrorCodes.ReadFailed);
         Assert.Contains("读取失败", result.FirstError.Description);
     }
 

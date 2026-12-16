@@ -22,8 +22,7 @@ public sealed class JsonNodeFormatTests
 
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> reference =
             Format.Read("""{ "Nodes": [ { "Label": "副本", "Use": "计划" } ] }""");
-        Assert.True(reference.IsError);
-        Assert.Contains(reference.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        reference.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝流程字段")]
@@ -32,8 +31,7 @@ public sealed class JsonNodeFormatTests
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> document =
             Format.Read("""{ "Flows": [ { "Name": "默认" } ] }""");
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowFormat);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowFormat);
     }
 
     [Fact(DisplayName = "写入保留参数并往返")]

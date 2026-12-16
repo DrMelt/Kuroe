@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.FileAccess.Contract.FilePath;
 using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Platform;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -30,10 +31,9 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<ResolvedPath> escaped = scope.Resolve(P(Path.Combine("..", "escape.txt")));
         ErrorOr<ResolvedPath> absolute = scope.Resolve(P(Path.Combine(root.Value, "..", "escape.txt")));
 
-        Assert.True(escaped.IsError);
-        Assert.Equal(ToolErrorCodes.Path, escaped.FirstError.Code);
+        escaped.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("不在工作目录内", escaped.FirstError.Description, StringComparison.Ordinal);
-        Assert.True(absolute.IsError);
+        absolute.AssertErrorCode(ToolErrorCodes.Path);
     }
 
     [Fact(DisplayName = "解析保留以点开头的名称")]
@@ -71,8 +71,7 @@ public sealed class ToolFilePathScopeTests
             P(Path.Combine("src", "secret", "token.txt")),
             access);
 
-        Assert.True(denied.IsError);
-        Assert.Equal(ToolErrorCodes.Path, denied.FirstError.Code);
+        denied.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -86,10 +85,9 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<ResolvedPath> outside = scope.Resolve(P(Path.Combine("docs", "readme.md")), access);
         ErrorOr<ResolvedPath> prefix = scope.Resolve(P(Path.Combine("src2", "readme.md")), access);
 
-        Assert.True(outside.IsError);
-        Assert.Equal(ToolErrorCodes.Path, outside.FirstError.Code);
+        outside.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("白名单", outside.FirstError.Description, StringComparison.Ordinal);
-        Assert.True(prefix.IsError);
+        prefix.AssertErrorCode(ToolErrorCodes.Path);
     }
 
     [Fact(DisplayName = "解析在没有允许列表时应用禁止")]
@@ -100,7 +98,8 @@ public sealed class ToolFilePathScopeTests
         ToolFilePathAccess access = new([], [Path.Combine("docs", "secret")]);
 
         Assert.False(scope.Resolve(P(Path.Combine("docs", "readme.md")), access).IsError);
-        Assert.True(scope.Resolve(P(Path.Combine("docs", "secret", "token.txt")), access).IsError);
+        scope.Resolve(P(Path.Combine("docs", "secret", "token.txt")), access)
+            .AssertErrorCode(ToolErrorCodes.Path);
     }
 
     [Fact(DisplayName = "校验已解析路径拒绝边界外路径")]
@@ -112,8 +111,7 @@ public sealed class ToolFilePathScopeTests
 
         ErrorOr<Success> verified = scope.Verify(outside);
 
-        Assert.True(verified.IsError);
-        Assert.Equal(ToolErrorCodes.Path, verified.FirstError.Code);
+        verified.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("不在工作目录内", verified.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -128,15 +126,14 @@ public sealed class ToolFilePathScopeTests
         ErrorOr<ResolvedPath> denied = scope.Resolve(P(Path.Combine(".KUROE", "catalog.json")), insensitive);
         ErrorOr<ResolvedPath> allowed = scope.Resolve(P(Path.Combine(".KUROE", "catalog.json")), sensitive);
 
-        Assert.True(denied.IsError);
-        Assert.Equal(ToolErrorCodes.Path, denied.FirstError.Code);
+        denied.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
         Assert.False(allowed.IsError);
     }
 
     /// <summary>临时测试根目录，路径不需要实际存在。</summary>
     private static ResolvedPath Root() =>
-        ResolvedPath.FromAbsolute(Path.Combine(Path.GetTempPath(), "kuroe-tests", "tool-file-path-scope-tests"));
+        ResolvedPath.FromAbsolute(FixedTestRoot.Of("tool-file-path-scope-tests"));
 
     private static PathArgument P(string value) =>
         PathArgument.Create(value, "path").Value;

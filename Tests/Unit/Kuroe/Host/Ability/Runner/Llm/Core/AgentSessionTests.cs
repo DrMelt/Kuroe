@@ -208,7 +208,7 @@ public sealed class AgentSessionTests
 
         ErrorOr<Success> outcome = await created.Session.AskAsync("问题", CancellationToken.None);
 
-        Assert.True(outcome.IsError);
+        outcome.AssertErrorCode("Llm.Request");
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
             ?? throw new InvalidOperationException("没有恢复数据。");
         AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
@@ -229,7 +229,7 @@ public sealed class AgentSessionTests
 
         ErrorOr<Success> outcome = await created.Session.AskAsync("问题", CancellationToken.None);
 
-        Assert.True(outcome.IsError);
+        outcome.AssertErrorCode("Llm.Request");
         List<ChatMessage> messages = created.Provider.GetMessages(created.AgentSession);
         Assert.Equal(
             "call-1",
@@ -376,7 +376,7 @@ public sealed class AgentSessionTests
         ErrorOr<ExecutionConversation> conversation = await new ExecutionConversationReader()
             .ReadAsync(new ExecutionRestoreState("unknown", "{}"), CancellationToken.None);
 
-        Assert.True(conversation.IsError);
+        conversation.AssertErrorCode("Llm.Conversation");
     }
 
     private static async Task<TestSession> CreateSession(

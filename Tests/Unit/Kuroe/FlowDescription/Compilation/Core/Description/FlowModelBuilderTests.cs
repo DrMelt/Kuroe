@@ -32,9 +32,6 @@ public sealed class FlowModelBuilderTests
 
         ErrorOr<IReadOnlyList<FlowDefinition>> compiled = compiler.Compile(document);
 
-        Assert.True(compiled.IsError);
-        Assert.Contains(
-            compiled.ErrorsOrEmptyList,
-            error => error.Code == FlowErrorCodes.FlowEntry);
+        compiled.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 }

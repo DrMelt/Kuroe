@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
@@ -22,8 +24,9 @@ public sealed class CannotCompleteReportTests
     {
         ErrorOr<CannotCompleteReport> created = CannotCompleteReport.Create(reason);
 
-        Assert.True(created.IsError);
-        Assert.Equal("无法完成原因不能为空白。", created.FirstError.Description);
+        created.AssertError(
+            ExecutionErrorCodes.Contract,
+            "无法完成原因不能为空白。");
     }
 
     [Fact(DisplayName = "构造拒绝空白原因")]

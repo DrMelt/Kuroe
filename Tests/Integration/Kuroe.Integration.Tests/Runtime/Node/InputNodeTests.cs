@@ -54,8 +54,7 @@ public sealed class InputNodeTests
         environment.Settle(id);
 
         ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "又");
-        Assert.True(answered.IsError);
-        Assert.Equal("Task.Answer", answered.FirstError.Code);
+        answered.AssertErrorCode("Task.Answer");
     }
 
     [Fact(DisplayName = "两个待输入节点按图先根序列出，回答必须点名；逐个回答后任务收口")]
@@ -71,8 +70,7 @@ public sealed class InputNodeTests
         Assert.All(pending, node => Assert.Equal(PendingKind.Answer, node.Kind));
 
         ErrorOr<Success> ambiguous = environment.Pendings.Answer(id, null, "x");
-        Assert.True(ambiguous.IsError);
-        Assert.Equal(FlowErrorCodes.TaskAnswerAmbiguous, ambiguous.FirstError.Code);
+        ambiguous.AssertErrorCode(FlowErrorCodes.TaskAnswerAmbiguous);
 
         environment.Pendings.Answer(id, "整体/输入一", "成员").ThrowIfError();
         TaskSnapshot stepped = WaitForInputs(environment, id, 1);
@@ -136,8 +134,7 @@ public sealed class InputNodeTests
         WaitForInputs(environment, id, 1);
 
         ErrorOr<Success> empty = environment.Pendings.Answer(id, null, "   ");
-        Assert.True(empty.IsError);
-        Assert.Equal(FlowErrorCodes.TaskAnswerEmpty, empty.FirstError.Code);
+        empty.AssertErrorCode(FlowErrorCodes.TaskAnswerEmpty);
 
         TaskSnapshot still = environment.Snapshot(id);
         Assert.Equal(TaskState.Running, still.State);
@@ -217,8 +214,7 @@ public sealed class InputNodeTests
         Assert.Equal(TaskState.Terminated, canceled.State);
 
         ErrorOr<Success> answered = environment.Pendings.Answer(id, null, "成员");
-        Assert.True(answered.IsError);
-        Assert.Equal("Task.Answer", answered.FirstError.Code);
+        answered.AssertErrorCode("Task.Answer");
     }
 
     [Fact(DisplayName = "容器停在输入时显示等待输入")]
@@ -295,8 +291,7 @@ public sealed class InputNodeTests
         environment.Wait(id, snapshot => snapshot.LiveExecutions == 1);
 
         ErrorOr<Success> busy = environment.Pendings.Answer(id, null, "挤进来");
-        Assert.True(busy.IsError);
-        Assert.Equal("Task.Answer", busy.FirstError.Code);
+        busy.AssertErrorCode("Task.Answer");
 
         environment.Runner.Gate.Open(reply);
 

@@ -18,8 +18,7 @@ public sealed class FlowAdvanceTests
         ErrorOr<TaskSnapshot> submitted = environment.Tasks.Submit(
             new StartInputs(new PortName("目标"), "补齐 README"), new FlowName("默认"), null);
 
-        Assert.True(submitted.IsError);
-        Assert.Contains(submitted.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowNotFound);
+        submitted.AssertErrorsContainCode(FlowErrorCodes.FlowNotFound);
     }
 
     [Fact(DisplayName = "计划与实施节点完成整条任务")]
@@ -216,8 +215,7 @@ public sealed class FlowAdvanceTests
         Assert.Equal(TaskState.Paused, (await environment.WaitAsync(id, snapshot => snapshot.State == TaskState.Paused)).State);
 
         ErrorOr<Success> rejected = environment.Pendings.Approve(id);
-        Assert.True(rejected.IsError);
-        Assert.Equal(FlowErrorCodes.TaskPaused, rejected.FirstError.Code);
+        rejected.AssertErrorCode(FlowErrorCodes.TaskPaused);
 
         environment.Tasks.ResumeTask(id).ThrowIfError();
         await environment.WaitAsync(id, _ => environment.Awaiting(id, PendingKind.Approve).Count == 1);
@@ -236,12 +234,10 @@ public sealed class FlowAdvanceTests
         environment.Wait(id, _ => environment.Registry.Find(id).ThrowIfError().Completed);
 
         ErrorOr<Success> paused = environment.Tasks.Pause(id);
-        Assert.True(paused.IsError);
-        Assert.Equal(FlowErrorCodes.TaskDoneCannotPause, paused.FirstError.Code);
+        paused.AssertErrorCode(FlowErrorCodes.TaskDoneCannotPause);
 
         ErrorOr<Success> terminated = environment.Tasks.StopTask(id);
-        Assert.True(terminated.IsError);
-        Assert.Equal(FlowErrorCodes.TaskDoneCannotTerminate, terminated.FirstError.Code);
+        terminated.AssertErrorCode(FlowErrorCodes.TaskDoneCannotTerminate);
     }
 
     [Fact(DisplayName = "活跃任务不能恢复")]
@@ -254,8 +250,7 @@ public sealed class FlowAdvanceTests
         environment.Wait(id, snapshot => snapshot.LiveExecutions > 0);
 
         ErrorOr<Success> resumed = environment.Tasks.ResumeTask(id);
-        Assert.True(resumed.IsError);
-        Assert.Equal(FlowErrorCodes.TaskNotPaused, resumed.FirstError.Code);
+        resumed.AssertErrorCode(FlowErrorCodes.TaskNotPaused);
 
         environment.Tasks.StopTask(id).ThrowIfError();
     }

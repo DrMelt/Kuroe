@@ -3,6 +3,7 @@ using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Runtime.Tests;
@@ -34,7 +35,8 @@ public sealed class FlowTemplateCatalogTests
             new Source(Template("默认", "graph")),
         ]);
 
-        Assert.True(catalog.Find(new FlowName("默认"), new FlowImplementation("graph")).IsError);
+        catalog.Find(new FlowName("默认"), new FlowImplementation("graph"))
+            .AssertErrorCode(FlowErrorCodes.FlowName);
     }
 
     private static FlowTemplateView Template(string name, string implementation) =>

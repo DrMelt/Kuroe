@@ -2,6 +2,7 @@ using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
@@ -34,8 +35,7 @@ public sealed class ExecutionResultRulesTests
             ExecutionContract.Empty,
             ExecutionOutput.FromPorts([Value(TextPort, "内容")]));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, result.FirstError.Code);
+        result.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
         Assert.Contains(SignalPort.Value, result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -68,8 +68,7 @@ public sealed class ExecutionResultRulesTests
             ExecutionContract.Empty,
             ExecutionOutput.FromContent("命令输出"));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, result.FirstError.Code);
+        result.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
         Assert.Contains(ContextPort.Value, result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -100,8 +99,7 @@ public sealed class ExecutionResultRulesTests
             ExecutionContract.Empty,
             ExecutionOutput.FromPorts([Value(TextPort, "内容")]));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, result.FirstError.Code);
+        result.AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "契约不能交回执行器端口")]
@@ -115,8 +113,7 @@ public sealed class ExecutionResultRulesTests
 
         var result = ExecutionResultRules.Assemble(request, contract, ExecutionOutput.FromPorts([]));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, result.FirstError.Code);
+        result.AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "拒绝重复与未声明端口")]
@@ -142,8 +139,7 @@ public sealed class ExecutionResultRulesTests
 
         var result = ExecutionResultRules.Assemble(request, ExecutionContract.Empty, ExecutionOutput.FromPorts([]));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, result.FirstError.Code);
+        result.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
         Assert.Contains(TextPort.Value, result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -169,8 +165,7 @@ public sealed class ExecutionResultRulesTests
             ExecutionContract.Empty,
             ExecutionOutput.FromPorts([Value(ContextPort, "上下文")]));
 
-        Assert.True(illegal.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, illegal.FirstError.Code);
+        illegal.AssertErrorCode(ExecutionErrorCodes.Contract);
 
         var legal = ExecutionResultRules.Assemble(
             request,
@@ -196,8 +191,7 @@ public sealed class ExecutionResultRulesTests
             ExecutionContract.Empty,
             ExecutionOutput.FromPorts([new ExecutionOutputValue(TextPort, "内容", Fires: false)]));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ExecutionErrorCodes.Contract, result.FirstError.Code);
+        result.AssertErrorCode(ExecutionErrorCodes.Contract);
     }
 
     [Fact(DisplayName = "执行器产出展开只接受执行器端口并校验值形状")]

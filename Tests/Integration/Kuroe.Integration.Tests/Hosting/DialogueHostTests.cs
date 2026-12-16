@@ -191,8 +191,7 @@ public sealed class DialogueHostTests
 
         ErrorOr<Success> second = await environment.Dialogue.SendAsync(session.Id, "第二问");
 
-        Assert.True(second.IsError, "第二问应被拒绝。");
-        Assert.Equal("Dialogue.Busy", second.FirstError.Code);
+        second.AssertErrorCode("Dialogue.Busy");
         Assert.Contains("正在执行", second.FirstError.Description, StringComparison.Ordinal);
 
         environment.Runner.Gate.ClearHolds();
@@ -464,7 +463,7 @@ public sealed class DialogueHostTests
 
         await WaitUntilSettledAsync(execution);
         Assert.Equal(ExecutionState.Interrupted, execution.State);
-        Assert.True((await running.WaitAsync(TestContext.Current.CancellationToken)).IsError);
+        (await running.WaitAsync(TestContext.Current.CancellationToken)).AssertErrorCode("Task.Ask");
 
         lock (owner.Gate)
         {

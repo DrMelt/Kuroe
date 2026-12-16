@@ -68,8 +68,7 @@ public sealed class WiringTests
 
         ErrorOr<KuroeComposition> startup = Compose(new ServiceCollection(), files);
 
-        Assert.True(startup.IsError);
-        Assert.Equal(ErrorCodes.ToolDuplicate, startup.FirstError.Code);
+        startup.AssertErrorCode(ErrorCodes.ToolDuplicate);
     }
 
     [Fact(DisplayName = "命令工具与内置调用名冲突时启动失败")]

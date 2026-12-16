@@ -316,8 +316,7 @@ public sealed class StaticPortTests
             string.Join("；", expanded.ErrorsOrEmptyList.Select(error => error.Description)));
 
         ErrorOr<FlowGraph> compiled = Compiler.Compile(Assert.Single(expanded.Value));
-        Assert.True(compiled.IsError);
-        Assert.Contains(compiled.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        compiled.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "执行节点静态输入的默认值在读取端口时解析")]

@@ -13,6 +13,7 @@ using Kuroe.Host.Composition.Tests.Support;
 using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.FlowIntegration.Library.FileSystem;
 using Kuroe.Host.FlowIntegration.GraphFlow;
+using Kuroe.TestSupport;
 using Xunit;
 using Kuroe.FlowDescription.Compilation.Library;
 
@@ -33,7 +34,7 @@ public sealed class FlowLibraryTests
             FlowFailure failure = Assert.Single(library.Failures);
             Assert.Equal("待输入", failure.Name.Value);
             Assert.Contains(failure.Errors, error => error.Code == FlowErrorCodes.FlowEntry);
-            Assert.True(catalog.FindCompiled(new FlowName("待输入")).IsError);
+            catalog.FindCompiled(new FlowName("待输入")).AssertErrorCode(FlowErrorCodes.FlowEntry);
         });
     }
 
@@ -51,8 +52,7 @@ public sealed class FlowLibraryTests
             Assert.Empty(catalog.All());
             Assert.Empty(catalog.Failures);
             var found = catalog.FindCompiled(name);
-            Assert.True(found.IsError);
-            Assert.Contains(found.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowComposition);
+            found.AssertErrorsContainCode(FlowErrorCodes.FlowComposition);
         });
     }
 
@@ -76,7 +76,7 @@ public sealed class FlowLibraryTests
     private static void WithLibraryFiles(
         Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, TestSupport.InMemoryWorkspaceFiles, string> check)
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "flow-library-tests");
+        string root = FixedTestRoot.Of("flow-library-tests");
         string config = Path.Combine(root, ".kuroe");
         string flowsFile = Path.Combine(config, "flows.flow.json");
         TestSupport.InMemoryWorkspaceFiles files = new();

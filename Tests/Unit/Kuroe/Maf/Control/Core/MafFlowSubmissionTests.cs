@@ -14,6 +14,7 @@ using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Maf.Control.Tests;
 
@@ -32,7 +33,7 @@ public sealed class MafFlowSubmissionTests
     [InlineData("成员/目标", Label = "含斜杠")]
     public void StepIdRejectsInvalidText(string value)
     {
-        Assert.True(MafNodeId.Create(value).IsError);
+        MafNodeId.Create(value).AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "步骤标识去掉两侧空白")]
@@ -44,7 +45,7 @@ public sealed class MafFlowSubmissionTests
     [Fact(DisplayName = "步骤标识不能使用开始执行器的保留标识")]
     public void StepIdRejectsTheStartExecutorId()
     {
-        Assert.True(MafNodeId.Create(MafFlowDefinition.StartExecutorId).IsError);
+        MafNodeId.Create(MafFlowDefinition.StartExecutorId).AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "路径不同的节点标识不会拼接成同一标识")]
@@ -61,8 +62,7 @@ public sealed class MafFlowSubmissionTests
     {
         ErrorOr<FlowSubmission> prepared = Submit([]);
 
-        Assert.True(prepared.IsError);
-        Assert.Contains(prepared.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContainCode(FlowErrorCodes.TaskInput);
     }
 
     [Fact(DisplayName = "准备拒绝未知开始端口")]
@@ -74,7 +74,7 @@ public sealed class MafFlowSubmissionTests
             new StartInput(new PortName("其他"), "多余"),
         ]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.TaskInput);
     }
 
     [Fact(DisplayName = "准备填充声明的默认值")]
@@ -95,7 +95,7 @@ public sealed class MafFlowSubmissionTests
             new StartInput(new PortName("目标"), "做点事"),
         ]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.TaskInput);
     }
 
     [Fact(DisplayName = "准备用当前模型补入模型开始端口")]
@@ -208,8 +208,7 @@ public sealed class MafFlowSubmissionTests
             new MafFlowCatalog([flow]),
             new UnusedGateway()).Restore(record);
 
-        Assert.True(restored.IsError);
-        Assert.Contains(restored.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.RecordFormat);
+        restored.AssertErrorsContainCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "恢复的执行器身份与报告取自执行记录")]
@@ -238,8 +237,7 @@ public sealed class MafFlowSubmissionTests
             new RecordingGateway(),
             Record(TestFlow.Definition(), TestFlow.Executor, report));
 
-        Assert.True(restored.IsError);
-        Assert.Contains(restored.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.RecordFormat);
+        restored.AssertErrorsContainCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "恢复拒绝执行器身份与步骤不一致的记录")]
@@ -251,8 +249,7 @@ public sealed class MafFlowSubmissionTests
             new RecordingGateway(),
             Record(TestFlow.Definition(), new ExecutorIdentity("其他执行器"), report));
 
-        Assert.True(restored.IsError);
-        Assert.Contains(restored.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.RecordFormat);
+        restored.AssertErrorsContainCode(FlowErrorCodes.RecordFormat);
     }
 
     /// <summary>按给定执行器与报告建立一条只有一个已收口执行的存档。</summary>
@@ -354,7 +351,7 @@ public sealed class MafFlowSubmissionTests
                 []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "准备拒绝非法步骤标识")]
@@ -366,7 +363,7 @@ public sealed class MafFlowSubmissionTests
                 []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "准备拒绝目标工厂错误")]
@@ -382,7 +379,7 @@ public sealed class MafFlowSubmissionTests
             Definition([step], []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode("Maf.Invocation");
     }
 
     [Fact(DisplayName = "准备拒绝目标标识不匹配")]
@@ -398,8 +395,7 @@ public sealed class MafFlowSubmissionTests
             Definition([step], []),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        Assert.True(prepared.IsError);
-        Assert.Contains(prepared.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowComposition);
+        prepared.AssertErrorsContainCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "准备拒绝连接缺失步骤")]
@@ -411,7 +407,7 @@ public sealed class MafFlowSubmissionTests
                 [Edge("唯一", "不存在")]),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "准备接受多个上游")]
@@ -441,7 +437,7 @@ public sealed class MafFlowSubmissionTests
                 []),
             [new StartInput(new PortName("目标"), "做点事")]);
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "无模型步骤的流程不要求模型")]
@@ -502,8 +498,7 @@ public sealed class MafFlowSubmissionTests
             new StartInput(MafFlowDefinition.ModelPort, "test-model"),
         ]);
 
-        Assert.True(prepared.IsError);
-        Assert.Contains(prepared.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContainCode(FlowErrorCodes.TaskInput);
     }
 
     [Fact(DisplayName = "不承载内容的开始端口拒绝提交输入")]
@@ -524,8 +519,7 @@ public sealed class MafFlowSubmissionTests
             new StartInput(MafFlowDefinition.ModelPort, "test-model"),
         ]);
 
-        Assert.True(prepared.IsError);
-        Assert.Contains(prepared.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.TaskInput);
+        prepared.AssertErrorsContainCode(FlowErrorCodes.TaskInput);
     }
 
     [Fact(DisplayName = "准备拒绝从入口不可达的步骤")]
@@ -541,8 +535,7 @@ public sealed class MafFlowSubmissionTests
                 [Edge(Member, Target), Edge(Target, Member)]),
             [new StartInput(MafFlowDefinition.ModelPort, "test-model")]);
 
-        Assert.True(prepared.IsError);
-        Assert.Contains(prepared.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowComposition);
+        prepared.AssertErrorsContainCode(FlowErrorCodes.FlowComposition);
     }
 
     [Fact(DisplayName = "记录编解码拒绝非法分段")]
@@ -552,8 +545,8 @@ public sealed class MafFlowSubmissionTests
         using JsonDocument document = JsonDocument.Parse("{}");
         FlowRecordData empty = new(document.RootElement, document.RootElement);
 
-        Assert.True(codec.ReadDefinition(empty).IsError);
-        Assert.True(codec.ReadState(empty).IsError);
+        codec.ReadDefinition(empty).AssertErrorCode(FlowErrorCodes.RecordFormat);
+        codec.ReadState(empty).AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "记录编解码只处理 Maf 流程种类")]

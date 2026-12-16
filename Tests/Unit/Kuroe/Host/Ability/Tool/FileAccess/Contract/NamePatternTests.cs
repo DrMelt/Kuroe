@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -11,7 +13,7 @@ public sealed class NamePatternTests
     {
         foreach (string? pattern in new[] { null, string.Empty, " ", "a/b", "a\\b", ".", ".." })
         {
-            Assert.True(NamePattern.Create(pattern).IsError);
+            NamePattern.Create(pattern).AssertErrorCode(ToolErrorCodes.Argument);
         }
     }
 

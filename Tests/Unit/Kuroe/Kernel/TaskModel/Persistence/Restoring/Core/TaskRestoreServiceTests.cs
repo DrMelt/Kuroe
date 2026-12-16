@@ -5,6 +5,7 @@ using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.Restoring.Tests;

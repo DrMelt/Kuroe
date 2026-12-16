@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.FileSystem.Tests;
@@ -49,8 +50,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
         first.TryAcquire(id).ThrowIfError();
         ErrorOr<Success> busy = second.TryAcquire(id);
 
-        Assert.True(busy.IsError);
-        Assert.Equal(FlowErrorCodes.TaskLease, busy.FirstError.Code);
+        busy.AssertErrorCode(FlowErrorCodes.TaskLease);
         Assert.Equal(ErrorType.Conflict, busy.FirstError.Type);
 
         first.Release(id);
@@ -66,8 +66,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
         store.TryAcquire(id).ThrowIfError();
         ErrorOr<Success> second = store.TryAcquire(id);
 
-        Assert.True(second.IsError);
-        Assert.Equal(FlowErrorCodes.TaskLease, second.FirstError.Code);
+        second.AssertErrorCode(FlowErrorCodes.TaskLease);
         Assert.Equal(ErrorType.Conflict, second.FirstError.Type);
     }
 
@@ -117,8 +116,7 @@ public sealed class FileTaskLeaseStoreTests : IDisposable
 
         ErrorOr<Success> acquired = store.TryAcquire(new TaskId(13));
 
-        Assert.True(acquired.IsError);
-        Assert.Equal(FlowErrorCodes.TaskLease, acquired.FirstError.Code);
+        acquired.AssertErrorCode(FlowErrorCodes.TaskLease);
         Assert.Equal(ErrorType.Failure, acquired.FirstError.Type);
     }
 

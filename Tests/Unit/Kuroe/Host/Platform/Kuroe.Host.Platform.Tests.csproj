@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
+    <ProjectReference Include="..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
   </ItemGroup>
 
 </Project>

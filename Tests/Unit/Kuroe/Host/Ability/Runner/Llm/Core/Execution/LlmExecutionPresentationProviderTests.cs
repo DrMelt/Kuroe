@@ -91,8 +91,7 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(LlmExecutionReports.Executor, ExecutionReport.NotRecorded(LlmExecutionReports.Executor)));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "其它执行器的报告格式按格式错误报出")]
@@ -103,8 +102,7 @@ public sealed class LlmExecutionPresentationProviderTests
                 LlmExecutionReports.Executor,
                 new ExecutionReport(LlmExecutionReports.Executor, "other.execution.report.v1", "{}")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "负载不可读按格式错误报出")]
@@ -115,8 +113,7 @@ public sealed class LlmExecutionPresentationProviderTests
                 LlmExecutionReports.Executor,
                 new ExecutionReport(LlmExecutionReports.Executor, LlmExecutionReports.Format, "不是 JSON")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "空负载按格式错误报出")]
@@ -127,8 +124,7 @@ public sealed class LlmExecutionPresentationProviderTests
                 LlmExecutionReports.Executor,
                 new ExecutionReport(LlmExecutionReports.Executor, LlmExecutionReports.Format, "null")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     private static FlowPresentationSection Section(

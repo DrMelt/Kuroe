@@ -131,8 +131,7 @@ public sealed class JsonOutputValidationTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "流程文件里的形状错误按流程作用域报出")]
@@ -146,7 +145,7 @@ public sealed class JsonOutputValidationTests
             }
             """);
 
-        Assert.True(document.IsError);
+        document.AssertErrorCode(FlowErrorCodes.FlowEntry);
         Error error = Assert.Single(document.ErrorsOrEmptyList);
         Assert.Equal(FlowErrorCodes.FlowEntry, error.Code);
         Assert.Equal("流程 默认 的节点 实施：输出校验规则 必交 的 All 至少要写一个表达式。", error.Description);
@@ -174,7 +173,7 @@ public sealed class JsonOutputValidationTests
     {
         ErrorOr<IReadOnlyList<NodeDefinitionDescription>> document = Nodes.Read(file);
 
-        Assert.True(document.IsError);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
         Assert.Contains(document.ErrorsOrEmptyList, error =>
             error.Code == FlowErrorCodes.FlowEntry
             && error.Description.StartsWith("节点库定义 写作：", StringComparison.Ordinal)

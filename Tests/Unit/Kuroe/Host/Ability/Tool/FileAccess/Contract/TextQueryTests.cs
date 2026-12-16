@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.FileAccess.Contract.Tests;
@@ -10,8 +11,8 @@ public sealed class TextQueryTests
     [Fact(DisplayName = "创建拒绝空模式")]
     public void CreateRejectsAnEmptyPattern()
     {
-        Assert.True(TextQuery.Create(string.Empty).IsError);
-        Assert.True(TextQuery.Create(null).IsError);
+        TextQuery.Create(string.Empty).AssertErrorCode(ToolErrorCodes.Argument);
+        TextQuery.Create(null).AssertErrorCode(ToolErrorCodes.Argument);
     }
 
     [Fact(DisplayName = "创建模式默认使用字面模式")]
@@ -64,8 +65,7 @@ public sealed class TextQueryTests
 
         ErrorOr<ITextPattern> pattern = query.Value.CreatePattern();
 
-        Assert.True(pattern.IsError);
-        Assert.Equal(ToolErrorCodes.Argument, pattern.FirstError.Code);
+        pattern.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("pattern", pattern.FirstError.Description);
     }
 }

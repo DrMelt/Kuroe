@@ -1,7 +1,9 @@
 using Xunit;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
 
@@ -19,8 +21,8 @@ public sealed class ExecutionPortTests
     [Fact(DisplayName = "创建拒绝空白或 at 符号")]
     public void CreateRejectsBlankOrAtSign()
     {
-        Assert.True(ExecutionPortName.Create("   ").IsError);
-        Assert.True(ExecutionPortName.Create("input@host").IsError);
+        ExecutionPortName.Create("   ").AssertErrorCode(ExecutionErrorCodes.Port);
+        ExecutionPortName.Create("input@host").AssertErrorCode(ExecutionErrorCodes.Port);
     }
 
     [Fact(DisplayName = "请求保留执行端口与值")]

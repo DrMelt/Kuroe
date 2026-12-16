@@ -4,6 +4,7 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
@@ -53,8 +54,7 @@ public sealed class ExecutionOutputRulesTests
 
         ErrorOr<Success> complete = ExecutionOutputRules.EnsureComplete(request, ExecutionOutputCache.Empty);
 
-        Assert.True(complete.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, complete.FirstError.Code);
+        complete.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
         Assert.Contains(Optional.Value, complete.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -65,8 +65,7 @@ public sealed class ExecutionOutputRulesTests
 
         ErrorOr<Success> complete = ExecutionOutputRules.EnsureComplete(request, ExecutionOutputCache.Empty);
 
-        Assert.True(complete.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, complete.FirstError.Code);
+        complete.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
     }
 
     private static ExecutionRequest Request(params ExecutionOutputPort[] ports) =>

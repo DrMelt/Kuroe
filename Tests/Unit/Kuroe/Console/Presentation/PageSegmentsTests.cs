@@ -1,6 +1,7 @@
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
 using Kuroe.Kernel.Presentation.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Presentation;
@@ -109,8 +110,7 @@ public sealed class PageSegmentsTests
 
         // 对话形态没有工作区时返回错误
         var missing = shapes.Of(FlowPageShapes.Chat, segments);
-        Assert.True(missing.IsError);
-        Assert.Equal(TuiErrorCodes.PageShape, missing.FirstError.Code);
+        missing.AssertErrorCode(TuiErrorCodes.PageShape);
     }
 
     [Fact(DisplayName = "树节点保留语义色调")]

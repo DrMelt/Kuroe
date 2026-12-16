@@ -16,6 +16,7 @@ using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.TestSupport;
 
 namespace Kuroe.Kernel.TaskModel.Runtime.Tests;
 
@@ -55,7 +56,7 @@ public sealed class CodeFlowExecutionTests
 
         ErrorOr<Success> run = await Harness.RunAsync(execution, new ThrowingRunnerFactory());
 
-        Assert.True(run.IsError);
+        run.AssertErrorCode("Execution.Dispatch");
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
 

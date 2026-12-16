@@ -56,8 +56,7 @@ public sealed class WorkTaskTests
 
         ErrorOr<Success> paused = task.UnderLock(task.Pause);
 
-        Assert.True(paused.IsError);
-        Assert.Equal(FlowErrorCodes.TaskDoneCannotPause, paused.FirstError.Code);
+        paused.AssertErrorCode(FlowErrorCodes.TaskDoneCannotPause);
     }
 
     [Fact(DisplayName = "终止拒绝已完成任务")]
@@ -68,8 +67,7 @@ public sealed class WorkTaskTests
 
         ErrorOr<Success> terminated = task.UnderLock(task.Terminate);
 
-        Assert.True(terminated.IsError);
-        Assert.Equal(FlowErrorCodes.TaskDoneCannotTerminate, terminated.FirstError.Code);
+        terminated.AssertErrorCode(FlowErrorCodes.TaskDoneCannotTerminate);
     }
 
     [Fact(DisplayName = "构造只绑定一次状态")]

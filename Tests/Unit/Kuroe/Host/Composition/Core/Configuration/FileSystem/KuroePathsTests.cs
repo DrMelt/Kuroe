@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Platform;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Composition.Tests.Configuration.FileSystem;
@@ -40,8 +41,7 @@ public sealed class KuroePathsTests
     {
         ErrorOr<KuroePaths> result = KuroePaths.Resolve("bad\u0000path");
 
-        Assert.True(result.IsError);
-        Assert.Equal(ErrorCodes.WorkDirectoryInvalid, result.FirstError.Code);
+        result.AssertErrorCode(ErrorCodes.WorkDirectoryInvalid);
         Assert.Contains("不是合法路径", result.FirstError.Description);
     }
 }

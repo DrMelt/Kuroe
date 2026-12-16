@@ -1,5 +1,6 @@
 using Kuroe.Cli.CommandGroup;
 using Kuroe.Cli.Tests.Support;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.CommandGroup;
@@ -110,8 +111,7 @@ public sealed class ExampleCommandsTests
             Path.Combine("..", "outside.flow.json"),
             CliFlows.Done);
 
-        Assert.True(imported.IsError);
-        Assert.Equal(FlowErrorCodes.FlowInvalidPath, imported.FirstError.Code);
+        imported.AssertErrorCode(FlowErrorCodes.FlowInvalidPath);
         Assert.Contains("越出配置目录", imported.FirstError.Description, StringComparison.Ordinal);
     }
 

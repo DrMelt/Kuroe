@@ -1,6 +1,7 @@
 using Kuroe.Host.Ability.Tool.FileAccess.Contract;
 using Kuroe.Host.Ability.Tool.Implementation.File.Output;
 using Kuroe.Host.Platform;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests.Output;
@@ -8,7 +9,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File.Tests.Output;
 /// <summary>搜索匹配列表文本：文件分组、相对路径、行号与展示窗口。</summary>
 public sealed class SearchMatchListTextTests
 {
-    private static readonly string RootDirectory = Path.Combine(Path.GetTempPath(), "kuroe-tests", "root");
+    private static readonly string RootDirectory = FixedTestRoot.Of("root");
     private static readonly ResolvedPath Root = ResolvedPath.FromAbsolute(RootDirectory);
 
     [Fact(DisplayName = "匹配列表文本按文件分组并给出行号")]

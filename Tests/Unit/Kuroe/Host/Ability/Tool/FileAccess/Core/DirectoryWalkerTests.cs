@@ -11,7 +11,7 @@ namespace Kuroe.Host.Ability.Tool.FileAccess.Tests;
 /// <summary>目录遍历：深度、类型过滤、名称筛选与排序。</summary>
 public sealed class DirectoryWalkerTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "directory-walker-tests");
+    private readonly string _root = FixedTestRoot.Of("directory-walker-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     [Fact(DisplayName = "深度为一只列直接子项")]
@@ -122,8 +122,7 @@ public sealed class DirectoryWalkerTests
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
             new DirectoryWalker(Scope()).Walk(P("a.txt"), 1, DirectoryKind.All, FileFilter.Empty);
 
-        Assert.True(entries.IsError);
-        Assert.Equal(ToolErrorCodes.Path, entries.FirstError.Code);
+        entries.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("是文件", entries.FirstError.Description);
     }
 
@@ -133,8 +132,7 @@ public sealed class DirectoryWalkerTests
         ErrorOr<IReadOnlyList<DirectoryTreeEntry>> entries =
             new DirectoryWalker(Scope()).Walk(P("nope"), 1, DirectoryKind.All, FileFilter.Empty);
 
-        Assert.True(entries.IsError);
-        Assert.Equal(ToolErrorCodes.Path, entries.FirstError.Code);
+        entries.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("不存在", entries.FirstError.Description);
     }
 

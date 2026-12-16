@@ -312,8 +312,7 @@ public sealed class GitToolsTests
 
         ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("nameOnly", true), ("nameStatus", true))));
 
-        Assert.True(result.IsError);
-        Assert.Equal(ToolErrorCodes.Argument, result.FirstError.Code);
+        result.AssertErrorCode(ToolErrorCodes.Argument);
         Assert.Contains("只能给出一个", result.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -608,8 +607,7 @@ public sealed class GitToolsTests
 
         ErrorOr<ToolPayload> result = tool.Function.Invoke(new ToolCallArguments(Given(("paths", MagicPaths))));
 
-        Assert.True(result.IsError);
-        Assert.Equal("路径参数 paths 不能以 : 开头。", result.FirstError.Description);
+        result.AssertError(ToolErrorCodes.Argument, "路径参数 paths 不能以 : 开头。");
     }
 
     [Fact(DisplayName = "切换携带分支与可选创建")]
@@ -812,7 +810,7 @@ public sealed class GitToolsTests
     {
         ErrorOr<IReadOnlyList<string>> argv = Definition(path).CommandLine(CommandToolInput.FromValues(values));
 
-        Assert.True(argv.IsError);
+        argv.AssertErrorCode(ToolErrorCodes.Argument);
 
         return argv.FirstError.Description;
     }

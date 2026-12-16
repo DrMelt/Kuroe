@@ -176,7 +176,6 @@ public sealed class FlowImportTests
 
         ErrorOr<FlowImport> imported = environment.Flows.Import("reuse.flow.json");
 
-        Assert.True(imported.IsError);
         Assert.Equal([FlowErrorCodes.FlowEntry], imported.ErrorsOrEmptyList.Select(error => error.Code));
     }
 

@@ -151,8 +151,7 @@ public sealed class JsonFlowFormatTests
         ErrorOr<IReadOnlyList<FlowEntry>> document =
             Format.Read("""{ "Nodes": [ { "Name": "计划", "Kind": "Llm" } ] }""");
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowFormat);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowFormat);
     }
 
     [Fact(DisplayName = "读取拒绝旧的常量字段")]
@@ -164,8 +163,7 @@ public sealed class JsonFlowFormatTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝带名称但没有标签的引用")]
@@ -175,8 +173,7 @@ public sealed class JsonFlowFormatTests
             { "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }], "Root": { "Name": "整体", "Kind": "Container", "Nodes": [ { "Name": "副本", "Use": "计划" } ] } } ] }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "来源条件往返")]
@@ -217,8 +214,7 @@ public sealed class JsonFlowFormatTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝绑定条件对象")]
@@ -230,8 +226,7 @@ public sealed class JsonFlowFormatTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝没有引用的来源")]
@@ -243,8 +238,7 @@ public sealed class JsonFlowFormatTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝未知来源键")]
@@ -256,8 +250,7 @@ public sealed class JsonFlowFormatTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     [Fact(DisplayName = "读取拒绝非文本来源条件")]
@@ -269,8 +262,7 @@ public sealed class JsonFlowFormatTests
             }
             """);
 
-        Assert.True(document.IsError);
-        Assert.Contains(document.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        document.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     private static T Ok<T>(ErrorOr<T> result)

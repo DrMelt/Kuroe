@@ -8,6 +8,7 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.ContractTool.Tests;
@@ -48,8 +49,7 @@ public sealed class WithdrawCannotCompleteToolTests
         ErrorOr<ToolPayload> result = tool.Function
             .Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
 
-        Assert.True(result.IsError);
-        Assert.Equal("CannotComplete.Reason", result.FirstError.Code);
+        result.AssertErrorCode("CannotComplete.Reason");
         Assert.Equal("本轮没有上报无法完成。", result.FirstError.Description);
     }
 

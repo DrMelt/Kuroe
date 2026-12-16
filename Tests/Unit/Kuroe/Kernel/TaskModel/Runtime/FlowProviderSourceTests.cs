@@ -7,6 +7,7 @@ using Kuroe.Kernel.TaskModel.Runtime.Persistence;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Runtime.Tests;
@@ -37,7 +38,7 @@ public sealed class FlowProviderSourceTests
 
         ErrorOr<FlowProvider> found = source.Find(CodeRecord("missing").Identity);
 
-        Assert.True(found.IsError);
+        found.AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "同一身份的多个提供方被拒绝")]
@@ -47,7 +48,7 @@ public sealed class FlowProviderSourceTests
 
         ErrorOr<FlowProvider> found = source.Find(CodeRecord("same").Identity);
 
-        Assert.True(found.IsError);
+        found.AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "名称解析到拥有它的提供方")]
@@ -69,7 +70,7 @@ public sealed class FlowProviderSourceTests
         FlowProvider second = Provider("共享", "maf");
         FlowProviderSource source = new([first, second]);
 
-        Assert.True(source.Resolve(new FlowName("共享")).IsError);
+        source.Resolve(new FlowName("共享")).AssertErrorCode(FlowErrorCodes.FlowName);
         Assert.Same(second, source.Resolve(new FlowName("共享"), new FlowImplementation("maf")).Value);
         Assert.Equal(2, source.FindAll(new FlowName("共享")).Count);
     }

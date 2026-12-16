@@ -53,8 +53,7 @@ public sealed class CommandExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Command.Failed", result.FirstError.Code);
+        result.AssertErrorCode("Command.Failed");
         Assert.Contains("退出码 2", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains("错误", result.FirstError.Description, StringComparison.Ordinal);
     }
@@ -90,7 +89,7 @@ public sealed class CommandExecutionRunnerTests
         FakeProcessRunner process = new FakeProcessRunner().Returns("部分输出", timedOut: true);
         CommandExecutionRunner runner = Runner(Parameters(), process);
 
-        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+        (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode("Command.Failed");
 
         CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
         Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
@@ -106,7 +105,7 @@ public sealed class CommandExecutionRunnerTests
         FakeProcessRunner process = new FakeProcessRunner().Throws("无法启动 dotnet。");
         CommandExecutionRunner runner = Runner(Parameters(), process);
 
-        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+        (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode("Command.Failed");
 
         CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
         Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
@@ -122,7 +121,7 @@ public sealed class CommandExecutionRunnerTests
         FakeProcessRunner process = new FakeProcessRunner().Returns("错误", exitCode: 2);
         CommandExecutionRunner runner = Runner(Parameters(failOnNonZeroExitCode: true), process);
 
-        Assert.True((await runner.ExecuteAsync(CancellationToken.None)).IsError);
+        (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode("Command.Failed");
 
         CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
         Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
@@ -154,8 +153,7 @@ public sealed class CommandExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Command.Failed", result.FirstError.Code);
+        result.AssertErrorCode("Command.Failed");
         Assert.Equal("命令在 5 秒内未结束，已终止。", result.FirstError.Description);
     }
 
@@ -184,8 +182,7 @@ public sealed class CommandExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Command.Failed", result.FirstError.Code);
+        result.AssertErrorCode("Command.Failed");
         Assert.Equal("无法启动 dotnet。", result.FirstError.Description);
     }
 
@@ -239,8 +236,7 @@ public sealed class CommandExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Command.Failed", result.FirstError.Code);
+        result.AssertErrorCode("Command.Failed");
         Assert.Contains("含未映射的变量 missing", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(0, process.Calls);
     }
@@ -281,8 +277,7 @@ public sealed class CommandExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Command.Failed", result.FirstError.Code);
+        result.AssertErrorCode("Command.Failed");
         Assert.Contains(
             "WorkingPath {root}/../escape 不是工作区内的合法路径",
             result.FirstError.Description,
@@ -347,8 +342,7 @@ public sealed class CommandExecutionRunnerTests
 
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Command.Failed", result.FirstError.Code);
+        result.AssertErrorCode("Command.Failed");
         Assert.Contains("不是工作区内的合法路径", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(0, process.Calls);
     }

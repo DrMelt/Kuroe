@@ -9,7 +9,7 @@ namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
 /// <summary>hostStartInputs.json 的读取：文件不存在或空对象没有表项，结构、名字与值的问题一次给全。</summary>
 public sealed class HostStartInputsStoreTests
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "host-start-inputs-store-tests");
+    private readonly string _root = FixedTestRoot.Of("host-start-inputs-store-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
     private string FilePath => Path.Combine(_root, "hostStartInputs.json");
@@ -44,7 +44,7 @@ public sealed class HostStartInputsStoreTests
     {
         ErrorOr<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> loaded = TryLoad("{");
 
-        Assert.True(loaded.IsError);
+        loaded.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Contains("hostStartInputs.json", loaded.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -134,7 +134,7 @@ public sealed class HostStartInputsStoreTests
             new FlowName("快速开始"),
             new Dictionary<PortName, string> { [new PortName("模型")] = "MODEL" });
 
-        Assert.True(written.IsError);
+        written.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Contains("开始输入表已存在", written.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(existing, _files.ReadText(FilePath));
     }

@@ -110,7 +110,7 @@ public sealed class RestoreTests
 
         Assert.Equal(TaskState.Blocked, blocked.State);
         Assert.False(Assert.Single(blocked.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
-        Assert.True(environment.Tasks.ResumeTask(id).IsError);
+        environment.Tasks.ResumeTask(id).AssertErrorCode(FlowErrorCodes.TaskNotPaused);
     }
 
     [Fact(DisplayName = "停止执行中断并保留恢复数据")]
@@ -207,7 +207,7 @@ public sealed class RestoreTests
         Assert.Null(second.RestoreData);
         Assert.False(Assert.Single(blocked.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
         Assert.Equal(2, environment.Runner.Starts.Count);
-        Assert.True(environment.Tasks.ResumeTask(id).IsError);
+        environment.Tasks.ResumeTask(id).AssertErrorCode(FlowErrorCodes.TaskNotPaused);
     }
 
     [Fact(DisplayName = "待处理目标与恢复并存并在恢复后保留")]
@@ -239,7 +239,7 @@ public sealed class RestoreTests
         environment.Wait(id, _ => environment.Awaiting(id, PendingKind.Answer).Count == 1);
         environment.Tasks.Pause(id).ThrowIfError();
 
-        Assert.True(environment.Tasks.Rerun(id).IsError);
+        environment.Tasks.Rerun(id).AssertErrorCode("Task.Rerun");
         Assert.Equal(TaskState.Paused, environment.Snapshot(id).State);
     }
 
@@ -279,7 +279,7 @@ public sealed class RestoreTests
         Assert.Equal(ExecutionState.Interrupted, terminatedExecution.State);
         Assert.NotNull(terminatedExecution.RestoreData);
         Assert.DoesNotContain(terminated.View.Steps, step => step.State == FlowItemState.Blocked);
-        Assert.True(environment.Tasks.ResumeTask(id).IsError);
+        environment.Tasks.ResumeTask(id).AssertErrorCode(FlowErrorCodes.TaskTerminated);
 
         environment.Runner.Gate.ClearHolds();
     }

@@ -2,6 +2,7 @@ using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Host.Platform;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.FlowIntegration.HostInput.Tests;
@@ -53,8 +54,7 @@ public sealed class HostStartInputsTests
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((new PortName("未声明"), StartSources.Workspace)).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, resolved.FirstError.Code);
+        resolved.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Equal("流程 默认 的开始入口没有声明开始输入表里的端口 未声明。", resolved.FirstError.Description);
     }
 
@@ -64,7 +64,7 @@ public sealed class HostStartInputsTests
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((FixedPort, StartSources.Workspace)).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
+        resolved.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Equal("流程 默认 的开始端口 环境 带固定值，不能由宿主给值。", resolved.FirstError.Description);
     }
 
@@ -86,7 +86,7 @@ public sealed class HostStartInputsTests
             Table((trigger, StartSources.Workspace))
                 .Resolve(Name, Ports(new HostStartPort(trigger, null, CarriesText: false)));
 
-        Assert.True(resolved.IsError);
+        resolved.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Equal("流程 默认 的开始端口 触发 不是 Text 端口，不能由宿主给值。", resolved.FirstError.Description);
     }
 
@@ -96,7 +96,7 @@ public sealed class HostStartInputsTests
         ErrorOr<IReadOnlyDictionary<PortName, string>> resolved =
             Table((StartPath, "NOT_AN_INPUT")).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
+        resolved.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Equal("流程 默认 的开始端口 启动路径 引用了不受支持的宿主输入 NOT_AN_INPUT。", resolved.FirstError.Description);
     }
 
@@ -108,7 +108,7 @@ public sealed class HostStartInputsTests
             (FixedPort, StartSources.Task),
             (Model, "NOT_AN_INPUT")).Resolve(Name, Ports());
 
-        Assert.True(resolved.IsError);
+        resolved.AssertErrorCode(ErrorCodes.TaskStartInput);
         Assert.Equal(3, resolved.ErrorsOrEmptyList.Count);
     }
 
@@ -119,8 +119,7 @@ public sealed class HostStartInputsTests
             new Dictionary<string, IReadOnlyDictionary<string, string>> { ["  "] = new Dictionary<string, string>() },
             StartSources.Supported);
 
-        Assert.True(created.IsError);
-        Assert.Equal(ErrorCodes.TaskStartInput, created.FirstError.Code);
+        created.AssertErrorCode(ErrorCodes.TaskStartInput);
     }
 
     private static HostStartInputs Table(params (PortName Port, string Input)[] entries) =>

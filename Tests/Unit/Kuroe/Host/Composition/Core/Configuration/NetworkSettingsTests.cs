@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Kuroe.Host.Composition.Configuration.Model;
 using Kuroe.Host.Composition.Tests.Support;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Composition.Tests.Configuration;
@@ -57,35 +58,31 @@ public sealed class NetworkSettingsTests
     [InlineData("none", Label = "无代理")]
     public void InvalidProxyValuesAreRejected(string value)
     {
-        Assert.True(NetworkSettings.From(Section(value)).IsError);
+        NetworkSettings.From(Section(value)).AssertErrorCode("Settings.Proxy");
     }
 
-    [Fact(DisplayName = "应用把配置的代理写入进程默认")]
-    public void ApplyWritesTheConfiguredProxyToTheProcessDefault()
+    [Fact(DisplayName = "应用把配置的代理交给给定的写入动作")]
+    public void ApplyHandsTheConfiguredProxyToTheWriter()
     {
-        IWebProxy original = HttpClient.DefaultProxy;
-        try
-        {
-            NetworkSettings.From(Section("http://127.0.0.1:7890")).ThrowIfError().Apply();
+        IWebProxy? assigned = null;
 
-            WebProxy applied = Assert.IsType<WebProxy>(HttpClient.DefaultProxy);
+        NetworkSettings.From(Section("http://127.0.0.1:7890"))
+            .ThrowIfError()
+            .Apply(proxy => assigned = proxy);
 
-            Assert.Equal(new Uri("http://127.0.0.1:7890"), applied.Address);
-        }
-        finally
-        {
-            HttpClient.DefaultProxy = original;
-        }
+        WebProxy applied = Assert.IsType<WebProxy>(assigned);
+
+        Assert.Equal(new Uri("http://127.0.0.1:7890"), applied.Address);
     }
 
-    [Fact(DisplayName = "系统模式下应用保持进程默认")]
-    public void ApplyKeepsTheProcessDefaultInSystemMode()
+    [Fact(DisplayName = "系统模式下应用不写入代理")]
+    public void ApplyWritesNothingInSystemMode()
     {
-        IWebProxy original = HttpClient.DefaultProxy;
+        bool written = false;
 
-        NetworkSettings.From(Section("system")).ThrowIfError().Apply();
+        NetworkSettings.From(Section("system")).ThrowIfError().Apply(_ => written = true);
 
-        Assert.Same(original, HttpClient.DefaultProxy);
+        Assert.False(written);
     }
 
     private static JsonObject Section(string proxy) =>

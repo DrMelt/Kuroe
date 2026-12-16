@@ -81,8 +81,7 @@ public sealed class CommandExecutionPresentationProviderTests
                 CommandExecutionReports.Executor,
                 ExecutionReport.NotRecorded(CommandExecutionReports.Executor)));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "其它执行器的报告格式按格式错误报出")]
@@ -93,8 +92,7 @@ public sealed class CommandExecutionPresentationProviderTests
                 CommandExecutionReports.Executor,
                 new ExecutionReport(CommandExecutionReports.Executor, "other.execution.report.v1", "{}")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "负载不可读按格式错误报出")]
@@ -105,8 +103,7 @@ public sealed class CommandExecutionPresentationProviderTests
                 CommandExecutionReports.Executor,
                 new ExecutionReport(CommandExecutionReports.Executor, CommandExecutionReports.Format, "不是 JSON")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "报告属于其它执行器时按格式错误报出")]
@@ -129,8 +126,7 @@ public sealed class CommandExecutionPresentationProviderTests
                 CommandExecutionReports.Executor,
                 report with { Executor = new ExecutorIdentity("other") }));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     private static FlowPresentationSection Section(CommandExecutionReportPayload payload)

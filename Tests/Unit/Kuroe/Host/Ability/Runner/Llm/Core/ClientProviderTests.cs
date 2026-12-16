@@ -27,8 +27,8 @@ public sealed class ClientProviderTests
 
         ErrorOr<ResolvedClient> client = provider.Resolve(ModelName.Create("missing").Value);
 
-        Assert.True(client.IsError);
-        Assert.Equal("Model.Missing", Assert.Single(client.Errors).Code);
+        client.AssertErrorCode("Model.Missing");
+        Assert.Single(client.Errors);
     }
 
     [Fact(DisplayName = "连接未变时解析复用客户端")]

@@ -7,7 +7,9 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Host.Ability.Tool.Json;
+using Kuroe.Host.Platform;
 using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json.Tests;
@@ -261,8 +263,7 @@ public sealed class CommandToolConfigFormatTests
         ToolFunction tool = loaded.Value[0].Create(EmptyBinding());
         ErrorOr<ToolPayload> denied = tool.Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
 
-        Assert.True(denied.IsError);
-        Assert.Equal(ToolErrorCodes.Path, denied.FirstError.Code);
+        denied.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -387,6 +388,11 @@ public sealed class CommandToolConfigFormatTests
         ErrorOr<IReadOnlyList<ConfiguredTool>> loaded = Load(json);
 
         Assert.True(loaded.IsError);
+        Assert.All(
+            loaded.ErrorsOrEmptyList,
+            error => Assert.True(
+                error.Code is ErrorCodes.ToolInvalid or ErrorCodes.ToolFormat,
+                $"不合法定义的错误码应为 {ErrorCodes.ToolInvalid} 或 {ErrorCodes.ToolFormat}，实际为 {error.Code}。"));
         Assert.Contains(loaded.ErrorsOrEmptyList.Select(error => error.Description),
             description => description.Contains(expected, StringComparison.Ordinal));
     }

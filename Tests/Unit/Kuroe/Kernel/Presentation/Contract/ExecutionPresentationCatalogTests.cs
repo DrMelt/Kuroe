@@ -5,6 +5,7 @@ using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Presentation.Contract.Tests;
@@ -55,8 +56,7 @@ public sealed class ExecutionPresentationCatalogTests
         Assert.False(catalog.Register(new Provider(First, "第一")).IsError);
         ErrorOr<Success> duplicate = catalog.Register(new Provider(First, "又一个"));
 
-        Assert.True(duplicate.IsError);
-        Assert.Equal(PresentationErrorCodes.Provider, duplicate.FirstError.Code);
+        duplicate.AssertErrorCode(PresentationErrorCodes.Provider);
         Assert.Single(catalog.Providers);
     }
 
@@ -70,8 +70,7 @@ public sealed class ExecutionPresentationCatalogTests
 
         ErrorOr<Success> missing = catalog.Verify([First, Second]);
 
-        Assert.True(missing.IsError);
-        Assert.Equal(PresentationErrorCodes.Provider, missing.FirstError.Code);
+        missing.AssertErrorCode(PresentationErrorCodes.Provider);
         Assert.Contains(Second.Value, missing.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -95,8 +94,7 @@ public sealed class ExecutionPresentationCatalogTests
 
         ErrorOr<FlowPresentationSection> failed = catalog.Section(Snapshot(First));
 
-        Assert.True(failed.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, failed.FirstError.Code);
+        failed.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "运行时不改写提供者给出的错误")]
@@ -118,8 +116,7 @@ public sealed class ExecutionPresentationCatalogTests
 
         ErrorOr<FlowPresentationSection> failed = catalog.Section(Snapshot(First));
 
-        Assert.True(failed.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, failed.FirstError.Code);
+        failed.AssertErrorCode(PresentationErrorCodes.Report);
         Assert.Contains("提供者坏了", failed.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -130,8 +127,7 @@ public sealed class ExecutionPresentationCatalogTests
 
         ErrorOr<FlowPresentationSection> missing = catalog.Section(Snapshot(Second));
 
-        Assert.True(missing.IsError);
-        Assert.Equal(PresentationErrorCodes.Provider, missing.FirstError.Code);
+        missing.AssertErrorCode(PresentationErrorCodes.Provider);
     }
 
     private static ExecutionSnapshot Snapshot(ExecutorIdentity executor) =>

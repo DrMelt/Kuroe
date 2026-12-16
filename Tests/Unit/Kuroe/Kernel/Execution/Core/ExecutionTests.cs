@@ -70,8 +70,7 @@ public sealed class ExecutionTests
         Assert.False(requests.ReportCannotComplete("缺少资料").IsError);
 
         ErrorOr<ExecutionStatus> blocked = requests.SubmitOutputs([new ExecutionOutputValue(port, "结果")]);
-        Assert.True(blocked.IsError);
-        Assert.Equal("Tool.Argument", blocked.FirstError.Code);
+        blocked.AssertErrorCode("Tool.Argument");
         Assert.Contains("撤回", blocked.FirstError.Description, StringComparison.Ordinal);
 
         ErrorOr<ExecutionStatus> withdrawn = requests.WithdrawCannotComplete();
@@ -97,8 +96,7 @@ public sealed class ExecutionTests
 
         ErrorOr<ExecutionStatus> withdrawn = new ExecutionRequestEntry(unit).WithdrawCannotComplete();
 
-        Assert.True(withdrawn.IsError);
-        Assert.Equal("Tool.Argument", withdrawn.FirstError.Code);
+        withdrawn.AssertErrorCode("Tool.Argument");
         Assert.Contains("没有上报无法完成", withdrawn.FirstError.Description, StringComparison.Ordinal);
     }
 
@@ -116,8 +114,7 @@ public sealed class ExecutionTests
 
         ErrorOr<ExecutionStatus> reported = requests.ReportCannotComplete("缺少资料");
 
-        Assert.True(reported.IsError);
-        Assert.Equal("Tool.Argument", reported.FirstError.Code);
+        reported.AssertErrorCode("Tool.Argument");
         Assert.Contains("不能上报无法完成", reported.FirstError.Description, StringComparison.Ordinal);
         Assert.Null(unit.Snapshot().Contract.CannotComplete);
     }
@@ -383,7 +380,7 @@ public sealed class ExecutionTests
             execution,
             invocation);
 
-        Assert.True(result.IsError);
+        result.AssertErrorCode("Execution.Dispatch");
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
 
@@ -402,8 +399,7 @@ public sealed class ExecutionTests
             execution,
             invocation);
 
-        Assert.True(result.IsError);
-        Assert.Equal("Execution.Dispatch", result.FirstError.Code);
+        result.AssertErrorCode("Execution.Dispatch");
         Assert.Contains("不一致", result.FirstError.Description, StringComparison.Ordinal);
         Assert.Equal(ExecutionState.Failed, execution.State);
     }
@@ -525,8 +521,7 @@ public sealed class ExecutionTests
         Assert.False(fired.IsError, fired.FirstError.Description);
 
         ErrorOr<ExecutionStatus> silent = requests.SubmitOutputs([new ExecutionOutputValue(port, "结论", Fires: false)]);
-        Assert.True(silent.IsError);
-        Assert.Equal(ExecutionErrorCodes.RuleFailed, silent.FirstError.Code);
+        silent.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "状态读取带出规则已满足、未满足与待判定")]
@@ -544,7 +539,8 @@ public sealed class ExecutionTests
         Assert.Equal(ExecutionRuleOutcome.Pending, pending.Outcome);
         Assert.Equal([port], pending.MissingPorts);
 
-        Assert.True(requests.SubmitOutputs([new ExecutionOutputValue(port, null, Fires: false)]).IsError);
+        requests.SubmitOutputs([new ExecutionOutputValue(port, null, Fires: false)])
+            .AssertErrorCode(ExecutionErrorCodes.RuleFailed);
         ExecutionRuleEvaluation violated = Assert.Single(requests.ReadStatus().RuleEvaluations);
         Assert.Equal(ExecutionRuleOutcome.Violated, violated.Outcome);
         Assert.Equal(ExecutionRulePortState.Unfired, Assert.Single(violated.Ports).State);
@@ -566,7 +562,8 @@ public sealed class ExecutionTests
                 new ExecutionExpression.Port(port, ExecutionTriggerState.Fired)));
         ExecutionRequestEntry requests = new(unit);
 
-        Assert.True(requests.SubmitOutputs([new ExecutionOutputValue(port, "旧结论", Fires: false)]).IsError);
+        requests.SubmitOutputs([new ExecutionOutputValue(port, "旧结论", Fires: false)])
+            .AssertErrorCode(ExecutionErrorCodes.RuleFailed);
         Assert.Equal("旧结论", unit.Snapshot().Contract.Outputs![port].Text);
 
         Assert.False(requests.SubmitOutputs([new ExecutionOutputValue(port, "新结论")]).IsError);
@@ -632,7 +629,7 @@ public sealed class ExecutionTests
         ExecutionRequestEntry requests = new(unit);
         Assert.False(requests.ReportCannotComplete("缺少资料").IsError);
 
-        Assert.True(requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]).IsError);
+        requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]).AssertErrorCode("Tool.Argument");
     }
 
     [Fact(DisplayName = "收口时输出不完整返回输出不完整错误且不进入规则求值")]
@@ -704,8 +701,7 @@ public sealed class ExecutionTests
             broken.Request,
             ExecutionOutputCache.Empty);
 
-        Assert.True(incomplete.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, incomplete.FirstError.Code);
+        incomplete.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
         Assert.NotEqual(ExecutionErrorCodes.RuleFailed, incomplete.FirstError.Code);
     }
 
@@ -746,8 +742,7 @@ public sealed class ExecutionTests
 
         ErrorOr<ExecutionStatus> submitted = requests.SubmitOutputs([new ExecutionOutputValue(port, "结论")]);
 
-        Assert.True(submitted.IsError);
-        Assert.Equal(ExecutionErrorCodes.RuleFailed, submitted.FirstError.Code);
+        submitted.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "ContinueFrom 只复制契约段，不复制执行器段")]

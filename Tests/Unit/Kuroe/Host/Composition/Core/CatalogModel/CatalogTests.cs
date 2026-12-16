@@ -58,7 +58,7 @@ public sealed class CatalogTests
     [Fact(DisplayName = "旧目录缺少提供方模型名时读回本地名")]
     public void LegacyCatalogWithoutTheProviderModelNameReadsBackTheLocalName()
     {
-        string root = Path.Combine(Path.GetTempPath(), "kuroe-tests", "catalog-tests");
+        string root = FixedTestRoot.Of("catalog-tests");
         KuroePaths paths = KuroePaths.At(root);
         InMemoryWorkspaceFiles files = new();
         files.AddFile(paths.CatalogFile, """
@@ -85,7 +85,7 @@ public sealed class CatalogTests
 
         ErrorOr<Success> added = fixture.Catalog.AddProvider("test", "https://example.invalid/v2", "k2");
 
-        Assert.True(added.IsError);
+        added.AssertErrorCode("Catalog.ProviderAlreadyExists");
     }
 
     [Fact(DisplayName = "仍被模型引用的提供方拒绝删除")]
@@ -95,7 +95,7 @@ public sealed class CatalogTests
 
         ErrorOr<Success> removed = fixture.Catalog.RemoveProvider("test");
 
-        Assert.True(removed.IsError);
+        removed.AssertErrorCode("Catalog.ProviderInUse");
         Assert.Contains(fixture.Catalog.Snapshot().Providers,
             provider => provider.ProviderName.Value == "test");
     }
@@ -159,7 +159,6 @@ public sealed class CatalogTests
             ? fixture.Catalog.Export(KuroePaths.At(fixture.Root).CatalogFile)
             : fixture.Catalog.Export("bad\u0000path");
 
-        Assert.True(exported.IsError);
-        Assert.Equal(expected, exported.FirstError.Code);
+        exported.AssertErrorCode(expected);
     }
 }

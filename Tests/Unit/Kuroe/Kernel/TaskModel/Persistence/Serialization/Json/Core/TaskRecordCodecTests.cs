@@ -6,6 +6,7 @@ using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Flow.TestSupport;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.Tests;
@@ -37,7 +38,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [Fact(DisplayName = "读取拒绝格式错误的 JSON")]
     public void ReadRejectsMalformedJson()
     {
-        Assert.True(TaskRecordCodecs.Codec().Read("{").IsError);
+        TaskRecordCodecs.Codec().Read("{").AssertErrorCode(FlowErrorCodes.RecordFormat);
     }
 
     [Fact(DisplayName = "读取拒绝未知版本")]

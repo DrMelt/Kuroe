@@ -1,3 +1,4 @@
+using System.Net;
 using ApiHub.Shared.Models;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -32,7 +33,13 @@ public sealed class SettingsProvider : ISettingsView
     public string AssistantLanguage => Current.Assistant.Language;
 
     /// <summary>规范化用户层并绑定校验，失败时一次给出全部错误。装配统一由 AddKuroeComposition 完成。</summary>
-    internal static ErrorOr<SettingsProvider> Create(KuroePaths paths, IWorkspaceFiles files)
+    /// <param name="paths">工作目录及其下的配置路径。</param>
+    /// <param name="files">文件访问实现。</param>
+    /// <param name="applyProxy">把代理写入进程默认的动作，未给出时写入进程级默认代理。</param>
+    internal static ErrorOr<SettingsProvider> Create(
+        KuroePaths paths,
+        IWorkspaceFiles files,
+        Action<IWebProxy>? applyProxy = null)
     {
         UserSettingsStore store;
         try
@@ -56,7 +63,7 @@ public sealed class SettingsProvider : ISettingsView
             return bound.ErrorsOrEmptyList;
         }
 
-        bound.Value.Network.Apply();
+        bound.Value.Network.Apply(applyProxy ?? NetworkSettings.WriteProcessDefault);
         store.Adopt(normalized.Value);
 
         return new SettingsProvider(paths, store, bound.Value);

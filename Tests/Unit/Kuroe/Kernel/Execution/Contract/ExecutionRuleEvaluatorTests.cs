@@ -5,6 +5,7 @@ using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Rule;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Kernel.Execution.Contract.Tests;
@@ -47,8 +48,7 @@ public sealed class ExecutionRuleEvaluatorTests
     {
         ErrorOr<Success> evaluated = Evaluate([Port(Text)], Produced(Unfired(Text)));
 
-        Assert.True(evaluated.IsError);
-        Assert.Equal(ExecutionErrorCodes.RuleFailed, evaluated.FirstError.Code);
+        evaluated.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "要求不触发在已产出且不触发时成立")]
@@ -60,8 +60,7 @@ public sealed class ExecutionRuleEvaluatorTests
     {
         ErrorOr<Success> evaluated = Evaluate([Port(Text, ExecutionTriggerState.Unfired)], Produced(Fired(Text)));
 
-        Assert.True(evaluated.IsError);
-        Assert.Equal(ExecutionErrorCodes.RuleFailed, evaluated.FirstError.Code);
+        evaluated.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "未产出端口不被当作不触发")]
@@ -72,8 +71,7 @@ public sealed class ExecutionRuleEvaluatorTests
             ExecutionOutputState.Empty,
             ExecutionValidationStage.Final);
 
-        Assert.True(evaluated.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, evaluated.FirstError.Code);
+        evaluated.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
     }
 
     [Fact(DisplayName = "临时校验跳过引用端口尚未齐全的规则")]
@@ -114,8 +112,7 @@ public sealed class ExecutionRuleEvaluatorTests
             ExecutionOutputState.Empty,
             ExecutionValidationStage.Final);
 
-        Assert.True(evaluated.IsError);
-        Assert.Equal(ExecutionErrorCodes.OutputIncomplete, evaluated.FirstError.Code);
+        evaluated.AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
         Assert.Contains(Text.Value, evaluated.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains(Signal.Value, evaluated.FirstError.Description, StringComparison.Ordinal);
     }
@@ -128,8 +125,7 @@ public sealed class ExecutionRuleEvaluatorTests
             Produced(Unfired(Text)),
             ExecutionValidationStage.Final);
 
-        Assert.True(evaluated.IsError);
-        Assert.Equal(ExecutionErrorCodes.RuleFailed, evaluated.FirstError.Code);
+        evaluated.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "规则失败与输出不完整使用不同错误码")]
@@ -149,7 +145,7 @@ public sealed class ExecutionRuleEvaluatorTests
     [Fact(DisplayName = "省略 When 时规则恒需成立")]
     public void OmittingTheConditionAlwaysRequiresTheAssertion()
     {
-        Assert.True(Evaluate([Port(Signal)], Produced(Unfired(Signal))).IsError);
+        Evaluate([Port(Signal)], Produced(Unfired(Signal))).AssertErrorCode(ExecutionErrorCodes.RuleFailed);
         Assert.False(Evaluate([Port(Signal)], Produced(Fired(Signal))).IsError);
     }
 
@@ -163,7 +159,7 @@ public sealed class ExecutionRuleEvaluatorTests
         Assert.False(Evaluate([rule], Produced(Unfired(Text), Fired(Signal))).IsError);
         Assert.False(Evaluate([rule], Produced(Unfired(Text), Unfired(Signal))).IsError);
         Assert.False(Evaluate([rule], Produced(Fired(Text))).IsError);
-        Assert.True(Evaluate([rule], Produced(Fired(Text), Unfired(Signal))).IsError);
+        Evaluate([rule], Produced(Fired(Text), Unfired(Signal))).AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "Count 三种比较词都按给定值判定")]
@@ -172,11 +168,11 @@ public sealed class ExecutionRuleEvaluatorTests
         ExecutionOutputState outputs = Produced(Fired(Text), Unfired(Signal), Unfired(Other));
 
         Assert.False(Evaluate([Count(ExecutionComparison.AtLeast, 1)], outputs).IsError);
-        Assert.True(Evaluate([Count(ExecutionComparison.AtLeast, 2)], outputs).IsError);
+        Evaluate([Count(ExecutionComparison.AtLeast, 2)], outputs).AssertErrorCode(ExecutionErrorCodes.RuleFailed);
         Assert.False(Evaluate([Count(ExecutionComparison.AtMost, 1)], outputs).IsError);
-        Assert.True(Evaluate([Count(ExecutionComparison.AtMost, 0)], outputs).IsError);
+        Evaluate([Count(ExecutionComparison.AtMost, 0)], outputs).AssertErrorCode(ExecutionErrorCodes.RuleFailed);
         Assert.False(Evaluate([Count(ExecutionComparison.Exactly, 1)], outputs).IsError);
-        Assert.True(Evaluate([Count(ExecutionComparison.Exactly, 2)], outputs).IsError);
+        Evaluate([Count(ExecutionComparison.Exactly, 2)], outputs).AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "无法完成上报不改变求值结果")]
@@ -188,8 +184,7 @@ public sealed class ExecutionRuleEvaluatorTests
 
         ErrorOr<Success> evaluated = Evaluate([Port(Text)], outputs);
 
-        Assert.True(evaluated.IsError);
-        Assert.Equal(ExecutionErrorCodes.RuleFailed, evaluated.FirstError.Code);
+        evaluated.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
     }
 
     [Fact(DisplayName = "求值只看统一视图不区分端口来源段")]
@@ -208,6 +203,7 @@ public sealed class ExecutionRuleEvaluatorTests
             [new ExecutionRule(new ExecutionRuleName("成稿"), Port(Text), "正文未成稿")],
             Produced(Unfired(Text)));
 
+        evaluated.AssertErrorCode(ExecutionErrorCodes.RuleFailed);
         Assert.Contains("成稿", evaluated.FirstError.Description, StringComparison.Ordinal);
         Assert.Contains("正文未成稿", evaluated.FirstError.Description, StringComparison.Ordinal);
     }

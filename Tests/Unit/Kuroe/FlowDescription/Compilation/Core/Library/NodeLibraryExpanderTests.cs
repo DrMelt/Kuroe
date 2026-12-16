@@ -40,8 +40,7 @@ public sealed class NodeLibraryExpanderTests
 
         ErrorOr<IReadOnlyList<FlowDefinition>> expanded = new NodeLibraryExpander().Expand([flow], []);
 
-        Assert.True(expanded.IsError);
-        Assert.Contains(expanded.ErrorsOrEmptyList, error => error.Code == FlowErrorCodes.FlowEntry);
+        expanded.AssertErrorsContainCode(FlowErrorCodes.FlowEntry);
     }
 
     private static NodeSpec Library() => NodeSpec.Define(Delivery) with

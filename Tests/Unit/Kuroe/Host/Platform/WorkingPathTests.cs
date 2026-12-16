@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Platform.Tests;
@@ -97,8 +98,7 @@ public sealed class WorkingPathTests
             "{缺少}/src",
             [PathVariables.RootName]);
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("Path", resolved.FirstError.Code);
+        resolved.AssertErrorCode("Path");
         Assert.Equal("工作路径 {缺少}/src 含未映射的路径变量。", resolved.FirstError.Description);
     }
 
@@ -113,8 +113,7 @@ public sealed class WorkingPathTests
             "../escape",
             [PathVariables.RootName]);
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("Path", resolved.FirstError.Code);
+        resolved.AssertErrorCode("Path");
         Assert.Equal("工作路径 ../escape 不是工作区内的合法路径。", resolved.FirstError.Description);
     }
 
@@ -144,13 +143,12 @@ public sealed class WorkingPathTests
             null,
             [PathVariables.RootName]);
 
-        Assert.True(resolved.IsError);
-        Assert.Equal("Path", resolved.FirstError.Code);
+        resolved.AssertErrorCode("Path");
         Assert.Equal("路径变量 root 未连接或为空。", resolved.FirstError.Description);
     }
 
     private static string Workspace() =>
-        Path.Combine(Path.GetTempPath(), "kuroe-tests", "working-path-tests");
+        FixedTestRoot.Of("working-path-tests");
 
     private static Func<string, string?> Variable(params (string Name, string Value)[] values)
     {

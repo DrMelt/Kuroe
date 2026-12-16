@@ -2,6 +2,7 @@ using ApiHub.Shared.Models;
 using ErrorOr;
 using Kuroe.Host.Platform.CatalogModel;
 using Kuroe.Host.Composition.Tests.Support;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Composition.Tests.CatalogModel;
@@ -16,7 +17,7 @@ public sealed class ModelServiceTests
 
         ErrorOr<ModelSelection> selected = fixture.Models.Select(ModelName.Create("nope").Value);
 
-        Assert.True(selected.IsError);
+        selected.AssertErrorCode("Catalog.ModelNotFound");
         Assert.Equal("fake", fixture.Models.Current?.Value);
     }
 

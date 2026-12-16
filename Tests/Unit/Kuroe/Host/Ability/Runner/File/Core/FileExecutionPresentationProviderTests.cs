@@ -81,8 +81,7 @@ public sealed class FileExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section =
             Reader.Section(ExecutionSnapshots.With(FileExecutionReports.ReadExecutor, report));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "写入不接受读取格式的报告")]
@@ -101,8 +100,7 @@ public sealed class FileExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section =
             Writer.Section(ExecutionSnapshots.With(FileExecutionReports.WriteExecutor, report));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     [Fact(DisplayName = "报告未记录按格式错误报出")]
@@ -129,8 +127,7 @@ public sealed class FileExecutionPresentationProviderTests
                 FileExecutionReports.ReadExecutor,
                 new ExecutionReport(FileExecutionReports.ReadExecutor, FileExecutionReports.ReadFormat, "不是 JSON")));
 
-        Assert.True(section.IsError);
-        Assert.Equal(PresentationErrorCodes.Report, section.FirstError.Code);
+        section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
     private static FlowPresentationSection Read(FileExecutionReportPayload payload) =>

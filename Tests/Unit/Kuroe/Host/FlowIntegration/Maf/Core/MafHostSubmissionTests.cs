@@ -4,6 +4,7 @@ using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Maf.Definition;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.FlowIntegration.Maf.Tests;
@@ -46,7 +47,7 @@ public sealed class MafHostSubmissionTests
             new StartInputs([new StartInput(TaskPath, "用户值")]),
             "标题");
 
-        Assert.True(prepared.IsError);
+        prepared.AssertErrorCode(FlowErrorCodes.TaskInput);
         Assert.Contains("由宿主提供", prepared.FirstError.Description, StringComparison.Ordinal);
     }
 

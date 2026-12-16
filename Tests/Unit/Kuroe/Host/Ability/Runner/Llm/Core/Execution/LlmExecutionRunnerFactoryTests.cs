@@ -21,7 +21,7 @@ public sealed class LlmExecutionRunnerFactoryTests
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(new ExecutionContract(CannotComplete: new CannotCompleteReport("缺少资料")));
 
-        Assert.True(factory.Prepare(context).IsError);
+        factory.Prepare(context).AssertErrorCode("Llm.Restore");
     }
 
     [Fact(DisplayName = "准备接受可读取的会话负载")]
@@ -39,7 +39,7 @@ public sealed class LlmExecutionRunnerFactoryTests
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty, model: "other");
 
-        Assert.True(factory.Prepare(context).IsError);
+        factory.Prepare(context).AssertErrorCode("Llm.Restore");
     }
 
     [Fact(DisplayName = "准备拒绝未知负载格式")]
@@ -48,7 +48,7 @@ public sealed class LlmExecutionRunnerFactoryTests
         LlmExecutionRunnerFactory factory = new(Factory());
         ExecutionRestoreContext context = Context(ExecutionContract.Empty, format: "llm.session.v2");
 
-        Assert.True(factory.Prepare(context).IsError);
+        factory.Prepare(context).AssertErrorCode("Llm.Restore");
     }
 
     private static SessionFactory Factory() =>

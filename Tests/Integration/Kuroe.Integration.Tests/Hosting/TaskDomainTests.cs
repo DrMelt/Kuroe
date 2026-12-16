@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -49,8 +50,10 @@ public sealed class TaskDomainTests
         IExecution round = Assert.Single(environment.Runner.StartedCode);
 
         Assert.False(reply.IsError, reply.ErrorsText());
-        Assert.True(environment.TaskReader.Find(new TaskId(round.Request.Owner.Value)).IsError);
-        Assert.True(environment.TaskReader.FindExecution(round.Id).IsError);
+        environment.TaskReader.Find(new TaskId(round.Request.Owner.Value))
+            .AssertErrorCode(FlowErrorCodes.TaskNotFound);
+        environment.TaskReader.FindExecution(round.Id)
+            .AssertErrorCode(ExecutionErrorCodes.NotFound);
         Assert.False(environment.Executions.FindOwned(round.Id).IsError);
     }
 

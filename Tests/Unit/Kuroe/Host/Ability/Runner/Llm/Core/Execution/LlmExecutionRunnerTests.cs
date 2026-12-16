@@ -61,7 +61,7 @@ public sealed class LlmExecutionRunnerTests
             () => "补交要求");
 
         Assert.Equal(["本轮指令"], asked);
-        Assert.True(outcome.IsError);
+        outcome.AssertErrorCode("Execution.Failed");
     }
 
     [Fact(DisplayName = "执行报告编解码往返")]

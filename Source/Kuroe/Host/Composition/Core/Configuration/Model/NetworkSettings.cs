@@ -71,13 +71,19 @@ internal sealed record NetworkSettings
     };
 
     /// <summary>把代理设置写入进程默认代理。系统代理不写入，保留运行时已解析的系统设置。</summary>
-    internal void Apply()
+    internal void Apply() => Apply(WriteProcessDefault);
+
+    /// <summary>把代理设置交给给定的写入动作。系统代理不写入，不调用写入动作。</summary>
+    internal void Apply(Action<IWebProxy> assign)
     {
         if (CreateProxy() is { } proxy)
         {
-            HttpClient.DefaultProxy = proxy;
+            assign(proxy);
         }
     }
+
+    /// <summary>进程默认代理的写入点，独占进程级 HttpClient.DefaultProxy 的赋值。</summary>
+    internal static void WriteProcessDefault(IWebProxy proxy) => HttpClient.DefaultProxy = proxy;
 
     private static WebProxy CustomProxy(string address) => new(new Uri(address));
 
