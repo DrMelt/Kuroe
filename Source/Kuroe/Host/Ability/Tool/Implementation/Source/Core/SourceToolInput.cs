@@ -11,6 +11,12 @@ internal sealed record ListSourceDirectoryInput(
 /// <summary>读取导出文件的输入。</summary>
 internal sealed record ReadSourceFileInput(
     [property: JsonRequired, Description("相对导出目录的文件路径")] string Path,
-    [property: Description("起始行号，数字，缺省 1")] string? From = null,
-    [property: Description("结束行号，数字，缺省读到文件尾")] string? To = null,
-    [property: Description("正文总字符上限，数字，缺省 10000，最大 50000")] string? MaxChars = null) : IToolInput;
+    [property: Description("起始行号，整数，缺省 1")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? From = null,
+    [property: Description("结束行号，整数，缺省读到文件尾")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? To = null,
+    [property: Description("正文总字符上限，整数，缺省 10000，最大 50000")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? MaxChars = null) : IToolInput;

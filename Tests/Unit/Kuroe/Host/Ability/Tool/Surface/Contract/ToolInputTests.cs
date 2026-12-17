@@ -72,7 +72,72 @@ public sealed class ToolInputTests
         ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
 
         result.AssertErrorCode(ToolErrorCodes.Argument);
-        Assert.Contains("参数不合法", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("参数 text 要是字符串", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("收到 12", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("System.", result.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "实参绑定从字符串读取整数")]
+    public void ToInputReadsAnIntegerFromAString()
+    {
+        ToolCallArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["text"] = "值",
+            ["count"] = "2",
+        });
+
+        ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
+
+        Assert.False(result.IsError);
+        Assert.Equal(2, result.Value.Count);
+    }
+
+    [Fact(DisplayName = "实参绑定把超出整数取值范围的整数说明为范围越界")]
+    public void ToInputReportsAnOutOfRangeIntegerAsARangeError()
+    {
+        ToolCallArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["text"] = "值",
+            ["count"] = 2147483648L,
+        });
+
+        ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
+
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        Assert.Contains("参数 count 超出整数取值范围", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("收到 2147483648", result.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "实参绑定拒绝非整数的数值取值")]
+    public void ToInputRejectsANonIntegerNumber()
+    {
+        ToolCallArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["text"] = "值",
+            ["count"] = "x",
+        });
+
+        ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
+
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        Assert.Contains("参数 count 要是整数", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("收到 x", result.FirstError.Description, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "实参绑定定位到列表中的非法项")]
+    public void ToInputReportsTheOffendingListItem()
+    {
+        ToolCallArguments arguments = new(new Dictionary<string, object?>
+        {
+            ["text"] = "值",
+            ["files"] = new object?[] { "一", 3 },
+        });
+
+        ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
+
+        result.AssertErrorCode(ToolErrorCodes.Argument);
+        Assert.Contains("参数 files[1] 要是字符串", result.FirstError.Description, StringComparison.Ordinal);
+        Assert.Contains("收到 3", result.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "输入 schema 由输入模型生成")]
@@ -85,6 +150,7 @@ public sealed class ToolInputTests
         Assert.Equal("boolean", properties.GetProperty("flag").GetProperty("type").GetString());
         Assert.False(properties.GetProperty("flag").GetProperty("default").GetBoolean());
         Assert.Equal("array", properties.GetProperty("files").GetProperty("type").GetString());
+        Assert.Equal("integer", properties.GetProperty("count").GetProperty("type").GetString());
         Assert.Equal(["text"], schema.GetProperty("required").EnumerateArray().Select(item => item.GetString()));
     }
 
@@ -97,7 +163,10 @@ internal sealed record BindingSampleInput(
     [property: Description("开关")]
     [property: ToolSchema("""{"type":"boolean","default":false}""")]
     bool Flag = false,
-    [property: Description("文件")] IReadOnlyList<string>? Files = null) : IToolInput;
+    [property: Description("文件")] IReadOnlyList<string>? Files = null,
+    [property: Description("数量")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? Count = null) : IToolInput;
 
 /// <summary>扩展数据绑定测试的输入模型。</summary>
 internal sealed class ExtensionSampleInput : IToolInput

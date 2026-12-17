@@ -48,13 +48,13 @@ public sealed class ReadSourceFileTool(IFileScope scope)
 
         PathArgument path = created.Value;
 
-        ErrorOr<LineRange> range = LineRange.Parse(input.From, input.To, 1, null);
+        ErrorOr<LineRange> range = LineRange.Resolve(input.From, input.To, 1, null);
         if (range.IsError)
         {
             return range.ErrorsOrEmptyList;
         }
 
-        ErrorOr<ReadLimits> limits = ReadLimits.Parse(input.MaxChars);
+        ErrorOr<ReadLimits> limits = ReadLimits.Resolve(input.MaxChars);
         if (limits.IsError)
         {
             return limits.ErrorsOrEmptyList;

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
@@ -15,4 +16,7 @@ internal sealed record GetTaskInput(
 
 /// <summary>查看执行详情的输入。</summary>
 internal sealed record GetExecutionInput(
-    [property: JsonRequired, Description("要查看的执行号")] string ExecutionId) : IToolInput;
+    [property: JsonRequired, Description("要查看的执行号，正整数")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    [property: ToolSchema("""{"type":"integer"}""")]
+    int ExecutionId) : IToolInput;

@@ -9,10 +9,18 @@ namespace Kuroe.Host.Ability.Tool.Implementation.File;
 /// <summary>读取文件的输入。</summary>
 internal sealed record ReadFileInput(
     [property: JsonRequired, Description("相对路径基准目录的文件路径")] string Path,
-    [property: Description("起始行号，数字，缺省 1")] string? From = null,
-    [property: Description("结束行号，数字，缺省读到文件尾")] string? To = null,
-    [property: Description($"读取末尾行数，数字，与 {LineRange.FromName}、{LineRange.ToName} 互斥")] string? Tail = null,
-    [property: Description("正文总字符上限，数字，缺省 10000，最大 50000")] string? MaxChars = null) : IToolInput;
+    [property: Description("起始行号，整数，缺省 1")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? From = null,
+    [property: Description("结束行号，整数，缺省读到文件尾")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? To = null,
+    [property: Description($"读取末尾行数，整数，与 {LineRange.FromName}、{LineRange.ToName} 互斥")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? Tail = null,
+    [property: Description("正文总字符上限，整数，缺省 10000，最大 50000")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? MaxChars = null) : IToolInput;
 
 /// <summary>搜索文本的输入。</summary>
 internal sealed record SearchTextInput(
@@ -41,7 +49,9 @@ internal sealed record ListDirectoryInput(
     [property: Description("递归列出全部层级，布尔，缺省为假")]
     [property: ToolSchema("""{"type":"boolean","default":false}""")]
     bool Recursive = false,
-    [property: Description("最大层级，1 只列直接子项，2 包含下一层，与 recursive 互斥")] string? Depth = null,
+    [property: Description("最大层级，整数，1 只列直接子项，2 包含下一层，与 recursive 互斥")]
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    int? Depth = null,
     [property: Description("条目类型，all、file 或 directory，缺省 all")] string? Kind = null) : IToolInput;
 
 /// <summary>取文件信息的输入。</summary>

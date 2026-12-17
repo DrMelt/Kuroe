@@ -1,4 +1,3 @@
-using System.Globalization;
 using ErrorOr;
 using FileSystem.Contract;
 using Kuroe.Host.Ability.Tool.Surface;
@@ -73,7 +72,7 @@ public sealed class ListDirectoryTool
             return conflict;
         }
 
-        ErrorOr<int?> depth = ParseDepth(input.Depth);
+        ErrorOr<int?> depth = ResolveDepth(input.Depth);
         if (depth.IsError)
         {
             return depth.ErrorsOrEmptyList;
@@ -124,17 +123,17 @@ public sealed class ListDirectoryTool
         return ToolDataJson.Payload(data, FileToolJson.Default.FileListData);
     }
 
-    /// <summary>解析最大层级。省略时为空，小于 1 与非数字拒绝。</summary>
-    private static ErrorOr<int?> ParseDepth(string? text)
+    /// <summary>取最大层级。省略时为空，小于 1 拒绝。</summary>
+    private static ErrorOr<int?> ResolveDepth(int? depth)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (depth is null)
         {
             return (int?)null;
         }
 
-        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= 1
-            ? value
-            : ToolErrors.Argument($"参数 {Depth} 要写成不小于 1 的整数，收到 {text}。");
+        return depth.Value >= 1
+            ? depth
+            : ToolErrors.Argument($"参数 {Depth} 要从 1 起，收到 {depth}。");
     }
 
     /// <summary>解析条目类型。缺省为全部，未知值拒绝。</summary>

@@ -40,8 +40,23 @@ public sealed class TaskKuroeInfoToolTests
     {
         ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock());
 
-        Assert.Contains("执行号要写成数字", Call(tool.Function, ("executionId", "x")), StringComparison.Ordinal);
+        Assert.Contains("参数 executionId 要是整数", Call(tool.Function, ("executionId", "x")), StringComparison.Ordinal);
+        Assert.Contains("缺少参数 executionId", Call(tool.Function), StringComparison.Ordinal);
+        Assert.Contains("参数 executionId 要从 1 起", Call(tool.Function, ("executionId", 0)), StringComparison.Ordinal);
         Assert.Contains("没有执行", Call(tool.Function, ("executionId", "99")), StringComparison.Ordinal);
+        Assert.Contains("没有执行", Call(tool.Function, ("executionId", 99)), StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "执行查询把执行号声明为必填整数")]
+    public void GetExecutionDeclaresExecutionIdAsARequiredInteger()
+    {
+        JsonElement schema = ExecutionDetailKuroeInfoTool.Definition.InputSchema.Json;
+        JsonElement executionId = schema.GetProperty("properties").GetProperty("executionId");
+
+        Assert.Equal("integer", executionId.GetProperty("type").GetString());
+        Assert.Contains(
+            "executionId",
+            schema.GetProperty("required").EnumerateArray().Select(value => value.GetString()));
     }
 
     private static string Call(ToolFunction function, params (string Name, object? Value)[] values) =>

@@ -196,10 +196,9 @@ public sealed class FileToolsTests
     }
 
     [Theory(DisplayName = "读取拒绝非法的最大字符数并给出非法说明")]
-    [InlineData("x", "要写成数字", Label = "最大字符非数字")]
-    [InlineData("0", "maxChars", Label = "最大字符为零")]
-    [InlineData("50001", "maxChars", Label = "最大字符超上限")]
-    public void ReadFileRejectsInvalidLimits(string value, string expected)
+    [InlineData(0, "maxChars", Label = "最大字符为零")]
+    [InlineData(50001, "maxChars", Label = "最大字符超上限")]
+    public void ReadFileRejectsInvalidLimits(int value, string expected)
     {
         string output = Call("ReadFile", ("path", "a.txt"), ("maxChars", value));
 
@@ -265,11 +264,57 @@ public sealed class FileToolsTests
         Assert.Contains("to 不能小于", output);
     }
 
-    [Fact(DisplayName = "读取拒绝非数字行号")]
-    public void ReadFileRejectsNonNumericLineNumbers()
+    [Fact(DisplayName = "读取拒绝非整数行号")]
+    public void ReadFileRejectsNonIntegerLineNumbers()
     {
-        Assert.Contains("from 要写成数字", Call("ReadFile", ("path", "a.txt"), ("from", "x")));
-        Assert.Contains("to 要写成数字", Call("ReadFile", ("path", "a.txt"), ("to", "x")));
+        string from = Call("ReadFile", ("path", "a.txt"), ("from", "x"));
+        string to = Call("ReadFile", ("path", "a.txt"), ("to", "x"));
+        string empty = Call("ReadFile", ("path", "a.txt"), ("from", ""));
+
+        Assert.Contains("参数 from 要是整数", from, StringComparison.Ordinal);
+        Assert.Contains("收到 x", from, StringComparison.Ordinal);
+        Assert.DoesNotContain("System.", from, StringComparison.Ordinal);
+        Assert.Contains("参数 to 要是整数", to, StringComparison.Ordinal);
+        Assert.Contains("参数 from 要是整数", empty, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "读取与列目录拒绝非整数的数值参数")]
+    public void NumericParametersAreRejectedWhenNotIntegers()
+    {
+        string maxChars = Call("ReadFile", ("path", "a.txt"), ("maxChars", "x"));
+        string tail = Call("ReadFile", ("path", "a.txt"), ("tail", "x"));
+        string depth = Call("ListDirectory", ("depth", "x"));
+
+        Assert.Contains("参数 maxChars 要是整数", maxChars, StringComparison.Ordinal);
+        Assert.Contains("参数 tail 要是整数", tail, StringComparison.Ordinal);
+        Assert.Contains("参数 depth 要是整数", depth, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "读取拒绝非正尾部行数")]
+    public void ReadFileRejectsNonPositiveTail()
+    {
+        string output = Call("ReadFile", ("path", "a.txt"), ("tail", 0));
+
+        Assert.Contains("参数 tail 要大于 0", output, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "读取接受整数行号与整数上限")]
+    public void ReadFileAcceptsNumericLineNumbersAndLimits()
+    {
+        _files.AddFile(PathOf("lines.txt"), "一\n二\n三\n四\n五");
+
+        JsonElement range = CallData("ReadFile", ("path", "lines.txt"), ("from", 2), ("to", 4));
+        JsonElement limited = CallData("ReadFile", ("path", "lines.txt"), ("to", 4), ("maxChars", 5));
+        JsonElement tail = CallData("ReadFile", ("path", "lines.txt"), ("tail", 2));
+
+        Assert.Equal(2, range.GetProperty("from").GetInt32());
+        Assert.Equal(4, range.GetProperty("to").GetInt32());
+        Assert.Equal("二\n三\n四\n", range.GetProperty("text").GetString());
+        Assert.Equal("一\n二\n三", limited.GetProperty("text").GetString());
+        Assert.True(limited.GetProperty("truncated").GetBoolean());
+        Assert.Equal(4, tail.GetProperty("from").GetInt32());
+        Assert.Equal(5, tail.GetProperty("to").GetInt32());
+        Assert.Equal("四\n五", tail.GetProperty("text").GetString());
     }
 
     [Fact(DisplayName = "读取拒绝小于一的起始行")]
@@ -277,7 +322,7 @@ public sealed class FileToolsTests
     {
         string output = Call("ReadFile", ("path", "a.txt"), ("from", "0"));
 
-        Assert.Contains("from 从 1 起", output);
+        Assert.Contains("参数 from 要从 1 起", output, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "读取尾部返回最后几行与真实行号")]
@@ -846,6 +891,16 @@ public sealed class FileToolsTests
         Assert.DoesNotContain(Path.Combine("sub", "nested", "c.txt"), paths);
     }
 
+    [Fact(DisplayName = "列目录深度接受整数实参")]
+    public void ListDirectoryDepthAcceptsANumericArgument()
+    {
+        _files.AddFile(PathOf("sub/b.txt"), "x");
+
+        JsonElement data = CallData("ListDirectory", ("depth", 2));
+
+        Assert.Contains(Path.Combine("sub", "b.txt"), EntryPaths(data));
+    }
+
     [Fact(DisplayName = "列目录按类型过滤")]
     public void ListDirectoryFiltersByKind()
     {
@@ -901,8 +956,8 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "列目录拒绝小于一的深度")]
     public void ListDirectoryRejectsADepthBelowOne()
     {
-        Assert.Contains("depth", Call("ListDirectory", ("depth", "0")));
-        Assert.Contains("depth", Call("ListDirectory", ("depth", "-1")));
+        Assert.Contains("参数 depth 要从 1 起", Call("ListDirectory", ("depth", "0")), StringComparison.Ordinal);
+        Assert.Contains("参数 depth 要从 1 起", Call("ListDirectory", ("depth", "-1")), StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "列目录截断超过上限的条目并报告总数")]
@@ -1695,6 +1750,26 @@ public sealed class FileToolsTests
 
         Assert.False(Required(definitions, "ReadFile", "maxChars"));
         Assert.False(IsFlag(limit));
+    }
+
+    [Fact(DisplayName = "读取与列目录把数值参数声明为整数")]
+    public void NumericParametersAreDeclaredAsIntegers()
+    {
+        IReadOnlyList<ToolDefinition> definitions =
+            [.. Face().Select(function => function.Definition)];
+
+        foreach ((string function, string name) in new[]
+        {
+            ("ReadFile", "from"),
+            ("ReadFile", "to"),
+            ("ReadFile", "tail"),
+            ("ReadFile", "maxChars"),
+            ("ListDirectory", "depth"),
+        })
+        {
+            Assert.False(Required(definitions, function, name));
+            Assert.Equal("integer", Parameter(definitions, function, name).GetProperty("type").GetString());
+        }
     }
 
     [Fact(DisplayName = "搜索把唯一匹配声明为可选开关")]

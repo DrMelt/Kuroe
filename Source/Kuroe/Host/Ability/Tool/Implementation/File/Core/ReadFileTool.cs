@@ -1,4 +1,3 @@
-using System.Globalization;
 using ErrorOr;
 using FileSystem.Contract;
 using Kuroe.Host.Ability.Tool.Surface;
@@ -66,7 +65,7 @@ public sealed class ReadFileTool
 
         PathArgument path = created.Value;
 
-        ErrorOr<ReadLimits> limits = ReadLimits.Parse(input.MaxChars);
+        ErrorOr<ReadLimits> limits = ReadLimits.Resolve(input.MaxChars);
         if (limits.IsError)
         {
             return limits.ErrorsOrEmptyList;
@@ -84,7 +83,7 @@ public sealed class ReadFileTool
             return rejected;
         }
 
-        ErrorOr<int?> tail = ParseTail(input.Tail);
+        ErrorOr<int?> tail = ResolveTail(input.Tail);
         if (tail.IsError)
         {
             return tail.ErrorsOrEmptyList;
@@ -93,7 +92,7 @@ public sealed class ReadFileTool
         LineRange? range = null;
         if (tail.Value is null)
         {
-            ErrorOr<LineRange> requested = LineRange.Parse(input.From, input.To, 1, null);
+            ErrorOr<LineRange> requested = LineRange.Resolve(input.From, input.To, 1, null);
             if (requested.IsError)
             {
                 return requested.ErrorsOrEmptyList;
@@ -149,16 +148,16 @@ public sealed class ReadFileTool
         return ToolDataJson.Payload(data, FileToolJson.Default.FileReadData);
     }
 
-    /// <summary>解析尾部行数。省略时为空，非数字与非正数拒绝。</summary>
-    private static ErrorOr<int?> ParseTail(string? text)
+    /// <summary>取尾部行数。省略时为空，非正数拒绝。</summary>
+    private static ErrorOr<int?> ResolveTail(int? tail)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (tail is null)
         {
             return (int?)null;
         }
 
-        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value > 0
-            ? value
-            : ToolErrors.Argument($"参数 {Tail} 要写成大于 0 的整数，收到 {text}。");
+        return tail.Value > 0
+            ? tail
+            : ToolErrors.Argument($"参数 {Tail} 要大于 0，收到 {tail}。");
     }
 }

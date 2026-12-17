@@ -36,9 +36,13 @@ public sealed class ToolCallArguments
 
             return value is null ? ToolErrors.Argument("工具实参不是对象。") : value;
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        catch (JsonException ex)
         {
-            return ToolErrors.Argument($"参数不合法：{ex.Message}");
+            return ToolInputMismatch.Create(inputType, ex, _values);
+        }
+        catch (NotSupportedException)
+        {
+            return ToolErrors.Argument("参数不合法。");
         }
     }
 

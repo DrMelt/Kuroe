@@ -12,6 +12,8 @@ namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 /// <summary>执行详情的状态查询工具。只读，不产生状态改动。</summary>
 public sealed class ExecutionDetailKuroeInfoTool
 {
+    private const string ExecutionIdName = "executionId";
+
     private readonly ITaskReader _registry;
     private readonly TaskInfoView _view;
 
@@ -36,10 +38,10 @@ public sealed class ExecutionDetailKuroeInfoTool
     /// <summary>按执行号查看详情，执行号非法或不存在时返回拒绝错误。</summary>
     private ErrorOr<ToolPayload> Show(GetExecutionInput input)
     {
-        string? text = input.ExecutionId;
-        if (text is null || !int.TryParse(text, out int id) || id <= 0)
+        int id = input.ExecutionId;
+        if (id < 1)
         {
-            return ToolErrors.Argument($"执行号要写成数字，收到 {text ?? "空"}。");
+            return ToolErrors.Argument($"参数 {ExecutionIdName} 要从 1 起，收到 {id}。");
         }
 
         ErrorOr<(TaskSnapshot Task, ExecutionSnapshot Execution)> found =

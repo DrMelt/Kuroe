@@ -239,10 +239,36 @@ public sealed class SourceToolTests
     public void ReadSourceFileRejectsMissingAndIllegalArguments()
     {
         Assert.Contains("缺少参数 path", Call("ReadSourceFile"));
-        Assert.Contains("参数 from 要写成数字", Call("ReadSourceFile", ("path", "a.cs"), ("from", "x")));
-        Assert.Contains("from 从 1 起", Call("ReadSourceFile", ("path", "a.cs"), ("from", "0")));
+        string typeError = Call("ReadSourceFile", ("path", "a.cs"), ("from", "x"));
+        Assert.Contains("参数 from 要是整数", typeError, StringComparison.Ordinal);
+        Assert.Contains("收到 x", typeError, StringComparison.Ordinal);
+        Assert.Contains(
+            "参数 from 要从 1 起",
+            Call("ReadSourceFile", ("path", "a.cs"), ("from", "0")),
+            StringComparison.Ordinal);
         Assert.Contains("to 不能小于起始行号 from", Call(
             "ReadSourceFile", ("path", "a.cs"), ("from", "5"), ("to", "3")));
+    }
+
+    [Fact(DisplayName = "读取源码文件接受整数实参")]
+    public void ReadSourceFileAcceptsNumericArguments()
+    {
+        _files.AddFile(Path.Combine(_root, "lines.cs"), "一\n二\n三\n四\n五");
+
+        JsonElement data = CallData("ReadSourceFile", ("path", "lines.cs"), ("from", 2), ("to", 4));
+
+        Assert.Equal(2, data.GetProperty("from").GetInt32());
+        Assert.Equal(4, data.GetProperty("to").GetInt32());
+        Assert.Equal("二\n三\n四\n", data.GetProperty("text").GetString());
+
+        JsonElement limited = CallData(
+            "ReadSourceFile",
+            ("path", "lines.cs"),
+            ("to", 4),
+            ("maxChars", 5));
+
+        Assert.Equal("一\n二\n三", limited.GetProperty("text").GetString());
+        Assert.True(limited.GetProperty("truncated").GetBoolean());
     }
 
     [Fact(DisplayName = "读取源码文件拒绝源码目录之外的路径")]
@@ -283,6 +309,11 @@ public sealed class SourceToolTests
         Assert.True(readProperties.TryGetProperty("maxChars", out _));
         Assert.False(readProperties.TryGetProperty("maxLineChars", out _));
         Assert.False(readProperties.TryGetProperty("lineNumbers", out _));
+
+        foreach (string name in new[] { "from", "to", "maxChars" })
+        {
+            Assert.Equal("integer", readProperties.GetProperty(name).GetProperty("type").GetString());
+        }
 
         JsonElement data = read.ReturnSchema.Json
             .GetProperty("anyOf")[0]

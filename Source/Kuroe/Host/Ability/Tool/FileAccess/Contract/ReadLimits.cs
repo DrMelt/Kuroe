@@ -1,4 +1,3 @@
-using System.Globalization;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 
@@ -17,18 +16,15 @@ public readonly record struct ReadLimits(int Characters)
     /// <summary>正文总字符上限允许的最大值。</summary>
     public const int MaximumCharacters = 50000;
 
-    /// <summary>从 maxChars 文本解析。缺省取默认值，非数字或越界时拒绝。</summary>
-    public static ErrorOr<ReadLimits> Parse(string? maxChars)
+    /// <summary>从 maxChars 取上限。缺省取默认值，越界时拒绝。</summary>
+    public static ErrorOr<ReadLimits> Resolve(int? maxChars)
     {
-        if (string.IsNullOrWhiteSpace(maxChars))
+        if (maxChars is null)
         {
             return new ReadLimits(DefaultCharacters);
         }
 
-        if (!int.TryParse(maxChars, NumberStyles.Integer, CultureInfo.InvariantCulture, out int characters))
-        {
-            return ToolErrors.Argument($"参数 {MaxCharsName} 要写成数字，收到 {maxChars}。");
-        }
+        int characters = maxChars.Value;
 
         if (characters is < 1 or > MaximumCharacters)
         {
