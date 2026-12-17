@@ -153,11 +153,10 @@ public static class FlowTemplateProjection
         return node.FindInput(modelPort)?.Default;
     }
 
-    private static IReadOnlyList<string> SourceBindings(NodeSpec node) =>
+    private static IReadOnlyList<FlowSourceBinding> SourceBindings(NodeSpec node) =>
     [
-        .. node.From.Select(group => string.Join(
-            '、',
-            group.Links.Select(link => $"{link.Input.Value}←{link.Ref.Display}"))),
+        .. node.From.Select(group => new FlowSourceBinding(
+            [.. group.Links.Select(link => new FlowSourceLink(link.Input.Value, link.Ref.Display))])),
     ];
 
     private static FlowStartKind KindOf(StartInputKind kind) => kind switch

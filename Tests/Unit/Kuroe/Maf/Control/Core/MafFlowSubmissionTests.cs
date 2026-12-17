@@ -8,6 +8,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
 using Xunit;
 using Kuroe.Kernel.Execution.Record.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
@@ -293,7 +294,7 @@ public sealed class MafFlowSubmissionTests
                     now,
                     now,
                     now,
-                    ["失败。"],
+                    [new ExecutionFailure("Test.Failure", "失败。")],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
                     [],
                     null,

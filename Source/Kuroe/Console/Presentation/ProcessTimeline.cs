@@ -1,5 +1,7 @@
 using ErrorOr;
 using Kuroe.Console.PortContract;
+using Kuroe.Host.Ability.Runner.Llm;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
@@ -220,16 +222,9 @@ internal static class ProcessTimeline
         return items;
     }
 
-    /// <summary>一条实际输入消息：端口说明存在时按执行时的拼法置于内容之前。</summary>
-    private static string MessageText(ExecutionInputValue input, ExecutionInputPort? port)
-    {
-        if (port?.Description is not { } description || string.IsNullOrWhiteSpace(description))
-        {
-            return input.Text;
-        }
-
-        return $"输入端口「{input.Port.Value}」：{description.ReplaceLineEndings(" ").Trim()}\n{input.Text}";
-    }
+    /// <summary>一条实际输入消息：端口说明存在时按模型实际收到的拼法置于内容之前。</summary>
+    private static string MessageText(ExecutionInputValue input, ExecutionInputPort? port) =>
+        LlmInputMessage.Text(input.Port, port?.Description, input.Text);
 
     /// <summary>输出取值项：先给契约端口与未交回端口，再按输出给出端口、类型、触发位、产出方、分段与完整内容，默认折叠。</summary>
     private static PageTimelineItem Outputs(ExecutionSnapshot execution)
@@ -457,16 +452,9 @@ internal static class ProcessTimeline
     private static PageTimelineItem Failures(ExecutionSnapshot execution)
     {
         List<string> lines = [];
-        foreach (string failure in execution.Failures)
+        foreach (ExecutionFailure failure in execution.Failures)
         {
-            if (string.IsNullOrWhiteSpace(failure))
-            {
-                lines.Add("—");
-
-                continue;
-            }
-
-            string[] parts = RecordText.Lines(failure);
+            string[] parts = RecordText.Lines(failure.Message);
             lines.Add(parts[0]);
             lines.AddRange(parts.Skip(1).Select(line => $"  {line}"));
         }

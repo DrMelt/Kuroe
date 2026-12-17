@@ -3,6 +3,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.Execution.Record.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Flow.TestSupport;
 using Kuroe.TestSupport;
@@ -71,6 +72,35 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal("来源", Assert.Single(value.Parts).Source);
         Assert.Equal("执行器内容", executor.Text);
     }
+    [Fact(DisplayName = "序列化映射往返保留失败原因结构与元数据")]
+    public void RoundTripPreservesFailureStructureAndMetadata()
+    {
+        TaskRecord record = Record();
+        TaskRecord withFailure = record with
+        {
+            Executions =
+            [
+                record.Executions[0] with
+                {
+                    Failures =
+                    [
+                        new ExecutionFailure(
+                            "Test.Failure",
+                            "失败。",
+                            new Dictionary<string, string> { ["键"] = "值" }),
+                    ],
+                },
+                .. record.Executions.Skip(1),
+            ],
+        };
+
+        ExecutionFailure failure = Assert.Single(RoundTrip(withFailure).Executions[0].Failures);
+
+        Assert.Equal("Test.Failure", failure.Code);
+        Assert.Equal("失败。", failure.Message);
+        Assert.Equal("值", failure.Metadata!["键"]);
+    }
+
     [Fact(DisplayName = "转换文档使用当前版本")]
     public void ToDocumentUsesCurrentVersion()
     {

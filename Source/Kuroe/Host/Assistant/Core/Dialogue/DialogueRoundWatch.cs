@@ -93,7 +93,8 @@ internal sealed class DialogueRoundWatch : IDisposable
                 return;
             }
 
-            _outcome.TrySetResult(PendingErrors.RoundFailed([.. execution.Snapshot().Failures]));
+            _outcome.TrySetResult(PendingErrors.RoundFailed(
+                [.. execution.Snapshot().Failures.Select(failure => failure.Message)]));
         });
     }
 }

@@ -9,8 +9,9 @@ namespace Kuroe.Kernel.Execution.Contract;
 /// <summary>执行契约的端口整理与校验：端口归属与合并、触发位规则、未声明端口、必填齐备与无法完成上报。</summary>
 public static class ExecutionContractRules
 {
-    /// <summary>以无法完成收口时的失败原因文本。</summary>
-    public static string CannotCompleteFailure(CannotCompleteReport report) => $"模型报告无法完成：{report.Reason}";
+    /// <summary>以无法完成收口时的失败原因，保留错误码与说明。</summary>
+    public static ExecutionFailure CannotCompleteFailure(CannotCompleteReport report) =>
+        ExecutionFailures.CannotComplete(report);
 
     /// <summary>由输出状态派生本轮契约：契约段为空时不给端口，上报位原样带出。</summary>
     public static ExecutionContract Of(ExecutionOutputState state) =>

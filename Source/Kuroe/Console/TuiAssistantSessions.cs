@@ -123,5 +123,5 @@ internal sealed class TuiAssistantSessions(DialogueHost dialogue) : IAssistantSe
         new(
             execution.Request.Inputs.Count > 0 ? execution.Request.Inputs[0].Text : string.Empty,
             execution.State,
-            execution.Failures);
+            [.. execution.Failures.Select(failure => failure.Message)]);
 }

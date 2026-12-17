@@ -49,9 +49,14 @@ public sealed class ExecutionContractRulesTests
             .AssertErrorCode(ExecutionErrorCodes.OutputIncomplete);
     }
 
-    [Fact(DisplayName = "无法完成的失败原因文本统一")]
-    public void ACannotCompleteFailureUsesOneText() =>
-        Assert.Equal("模型报告无法完成：缺少资料", ExecutionContractRules.CannotCompleteFailure(new CannotCompleteReport("缺少资料")));
+    [Fact(DisplayName = "无法完成的失败原因带错误码与统一文本")]
+    public void ACannotCompleteFailureUsesOneText()
+    {
+        ExecutionFailure failure = ExecutionContractRules.CannotCompleteFailure(new CannotCompleteReport("缺少资料"));
+
+        Assert.Equal(ExecutionErrorCodes.CannotComplete, failure.Code);
+        Assert.Equal("模型报告无法完成：缺少资料", failure.Message);
+    }
 
     [Fact(DisplayName = "合并输出接受已声明端口")]
     public void MergeOutputsAcceptsADeclaredPort()

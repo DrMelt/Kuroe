@@ -1,4 +1,5 @@
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
@@ -19,7 +20,7 @@ public sealed record ExecutionRecord(
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
-    IReadOnlyList<string> Failures,
+    IReadOnlyList<ExecutionFailure> Failures,
     ExecutionUsageRecord Usage,
     IReadOnlyList<ExecutionInputRecord> Inputs,
     ExecutionRestoreRecord? RestoreData,

@@ -29,4 +29,13 @@ public static class ExecutionErrorCodes
 
     /// <summary>执行派发异常。</summary>
     public const string Dispatch = "Execution.Dispatch";
+
+    /// <summary>执行被中断。</summary>
+    public const string Interrupted = "Execution.Interrupted";
+
+    /// <summary>执行未收口。</summary>
+    public const string Uncollected = "Execution.Uncollected";
+
+    /// <summary>模型报告无法完成。</summary>
+    public const string CannotComplete = "Execution.CannotComplete";
 }

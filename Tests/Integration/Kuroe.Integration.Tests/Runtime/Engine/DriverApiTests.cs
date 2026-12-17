@@ -50,6 +50,6 @@ public sealed class DriverApiTests
 
         Assert.Equal(TaskState.Blocked, blocked.State);
         Assert.Contains(environment.Runner.Submissions, text => text.Contains("不认识端口 别的端口"));
-        Assert.Contains(plan.Failures, failure => failure.Contains("执行输出不完整"));
+        Assert.Contains(plan.Failures, failure => failure.Message.Contains("执行输出不完整"));
     }
 }

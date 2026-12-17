@@ -1,5 +1,6 @@
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Cli.ViewComponent;
@@ -12,9 +13,9 @@ internal static class PlainTaskView
     {
         foreach (ExecutionSnapshot execution in task.Executions)
         {
-            foreach (string failure in execution.Failures)
+            foreach (ExecutionFailure failure in execution.Failures)
             {
-                output.ErrorLine($"步骤 {execution.Request.Step}：{failure}");
+                output.ErrorLine($"步骤 {execution.Request.Step}：{failure.Message}");
             }
         }
     }

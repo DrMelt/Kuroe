@@ -16,7 +16,7 @@ public static class CommandExecutionReports
     internal const string Format = "command.execution.report.v1";
 }
 
-/// <summary>一次命令执行留下的报告：阶段、程序、参数、工作目录、超时、退出码、耗时、输出字符数与失败说明。</summary>
+/// <summary>一次命令执行留下的报告：阶段、程序、参数、工作目录、超时、退出码、耗时、输出字符数、失败说明与输出截断标记。</summary>
 /// <param name="Phase">执行阶段。</param>
 /// <param name="Program">执行的程序。</param>
 /// <param name="Arguments">展开后逐项传给程序的参数。</param>
@@ -25,8 +25,9 @@ public static class CommandExecutionReports
 /// <param name="TimedOut">是否因超过等待上限被终止。</param>
 /// <param name="ExitCode">进程退出码，未启动或超时为空。</param>
 /// <param name="Elapsed">本次执行耗时，尚未结束时为空。</param>
-/// <param name="OutputChars">输出字符数。</param>
+/// <param name="OutputChars">本次取得的输出字符数，输出被截断时为截断后的长度。</param>
 /// <param name="Detail">失败说明，成功时为空。</param>
+/// <param name="Truncated">输出是否因声明上限被截断。</param>
 internal sealed record CommandExecutionReportPayload(
     ExecutionReportPhase Phase,
     string Program,
@@ -37,7 +38,8 @@ internal sealed record CommandExecutionReportPayload(
     int? ExitCode,
     TimeSpan? Elapsed,
     int OutputChars,
-    string? Detail);
+    string? Detail,
+    bool Truncated = false);
 
 /// <summary>命令执行报告的编解码。</summary>
 internal static class CommandReportCodec

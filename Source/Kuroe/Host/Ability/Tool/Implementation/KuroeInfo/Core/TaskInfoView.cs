@@ -45,7 +45,7 @@ internal sealed class TaskInfoView(TimeProvider time)
     /// <summary>执行详情的结构化数据，输入、过程记录与失败说明按上限截断。</summary>
     public ExecutionDetailData ExecutionDetail(TaskSnapshot task, ExecutionSnapshot execution)
     {
-        string? failure = execution.Failures.Count > 0 ? execution.Failures[0] : null;
+        string? failure = execution.Failures.Count > 0 ? execution.Failures[0].Message : null;
         bool failureTruncated = failure is { Length: > KuroeInfoOutputLimit.FailureCharacters };
         string? failureText = failure is { } failureValue && failureTruncated
             ? Limit(failureValue, KuroeInfoOutputLimit.FailureCharacters)

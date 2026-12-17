@@ -248,44 +248,51 @@ public sealed class FlowLibrary : IFlowLibrary
     private static FlowImport Imported(FlowSourceFile file, FlowLibraryState previous)
     {
         FlowSourceFile? before = previous.Files.Find(file.Path);
-        List<string> notes =
+        List<FlowImportChange> changes =
         [
-            before is null ? $"新增文件 {file.DisplayPath}" : $"覆盖文件 {file.DisplayPath}",
+            new(
+                before is null ? FlowImportChangeAction.Add : FlowImportChangeAction.Replace,
+                FlowImportChangeKind.File,
+                file.DisplayPath),
         ];
         if (before is not null)
         {
-            notes.AddRange(Removed(before.Flows, file.Flows, flow => NameOf(flow).Value, "流程"));
-            notes.AddRange(Removed(before.Nodes, file.Nodes, node => node.Name, "节点"));
+            changes.AddRange(Removed(before.Flows, file.Flows, flow => NameOf(flow).Value, FlowImportChangeKind.Flow));
+            changes.AddRange(Removed(before.Nodes, file.Nodes, node => node.Name, FlowImportChangeKind.Node));
         }
 
-        notes.AddRange(file.Flows.Select(flow =>
+        changes.AddRange(file.Flows.Select(flow => new FlowImportChange(
             before is not null && ContainsFlow(before, flow)
-                ? $"覆盖流程 {NameOf(flow)}"
-                : $"新增流程 {NameOf(flow)}"));
-        notes.AddRange(file.Nodes.Select(node =>
+                ? FlowImportChangeAction.Replace
+                : FlowImportChangeAction.Add,
+            FlowImportChangeKind.Flow,
+            NameOf(flow).Value)));
+        changes.AddRange(file.Nodes.Select(node => new FlowImportChange(
             before is not null && before.Nodes.Any(existing => existing.Name == node.Name)
-                ? $"覆盖节点 {node.Name}"
-                : $"新增节点 {node.Name}"));
+                ? FlowImportChangeAction.Replace
+                : FlowImportChangeAction.Add,
+            FlowImportChangeKind.Node,
+            node.Name)));
 
         return new FlowImport(
             file.Path,
             [.. file.Flows.Select(NameOf)],
             [.. file.Nodes.Select(node => node.Name)],
-            notes);
+            changes);
     }
 
-    private static IEnumerable<string> Removed<T>(
+    private static IEnumerable<FlowImportChange> Removed<T>(
         IReadOnlyList<T> before,
         IReadOnlyList<T> after,
         Func<T, string> key,
-        string kind)
+        FlowImportChangeKind kind)
     {
         HashSet<string> remaining = [.. after.Select(key)];
 
         return before
             .Select(key)
             .Where(name => !remaining.Contains(name))
-            .Select(name => $"移除{kind} {name}");
+            .Select(name => new FlowImportChange(FlowImportChangeAction.Remove, kind, name));
     }
 
     private static bool ContainsFlow(FlowSourceFile file, FlowEntry flow) =>

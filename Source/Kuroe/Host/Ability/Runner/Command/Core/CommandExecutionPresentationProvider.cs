@@ -41,6 +41,7 @@ public sealed class CommandExecutionPresentationProvider : IExecutionPresentatio
             new FlowSectionElement.Field("退出码", ExecutionReportLabels.Count(report.ExitCode)),
             new FlowSectionElement.Field("耗时", ExecutionReportLabels.Elapsed(report.Elapsed)),
             new FlowSectionElement.Field("输出字符", ExecutionReportLabels.Count(report.OutputChars)),
+            new FlowSectionElement.Field("已截断", ExecutionReportLabels.Flag(report.Truncated)),
             .. Detail(report.Detail),
         ];
 

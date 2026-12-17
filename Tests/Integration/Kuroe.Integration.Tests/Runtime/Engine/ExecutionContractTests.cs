@@ -3,6 +3,7 @@ using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
@@ -71,7 +72,10 @@ public sealed class ExecutionContractTests
 
         IGraphExecution execution = Ported(environment);
         Assert.Equal(ExecutionState.Failed, execution.State);
-        Assert.Contains("模型报告无法完成：缺少输入资料", string.Join('；', execution.Snapshot().Failures), StringComparison.Ordinal);
+        Assert.Contains(
+            execution.Snapshot().Failures,
+            failure => failure.Code == ExecutionErrorCodes.CannotComplete
+                && failure.Message == "模型报告无法完成：缺少输入资料");
         Assert.Contains(environment.Runner.Submissions, text =>
             text.Contains("\"nextAction\":\"withdraw\"", StringComparison.Ordinal));
         Assert.Contains(environment.Runner.Submissions, text =>

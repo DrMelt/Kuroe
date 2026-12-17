@@ -74,7 +74,7 @@ internal static class MafSections
         string[] bindings =
         [
             .. steps.SelectMany(step => step.SourceBindings
-                .Select(binding => $"{step.Path} · {binding}")),
+                .Select(binding => $"{step.Path} · {binding.Text}")),
         ];
         if (bindings.Length > 0)
         {

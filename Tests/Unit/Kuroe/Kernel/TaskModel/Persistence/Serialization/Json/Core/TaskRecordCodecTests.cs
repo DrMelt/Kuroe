@@ -16,13 +16,13 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 {
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
-    [Fact(DisplayName = "当前版本是记录条目与执行器报告并存的 26，前一版按版本不符拒绝")]
-    public void TheCurrentVersionIsTheRecordEntriesAndExecutorReport26()
+    [Fact(DisplayName = "当前版本是失败原因结构化的 27，前一版按版本不符拒绝")]
+    public void TheCurrentVersionIsTheStructuredFailures27()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        Assert.Equal(26, TaskRecordSerializationVersion.Current);
+        Assert.Equal(27, TaskRecordSerializationVersion.Current);
         Assert.Contains($"\"Version\": {TaskRecordSerializationVersion.Current}", json);
         Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":23,"Task":{}}""").FirstError.Code);
     }
@@ -106,6 +106,8 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.Contains("\"SavedAt\":", json);
         Assert.Contains("\"Block\":", json);
         Assert.Contains("\"Summary\": \"读取失败。\"", json);
+        Assert.Contains("\"Code\": \"Test.Failure\"", json);
+        Assert.Contains("\"Message\": \"读取失败。\"", json);
     }
 
     [Fact(DisplayName = "写入与读取保留执行器身份与报告")]

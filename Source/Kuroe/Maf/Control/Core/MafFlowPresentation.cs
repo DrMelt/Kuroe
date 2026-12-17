@@ -58,14 +58,14 @@ public sealed class MafFlowPresentation : IFlowPresentation
         {
             GroupPath = step.GroupPath,
             ExecutionCount = executions.Count,
-            Block = last is { Failures.Count: > 0 } ? last.Failures[0] : null,
+            Block = last is { Failures.Count: > 0 } ? last.Failures[0].Message : null,
             Model = step.ModelSource,
             Attributes = [.. step.Attributes.Select(attribute => new FlowAttributeView(attribute.Name, attribute.Value))],
             SourceBindings =
             [
                 .. step.InputPorts
                     .Where(input => input.Source is { Length: > 0 })
-                    .Select(input => $"{input.Name.Value}←{input.Source}"),
+                    .Select(input => FlowSourceBinding.From(input.Name.Value, input.Source!)),
             ],
         };
     }

@@ -6,13 +6,10 @@ namespace Kuroe.Host.Ability.Runner.File;
 /// <summary>文件节点的读写：读取按字符上限截断，写入按字符上限拒绝并建立缺失的父目录。</summary>
 internal static class FileContent
 {
-    /// <summary>读取被字符上限截断时追加的标记。</summary>
-    internal const string TruncationMark = "…内容已截断";
-
     /// <summary>写回编码，UTF-8 不带 BOM。</summary>
     private static readonly UTF8Encoding Utf8 = new(false);
 
-    /// <summary>读取文件，超出字符上限时截断并加标记。上限为 0 时不限制。</summary>
+    /// <summary>读取文件，超出字符上限时截断原文并标记截断。上限为 0 时不限制。</summary>
     internal static FileReadContent Read(IWorkspaceFiles files, string fullPath, int maxChars)
     {
         using StreamReader reader = new(files.OpenRead(fullPath));
@@ -36,7 +33,7 @@ internal static class FileContent
 
         return length <= maxChars
             ? new FileReadContent(new string(buffer, 0, length), Truncated: false)
-            : new FileReadContent(string.Concat(buffer.AsSpan(0, maxChars), TruncationMark), Truncated: true);
+            : new FileReadContent(new string(buffer, 0, maxChars), Truncated: true);
     }
 
     /// <summary>覆盖写入整个文件，父目录缺失时建立。内容超出字符上限时不写入并给出拒绝原因，上限为 0 时不限制。</summary>

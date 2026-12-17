@@ -132,7 +132,10 @@ public sealed class ExecutionTests
         Assert.Equal(ExecutionState.Failed, snapshot.State);
         Assert.Null(snapshot.Output);
         Assert.Equal("缺少资料", snapshot.Contract.CannotComplete?.Reason);
-        Assert.Contains("模型报告无法完成：缺少资料", snapshot.Failures);
+        Assert.Contains(
+            snapshot.Failures,
+            failure => failure.Code == ExecutionErrorCodes.CannotComplete
+                && failure.Message == "模型报告无法完成：缺少资料");
     }
 
     [Fact(DisplayName = "无法完成收口跳过完整性与规则判定")]
@@ -219,7 +222,9 @@ public sealed class ExecutionTests
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Interrupted, snapshot.State);
-        Assert.Contains("任务终止。", snapshot.Failures);
+        Assert.Contains(
+            snapshot.Failures,
+            failure => failure.Code == ExecutionErrorCodes.Interrupted && failure.Message == "任务终止。");
     }
 
     /// <summary>按存档状态重建一次执行，默认按成功收口。</summary>
@@ -263,7 +268,9 @@ public sealed class ExecutionTests
             TestTime.Clock());
 
         Assert.Equal(ExecutionState.Interrupted, unit.State);
-        Assert.Contains("进程退出前未收口。", unit.Snapshot().Failures);
+        Assert.Contains(
+            unit.Snapshot().Failures,
+            failure => failure.Code == ExecutionErrorCodes.Uncollected && failure.Message == "进程退出前未收口。");
     }
 
     [Fact(DisplayName = "恢复保留输出状态的两段并保留无法完成上报")]
@@ -616,8 +623,9 @@ public sealed class ExecutionTests
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.Contains(snapshot.Failures, failure => failure.Contains(missing.Value, StringComparison.Ordinal));
-        Assert.DoesNotContain(snapshot.Failures, failure => failure.Contains("未成稿", StringComparison.Ordinal));
+        Assert.Contains(snapshot.Failures, failure => failure.Code == ExecutionErrorCodes.OutputIncomplete
+            && failure.Message.Contains(missing.Value, StringComparison.Ordinal));
+        Assert.DoesNotContain(snapshot.Failures, failure => failure.Message.Contains("未成稿", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "上报无法完成时拒绝规则求值")]
@@ -655,8 +663,9 @@ public sealed class ExecutionTests
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.Contains(snapshot.Failures, failure => failure.Contains(second.Value, StringComparison.Ordinal));
-        Assert.DoesNotContain(snapshot.Failures, failure => failure.Contains("都成稿", StringComparison.Ordinal));
+        Assert.Contains(snapshot.Failures, failure => failure.Code == ExecutionErrorCodes.OutputIncomplete
+            && failure.Message.Contains(second.Value, StringComparison.Ordinal));
+        Assert.DoesNotContain(snapshot.Failures, failure => failure.Message.Contains("都成稿", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "收口时规则不成立返回规则失败错误")]
@@ -678,7 +687,8 @@ public sealed class ExecutionTests
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.Contains(snapshot.Failures, failure => failure.Contains("未成稿", StringComparison.Ordinal));
+        Assert.Contains(snapshot.Failures, failure => failure.Code == ExecutionErrorCodes.RuleFailed
+            && failure.Message.Contains("未成稿", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "规则失败与输出不完整使用不同错误码")]

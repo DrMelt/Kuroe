@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.Report;
@@ -15,7 +16,7 @@ public sealed record ExecutionRestorePlan(
     ExecutionState State,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
-    IReadOnlyList<string> Failures,
+    IReadOnlyList<ExecutionFailure> Failures,
     ExecutionUsage Usage,
     ExecutionRestoreState? RestoreData,
     ExecutionOutputState Outputs,

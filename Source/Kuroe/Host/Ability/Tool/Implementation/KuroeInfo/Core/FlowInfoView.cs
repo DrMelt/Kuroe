@@ -29,7 +29,7 @@ internal static class FlowInfoView
                     step.Model,
                     step.GroupPath,
                     [.. step.Attributes.Select(attribute => new FlowAttributeData(attribute.Name, attribute.Value))],
-                    [.. step.SourceBindings],
+                    [.. step.SourceBindings.Select(binding => binding.Text)],
                     PortNames(step.Inputs),
                     PortNames(step.Outputs))),
             ]);

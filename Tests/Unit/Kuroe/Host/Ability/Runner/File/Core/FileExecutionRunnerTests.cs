@@ -127,10 +127,11 @@ public sealed class FileExecutionRunnerTests
 
         Input(node, ("任务路径", _root));
 
-        ErrorOr<ExecutionOutput> result = await Reader(Parameters("in.txt", 3))
-            .ExecuteAsync(CancellationToken.None);
+        FileReadExecutionRunner runner = Reader(Parameters("in.txt", 3));
+        ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
-        Assert.Equal("abc…内容已截断", result.Value.Content);
+        Assert.Equal("abc", result.Value.Content);
+        Assert.True(FileReportCodec.Decode(runner.Report).Truncated);
     }
 
     [Fact(DisplayName = "没有上限时读取整个文件")]

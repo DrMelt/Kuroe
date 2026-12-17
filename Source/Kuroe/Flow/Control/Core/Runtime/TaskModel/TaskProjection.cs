@@ -91,14 +91,15 @@ internal sealed class TaskProjection(
     }
 
     /// <summary>步骤的来源绑定：按编译期的启动组分组，组内逐项给出目标输入与来源显示。</summary>
-    private static IReadOnlyList<string> SourceBindings(ExecutableNode node) =>
+    private static IReadOnlyList<FlowSourceBinding> SourceBindings(ExecutableNode node) =>
     [
         .. node.Incoming
             .Where(binding => binding.TargetInput is not null)
             .GroupBy(binding => binding.Group)
-            .Select(group => string.Join(
-                '、',
-                group.Select(binding => $"{binding.TargetInput!.Value}←{binding.Source.Display}"))),
+            .Select(group => new FlowSourceBinding(
+                [.. group.Select(binding => new FlowSourceLink(
+                    binding.TargetInput!.Value.Value,
+                    binding.Source.Display))])),
     ];
 
     /// <summary>容器在快照里的一刻状态：成员活动、输出与发布。成员状态只在已实例化成员上读，未实例化成员视为没有活动。</summary>

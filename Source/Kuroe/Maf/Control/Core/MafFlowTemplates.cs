@@ -56,7 +56,7 @@ public sealed class MafFlowTemplates(IMafFlowSource flows, bool hostModel = fals
                 [
                     .. step.InputPorts
                         .Where(input => input.Source is { Length: > 0 })
-                        .Select(input => $"{input.Name.Value}←{input.Source}"),
+                        .Select(input => FlowSourceBinding.From(input.Name.Value, input.Source!)),
                 ],
             }),
         ];

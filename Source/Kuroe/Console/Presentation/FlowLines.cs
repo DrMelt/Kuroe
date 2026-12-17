@@ -140,7 +140,7 @@ internal static class FlowLines
 
         if (step.SourceBindings.Count > 0)
         {
-            parts.Add($"上游 {string.Join(" 或 ", step.SourceBindings)}");
+            parts.Add($"上游 {string.Join(" 或 ", step.SourceBindings.Select(binding => binding.Text))}");
         }
 
         return string.Join(" · ", parts);

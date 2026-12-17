@@ -38,6 +38,6 @@ public sealed record FlowStepView(
     /// <summary>模板中的类型属性。</summary>
     public IReadOnlyList<FlowAttributeView> Attributes { get; init; } = [];
 
-    /// <summary>模板中的来源绑定，按启动组给出展示文本。</summary>
-    public IReadOnlyList<string> SourceBindings { get; init; } = [];
+    /// <summary>模板中的来源绑定，按启动组给出。</summary>
+    public IReadOnlyList<FlowSourceBinding> SourceBindings { get; init; } = [];
 }

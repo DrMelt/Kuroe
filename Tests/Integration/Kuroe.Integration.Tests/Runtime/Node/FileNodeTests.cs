@@ -63,7 +63,7 @@ public sealed class FileNodeTests
         TaskId id = environment.Submit("限长复制");
         environment.Settle(id);
 
-        Assert.Equal("文件…内容已截断", environment.ReadFile(environment.PathOf("out", "result.txt")));
+        Assert.Equal("文件", environment.ReadFile(environment.PathOf("out", "result.txt")));
     }
 
     [Fact(DisplayName = "工作目录之外的路径阻塞任务")]

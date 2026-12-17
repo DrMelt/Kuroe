@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -14,7 +15,7 @@ public sealed record GraphExecutionSnapshot(
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
-    IReadOnlyList<string> Failures,
+    IReadOnlyList<ExecutionFailure> Failures,
     ExecutionUsage Usage,
     bool HasRestoreData = false,
     ExecutionId? ContinuedFrom = null)

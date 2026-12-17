@@ -3,6 +3,7 @@ using Kuroe.TestSupport;
 using Xunit;
 using NeutralExecution = Kuroe.Kernel.Execution.ExecutionInstance;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.PortContract;
@@ -64,7 +65,7 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.Contains("失败。", snapshot.Failures);
+        Assert.Contains(snapshot.Failures, failure => failure.Code == "Test.Failure" && failure.Message == "失败。");
         Assert.Equal(Executor, snapshot.Report.Executor);
         Assert.True(snapshot.Report.IsRecorded);
     }
@@ -85,7 +86,9 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.Contains("执行失败：坏了", snapshot.Failures);
+        Assert.Contains(
+            snapshot.Failures,
+            failure => failure.Code == ExecutionCoreErrorCodes.Failure && failure.Message == "执行失败：坏了");
         Assert.Equal(Executor, snapshot.Report.Executor);
         Assert.True(snapshot.Report.IsRecorded);
     }
@@ -107,7 +110,9 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Interrupted, snapshot.State);
-        Assert.Contains("测试中断。", snapshot.Failures);
+        Assert.Contains(
+            snapshot.Failures,
+            failure => failure.Code == ExecutionErrorCodes.Interrupted && failure.Message == "测试中断。");
         Assert.Equal(Executor, snapshot.Report.Executor);
         Assert.True(snapshot.Report.IsRecorded);
     }
@@ -171,7 +176,9 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.Contains("执行 #1 未附加记录写入口。", snapshot.Failures);
+        Assert.Contains(
+            snapshot.Failures,
+            failure => failure.Code == ExecutionErrorCodes.Records && failure.Message == "执行 #1 未附加记录写入口。");
     }
 
     private static ExecutionRequest Request() =>

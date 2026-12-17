@@ -1,5 +1,6 @@
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
@@ -83,7 +84,7 @@ public sealed class ExecutionDetailTests
         TaskSnapshot task = TaskWithRecords(Step("节点甲"), []);
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Failed) with
         {
-            Failures = ["失败一"],
+            Failures = [new ExecutionFailure("Test.Failure", "失败一")],
         };
 
         IReadOnlyList<PageSegment> segments = Detail().Segments(task, execution, Now);
@@ -117,7 +118,7 @@ public sealed class ExecutionDetailTests
                         "任务内容"),
                 ],
             },
-            Failures = ["失败一"],
+            Failures = [new ExecutionFailure("Test.Failure", "失败一")],
         };
         TaskSnapshot task = TaskWithRecords(
             Step("节点甲"),
@@ -382,7 +383,11 @@ public sealed class ExecutionDetailTests
     {
         ExecutionSnapshot execution = TaskSnapshots.Snapshot(7, ExecutionState.Failed) with
         {
-            Failures = ["第一行\n第二行", "另一条"],
+            Failures =
+            [
+                new ExecutionFailure("Test.Failure", "第一行\n第二行"),
+                new ExecutionFailure("Test.Failure", "另一条"),
+            ],
         };
 
         PageTimelineItem failures = Item(Detail().Segments(Task(Step("节点甲")), execution, Now), "failures");

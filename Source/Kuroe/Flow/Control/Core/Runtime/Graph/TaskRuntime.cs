@@ -468,7 +468,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         // 契约带有无法完成上报时不发布产出，直接停驻；新执行在收口时已记为失败
         if (execution.Contract.CannotComplete is { } cannotComplete)
         {
-            _executions.Reject(execution.Unit, ExecutionContractRules.CannotCompleteFailure(cannotComplete));
+            _executions.Reject(execution.Unit, ExecutionContractRules.CannotCompleteFailure(cannotComplete).Message);
 
             return Block(node, execution);
         }
@@ -494,7 +494,9 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return new SettlePlan([], ExecutionInterruption.NotStarted);
         }
 
-        string summary = snapshot.Failures.FirstOrDefault(failure => !string.IsNullOrWhiteSpace(failure))
+        string summary = snapshot.Failures
+            .Select(failure => failure.Message)
+            .FirstOrDefault(failure => !string.IsNullOrWhiteSpace(failure))
             ?? snapshot.State switch
             {
                 ExecutionState.Interrupted => "执行已中断。",

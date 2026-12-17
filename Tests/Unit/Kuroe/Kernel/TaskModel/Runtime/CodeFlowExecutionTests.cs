@@ -73,7 +73,10 @@ public sealed class CodeFlowExecutionTests
         Assert.Equal([Conclusion], status.OutstandingOutputs);
         Assert.Equal(ExecutionState.Failed, execution.State);
         Assert.Null(execution.Output);
-        Assert.Contains("模型报告无法完成：缺少资料", execution.Snapshot().Failures);
+        Assert.Contains(
+            execution.Snapshot().Failures,
+            failure => failure.Code == ExecutionErrorCodes.CannotComplete
+                && failure.Message == "模型报告无法完成：缺少资料");
     }
 
     [Fact(DisplayName = "代码流程捕获并恢复自己的记录")]

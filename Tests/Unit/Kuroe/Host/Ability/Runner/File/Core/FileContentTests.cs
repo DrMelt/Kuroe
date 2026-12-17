@@ -15,15 +15,14 @@ public sealed class FileContentTests
     private readonly string _input = FixedTestRoot.Of("file-content-tests", "big.txt");
     private readonly string _output = FixedTestRoot.Of("file-content-tests", "out.txt");
 
-    [Fact(DisplayName = "读取按上限截断并标记截断")]
+    [Fact(DisplayName = "读取按上限截断原文并标记截断")]
     public void ReadTruncatesAtTheLimit()
     {
         _files.AddFile(_input, new string('a', ReadLimit + 10));
 
         FileContent.FileReadContent content = FileContent.Read(_files, _input, ReadLimit);
 
-        Assert.Equal(ReadLimit + FileContent.TruncationMark.Length, content.Text.Length);
-        Assert.EndsWith(FileContent.TruncationMark, content.Text);
+        Assert.Equal(new string('a', ReadLimit), content.Text);
         Assert.True(content.Truncated);
     }
 

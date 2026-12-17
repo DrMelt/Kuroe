@@ -6,6 +6,7 @@ using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Report;
@@ -134,7 +135,7 @@ public static class TaskRecordFixture
                     At(3, 4, 20),
                     At(3, 4, 21),
                     At(3, 4, 22),
-                    ["读取失败。"],
+                    [new ExecutionFailure("Test.Failure", "读取失败。")],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
                     [],
                     null,
@@ -149,7 +150,7 @@ public static class TaskRecordFixture
                     At(3, 4, 30),
                     At(3, 4, 31),
                     At(3, 4, 32),
-                    ["任务已暂停。"],
+                    [new ExecutionFailure(ExecutionErrorCodes.Interrupted, "任务已暂停。")],
                     new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
                     [],
                     null,

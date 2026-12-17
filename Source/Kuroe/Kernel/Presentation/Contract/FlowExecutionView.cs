@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.State;
 
 
@@ -26,8 +27,8 @@ public sealed record FlowExecutionView(
     /// <summary>执行收口时刻，未收口时为空。</summary>
     public DateTimeOffset? FinishedAt { get; init; }
 
-    /// <summary>失败说明。</summary>
-    public IReadOnlyList<string> Failures { get; init; } = [];
+    /// <summary>失败原因。</summary>
+    public IReadOnlyList<ExecutionFailure> Failures { get; init; } = [];
 
     /// <summary>是否留下恢复数据。</summary>
     public bool HasRestoreData { get; init; }

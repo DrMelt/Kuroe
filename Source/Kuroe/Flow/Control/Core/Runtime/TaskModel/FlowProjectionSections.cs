@@ -75,7 +75,7 @@ internal static class FlowProjectionSections
         string[] sources =
         [
             .. steps.SelectMany(step => step.SourceBindings
-                .Select(binding => $"{step.Path} · {binding}")),
+                .Select(binding => $"{step.Path} · {binding.Text}")),
         ];
 
         if (rows.Length == 0 && sources.Length == 0)

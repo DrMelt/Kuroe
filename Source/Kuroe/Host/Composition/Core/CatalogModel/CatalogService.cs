@@ -214,7 +214,7 @@ public sealed class CatalogService : IModelAccess
             return parsed.ErrorsOrEmptyList;
         }
 
-        List<string> notes = [];
+        List<CatalogMergeRejection> rejections = [];
         List<string> placeholders = [];
         ErrorOr<Success> merged = Mutate(catalog =>
         {
@@ -223,7 +223,10 @@ public sealed class CatalogService : IModelAccess
                 ErrorOr<Success> added = catalog.AddProvider(provider);
                 if (added.IsError)
                 {
-                    notes.Add($"提供商 {provider.ProviderName.Value} 未导入：{added.FirstError.Description}");
+                    rejections.Add(new CatalogMergeRejection(
+                        CatalogMergeItemKind.Provider,
+                        provider.ProviderName.Value,
+                        added.FirstError));
                 }
             }
 
@@ -232,7 +235,10 @@ public sealed class CatalogService : IModelAccess
                 ErrorOr<Success> added = catalog.AddModel(model);
                 if (added.IsError)
                 {
-                    notes.Add($"模型 {model.ModelName.Value} 未导入：{added.FirstError.Description}");
+                    rejections.Add(new CatalogMergeRejection(
+                        CatalogMergeItemKind.Model,
+                        model.ModelName.Value,
+                        added.FirstError));
                 }
             }
 
@@ -245,7 +251,7 @@ public sealed class CatalogService : IModelAccess
 
         return merged.IsError
             ? merged.ErrorsOrEmptyList
-            : new CatalogMerge(path, notes, placeholders);
+            : new CatalogMerge(path, rejections, placeholders);
     }
 
     private ErrorOr<Success> Mutate(Func<Catalog, ErrorOr<Success>> mutate)

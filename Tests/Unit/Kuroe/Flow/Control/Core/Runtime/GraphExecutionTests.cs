@@ -7,6 +7,7 @@ using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Record.Contract;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
@@ -124,7 +125,7 @@ public sealed class GraphExecutionTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
-            ["失败。"],
+            [new ExecutionFailure("Test.Failure", "失败。")],
             new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
             [],
             null,

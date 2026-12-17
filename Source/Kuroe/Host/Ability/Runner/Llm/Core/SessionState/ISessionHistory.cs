@@ -45,14 +45,11 @@ internal sealed class ExecutionHistory(ExecutionRequest request, LlmExecutionPar
                 string? description = descriptions.GetValueOrDefault(port);
                 messages.AddRange(request.Inputs
                     .Where(value => value.Port == port && value.Text.Length > 0)
-                    .Select(value => new ChatMessage(ChatRole.User, Text(port, description, value.Text))));
+                    .Select(value => new ChatMessage(
+                        ChatRole.User,
+                        LlmInputMessage.Text(port, description, value.Text))));
             }
         }
     }
 
-    /// <summary>一条输入消息：有端口说明时置于内容之前，内容保持原文。</summary>
-    private static string Text(ExecutionPortName port, string? description, string text) =>
-        string.IsNullOrWhiteSpace(description)
-            ? text
-            : $"输入端口「{port.Value}」：{description.ReplaceLineEndings(" ").Trim()}\n{text}";
 }

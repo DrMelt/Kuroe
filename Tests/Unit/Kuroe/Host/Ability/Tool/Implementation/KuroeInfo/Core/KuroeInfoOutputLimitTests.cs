@@ -2,6 +2,7 @@ using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
@@ -113,7 +114,7 @@ public sealed class KuroeInfoOutputLimitTests
     {
         ExecutionSnapshot execution = Execution(Task(1), 1) with
         {
-            Failures = [new string('f', KuroeInfoOutputLimit.FailureCharacters + 1)],
+            Failures = [new ExecutionFailure("Test.Failure", new string('f', KuroeInfoOutputLimit.FailureCharacters + 1))],
         };
         TaskSnapshot task = Task(1) with
         {

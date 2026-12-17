@@ -66,7 +66,7 @@ internal sealed class CommandExecutionRunner(
         }
 
         _requests.ReportProgress($"执行 {parameters.Program}");
-        Publish(ExecutionReportPhase.Started, arguments.Value, workingDirectory, null, null, false, 0, null);
+        Publish(ExecutionReportPhase.Started, arguments.Value, workingDirectory, null, null, false, 0, truncated: false, null);
 
         DateTimeOffset startedAt = _time.GetUtcNow();
         ProcessResult result;
@@ -93,6 +93,7 @@ internal sealed class CommandExecutionRunner(
                 exitCode: null,
                 timedOut: false,
                 outputChars: 0,
+                truncated: false,
                 detail: "执行被中断。");
             throw;
         }
@@ -109,18 +110,19 @@ internal sealed class CommandExecutionRunner(
                 timedOut: true);
         }
 
+        string content = Truncate(output, out bool truncated);
         if (result.ExitCode != 0 && parameters.FailOnNonZeroExitCode)
         {
             return Failure(
-                $"命令退出码 {result.ExitCode}：{Detail(output)}",
+                $"命令退出码 {result.ExitCode}：{FailureDetail(content, truncated)}",
                 arguments.Value,
                 workingDirectory,
                 elapsed,
                 result.ExitCode,
-                outputChars: output.Length);
+                outputChars: content.Length,
+                truncated: truncated);
         }
 
-        string content = Limit(output);
         if (content.Length > 0)
         {
             _requests.AppendContent(CommandRecordFormats.Output, "输出", content);
@@ -139,19 +141,23 @@ internal sealed class CommandExecutionRunner(
             result.ExitCode,
             timedOut: false,
             outputChars: content.Length,
+            truncated: truncated,
             detail: null);
 
         return ExecutionOutput.FromContent(content);
     }
 
-    /// <summary>输出按声明上限截断，0 表示不限制。</summary>
-    private string Limit(string text) =>
-        parameters.MaxChars > 0 && text.Length > parameters.MaxChars
-            ? string.Concat(text.AsSpan(0, parameters.MaxChars), "…输出已截断")
-            : text;
+    /// <summary>输出按声明上限截断，0 表示不限制，截断与否由标记给出。</summary>
+    private string Truncate(string text, out bool truncated)
+    {
+        truncated = parameters.MaxChars > 0 && text.Length > parameters.MaxChars;
 
-    /// <summary>失败说明里的输出按同一上限截断，没有输出时给出说明。</summary>
-    private string Detail(string text) => text.Length > 0 ? Limit(text) : "无输出。";
+        return truncated ? text[..parameters.MaxChars] : text;
+    }
+
+    /// <summary>失败说明里的输出：没有输出时给出说明，输出被截断时附截断提示。</summary>
+    private static string FailureDetail(string content, bool truncated) =>
+        content.Length == 0 ? "无输出。" : truncated ? $"{content}…输出已截断" : content;
 
     /// <summary>记下失败原因与报告，给出失败的执行结果。</summary>
     private ErrorOr<ExecutionOutput> Failure(
@@ -161,7 +167,8 @@ internal sealed class CommandExecutionRunner(
         TimeSpan? elapsed = null,
         int? exitCode = null,
         bool timedOut = false,
-        int outputChars = 0)
+        int outputChars = 0,
+        bool truncated = false)
     {
         _requests.AppendEntry(CommandRecordFormats.Problem, "命令", message, string.Empty, ProcessRecordLevel.Warning);
         Publish(
@@ -172,6 +179,7 @@ internal sealed class CommandExecutionRunner(
             exitCode,
             timedOut,
             outputChars,
+            truncated,
             message);
 
         return Error.Failure(CommandErrorCodes.Failed, message);
@@ -186,6 +194,7 @@ internal sealed class CommandExecutionRunner(
         int? exitCode,
         bool timedOut,
         int outputChars,
+        bool truncated,
         string? detail) =>
         _report.Publish(CommandReportCodec.Encode(new CommandExecutionReportPayload(
             phase,
@@ -197,5 +206,6 @@ internal sealed class CommandExecutionRunner(
             exitCode,
             elapsed,
             outputChars,
-            detail)));
+            detail,
+            truncated)));
 }

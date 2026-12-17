@@ -52,13 +52,19 @@ public sealed record ExecutionData(
     DateTimeOffset CreatedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
-    List<string>? Failures,
+    List<ExecutionFailureData>? Failures,
     ExecutionUsageData? Usage,
     List<ExecutionInputData>? Inputs,
     RestorePayloadData? RestoreData,
     ExecutionOutputStateData? Outputs,
     ExecutionReportData? Report,
     int? ContinuedFrom);
+
+/// <summary>一次执行失败原因的形状：错误码、说明与结构化元数据。</summary>
+public sealed record ExecutionFailureData(
+    string? Code,
+    string? Message,
+    Dictionary<string, string>? Metadata = null);
 
 /// <summary>一次执行进入某个输入端口的取值与来源标识。</summary>
 public sealed record ExecutionInputData(string? Port, string? Source, string? Text);

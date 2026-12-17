@@ -357,7 +357,24 @@ public sealed class CommandExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.False(result.IsError);
-        Assert.Equal("abc…输出已截断", result.Value.Content);
+        Assert.Equal("abc", result.Value.Content);
+        Assert.True(CommandReportCodec.Decode(runner.Report).Truncated);
+    }
+
+    [Fact(DisplayName = "失败说明的输出按同一上限截断并附截断提示")]
+    public async Task FailureDetailTruncatesAtTheDeclaredLimit()
+    {
+        FakeProcessRunner process = new FakeProcessRunner().Returns("abcdef", exitCode: 2);
+        CommandExecutionParameters parameters = Parameters(maxChars: 3, failOnNonZeroExitCode: true);
+        CommandExecutionRunner runner = Runner(parameters, process);
+
+        ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
+
+        result.AssertErrorCode(CommandErrorCodes.Failed);
+        Assert.Equal("命令退出码 2：abc…输出已截断", result.FirstError.Description);
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Report);
+        Assert.Equal(3, payload.OutputChars);
+        Assert.True(payload.Truncated);
     }
 
     private static CommandExecutionRunner Runner(

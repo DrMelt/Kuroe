@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
@@ -25,7 +26,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
     private string _progress = string.Empty;
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _finishedAt;
-    private readonly List<string> _failures = [];
+    private readonly List<ExecutionFailure> _failures = [];
     private ExecutionUsage _usage = ExecutionUsage.None;
     private ExecutionRestoreState? _restoreData;
     private IExecutionUsageSource? _usageReader;
@@ -569,7 +570,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
 
         if (report is { } reported)
         {
-            Settle(ExecutionState.Failed, [ExecutionContractRules.CannotCompleteFailure(reported)]);
+            Settle(ExecutionState.Failed, [ExecutionFailures.CannotComplete(reported)]);
 
             return;
         }
@@ -612,7 +613,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
 
         if (cannotComplete is { } report)
         {
-            Settle(ExecutionState.Failed, [ExecutionContractRules.CannotCompleteFailure(report)]);
+            Settle(ExecutionState.Failed, [ExecutionFailures.CannotComplete(report)]);
 
             return;
         }
@@ -620,9 +621,9 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         Settle(ExecutionState.Succeeded, []);
     }
 
-    /// <summary>进入失败终态并记下失败原因。</summary>
+    /// <summary>进入失败终态并记下失败原因，错误码与元数据随原因保留。</summary>
     public void MarkFailed(IEnumerable<Error> errors) =>
-        Settle(ExecutionState.Failed, [.. errors.Select(error => error.Description)]);
+        Settle(ExecutionState.Failed, [.. errors.Select(ExecutionFailures.From)]);
 
     /// <summary>请求中断本次执行，进行中的一轮请求随之结束。</summary>
     internal void Interrupt(string reason = "已中断。")
@@ -649,7 +650,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             _interruptReason = text;
         }
 
-        Settle(ExecutionState.Interrupted, [text]);
+        Settle(ExecutionState.Interrupted, [ExecutionFailures.Interrupted(text)]);
     }
 
     /// <summary>本次请求未开始或正常结束但没交回要求的内容，降级为失败。</summary>
@@ -660,7 +661,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             if (_state == ExecutionState.Succeeded)
             {
                 _state = ExecutionState.Failed;
-                _failures.Add(reason);
+                _failures.Add(ExecutionFailures.Uncollected(reason));
 
                 return;
             }
@@ -671,7 +672,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             }
         }
 
-        Settle(ExecutionState.Failed, [reason]);
+        Settle(ExecutionState.Failed, [ExecutionFailures.Uncollected(reason)]);
     }
 
     /// <inheritdoc/>
@@ -681,7 +682,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         string progress;
         DateTimeOffset? startedAt;
         DateTimeOffset? finishedAt;
-        string[] failures;
+        ExecutionFailure[] failures;
         ExecutionUsage usage;
         IExecutionUsageSource? usageReader;
         ExecutionRestoreState? restoreData;
@@ -719,7 +720,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         string progress,
         DateTimeOffset? startedAt,
         DateTimeOffset? finishedAt,
-        IReadOnlyList<string> failures,
+        IReadOnlyList<ExecutionFailure> failures,
         ExecutionUsage usage,
         ExecutionRestoreState? restoreData,
         ExecutionOutputState outputs,
@@ -736,7 +737,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         unit._failures.AddRange(failures);
         if (live)
         {
-            unit._failures.Add("进程退出前未收口。");
+            unit._failures.Add(ExecutionFailures.Uncollected("进程退出前未收口。"));
         }
 
         unit._usage = usage;
@@ -766,7 +767,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
     }
 
     /// <summary>进入终态并记下失败原因，只认第一次。</summary>
-    private void Settle(ExecutionState state, string[] failures)
+    private void Settle(ExecutionState state, ExecutionFailure[] failures)
     {
         IProcessRecordWriter? writer;
         lock (_gate)

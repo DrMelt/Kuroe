@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -78,10 +79,11 @@ public sealed class OutputRuleTests
         TaskId id = environment.Submit("目标");
         environment.Settle(id);
 
-        IReadOnlyList<string> failures = Failures(environment, id);
-        Assert.Contains(failures, failure => failure.Contains("成稿", StringComparison.Ordinal));
-        Assert.Contains(failures, failure => failure.Contains("结论必须触发", StringComparison.Ordinal));
-        Assert.DoesNotContain(failures, failure => failure.Contains("尚未产出", StringComparison.Ordinal));
+        IReadOnlyList<ExecutionFailure> failures = Failures(environment, id);
+        Assert.Contains(failures, failure => failure.Code == ExecutionErrorCodes.RuleFailed
+            && failure.Message.Contains("成稿", StringComparison.Ordinal)
+            && failure.Message.Contains("结论必须触发", StringComparison.Ordinal));
+        Assert.DoesNotContain(failures, failure => failure.Message.Contains("尚未产出", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "收口阶段按规则判定，交回阶段跳过的规则在齐备后生效")]
@@ -94,7 +96,8 @@ public sealed class OutputRuleTests
 
         Assert.Contains(
             Failures(environment, id),
-            failure => failure.Contains("上下文不该触发", StringComparison.Ordinal));
+            failure => failure.Code == ExecutionErrorCodes.RuleFailed
+                && failure.Message.Contains("上下文不该触发", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "输出不完整时按缺失端口报错，不带规则失败原因")]
@@ -106,10 +109,11 @@ public sealed class OutputRuleTests
         TaskId id = environment.Submit("目标");
         environment.Settle(id);
 
-        IReadOnlyList<string> failures = Failures(environment, id);
-        Assert.Contains(failures, failure => failure.Contains("尚未产出", StringComparison.Ordinal));
-        Assert.Contains(failures, failure => failure.Contains("结论", StringComparison.Ordinal));
-        Assert.DoesNotContain(failures, failure => failure.Contains("成稿", StringComparison.Ordinal));
+        IReadOnlyList<ExecutionFailure> failures = Failures(environment, id);
+        Assert.Contains(failures, failure => failure.Code == ExecutionErrorCodes.OutputIncomplete
+            && failure.Message.Contains("尚未产出", StringComparison.Ordinal)
+            && failure.Message.Contains("结论", StringComparison.Ordinal));
+        Assert.DoesNotContain(failures, failure => failure.Message.Contains("成稿", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "交回工具的端口 schema 写出规则对触发位的要求")]
@@ -149,7 +153,7 @@ public sealed class OutputRuleTests
             _ => [],
         };
 
-    private static IReadOnlyList<string> Failures(TestEnvironment environment, TaskId id) =>
+    private static IReadOnlyList<ExecutionFailure> Failures(TestEnvironment environment, TaskId id) =>
     [
         .. environment.Registry
             .Find(id)

@@ -70,7 +70,7 @@ internal sealed class MafStepExecutor(
         ExecutionSnapshot snapshot = execution.Snapshot();
         if (snapshot.State == ExecutionState.Interrupted)
         {
-            string reason = snapshot.Failures.Count > 0 ? snapshot.Failures[0] : "执行被中断。";
+            string reason = snapshot.Failures.Count > 0 ? snapshot.Failures[0].Message : "执行被中断。";
             control.Interrupt(reason);
 
             return MafStepRunResult.Interrupted();
@@ -81,7 +81,7 @@ internal sealed class MafStepExecutor(
             string reason = "执行未收口。";
             if (snapshot.Failures.Count > 0)
             {
-                reason = snapshot.Failures[0];
+                reason = snapshot.Failures[0].Message;
             }
             else if (run.IsError)
             {

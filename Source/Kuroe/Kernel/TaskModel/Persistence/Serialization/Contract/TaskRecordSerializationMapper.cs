@@ -6,6 +6,7 @@ using RecordExecutionPortName = Kuroe.Kernel.Execution.Contract.PortContract.Exe
 using RecordExecutionOutputValue = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionOutputValue;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.PortContract;
@@ -115,7 +116,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             execution.CreatedAt,
             execution.StartedAt,
             execution.FinishedAt,
-            [.. execution.Failures],
+            [.. execution.Failures.Select(ToData)],
             ToData(execution.Usage),
             [.. execution.Inputs.Select(ToData)],
             ToData(execution.RestoreData),
@@ -125,6 +126,14 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
 
     private static ExecutionReportData ToData(ExecutionReport report) =>
         new(report.Format, report.Payload);
+
+    private static ExecutionFailureData ToData(ExecutionFailure failure) =>
+        new(
+            failure.Code,
+            failure.Message,
+            failure.Metadata is { Count: > 0 } metadata
+                ? metadata.ToDictionary(pair => pair.Key, pair => pair.Value)
+                : null);
 
     private static ExecutionInputData ToData(ExecutionInputRecord input) =>
         new(input.Port.Value, input.Source, input.Text);
@@ -252,7 +261,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             dto.CreatedAt,
             dto.StartedAt,
             dto.FinishedAt,
-            dto.Failures ?? [],
+            [.. (dto.Failures ?? []).Select(ReadFailure)],
             ReadUsage(dto.Usage),
             [.. (dto.Inputs ?? []).Select(ReadExecutionInput)],
             ReadRestoreData(dto.RestoreData),
@@ -260,6 +269,12 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ReadReport(dto.Report, executor),
             dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null);
     }
+
+    private static ExecutionFailure ReadFailure(ExecutionFailureData dto) =>
+        new(
+            RequiredText(dto.Code, "失败错误码"),
+            RequiredText(dto.Message, "失败说明"),
+            dto.Metadata);
 
     private static ExecutionInputRecord ReadExecutionInput(ExecutionInputData dto) =>
         new(
