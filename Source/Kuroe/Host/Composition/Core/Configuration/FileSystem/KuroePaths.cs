@@ -9,11 +9,12 @@ public sealed class KuroePaths
     private KuroePaths(string directory)
     {
         string root = Path.GetFullPath(directory);
+        string kuroe = Path.Combine(root, ".kuroe");
         WorkingDirectory = root;
-        ConfigDirectory = Path.Combine(root, ".kuroe");
-        TasksDirectory = Path.Combine(root, ".kuroe_tasks");
+        ConfigDirectory = Path.Combine(kuroe, "config");
+        TasksDirectory = Path.Combine(kuroe, "tasks");
         RecordsDirectory = Path.Combine(TasksDirectory, ".records");
-        AssistantDirectory = Path.Combine(root, ".kuroe_assistant");
+        AssistantDirectory = Path.Combine(kuroe, "assistant");
         AssistantRecordsDirectory = Path.Combine(AssistantDirectory, "records");
         UserSettingsFile = Path.Combine(ConfigDirectory, "settings.json");
         CatalogFile = Path.Combine(ConfigDirectory, "catalog.json");

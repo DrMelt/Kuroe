@@ -76,7 +76,7 @@ public sealed class FlowLibraryTests
         Action<FlowStore, FlowDescriptionCompiler, IFlowCompiler, InMemoryWorkspaceFiles, string> check)
     {
         string root = FixedTestRoot.Of("flow-library-tests");
-        string config = Path.Combine(root, ".kuroe");
+        string config = Path.Combine(root, ".kuroe", "config");
         string flowsFile = Path.Combine(config, "flows.flow.json");
         InMemoryWorkspaceFiles files = new();
         files.AddFile(flowsFile, Mixed);

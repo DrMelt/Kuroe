@@ -39,7 +39,7 @@ public sealed class WiringTests
     public void ConfiguredCommandToolsJoinTheToolFace()
     {
         InMemoryWorkspaceFiles files = Workspace();
-        files.AddFile(Path.Combine(Root, ".kuroe", "tools.json"), """
+        files.AddFile(Path.Combine(Root, ".kuroe", "config", "tools.json"), """
             {
               "Tools": [
                 { "Name": "RunDiff", "Template": ["git", "diff", "{path}"], "Parameters": [ { "Name": "path", "Required": true } ] }
@@ -58,7 +58,7 @@ public sealed class WiringTests
     public void CommandToolDuplicatingBuiltinPathFailsStartup()
     {
         InMemoryWorkspaceFiles files = Workspace();
-        files.AddFile(Path.Combine(Root, ".kuroe", "tools.json"), """
+        files.AddFile(Path.Combine(Root, ".kuroe", "config", "tools.json"), """
             {
               "Tools": [
                 { "Name": "GetLocalTime", "Template": ["cmd", "/c", "echo", "x"] }
@@ -75,7 +75,7 @@ public sealed class WiringTests
     public void CommandToolCollidingWithABuiltinCallNameFailsStartup()
     {
         InMemoryWorkspaceFiles files = Workspace();
-        files.AddFile(Path.Combine(Root, ".kuroe", "tools.json"), """
+        files.AddFile(Path.Combine(Root, ".kuroe", "config", "tools.json"), """
             {
               "Tools": [
                 { "Name": "ReadFile", "Group": "file_read", "Template": ["cmd", "/c", "echo", "x"] }

@@ -18,7 +18,7 @@ public sealed class FlowExamplesTests
     private readonly string _root = FixedTestRoot.Of("flow-examples-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
 
-    private string ConfigDirectory => Path.Combine(_root, ".kuroe");
+    private string ConfigDirectory => Path.Combine(_root, ".kuroe", "config");
 
     private string HostInputsFile => Path.Combine(ConfigDirectory, "hostStartInputs.json");
 
@@ -67,6 +67,22 @@ public sealed class FlowExamplesTests
         installed.AssertErrorCode(FlowExampleErrorCodes.ConfigurationExists);
         Assert.False(library.Imported);
         Assert.False(_files.FileExists(HostInputsFile));
+    }
+
+    [Fact(DisplayName = "只有非配置目录时仍允许创建示例")]
+    public void InstallCreatesTheConfigDirectoryWhenOnlyRuntimeDirectoriesExist()
+    {
+        _files.AddDirectory(Path.Combine(_root, ".kuroe", "tasks"));
+        _files.AddDirectory(Path.Combine(_root, ".kuroe", "assistant"));
+        StubFlowLibrary library = new() { Target = FlowFile };
+        FlowExamples examples = Create(library);
+
+        ErrorOr<FlowExampleInstall> installed = examples.Install("快速开始");
+
+        Assert.False(installed.IsError);
+        Assert.Equal(FlowFile, installed.Value.FlowFile);
+        Assert.True(library.Imported);
+        Assert.True(_files.FileExists(HostInputsFile));
     }
 
     [Fact(DisplayName = "未知示例拒绝安装")]

@@ -21,4 +21,4 @@
 
 `ListTasks` 最多返回最近 50 个任务，`GetTask` 最多返回最近 20 个执行。任务列表的 `totalTasks` 与 `truncated`、任务详情的 `totalExecutions` 与 `executionsTruncated` 给出截断前总数与截断标记。开始输入与执行输入超过长度上限时截断并带 `truncated`，待处理提问截断时带 `questionTruncated`，失败说明截断时带 `failureTruncated`，过程记录条目截断时带 `truncated`，载荷截断时带 `payloadTruncated`。每条过程记录给出 `format` 与 `payload`，载荷可能包含敏感数据。过程记录的 `dropped` 给出未返回的较早条目数。
 
-`ListTools` 只在 Console 内置助手中提供，列出对话各模式的白名单与 `.kuroe/tools.json` 声明的命令工具，见[内置助手](../../console/built-in-assistant.md)。
+`ListTools` 只在 Console 内置助手中提供，列出对话各模式的白名单与 `.kuroe/config/tools.json` 声明的命令工具，见[内置助手](../../console/built-in-assistant.md)。

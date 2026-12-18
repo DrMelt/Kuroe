@@ -36,7 +36,7 @@ public sealed class FlowCommandsTests
         Assert.Contains("待输入", error.ToString());
         Assert.DoesNotContain(environment.Session.Templates.All(), flow => flow.Name == "可运行");
         Assert.DoesNotContain(environment.Session.Templates.All(), flow => flow.Name == "待输入");
-        Assert.False(environment.Files.FileExists(Path.Combine(environment.Root, ".kuroe", "mixed.flow.json")));
+        Assert.False(environment.Files.FileExists(Path.Combine(environment.Root, ".kuroe", "config", "mixed.flow.json")));
     }
 
     [Fact(DisplayName = "只有不可编译流程时添加不安装")]
@@ -54,7 +54,7 @@ public sealed class FlowCommandsTests
         Assert.Equal(ExitCodes.Failure, code);
         Assert.Contains("待输入", error.ToString());
         Assert.DoesNotContain(environment.Session.Templates.All(), flow => flow.Name == "待输入");
-        Assert.False(environment.Files.FileExists(Path.Combine(environment.Root, ".kuroe", "input.flow.json")));
+        Assert.False(environment.Files.FileExists(Path.Combine(environment.Root, ".kuroe", "config", "input.flow.json")));
     }
 
     [Fact(DisplayName = "流程查看打印节点树")]

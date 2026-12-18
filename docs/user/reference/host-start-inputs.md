@@ -1,6 +1,6 @@
 # 宿主开始输入
 
-`.kuroe/hostStartInputs.json` 声明哪些开始端口由 Kuroe 给值。顶层只写 `HostStartInputs`，键是流程名，值是开始端口名到宿主输入名的映射：
+`.kuroe/config/hostStartInputs.json` 声明哪些开始端口由 Kuroe 给值。顶层只写 `HostStartInputs`，键是流程名，值是开始端口名到宿主输入名的映射：
 
 ```json
 {

@@ -87,11 +87,11 @@ internal sealed class DiagnosticsReport(IOutputPort output)
         FlowErrorCodes.FlowInvalidPath => $"「{PageNames.Flows}」菜单导入时文件路径相对工作目录解析，路径非法时换一个写法。",
         FlowErrorCodes.FlowEntry or FlowErrorCodes.FlowComposition or FlowErrorCodes.FlowName
             or FlowErrorCodes.FlowFormat =>
-            $"流程文件是工作目录 `.kuroe/` 下任意层级的 `.node.json` 与 `.flow.json`，改完在「{PageNames.Flows}」菜单刷新。",
+            $"流程文件是工作目录 `.kuroe/config/` 下任意层级的 `.node.json` 与 `.flow.json`，改完在「{PageNames.Flows}」菜单刷新。",
         ErrorCodes.ToolDuplicate or ErrorCodes.ToolCallName or ErrorCodes.ToolInvalid or ErrorCodes.ToolFormat =>
-            $"命令工具文件是工作目录 `.kuroe/` 下的 tools.json，改完在「{PageNames.Tools}」菜单确认是否加载成功。",
+            $"命令工具文件是工作目录 `.kuroe/config/` 下的 tools.json，改完在「{PageNames.Tools}」菜单确认是否加载成功。",
         ErrorCodes.TaskStartInput =>
-            "检查工作目录 `.kuroe/` 下 hostStartInputs.json 的流程名、开始端口与宿主输入名，改完重启 Kuroe。",
+            "检查工作目录 `.kuroe/config/` 下 hostStartInputs.json 的流程名、开始端口与宿主输入名，改完重启 Kuroe。",
         FlowErrorCodes.TaskPaused => $"任务已暂停，在「{PageNames.Tasks}」菜单里恢复后再操作。",
         FlowErrorCodes.TaskTerminated => $"任务已终止，在「{PageNames.Tasks}」菜单里另提交一个任务。",
         FlowErrorCodes.TaskAnswer or FlowErrorCodes.TaskApprove or FlowErrorCodes.TaskAnswerEmpty

@@ -16,7 +16,7 @@ dotnet Kuroe.Cli.dll example add 快速开始 -d <工作目录>
 dotnet Kuroe.Console.dll -d <工作目录>
 ```
 
-示例只在工作目录没有 `.kuroe` 配置目录时创建。完整步骤见[快速开始](docs/user/quick-start.md)。
+示例只在工作目录没有 `.kuroe/config` 配置目录时创建。完整步骤见[快速开始](docs/user/quick-start.md)。
 
 ## 文档
 
