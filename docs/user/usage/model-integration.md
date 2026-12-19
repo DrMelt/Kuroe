@@ -2,7 +2,7 @@
 
 ## 提供商与模型
 
-提供商与模型保存在工作目录 `.kuroe/` 的 `catalog.json`，含明文凭据，不要提交。
+提供商与模型保存在工作目录 `.kuroe/config/` 的 `catalog.json`，含明文凭据，不要提交。
 
 - 提供商是模型的宿主，有名字、端点与凭据。
 - 模型注册到提供商名下，由本地模型名引用。
@@ -18,7 +18,7 @@
 
 ## 模型来源
 
-Llm 节点的 `Parameters.Model` 写模型输入端口的名字，该端口的值由 `Bindings` 提供。节点必须声明这个输入端口，类型为 `Text`，不能是可选输入。标准写法是在流程里声明一个常量开始端口，在 `.kuroe/hostStartInputs.json` 里把它绑定到宿主输入 `MODEL`，表的结构见[宿主开始输入](../reference/host-start-inputs.md)。
+Llm 节点的 `Parameters.Model` 写模型输入端口的名字，该端口的值由 `Bindings` 提供。节点必须声明这个输入端口，类型为 `Text`，不能是可选输入。标准写法是在流程里声明一个常量开始端口，在 `.kuroe/config/hostStartInputs.json` 里把它绑定到宿主输入 `MODEL`，表的结构见[宿主开始输入](../reference/host-start-inputs.md)。
 
 ```json
 "Ports": [

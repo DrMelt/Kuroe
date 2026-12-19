@@ -66,7 +66,7 @@ internal sealed class CliEnvironment : IAsyncDisposable
     private static CliEnvironment CreateEnvironment(string? flowsJson, bool addModel)
     {
         string root = FixedTestRoot.Of("cli-tests");
-        string config = Path.Combine(root, ".kuroe");
+        string config = Path.Combine(root, ".kuroe", "config");
         InMemoryWorkspaceFiles files = new();
         if (flowsJson is not null)
         {

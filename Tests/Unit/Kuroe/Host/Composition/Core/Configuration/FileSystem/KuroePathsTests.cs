@@ -29,13 +29,20 @@ public sealed class KuroePathsTests
         Assert.Equal(Path.GetDirectoryName(dot), KuroePaths.Resolve("..").Value.WorkingDirectory);
     }
 
-    [Fact(DisplayName = "助手记录位于助手目录下")]
-    public void AssistantRecordsLiveUnderTheAssistantDirectory()
+    [Fact(DisplayName = "配置、任务与助手数据位于 .kuroe 下的独立目录")]
+    public void DataDirectoriesLiveUnderTheKuroeDirectory()
     {
         KuroePaths paths = KuroePaths.At(FixedTestRoot.Of("kuroe-paths-tests"));
+        string kuroe = Path.Combine(paths.WorkingDirectory, ".kuroe");
 
-        Assert.Equal(Path.Combine(paths.WorkingDirectory, ".kuroe_assistant"), paths.AssistantDirectory);
-        Assert.Equal(Path.Combine(paths.AssistantDirectory, "records"), paths.AssistantRecordsDirectory);
+        Assert.Equal(Path.Combine(kuroe, "config"), paths.ConfigDirectory);
+        Assert.Equal(Path.Combine(kuroe, "tasks"), paths.TasksDirectory);
+        Assert.Equal(Path.Combine(kuroe, "tasks", ".records"), paths.RecordsDirectory);
+        Assert.Equal(Path.Combine(kuroe, "assistant"), paths.AssistantDirectory);
+        Assert.Equal(Path.Combine(kuroe, "assistant", "records"), paths.AssistantRecordsDirectory);
+        Assert.Equal(Path.Combine(paths.ConfigDirectory, "settings.json"), paths.UserSettingsFile);
+        Assert.Equal(Path.Combine(paths.ConfigDirectory, "catalog.json"), paths.CatalogFile);
+        Assert.Equal(Path.Combine(paths.ConfigDirectory, "hostStartInputs.json"), paths.HostStartInputsFile);
         Assert.NotEqual(paths.RecordsDirectory, paths.AssistantRecordsDirectory);
     }
 

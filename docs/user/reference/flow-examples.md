@@ -1,6 +1,6 @@
 # 流程示例
 
-示例按文件分块，节点库写入 `.kuroe/` 下任意层级的 `.node.json` 文件，流程写入任意层级的 `.flow.json` 文件，哪些开始端口由宿主给值写入 `.kuroe/hostStartInputs.json`。两个示例都通过装配校验。字段说明见[流程定义](flow-definition.md)，节点类型见[节点](nodes/index.md)。
+示例按文件分块，节点库写入 `.kuroe/config/` 下任意层级的 `.node.json` 文件，流程写入任意层级的 `.flow.json` 文件，哪些开始端口由宿主给值写入 `.kuroe/config/hostStartInputs.json`。两个示例都通过装配校验。字段说明见[流程定义](flow-definition.md)，节点类型见[节点](nodes/index.md)。
 
 ## 单线撰写
 
@@ -8,7 +8,7 @@
 
 目标与风格在提交时给一次，`TASK_WORK_PATH` 与 `MODEL_NAME` 两个开始端口由宿主给值。容器「成稿」只包含撰写成员，直接对外输出正文。
 
-宿主给值由 `.kuroe/hostStartInputs.json` 声明，键是流程名，值是开始端口到宿主输入名的映射：
+宿主给值由 `.kuroe/config/hostStartInputs.json` 声明，键是流程名，值是开始端口到宿主输入名的映射：
 
 ```json
 {
@@ -19,7 +19,7 @@
 }
 ```
 
-节点库写入 `.kuroe/nodes/撰写节点.node.json`：
+节点库写入 `.kuroe/config/nodes/撰写节点.node.json`：
 
 ```json
 {
@@ -76,7 +76,7 @@
 }
 ```
 
-流程写入 `.kuroe/flows/单线撰写.flow.json`：
+流程写入 `.kuroe/config/flows/单线撰写.flow.json`：
 
 ```json
 {
@@ -136,7 +136,7 @@
 
 同一容器定义引用两次，每个实例各自执行一次，产出各自的大纲常量。比选节点静态读取两份常量，只交回选定的大纲原文，选择理由放在回复里。
 
-节点库写入 `.kuroe/nodes/大纲节点.node.json`：
+节点库写入 `.kuroe/config/nodes/大纲节点.node.json`：
 
 ```json
 {
@@ -183,7 +183,7 @@
 }
 ```
 
-流程写入 `.kuroe/flows/大纲比选.flow.json`：
+流程写入 `.kuroe/config/flows/大纲比选.flow.json`：
 
 ```json
 {

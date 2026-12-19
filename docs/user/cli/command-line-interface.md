@@ -21,7 +21,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 | `run --flow <流程> [--engine <实现>] [--title <标题>] --input <端口>=<值>...` | 提交任务并在本进程内执行到结束 |
 | `flow list`                                                 | 列出流程变体、引擎与规模           |
 | `flow show <流程> [--engine <实现>]`                        | 打印流程字段与节点树               |
-| `flow add <文件>`                                           | 安装节点库或流程文件到 `.kuroe`，同名文件覆盖 |
+| `flow add <文件>`                                           | 安装节点库或流程文件到 `.kuroe/config`，同名文件覆盖 |
 | `example list`                                              | 列出内置示例                       |
 | `example add <示例>`                                        | 在工作目录没有配置时创建示例文件   |
 | `model list`                                                | 列出已注册模型并标记当前模型       |
@@ -66,15 +66,15 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 
 ## 流程支持范围
 
-CLI 注册的节点类型为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`，图流程与 MAF 共用这一份注册。包含 `Input` 或 `Approval` 的流程两个实现都装配失败，`flow list` 把它列入不可用流程并给出原因，`run` 与 `flow show` 无论选哪个引擎都返回 1。CLI 不提供回答与批准，含停驻的流程只能在 Console 中运行，见[任务与执行](../usage/tasks-and-execution.md#停驻)。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/` 下任意层级的 `.node.json` 文件。
+CLI 注册的节点类型为 `Container`、`Llm`、`FileRead`、`FileWrite` 与 `Command`，图流程与 MAF 共用这一份注册。包含 `Input` 或 `Approval` 的流程两个实现都装配失败，`flow list` 把它列入不可用流程并给出原因，`run` 与 `flow show` 无论选哪个引擎都返回 1。CLI 不提供回答与批准，含停驻的流程只能在 Console 中运行，见[任务与执行](../usage/tasks-and-execution.md#停驻)。每条流程由图流程与 MAF 各装配一次，装配成功的实现各提供一个变体。`flow list` 显示全部变体与引擎，两个实现都支持时同一流程出现两行。需要模型的 MAF 流程使用当前模型，`run` 不需要写 `MODEL_NAME`。节点库写在 `.kuroe/config/` 下任意层级的 `.node.json` 文件。
 
 流程有多个变体时，`run` 与 `flow show` 用 `--engine graph` 或 `--engine maf` 选择实现。只有一个变体时可以省略。存在多个变体且未给 `--engine` 时命令返回可用实现列表。
 
-`flow add` 按文件后缀判定节点库还是流程，源文件必须写成 `.node.json` 或 `.flow.json`。文件在 `.kuroe` 内时原地重新读取，其余文件安装到 `.kuroe` 根，同名文件覆盖。安装前校验候选文件集，节点名与流程名在整个 `.kuroe` 内唯一；导入的流程必须全部可编译，节点文件不能使原本可用的流程不可用，否则整个导入不生效。MAF 变体在下次启动重新装配。
+`flow add` 按文件后缀判定节点库还是流程，源文件必须写成 `.node.json` 或 `.flow.json`。文件在 `.kuroe/config` 内时原地重新读取，其余文件安装到 `.kuroe/config` 根，同名文件覆盖。安装前校验候选文件集，节点名与流程名在整个 `.kuroe/config` 内唯一；导入的流程必须全部可编译，节点文件不能使原本可用的流程不可用，否则整个导入不生效。MAF 变体在下次启动重新装配。
 
 ## 示例
 
-`example add 快速开始` 创建 `.kuroe/flows/快速开始.flow.json` 与 `.kuroe/hostStartInputs.json`。命令只在工作目录没有 `.kuroe` 配置目录时创建，`.kuroe` 已存在时返回 1 且不修改任何文件。示例流程与宿主开始输入的含义见[快速开始](../quick-start.md)。
+`example add 快速开始` 创建 `.kuroe/config/flows/快速开始.flow.json` 与 `.kuroe/config/hostStartInputs.json`。命令只在工作目录没有 `.kuroe/config` 配置目录时创建，`.kuroe/config` 已存在时返回 1 且不修改任何文件。示例流程与宿主开始输入的含义见[快速开始](../quick-start.md)。
 
 ## 输出
 

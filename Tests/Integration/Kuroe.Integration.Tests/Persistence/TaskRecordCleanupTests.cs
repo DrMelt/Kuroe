@@ -16,7 +16,7 @@ public sealed class TaskRecordCleanupTests : IDisposable
     {
         TaskId id = _environment.Submit("清理任务");
         await _environment.SettleAsync(id);
-        string directory = _environment.PathOf(".kuroe_tasks", ".records");
+        string directory = _environment.PathOf(".kuroe", "tasks", ".records");
         FileTaskRecordStore store = new(directory, Codec, _environment.Files);
         await _environment.Records.FlushAsync(id);
         Assert.Contains(store.ReadAll().Records, record => record.Identity.Id == id);

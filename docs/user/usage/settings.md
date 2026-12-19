@@ -2,7 +2,7 @@
 
 ## 偏好设置
 
-偏好只有两个来源：内置默认值与工作目录 `.kuroe/` 下的 `settings.json`。文件由两个入口的设置写入操作维护，也可以手工编辑。路径按 `<节>:<设置项>` 书写，如 `Runtime:LogLevel`，大小写不敏感，未定义的路径被拒绝。
+偏好只有两个来源：内置默认值与工作目录 `.kuroe/config/` 下的 `settings.json`。文件由两个入口的设置写入操作维护，也可以手工编辑。路径按 `<节>:<设置项>` 书写，如 `Runtime:LogLevel`，大小写不敏感，未定义的路径被拒绝。
 
 ```json
 {
@@ -44,7 +44,7 @@
 
 代理只作用于 Kuroe 进程内的模型请求，不作用于 git、dotnet 与命令节点启动的子进程。子进程需要按各自的方式配置代理。
 
-代理凭据在 `.kuroe/settings.json` 中为明文，不要提交。
+代理凭据在 `.kuroe/config/settings.json` 中为明文，不要提交。
 
 ```powershell
 dotnet Kuroe.Cli.dll config set Network:Proxy system

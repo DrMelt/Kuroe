@@ -29,7 +29,7 @@ internal static class MafFlowProjection
         List<FlowSemanticNode> containers =
         [
             .. compilation.Containers.Keys
-                .Select(path => compilation.Find(path))
+                .Select(compilation.Find)
                 .OfType<FlowSemanticNode>(),
         ];
 

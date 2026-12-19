@@ -1,6 +1,6 @@
 # 工具配置
 
-两个入口共用工具配置：节点 `Tools` 白名单限定可用工具，`.kuroe/tools.json` 声明命令模板工具。内置工具分组见[内置工具](tools/index.md)。
+两个入口共用工具配置：节点 `Tools` 白名单限定可用工具，`.kuroe/config/tools.json` 声明命令模板工具。内置工具分组见[内置工具](tools/index.md)。
 
 ## 工具白名单
 
@@ -8,7 +8,7 @@
 
 ## 命令模板工具
 
-在工作目录 `.kuroe/tools.json` 里声明命令工具，启动时加载；文件不存在时没有命令工具，条目不合法时启动报错。路径变量由节点的 `ToolPorts` 映射到输入端口，见[流程定义](flow-definition.md#工具变量)。内置命令工具与配置工具共用同一套模板一致性校验，占位符、参数声明与路径变量必须互相吻合。下例 `RunDiff` 与 `RunLog` 同属 `git` 分组，白名单写 `git` 整组放行，写 `git/RunDiff` 只放行一个。
+在工作目录 `.kuroe/config/tools.json` 里声明命令工具，启动时加载；文件不存在时没有命令工具，条目不合法时启动报错。路径变量由节点的 `ToolPorts` 映射到输入端口，见[流程定义](flow-definition.md#工具变量)。内置命令工具与配置工具共用同一套模板一致性校验，占位符、参数声明与路径变量必须互相吻合。下例 `RunDiff` 与 `RunLog` 同属 `git` 分组，白名单写 `git` 整组放行，写 `git/RunDiff` 只放行一个。
 
 ```json
 {

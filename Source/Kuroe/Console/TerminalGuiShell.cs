@@ -118,6 +118,6 @@ internal sealed class TerminalGuiShell : ITuiShell
     private void OnTurnCompleted(DialogueTurnArrival arrival)
     {
         (string text, Tone tone) = AssistantResults.TurnNotice(arrival);
-        _inbox.Post(new Notice(text, tone), () => _root.CompleteTurn());
+        _inbox.Post(new Notice(text, tone), _root.CompleteTurn);
     }
 }

@@ -113,7 +113,7 @@ internal static class CliCommandLine
                 parseResult.GetValue(name) ?? string.Empty,
                 parseResult.GetValue(showEngine))));
 
-        Command add = new("add", "安装节点或流程文件到 .kuroe，同名文件覆盖。");
+        Command add = new("add", "安装节点或流程文件到 .kuroe/config，同名文件覆盖。");
         Argument<string> file = new("文件")
         {
             Description = "节点或流程文件，后缀为 .node.json 或 .flow.json，相对工作目录解析",

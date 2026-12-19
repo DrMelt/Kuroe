@@ -200,7 +200,7 @@ public sealed class FlowLibraryFilesTests
     private static Fixture Create()
     {
         string root = FixedTestRoot.Of("flow-library-files-tests");
-        string config = Path.Combine(root, ".kuroe");
+        string config = Path.Combine(root, ".kuroe", "config");
         InMemoryWorkspaceFiles files = new();
         files.AddDirectory(config);
         NodeTypeDescriptionRegistry types = new();

@@ -61,7 +61,7 @@ public sealed class ExampleCommandsTests
     public async Task ExampleAddFailsWhenAnEmptyConfigDirectoryExists()
     {
         await using CliEnvironment environment = CliEnvironment.CreateEmpty();
-        environment.Files.AddDirectory(Path.Combine(environment.Root, ".kuroe"));
+        environment.Files.AddDirectory(Path.Combine(environment.Root, ".kuroe", "config"));
         StringWriter output = new();
         StringWriter error = new();
 
@@ -70,6 +70,23 @@ public sealed class ExampleCommandsTests
         Assert.Equal(ExitCodes.Failure, code);
         Assert.Contains(FlowExampleErrorCodes.ConfigurationExists, error.ToString(), StringComparison.Ordinal);
         Assert.False(environment.Files.FileExists(FlowFile(environment)));
+    }
+
+    [Fact(DisplayName = "只有任务与助手目录时仍可创建示例")]
+    public async Task ExampleAddCreatesConfigWhenOnlyRuntimeDirectoriesExist()
+    {
+        await using CliEnvironment environment = CliEnvironment.CreateEmpty();
+        environment.Files.AddDirectory(Path.Combine(environment.Root, ".kuroe", "tasks"));
+        environment.Files.AddDirectory(Path.Combine(environment.Root, ".kuroe", "assistant"));
+        StringWriter output = new();
+        StringWriter error = new();
+
+        int code = new ExampleCommands(environment.Session, new CliOutput(output, error)).Add("快速开始");
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.True(environment.Files.FileExists(FlowFile(environment)));
+        Assert.True(environment.Files.FileExists(HostInputsFile(environment)));
+        Assert.Empty(error.ToString());
     }
 
     [Fact(DisplayName = "示例创建后重复执行失败")]
@@ -117,8 +134,8 @@ public sealed class ExampleCommandsTests
     }
 
     private static string FlowFile(CliEnvironment environment) =>
-        Path.Combine(environment.Root, ".kuroe", "flows", "快速开始.flow.json");
+        Path.Combine(environment.Root, ".kuroe", "config", "flows", "快速开始.flow.json");
 
     private static string HostInputsFile(CliEnvironment environment) =>
-        Path.Combine(environment.Root, ".kuroe", "hostStartInputs.json");
+        Path.Combine(environment.Root, ".kuroe", "config", "hostStartInputs.json");
 }

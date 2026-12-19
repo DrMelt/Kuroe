@@ -48,7 +48,7 @@ public sealed class CliApplicationTests
     {
         string root = TestSupport.FixedTestRoot.Of("cli-application-tests");
         TestSupport.InMemoryWorkspaceFiles files = new();
-        files.AddFile(Path.Combine(root, ".kuroe", "flows.flow.json"), CliFlows.Done);
+        files.AddFile(Path.Combine(root, ".kuroe", "config", "flows.flow.json"), CliFlows.Done);
 
         StringWriter output = new();
         StringWriter error = new();
