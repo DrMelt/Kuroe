@@ -62,7 +62,7 @@ dotnet Kuroe.Cli.dll <命令> [-d <工作目录>]
 | 2   | 任务暂停，等待恢复               |
 | 3   | 任务阻塞                         |
 
-`run` 生成的任务保留在工作目录，CLI 不提供 `task list`、`task show`、`task answer` 这类跨进程任务命令。任务可由 Console 加载：已完成的任务显示为已完成，阻塞与未完成的任务以暂停状态出现，可在 Console 中继续或重新执行，见[任务与执行](../usage/tasks-and-execution.md)。
+`run` 生成的任务保留在工作目录，CLI 不提供 `task list`、`task show`、`task answer` 这类跨进程任务命令。任务可由 Console 加载：已完成的任务显示为已完成，阻塞与未完成的任务以暂停状态出现，可在 Console 中恢复或终止，见[任务与执行](../usage/tasks-and-execution.md)。
 
 ## 流程支持范围
 

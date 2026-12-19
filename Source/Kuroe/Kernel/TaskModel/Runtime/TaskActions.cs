@@ -10,7 +10,7 @@ using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Kernel.TaskModel.Runtime;
 
-/// <summary>一个任务域内的任务动作：提交、暂停、恢复、重新执行、终止与改名。流程语义经 <see cref="IFlowIdentity"/> 落地。</summary>
+/// <summary>一个任务域内的任务动作：提交、暂停、恢复、终止与改名。流程语义经 <see cref="IFlowIdentity"/> 落地。</summary>
 public sealed class TaskActions(
     TaskRegistry registry,
     IExecutionRuntime executions,
@@ -192,47 +192,6 @@ public sealed class TaskActions(
 
         found.Value.Title = title;
         Persist(found.Value.Id);
-
-        return Result.Success;
-    }
-
-    /// <summary>对阻塞的步骤重新执行，放弃恢复，保留恢复数据。暂停任务先重新执行再恢复推进。</summary>
-    public ErrorOr<Success> Rerun(TaskId id)
-    {
-        ErrorOr<WorkTask> found = _registry.Find(id);
-        if (found.IsError)
-        {
-            return found.ErrorsOrEmptyList;
-        }
-
-        WorkTask task = found.Value;
-        int rerun;
-        lock (task.Gate)
-        {
-            if (task.Lifecycle == TaskLifecycle.Terminated)
-            {
-                return [TaskErrors.Terminated(id)];
-            }
-
-            rerun = _driver.Rerun(task);
-            if (rerun == 0)
-            {
-                return [TaskErrors.NotBlocked(id)];
-            }
-
-            if (task.Lifecycle == TaskLifecycle.Paused)
-            {
-                ErrorOr<Success> resumed = task.Resume();
-                if (resumed.IsError)
-                {
-                    return resumed;
-                }
-
-                _driver.ResumeTask(task, continueRestores: false);
-            }
-        }
-
-        Persist(id);
 
         return Result.Success;
     }

@@ -43,14 +43,22 @@ public sealed class TaskRestoreRuntime(
             restored.Value.Executions,
             time);
         registry.Adopt(task);
-        foreach (IExecution execution in task.Executions)
+        lock (task.Gate)
         {
-            registry.RestoreExecution(task, execution);
-        }
+            foreach (IExecution execution in task.Executions)
+            {
+                registry.RestoreExecution(task, execution);
+            }
 
-        if (!record.Completed && record.Lifecycle != TaskLifecycle.Terminated)
-        {
-            runner.Restore(task, restored.Value.Seed);
+            if (!record.Completed && record.Lifecycle != TaskLifecycle.Terminated)
+            {
+                if (registry.PauseOnLoad)
+                {
+                    task.PauseOnLoad();
+                }
+
+                runner.Restore(task, restored.Value.Seed);
+            }
         }
 
         task.NotifyChanged();

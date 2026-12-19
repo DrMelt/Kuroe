@@ -1,12 +1,11 @@
 using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.Host.Composition.Pending;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>可恢复的中断：收口后自动暂停，恢复时从记录继续，重新执行与上游变化只让编排失效，恢复数据作为历史保留。</summary>
+/// <summary>可恢复的中断：收口后自动暂停，恢复时从记录继续；恢复数据持久保留，恢复可用性不由控制动作改变。</summary>
 public sealed class RestoreTests
 {
     [Fact(DisplayName = "可恢复失败暂停任务恢复时继续")]
@@ -35,28 +34,64 @@ public sealed class RestoreTests
         Assert.Equal(environment.Runner.Started[0].Id, environment.Runner.Started[1].Snapshot().ContinuedFrom);
     }
 
-    [Fact(DisplayName = "暂停任务重跑时不带恢复数据")]
-    public void RerunOnAPausedTaskStartsWithoutRestoreData()
+    [Fact(DisplayName = "重启加载未完成任务为暂停并恢复继续")]
+    public async Task RestartLoadsAnUnfinishedTaskPausedAndResumeContinues()
     {
-        using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
-        environment.Runner.FailsWhen = _ => true;
+        using TestEnvironment first = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
+        first.Runner.Gate.HoldAll();
+        TaskId id = first.Submit("目标");
+        first.Wait(id, snapshot => snapshot.LiveExecutions > 0);
+        await first.Tasks.ShutdownAsync();
 
-        TaskId id = environment.Submit("目标");
-        Assert.Equal(TaskState.Paused, environment.Settle(id).State);
+        using TestEnvironment second = TestEnvironment.Create(
+            TestFlows.PortFlow,
+            seedCatalog: false,
+            persistTasks: true,
+            root: first.Root,
+            files: first.Files,
+            leases: first.Leases);
+        TaskSnapshot loaded = second.Snapshot(id);
 
-        environment.Runner.FailsWhen = null;
-        environment.Tasks.Rerun(id).ThrowIfError();
-        TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
+        Assert.Equal(TaskState.Paused, loaded.State);
+        Assert.Equal(0, loaded.LiveExecutions);
+
+        second.Tasks.ResumeTask(id).ThrowIfError();
+        TaskSnapshot done = second.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
-        Assert.True(environment.Runner.Starts.Count >= 2, $"启动次数为 {environment.Runner.Starts.Count}。");
-        Assert.Null(environment.Runner.Starts[1]);
-        Assert.Null(environment.Runner.Started[1].Snapshot().ContinuedFrom);
-        ExecutionSnapshot first = environment.GraphExecution(
-            new ExecutionId(environment.Registry.Find(id).ThrowIfError().Executions[0].Id.Value))
-            .Snapshot();
-        Assert.True(first.HasRestoreData);
+        Assert.Equal(2, done.View.Steps[0].Executions.Count);
+        Assert.Equal(ExecutionState.Interrupted, done.View.Steps[0].Executions[0].State);
+    }
+
+    [Fact(DisplayName = "重启加载带恢复数据的中断任务并沿用来源执行")]
+    public async Task RestartLoadsARestorableInterruptionAndResumeRestoresTheSource()
+    {
+        using TestEnvironment first = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
+        first.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        first.Runner.Gate.HoldAll();
+        TaskId id = first.Submit("目标");
+        first.Wait(id, snapshot => snapshot.LiveExecutions > 0);
+        ExecutionId source = first.Registry.Find(id).ThrowIfError().Executions[0].Id;
+        await first.Tasks.ShutdownAsync();
+
+        using TestEnvironment second = TestEnvironment.Create(
+            TestFlows.PortFlow,
+            seedCatalog: false,
+            persistTasks: true,
+            root: first.Root,
+            files: first.Files,
+            leases: first.Leases);
+        TaskSnapshot loaded = second.Snapshot(id);
+
+        Assert.Equal(TaskState.Paused, loaded.State);
+        Assert.True(Assert.Single(loaded.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
+
+        second.Tasks.ResumeTask(id).ThrowIfError();
+        TaskSnapshot done = second.Wait(id, snapshot => snapshot.State == TaskState.Done);
+
+        Assert.Equal(TaskState.Done, done.State);
+        WorkTask restored = second.Registry.Find(id).ThrowIfError();
+        Assert.Contains(restored.Executions, execution => execution.Snapshot().ContinuedFrom == source);
     }
 
     [Fact(DisplayName = "成功执行保留恢复数据")]
@@ -177,8 +212,8 @@ public sealed class RestoreTests
         });
     }
 
-    [Fact(DisplayName = "已消耗请求的失败恢复不回退")]
-    public void AFailedRestoreThatConsumedRequestsDoesNotFallBack()
+    [Fact(DisplayName = "已消耗请求的失败恢复仍从来源数据重试")]
+    public void AFailedRestoreThatConsumedRequestsRetriesFromTheSourceData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
         environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
@@ -193,21 +228,28 @@ public sealed class RestoreTests
             0,
             Kernel.Execution.Contract.Usage.TokenUsage.None);
         environment.Tasks.ResumeTask(id).ThrowIfError();
-        TaskSnapshot blocked = environment.Wait(id, snapshot =>
-            snapshot.State == TaskState.Blocked
+        TaskSnapshot paused = environment.Wait(id, snapshot =>
+            snapshot.State == TaskState.Paused
             && snapshot.LiveExecutions == 0
-            && snapshot.View.Steps.Sum(step => step.Executions.Count) == 2);
+            && snapshot.Executions.Count == 2);
 
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
-        Assert.Equal(2, task.Executions.Count);
         Kernel.Execution.Contract.State.ExecutionSnapshot second = task.Executions[^1].Snapshot();
         Assert.NotNull(second.ContinuedFrom);
-        Assert.Equal(1, environment.Runner.Usage.RequestCount);
-        Assert.Equal(1, second.Usage.RequestCount);
         Assert.Null(second.RestoreData);
-        Assert.False(Assert.Single(blocked.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
-        Assert.Equal(2, environment.Runner.Starts.Count);
-        environment.Tasks.ResumeTask(id).AssertErrorCode(FlowErrorCodes.TaskNotPaused);
+        Assert.True(Assert.Single(paused.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
+
+        environment.Runner.FailsWhen = null;
+        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
+            0,
+            0,
+            Kernel.Execution.Contract.Usage.TokenUsage.None);
+        environment.Tasks.ResumeTask(id).ThrowIfError();
+        TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
+
+        Assert.Equal(TaskState.Done, done.State);
+        Assert.Equal(3, environment.Runner.Started.Count(execution => execution.Input.Node.Label.Value == "分析"));
+        Assert.NotNull(environment.Runner.Starts[2]);
     }
 
     [Fact(DisplayName = "待处理目标与恢复并存并在恢复后保留")]
@@ -229,18 +271,6 @@ public sealed class RestoreTests
         environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Contains(environment.Runner.Started, execution => execution.Input.Node.Label.Value == "下游");
-    }
-
-    [Fact(DisplayName = "无阻塞节点时重跑保持任务暂停")]
-    public void RerunWithoutABlockedNodeKeepsTheTaskPaused()
-    {
-        using TestEnvironment environment = TestEnvironment.Create(TestFlows.InputFlow);
-        TaskId id = environment.Submit("目标");
-        environment.Wait(id, _ => environment.Awaiting(id, PendingKind.Answer).Count == 1);
-        environment.Tasks.Pause(id).ThrowIfError();
-
-        environment.Tasks.Rerun(id).AssertErrorCode(FlowErrorCodes.TaskRerun);
-        Assert.Equal(TaskState.Paused, environment.Snapshot(id).State);
     }
 
     [Fact(DisplayName = "终止运行中的恢复保留恢复数据")]

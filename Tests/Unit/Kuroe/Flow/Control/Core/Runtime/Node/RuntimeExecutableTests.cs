@@ -47,19 +47,6 @@ public sealed class RuntimeExecutableTests
 
 
 
-    [Fact(DisplayName = "失效移除已发布的触发值")]
-    public async Task InvalidateRemovesThePublishedTriggerValue()
-    {
-        (RuntimeExecutable node, RuntimeExecution execution) = Node();
-        await SubmitAsync(execution, Values(new PortValue("内容", false)));
-        node.Publish(execution);
-        Assert.False(node.Triggers(Conclusion));
-
-        node.Invalidate();
-
-        Assert.True(node.Triggers(Conclusion));
-    }
-
     private static (RuntimeExecutable Node, RuntimeExecution Exec) Node()
     {
         ExecutableNode executable = new()

@@ -30,9 +30,6 @@ public interface ITaskControl
     /// <summary>改任务标题。</summary>
     ErrorOr<Success> Rename(TaskId id, string title);
 
-    /// <summary>对阻塞的执行节点重新执行。</summary>
-    ErrorOr<Success> Rerun(TaskId id);
-
     /// <summary>停止一个已启动的执行。</summary>
     ErrorOr<Success> StopExecution(ExecutionId id);
 

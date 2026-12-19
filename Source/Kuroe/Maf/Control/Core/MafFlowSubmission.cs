@@ -180,19 +180,26 @@ public sealed class MafFlowSubmission(
             restored.Add(restoredExecution);
         }
 
-        bool interrupted = restored.Any(execution =>
-            execution.Snapshot().State is ExecutionState.Queued or ExecutionState.Running or ExecutionState.Interrupted);
-        if (interrupted)
-        {
-            state.ResetForEntry(freeze: true);
-        }
-
-        IReadOnlyList<MafNodeId> pending = interrupted
-            ? [.. flow.Steps.Select(step => step.Id)]
-            : [.. saved.PendingSteps
+        HashSet<MafNodeId> pending =
+        [
+            .. saved.PendingSteps
                 .Select(MafNodeId.Create)
                 .Where(result => result.IsSuccess)
-                .Select(result => result.Value)];
+                .Select(result => result.Value),
+        ];
+        foreach (ExecutionRecord execution in record.Executions)
+        {
+            if (execution.State is not (ExecutionState.Queued or ExecutionState.Running or ExecutionState.Interrupted))
+            {
+                continue;
+            }
+
+            MafStep? step = flow.Steps.FirstOrDefault(candidate => candidate.ExecutionStepId == execution.Step);
+            if (step is not null)
+            {
+                pending.Add(step.Id);
+            }
+        }
 
         return new FlowRestore(
             state,

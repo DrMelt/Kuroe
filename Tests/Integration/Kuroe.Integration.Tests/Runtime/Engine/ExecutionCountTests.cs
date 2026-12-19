@@ -7,22 +7,6 @@ namespace Kuroe.Integration.Tests.Runtime.Engine;
 /// <summary>执行次数按执行节点累计，以启动的执行记录为准。</summary>
 public sealed class ExecutionCountTests
 {
-    [Fact(DisplayName = "失败后重新执行一次，节点执行次数按启动的执行累计")]
-    public void RerunIncrementsTheNodeExecutionCount()
-    {
-        using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
-        environment.Runner.FailsWhen = execution => execution.Input.ExecutionCount == 1;
-
-        TaskId id = environment.Submit("补齐 README");
-        environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
-        environment.Tasks.Rerun(id).ThrowIfError();
-        TaskSnapshot done = environment.Settle(id);
-
-        WorkTask task = environment.Registry.Find(id).ThrowIfError();
-        Assert.Equal(TaskState.Done, done.State);
-        Assert.Equal(2, Executions(task, "干活"));
-    }
-
     [Fact(DisplayName = "上游阻塞时下游不启动，统计保持 0")]
     public void BlockedUpstreamLeavesDownstreamOnZero()
     {
@@ -36,25 +20,6 @@ public sealed class ExecutionCountTests
         Assert.Equal(1, Executions(task, "上游"));
         Assert.Equal(0, Executions(task, "下游"));
     }
-
-    /// <summary>单个执行节点，失败后重新执行。</summary>
-    private const string SingleNodeFlow = """
-        {
-          "Flows": [
-            {
-              "Name": "默认",
-              "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }],
-              "Root": {
-                "Name": "整体",
-                "Kind": "Container",
-                "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-                  { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "From": [ { "目标": "@目标" } ] }
-                ]
-              }
-            }
-          ]
-        }
-        """;
 
     /// <summary>上游阻塞时下游不启动，统计保持 0。</summary>
     private const string ChainFlow = """

@@ -105,19 +105,19 @@ public sealed class ContainerAdvanceTests
         Assert.All(done.View.Groups, group => Assert.Equal(FlowItemState.Done, group.State));
     }
 
-    [Fact(DisplayName = "嵌套容器在失败重跑后重新广播")]
-    public void NestedContainerRebroadcastsAfterFailedRerun()
+    [Fact(DisplayName = "嵌套容器在失败恢复后重新广播")]
+    public void NestedContainerRebroadcastsAfterFailedRestore()
     {
-        using TestEnvironment environment = TestEnvironment.Create(NestedContainerRerunFlow);
+        using TestEnvironment environment = TestEnvironment.Create(NestedContainerRestoreFlow);
+        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "撰写" && execution.Input.ExecutionCount == 1;
 
         TaskId id = environment.Submit("补齐 README");
-        environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
-        environment.Tasks.Rerun(id).ThrowIfError();
-        TaskSnapshot done = environment.Settle(id);
+        environment.Wait(id, snapshot => snapshot.State == TaskState.Paused);
+        environment.Tasks.ResumeTask(id).ThrowIfError();
+        TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
-        // 容器广播在成员作废复位后重新发出，重跑的撰写重新激活下游
         Assert.Equal(2, done.View.Steps[0].Executions.Count);
         Assert.Single(done.View.Steps[1].Executions);
     }
@@ -221,7 +221,7 @@ public sealed class ContainerAdvanceTests
         }
         """;
 
-    private const string NestedContainerRerunFlow = """
+    private const string NestedContainerRestoreFlow = """
         {
           "Flows": [
             {

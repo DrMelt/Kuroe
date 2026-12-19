@@ -38,7 +38,6 @@ public sealed class FlowRuntimeTests
 
         Assert.Equal(1, control.Pauses);
         Assert.Equal(1, control.Resumes);
-        Assert.Equal(1, runtime.Rerun(task));
     }
 
     [Fact(DisplayName = "完成把控制移出活跃索引")]
@@ -204,7 +203,7 @@ internal static class FlowRuntimeTestDoubles
         new ExecutionRuntime(new ExecutionDispatcher(), TestTime.Clock());
 }
 
-internal sealed class TestControl : IFlowControl, IFlowRerun
+internal sealed class TestControl : IFlowControl
 {
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -243,8 +242,6 @@ internal sealed class TestControl : IFlowControl, IFlowRerun
     public void Pause() => Pauses++;
 
     public void ResumeFlow(bool continueRestores = true) => Resumes++;
-
-    public int Rerun() => 1;
 
     public ErrorOr<Success> Terminate() => Result.Success;
 

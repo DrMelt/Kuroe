@@ -194,8 +194,6 @@ public sealed class FlowProviderSourceTests
         public void ResumeTask(ITaskFlowContext task, bool continueRestores = true) =>
             throw new NotSupportedException();
 
-        public int Rerun(ITaskFlowContext task) => throw new NotSupportedException();
-
         public ErrorOr<Success> Terminate(ITaskFlowContext task) => throw new NotSupportedException();
 
         public Task ShutdownAsync() => Task.CompletedTask;

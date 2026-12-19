@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kuroe.Flow.Graph.Contract.Tests.RuntimeGraph.Readiness;
 
-/// <summary>输入侧就绪判定：组间任一齐备、组内全部齐备、按来源版本驱动、执行次数上限与强制重跑。
+/// <summary>输入侧就绪判定：组间任一齐备、组内全部齐备、按来源版本驱动、执行次数上限与恢复重派。
 /// 判定是纯函数，来源侧按接口读数，不创建节点。</summary>
 public sealed class NodeReadinessTests
 {
@@ -55,11 +55,11 @@ public sealed class NodeReadinessTests
         Assert.Equal(1, plan.DrivenGroup(node, sources));
     }
 
-    [Fact(DisplayName = "强制重跑在没有任何齐备组时也能启动")]
-    public void ForcedRerunIsReadyWithoutADrivenGroup()
+    [Fact(DisplayName = "恢复重派在没有任何齐备组时也能启动")]
+    public void ResumeDispatchIsReadyWithoutADrivenGroup()
     {
         (NodeInputPlan plan, FakeSources sources, FakeProgress node) = TwoGroups();
-        node.RequestRerun();
+        node.RequestResume();
 
         Assert.Null(plan.DrivenGroup(node, sources));
         Assert.True(plan.Ready(node, sources));
@@ -192,8 +192,8 @@ public sealed class NodeReadinessTests
         Assert.False(plan.Ready(node, sources));
     }
 
-    [Fact(DisplayName = "重新执行作废后的重跑意图越过版本比较直接启动")]
-    public void ForcedRerunStartsWithoutANewVersion()
+    [Fact(DisplayName = "恢复重派意图越过版本比较直接启动")]
+    public void ResumeDispatchStartsWithoutANewVersion()
     {
         (NodeInputPlan plan, FakeSources sources, FakeProgress node) = Single();
 
@@ -201,7 +201,7 @@ public sealed class NodeReadinessTests
         node.Consume(plan, sources);
         Assert.False(plan.Ready(node, sources));
 
-        node.RequestRerun();
+        node.RequestResume();
 
         Assert.True(plan.Ready(node, sources));
     }
@@ -254,7 +254,7 @@ public sealed class NodeReadinessTests
     private static InputBinding Value(string from, string to, PortType type, PortName? input = null, int group = 0) =>
         new(NodePath.Of(to), BindingSource.ForNode(NodePath.Of(from), OutputPort), input ?? OutputPort, type, Group: group);
 
-    /// <summary>判定要读的目标自身状态替身：已消费版本、执行次数、发布与重跑意图。</summary>
+    /// <summary>判定要读的目标自身状态替身：已消费版本、执行次数、发布与恢复重派意图。</summary>
     private sealed class FakeProgress : IInputProgress
     {
         private readonly Dictionary<ConsumptionKey, long> _consumed = [];
@@ -263,7 +263,7 @@ public sealed class NodeReadinessTests
 
         public bool Published { get; set; }
 
-        public bool ForceRerun { get; private set; }
+        public bool ResumePending { get; private set; }
 
         public long ConsumedRevision(ConsumptionKey key) => _consumed.GetValueOrDefault(key);
 
@@ -285,7 +285,7 @@ public sealed class NodeReadinessTests
 
         public void RecordExecution() => Executions++;
 
-        public void RequestRerun() => ForceRerun = true;
+        public void RequestResume() => ResumePending = true;
     }
 
     /// <summary>判定用的来源侧：按节点路径给出放行状态与版本，未登记时建一个未放行的。</summary>

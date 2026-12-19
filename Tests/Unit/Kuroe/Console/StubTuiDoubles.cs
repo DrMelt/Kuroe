@@ -171,9 +171,6 @@ internal sealed class StubTaskActions : ITaskActionPort
     public ErrorOr<Success> Resume(TaskId task) => Record("resume");
 
     /// <inheritdoc/>
-    public ErrorOr<Success> Rerun(TaskId task) => Record("rerun");
-
-    /// <inheritdoc/>
     public ErrorOr<Success> StopTask(TaskId task) => Record("stopTask");
 
     /// <inheritdoc/>

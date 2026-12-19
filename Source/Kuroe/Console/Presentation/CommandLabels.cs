@@ -29,9 +29,6 @@ internal enum PageCommandKind
     /// <summary>恢复暂停的任务。</summary>
     ResumeTask,
 
-    /// <summary>重新执行被阻塞的节点。</summary>
-    RerunBlocked,
-
     /// <summary>终止整个任务。</summary>
     StopTask,
 
@@ -122,9 +119,6 @@ internal static class CommandLabels
 
     /// <summary>恢复任务的菜单文案。</summary>
     public const string Resume = "恢复任务";
-
-    /// <summary>重新执行被阻塞节点的菜单文案。</summary>
-    public const string Rerun = "重新执行被阻塞的节点";
 
     /// <summary>终止整个任务的菜单文案。</summary>
     public const string StopTask = "终止整个任务";
@@ -308,7 +302,6 @@ internal static class CommandLabels
         PageCommandKind.RenameTask => Rename,
         PageCommandKind.PauseTask => Pause,
         PageCommandKind.ResumeTask => Resume,
-        PageCommandKind.RerunBlocked => Rerun,
         PageCommandKind.StopTask => StopTask,
         PageCommandKind.StopExecution => StopExecution,
         PageCommandKind.SendMessage => Send,

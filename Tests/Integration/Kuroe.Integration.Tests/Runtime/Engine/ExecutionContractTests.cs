@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>执行的接口契约：需交回的产出由交回工具的参数 schema 给出，查看工具报出本轮状态，上报无法完成使本轮停驻待重新执行。</summary>
+/// <summary>执行的接口契约：需交回的产出由交回工具的参数 schema 给出，查看工具报出本轮状态，上报无法完成使本轮停驻阻塞。</summary>
 public sealed class ExecutionContractTests
 {
     [Fact(DisplayName = "契约工具各自声明路径：交回工具的参数 schema 带端口，上报与查看工具不带")]

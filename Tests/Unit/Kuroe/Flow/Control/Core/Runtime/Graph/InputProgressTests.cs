@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kuroe.Flow.Control.Tests.Runtime.Graph;
 
-/// <summary>输入侧进展：消费版本、发布版本、作废与执行计数。</summary>
+/// <summary>输入侧进展：消费版本、发布版本、发布历史与执行计数。</summary>
 public sealed class InputProgressTests
 {
     [Fact(DisplayName = "消费记录每个来源的当前修订")]
@@ -47,8 +47,8 @@ public sealed class InputProgressTests
         Assert.Equal(0, progress.ConsumedRevision(new ConsumptionKey(source, new PortName("另一端口"))));
     }
 
-    [Fact(DisplayName = "发布设置修订失效保留修订")]
-    public void PublishSetsTheRevisionAndInvalidateKeepsIt()
+    [Fact(DisplayName = "发布设置修订与下一次修订")]
+    public void PublishSetsTheRevisionAndNextRevision()
     {
         InputProgress progress = new(TestTime.Clock());
         Publication publication = new(
@@ -61,15 +61,10 @@ public sealed class InputProgressTests
         Assert.True(progress.Published);
         Assert.Equal(2, progress.Revision);
         Assert.Equal(3, progress.NextRevision());
-
-        progress.Invalidate();
-
-        Assert.False(progress.Published);
-        Assert.Equal(2, progress.Revision);
     }
 
-    [Fact(DisplayName = "发布历史保留已失效的发布")]
-    public void PublishHistoryKeepsInvalidatedPublications()
+    [Fact(DisplayName = "发布历史保留每次发布")]
+    public void PublishHistoryKeepsEveryPublication()
     {
         StubTimeProvider time = new(TestTime.At);
         InputProgress progress = new(time);
@@ -83,7 +78,6 @@ public sealed class InputProgressTests
             new Dictionary<PortName, IReadOnlyList<ContextValue>>());
 
         progress.Publish(first);
-        progress.Invalidate();
         time.Set(TestTime.At.AddMinutes(1));
         progress.Publish(second);
 
@@ -92,23 +86,23 @@ public sealed class InputProgressTests
         Assert.Same(second, progress.Publication);
     }
 
-    [Fact(DisplayName = "已开始计数执行且重跑被消费")]
-    public void StartedCountsExecutionsAndRerunIsConsumed()
+    [Fact(DisplayName = "已开始计数执行且恢复重派被消费")]
+    public void StartedCountsExecutionsAndResumeIsConsumed()
     {
         InputProgress progress = new(TestTime.Clock());
 
         progress.Started();
         progress.Started();
-        progress.RequestRerun();
+        progress.RequestResume();
         progress.RecordGroup(2);
 
         Assert.Equal(2, progress.Executions);
         Assert.Equal(2, progress.LastInputGroup);
-        Assert.True(progress.ForceRerun);
+        Assert.True(progress.ResumePending);
 
-        progress.ClearRerun();
+        progress.ClearResume();
 
-        Assert.False(progress.ForceRerun);
+        Assert.False(progress.ResumePending);
     }
 
     private sealed class Sources : IReadinessSources

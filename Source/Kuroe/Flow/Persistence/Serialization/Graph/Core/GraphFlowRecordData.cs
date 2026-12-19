@@ -1,5 +1,4 @@
 using Kuroe.Flow.Graph.Contract.Graph.Record;
-using System.Text.Json.Serialization;
 
 namespace Kuroe.Flow.Persistence.Serialization.Graph;
 
@@ -59,10 +58,9 @@ internal sealed record NodeCommonData(
     int? LastInputGroup,
     List<ConsumedRevisionData>? Consumed,
     long? ActivePublicationRevision,
-    bool ForceRerun,
+    bool ResumePending,
     InstanceData? Instance,
-    NodeBlockData? Block = null,
-    [property: JsonPropertyName("ReworkTargets")] List<NodePathData>? RerunTargets = null);
+    NodeBlockData? Block = null);
 
 /// <summary>一次发布在一个输出端口上的形状。</summary>
 internal sealed record PortPublicationData(

@@ -3,7 +3,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Kernel.Control.Contract;
 
-/// <summary>一个任务的流程控制实例：推进循环、恢复、重新执行与终止。</summary>
+/// <summary>一个任务的流程控制实例：推进循环、恢复与终止。</summary>
 public interface IFlowControl
 {
     /// <summary>该任务的推进循环。循环结束不等于控制实例不再需要。</summary>

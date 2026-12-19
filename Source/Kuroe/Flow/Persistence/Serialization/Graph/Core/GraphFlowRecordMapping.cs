@@ -58,10 +58,9 @@ internal static class GraphFlowRecordMapping
                 entry.Port?.Value,
                 entry.Revision))],
             common.ActivePublicationRevision,
-            common.ForceRerun,
+            common.ResumePending,
             ToData(common.Instance),
-            ToData(common.Block),
-            [.. (common.RerunTargets ?? []).Select(ToData)]);
+            ToData(common.Block));
 
     private static ContainerInstanceData ToData(ContainerInstanceRecord instance) =>
         new(

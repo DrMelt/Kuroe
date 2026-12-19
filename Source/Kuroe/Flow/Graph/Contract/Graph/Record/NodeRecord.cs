@@ -14,10 +14,9 @@ public sealed record NodeCommonRecord(
     int? LastInputGroup,
     IReadOnlyList<ConsumedRevisionRecord> Consumed,
     long? ActivePublicationRevision,
-    bool ForceRerun,
+    bool ResumePending,
     InstanceId Instance,
-    NodeBlock? Block = null,
-    IReadOnlyList<NodePath>? RerunTargets = null);
+    NodeBlock? Block = null);
 
 /// <summary>一次发布在一个输出端口上的持久记录。</summary>
 public sealed record PortPublicationRecord(

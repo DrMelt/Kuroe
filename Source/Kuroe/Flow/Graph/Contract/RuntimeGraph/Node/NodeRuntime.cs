@@ -75,5 +75,5 @@ public abstract class NodeRuntime(GraphNode node, TimeProvider time) : ISourceSt
 
     bool IInputProgress.Published => Progress.Published;
 
-    bool IInputProgress.ForceRerun => Progress.ForceRerun;
+    bool IInputProgress.ResumePending => Progress.ResumePending;
 }

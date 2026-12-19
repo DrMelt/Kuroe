@@ -119,7 +119,7 @@
 
 执行节点在输入全部由 `Bindings` 或默认值提供且没有 `From` 时，静态输入就绪后执行；绑定到运行期常量时等待该常量产出。`Bindings` 的来源必须是常量来源，或所属容器的 Constant 转发输入。
 
-`Emission: Once` 的节点不能声明 `From`。首次成功发布后冻结，发布前可以失败重试与重新执行，`MaxExecutions` 是尝试上限。`Repeated` 节点不能声明没有 `Value` 的常量输出。图流程与 MAF 步骤、容器中容器实例建立后，实例内的运行期状态属于新实例，旧实例记录保留；根级节点按任务生命周期。图流程的执行记录保存所属实例，实例标识由父实例、容器路径与序号组成，恢复时按实例重建执行尝试与节点进展。
+`Emission: Once` 的节点不能声明 `From`。首次成功发布后冻结，发布前失败或中断后可按恢复语义继续，`MaxExecutions` 是尝试上限。`Repeated` 节点不能声明没有 `Value` 的常量输出。图流程与 MAF 步骤、容器中容器实例建立后，实例内的运行期状态属于新实例，旧实例记录保留；根级节点按任务生命周期。图流程的执行记录保存所属实例，实例标识由父实例、容器路径与序号组成，恢复时按实例重建执行尝试与节点进展。
 
 节点结束时经契约工具 `SubmitPortValues` 交回动态端口与由执行产出的常量端口。动态 `Context` 输出由节点实现产出，不需要模型交回；Llm 的 `Context` 输出由 `ContextOutput` 指定并从 `ContextInputs` 产出。另附 `GetStatus`、`ReportCannotComplete` 与 `WithdrawCannotComplete`，见[契约工具](tools/contract.md)。
 

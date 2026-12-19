@@ -6,7 +6,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.PortContract;
 
-/// <summary>任务动作端口：把任务域既有的控制动作原样交给宿主，八种动作各对应一个方法。
+/// <summary>任务动作端口：把任务域既有的控制动作原样交给宿主，七种动作各对应一个方法。
 /// 返回错误集合即动作未生效，动作语义与任务域规则都不在这一层。</summary>
 internal interface ITaskActionPort
 {
@@ -22,10 +22,6 @@ internal interface ITaskActionPort
     /// <summary>恢复暂停的任务。</summary>
     /// <param name="task">任务号。</param>
     ErrorOr<Success> Resume(TaskId task);
-
-    /// <summary>重新执行被阻塞的节点。</summary>
-    /// <param name="task">任务号。</param>
-    ErrorOr<Success> Rerun(TaskId task);
 
     /// <summary>终止整个任务。</summary>
     /// <param name="task">任务号。</param>

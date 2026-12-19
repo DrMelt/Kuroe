@@ -25,7 +25,8 @@ internal static class DialogueHostFactory
         TaskRegistry registry = new(
             services.GetRequiredService<ExecutionIndex>(),
             services.GetRequiredService<IInputDelivery>(),
-            pauseOnRestore: false);
+            pauseOnRestore: false,
+            pauseOnLoad: false);
         ModelService models = services.GetRequiredService<ModelService>();
         SettingsProvider settings = services.GetRequiredService<SettingsProvider>();
         KuroePaths paths = services.GetRequiredService<KuroePaths>();

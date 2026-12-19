@@ -27,10 +27,6 @@ internal static class TaskResults
     /// <param name="task">任务号。</param>
     public static string Resumed(TaskId task) => $"{task} 已恢复。";
 
-    /// <summary>重新执行被阻塞节点成功。</summary>
-    /// <param name="task">任务号。</param>
-    public static string Rerun(TaskId task) => $"{task} 已重新执行被阻塞的节点。";
-
     /// <summary>终止任务成功。</summary>
     /// <param name="task">任务号。</param>
     public static string StoppedTask(TaskId task) => $"{task} 已终止。";

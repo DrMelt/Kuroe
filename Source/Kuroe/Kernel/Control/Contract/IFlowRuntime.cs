@@ -4,7 +4,7 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Kernel.Control.Contract;
 
-/// <summary>任务命令对流程运行期的驱动：启动流程运行，暂停、恢复、重新执行与终止经控制实例落地。</summary>
+/// <summary>任务命令对流程运行期的驱动：启动流程运行，暂停、恢复与终止经控制实例落地。</summary>
 public interface IFlowRuntime
 {
     /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：启动该任务的流程运行。</summary>
@@ -21,9 +21,6 @@ public interface IFlowRuntime
 
     /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：恢复推进循环，<paramref name="continueRestores"/> 为真时恢复可恢复的阻塞。</summary>
     void ResumeTask(ITaskFlowContext task, bool continueRestores = true);
-
-    /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：对阻塞的步骤重新执行，返回实际发出的重新执行目标数。流程实现不提供重跑能力时为零。</summary>
-    int Rerun(ITaskFlowContext task);
 
 
 

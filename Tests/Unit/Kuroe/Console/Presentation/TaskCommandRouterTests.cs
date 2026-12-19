@@ -173,7 +173,7 @@ public sealed class TaskCommandRouterTests
         Assert.Empty(output.Lines);
     }
 
-    [Fact(DisplayName = "暂停、恢复与重新执行各委托动作端口，成功只写一行结果")]
+    [Fact(DisplayName = "暂停与恢复各委托动作端口，成功只写一行结果")]
     public void TaskActionsDelegateAndWriteOneResultLine()
     {
         StubTaskActions actions = new();
@@ -183,11 +183,10 @@ public sealed class TaskCommandRouterTests
 
         router.Execute(PageCommandKind.PauseTask, new PageCommandContext { Page = TasksPage, Task = task });
         router.Execute(PageCommandKind.ResumeTask, new PageCommandContext { Page = TasksPage, Task = task });
-        router.Execute(PageCommandKind.RerunBlocked, new PageCommandContext { Page = TasksPage, Task = task });
 
-        Assert.Equal(["pause", "resume", "rerun"], actions.Calls);
+        Assert.Equal(["pause", "resume"], actions.Calls);
         Assert.Equal(
-            [TaskResults.Paused(task.Id), TaskResults.Resumed(task.Id), TaskResults.Rerun(task.Id)],
+            [TaskResults.Paused(task.Id), TaskResults.Resumed(task.Id)],
             output.Lines.Select(line => line.Text));
         Assert.All(output.Lines, line => Assert.Equal(Tone.Success, line.Tone));
     }
@@ -310,22 +309,20 @@ public sealed class TaskCommandRouterTests
         Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
     }
 
-    [Fact(DisplayName = "暂停、恢复与重新执行失败各写错误行与指引，不写成功结果")]
+    [Fact(DisplayName = "暂停与恢复失败各写错误行与指引，不写成功结果")]
     public void TaskActionFailuresAreReportedPerAction()
     {
         StubTaskActions actions = new();
         actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskTerminated, "任务已终止。")]);
         actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskNotFound, "任务不存在。")]);
-        actions.Results.Enqueue([Error.Conflict(FlowErrorCodes.TaskPaused, "任务已暂停。")]);
         RecordingOutput output = new();
         TaskCommandRouter router = Router(new StubPendingDelivery(), new ScriptedInteraction(), output, actions);
 
         router.Execute(PageCommandKind.PauseTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
         router.Execute(PageCommandKind.ResumeTask, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
-        router.Execute(PageCommandKind.RerunBlocked, new PageCommandContext { Page = TasksPage, Task = TaskSnapshots.Settled(1) });
 
         Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
-        Assert.Equal(6, output.Lines.Count);
+        Assert.Equal(4, output.Lines.Count);
         Assert.All(
             output.Lines.Where((_, index) => index % 2 == 0),
             line => Assert.Equal(Tone.Error, line.Tone));

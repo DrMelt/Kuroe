@@ -26,9 +26,6 @@ internal sealed class TuiTaskActions(ITaskControl tasks) : ITaskActionPort
     public ErrorOr<Success> Resume(TaskId task) => tasks.ResumeTask(task);
 
     /// <inheritdoc/>
-    public ErrorOr<Success> Rerun(TaskId task) => tasks.Rerun(task);
-
-    /// <inheritdoc/>
     public ErrorOr<Success> StopTask(TaskId task) => tasks.StopTask(task);
 
     /// <inheritdoc/>

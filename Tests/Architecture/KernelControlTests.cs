@@ -144,12 +144,12 @@ public sealed class KernelControlTests
             File.Exists(Path.Combine(KernelRoot, "Control", "Contract", "IFlowInputControl.cs")));
     }
 
-    [Fact(DisplayName = "流程重跑位于独立契约")]
-    public void FlowRerunLivesInItsOwnContract()
+    [Fact(DisplayName = "流程不提供重新执行契约")]
+    public void FlowRerunContractDoesNotExist()
     {
         string file = Path.Combine(KernelRoot, "Control", "Contract", "IFlowRerun.cs");
 
-        Assert.Contains("Rerun", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.False(File.Exists(file), $"{file} 不应存在。");
     }
 
     [Fact(DisplayName = "流程模板目录使用提供方来源")]

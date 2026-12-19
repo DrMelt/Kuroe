@@ -37,11 +37,14 @@ public enum ExecutionInterruption
     /// <summary>执行已启动并留下可恢复的恢复数据。</summary>
     Restorable,
 
-    /// <summary>执行已启动，没有可用于恢复的数据。</summary>
+    /// <summary>执行被中断，没有可用于恢复的数据，恢复时重新派发该节点。</summary>
+    Redispatch,
+
+    /// <summary>执行失败，没有可用于恢复的数据。</summary>
     NonRestorable,
 }
 
-/// <summary>按图驱动的执行推进：激活、发布、重新执行与会合。节点状态在运行时节点对象上，这里是图算法面。
+/// <summary>按图驱动的执行推进：激活、发布、恢复重派与会合。节点状态在运行时节点对象上，这里是图算法面。
 /// 启动条件按节点输入侧方案判定，不参与方案的节点在评估时按图上的常量依赖单独挡住。来源侧读数不创建节点。
 /// 所有方法都要求调用者持有所属任务的 <see cref="ITaskFlowContext.Gate"/>。</summary>
 internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeConstantSource, IForwardedTextSource
@@ -206,7 +209,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         LimitOf(node) is { } limit && node.Executions >= limit;
 
     /// <summary>把执行节点启动一次，并返回本次装入的输入。调用者应先用 <see cref="CanStart"/> 判定。
-    /// 强制重跑沿用上一次的输入侧组，其余启动取驱动判定的组。</summary>
+    /// 恢复重派沿用上一次的输入侧组，其余启动取驱动判定的组。</summary>
     private NodeInputValues Start(RuntimeExecutable node)
     {
         if (Graph.PlanOf(node.Path) is not { } plan)
@@ -217,7 +220,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         if (plan.StartMode == NodeStartMode.External)
         {
             node.AddActive();
-            node.ClearRerun();
+            node.ClearResume();
 
             return WithStatic(node, NodeInputValues.Empty);
         }
@@ -225,13 +228,13 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         if (plan.StaticOnly)
         {
             node.AddActive();
-            node.ClearRerun();
+            node.ClearResume();
             node.Consume(plan, this);
 
             return WithStatic(node, NodeInputValues.Empty);
         }
 
-        int? group = node.Progress.ForceRerun && node.Progress.LastInputGroup is { } last
+        int? group = node.Progress.ResumePending && node.Progress.LastInputGroup is { } last
             ? last
             : plan.DrivenGroup(node, this) ?? node.Progress.LastInputGroup;
 
@@ -243,7 +246,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         node.Progress.RecordGroup(index);
         NodeInputValues inputs = NodeInputValues.From(plan.Groups[index], this);
         node.AddActive();
-        node.ClearRerun();
+        node.ClearResume();
         node.Consume(plan, this);
 
         return WithStatic(node, inputs);
@@ -257,36 +260,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     private NodeInputValues WithStatic(ExecutableNode node, InstanceId instance, NodeInputValues inputs) =>
         inputs.WithStatic(_staticPorts.For(node, instance));
 
-    // ---- 发布与作废 ----
-
-    /// <summary>作废执行节点的产出并刷新祖先容器，重新执行起点用它让下游重新等待。已发布的 <see cref="NodeEmission.Once"/> 节点不重跑。</summary>
-    private void InvalidateNode(RuntimeExecutable node)
-    {
-        if (Frozen(node.Path))
-        {
-            return;
-        }
-
-        InvalidateRestore(node.Path);
-        node.RequestRerun();
-        node.Invalidate();
-    }
-
-    /// <summary>作废已发布产出。已发布的 <see cref="NodeEmission.Once"/> 节点不重跑。</summary>
-    public void Invalidate(NodePath node)
-    {
-        if (Frozen(node))
-        {
-            return;
-        }
-
-        if (_materializer.Get(node) is RuntimeExecutable executable)
-        {
-            InvalidateNode(executable);
-        }
-    }
-
-    // ---- 重新执行 ----
+    // ---- 通知 ----
 
     /// <summary>顺着下游绑定要通知的执行节点路径，去重保持顺序。</summary>
     public IReadOnlyList<NodePath> Downstream(NodeRuntime node) => Downstream(node.Path);
@@ -341,7 +315,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return false;
         }
 
-        bool canConsume = progress.Executions < plan.MaxExecutions && !progress.ForceRerun;
+        bool canConsume = progress.Executions < plan.MaxExecutions && !progress.ResumePending;
 
         return plan.Ready(progress, this)
             || (canConsume && plan.SuppressedGroup(progress, this) is not null);
@@ -356,9 +330,9 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         && Graph.PlanOf(node.Path) is { StaticOnly: true } plan
         && plan.Ready(node.Progress, this);
 
-    /// <summary>已实例化的非派发节点当前是否有重跑意图或可由来源新版本驱动。</summary>
+    /// <summary>已实例化的非派发节点当前是否有恢复重派意图或可由来源新版本驱动。</summary>
     private bool Drivable(NodeRuntime node) =>
-        node.Progress.ForceRerun
+        node.Progress.ResumePending
         || (Graph.PlanOf(node.Path) is { } plan && plan.DrivenGroup(node.Progress, this) is not null);
 
     /// <summary>尚未实例化的执行节点是否已具启动条件：与启动判定共用同一实现，未实例化的来源按未放行求值。
@@ -393,15 +367,15 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         RestorePlan? Restore = null,
         bool Restart = false);
 
-    /// <summary>执行收口：等待节点的中断按重新派发处理，其余未启动的中断单独分类，失败与未收口先停驻阻塞，
+    /// <summary>执行收口：中断先尝试建立恢复计划，中断但没有恢复数据的节点记恢复重派意图，失败与未收口停驻阻塞，
     /// 通过后发布产出并给出下游通知。接收器先经 <see cref="RuntimeExecutable.ReleaseActive"/> 再进入。终止任务的收口只通知等待方，不再阻塞或发布。
     /// 执行属于旧实例时临时切换到旧实例记录收口，完成后恢复当前实例。</summary>
-    public SettlePlan Settle(RuntimeExecutable node, GraphExecution execution, bool restartOnInterrupt = false)
+    public SettlePlan Settle(RuntimeExecutable node, GraphExecution execution)
     {
         InputProgress current = node.Progress;
         if (execution.Input.Instance == current.Instance)
         {
-            return SettleCore(node, execution, restartOnInterrupt);
+            return SettleCore(node, execution);
         }
 
         // 旧实例记录不再保留说明该实例已被容器替换，执行结果不得写入当前实例。
@@ -415,7 +389,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         node.SwitchProgress(instance);
         try
         {
-            return SettleCore(node, execution, restartOnInterrupt);
+            return SettleCore(node, execution);
         }
         finally
         {
@@ -440,7 +414,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         return null;
     }
 
-    private SettlePlan SettleCore(RuntimeExecutable node, GraphExecution execution, bool restartOnInterrupt)
+    private SettlePlan SettleCore(RuntimeExecutable node, GraphExecution execution)
     {
         if (_task.Lifecycle == TaskLifecycle.Terminated)
         {
@@ -449,15 +423,31 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return new SettlePlan([]);
         }
 
-        if (restartOnInterrupt
-            && execution.State == ExecutionState.Interrupted
-            && node.Executable.Type.Shape.AwaitsExternalInput)
+        if (execution.State == ExecutionState.Interrupted)
         {
             _task.NotifyExecutionSettled(execution.Unit);
-            node.RequestRerun();
-            _task.AppendInfo($"{node.Path} 的等待被中断，恢复后重新建立。");
+            if (node.Executable.Type.Shape.AwaitsExternalInput)
+            {
+                node.RequestResume();
+                _task.AppendInfo($"{node.Path} 的等待被中断，恢复后重新建立。");
 
-            return new SettlePlan([], Restart: true);
+                return new SettlePlan([], ExecutionInterruption.Redispatch, Restart: true);
+            }
+
+            node.EnterBlocked(new NodeBlock("执行被中断。", execution.Id, _state.Time.GetUtcNow()));
+            RestorePlan? interrupted = CreateRestorePlan(node);
+            if (interrupted is not null)
+            {
+                _task.AppendInfo($"{node.Path} 的阻塞可恢复。");
+
+                return new SettlePlan([], ExecutionInterruption.Restorable, interrupted);
+            }
+
+            node.ClearBlock();
+            node.RequestResume();
+            _task.AppendInfo($"{node.Path} 的执行被中断，恢复后重新派发。");
+
+            return new SettlePlan([], ExecutionInterruption.Redispatch, Restart: true);
         }
 
         if (execution.State != ExecutionState.Succeeded)
@@ -503,7 +493,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
                 _ => "执行未成功收口。",
             };
         _task.AppendError($"{node.Path}：{summary}");
-        node.EnterBlocked([node.Path], new NodeBlock(summary, execution.Id, _state.Time.GetUtcNow()));
+        node.EnterBlocked(new NodeBlock(summary, execution.Id, _state.Time.GetUtcNow()));
         NoteLimitReached(node);
 
         RestorePlan? restore = CreateRestorePlan(node);
@@ -518,7 +508,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             restore);
     }
 
-    /// <summary>失败停驻的路径已达执行上限时记录提示，后续重新执行不会放行。</summary>
+    /// <summary>失败停驻的路径已达执行上限时记录提示，后续不再启动新执行。</summary>
     private void NoteLimitReached(RuntimeExecutable node)
     {
         if (LimitOf(node) is not { } limit || node.Executions < limit)
@@ -526,7 +516,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
             return;
         }
 
-        _task.AppendError($"节点 {node.Path} 的执行次数已达上限 {limit} 次，不再重跑。");
+        _task.AppendError($"节点 {node.Path} 的执行次数已达上限 {limit} 次，不再启动新执行。");
     }
 
     /// <summary>产出发布后的共同收口：把待评估的祖先容器与依赖该节点的目标并入通知。</summary>
@@ -534,8 +524,6 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     {
         IReadOnlyList<NodePath> containers = AncestorContainers(node.Path);
         List<NodePath> notify = [.. downstream, .. containers, .. Graph.Dependents(node.Path)];
-        InvalidateRestore(node.Path);
-        InvalidateRestores(notify);
         _task.AppendInfo($"{node.Path} 执行成功。");
 
         return new SettlePlan(notify);
@@ -611,7 +599,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
                         return new EvaluateResult([]);
                     }
 
-                    int? group = progress.ForceRerun && progress.LastInputGroup is { } last
+                    int? group = progress.ResumePending && progress.LastInputGroup is { } last
                         ? last
                         : plan.DrivenGroup(progress, this) ?? plan.AvailableGroup(this);
 
@@ -688,7 +676,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         }
     }
 
-    /// <summary>消耗所有由新版本驱动但存在不满足触发条件绑定的启动组，每组写一条信息记录。节点在跑、阻塞、取消、强制重跑或达到执行上限时不消耗。</summary>
+    /// <summary>消耗所有由新版本驱动但存在不满足触发条件绑定的启动组，每组写一条信息记录。节点在跑、阻塞、取消、有恢复重派意图或达到执行上限时不消耗。</summary>
     private bool ConsumeSuppressed(NodeRuntime node, IInputProgress progress, NodeInputPlan plan)
     {
         if (!AcceptsConsumption(node, progress, plan))
@@ -707,10 +695,10 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         return consumed;
     }
 
-    /// <summary>节点此刻是否接受抑制组消耗：在跑、阻塞、取消、强制重跑或达到执行上限时保留来源版本。</summary>
+    /// <summary>节点此刻是否接受抑制组消耗：在跑、阻塞、取消、有恢复重派意图或达到执行上限时保留来源版本。</summary>
     private static bool AcceptsConsumption(NodeRuntime node, IInputProgress progress, NodeInputPlan plan)
     {
-        if (node.Canceled || progress.ForceRerun || node.Snapshot().State == NodeState.Blocked)
+        if (node.Canceled || progress.ResumePending || node.Snapshot().State == NodeState.Blocked)
         {
             return false;
         }
@@ -788,29 +776,6 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
                 .Select(container => container.Path)];
 
 
-    /// <summary>一个重新执行目标：停住的节点，与它要重跑的节点。执行失败时目标为节点自身。</summary>
-    public readonly record struct RerunTarget(NodePath Blocked, NodePath Node);
-
-    /// <summary>计算重新执行会作废并重跑的目标：各停在阻塞的执行节点记录的目标，按执行节点表顺序。不改变状态。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
-    public IReadOnlyList<RerunTarget> PlanReruns()
-    {
-        List<RerunTarget> targets = [];
-        foreach (RuntimeExecutable node in MaterializedExecutables())
-        {
-            foreach (NodePath target in node.RerunTargets)
-            {
-                if (AtLimit(Executable(target)) || Frozen(target))
-                {
-                    continue;
-                }
-
-                targets.Add(new RerunTarget(node.Path, target));
-            }
-        }
-
-        return targets;
-    }
-
     /// <summary>一个可执行的恢复计划：停住的节点、提供恢复数据的来源执行与已装配的恢复。</summary>
     public sealed record RestorePlan(
         NodePath Blocked,
@@ -826,6 +791,12 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         [.. MaterializedExecutables()
             .Select(node => _restorePlans.GetValueOrDefault(node.Path))
             .OfType<RestorePlan>()];
+
+    /// <summary>等待恢复时重新派发的执行节点路径，按执行节点表顺序。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
+    internal IReadOnlyList<NodePath> ResumeTargets() =>
+        [.. MaterializedExecutables()
+            .Where(node => node.ResumePending)
+            .Select(node => node.Path)];
 
     /// <summary>阻塞节点此刻是否已有恢复计划。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
     public bool CanRestore(NodePath path) => _restorePlans.ContainsKey(path);
@@ -862,25 +833,6 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         if (IsCurrentRestorePlan(plan) && Materialized(plan.Blocked) is RuntimeExecutable node)
         {
             SetRestorePlan(node, null);
-        }
-    }
-
-    /// <summary>让这些目标的当前阻塞不再关联可恢复的执行并丢弃恢复计划。上游产出变化与重新执行时调用；恢复数据作为历史保留。</summary>
-    public void InvalidateRestores(IReadOnlyList<NodePath> nodes)
-    {
-        foreach (NodePath path in nodes)
-        {
-            InvalidateRestore(path);
-        }
-    }
-
-    /// <summary>让该节点的当前阻塞不再关联可恢复的执行并丢弃恢复计划；恢复数据作为历史保留。</summary>
-    public void InvalidateRestore(NodePath path)
-    {
-        if (Materialized(path) is RuntimeExecutable node)
-        {
-            SetRestorePlan(node, null);
-            node.InvalidateRestore();
         }
     }
 
@@ -943,12 +895,6 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
                 return plan;
             }
 
-            // 已经消耗过请求但没有留下恢复数据的尝试不能回退到更早的状态，否则会从更早历史重放请求与工具调用
-            if (candidate.Snapshot().Usage.RequestCount > 0)
-            {
-                return null;
-            }
-
             candidate = candidate.ContinuedFrom is { } previous
                 ? _state.Executions.FirstOrDefault(execution => execution.Id == previous)
                 : null;
@@ -979,18 +925,9 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     /// <summary>节点是否已经产出过内容。</summary>
     private bool HasPublished(NodePath node) => Materialized(node) is { Revision: > 0 };
 
-    /// <summary>已发布的 <see cref="NodeEmission.Once"/> 节点冻结，不再重新执行或作废。</summary>
+    /// <summary>已发布的 <see cref="NodeEmission.Once"/> 节点冻结，不再执行。</summary>
     private bool Frozen(NodePath node) =>
         HasPublished(node) && Graph[node] is ExecutableNode { Spec.Emission: NodeEmission.Once };
-
-    /// <summary>解除一个执行节点的阻塞：移除本次重新执行处理的目标，剩余目标保持阻塞，全部处理后解除阻塞。</summary>
-    public void Unblock(NodePath node, IReadOnlyList<NodePath> handled)
-    {
-        if (Materialized(node) is RuntimeExecutable executable)
-        {
-            executable.FinishRerun(handled);
-        }
-    }
 
     /// <summary>未实例化节点的来源状态：没有产出、版本为零。</summary>
     private sealed class UnmaterializedSource : ISourceState
@@ -1003,7 +940,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
     /// <summary>未实例化节点的进展：没有已消费版本、没有执行次数、没有产出。</summary>
     private sealed class UnmaterializedProgress : IInputProgress
     {
-        public bool ForceRerun => false;
+        public bool ResumePending => false;
 
         public bool Published => false;
 

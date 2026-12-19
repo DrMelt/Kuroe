@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -7,7 +8,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>图驱动推进：放行、汇拢、重新执行、未收口与取消。测试流程即计划后实施。</summary>
+/// <summary>图驱动推进：放行、汇拢、恢复、未收口与取消。测试流程即计划后实施。</summary>
 public sealed class FlowAdvanceTests
 {
     [Fact(DisplayName = "空流程库按名提交被拒绝")]
@@ -104,36 +105,38 @@ public sealed class FlowAdvanceTests
         Assert.Contains(plan.Failures, failure => failure.Message.Contains("执行输出不完整"));
     }
 
-    [Fact(DisplayName = "计划未收口后重跑重新执行计划")]
-    public void PlanUncollectedThenRerunReexecutesPlan()
+    [Fact(DisplayName = "计划未收口暂停后恢复继续执行计划")]
+    public void PlanUncollectedThenResumeRestoresPlan()
     {
         using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.RestoreData = new ExecutionRestoreState("test", "state");
         environment.Runner.SubmitsPorts = false;
 
         TaskId id = environment.Submit("补齐 README");
-        TaskSnapshot blocked = environment.Settle(id);
+        TaskSnapshot paused = environment.Settle(id);
 
-        Assert.Equal(TaskState.Blocked, blocked.State);
-        Assert.Single(blocked.View.Steps[0].Executions);
+        Assert.Equal(TaskState.Paused, paused.State);
+        Assert.Single(paused.View.Steps[0].Executions);
 
         environment.Runner.SubmitsPorts = true;
-        environment.Tasks.Rerun(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
 
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
         Assert.Equal(2, done.View.Steps[0].Executions.Count);
     }
 
-    [Fact(DisplayName = "执行失败后重跑重新执行节点")]
-    public void ExecutionFailureThenRerunReexecutesTheNode()
+    [Fact(DisplayName = "执行失败暂停后恢复继续执行节点")]
+    public void ExecutionFailureThenResumeRestoresTheNode()
     {
         using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.RestoreData = new ExecutionRestoreState("test", "state");
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "分配执行";
 
         TaskId id = environment.Submit("补齐 README");
-        environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
+        environment.Wait(id, snapshot => snapshot.State == TaskState.Paused);
 
         environment.Runner.FailsWhen = null;
-        environment.Tasks.Rerun(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
@@ -173,8 +176,8 @@ public sealed class FlowAdvanceTests
         Assert.Equal(0, canceled.LiveExecutions);
         Assert.DoesNotContain(canceled.View.Steps, step => step.Block is not null);
     }
-    [Fact(DisplayName = "暂停中断运行执行恢复后等待重跑")]
-    public void PauseInterruptsRunningExecutionAndResumeWaitsForRerun()
+    [Fact(DisplayName = "暂停中断运行执行恢复后重新派发该节点")]
+    public void PauseInterruptsRunningExecutionAndResumeDispatchesTheNodeAgain()
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.Gate.HoldAll();
@@ -193,13 +196,12 @@ public sealed class FlowAdvanceTests
             paused.Executions,
             execution => execution.State == ExecutionState.Interrupted);
 
-        environment.Tasks.ResumeTask(id).ThrowIfError();
-        Assert.Equal(TaskState.Blocked, environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked).State);
-
         environment.Runner.Gate.ClearHolds();
-        environment.Tasks.Rerun(id).ThrowIfError();
+        environment.Tasks.ResumeTask(id).ThrowIfError();
 
-        Assert.Equal(TaskState.Done, environment.Wait(id, snapshot => snapshot.State == TaskState.Done).State);
+        TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
+        Assert.Equal(TaskState.Done, done.State);
+        Assert.Equal(2, done.View.Steps[0].Executions.Count);
     }
 
     [Fact(DisplayName = "等待时暂停拒绝输入直到恢复")]

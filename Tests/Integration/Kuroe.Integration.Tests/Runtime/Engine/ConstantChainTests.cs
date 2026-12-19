@@ -48,22 +48,6 @@ public sealed class ConstantChainTests
         Assert.Equal(2, compare.Input.Inputs.Count(value => value.Port.Value is "成员稿" or "目标稿"));
     }
 
-    [Fact(DisplayName = "单次节点失败后可重试")]
-    public void OnceNodeCanRetryAfterAFailedExecution()
-    {
-        using TestEnvironment environment = TestEnvironment.Create(RetryOnceFlow);
-        environment.Runner.FailsWhen = execution =>
-            execution.Input.Node.Label.Value == "重试" && execution.Input.ExecutionCount == 1;
-
-        TaskId id = environment.Submit("目标内容");
-        environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
-        environment.Tasks.Rerun(id).ThrowIfError();
-        TaskSnapshot done = environment.Settle(id);
-
-        Assert.Equal(TaskState.Done, done.State);
-        Assert.Equal(2, environment.Runner.Started.Count(execution => execution.Input.Node.Label.Value == "重试"));
-    }
-
     /// <summary>容器引用两次，各实例的成员链只执行一次，下游静态读取两份常量。</summary>
     private const string ContainerConstantFlow = """
         {
@@ -283,38 +267,6 @@ public sealed class ConstantChainTests
         Assert.Equal(new PortName("上下文"), first.Port);
         Assert.Equal("上下文值", first.Text);
     }
-
-    /// <summary>单个 Once 节点首次执行失败，重新执行后可以再次执行并完成发布。</summary>
-    private const string RetryOnceFlow = """
-        {
-          "Flows": [
-            {
-              "Name": "默认",
-              "Ports": [
-                { "Name": "目标", "Type": "Text" },
-                { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }
-              ],
-              "Root": {
-                "Name": "整体",
-                "Kind": "Container",
-                "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }],
-                "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
-                "Nodes": [
-                  {
-                    "Name": "重试",
-                    "Kind": "Llm",
-                    "Emission": "Once",
-                    "Bindings": { "MODEL_NAME": "@MODEL_NAME" },
-                    "Inputs": [{ "Name": "MODEL_NAME", "Type": "Text" }],
-                    "Outputs": [{ "Name": "结果", "Type": "Text", "Mode": "Constant" }]
-                  }
-                ]
-              }
-            }
-          ]
-        }
-        """;
-
 
     /// <summary>Context 常量作为静态内容输入时进入上下文内容，排在其他内容之前。</summary>
     private const string ContextConstantFlow = """

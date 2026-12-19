@@ -12,10 +12,11 @@ internal sealed class MafFlowControl(
     ITaskFlowContext task,
     ITaskExecutionGateway gateway,
     MafFlowState state,
-    ICheckpointIdSource ids) : IFlowControl, IFlowRerun
+    ICheckpointIdSource ids) : IFlowControl
 {
     private readonly MafFlowCheckpoints _checkpoints = new(task, state);
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly HashSet<MafNodeId> _activeSteps = [];
     private CancellationTokenSource? _cancel;
     private string? _interruptReason;
     private int _run;
@@ -38,7 +39,7 @@ internal sealed class MafFlowControl(
     /// <summary>是否还有未完成的流程推进。</summary>
     public bool HasWork => !_failed && !_stopped && !_completed;
 
-    /// <summary>MAF 流程不保留可恢复的阻塞，中断恢复从入口重新执行。</summary>
+    /// <summary>MAF 流程由检查点与步骤重派恢复，不建立图式恢复计划。</summary>
     public bool HasRestores => false;
 
     /// <summary>启动推进循环。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
@@ -46,7 +47,8 @@ internal sealed class MafFlowControl(
     {
         lock (task.Gate)
         {
-            state.ResetForEntry(freeze: false);
+            state.ResetForStart();
+            _activeSteps.Clear();
             _paused = false;
             Launch();
         }
@@ -62,17 +64,20 @@ internal sealed class MafFlowControl(
                 .Select(path => state.Definition.Find(path.Value))
                 .OfType<MafStep>()
                 .Select(step => step.Id));
+            _activeSteps.Clear();
             _paused = true;
         }
     }
 
-    /// <summary>暂停推进并中断在跑执行。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
+    /// <summary>暂停推进并中断在跑执行，保留检查点与已走完的步骤。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
     public void Pause()
     {
         CancellationTokenSource? cancel;
         lock (task.Gate)
         {
             _paused = true;
+            state.FreezeCheckpoint = true;
+            RestoreActiveSteps();
             cancel = _cancel;
         }
 
@@ -108,49 +113,6 @@ internal sealed class MafFlowControl(
         return result;
     }
 
-    /// <summary>放弃检查点与当前运行，从入口重新执行流程，返回发出的重新执行目标数。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
-    public int Rerun()
-    {
-        CancellationTokenSource? cancel;
-        Task loop;
-        lock (task.Gate)
-        {
-            if (!_failed || _stopped || _completed)
-            {
-                return 0;
-            }
-
-            _failed = false;
-            _interrupted = false;
-            _paused = true;
-            state.ResetForEntry(freeze: true);
-            cancel = _cancel;
-            loop = LoopTask;
-            task.AppendInfo("MAF 流程从入口重新执行。");
-        }
-
-        Cancel(cancel);
-        _ = RestartAsync(loop);
-
-        return 1;
-    }
-
-    /// <summary>等旧运行退出后启动新运行；已有新运行启动时不再介入。</summary>
-    private async Task RestartAsync(Task loop)
-    {
-        await loop.ConfigureAwait(false);
-        lock (task.Gate)
-        {
-            if (_stopped || _completed || !ReferenceEquals(LoopTask, loop))
-            {
-                return;
-            }
-
-            _paused = false;
-            Launch();
-        }
-    }
-
     /// <summary>尚未走完的步骤，供存档捕获。</summary>
     public FlowSeed CaptureSeed()
     {
@@ -160,23 +122,35 @@ internal sealed class MafFlowControl(
         }
     }
 
-    /// <summary>退出时中断推进，保留任务控制状态与步骤状态。</summary>
+    /// <summary>退出时中断推进，保留任务控制状态、检查点与待执行步骤。</summary>
     public void InterruptForShutdown()
     {
         CancellationTokenSource? cancel;
         lock (task.Gate)
         {
             _stopped = true;
+            state.FreezeCheckpoint = true;
+            RestoreActiveSteps();
             cancel = _cancel;
-            if (task.Executions.Any(execution => execution.IsLive))
-            {
-                state.ResetForEntry(freeze: true);
-            }
         }
 
         Cancel(cancel);
         InterruptLive("进程退出。");
         CompleteWhenLoopEnds();
+    }
+
+    /// <summary>把暂停或中断时仍在执行的步骤记回待执行步骤。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
+    private void RestoreActiveSteps()
+    {
+        foreach (MafNodeId step in _activeSteps)
+        {
+            if (!state.PendingSteps.Contains(step))
+            {
+                state.PendingSteps.Add(step);
+            }
+        }
+
+        _activeSteps.Clear();
     }
 
     /// <summary>中断在跑的执行。</summary>
@@ -200,7 +174,7 @@ internal sealed class MafFlowControl(
         LoopTask = Task.Run(RunAsync, CancellationToken.None);
     }
 
-    /// <summary>取消运行与事件流；暂停、终止、重跑与中断都在它之外收口运行。</summary>
+    /// <summary>取消运行与事件流；暂停、终止与中断都在它之外收口运行。</summary>
     private static void Cancel(CancellationTokenSource? cancel)
     {
         try
@@ -266,6 +240,7 @@ internal sealed class MafFlowControl(
             _interrupted = false;
             _interruptReason = null;
             state.FreezeCheckpoint = false;
+            _activeSteps.Clear();
             run = ++_run;
             startVersion = task.ControlVersion;
             _cancel = cancel;
@@ -386,7 +361,7 @@ internal sealed class MafFlowControl(
         }
     }
 
-    /// <summary>步骤执行被中断：放弃检查点，停止当前运行，交给推进循环收口。</summary>
+    /// <summary>步骤执行被中断：冻结检查点并停止当前运行，交给推进循环收口。暂停引起的中断不改变流程状态。</summary>
     private void Interrupt(int run, string reason)
     {
         CancellationTokenSource? cancel;
@@ -397,9 +372,14 @@ internal sealed class MafFlowControl(
                 return;
             }
 
-            _interrupted = true;
-            _interruptReason = reason;
-            state.ResetForEntry(freeze: true);
+            state.FreezeCheckpoint = true;
+            if (!_paused)
+            {
+                _interrupted = true;
+                _interruptReason = reason;
+                RestoreActiveSteps();
+            }
+
             cancel = _cancel;
         }
 
@@ -449,6 +429,7 @@ internal sealed class MafFlowControl(
                 lock (task.Gate)
                 {
                     state.PendingSteps.Remove(started.Step.Id);
+                    _activeSteps.Add(started.Step.Id);
                     task.AppendInfo($"MAF 步骤 {started.Step.Label} 开始，实例 {started.Instance}。");
                     task.Touch();
                 }
@@ -459,6 +440,7 @@ internal sealed class MafFlowControl(
             case MafStepCompleted completed:
                 lock (task.Gate)
                 {
+                    _activeSteps.Remove(completed.Step.Id);
                     task.AppendInfo($"MAF 步骤 {completed.Step.Label} 完成，实例 {completed.Instance}。");
                     task.Touch();
                 }
@@ -469,6 +451,7 @@ internal sealed class MafFlowControl(
             case MafStepFailed failed:
                 lock (task.Gate)
                 {
+                    _activeSteps.Remove(failed.Step.Id);
                     if (Halted)
                     {
                         return;
@@ -536,6 +519,7 @@ internal sealed class MafFlowControl(
             }
 
             state.PendingSteps.Clear();
+            _activeSteps.Clear();
             state.FreezeCheckpoint = false;
             _completed = true;
             if (task.State != TaskState.Terminated)

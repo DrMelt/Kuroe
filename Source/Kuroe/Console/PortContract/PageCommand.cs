@@ -34,9 +34,6 @@ internal sealed record PageCommand(PageCommandKind Kind, string? Subject = null)
     /// <summary>恢复任务的命令。</summary>
     public static PageCommand ResumeTask { get; } = new(PageCommandKind.ResumeTask);
 
-    /// <summary>重新执行被阻塞节点的命令。</summary>
-    public static PageCommand RerunBlocked { get; } = new(PageCommandKind.RerunBlocked);
-
     /// <summary>终止整个任务的命令。</summary>
     public static PageCommand StopTask { get; } = new(PageCommandKind.StopTask);
 

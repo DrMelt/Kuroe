@@ -51,25 +51,24 @@ public static class TaskRecordFixture
                             Common(
                                 revision: 2,
                                 lastInputGroup: 0,
-                                rerunRequested: false,
+                                resumePending: false,
                                 activePublicationRevision: 2)),
                         new ExecutableNodeRecord(
                             read,
                             Common(
                                 revision: 0,
                                 lastInputGroup: null,
-                                rerunRequested: false,
-                                block: new NodeBlock("读取失败。", new ExecutionId(taskId * 10 + 2), At(3, 4, 22)),
-                                rerunTargets: [read])),
+                                resumePending: false,
+                                block: new NodeBlock("读取失败。", new ExecutionId(taskId * 10 + 2), At(3, 4, 22)))),
                         new ExecutableNodeRecord(
                             answer,
-                            Common(revision: 1, lastInputGroup: null, rerunRequested: false)),
+                            Common(revision: 1, lastInputGroup: null, resumePending: false)),
                         new ExecutableNodeRecord(
                             approve,
-                            Common(revision: 1, lastInputGroup: 0, rerunRequested: false)),
+                            Common(revision: 1, lastInputGroup: 0, resumePending: false)),
                         new ContainerNodeRecord(
                             container,
-                            Common(revision: 1, lastInputGroup: null, rerunRequested: false),
+                            Common(revision: 1, lastInputGroup: null, resumePending: false),
                             []),
                     ],
                     [
@@ -170,18 +169,16 @@ public static class TaskRecordFixture
     private static NodeCommonRecord Common(
         long revision,
         int? lastInputGroup,
-        bool rerunRequested,
+        bool resumePending,
         long? activePublicationRevision = null,
-        NodeBlock? block = null,
-        IReadOnlyList<NodePath>? rerunTargets = null) =>
+        NodeBlock? block = null) =>
         new(
             revision,
             1,
             lastInputGroup,
             [new ConsumedRevisionRecord(NodePath.Of("Start"), null, 1)],
             activePublicationRevision,
-            rerunRequested,
+            resumePending,
             InstanceId.Root,
-            block,
-            rerunTargets);
+            block);
 }

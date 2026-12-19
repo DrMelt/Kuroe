@@ -85,8 +85,8 @@ internal static class TestFlow
     ]);
 }
 
-/// <summary>建立测试运行器，保留建立的运行器供测试驱动。</summary>
-internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRunnerFactory
+/// <summary>建立测试运行器，保留建立的运行器供测试驱动，并支持恢复。</summary>
+internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRunnerFactory, IExecutionRestorer
 {
     private readonly List<FakeRunner> _runners = [];
 
@@ -119,12 +119,54 @@ internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRun
 
         return runner;
     }
+
+    public ErrorOr<IExecutionRestoreData> Prepare(ExecutionRestoreContext context) =>
+        new TestRestoreData(context.Payload);
+
+    public IExecutionRunner CreateRestored(
+        ExecutionRestoreContext context,
+        IExecutionRestoreData data,
+        IExecutionRequestEntry requests)
+    {
+        FakeRunner runner = create();
+        runner.Requests = requests;
+        runner.Seed = data is TestRestoreData restored ? restored.Value : null;
+        lock (_runners)
+        {
+            _runners.Add(runner);
+        }
+
+        Created?.Invoke(runner);
+
+        return runner;
+    }
 }
 
-/// <summary>可控的测试运行器：可阻塞、可失败，成功时交回空端口。</summary>
-internal sealed class FakeRunner : IExecutionRunner
+/// <summary>测试恢复负载：原样携带来源恢复数据。</summary>
+internal sealed record TestRestoreData(ExecutionRestoreState Value) : IExecutionRestoreData;
+
+/// <summary>可控的测试运行器：可阻塞、可失败，成功时交回空端口，并上报恢复数据。</summary>
+internal sealed class FakeRunner : IExecutionRunner, IExecutionRestoreDataSource
 {
     private readonly ExecutionReportSource _report = new(TestFlow.Executor);
+    private ExecutionRestoreState? _restoreData;
+
+    /// <summary>恢复运行时拿到的来源恢复数据。</summary>
+    internal ExecutionRestoreState? Seed { get; set; }
+
+    /// <summary>本次执行上报的恢复数据，未设置时为不可恢复。</summary>
+    public ExecutionRestoreState? RestoreData
+    {
+        get => _restoreData;
+        set
+        {
+            _restoreData = value;
+            RestoreDataChanged?.Invoke();
+        }
+    }
+
+    /// <summary>恢复数据变化后触发。</summary>
+    public event Action? RestoreDataChanged;
 
     /// <summary>本次执行的报告，测试可写入以验证报告随执行转出。</summary>
     public ExecutionReport Report

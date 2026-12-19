@@ -5,7 +5,7 @@
 ## 新增流程实现
 
 1. 实现 `IFlowIdentity`，按流程名与 `FlowIdentity` 认领提交与恢复。
-2. 实现 `IFlowSubmission`、`IFlowState`、`IFlowControlFactory` 与 `IFlowControl`；需要恢复时另实现 `IFlowStateBinder`，支持按步骤重跑时另实现 `IFlowRerun`。
+2. 实现 `IFlowSubmission`、`IFlowState`、`IFlowControlFactory` 与 `IFlowControl`；需要恢复时另实现 `IFlowStateBinder`。
 3. 需要外部输入时，由步骤的执行函数登记等待，中断与重新派发由控制实例负责，见[流程控制与任务域](flow-control.md)。
 4. 实现 `IFlowPresentation` 的 `CaptureView` 与 `IFlowRecordSource` 的 `CaptureRecord`。流程视图填实现标识、页面形态与表现段，三者必填。等待步骤由任务视图提供，表现不另设入口。
 5. 把端口组合为 `FlowProvider` 注册。状态绑定与流程记录来源按需提供，不需要的能力以空值表达，不使用空实现对象。
@@ -21,7 +21,7 @@
 | 能力 | 接口 |
 | --- | --- |
 | 流程实现 | `IFlowControl`、`IFlowControlFactory`、`IFlowIdentity`、`IFlowProviderSource`、`FlowProvider`、`FlowIdentity` |
-| 流程推进 | `IFlowRuntime.Rerun`、等待执行重新派发 |
+| 流程推进 | `IFlowRuntime`、`IFlowControl`、等待执行重新派发 |
 | 输入通道 | `IInputChannel`、`IInputDelivery`、`InputReceiver` |
 | 执行运行器 | `IExecutionRunner`、`IExecutionRunnerFactory`、`IExecutionBinder`、`IExecutionRestorer`、`ExecutionInvocation`、`IExecutionRequestEntry` |
 | 图节点能力 | `IGraphNodeCapabilities`、`INodeRuntimeFactory` |
@@ -35,7 +35,6 @@
 | 流程记录 | `IFlowRecordSource`、`IFlowDefinitionRecord`、`IFlowStateRecord` |
 | 存档片段编解码 | `IFlowRecordCodec`、`FlowRecordData` |
 | 流程提交与恢复 | `IFlowSubmission`、`IFlowStateBinder` |
-| 流程重跑 | `IFlowRerun` |
 | 流程模板 | `IFlowTemplateSource`、`IFlowTemplateCatalog` |
 | 节点类型 | `INodeTypeDescription`、`INodeTypeValidation`、`INodeType` |
 | 工具 | `IToolSource`、`IToolConfigFormat`、`IToolContractCatalog` |

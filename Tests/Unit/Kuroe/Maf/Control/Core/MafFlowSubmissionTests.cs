@@ -239,6 +239,58 @@ public sealed class MafFlowSubmissionTests
         Assert.Equal(report, gateway.Plan?.Report);
     }
 
+    [Fact(DisplayName = "恢复保留检查点并把中断步骤列为待执行")]
+    public void RestoreKeepsTheCheckpointAndListsTheInterruptedStepAsPending()
+    {
+        MafFlowDefinition flow = TestFlow.Definition();
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        ExecutionReport report = new(TestFlow.Executor, "maf.test.report.v1", """{"phase":"running"}""");
+        TaskRecord record = new(
+            new TaskIdentity(new TaskId(1), "标题", now, now),
+            now,
+            TaskLifecycle.Active,
+            Completed: false,
+            [],
+            new FlowRecord(
+                new FlowIdentity(flow.Name, MafFlowKind.Value, MafFlowIdentity.Implementation),
+                new MafFlowDefinitionRecord("maf", flow.Name.Value, flow.Fingerprint),
+                new MafFlowStateRecord(
+                    TestFlow.Inputs(),
+                    new FlowTexts(new Dictionary<PortName, string>()),
+                    "test-model",
+                    "session",
+                    "checkpoint",
+                    "{}",
+                    [],
+                    [])),
+            [
+                new ExecutionRecord(
+                    new ExecutionId(1),
+                    flow.Steps[1].ExecutionStepId,
+                    TestFlow.Executor,
+                    ExecutionState.Running,
+                    now,
+                    now,
+                    null,
+                    [],
+                    new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+                    [],
+                    null,
+                    null,
+                    report,
+                    null),
+            ]);
+
+        ErrorOr<FlowRestore> restored = new MafFlowSubmission(
+            new MafFlowCatalog([flow]),
+            new RecordingGateway()).Restore(record);
+
+        Assert.False(restored.IsError);
+        MafFlowState state = Assert.IsType<MafFlowState>(restored.Value.State);
+        Assert.Equal("checkpoint", state.Checkpoint?.Id);
+        Assert.Contains("第二步", restored.Value.Seed.Steps.Select(step => step.Value));
+    }
+
     [Fact(DisplayName = "恢复拒绝报告身份与执行记录不一致的记录")]
     public void RestoreRejectsAReportWithAnotherExecutor()
     {
@@ -328,8 +380,8 @@ public sealed class MafFlowSubmissionTests
         Assert.Equal("定义指纹", restored.Fingerprint);
     }
 
-    [Fact(DisplayName = "回到入口状态清除检查点与容器发布次数")]
-    public void ResetForEntryClearsCheckpointAndContainerPublications()
+    [Fact(DisplayName = "新运行初始化清除检查点与容器发布次数")]
+    public void ResetForStartClearsCheckpointAndContainerPublications()
     {
         MafFlowDefinition definition = TestFlow.Definition();
         MafFlowState state = new(
@@ -342,10 +394,10 @@ public sealed class MafFlowSubmissionTests
         };
         state.ContainerPublications[new MafNodeId("容器")] = 3;
 
-        state.ResetForEntry(freeze: true);
+        state.ResetForStart();
 
         Assert.Null(state.Checkpoint);
-        Assert.True(state.FreezeCheckpoint);
+        Assert.False(state.FreezeCheckpoint);
         Assert.Empty(state.ContainerPublications);
         Assert.Equal(definition.Steps.Count, state.PendingSteps.Count);
     }

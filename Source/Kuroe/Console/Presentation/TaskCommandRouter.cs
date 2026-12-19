@@ -222,7 +222,7 @@ internal sealed class TaskCommandRouter(
         }
     }
 
-    /// <summary>任务动作：改标题、暂停、恢复、重新执行与终止。</summary>
+    /// <summary>任务动作：改标题、暂停、恢复与终止。</summary>
     private void OnTask(TaskSnapshot task, PageCommandKind command)
     {
         switch (command)
@@ -237,10 +237,6 @@ internal sealed class TaskCommandRouter(
 
             case PageCommandKind.ResumeTask:
                 Result(actions.Resume(task.Id), TaskResults.Resumed(task.Id));
-                break;
-
-            case PageCommandKind.RerunBlocked:
-                Result(actions.Rerun(task.Id), TaskResults.Rerun(task.Id));
                 break;
 
             case PageCommandKind.StopTask:

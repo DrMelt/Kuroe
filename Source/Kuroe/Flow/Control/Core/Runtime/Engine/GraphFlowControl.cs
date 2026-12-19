@@ -14,13 +14,13 @@ using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Flow.Control.Runtime.Engine;
 
-/// <summary>一个任务的图流程控制：推进循环、恢复、重新执行与终止。</summary>
+/// <summary>一个任务的图流程控制：推进循环、恢复与终止。</summary>
 internal sealed class GraphFlowControl(
     ITaskFlowContext task,
     GraphFlowState state,
     IExecutionNodeDeclarationResolver declarationResolver,
     ITaskExecutionGateway gateway,
-    TimeProvider time) : IFlowControl, IFlowRerun
+    TimeProvider time) : IFlowControl
 {
     private readonly Lock _gate = new();
     private readonly Queue<NodePath> _pending = [];
@@ -31,9 +31,6 @@ internal sealed class GraphFlowControl(
 
     /// <summary>未启动即中断的节点，恢复推进时重新排队。</summary>
     private readonly HashSet<NodePath> _restart = [];
-
-    /// <summary>等待输入的执行在暂停或退出时被中断的节点，收口后重新排队。</summary>
-    private readonly HashSet<NodePath> _waitRestarts = [];
     private TaskCompletionSource? _signal;
     private int _inflight;
     private bool _stop;
@@ -67,30 +64,20 @@ internal sealed class GraphFlowControl(
         LoopTask = Task.Run(RunAsync);
     }
 
-    /// <summary>从存档启动推进循环：调度种子与当前已就绪的根节点一并入队，任务保持暂停。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
+    /// <summary>从存档启动推进循环：调度种子、当前已就绪的根节点与恢复重派目标一并入队，任务保持暂停。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
     public void Restore(FlowSeed seed)
     {
-        List<NodePath> roots;
-        List<NodePath> waiting;
+        List<NodePath> targets;
         lock (task.Gate)
         {
-            roots = [.. state.Runtime.Roots()];
-            waiting =
+            targets =
             [
-                .. state.Executions
-                    .Where(execution => execution.State == ExecutionState.Interrupted
-                        && state.Flow.Graph.ShapeOf(execution.Input.Node)?.AwaitsExternalInput == true
-                        && state.Runtime.Executable(execution.Input.Node).Block is null)
-                    .Select(execution => execution.Input.Node),
+                .. state.Runtime.Roots(),
+                .. state.Runtime.ResumeTargets(),
             ];
-
-            foreach (NodePath path in waiting)
-            {
-                state.Runtime.Executable(path).RequestRerun();
-            }
         }
 
-        Enqueue([.. seed.Steps.Select(NodeStepPaths.ToNodePath), .. roots, .. waiting]);
+        Enqueue([.. seed.Steps.Select(NodeStepPaths.ToNodePath), .. targets]);
         LoopTask = Task.Run(RunAsync);
     }
 
@@ -101,40 +88,6 @@ internal sealed class GraphFlowControl(
             ? state.Runtime.PlanRestores()
             : [];
         ResumeTask(restores, clearPendingRestores: !continueRestores);
-    }
-
-    /// <summary>对阻塞的执行节点重新执行，返回实际发出的重新执行目标数。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
-    public int Rerun()
-    {
-        IReadOnlyList<TaskRuntime.RerunTarget> targets;
-        lock (task.Gate)
-        {
-            targets = state.Runtime.PlanReruns();
-            foreach (IGrouping<NodePath, TaskRuntime.RerunTarget> group in targets.GroupBy(target => target.Blocked))
-            {
-                state.Runtime.InvalidateRestore(group.Key);
-                state.Runtime.Unblock(group.Key, [.. group.Select(target => target.Node)]);
-                task.AppendInfo($"重新执行节点 {group.Key}，放弃恢复。");
-            }
-
-            foreach (TaskRuntime.RerunTarget target in targets)
-            {
-                state.Runtime.Invalidate(target.Node);
-            }
-
-            if (targets.Count > 0)
-            {
-                task.Touch();
-            }
-        }
-
-        if (targets.Count > 0)
-        {
-            Enqueue(targets.Select(target => target.Node));
-            task.NotifyChanged();
-        }
-
-        return targets.Count;
     }
 
     /// <summary>终止任务并结束推进循环。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
@@ -169,24 +122,10 @@ internal sealed class GraphFlowControl(
     public void Pause()
     {
         GraphExecution[] live = [.. state.Executions.Where(execution => execution.IsLive)];
-        MarkWaitingRestarts(live);
 
         foreach (GraphExecution execution in live)
         {
             gateway.Interrupt(execution.Unit, "任务已暂停。");
-        }
-    }
-
-    /// <summary>把等待外部输入的执行标记为暂停或退出后的重新派发目标。</summary>
-    private void MarkWaitingRestarts(IReadOnlyList<GraphExecution> live)
-    {
-        lock (_gate)
-        {
-            foreach (GraphExecution execution in live.Where(execution =>
-                state.Flow.Graph.ShapeOf(execution.Input.Node)?.AwaitsExternalInput == true))
-            {
-                _waitRestarts.Add(execution.Input.Node);
-            }
         }
     }
 
@@ -294,7 +233,6 @@ internal sealed class GraphFlowControl(
             }
 
             live = [.. state.Executions.Where(execution => execution.IsLive)];
-            MarkWaitingRestarts(live);
         }
 
         foreach (GraphExecution execution in live)
@@ -590,7 +528,7 @@ internal sealed class GraphFlowControl(
                 string reason = string.IsNullOrWhiteSpace(declaration.FirstError.Description)
                     ? "执行节点声明解析失败。"
                     : declaration.FirstError.Description;
-                node.EnterBlocked([node.Path], new NodeBlock(reason, null, time.GetUtcNow()));
+                node.EnterBlocked(new NodeBlock(reason, null, time.GetUtcNow()));
                 task.AppendError(reason);
                 task.Report(ExecutionNotice.From(declaration.ErrorsOrEmptyList, $"{task.Id} 停在节点 {executable.Label}"));
                 return;
@@ -634,7 +572,7 @@ internal sealed class GraphFlowControl(
             GraphExecution execution = Attach(
                 gateway.Open(task, GraphExecution.BuildRequest(target.Input, state.Capabilities)),
                 target.Input);
-            node.ClearRerun();
+            node.ClearResume();
             node.ClearBlock();
             node.AddActive();
             task.AppendInfo(
@@ -688,16 +626,16 @@ internal sealed class GraphFlowControl(
         TaskRuntime.RestorePlan? autoRestore = null;
         bool selfActivate;
         bool restart;
+        bool stopping;
         lock (task.Gate)
         {
-            bool restartOnInterrupt;
             lock (_gate)
             {
-                restartOnInterrupt = _waitRestarts.Remove(node.Path);
+                stopping = _stop;
             }
 
             node.ReleaseActive();
-            plan = state.Runtime.Settle(node, execution, restartOnInterrupt);
+            plan = state.Runtime.Settle(node, execution);
             restart = plan.Restart;
             if (restart)
             {
@@ -707,17 +645,17 @@ internal sealed class GraphFlowControl(
                 }
             }
 
-            if (plan.Interruption == ExecutionInterruption.Restorable && plan.Restore is { } restorable)
+            if (plan.Interruption is ExecutionInterruption.Restorable or ExecutionInterruption.Redispatch)
             {
                 if (task.Lifecycle == TaskLifecycle.Paused)
                 {
-                    // 任务已经暂停，恢复计划留给用户恢复时派发
+                    // 任务已经暂停，恢复状态留给用户恢复时派发
                 }
-                else if (task.PauseOnRestore && execution.ControlVersion == task.ControlVersion)
+                else if (!stopping && task.PauseOnRestore && execution.ControlVersion == task.ControlVersion)
                 {
                     task.PauseForRestore();
                 }
-                else
+                else if (!stopping && plan.Interruption == ExecutionInterruption.Restorable && plan.Restore is { } restorable)
                 {
                     // 控制动作已发生在这次执行创建之后，保持运行并直接继续恢复
                     autoRestore = restorable;
@@ -727,7 +665,7 @@ internal sealed class GraphFlowControl(
             if (plan.Interruption == ExecutionInterruption.NotStarted
                 && task.Lifecycle != TaskLifecycle.Terminated)
             {
-                node.RequestRerun();
+                node.RequestResume();
                 lock (_gate)
                 {
                     _restart.Add(node.Path);
@@ -739,7 +677,7 @@ internal sealed class GraphFlowControl(
             selfActivate = state.Runtime.CanSelfActivate(node);
         }
 
-        if (restart && task.UnderLock(() => task.Lifecycle == TaskLifecycle.Active))
+        if (restart && !stopping && task.UnderLock(() => task.Lifecycle == TaskLifecycle.Active))
         {
             lock (_gate)
             {

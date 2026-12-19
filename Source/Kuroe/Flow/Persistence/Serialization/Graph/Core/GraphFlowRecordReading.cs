@@ -149,10 +149,9 @@ internal static class GraphFlowRecordReading
                 entry.Port is null ? null : new PortName(entry.Port),
                 entry.Revision))],
             dto.ActivePublicationRevision,
-            dto.ForceRerun,
+            dto.ResumePending,
             ReadInstanceId(dto.Instance, "节点实例"),
-            ReadBlock(dto.Block),
-            [.. (dto.RerunTargets ?? []).Select(target => ReadPath(target, "重新执行目标"))]);
+            ReadBlock(dto.Block));
     }
 
     private static PortPublicationRecord ReadPortPublication(PortPublicationData dto) =>

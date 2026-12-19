@@ -6,7 +6,7 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Kernel.TaskModel.Runtime;
 
-/// <summary>用户任务域对任务的动作：按流程名提交、暂停、恢复、重新执行、终止与改名。</summary>
+/// <summary>用户任务域对任务的动作：按流程名提交、暂停、恢复、终止与改名。</summary>
 public sealed class TaskService(TaskActions actions) : ITaskControl
 {
     private readonly TaskActions _actions = actions;
@@ -34,9 +34,6 @@ public sealed class TaskService(TaskActions actions) : ITaskControl
 
     /// <summary>改任务标题。</summary>
     public ErrorOr<Success> Rename(TaskId id, string title) => _actions.Rename(id, title);
-
-    /// <summary>对阻塞的步骤重新执行。</summary>
-    public ErrorOr<Success> Rerun(TaskId id) => _actions.Rerun(id);
 
     /// <summary>停止一个已启动的执行。</summary>
     public ErrorOr<Success> StopExecution(ExecutionId id) => _actions.StopExecution(id);

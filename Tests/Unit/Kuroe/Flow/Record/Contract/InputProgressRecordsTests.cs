@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Kuroe.Flow.Record.Contract.Tests;
 
-/// <summary>输入侧进展的公共存档转换：版本、次数、启动组、消费、重跑与发布一次往返。</summary>
+/// <summary>输入侧进展的公共存档转换：版本、次数、启动组、消费、恢复重派与发布一次往返。</summary>
 public sealed class InputProgressRecordsTests
 {
     [Fact(DisplayName = "捕获与恢复保留输入进度")]
@@ -24,7 +24,7 @@ public sealed class InputProgressRecordsTests
         InputProgress original = new(TestTime.Clock());
         original.Started();
         original.RecordGroup(2);
-        original.RequestRerun();
+        original.RequestResume();
         original.Consume(
             new InputGroup([new InputBinding(
                 NodePath.Of("目标"),
@@ -49,7 +49,7 @@ public sealed class InputProgressRecordsTests
         Assert.Equal(3, restored.Revision);
         Assert.Equal(1, restored.Executions);
         Assert.Equal(2, restored.LastInputGroup);
-        Assert.True(restored.ForceRerun);
+        Assert.True(restored.ResumePending);
         Assert.Equal(4, restored.ConsumedRevision(key));
         Assert.Single(restored.History);
         Assert.NotNull(restored.Publication);

@@ -119,11 +119,6 @@ public sealed class FlowRuntime(
     public void ResumeTask(ITaskFlowContext task, bool continueRestores = true) =>
         Find(task)?.ResumeFlow(continueRestores);
 
-    /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：对阻塞的步骤重新执行，流程实现不提供重跑能力时为零。</summary>
-    public int Rerun(ITaskFlowContext task) => (Find(task) as IFlowRerun)?.Rerun() ?? 0;
-
-
-
     /// <summary>终止任务：控制实例停止全部执行，推进循环随之终止。推进循环已收口时只终止任务状态。</summary>
     public ErrorOr<Success> Terminate(ITaskFlowContext task)
     {

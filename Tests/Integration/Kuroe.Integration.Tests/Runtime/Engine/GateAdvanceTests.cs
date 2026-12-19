@@ -1,15 +1,17 @@
+using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>门控推进：阻塞、重新执行与 From 汇合。</summary>
+/// <summary>门控推进：阻塞、恢复与 From 汇合。</summary>
 public sealed class GateAdvanceTests
 {
     [Fact(DisplayName = "组保持门控直到来源发布新版本")]
     public void GroupStaysGatedUntilSourceReleasesNewVersion()
     {
         using TestEnvironment environment = TestEnvironment.Create(FreshGateFlow);
+        environment.Runner.RestoreData = new ExecutionRestoreState("test", "state");
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch
         {
             "计划" => "计划产出",
@@ -29,12 +31,12 @@ public sealed class GateAdvanceTests
         };
 
         TaskId id = environment.Submit("补齐 README");
-        TaskSnapshot blocked = environment.Settle(id);
-        Assert.Equal(TaskState.Blocked, blocked.State);
-        Assert.Empty(blocked.View.Steps[2].Executions);
+        TaskSnapshot paused = environment.Settle(id);
+        Assert.Equal(TaskState.Paused, paused.State);
+        Assert.Empty(paused.View.Steps[2].Executions);
 
-        environment.Tasks.Rerun(id).ThrowIfError();
-        TaskSnapshot done = environment.Settle(id);
+        environment.Tasks.ResumeTask(id).ThrowIfError();
+        TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
         Assert.Single(done.View.Steps[2].Executions);
@@ -62,6 +64,7 @@ public sealed class GateAdvanceTests
     public async Task ContainerSourceWaitsAndResumesWithRevision()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerGateFlow);
+        environment.Runner.RestoreData = new ExecutionRestoreState("test", "state");
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch
         {
             "成员" => execution.Input.ExecutionCount == 1 ? "成员产出不达标" : "成员产出已通过",
@@ -80,14 +83,14 @@ public sealed class GateAdvanceTests
         };
 
         TaskId id = environment.Submit("补齐 README");
-        TaskSnapshot blocked = await environment.SettleAsync(id);
+        TaskSnapshot paused = await environment.SettleAsync(id);
 
-        Assert.Equal(TaskState.Blocked, blocked.State);
-        Assert.Equal(FlowItemState.Blocked, Assert.Single(blocked.View.Steps, step => step.Label == "成员").State);
-        Assert.Empty(blocked.View.Steps.Single(step => step.Label == "闸门").Executions);
+        Assert.Equal(TaskState.Paused, paused.State);
+        Assert.Equal(FlowItemState.Blocked, Assert.Single(paused.View.Steps, step => step.Label == "成员").State);
+        Assert.Empty(paused.View.Steps.Single(step => step.Label == "闸门").Executions);
 
-        environment.Tasks.Rerun(id).ThrowIfError();
-        TaskSnapshot done = await environment.SettleAsync(id);
+        environment.Tasks.ResumeTask(id).ThrowIfError();
+        TaskSnapshot done = await environment.WaitAsync(id, snapshot => snapshot.State == TaskState.Done);
 
         Assert.Equal(TaskState.Done, done.State);
         Assert.Equal(2, done.View.Steps.Single(step => step.Label == "成员").Executions.Count);

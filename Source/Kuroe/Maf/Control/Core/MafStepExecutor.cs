@@ -5,6 +5,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
 
@@ -56,6 +57,30 @@ internal sealed class MafStepExecutor(
             return MafStepRunResult.Failed(invocation.FirstError.Description);
         }
 
+        IExecution? source = RestoreSource();
+        PreparedExecutionRestore? prepared = null;
+        if (source is { RestoreData: { } restoreData })
+        {
+            try
+            {
+                ErrorOr<PreparedExecutionRestore> restore = gateway.PrepareRestore(
+                    new ExecutionRestoreContext(
+                        source.Id,
+                        request,
+                        invocation.Value,
+                        restoreData,
+                        source.Snapshot().Contract));
+                if (!restore.IsError)
+                {
+                    prepared = restore.Value;
+                }
+            }
+            catch (Exception)
+            {
+                prepared = null;
+            }
+        }
+
         IExecution execution = gateway.Open(task, request);
         lock (task.Gate)
         {
@@ -65,7 +90,9 @@ internal sealed class MafStepExecutor(
         using CancellationTokenRegistration registration = cancellationToken.Register(
             () => gateway.Interrupt(execution, "MAF 流程取消。"));
 
-        ErrorOr<Success> run = await gateway.RunAsync(execution, invocation.Value).ConfigureAwait(false);
+        ErrorOr<Success> run = prepared is not null && source is not null
+            ? await gateway.RunRestoreAsync(execution, source, prepared).ConfigureAwait(false)
+            : await gateway.RunAsync(execution, invocation.Value).ConfigureAwait(false);
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         if (snapshot.State == ExecutionState.Interrupted)
@@ -92,6 +119,31 @@ internal sealed class MafStepExecutor(
         }
 
         return MafStepRunResult.Completed(Output(snapshot));
+    }
+
+    /// <summary>该步骤最近一次执行链中带恢复数据的可恢复执行，没有时为空。</summary>
+    private IExecution? RestoreSource()
+    {
+        IExecution? candidate = task.Executions.LastOrDefault(execution =>
+            execution.Request.Step == step.ExecutionStepId);
+        while (candidate is not null)
+        {
+            if (candidate.State is not (ExecutionState.Interrupted or ExecutionState.Failed))
+            {
+                return null;
+            }
+
+            if (candidate.RestoreData is not null)
+            {
+                return candidate;
+            }
+
+            candidate = candidate.ContinuedFrom is { } previous
+                ? task.Executions.FirstOrDefault(execution => execution.Id == previous)
+                : null;
+        }
+
+        return null;
     }
 
     /// <summary>本次执行使用的模型：取步骤模型端口输入，缺少时回落到流程级模型。</summary>

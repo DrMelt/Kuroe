@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Node;
 
-/// <summary>文件读取与写入节点：按版本读取工作目录内文件，内容写入下游或落到文件，失败阻塞后重新执行。</summary>
+/// <summary>文件读取与写入节点：按版本读取工作目录内文件，内容写入下游或落到文件。</summary>
 public sealed class FileNodeTests
 {
     [Fact(DisplayName = "读取再写入复制文件内容")]
@@ -33,25 +33,6 @@ public sealed class FileNodeTests
             .Single(execution => execution.Input.Node.Value == "整体/实施");
         Assert.Contains(started.Input.Inputs,
             value => value.Text == "文件内容" && value.Origin is ExecutionSource);
-    }
-
-    [Fact(DisplayName = "文件缺失时任务阻塞重跑后继续")]
-    public void MissingFileBlocksTheTaskAndRerunResumesIt()
-    {
-        using TestEnvironment environment = TestEnvironment.Create(ReadWriteFlow);
-
-        TaskId id = environment.Submit("复制文件");
-        TaskSnapshot blocked = environment.Wait(id, snapshot => snapshot.State == TaskState.Blocked);
-
-        Assert.Contains(blocked.RecordEntries,
-            entry => entry.Level == ProcessRecordLevel.Error && entry.Text.Contains("读取 {root}/in.txt 失败"));
-
-        environment.WriteFile(environment.PathOf("in.txt"), "恢复内容");
-        environment.Tasks.Rerun(id).ThrowIfError();
-
-        TaskSnapshot done = environment.Settle(id);
-        Assert.Equal(TaskState.Done, done.State);
-        Assert.Equal("恢复内容", environment.ReadFile(environment.PathOf("out", "result.txt")));
     }
 
     [Fact(DisplayName = "配置的最大字符数截断文件内容")]

@@ -35,13 +35,13 @@ public static class NodeReadiness
     }
 
     /// <summary>是否可启动：静态启动条件全部发布、<see cref="NodeEmission.Once"/> 节点尚未发布、执行次数未达上限，
-    /// 且有重跑意图、静态输入启动条件或存在驱动来源有新版本的齐备组。</summary>
+    /// 且有恢复重派意图、静态输入启动条件或存在驱动来源有新版本的齐备组。</summary>
     public static bool Ready(this NodeInputPlan plan, IInputProgress progress, IReadinessSources sources) =>
         plan.StartMode != NodeStartMode.External
         && plan.StaticBindings.All(binding => sources.Source(binding.Source).Released)
         && (plan.Emission != NodeEmission.Once || !progress.Published)
         && progress.Executions < plan.MaxExecutions
-        && (progress.ForceRerun
+        && (progress.ResumePending
             || plan.StaticOnly && progress.Executions == 0
             || plan.DrivenGroup(progress, sources) is not null);
 

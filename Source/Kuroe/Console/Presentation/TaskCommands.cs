@@ -41,11 +41,6 @@ internal static class TaskCommands
         if (task.State == TaskState.Paused)
         {
             commands.Add(PageCommand.ResumeTask);
-            if (Blocked(task))
-            {
-                commands.Add(PageCommand.RerunBlocked);
-            }
-
             commands.Add(PageCommand.StopTask);
 
             return;
@@ -68,8 +63,6 @@ internal static class TaskCommands
             {
                 commands.Add(PageCommand.ResumeTask);
             }
-
-            commands.Add(PageCommand.RerunBlocked);
         }
 
         commands.Add(PageCommand.PauseTask);

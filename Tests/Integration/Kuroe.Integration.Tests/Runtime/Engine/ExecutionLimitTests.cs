@@ -14,13 +14,13 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>单节点最高执行次数：路径达上限后不再启动新执行，未成功的停在阻塞且重新执行不放行。</summary>
+/// <summary>单节点最高执行次数：路径达上限后不再启动新执行，未成功的停在阻塞。</summary>
 public sealed class ExecutionLimitTests
 {
-    [Theory(DisplayName = "达到执行上限后阻塞并拒绝重新执行")]
+    [Theory(DisplayName = "达到执行上限后阻塞并记录上限提示")]
     [InlineData("failed", Label = "执行失败")]
     [InlineData("uncollected", Label = "输出未收口")]
-    public void ExhaustedLimitBlocksAndRejectsRerun(string reason)
+    public void ExhaustedLimitBlocks(string reason)
     {
         string flow = reason == "uncollected" ? SingleNodeLimitFlow : FailingNodeFlow;
 
@@ -36,14 +36,11 @@ public sealed class ExecutionLimitTests
         }
 
         TaskId id = environment.Submit("补齐 README");
-        environment.Settle(id);
-        environment.Tasks.Rerun(id).ThrowIfError();
         TaskSnapshot blocked = environment.Settle(id);
 
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
         Assert.Equal(TaskState.Blocked, blocked.State);
-        Assert.Equal(2, Executions(task, "干活"));
-        environment.Tasks.Rerun(id).AssertErrorCode(FlowErrorCodes.TaskRerun);
+        Assert.Equal(1, Executions(task, "干活"));
 
         if (reason == "failed")
         {
@@ -53,7 +50,7 @@ public sealed class ExecutionLimitTests
     }
 
     [Fact(DisplayName = "容器上限是发布次数，不限制成员执行次数")]
-    public void ContainerLimitDoesNotCapMemberRetries()
+    public void ContainerLimitDoesNotCapMemberExecutions()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleExecutionContainerFlow);
         environment.Runner.FailsWhen = _ => true;
@@ -64,7 +61,6 @@ public sealed class ExecutionLimitTests
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
         Assert.Equal(TaskState.Blocked, blocked.State);
         Assert.Equal(1, Executions(task, "干活"));
-        Assert.False(environment.Tasks.Rerun(id).IsError);
     }
 
     [Fact(DisplayName = "引用容器时覆盖库定义上限，未覆盖时继承库定义。上限属于容器自身，不传给成员")]
@@ -188,7 +184,7 @@ public sealed class ExecutionLimitTests
     private const string FailingNodeFlow = """
         {
           "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-            { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 2, "From": [ { "目标": "@目标" } ] }
+            { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 1, "From": [ { "目标": "@目标" } ] }
           ] } } ]
         }
         """;
@@ -209,7 +205,7 @@ public sealed class ExecutionLimitTests
     private const string SingleNodeLimitFlow = """
         {
           "Flows": [ { "Name": "默认", "Ports": [{ "Name": "目标", "Type": "Text" }, { "Name": "MODEL_NAME", "Type": "Text", "Mode": "Constant", "Value": "fake" }], "Root": { "Name": "整体", "Kind": "Container", "Inputs": [{ "Name": "目标" }, { "Name": "MODEL_NAME", "Type": "Text" }], "From": [ { "目标": "@目标" } ], "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "Nodes": [
-            { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 2, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] }
+            { "Name": "干活", "Kind": "Llm", "Bindings": { "MODEL_NAME": "@MODEL_NAME" }, "MaxExecutions": 1, "Outputs": [{ "Name": "结论", "Type": "Text" }], "From": [ { "目标": "@目标" } ] }
           ] } } ]
         }
         """;

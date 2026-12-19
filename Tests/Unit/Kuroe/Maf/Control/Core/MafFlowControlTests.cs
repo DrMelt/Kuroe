@@ -184,27 +184,6 @@ public sealed class MafFlowControlTests
             execution => Assert.Equal(ExecutionState.Interrupted, execution.State));
     }
 
-    [Fact(DisplayName = "重跑从入口重启失败流程")]
-    public async Task RerunRestartsAFailedFlowFromTheEntry()
-    {
-        int created = 0;
-        FakeRunnerFactory runners = new(() => new FakeRunner
-        {
-            Failure = Interlocked.Increment(ref created) == 1
-                ? Error.Failure("Test.Failure", "第一步失败")
-                : null,
-        });
-        Harness harness = new(runners, TestFlow.SingleStep(runners));
-        harness.Start();
-
-        await harness.WaitUntilAsync(() => harness.Work.State == TaskState.Blocked);
-        Assert.Equal(1, harness.Rerun());
-        await harness.WaitUntilAsync(() => harness.Work.Completed);
-
-        Assert.Contains(harness.Work.Executions, execution => execution.State == ExecutionState.Failed);
-        Assert.Contains(harness.Work.Executions, execution => execution.State == ExecutionState.Succeeded);
-    }
-
     [Fact(DisplayName = "视图把失败步骤标记为阻塞")]
     public async Task ViewMarksAFailedStepAsBlocked()
     {
@@ -306,30 +285,66 @@ public sealed class MafFlowControlTests
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "暂停保持任务暂停并从入口恢复")]
-    public async Task PauseKeepsTheTaskPausedAndResumesFromEntry()
+    [Fact(DisplayName = "暂停保留检查点且恢复不重复执行已完成步骤")]
+    public async Task PauseKeepsTheTaskPausedAndResumeContinuesFromTheCheckpoint()
     {
         int created = 0;
         FakeRunnerFactory runners = new(() => new FakeRunner
         {
-            Block = Interlocked.Increment(ref created) == 1,
+            Block = Interlocked.Increment(ref created) == 2,
         });
         Harness harness = new(runners, TestFlow.Definition(runners));
         harness.Start();
-        await WaitForRunner(runners, 1);
+        await WaitForRunner(runners, 2);
 
         Assert.False(harness.Pause().IsError);
         await harness.WaitUntilAsync(() => harness.Work.State == TaskState.Paused);
-        await harness.WaitUntilAsync(() => harness.Pending().Length == 2);
+        await harness.WaitUntilAsync(() => harness.Pending().Length == 1);
 
         harness.Resume();
         await harness.WaitUntilAsync(() => harness.Work.Completed);
 
-        Assert.Equal(2, harness.Work.Executions.Count(execution => execution.Request.Step.Value == "第一步"));
-        Assert.Single(harness.Work.Executions, execution => execution.Request.Step.Value == "第二步");
+        Assert.Single(harness.Work.Executions, execution => execution.Request.Step.Value == "第一步");
+        Assert.Equal(2, harness.Work.Executions.Count(execution => execution.Request.Step.Value == "第二步"));
+        Assert.Contains(harness.Work.Executions, execution => execution.State == ExecutionState.Interrupted);
+        Assert.Contains(harness.Work.Executions, execution => execution.State == ExecutionState.Succeeded);
         Assert.DoesNotContain(
             harness.Work.RecordEntries,
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "恢复步骤沿用来源执行的恢复数据")]
+    public async Task ResumedStepContinuesFromTheInterruptedExecution()
+    {
+        int created = 0;
+        FakeRunnerFactory runners = new(() =>
+        {
+            int index = Interlocked.Increment(ref created);
+
+            return new FakeRunner
+            {
+                Block = index == 2,
+                RestoreData = index == 2
+                    ? new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state")
+                    : null,
+            };
+        });
+        Harness harness = new(runners, TestFlow.Definition(runners));
+        harness.Start();
+        await WaitForRunner(runners, 2);
+
+        Assert.False(harness.Pause().IsError);
+        await harness.WaitUntilAsync(() => harness.Work.State == TaskState.Paused);
+
+        harness.Resume();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        IExecution[] second = [.. harness.Work.Executions.Where(execution => execution.Request.Step.Value == "第二步")];
+        Assert.Equal(2, second.Length);
+        Assert.Equal(ExecutionState.Interrupted, second[0].State);
+        Assert.Equal(ExecutionState.Succeeded, second[1].State);
+        Assert.Equal(second[0].Id, second[1].Snapshot().ContinuedFrom);
+        Assert.Equal(new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state"), runners.Runners[2].Seed);
     }
 
     [Fact(DisplayName = "内容产出映射为文本端口并放行信号端口")]
@@ -739,6 +754,6 @@ public sealed class MafFlowControlTests
                 return true;
             });
 
-        internal int Rerun() => Work.UnderLock(() => Flow.Rerun(Work));
+
     }
 }

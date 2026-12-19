@@ -437,6 +437,21 @@ public sealed class WorkTask : ITaskFlowHost
         NotifyChanged();
     }
 
+    /// <summary>加载未完成任务后进入暂停态，只在任务仍为推进状态时生效。要求持有 <see cref="Gate"/>。</summary>
+    internal void PauseOnLoad()
+    {
+        if (_completed || _lifecycle != TaskLifecycle.Active)
+        {
+            return;
+        }
+
+        _lifecycle = TaskLifecycle.Paused;
+        _controlVersion++;
+        _lastActivityAt = _time.GetUtcNow();
+        AppendRecord(ProcessRecordLevel.Information, TaskRecordFormats.Info, "信息", "从存档恢复为暂停，等待恢复。");
+        NotifyChanged();
+    }
+
     /// <summary>暂停任务：不再启动新的执行，等待中的在跑执行由推进器中断。</summary>
     internal ErrorOr<Success> Pause()
     {

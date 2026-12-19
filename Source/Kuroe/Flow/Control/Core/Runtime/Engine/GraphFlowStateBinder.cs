@@ -49,7 +49,7 @@ public sealed class GraphFlowStateBinder : IFlowStateBinder
             {
                 if (node.Block is null && state.Flow.Graph.ShapeOf(node.Path)?.AwaitsExternalInput == true)
                 {
-                    node.RequestRerun();
+                    node.RequestResume();
                     continue;
                 }
 
@@ -60,14 +60,13 @@ public sealed class GraphFlowStateBinder : IFlowStateBinder
                         node.ClearBlock();
                     }
 
-                    node.RequestRerun();
+                    node.RequestResume();
                     continue;
                 }
 
                 if (node.Block is null)
                 {
                     node.EnterBlocked(
-                        [node.Path],
                         new NodeBlock("进程退出前未收口。", execution.Id, state.SavedAt));
                 }
             }
@@ -78,5 +77,15 @@ public sealed class GraphFlowStateBinder : IFlowStateBinder
         }
 
         runtime.RefreshRestorePlans();
+        foreach (GraphExecution execution in state.Executions.Where(execution =>
+            execution.State == ExecutionState.Interrupted && execution.Snapshot().StartedAt is not null))
+        {
+            RuntimeExecutable node = runtime.Executable(execution.Input.Node);
+            if (node.Block?.Execution == execution.Id && !runtime.CanRestore(node.Path))
+            {
+                node.ClearBlock();
+                node.RequestResume();
+            }
+        }
     }
 }

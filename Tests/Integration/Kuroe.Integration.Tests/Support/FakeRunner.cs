@@ -120,7 +120,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         return $"\"{name}\": \"{text}\"";
     }
 
-    /// <summary>命中条件的执行返回模拟失败，用于验证失败后的重新执行。</summary>
+    /// <summary>命中条件的执行返回模拟失败，用于验证失败后的阻塞与恢复。</summary>
     public Func<IGraphExecution, bool>? FailsWhen { get; set; }
 
     /// <summary>本轮回复文本，经过程记录与过程播发送出，缺省为节点路径加产出。</summary>

@@ -67,8 +67,8 @@ public sealed class PageDocumentTests
         Assert.Equal([PageCommand.RenameTask], TaskCommands.Of(TaskSnapshots.With(1, TaskState.Terminated)));
     }
 
-    [Fact(DisplayName = "暂停的任务只给恢复、重新执行、终止与改标题")]
-    public void PausedTasksOfferResumeRerunAndStop()
+    [Fact(DisplayName = "暂停的任务只给恢复、终止与改标题")]
+    public void PausedTasksOfferResumeAndStop()
     {
         TaskSnapshot paused = TaskSnapshots.With(1, TaskState.Paused);
 
@@ -81,11 +81,11 @@ public sealed class PageDocumentTests
             TaskState.Paused,
             [TaskSnapshots.Blocked("节点甲")]);
         Assert.Equal(
-            [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.StopTask, PageCommand.RenameTask],
+            [PageCommand.ResumeTask, PageCommand.StopTask, PageCommand.RenameTask],
             TaskCommands.Of(blocked));
     }
 
-    [Fact(DisplayName = "阻塞且可恢复时给恢复，阻塞一律给重新执行")]
+    [Fact(DisplayName = "阻塞且可恢复时给恢复")]
     public void BlockedTasksOfferRestoreOnlyWhenRestorable()
     {
         TaskSnapshot restorable = TaskSnapshots.With(
@@ -96,7 +96,6 @@ public sealed class PageDocumentTests
         Assert.Equal(
             [
                 PageCommand.ResumeTask,
-                PageCommand.RerunBlocked,
                 PageCommand.PauseTask,
                 PageCommand.StopTask,
                 PageCommand.RenameTask,
@@ -108,7 +107,7 @@ public sealed class PageDocumentTests
             TaskState.Blocked,
             [TaskSnapshots.Blocked("节点甲")]);
         Assert.Equal(
-            [PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
+            [PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
             TaskCommands.Of(unrestorable));
     }
 
@@ -149,7 +148,6 @@ public sealed class PageDocumentTests
         Assert.Equal(CommandLabels.Rename, PageCommand.RenameTask.Label);
         Assert.Equal(CommandLabels.Pause, PageCommand.PauseTask.Label);
         Assert.Equal(CommandLabels.Resume, PageCommand.ResumeTask.Label);
-        Assert.Equal(CommandLabels.Rerun, PageCommand.RerunBlocked.Label);
         Assert.Equal(CommandLabels.StopTask, PageCommand.StopTask.Label);
         Assert.Equal(CommandLabels.StopExecution, PageCommand.StopExecution.Label);
     }

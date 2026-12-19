@@ -1,6 +1,5 @@
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Flow.Graph.Contract.Graph.Record;
-using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Flow.Record.Contract;
@@ -42,8 +41,8 @@ internal sealed class RuntimeExecutable(
     /// <summary>当前阻塞是否已有可派发的恢复计划。</summary>
     public bool HasRestorePlan { get; set; }
 
-    /// <summary>停在本节点时记下的重新执行目标，全部处理后解除阻塞。</summary>
-    public IReadOnlyList<NodePath> RerunTargets => Progress.RerunTargets;
+    /// <summary>是否等待恢复时重新派发一次。</summary>
+    public bool ResumePending => Progress.ResumePending;
 
     /// <summary>随任务取消。</summary>
     public override bool Canceled => _canceled;
@@ -51,69 +50,32 @@ internal sealed class RuntimeExecutable(
     /// <summary>产出可消费：不在阻塞与取消。</summary>
     protected override bool Consumable => Block is null && !Canceled;
 
-    /// <summary>随任务进入取消态，解除当前阻塞与重跑目标。</summary>
+    /// <summary>随任务进入取消态，解除当前阻塞。</summary>
     public override void Cancel()
     {
         _canceled = true;
         ClearBlock();
     }
 
-    /// <summary>记下重跑请求，供重新执行作废后的重启判定使用。</summary>
-    public void RequestRerun() => Progress.RequestRerun();
+    /// <summary>记下恢复重派请求，供恢复时越过就绪条件重新派发使用。</summary>
+    public void RequestResume() => Progress.RequestResume();
 
-    /// <summary>重跑请求已消耗。</summary>
-    public void ClearRerun() => Progress.ClearRerun();
+    /// <summary>恢复重派请求已消耗。</summary>
+    public void ClearResume() => Progress.ClearResume();
 
-
-
-    /// <summary>置为阻塞并合并记下重新执行目标，重复目标不重复收集。已取消的节点不接受阻塞。</summary>
-    public void EnterBlocked(IReadOnlyList<NodePath> targets, NodeBlock block)
+    /// <summary>置为阻塞。已取消的节点不接受阻塞。</summary>
+    public void EnterBlocked(NodeBlock block)
     {
         if (_canceled)
         {
             return;
         }
 
-        List<NodePath> merged = [.. Progress.RerunTargets];
-        foreach (NodePath target in targets.Where(target => !merged.Contains(target)))
-        {
-            merged.Add(target);
-        }
-
         Progress.Block = block;
-        Progress.RerunTargets.Clear();
-        Progress.RerunTargets.AddRange(merged);
     }
 
-    /// <summary>移除本次重新执行处理的目标，全部处理后解除阻塞。</summary>
-    public void FinishRerun(IReadOnlyList<NodePath> handled)
-    {
-        foreach (NodePath target in handled)
-        {
-            Progress.RerunTargets.Remove(target);
-        }
-
-        if (Progress.RerunTargets.Count == 0)
-        {
-            Progress.Block = null;
-        }
-    }
-
-    /// <summary>解除阻塞并清空重新执行目标，恢复开始与任务取消时使用。</summary>
-    public void ClearBlock()
-    {
-        Progress.RerunTargets.Clear();
-        Progress.Block = null;
-    }
-
-    /// <summary>当前阻塞不再关联可恢复的执行，阻塞原因与时刻保留。</summary>
-    public void InvalidateRestore()
-    {
-        if (Progress.Block is { } block)
-        {
-            Progress.Block = block with { Execution = null };
-        }
-    }
+    /// <summary>解除阻塞，恢复开始与任务取消时使用。</summary>
+    public void ClearBlock() => Progress.Block = null;
 
     /// <summary>按执行结果发布。</summary>
     public void Publish(GraphExecution execution) =>
@@ -154,9 +116,6 @@ internal sealed class RuntimeExecutable(
 
         Progress.Publish(new Publication(revision, triggers, content));
     }
-
-    /// <summary>作废已发布产出，重新执行起点用它让下游重新等待。阻塞与重新执行目标不在此清除：达到执行上限的目标长期留驻，由 <see cref="FinishRerun"/> 按处理进度解除。</summary>
-    public void Invalidate() => Progress.Invalidate();
 
     /// <summary>记一轮派发。调用点唯一：任务登记执行时。</summary>
     public void RecordExecution() => Progress.Started();

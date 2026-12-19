@@ -35,11 +35,11 @@ internal sealed class MafFlowState(
     /// <summary>容器发布次数，按节点标识。</summary>
     internal Dictionary<MafNodeId, int> ContainerPublications { get; } = [];
 
-    /// <summary>回到入口状态：丢弃检查点、待处理步骤、容器发布次数与冻结标记。</summary>
-    internal void ResetForEntry(bool freeze)
+    /// <summary>开始一次新运行：丢弃检查点、按定义填入全部待执行步骤并清空容器发布次数。</summary>
+    internal void ResetForStart()
     {
         Checkpoint = null;
-        FreezeCheckpoint = freeze;
+        FreezeCheckpoint = false;
         PendingSteps.Clear();
         PendingSteps.AddRange(Definition.Steps.Select(step => step.Id));
         ContainerPublications.Clear();

@@ -3,7 +3,7 @@ using Kuroe.Flow.Graph.Contract.StaticGraph;
 
 namespace Kuroe.Flow.Graph.Contract.Graph.Record;
 
-/// <summary>输入侧进展的持久形态转换：版本、执行次数、上次启动组、已消费版本、重跑意图与活动发布版本。</summary>
+/// <summary>输入侧进展的持久形态转换：版本、执行次数、上次启动组、已消费版本、恢复重派意图与活动发布版本。</summary>
 public static class InputProgressRecords
 {
     /// <summary>把输入侧进展写成公共持久记录。</summary>
@@ -14,10 +14,9 @@ public static class InputProgressRecords
             progress.LastInputGroup,
             [.. progress.Consumed.Select(pair => new ConsumedRevisionRecord(pair.Key.Source, pair.Key.Port, pair.Value))],
             progress.Publication?.Revision,
-            progress.ForceRerun,
+            progress.ResumePending,
             progress.Instance,
-            progress.Block,
-            [.. progress.RerunTargets]);
+            progress.Block);
 
     /// <summary>恢复端口发布历史，不改变当前活动发布。</summary>
     public static void RestorePorts(InputProgress progress, IReadOnlyList<PortPublicationRecord> records) =>
@@ -31,12 +30,11 @@ public static class InputProgressRecords
             record.Revision,
             record.Executions,
             record.LastInputGroup,
-            record.ForceRerun,
+            record.ResumePending,
             record.Consumed.Select(entry => new KeyValuePair<ConsumptionKey, long>(
                 new ConsumptionKey(entry.Source, entry.Port),
                 entry.Revision)),
             record.ActivePublicationRevision,
-            record.Block,
-            record.RerunTargets);
+            record.Block);
     }
 }

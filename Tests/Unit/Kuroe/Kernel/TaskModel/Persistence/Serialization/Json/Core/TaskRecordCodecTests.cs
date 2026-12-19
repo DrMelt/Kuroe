@@ -16,15 +16,15 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 {
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
-    [Fact(DisplayName = "当前版本是失败原因结构化的 27，前一版按版本不符拒绝")]
-    public void TheCurrentVersionIsTheStructuredFailures27()
+    [Fact(DisplayName = "当前版本是去掉重新执行字段的 28，前一版按版本不符拒绝")]
+    public void TheCurrentVersionIs28AndThePreviousVersionIsRejected()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        Assert.Equal(27, TaskRecordSerializationVersion.Current);
+        Assert.Equal(28, TaskRecordSerializationVersion.Current);
         Assert.Contains($"\"Version\": {TaskRecordSerializationVersion.Current}", json);
-        Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":23,"Task":{}}""").FirstError.Code);
+        Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":27,"Task":{}}""").FirstError.Code);
     }
 
     [Fact(DisplayName = "写入输出当前版本")]
@@ -73,6 +73,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [InlineData(15, Label = "版本十五")]
     [InlineData(22, Label = "版本二十二")]
     [InlineData(23, Label = "版本二十三")]
+    [InlineData(27, Label = "版本二十七")]
     public void ReadRejectsPreviousVersions(int version)
     {
         string previous = $"{{\"Version\":{version},\"Task\":{{}}}}";
@@ -89,12 +90,12 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.DoesNotContain("\"Publication\":", json);
     }
 
-    [Fact(DisplayName = "写入为重跑目标保留存档字段名")]
-    public void WriteKeepsArchiveFieldNameForRerunTargets()
+    [Fact(DisplayName = "写入不含重新执行字段")]
+    public void WriteOmitsRerunFields()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        Assert.Contains("\"ReworkTargets\":", json);
+        Assert.DoesNotContain("\"ReworkTargets\":", json);
         Assert.DoesNotContain("\"RerunTargets\":", json);
     }
 

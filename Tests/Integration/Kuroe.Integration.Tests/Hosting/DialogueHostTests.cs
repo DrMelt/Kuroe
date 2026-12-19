@@ -342,6 +342,9 @@ public sealed class DialogueHostTests
         Assert.Empty(report.Failures);
         DialogueSessionInfo restored = Assert.Single(second.Dialogue.Sessions);
         Assert.Equal("第一问", restored.Title);
+        TaskSnapshot? task = second.Dialogue.Snapshot(restored.Id);
+        Assert.NotNull(task);
+        Assert.Equal(TaskState.Running, task.State);
     }
 
     [Fact(DisplayName = "对话轮次不发任务通知")]

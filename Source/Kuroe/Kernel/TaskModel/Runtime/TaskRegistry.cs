@@ -21,14 +21,17 @@ public sealed class TaskRegistry : ITaskChangeSource
     /// <param name="executions">全部任务域共享的执行索引。</param>
     /// <param name="inputs">任务域的输入登记，用于读取待处理步骤与清理登记。</param>
     /// <param name="pauseOnRestore">可恢复的中断收口时是否暂停任务。</param>
+    /// <param name="pauseOnLoad">加载未完成任务时是否进入暂停态。</param>
     public TaskRegistry(
         IExecutionIndex executions,
         IInputDelivery? inputs = null,
-        bool pauseOnRestore = true)
+        bool pauseOnRestore = true,
+        bool pauseOnLoad = true)
     {
         _executions = executions;
         Input = inputs;
         PauseOnRestore = pauseOnRestore;
+        PauseOnLoad = pauseOnLoad;
         _inputChangesBound = BindInputChanges(inputs, OnInputChanged);
     }
 
@@ -37,6 +40,9 @@ public sealed class TaskRegistry : ITaskChangeSource
 
     /// <summary>任务域是否在可恢复的中断收口时暂停任务。</summary>
     internal bool PauseOnRestore { get; }
+
+    /// <summary>任务域加载未完成任务时是否进入暂停态。</summary>
+    internal bool PauseOnLoad { get; }
 
     private readonly Dictionary<string, WorkTask> _tasks = [];
 

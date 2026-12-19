@@ -101,7 +101,7 @@ public sealed class TuiPageContentTests
         Assert.Equal(task, view.Context.Task);
         Assert.True(view.WatchesTaskChanges);
         Assert.Equal(
-            [PageCommand.ResumeTask, PageCommand.RerunBlocked, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
+            [PageCommand.ResumeTask, PageCommand.PauseTask, PageCommand.StopTask, PageCommand.RenameTask],
             view.Commands);
         Assert.Equal(
             [PageKeys.Execution(new ExecutionId(7)), PageKeys.TreeNode(task.Id), PageKeys.Records(task.Id)],

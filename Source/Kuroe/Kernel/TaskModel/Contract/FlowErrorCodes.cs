@@ -57,9 +57,6 @@ public static class FlowErrorCodes
     /// <summary>任务没有等待回答的输入节点，或该节点没有等待回答的输入。</summary>
     public const string TaskAnswer = "Task.Answer";
 
-    /// <summary>任务没有可重新执行的阻塞步骤。</summary>
-    public const string TaskRerun = "Task.Rerun";
-
     /// <summary>回答内容为空，不构成输入。</summary>
     public const string TaskAnswerEmpty = "Task.AnswerEmpty";
 
@@ -86,9 +83,6 @@ public static class FlowErrorCodes
 
     /// <summary>任务没有收口，不能丢弃。</summary>
     public const string TaskNotSettled = "Task.NotSettled";
-
-    /// <summary>任务不可恢复。</summary>
-    public const string TaskNotResumable = "Task.NotResumable";
 
     /// <summary>存档版本不受支持。</summary>
     public const string RecordVersion = "Record.Version";
