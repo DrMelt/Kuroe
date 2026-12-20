@@ -23,9 +23,6 @@ internal static class Truncation
     /// <summary>执行当前活动一行能看到的字符数。</summary>
     public const int ActivityLimit = 40;
 
-    /// <summary>一条会话消息一行能看到的字符数。</summary>
-    public const int MessageLimit = 200;
-
     /// <summary>截断后的标注，写在被截断的文本之后。</summary>
     public const string Mark = "（已截断）";
 

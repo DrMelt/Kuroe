@@ -1,11 +1,11 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Conversation;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 
 /// <summary>一次会话历史的读取结果：基础历史来自最后一次可读的恢复数据，尾部是之后的执行。</summary>
 public sealed record DialogueHistory(
-    ExecutionConversation Conversation,
+    LlmConversation Conversation,
     IReadOnlyList<ExecutionSnapshot> Tail,
     IReadOnlyList<Error> Errors);

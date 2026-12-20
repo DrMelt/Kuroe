@@ -63,7 +63,7 @@ internal sealed class SettingsPage(ISettingsPort settings)
             });
         }
 
-        return new PageDocument(new PageViewModel.BlockPage(segments))
+        return new PageDocument(new PageContent.BlockPage(segments))
         {
             Children = children,
         };
@@ -88,7 +88,7 @@ internal sealed class SettingsPage(ISettingsPort settings)
             segments.Add(new PageSegment.Text(notes));
         }
 
-        return new PageDocument(new PageViewModel.FormPage(
+        return new PageDocument(new PageContent.FormPage(
             segments,
             new PageForm(
                 PageKeys.Setting(entry.Path),

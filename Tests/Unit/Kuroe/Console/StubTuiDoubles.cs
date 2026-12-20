@@ -55,7 +55,7 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
     public event Action<TaskId>? TaskChanged;
 
     /// <inheritdoc/>
-    public event Action<ProcessRecordChange>? RecordChanged;
+    public event Action<DialogueStreamUpdate>? StreamChanged;
 
     public TaskLoadReport Restore()
     {
@@ -81,8 +81,8 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
     /// <summary>模拟任务状态变化的到达。</summary>
     public void RaiseTask(TaskId task) => TaskChanged?.Invoke(task);
 
-    /// <summary>模拟记录变化的到达。</summary>
-    public void RaiseRecord(ProcessRecordChange change) => RecordChanged?.Invoke(change);
+    /// <summary>模拟会话流式更新的到达。</summary>
+    public void RaiseStream(DialogueStreamUpdate update) => StreamChanged?.Invoke(update);
 }
 
 /// <summary>页面内容替身：任何页面都给出同一行，没有命令也没有快照。</summary>
@@ -293,10 +293,10 @@ internal sealed class StubAssistantSessions : IAssistantSessions
     public Queue<IReadOnlyList<Error>> Results { get; } = new();
 
     /// <inheritdoc/>
-    public event Action<ProcessRecordChange>? RecordChanged;
+    public event Action<DialogueStreamUpdate>? StreamChanged;
 
-    /// <summary>触发一条记录变化。</summary>
-    public void RaiseRecord(ProcessRecordChange change) => RecordChanged?.Invoke(change);
+    /// <summary>触发一条流式更新。</summary>
+    public void RaiseStream(DialogueStreamUpdate update) => StreamChanged?.Invoke(update);
 
     /// <inheritdoc/>
     public SessionView? Active => CurrentSession;

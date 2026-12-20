@@ -32,15 +32,16 @@ internal sealed class DialoguePage(IAssistantSessions assistant, PageShapeRegist
     }
 
     /// <summary>会话页：会话标题、模型、回复语言、模式与状态，随后是历史与尾部执行。
-    /// 读取失败先给错误行且尾部照常显示；历史整体取不到时只给头部与错误行。</summary>
+    /// 读取失败先给错误提示且尾部照常显示；历史整体取不到时只给头部与错误提示；
+    /// 内容完全由对话工作区承载，不再构造按页展开的文本段。</summary>
     private PageDocument Session()
     {
         IReadOnlyList<SessionView> sessions = assistant.All();
         if (assistant.Active is not { } session)
         {
-            ErrorOr<PageViewModel> absent = shapes.Of(
+            ErrorOr<PageContent> absent = shapes.Of(
                 FlowPageShapes.Chat,
-                [new PageSegment.Text(AssistantLines.None())],
+                [],
                 AssistantLines.Chat(null, null, sessions));
             if (absent.IsError)
             {
@@ -59,13 +60,10 @@ internal sealed class DialoguePage(IAssistantSessions assistant, PageShapeRegist
         DialogueHistoryView read = history.IsError
             ? new DialogueHistoryView([], [], history.ErrorsOrEmptyList)
             : history.Value;
-        IReadOnlyList<PageLine> lines = history.IsError
-            ? AssistantLines.Failed(session, history.ErrorsOrEmptyList)
-            : AssistantLines.Of(session, read);
 
-        ErrorOr<PageViewModel> view = shapes.Of(
+        ErrorOr<PageContent> view = shapes.Of(
             FlowPageShapes.Chat,
-            [new PageSegment.Text(lines)],
+            [],
             AssistantLines.Chat(session, read, sessions));
         if (view.IsError)
         {
@@ -95,7 +93,7 @@ internal sealed class DialoguePage(IAssistantSessions assistant, PageShapeRegist
         IReadOnlyList<PageSegment> segments = sessions.Count == 0
             ? [new PageSegment.Text([PageLine.Hint(SessionListLines.Empty)])]
             : [new PageSegment.Entries(SessionListLines.Entries(sessions))];
-        ErrorOr<PageViewModel> view = shapes.Of(FlowPageShapes.Block, segments);
+        ErrorOr<PageContent> view = shapes.Of(FlowPageShapes.Block, segments);
 
         return view.IsError
             ? PageFallbacks.Failure(view.ErrorsOrEmptyList)

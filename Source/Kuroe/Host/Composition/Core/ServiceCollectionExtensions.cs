@@ -36,7 +36,7 @@ using Kuroe.Host.Ability.Tool.Implementation.Time;
 using Kuroe.Host.Ability.Tool.Implementation.ToolSchema;
 using Kuroe.Host.Composition.Tool;
 using Microsoft.Extensions.DependencyInjection;
-using Kuroe.Kernel.Execution.Contract.Conversation;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Composition.TaskModel;
 
@@ -211,7 +211,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(sp => new TaskService(sp.GetRequiredService<TaskDomain>().Actions));
         services.AddSingleton<ITaskControl>(sp => sp.GetRequiredService<TaskService>());
-        services.AddSingleton<IExecutionConversationReader, ExecutionConversationReader>();
+        services.AddSingleton<ILlmConversationReader, LlmConversationReader>();
 
         return composition;
     }

@@ -31,8 +31,8 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面的文档，尚未读取时为空。</summary>
     public PageDocument? Document { get; private set; }
 
-    /// <summary>当前页面的页面 ViewModel，尚未读取时为空。</summary>
-    public PageViewModel? View => Document?.View;
+    /// <summary>当前页面的页面内容，尚未读取时为空。</summary>
+    public PageContent? Content => Document?.Content;
 
     /// <summary>当前页面是否关注任务变化。</summary>
     public bool WatchesTaskChanges => Document?.WatchesTaskChanges ?? false;
@@ -196,11 +196,11 @@ internal sealed class PageNavigator(IPageContent content, PageDescriptor root)
         return targets;
     }
 
-    /// <summary>当前页面 ViewModel 里的段序列，对话页面与尚未读取时为空。</summary>
-    private IReadOnlyList<PageSegment> Segments() => View switch
+    /// <summary>当前页面内容里的段序列，对话页面与尚未读取时为空。</summary>
+    private IReadOnlyList<PageSegment> Segments() => Content switch
     {
-        PageViewModel.BlockPage block => block.Segments,
-        PageViewModel.FormPage form => form.Segments,
+        PageContent.BlockPage block => block.Segments,
+        PageContent.FormPage form => form.Segments,
         _ => [],
     };
 

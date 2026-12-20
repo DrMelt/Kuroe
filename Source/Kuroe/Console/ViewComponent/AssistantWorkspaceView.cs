@@ -1,15 +1,18 @@
 using System.Collections.ObjectModel;
 using Terminal.Gui.App;
+using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
+using Kuroe.Console.ViewModel;
 
 namespace Kuroe.Console.ViewComponent;
 
 /// <summary>助手页的工作区：左侧会话栏与页面操作，右侧会话信息、消息流与输入栏。
-/// 会话项和操作项的动作交给页面控制器，输入提交交给输入事件，渲染不调用端口。</summary>
+/// 视图绑定长期持有的会话 ViewModel，会话项与操作项的动作交给页面控制器，输入提交交给输入事件；
+/// Tab 在可见的会话栏、消息流、输入栏、发送按钮与操作列表之间循环焦点。</summary>
 internal sealed class AssistantWorkspaceView : View
 {
     private readonly FrameView _sessionsFrame;
@@ -23,10 +26,12 @@ internal sealed class AssistantWorkspaceView : View
     private readonly ChatInputView _composer;
     private readonly ToneLinesView _hint;
     private readonly ChatSendView _send;
+    private ConversationViewModel _viewModel = new(() => new ChatMessage(
+        FromUser: false,
+        [ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)])]));
     private IReadOnlyList<PageEntry> _entries = [];
     private IReadOnlyList<PageMenuItem> _menu = [];
     private string _shownKey = string.Empty;
-    private AssistantPageViewModel? _viewModel;
 
     public AssistantWorkspaceView(IApplication? application = null)
     {
@@ -74,7 +79,7 @@ internal sealed class AssistantWorkspaceView : View
             Width = Dim.Fill(),
             Height = 1,
         };
-        _transcript = new ChatTranscriptView(application)
+        _transcript = new ChatTranscriptView(application, _viewModel.Transcript)
         {
             X = 0,
             Y = 1,
@@ -134,23 +139,40 @@ internal sealed class AssistantWorkspaceView : View
     /// <summary>输入栏提交了一条消息，界面据此交给页面控制器。</summary>
     public event Action<string>? Submitted;
 
-    /// <summary>换一组会话、消息与操作并重绘，同一会话保留输入中的草稿。</summary>
-    /// <param name="chat">对话工作区。</param>
+    /// <summary>把长期持有的会话 ViewModel 交给工作区，后续刷新与流式更新都幂等应用在它上面。</summary>
+    /// <param name="viewModel">会话页 ViewModel。</param>
+    public void Attach(ConversationViewModel viewModel)
+    {
+        if (ReferenceEquals(_viewModel, viewModel))
+        {
+            return;
+        }
+
+        _viewModel = viewModel;
+        _transcript.Bind(viewModel.Transcript);
+    }
+
+    /// <summary>把当前会话快照交给 ViewModel 并同步界面。</summary>
+    /// <param name="chat">对话工作区快照。</param>
     /// <param name="menu">左栏底部的页面操作。</param>
     public void Show(PageChat chat, IReadOnlyList<PageMenuItem> menu)
     {
         bool sameConversation = string.Equals(_shownKey, chat.Key, StringComparison.Ordinal);
+        _viewModel.Show(chat);
         _shownKey = chat.Key;
+        Render(chat, menu, sameConversation);
+    }
 
-        _header.Show(chat.Header);
-        _header.Height = Math.Max(1, chat.Header.Count);
-        _transcript.Y = Pos.Bottom(_header);
-        if (!ReferenceEquals(_viewModel, chat.ViewModel) || !sameConversation)
+    private void Render(PageChat chat, IReadOnlyList<PageMenuItem> menu, bool sameConversation)
+    {
+        string headerSignature = string.Join(
+            '\n',
+            chat.Header.Select(line => $"{line.Text}:{line.Tone}"));
+        if (_header.Signature != headerSignature)
         {
-            DetachViewModel();
-            _viewModel = chat.ViewModel;
-            AttachViewModel();
-            _transcript.Show(chat.Messages);
+            _header.Show(chat.Header);
+            _header.Height = Math.Max(1, chat.Header.Count);
+            _transcript.Y = Pos.Bottom(_header);
         }
 
         _mainFrame.Title = chat.Title;
@@ -171,8 +193,12 @@ internal sealed class AssistantWorkspaceView : View
             _composer.Text = string.Empty;
         }
 
-        _entries = chat.Sessions;
-        _sessions.SetSource(new ObservableCollection<string>([.. _entries.Select(entry => entry.Text)]));
+        if (!_entries.SequenceEqual(chat.Sessions))
+        {
+            _entries = chat.Sessions;
+            _sessions.SetSource(new ObservableCollection<string>([.. _entries.Select(entry => entry.Text)]));
+        }
+
         // 当前会话项由对话工作区给出的会话标识判定，与独立会话列表页共用同一批条目。
         int current = PageSelection.Restore(_entries, chat.Key, -1);
         if (current >= 0)
@@ -180,11 +206,14 @@ internal sealed class AssistantWorkspaceView : View
             _sessions.SelectedItem = current;
         }
 
-        _menu = menu;
-        _operations.SetSource(new ObservableCollection<string>([.. menu.Select(item => item.Label)]));
-        if (menu.Count > 0)
+        if (!_menu.SequenceEqual(menu))
         {
-            _operations.SelectedItem = 0;
+            _menu = menu;
+            _operations.SetSource(new ObservableCollection<string>([.. menu.Select(item => item.Label)]));
+            if (menu.Count > 0)
+            {
+                _operations.SelectedItem = 0;
+            }
         }
 
         int operationRows = PageLabels.ChatOperationRows(menu.Count);
@@ -192,6 +221,22 @@ internal sealed class AssistantWorkspaceView : View
         _operationsFrame.Y = Pos.AnchorEnd(operationRows);
         _sessionsFrame.Height = Dim.Fill(operationRows);
         SetNeedsDraw();
+    }
+
+
+    /// <inheritdoc/>
+    protected override bool OnKeyDown(Key key)
+    {
+        bool forward = key == Key.Tab;
+        if (!forward && key != Key.Tab.WithShift)
+        {
+            return base.OnKeyDown(key);
+        }
+
+        MoveFocus(forward);
+        key.Handled = true;
+
+        return true;
     }
 
     /// <summary>把焦点交给输入栏，输入栏不可用时交给会话栏。</summary>
@@ -211,44 +256,68 @@ internal sealed class AssistantWorkspaceView : View
     public void FocusComposer() => FocusPrimary();
 
     /// <summary>结束当前流式消息。</summary>
-    public void EndStream()
-    {
-        _viewModel?.EndStream();
-        _transcript.EndStream();
-    }
+    public void EndStream() => _viewModel.EndStream();
 
     /// <summary>清空输入栏。</summary>
     public void ClearComposer() => _composer.Text = string.Empty;
 
-    private void AttachViewModel()
+    /// <summary>在当前可见的会话栏、消息流、输入栏、发送按钮与操作列表之间循环焦点。</summary>
+    private void MoveFocus(bool forward)
     {
-        if (_viewModel is not { } viewModel)
+        List<View> stops = FocusStops();
+        if (stops.Count == 0)
         {
             return;
         }
 
-        viewModel.StreamStarted += OnStreamStarted;
-        viewModel.StreamAppended += OnStreamAppended;
-        viewModel.StreamEnded += OnStreamEnded;
-    }
-
-    private void DetachViewModel()
-    {
-        if (_viewModel is not { } viewModel)
+        View? current = MostFocused;
+        int index = current is null ? -1 : stops.IndexOf(current);
+        if (index < 0)
         {
-            return;
+            index = forward ? 0 : stops.Count - 1;
+        }
+        else
+        {
+            index = (index + (forward ? 1 : -1) + stops.Count) % stops.Count;
         }
 
-        viewModel.StreamStarted -= OnStreamStarted;
-        viewModel.StreamAppended -= OnStreamAppended;
-        viewModel.StreamEnded -= OnStreamEnded;
+        stops[index].SetFocus();
     }
 
-    private void OnStreamStarted(ChatMessage message) => _transcript.BeginStream(message);
+    /// <summary>可参与 Tab 循环的视图，按页面顺序给出。</summary>
+    private List<View> FocusStops()
+    {
+        List<View> stops = [];
+        if (CanStop(_sessions))
+        {
+            stops.Add(_sessions);
+        }
 
-    private void OnStreamAppended(string delta) => _transcript.AppendStream(delta);
+        if (CanStop(_transcript))
+        {
+            stops.Add(_transcript);
+        }
 
-    private void OnStreamEnded() => _transcript.EndStream();
+        if (CanStop(_composer))
+        {
+            stops.Add(_composer);
+        }
+
+        if (CanStop(_send))
+        {
+            stops.Add(_send);
+        }
+
+        if (CanStop(_operations))
+        {
+            stops.Add(_operations);
+        }
+
+        return stops;
+    }
+
+    private static bool CanStop(View view) =>
+        view.CanFocus && view.Visible && view.Enabled;
 
     private void ActivateEntry()
     {

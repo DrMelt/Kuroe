@@ -53,7 +53,7 @@ internal sealed class CatalogPage(ICatalogPort catalog)
                 : row)],
         };
 
-        return new PageDocument(new PageViewModel.BlockPage(
+        return new PageDocument(new PageContent.BlockPage(
         [
             new PageSegment.Fields([CatalogLines.CurrentModelField(view)]) { Title = "当前状态" },
             new PageSegment.Table(providerTable)
@@ -82,7 +82,7 @@ internal sealed class CatalogPage(ICatalogPort catalog)
 
     /// <summary>添加提供商页：名称、端点与凭据进正文表单，提交后回到目录页。</summary>
     private static PageDocument AddProvider() =>
-        new(new PageViewModel.FormPage(
+        new(new PageContent.FormPage(
             [],
             new PageForm(
                 PageKeys.AddProvider,
@@ -125,7 +125,7 @@ internal sealed class CatalogPage(ICatalogPort catalog)
                 : row)],
         };
 
-        return new PageDocument(new PageViewModel.BlockPage(
+        return new PageDocument(new PageContent.BlockPage(
         [
             new PageSegment.Fields(CatalogLines.ProviderFields(provider)) { Title = "提供商" },
             new PageSegment.Table(modelTable)

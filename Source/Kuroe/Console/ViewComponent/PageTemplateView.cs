@@ -5,6 +5,7 @@ using Terminal.Gui.Views;
 using Kuroe.Console.Navigation;
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
+using Kuroe.Console.ViewModel;
 
 namespace Kuroe.Console.ViewComponent;
 
@@ -132,12 +133,12 @@ internal sealed class PageTemplateView : View
     /// <summary>把块页面或表单页面的正文交给正文区；进入新页时回到内容开头。</summary>
     /// <param name="page">块页面或表单页面。</param>
     /// <param name="resetScroll">是否回到内容开头。</param>
-    public void ShowPage(PageViewModel page, bool resetScroll)
+    public void ShowPage(PageContent page, bool resetScroll)
     {
         (IReadOnlyList<PageSegment> segments, PageForm? form) = page switch
         {
-            PageViewModel.BlockPage block => (block.Segments, (PageForm?)null),
-            PageViewModel.FormPage withForm => (withForm.Segments, withForm.Value),
+            PageContent.BlockPage block => (block.Segments, (PageForm?)null),
+            PageContent.FormPage withForm => (withForm.Segments, withForm.Value),
             _ => ([], null),
         };
 
@@ -150,6 +151,10 @@ internal sealed class PageTemplateView : View
         SetNeedsDraw();
     }
 
+    /// <summary>把对话工作区绑定到长期持有的会话 ViewModel，上下文操作列让位。</summary>
+    /// <param name="viewModel">会话页 ViewModel。</param>
+    public void AttachWorkspace(ConversationViewModel viewModel) => _chat.Attach(viewModel);
+
     /// <summary>把对话工作区交给正文，上下文操作列让位。</summary>
     /// <param name="chat">对话工作区。</param>
     /// <param name="menu">左栏底部的页面操作。</param>
@@ -157,9 +162,13 @@ internal sealed class PageTemplateView : View
     {
         _operationsApplicable = false;
         _operationsExpanded = false;
-        _body.Visible = false;
-        _body.Show([], null, resetScroll: true);
-        _chat.Visible = true;
+        if (!_chat.Visible)
+        {
+            _body.Visible = false;
+            _body.Show([], null, resetScroll: true);
+            _chat.Visible = true;
+        }
+
         _chat.Show(chat, menu);
         ApplyRegionLayout();
         SetNeedsLayout();
@@ -206,12 +215,21 @@ internal sealed class PageTemplateView : View
         SetNeedsDraw();
     }
 
-    /// <summary>结束助手页的流式消息。</summary>
-    public void EndAssistantStream()
+    /// <summary>会话 ViewModel 内容变化后重绘助手工作区。</summary>
+    public void RefreshWorkspace()
     {
         if (_chat.Visible)
         {
-            _chat.EndStream();
+            SetNeedsDraw();
+        }
+    }
+
+    /// <summary>结束助手页的流式消息，工作区隐藏时也收口流式状态。</summary>
+    public void EndAssistantStream()
+    {
+        _chat.EndStream();
+        if (_chat.Visible)
+        {
             SetNeedsDraw();
         }
     }

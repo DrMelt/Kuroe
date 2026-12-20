@@ -10,7 +10,7 @@ using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
 using Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Microsoft.Extensions.DependencyInjection;
-using Kuroe.Kernel.Execution.Contract.Conversation;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Composition.TaskModel;
 
@@ -64,7 +64,7 @@ internal static class DialogueHostFactory
         DialogueSessions sessions = new(domain.Actions, registry, models, settings, provider, turns);
         DialogueHistoryReader history = new(
             registry,
-            services.GetRequiredService<IExecutionConversationReader>());
+            services.GetRequiredService<ILlmConversationReader>());
 
         return new DialogueHost(domain.Actions, registry, sessions, turns, history, domain.Restore);
     }

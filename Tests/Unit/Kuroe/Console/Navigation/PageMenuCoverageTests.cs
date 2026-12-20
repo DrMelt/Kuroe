@@ -339,6 +339,6 @@ public sealed class PageMenuCoverageTests
 
         /// <inheritdoc/>
         public PageDocument Read(PagePath path) =>
-            new(new PageViewModel.BlockPage(segments)) { Children = Children };
+            new(new PageContent.BlockPage(segments)) { Children = Children };
     }
 }

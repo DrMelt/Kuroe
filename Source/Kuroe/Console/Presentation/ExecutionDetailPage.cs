@@ -41,7 +41,7 @@ internal sealed class ExecutionDetailPage(
         (TaskSnapshot owner, ExecutionSnapshot snapshot) = found.Value;
         IReadOnlyList<PageSegment> segments = _detail.Segments(owner, snapshot, time.GetUtcNow());
 
-        return new PageDocument(new PageViewModel.BlockPage(segments))
+        return new PageDocument(new PageContent.BlockPage(segments))
         {
             Commands = TaskCommands.OfExecution(snapshot),
             Children = Upstreams(snapshot),

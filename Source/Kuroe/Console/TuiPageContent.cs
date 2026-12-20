@@ -90,7 +90,7 @@ internal sealed class TuiPageContent(
         entries.AddRange(PageCatalog.Root().Children.Select(child =>
             PageEntry.Open(child.Name, Tone.Normal, child)));
 
-        return new PageDocument(new PageViewModel.BlockPage([new PageSegment.Entries(entries)]))
+        return new PageDocument(new PageContent.BlockPage([new PageSegment.Entries(entries)]))
         {
             Name = PageNames.Root,
         };
@@ -144,7 +144,7 @@ internal sealed class TuiPageContent(
         {
             segments.Add(new PageSegment.Text([PageLine.Hint(FlowLines.Empty)]));
 
-            return new PageDocument(new PageViewModel.BlockPage(segments))
+            return new PageDocument(new PageContent.BlockPage(segments))
             {
                 Commands = [PageCommand.ImportFlow],
                 Children = [],
@@ -170,7 +170,7 @@ internal sealed class TuiPageContent(
         segments.Add(new PageSegment.Fields([FlowLines.Scale(templates)]) { Title = "规模" });
         segments.Add(new PageSegment.Entries(entries));
 
-        return new PageDocument(new PageViewModel.BlockPage(segments))
+        return new PageDocument(new PageContent.BlockPage(segments))
         {
             Commands = [PageCommand.ImportFlow],
             Children = children,
@@ -187,7 +187,7 @@ internal sealed class TuiPageContent(
             return PageDocument.Text([PageLine.Hint(ToolLines.Empty)]) with { Name = PageNames.Tools };
         }
 
-        return new PageDocument(new PageViewModel.BlockPage(
+        return new PageDocument(new PageContent.BlockPage(
         [
             new PageSegment.Text([ToolLines.Scale(entries.Count)]),
             new PageSegment.Tree(ToolLines.Tree(entries)),
@@ -239,7 +239,7 @@ internal sealed class TuiPageContent(
 
         if (snapshots.Count == 0)
         {
-            return new PageDocument(new PageViewModel.BlockPage(
+            return new PageDocument(new PageContent.BlockPage(
                 [new PageSegment.Text([PageLine.Hint(TaskList.Empty)])]))
             {
                 Commands = [PageCommand.SubmitTask, PageCommand.ClearSettled],
@@ -252,7 +252,7 @@ internal sealed class TuiPageContent(
         IEnumerable<PageTableRow> rows = table.Rows.Select((row, index) =>
             row with { Action = PageRowAction.Open(children[index]) });
 
-        return new PageDocument(new PageViewModel.BlockPage(
+        return new PageDocument(new PageContent.BlockPage(
             [new PageSegment.Table(table with { Rows = [.. rows] })]))
         {
             Commands = [PageCommand.SubmitTask, PageCommand.ClearSettled],
@@ -290,7 +290,7 @@ internal sealed class TuiPageContent(
     /// <summary>任务节点树只读页：摘要行给出状态、进度与当前活动，标准树承载层级，开始端口为根，
     /// 等待、阻塞与执行细节都在节点文本里。</summary>
     private PageDocument TreeNodePage(TaskSnapshot task) =>
-        new(new PageViewModel.BlockPage(
+        new(new PageContent.BlockPage(
         [
             new PageSegment.Text([new PageLine(TaskProgressText.Summary(task), ToneTable.Of(task.State))]),
             new PageSegment.Tree(TreeNodeLines.Tree(task, time.GetUtcNow())),
@@ -303,7 +303,7 @@ internal sealed class TuiPageContent(
 
     /// <summary>过程记录只读页：按发生顺序给出全部条目的时间线，刷新时保持展开与滚动状态。</summary>
     private PageDocument RecordsPage(TaskSnapshot task) =>
-        new(new PageViewModel.BlockPage([ProcessTimeline.ForTask(task)]))
+        new(new PageContent.BlockPage([ProcessTimeline.ForTask(task)]))
         {
             Name = PageNames.Records,
             WatchesTaskChanges = true,

@@ -4,7 +4,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
-using Kuroe.Kernel.Execution.Contract.Conversation;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
@@ -330,22 +330,22 @@ public sealed class AgentSessionTests
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
             ?? throw new InvalidOperationException("没有恢复数据。");
 
-        ErrorOr<ExecutionConversation> read = await new ExecutionConversationReader()
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(new ToolSet([], new ToolJson()))
             .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
         Assert.False(read.IsError);
-        ExecutionConversation conversation = read.Value;
+        LlmConversation conversation = read.Value;
 
         Assert.Equal(
             [
-                (ExecutionMessageRole.User, "开始"),
-                (ExecutionMessageRole.User, "问题"),
-                (ExecutionMessageRole.Assistant, "回答"),
+                (LlmMessageRole.User, "开始"),
+                (LlmMessageRole.User, "问题"),
+                (LlmMessageRole.Assistant, "回答"),
             ],
             conversation.Messages.Select(message => (
                 message.Role,
                 string.Concat(message.Parts
-                    .Where(part => part.Kind == ExecutionContentKind.Text)
-                    .Select(part => part.Text)))));
+                    .OfType<LlmContentPart.Text>()
+                    .Select(part => part.Content)))));
     }
 
     [Fact(DisplayName = "对话读取保留推理与工具部分")]
@@ -357,23 +357,131 @@ public sealed class AgentSessionTests
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
             ?? throw new InvalidOperationException("没有恢复数据。");
 
-        ErrorOr<ExecutionConversation> read = await new ExecutionConversationReader()
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(new ToolSet([], new ToolJson()))
             .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
         Assert.False(read.IsError);
-        ExecutionConversation conversation = read.Value;
+        LlmConversation conversation = read.Value;
 
         Assert.Contains(
             conversation.Messages.SelectMany(message => message.Parts),
-            part => part.Kind == ExecutionContentKind.Reasoning && part.Text == "先想");
+            part => part is LlmContentPart.Reasoning reasoning && reasoning.Content == "先想");
         Assert.Contains(
             conversation.Messages.SelectMany(message => message.Parts),
-            part => part.Kind == ExecutionContentKind.Text && part.Text == "再答");
+            part => part is LlmContentPart.Text item && item.Content == "再答");
+    }
+
+    [Fact(DisplayName = "对话读取保留工具调用的名称、实参与调用标识并与结果配对")]
+    public async Task ConversationReaderKeepsToolCallNameArgumentsAndCallId()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        ToolSet tools = new([FakeFunction()], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
+        FakeClient client = new(
+            _ => Reply(new FunctionCallContent(
+                "call-1",
+                "GetLocalTime",
+                new Dictionary<string, object?> { ["city"] = "上海" })),
+            _ => Reply("完成"));
+        TestSession created = await CreateSession(client, recordWriter, functions);
+        await created.Session.AskAsync("问题", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(tools)
+            .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
+        Assert.False(read.IsError);
+        LlmConversation conversation = read.Value;
+
+        LlmContentPart.ToolCall call = Assert.IsType<LlmContentPart.ToolCall>(Assert.Single(
+            conversation.Messages.SelectMany(message => message.Parts),
+            part => part is LlmContentPart.ToolCall));
+        Assert.Equal("GetLocalTime", call.Name.Value);
+        Assert.Equal("{\"city\":\"上海\"}", call.Arguments);
+        Assert.Equal("call-1", call.CallId.Value);
+        LlmContentPart.ToolResult result = Assert.IsType<LlmContentPart.ToolResult>(Assert.Single(
+            conversation.Messages.SelectMany(message => message.Parts),
+            part => part is LlmContentPart.ToolResult));
+        Assert.Equal("call-1", result.CallId.Value);
+        Assert.NotEmpty(result.Content);
+    }
+
+    [Fact(DisplayName = "对话读取把无参工具调用实参写成空对象")]
+    public async Task ConversationReaderWritesEmptyObjectForMissingArguments()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        ToolSet tools = new([FakeFunction()], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
+        FakeClient client = new(
+            _ => Reply(new FunctionCallContent("call-1", "GetLocalTime")),
+            _ => Reply("完成"));
+        TestSession created = await CreateSession(client, recordWriter, functions);
+        await created.Session.AskAsync("问题", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(tools)
+            .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
+        Assert.False(read.IsError);
+        LlmContentPart.ToolCall call = Assert.IsType<LlmContentPart.ToolCall>(Assert.Single(
+            read.Value.Messages.SelectMany(message => message.Parts),
+            part => part is LlmContentPart.ToolCall));
+        Assert.Equal("{}", call.Arguments);
+    }
+
+    [Fact(DisplayName = "对话读取把模型调用名还原为工具路径")]
+    public async Task ConversationReaderMapsModelCallNameToToolPath()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        ToolSet tools = new([FakeFunction("file/read/ReadFile")], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(
+            recordWriter,
+            [new ToolPath("file/read/ReadFile")],
+            TestTime.Clock());
+        FakeClient client = new(
+            _ => Reply(new FunctionCallContent("call-1", "file_read_ReadFile")),
+            _ => Reply("完成"));
+        TestSession created = await CreateSession(client, recordWriter, functions);
+        await created.Session.AskAsync("问题", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(tools)
+            .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
+        Assert.False(read.IsError);
+        LlmContentPart.ToolCall call = Assert.IsType<LlmContentPart.ToolCall>(Assert.Single(
+            read.Value.Messages.SelectMany(message => message.Parts),
+            part => part is LlmContentPart.ToolCall));
+        Assert.Equal("file/read/ReadFile", call.Name.Value);
+        Assert.Equal("{}", call.Arguments);
+    }
+
+    [Fact(DisplayName = "对话读取遇到工具目录外的调用时保留原调用名")]
+    public async Task ConversationReaderKeepsUnknownCallName()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        ToolSet tools = new([FakeFunction()], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(recordWriter, [new ToolPath("GetLocalTime")], TestTime.Clock());
+        FakeClient client = new(
+            _ => Reply(new FunctionCallContent("call-1", "missing")),
+            _ => Reply("完成"));
+        TestSession created = await CreateSession(client, recordWriter, functions);
+        await created.Session.AskAsync("问题", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(tools)
+            .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
+        Assert.False(read.IsError);
+        LlmContentPart.ToolCall call = Assert.IsType<LlmContentPart.ToolCall>(Assert.Single(
+            read.Value.Messages.SelectMany(message => message.Parts),
+            part => part is LlmContentPart.ToolCall));
+        Assert.Equal("missing", call.Name.Value);
     }
 
     [Fact(DisplayName = "对话读取拒绝未知格式")]
     public async Task ConversationReaderRejectsAnUnknownFormat()
     {
-        ErrorOr<ExecutionConversation> conversation = await new ExecutionConversationReader()
+        ErrorOr<LlmConversation> conversation = await new LlmConversationReader(new ToolSet([], new ToolJson()))
             .ReadAsync(new ExecutionRestoreState("unknown", "{}"), CancellationToken.None);
 
         conversation.AssertErrorCode(LlmErrorCodes.Conversation);
@@ -491,9 +599,9 @@ public sealed class AgentSessionTests
         }
     }
 
-    private static ToolFunction FakeFunction() =>
+    private static ToolFunction FakeFunction(string path = "GetLocalTime") =>
         ToolFunction.Bind(
-            new ToolDefinition(new ToolPath("GetLocalTime"), "测试工具", ToolInputSchema.Empty)
+            new ToolDefinition(new ToolPath(path), "测试工具", ToolInputSchema.Empty)
             {
                 ReturnSchema = ToolReturnSchema.Empty,
             },

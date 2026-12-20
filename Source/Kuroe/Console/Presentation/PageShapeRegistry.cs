@@ -4,7 +4,7 @@ using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Console.Presentation;
 
-/// <summary>页面形态的注册表：按形态登记页面构造，按流程给出的形态取构造得到页面 ViewModel。
+/// <summary>页面形态的注册表：按形态登记页面构造，按流程给出的形态取构造得到页面内容。
 /// 内置块形态与对话形态各登记一种构造，同一形态重复登记或取不到构造都返回错误并落到错误页，不退化为块页面；
 /// 启动期按流程模板用到的形态一次校验，缺形态即拒绝启动。形态只表达组织方式，不表达布局与命令。</summary>
 internal sealed class PageShapeRegistry
@@ -45,11 +45,11 @@ internal sealed class PageShapeRegistry
         return Result.Success;
     }
 
-    /// <summary>按页面形态取构造并给出页面 ViewModel。形态没有登记时返回错误，不退化到块页面。</summary>
+    /// <summary>按页面形态取构造并给出页面内容。形态没有登记时返回错误，不退化到块页面。</summary>
     /// <param name="shape">流程给出的页面形态。</param>
     /// <param name="segments">已备好的内容段。</param>
     /// <param name="chat">对话工作区，没有工作区时为空。</param>
-    public ErrorOr<PageViewModel> Of(
+    public ErrorOr<PageContent> Of(
         FlowPageShape shape,
         IReadOnlyList<PageSegment> segments,
         PageChat? chat = null) =>
@@ -76,7 +76,7 @@ internal sealed class PageShapeRegistry
     }
 }
 
-/// <summary>一种页面形态的页面构造：按已备好的内容段与对话工作区给出页面 ViewModel。</summary>
+/// <summary>一种页面形态的页面构造：按已备好的内容段与对话工作区给出页面内容。</summary>
 internal interface IPageShapeConstructor
 {
     /// <summary>本构造承担的页面形态。</summary>
@@ -85,7 +85,7 @@ internal interface IPageShapeConstructor
     /// <summary>按内容段与对话工作区组织页面。缺少该形态所需的内容时返回错误。</summary>
     /// <param name="segments">已备好的内容段。</param>
     /// <param name="chat">对话工作区，没有工作区时为空。</param>
-    ErrorOr<PageViewModel> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat);
+    ErrorOr<PageContent> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat);
 }
 
 /// <summary>块形态的构造：把已备好的段按段序组织成块页面，不使用对话工作区。</summary>
@@ -95,8 +95,8 @@ internal sealed class BlockPageShape : IPageShapeConstructor
     public FlowPageShape Shape => FlowPageShapes.Block;
 
     /// <inheritdoc/>
-    public ErrorOr<PageViewModel> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat) =>
-        new PageViewModel.BlockPage(segments);
+    public ErrorOr<PageContent> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat) =>
+        new PageContent.BlockPage(segments);
 }
 
 /// <summary>对话形态的构造：把对话工作区组织成对话页面。缺少工作区时返回错误，不退化为块页面。</summary>
@@ -106,8 +106,8 @@ internal sealed class ChatPageShape : IPageShapeConstructor
     public FlowPageShape Shape => FlowPageShapes.Chat;
 
     /// <inheritdoc/>
-    public ErrorOr<PageViewModel> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat) =>
+    public ErrorOr<PageContent> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat) =>
         chat is null
             ? Error.Validation(TuiErrorCodes.PageShape, "对话页面形态缺少对话工作区。")
-            : new PageViewModel.ChatPage(chat);
+            : new PageContent.ChatPage(chat);
 }

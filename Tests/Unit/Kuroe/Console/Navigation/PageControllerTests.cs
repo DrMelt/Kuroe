@@ -288,7 +288,7 @@ public sealed class PageControllerTests
             {
                 PageDescriptor page = new(task.Id.Value, "任务", []);
 
-                return new PageDocument(new PageViewModel.BlockPage(
+                return new PageDocument(new PageContent.BlockPage(
                     [new PageSegment.Entries([PageEntry.Open("任务", Tone.Normal, page)])]))
                 {
                     Children = [page],
@@ -296,7 +296,7 @@ public sealed class PageControllerTests
                 };
             }
 
-            return new PageDocument(new PageViewModel.BlockPage(
+            return new PageDocument(new PageContent.BlockPage(
                 [new PageSegment.Entries([PageEntry.Plain("任务页", Tone.Normal)])]))
             {
                 Context = new PageCommandContext { Task = task },

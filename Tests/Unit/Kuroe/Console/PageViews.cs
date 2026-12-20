@@ -11,14 +11,14 @@ internal static class PageViews
 {
     /// <summary>一页的段，对话页面与表单页面取其段序列。</summary>
     /// <param name="document">一页文档。</param>
-    public static IReadOnlyList<PageSegment> Segments(PageDocument document) => Segments(document.View);
+    public static IReadOnlyList<PageSegment> Segments(PageDocument document) => Segments(document.Content);
 
-    /// <summary>一个页面 ViewModel 的段序列，对话页面为空。</summary>
-    /// <param name="view">页面 ViewModel。</param>
-    public static IReadOnlyList<PageSegment> Segments(PageViewModel view) => view switch
+    /// <summary>一页页面内容的段序列，对话页面为空。</summary>
+    /// <param name="view">页面内容。</param>
+    public static IReadOnlyList<PageSegment> Segments(PageContent view) => view switch
     {
-        PageViewModel.BlockPage block => block.Segments,
-        PageViewModel.FormPage form => form.Segments,
+        PageContent.BlockPage block => block.Segments,
+        PageContent.FormPage form => form.Segments,
         _ => [],
     };
 
@@ -43,7 +43,7 @@ internal static class PageViews
     /// <summary>一页的文案：文本段的行、条目、字段与树节点的文本，按段序；对话页面取顶部信息行与消息流。</summary>
     /// <param name="document">一页文档。</param>
     public static IReadOnlyList<PageLine> Texts(PageDocument document) =>
-        document.View is PageViewModel.ChatPage chat
+        document.Content is PageContent.ChatPage chat
             ? [.. chat.Chat.Header, .. Texts(chat.Chat)]
             : Texts(Segments(document));
 
@@ -52,14 +52,41 @@ internal static class PageViews
     public static IReadOnlyList<PageLine> Texts(IEnumerable<PageSegment> segments) =>
         [.. segments.SelectMany(TextsOf)];
 
-    /// <summary>对话工作区的消息内容行，按消息顺序逐行展开。</summary>
+    /// <summary>对话工作区的消息内容行，按消息与内容段顺序逐行展开；可折叠段按头部、正文展开。</summary>
     /// <param name="chat">对话工作区。</param>
-    public static IReadOnlyList<PageLine> Texts(PageChat chat) =>
-        [.. chat.Messages.SelectMany(message => message.Lines)];
+    public static IReadOnlyList<PageLine> Texts(PageChat chat)
+    {
+        List<PageLine> lines = [];
+        foreach (ChatMessage message in chat.Messages)
+        {
+            foreach (ChatPart part in message.Parts)
+            {
+                switch (part)
+                {
+                    case ChatPart.Text text:
+                        lines.AddRange(text.Lines);
+                        break;
+                    case ChatPart.Block block:
+                        lines.Add(new PageLine(block.Header, block.HeaderTone));
+                        lines.AddRange(BodyLines(block.Body).Select(line => new PageLine(line, block.BodyTone)));
+                        break;
+                }
+            }
+        }
 
-    /// <summary>一条消息的正文行：角色标题先行时为末行，没有角色标题时即唯一的一行。</summary>
+        return lines;
+    }
+
+    /// <summary>一条消息最后一段文本段的文本行，没有文本段时为空串。</summary>
     /// <param name="message">消息。</param>
-    public static PageLine Body(ChatMessage message) => message.Lines[^1];
+    public static PageLine Body(ChatMessage message) =>
+        message.Parts.OfType<ChatPart.Text>().LastOrDefault()?.Lines[^1]
+        ?? new PageLine(string.Empty, Tone.Normal);
+
+    /// <summary>一条消息的可折叠段，按原顺序。</summary>
+    /// <param name="message">消息。</param>
+    public static IReadOnlyList<ChatPart.Block> Blocks(ChatMessage message) =>
+        [.. message.Parts.OfType<ChatPart.Block>()];
 
     /// <summary>一页的时间线项，按段序。</summary>
     /// <param name="document">一页文档。</param>

@@ -103,7 +103,7 @@ public sealed class CatalogAndSettingPageTests
         PageDocument view = Content(catalog: Catalog()).Read(CatalogPath().Append(PageKeys.AddProvider));
 
         Assert.Equal(PageNames.AddProvider, view.Name);
-        PageForm form = Assert.IsType<PageViewModel.FormPage>(view.View).Value;
+        PageForm form = Assert.IsType<PageContent.FormPage>(view.Content).Value;
         Assert.Equal(CatalogLines.AddProviderFormTitle, form.Title);
         Assert.Equal(PageCommand.SubmitProvider, form.Submit);
         Assert.Equal(
@@ -183,7 +183,7 @@ public sealed class CatalogAndSettingPageTests
         PageDocument view = Content(settings: Settings())
             .Read(SettingsPath().Append(PageKeys.Setting("Assistant:Language")));
 
-        PageForm form = Assert.IsType<PageViewModel.FormPage>(view.View).Value;
+        PageForm form = Assert.IsType<PageContent.FormPage>(view.Content).Value;
         Assert.Equal(SettingLines.FormTitle, form.Title);
         Assert.Equal(PageCommand.SetSetting, form.Submit);
         Assert.Equal(SettingLines.EditHint, form.Hint);
@@ -222,7 +222,7 @@ public sealed class CatalogAndSettingPageTests
         Assert.Equal(
             [PageNames.Root, PageNames.Settings, PageKeys.Setting("Assistant:Language")],
             navigator.Path.Keys);
-        PageForm form = Assert.IsType<PageViewModel.FormPage>(navigator.View).Value;
+        PageForm form = Assert.IsType<PageContent.FormPage>(navigator.Content).Value;
         Assert.Equal("zh-CN", Assert.IsType<FormField>(form.Items[3]).Initial);
         Assert.Equal(
             [PageNames.Refresh, CommandLabels.ClearSetting, PageNames.Back],

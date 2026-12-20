@@ -29,7 +29,7 @@ internal sealed class TaskOverviewPage(ITaskReader tasks, TimeProvider time)
 
         TaskSnapshot task = found.Value;
 
-        return new PageDocument(new PageViewModel.BlockPage(
+        return new PageDocument(new PageContent.BlockPage(
             TaskOverview.Segments(task, time.GetUtcNow())))
         {
             Commands = TaskCommands.Of(task),

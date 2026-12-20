@@ -20,6 +20,9 @@ internal sealed class ToneLinesView : View
     /// <summary>内容行数。</summary>
     public int ContentRows => _lines.Count;
 
+    /// <summary>当前行内容签名，供调用方判断是否需要重设。</summary>
+    public string Signature => string.Join('\n', _lines.Select(line => $"{line.Text}:{line.Tone}"));
+
     /// <summary>换一组行并重绘。</summary>
     /// <param name="lines">内容行。</param>
     public void Show(IReadOnlyList<PageLine> lines)

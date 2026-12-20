@@ -1,12 +1,15 @@
 using ErrorOr;
 using Kuroe.Console.PortContract;
+using Kuroe.Kernel.Execution.Contract.Record;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.Presentation;
 
 /// <summary>助手页的文案与行：字段标签、状态说明、区块标题与省略提示都只在这里出现。
 /// 忙碌的措辞取共享表现层的运行状态文案，空闲而任务在跑时说明在等输入，其余取共享状态文案；
-/// 忙碌拒绝发送的一行也取自这里，路由不留字面量副本。只给行与对话工作区，渲染由界面决定。</summary>
+/// 忙碌拒绝发送的一行也取自这里，路由不留字面量副本。只给行与对话工作区，渲染由界面决定。
+/// 消息只给出完整原文与稳定标识，换行与折叠由界面承担。</summary>
 internal static class AssistantLines
 {
     /// <summary>用户消息的区块标题。</summary>
@@ -54,6 +57,15 @@ internal static class AssistantLines
     /// <summary>发送按钮的文案。</summary>
     public const string SendButton = "发送";
 
+    /// <summary>思考块的头部。</summary>
+    public const string Thinking = "思考";
+
+    /// <summary>工具调用块的头部前缀。</summary>
+    public const string Tool = "工具";
+
+    /// <summary>没有配对调用的工具结果块的头部。</summary>
+    public const string ToolResult = "工具结果";
+
     /// <summary>历史里最多显示的消息条数。</summary>
     public const int MessageLimit = 40;
 
@@ -78,36 +90,49 @@ internal static class AssistantLines
     public static Tone StatusTone(SessionView session) =>
         ToneTable.Of(session.Busy ? TaskState.Running : session.State);
 
-    /// <summary>没有当前会话时的一页。</summary>
-    public static IReadOnlyList<PageLine> None() => [PageLine.Hint(NoSession)];
+    /// <summary>工具调用块的头部：元信息只给工具路径，实参与结果放在正文。</summary>
+    /// <param name="name">工具路径。</param>
+    public static string ToolHeader(string name) => $"{Tool} · {name}";
 
-    /// <summary>会话页的正文行：标题、模型、回复语言、模式与状态，随后是历史与尾部执行。</summary>
-    /// <param name="session">会话视图。</param>
-    /// <param name="history">会话历史，读取失败时其错误先行写出且尾部照常显示。</param>
-    public static IReadOnlyList<PageLine> Of(SessionView session, DialogueHistoryView history)
+    /// <summary>工具调用块的完整正文：调用与结果各自完整保留，不截断。</summary>
+    /// <param name="name">工具路径。</param>
+    /// <param name="arguments">实参 JSON，无参时为空对象。</param>
+    /// <param name="result">结果文本，没有结果时为空。</param>
+    public static string ToolBody(string name, string arguments, string result) =>
+        $"{name} {arguments}\n{result}";
+
+    /// <summary>工具调用记录文本的首个名词：取首行第一个词作为工具路径。</summary>
+    /// <param name="text">工具调用记录文本。</param>
+    public static string ToolName(string text)
     {
-        List<PageLine> lines = Head(session);
-        foreach (ChatMessage message in Body(history, truncate: true))
-        {
-            lines.AddRange(message.Lines);
-        }
+        string line = RecordText.Lines(text).FirstOrDefault() ?? string.Empty;
+        int space = line.IndexOf(' ');
 
-        return lines;
+        return space < 0 ? line : line[..space];
     }
 
-    /// <summary>历史整体读取失败时的一页：头部字段与逐条错误，尾部无处可取。</summary>
-    /// <param name="session">会话视图。</param>
-    /// <param name="errors">读取失败的错误。</param>
-    public static IReadOnlyList<PageLine> Failed(SessionView session, IReadOnlyList<Error> errors)
+    /// <summary>思考块的流式快照：头部为思考，正文为完整原文，默认折叠。</summary>
+    /// <param name="key">块的稳定标识。</param>
+    /// <param name="body">思考原文。</param>
+    public static ChatPart.Block ReasoningBlock(string key, string body) =>
+        new(key, Thinking, Tone.Hint, body, Tone.Normal, Expanded: false);
+
+    /// <summary>工具调用块的流式快照：头部只给工具路径，正文为完整记录原文，默认折叠。</summary>
+    /// <param name="key">块的稳定标识。</param>
+    /// <param name="text">工具调用记录文本。</param>
+    /// <param name="level">记录级别，决定头部与正文的呈现色调。</param>
+    public static ChatPart.Block ToolBlock(string key, string text, ProcessRecordLevel level)
     {
-        List<PageLine> lines = Head(session);
+        Tone tone = level == ProcessRecordLevel.Information ? Tone.Normal : ToneTable.Of(level);
+        Tone bodyTone = level == ProcessRecordLevel.Information ? Tone.Normal : tone;
 
-        foreach (Error error in errors)
-        {
-            lines.Add(PageLine.Error($"{HistoryFailed}{error.Description}"));
-        }
-
-        return lines;
+        return new ChatPart.Block(
+            key,
+            ToolHeader(ToolName(text)),
+            tone,
+            text,
+            bodyTone,
+            Expanded: false);
     }
 
     /// <summary>助手页的对话工作区：当前会话信息、左侧会话项、消息流与输入栏。</summary>
@@ -131,7 +156,7 @@ internal static class AssistantLines
             ];
         IReadOnlyList<ChatMessage> messages = session is null || history is null
             ? []
-            : Body(history, truncate: false);
+            : Body(history);
         bool enabled = session is null || !session.Busy;
         ChatComposer composer = new(
             CommandLabels.Send,
@@ -146,19 +171,8 @@ internal static class AssistantLines
             header,
             Sessions(sessions),
             messages,
-            composer,
-            new AssistantPageViewModel(session, Assistant));
+            composer);
     }
-
-    /// <summary>会话页前五行：会话标题、模型、回复语言、模式与状态。</summary>
-    private static List<PageLine> Head(SessionView session) =>
-    [
-        Field("会话", session.Title, Tone.Normal),
-        Field("模型", session.Model, Tone.Normal),
-        Field("回复语言", session.Language, Tone.Normal),
-        Field("模式", session.ModeLabel, Tone.Normal),
-        Field("状态", Status(session), StatusTone(session)),
-    ];
 
     /// <summary>左侧会话栏：首项为新建会话，其后是独立会话列表页的同一批条目，
     /// 当前会话因而只由本页给出的会话标识判定。</summary>
@@ -169,7 +183,7 @@ internal static class AssistantLines
     ];
 
     /// <summary>历史消息与尾部执行：读取错误、省略提示、双方文本与执行状态按顺序给出。</summary>
-    private static List<ChatMessage> Body(DialogueHistoryView history, bool truncate)
+    private static List<ChatMessage> Body(DialogueHistoryView history)
     {
         List<ChatMessage> messages = [];
 
@@ -178,22 +192,17 @@ internal static class AssistantLines
             messages.Add(Notice($"{HistoryFailed}{error.Description}", Tone.Error));
         }
 
-        AddMessages(
-            messages,
-            history.Messages,
-            history.Errors.Count == 0 && history.Tail.Count == 0,
-            truncate);
-        AddTail(messages, history.Tail, truncate);
+        AddMessages(messages, history.Messages, history.Errors.Count == 0 && history.Tail.Count == 0);
+        AddTail(messages, history.Tail);
 
         return messages;
     }
 
-    /// <summary>用户与助手两方的消息：按消息分区块，是否截取由调用方决定，条数过多时只显示最近一段。</summary>
+    /// <summary>用户与助手两方的消息：按消息分区块，条数过多时只显示最近一段。</summary>
     private static void AddMessages(
         List<ChatMessage> messages,
         IReadOnlyList<DialogueMessageView> source,
-        bool showEmptyHint,
-        bool truncate)
+        bool showEmptyHint)
     {
         IReadOnlyList<DialogueMessageView> shown = source;
         if (shown.Count > MessageLimit)
@@ -212,20 +221,75 @@ internal static class AssistantLines
             return;
         }
 
-        foreach (DialogueMessageView message in shown)
+        int skip = source.Count - shown.Count;
+        for (int offset = 0; offset < shown.Count; offset++)
         {
-            messages.Add(Said(
-                message.FromUser,
-                truncate ? Truncation.Marked(message.Text, Truncation.MessageLimit) : message.Text,
-                Tone.Normal));
+            DialogueMessageView message = shown[offset];
+            int index = skip + offset;
+            messages.Add(message.FromUser ? UserMessage(message) : AssistantMessage(message, index));
         }
     }
 
-    /// <summary>尾部执行：用户输入与执行状态，失败原因附在状态之后，是否截取由调用方决定，条数过多时只显示最近一段。</summary>
-    private static void AddTail(
-        List<ChatMessage> messages,
-        IReadOnlyList<DialogueTailView> tail,
-        bool truncate)
+    /// <summary>用户消息：每个文本段单独成段，保留原始分段与顺序。</summary>
+    private static ChatMessage UserMessage(DialogueMessageView message)
+    {
+        List<ChatPart> parts = [ChatPart.Text.Of([new PageLine(User, Tone.Section)])];
+        foreach (DialoguePartView.Text text in message.Parts.OfType<DialoguePartView.Text>())
+        {
+            if (text.Content.Length > 0)
+            {
+                parts.Add(ChatPart.Text.Of([new PageLine(text.Content, Tone.Normal)]));
+            }
+        }
+
+        return new ChatMessage(FromUser: true, parts);
+    }
+
+    /// <summary>助手消息：标题、文本、思考与工具调用按原始顺序组织成有序内容段。</summary>
+    private static ChatMessage AssistantMessage(DialogueMessageView message, int messageIndex)
+    {
+        List<ChatPart> parts = [ChatPart.Text.Of([new PageLine(Assistant, Tone.Section)])];
+        for (int index = 0; index < message.Parts.Count; index++)
+        {
+            DialoguePartView part = message.Parts[index];
+            string key = $"message:{messageIndex}:part:{index}";
+            switch (part)
+            {
+                case DialoguePartView.Text text when text.Content.Length > 0:
+                    parts.Add(ChatPart.Text.Of([new PageLine(text.Content, Tone.Normal)]));
+                    break;
+
+                case DialoguePartView.Reasoning reasoning when reasoning.Content.Length > 0:
+                    parts.Add(ReasoningBlock(key, reasoning.Content));
+                    break;
+
+                case DialoguePartView.ToolCall call:
+                    parts.Add(new ChatPart.Block(
+                        key,
+                        ToolHeader(call.Name),
+                        Tone.Normal,
+                        ToolBody(call.Name, call.Arguments, call.Result),
+                        Tone.Normal,
+                        Expanded: false));
+                    break;
+
+                case DialoguePartView.ToolResult result:
+                    parts.Add(new ChatPart.Block(
+                        $"message:{messageIndex}:result:{index}",
+                        ToolResult,
+                        Tone.Normal,
+                        result.Content,
+                        Tone.Normal,
+                        Expanded: false));
+                    break;
+            }
+        }
+
+        return new ChatMessage(FromUser: false, parts);
+    }
+
+    /// <summary>尾部执行：用户输入与执行状态，失败原因附在状态之后，条数过多时只显示最近一段。</summary>
+    private static void AddTail(List<ChatMessage> messages, IReadOnlyList<DialogueTailView> tail)
     {
         IReadOnlyList<DialogueTailView> shown = tail;
         if (shown.Count > TailLimit)
@@ -238,10 +302,7 @@ internal static class AssistantLines
         {
             if (execution.Input.Length > 0)
             {
-                messages.Add(Said(
-                    true,
-                    truncate ? Truncation.Marked(execution.Input, Truncation.MessageLimit) : execution.Input,
-                    Tone.Normal));
+                messages.Add(Said(true, execution.Input, Tone.Normal));
             }
 
             string state = $"〔{Labels.Of(execution.State)}〕";
@@ -252,23 +313,26 @@ internal static class AssistantLines
         }
     }
 
-    /// <summary>一条消息：角色标题与正文各为一行，色调随行在这里一次给定。
-    /// 角色标题是区块标题，两种视角取同一色调。</summary>
+    /// <summary>一条消息：角色标题与正文合成一段文本，色调随行在这里一次给定。</summary>
     /// <param name="fromUser">是否用户消息。</param>
     /// <param name="text">正文。</param>
     /// <param name="tone">正文色调。</param>
     private static ChatMessage Said(bool fromUser, string text, Tone tone) =>
         new(
+            fromUser,
             [
-                new PageLine(fromUser ? User : Assistant, Tone.Section),
-                new PageLine(text, tone),
-            ],
-            fromUser);
+                ChatPart.Text.Of(
+                [
+                    new PageLine(fromUser ? User : Assistant, Tone.Section),
+                    new PageLine(text, tone),
+                ]),
+            ]);
 
     /// <summary>一条没有角色标题的提示。</summary>
     /// <param name="text">提示文案。</param>
     /// <param name="tone">提示色调。</param>
-    private static ChatMessage Notice(string text, Tone tone) => new([new PageLine(text, tone)], false);
+    private static ChatMessage Notice(string text, Tone tone) =>
+        new(FromUser: false, [ChatPart.Text.Of([new PageLine(text, tone)])]);
 
     /// <summary>一行字段：标签与取值。</summary>
     private static PageLine Field(string label, string value, Tone tone) =>

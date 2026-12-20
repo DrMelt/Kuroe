@@ -35,7 +35,7 @@ public sealed class PageShapeRegistryTests
         ErrorOr<Success> duplicate = registry.Register(new LabelledShape(FlowPageShapes.Block, "第二"));
 
         duplicate.AssertErrorCode(TuiErrorCodes.PageShape);
-        PageViewModel.BlockPage block = Assert.IsType<PageViewModel.BlockPage>(
+        PageContent.BlockPage block = Assert.IsType<PageContent.BlockPage>(
             registry.Of(FlowPageShapes.Block, segments).Value);
         Assert.Same(segments[0], Assert.Single(block.Segments));
     }
@@ -67,7 +67,7 @@ public sealed class PageShapeRegistryTests
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
 
-        ErrorOr<PageViewModel> view = registry.Of(
+        ErrorOr<PageContent> view = registry.Of(
             FlowPageShapes.Chat,
             [new PageSegment.Text([PageLine.Plain("正文")])]);
 
@@ -79,16 +79,16 @@ public sealed class PageShapeRegistryTests
     {
         PageShapeRegistry registry = PageShapeRegistry.WithBuiltInShapes().Value;
 
-        ErrorOr<PageViewModel> view = registry.Of(Extra, [new PageSegment.Text([PageLine.Plain("正文")])]);
+        ErrorOr<PageContent> view = registry.Of(Extra, [new PageSegment.Text([PageLine.Plain("正文")])]);
 
         view.AssertErrorCode(TuiErrorCodes.PageShape);
     }
 
     /// <summary>块页面里唯一一行文本。</summary>
-    /// <param name="view">页面 ViewModel。</param>
-    private static string OnlyLine(PageViewModel view) =>
+    /// <param name="view">页面内容。</param>
+    private static string OnlyLine(PageContent view) =>
         Assert.Single(Assert.IsType<PageSegment.Text>(
-            Assert.Single(Assert.IsType<PageViewModel.BlockPage>(view).Segments)).Lines).Text;
+            Assert.Single(Assert.IsType<PageContent.BlockPage>(view).Segments)).Lines).Text;
 
     /// <summary>按给定形态给出的页面构造，页面里只有一行给定标签。</summary>
     /// <param name="shape">承担的页面形态。</param>
@@ -99,7 +99,7 @@ public sealed class PageShapeRegistryTests
         public FlowPageShape Shape => shape;
 
         /// <inheritdoc/>
-        public ErrorOr<PageViewModel> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat) =>
-            new PageViewModel.BlockPage([new PageSegment.Text([PageLine.Plain(label)])]);
+        public ErrorOr<PageContent> Construct(IReadOnlyList<PageSegment> segments, PageChat? chat) =>
+            new PageContent.BlockPage([new PageSegment.Text([PageLine.Plain(label)])]);
     }
 }

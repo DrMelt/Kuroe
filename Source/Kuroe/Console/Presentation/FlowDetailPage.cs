@@ -31,7 +31,7 @@ internal sealed class FlowDetailPage(IFlowTemplates flows, PageShapeRegistry sha
             .. PageSegments.Of(template.Sections),
         ];
 
-        ErrorOr<PageViewModel> view = shapes.Of(FlowPageShapes.Block, segments);
+        ErrorOr<PageContent> view = shapes.Of(FlowPageShapes.Block, segments);
 
         return view.IsError
             ? PageFallbacks.Failure(view.ErrorsOrEmptyList)

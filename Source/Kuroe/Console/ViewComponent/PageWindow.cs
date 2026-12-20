@@ -9,7 +9,7 @@ using Kuroe.Console.Navigation;
 using Kuroe.Console.Notification;
 using Kuroe.Console.PortContract;
 using Kuroe.Console.Presentation;
-using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Console.ViewModel;
 using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.ViewComponent;
@@ -26,8 +26,8 @@ internal sealed class PageWindow : Window
         + "正文中带动作的条目用方向键移动，Enter、空格或鼠标双击打开或执行。\n"
         + "表格与树中带动作的行与节点用方向键移动，Enter 或鼠标双击打开或执行；只读内容不参与选中。\n"
         + "操作列表用方向键移动，Enter 打开，Esc 返回上级。\n"
-        + "Tab 在菜单栏、页面正文与上下文操作之间移动焦点。\n"
-        + "助手页输入框用 Enter 发送，Shift+Enter 换行，F2 也可发送。\n"
+        + "Tab 在菜单栏、页面正文与上下文操作之间移动焦点，助手页在会话栏、消息流、输入栏、发送按钮与操作列表之间移动。\n"
+        + "助手页输入框用 Enter 发送，Shift+Enter 换行，F2 也可发送；消息流中方向键在当前思考或工具块之间移动，Enter、空格或双击展开与折叠，左右键折叠与展开。\n"
         + "表单用 Tab 切换字段，F2 或 Ctrl+Enter 提交。\n"
         + "正文整体滚动时可用方向键、PageUp、PageDown、Home、End 或鼠标滚轮滚动。\n"
         + $"{_preferences.RefreshKey} 刷新，{_preferences.NoticesKey} 显示或隐藏通知，"
@@ -41,6 +41,9 @@ internal sealed class PageWindow : Window
     private readonly DiagnosticsReport _diagnostics;
     private readonly SpinnerView _spinner;
     private readonly TuiPreferences _preferences;
+    private readonly ConversationViewModel _conversation = new(() => new ChatMessage(
+        FromUser: false,
+        [ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)])]));
     private readonly int _noticeRows;
     private readonly CancellationTokenSource _lifetime = new();
     private int _busy;
@@ -95,6 +98,7 @@ internal sealed class PageWindow : Window
             Width = Dim.Fill(),
             Height = Dim.Fill(),
         };
+        _template.AttachWorkspace(_conversation);
         _template.ActionInvoked += OnActionInvoked;
         _template.FormSubmitted += OnFormSubmitted;
         _template.OperationInvoked += OnOperationInvoked;
@@ -246,9 +250,9 @@ internal sealed class PageWindow : Window
         IReadOnlyList<PageMenuItem> menu = navigator.Menu;
         _template.ShowPath(navigator.Path);
         _template.ShowHints(HintsOf(navigator));
-        switch (navigator.View)
+        switch (navigator.Content)
         {
-            case PageViewModel.ChatPage chat:
+            case PageContent.ChatPage chat:
                 _shownPageKey = null;
                 _template.ShowWorkspace(chat.Chat, menu);
 
@@ -265,7 +269,7 @@ internal sealed class PageWindow : Window
 
             default:
                 _shownPageKey = null;
-                _template.ShowPage(new PageViewModel.BlockPage([]), resetScroll: true);
+                _template.ShowPage(new PageContent.BlockPage([]), resetScroll: true);
                 _template.ShowOperations(menu);
 
                 break;
@@ -286,16 +290,17 @@ internal sealed class PageWindow : Window
             new("Esc", navigator.Current.IsRoot ? "退出" : "返回"),
             new(_preferences.RefreshKey.ToString(), "刷新"),
         ];
-        if (navigator.View is PageViewModel.ChatPage)
+        if (navigator.Content is PageContent.ChatPage)
         {
-            hints.Add(new("Enter", "发送"));
+            hints.Add(new("Enter", "发送或展开折叠"));
+            hints.Add(new("←/→", "折叠或展开"));
             hints.Add(new("Shift+Enter", "换行"));
             hints.Add(new("F2", "发送"));
         }
         else
         {
             hints.Add(new(_preferences.OperationsKey.ToString(), "操作"));
-            if (TimelineShown(navigator.View))
+            if (TimelineShown(navigator.Content))
             {
                 hints.Add(new("Enter", "展开或折叠"));
                 hints.Add(new("←/→", "折叠或展开"));
@@ -305,7 +310,7 @@ internal sealed class PageWindow : Window
                 hints.Add(new("Enter", "打开"));
             }
 
-            if (navigator.View is PageViewModel.FormPage)
+            if (navigator.Content is PageContent.FormPage)
             {
                 hints.Add(new("Tab", "切换字段"));
                 hints.Add(new("F2/Ctrl+Enter", "提交"));
@@ -319,11 +324,11 @@ internal sealed class PageWindow : Window
     }
 
     /// <summary>页面正文是否含时间线段。</summary>
-    /// <param name="view">页面 ViewModel。</param>
-    private static bool TimelineShown(PageViewModel? view) => view switch
+    /// <param name="view">页面内容。</param>
+    private static bool TimelineShown(PageContent? view) => view switch
     {
-        PageViewModel.BlockPage block => block.Segments.Any(segment => segment is PageSegment.Timeline),
-        PageViewModel.FormPage form => form.Segments.Any(segment => segment is PageSegment.Timeline),
+        PageContent.BlockPage block => block.Segments.Any(segment => segment is PageSegment.Timeline),
+        PageContent.FormPage form => form.Segments.Any(segment => segment is PageSegment.Timeline),
         _ => false,
     };
 
@@ -447,18 +452,17 @@ internal sealed class PageWindow : Window
         ScheduleTaskRefresh();
     }
 
-    /// <summary>接收一条记录变化，只把当前会话的回复增量交给助手页。</summary>
-    public void RecordChanged(ProcessRecordChange change)
+    /// <summary>接收一条会话流式更新，交给长期持有的会话 ViewModel；非当前会话的更新在 ViewModel 内忽略。</summary>
+    /// <param name="update">流式更新。</param>
+    public void StreamChanged(DialogueStreamUpdate update)
     {
-        if (_disposed
-            || _controller.Navigator.View is not PageViewModel.ChatPage chat
-            || chat.Chat.ViewModel is not { } viewModel
-            || viewModel.Session?.Id != change.Task)
+        if (_disposed || _controller.Navigator.Content is not PageContent.ChatPage)
         {
             return;
         }
 
-        viewModel.AppendStream(change);
+        _conversation.ApplyStream(update);
+        _template.RefreshWorkspace();
     }
 
     /// <summary>一轮结束：结束流式消息并重读历史。</summary>
@@ -471,7 +475,7 @@ internal sealed class PageWindow : Window
     /// <summary>助手页可见时重读一次当前页；有页面动作在跑时留到该动作结束后再刷新。</summary>
     public void RefreshAssistant()
     {
-        if (_disposed || _controller.Navigator.View is not PageViewModel.ChatPage)
+        if (_disposed || _controller.Navigator.Content is not PageContent.ChatPage)
         {
             return;
         }

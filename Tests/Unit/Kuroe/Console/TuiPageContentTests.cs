@@ -486,7 +486,7 @@ public sealed class TuiPageContentTests
 
         PageDocument view = content.Read(TasksPath().Append(PageKeys.SubmitTask).Append(key));
 
-        PageForm form = Assert.IsType<PageViewModel.FormPage>(view.View).Value;
+        PageForm form = Assert.IsType<PageContent.FormPage>(view.Content).Value;
         Assert.Empty(PageViews.Segments(view));
         Assert.StartsWith(key, form.Key);
         Assert.Equal(flow.Label, form.Title);

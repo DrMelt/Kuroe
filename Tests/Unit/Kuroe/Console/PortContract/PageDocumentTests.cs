@@ -6,8 +6,8 @@ using Xunit;
 
 namespace Kuroe.Console.Tests.PortContract;
 
-/// <summary>页面文档与页面 ViewModel：文档给出页面 ViewModel、命令、动态下级页、页名与是否关注任务变化，
-/// 任务与执行快照只进命令上下文；页面 ViewModel 只表达形态与已备好的内容段，块页面、对话页面与表单页面三态足够；
+/// <summary>页面文档与页面内容：文档给出页面内容、命令、动态下级页、页名与是否关注任务变化，
+/// 任务与执行快照只进命令上下文；页面内容只表达形态与已备好的内容段，块页面、对话页面与表单页面三态足够；
 /// 页面段按形状分字段、文本、表格、树与条目五种，自身不含界面库类型与动作含义。</summary>
 public sealed class PageDocumentTests
 {
@@ -53,8 +53,8 @@ public sealed class PageDocumentTests
         Assert.Same(task, document.Context.Task);
         Assert.Null(document.Context.Execution);
 
-        // 页面 ViewModel 只有形态与内容段，不持快照
-        PageViewModel.BlockPage block = Assert.IsType<PageViewModel.BlockPage>(document.View);
+        // 页面内容只有形态与内容段，不持快照
+        PageContent.BlockPage block = Assert.IsType<PageContent.BlockPage>(document.Content);
         Assert.Single(block.Segments);
         Assert.Null(typeof(PageDocument).GetProperty("Task"));
         Assert.Null(typeof(PageDocument).GetProperty("Execution"));
@@ -155,7 +155,7 @@ public sealed class PageDocumentTests
     [Fact(DisplayName = "块页面的正文是一条按阅读顺序排列的段序列")]
     public void ABlockPageCarriesOneSegmentSequence()
     {
-        PageViewModel.BlockPage page = new(
+        PageContent.BlockPage page = new(
         [
             new PageSegment.Fields([new PageField("标签", "取值", Tone.Normal)]),
             new PageSegment.Entries([PageEntry.Plain("甲", Tone.Normal)]),
@@ -164,7 +164,7 @@ public sealed class PageDocumentTests
         Assert.Equal(2, page.Segments.Count);
         Assert.IsType<PageSegment.Fields>(page.Segments[0]);
         Assert.IsType<PageSegment.Entries>(page.Segments[1]);
-        Assert.Single(Assert.IsType<PageViewModel.BlockPage>(PageDocument.Text([PageLine.Plain("只读")]).View).Segments);
+        Assert.Single(Assert.IsType<PageContent.BlockPage>(PageDocument.Text([PageLine.Plain("只读")]).Content).Segments);
     }
 
     [Fact(DisplayName = "字段段只给标签与取值，段标题计入行数")]

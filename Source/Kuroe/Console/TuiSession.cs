@@ -129,18 +129,10 @@ internal sealed class TuiSession : ITuiSession
     }
 
     /// <inheritdoc/>
-    public event Action<ProcessRecordChange>? RecordChanged
+    public event Action<DialogueStreamUpdate>? StreamChanged
     {
-        add
-        {
-            _registry.RecordChanged += value;
-            Assistant.RecordChanged += value;
-        }
-        remove
-        {
-            _registry.RecordChanged -= value;
-            Assistant.RecordChanged -= value;
-        }
+        add => Assistant.StreamChanged += value;
+        remove => Assistant.StreamChanged -= value;
     }
 
     /// <summary>取任务域与对话域两份恢复报告并合并。</summary>

@@ -6,13 +6,14 @@ namespace Kuroe.Console.ViewComponent;
 
 #pragma warning disable CS0618 // TextView 仍是当前多行输入的标准控件。
 
-/// <summary>输入栏：TextView 承担编辑与滚动，Enter 或 F2 提交，Shift+Enter 换行。</summary>
+/// <summary>输入栏：TextView 承担编辑与滚动，Enter 或 F2 提交，Shift+Enter 换行，Tab 交给焦点切换。</summary>
 internal sealed class ChatInputView : TextView
 {
     public ChatInputView()
     {
         Multiline = true;
         WordWrap = true;
+        TabKeyAddsTab = false;
         CanFocus = true;
     }
 

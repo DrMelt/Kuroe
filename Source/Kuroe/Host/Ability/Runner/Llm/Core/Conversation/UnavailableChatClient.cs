@@ -1,6 +1,6 @@
 using Microsoft.Extensions.AI;
 
-namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
+namespace Kuroe.Host.Ability.Runner.Llm.Conversation;
 
 /// <summary>恢复会话装配使用的客户端。会话历史读取不发起请求，调用到这里表示装配错误。</summary>
 internal sealed class UnavailableChatClient : IChatClient

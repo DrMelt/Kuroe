@@ -12,7 +12,7 @@ public sealed class PageTemplateViewTests
     public void AnEmptyHintListTakesNoRows()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
+        template.ShowPage(new PageContent.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([]);
 
         template.Layout(new System.Drawing.Size(40, 10));
@@ -26,7 +26,7 @@ public sealed class PageTemplateViewTests
     public void AHintListTakesOneRow()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
+        template.ShowPage(new PageContent.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([new PageHint("F5", "刷新")]);
 
         template.Layout(new System.Drawing.Size(40, 10));
@@ -40,7 +40,7 @@ public sealed class PageTemplateViewTests
     public void NoticeRowsAreTakenFromTheBody()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
+        template.ShowPage(new PageContent.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([new PageHint("F5", "刷新")]);
 
         template.ShowNoticeRows(3);
@@ -58,7 +58,7 @@ public sealed class PageTemplateViewTests
     public void ClearingTheHintsRestoresTheBodyRow()
     {
         PageTemplateView template = new() { Width = 40, Height = 10 };
-        template.ShowPage(new PageViewModel.BlockPage([Text("一")]), resetScroll: true);
+        template.ShowPage(new PageContent.BlockPage([Text("一")]), resetScroll: true);
         template.ShowHints([new PageHint("F5", "刷新")]);
         template.Layout(new System.Drawing.Size(40, 10));
 

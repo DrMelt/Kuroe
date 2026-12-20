@@ -1,3 +1,4 @@
+using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using Kuroe.Console.Navigation;
@@ -53,6 +54,32 @@ public sealed class AssistantWorkspaceTests
         Assert.Equal(1, sessions.SelectedItem);
     }
 
+    [Fact(DisplayName = "Tab 顺序覆盖会话栏、消息流、输入栏、发送按钮与操作列表")]
+    public void TabCyclesThroughAllWorkspaceSections()
+    {
+        AssistantWorkspaceView view = new() { Width = 80, Height = 20 };
+        view.Show(Chat(), [new PageMenuItem(PageNames.Refresh, PageAction.Refresh)]);
+        view.Layout(new System.Drawing.Size(80, 20));
+        ChatInputView composer = Descendants(view).OfType<ChatInputView>().Single();
+        ChatTranscriptView transcript = Descendants(view).OfType<ChatTranscriptView>().Single();
+        ChatSendView send = Descendants(view).OfType<ChatSendView>().Single();
+        ListView sessions = Descendants(view).OfType<ListView>().First();
+        ListView operations = Descendants(view).OfType<ListView>().Last();
+
+        view.FocusPrimary();
+
+        List<View> visited = [];
+        for (int index = 0; index < 5; index++)
+        {
+            Assert.True(view.NewKeyDownEvent(Key.Tab));
+            visited.Add(Assert.IsType<View>(view.MostFocused, exactMatch: false));
+        }
+
+        Assert.Equal([send, operations, sessions, transcript, composer], visited);
+        Assert.True(view.NewKeyDownEvent(Key.Tab.WithShift));
+        Assert.True(transcript.HasFocus);
+    }
+
     private static IEnumerable<View> Descendants(View view) =>
         view.SubViews.SelectMany(child => new[] { child }.Concat(Descendants(child)));
 
@@ -70,7 +97,7 @@ public sealed class AssistantWorkspaceTests
                     Tone.Running,
                     PageRowAction.Run(new PageCommand(PageCommandKind.SelectSession, "session-1"), PageNames.Assistant)),
             ],
-            [new ChatMessage([new PageLine("用户", Tone.Section), new PageLine("你好", Tone.Normal)], true)],
+            [new ChatMessage(true, [ChatPart.Text.Of([new PageLine("用户", Tone.Section), new PageLine("你好", Tone.Normal)])])],
             new ChatComposer(
                 CommandLabels.Send,
                 AssistantLines.ComposerHint,

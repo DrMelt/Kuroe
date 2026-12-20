@@ -36,7 +36,7 @@ internal sealed class SubmitPage(IFlowTemplates flows, IFlowLibraryPort library)
         {
             segments.Add(new PageSegment.Text([PageLine.Hint(SubmitGuides.NoFlow)]));
 
-            return new PageDocument(new PageViewModel.BlockPage(segments)) { Name = PageNames.SubmitTask };
+            return new PageDocument(new PageContent.BlockPage(segments)) { Name = PageNames.SubmitTask };
         }
 
         List<PageDescriptor> children =
@@ -55,7 +55,7 @@ internal sealed class SubmitPage(IFlowTemplates flows, IFlowLibraryPort library)
 
         segments.Add(new PageSegment.Table(new PageTable(SubmitLines.Columns, rows)));
 
-        return new PageDocument(new PageViewModel.BlockPage(segments))
+        return new PageDocument(new PageContent.BlockPage(segments))
         {
             Children = children,
             Name = PageNames.SubmitTask,
@@ -85,7 +85,7 @@ internal sealed class SubmitPage(IFlowTemplates flows, IFlowLibraryPort library)
             PageCommand.SubmitDraft,
             SubmitLines.Hint);
 
-        return new PageDocument(new PageViewModel.FormPage([], form))
+        return new PageDocument(new PageContent.FormPage([], form))
         {
             Commands = [PageCommand.SubmitDraft],
             Name = CommandLabels.StartInputTitle,

@@ -1,6 +1,5 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Console.PortContract;
@@ -25,10 +24,33 @@ internal sealed record SessionView(
 /// <param name="Label">模式显示名。</param>
 internal sealed record SessionModeView(string Key, string Label);
 
-/// <summary>一条会话历史消息：只看用户与助手两方的文本，其余内容不进入这一层。</summary>
+/// <summary>一条会话历史消息：按原顺序保留各段内容；工具调用已带上配对的结果，未配对的工具结果单独成段。
+/// 展示层再决定如何折叠与呈现。</summary>
 /// <param name="FromUser">是否用户一方的消息。</param>
-/// <param name="Text">消息文本。</param>
-internal sealed record DialogueMessageView(bool FromUser, string Text);
+/// <param name="Parts">消息内容段，按原顺序。</param>
+internal sealed record DialogueMessageView(bool FromUser, IReadOnlyList<DialoguePartView> Parts);
+
+/// <summary>一条会话消息中的一段内容，按种类区分：文本、思考、工具调用与未配对的工具结果各自只携带适用的字段。</summary>
+internal abstract record DialoguePartView
+{
+    /// <summary>文本。</summary>
+    /// <param name="Content">文本内容。</param>
+    public sealed record Text(string Content) : DialoguePartView;
+
+    /// <summary>模型思考。</summary>
+    /// <param name="Content">思考文本。</param>
+    public sealed record Reasoning(string Content) : DialoguePartView;
+
+    /// <summary>工具调用，已带上按调用标识配对的结果。</summary>
+    /// <param name="Name">工具路径。</param>
+    /// <param name="Arguments">实参 JSON，无参时为空对象。</param>
+    /// <param name="Result">配对的结果文本，没有配对结果时为空串。</param>
+    public sealed record ToolCall(string Name, string Arguments, string Result) : DialoguePartView;
+
+    /// <summary>没有与调用配对的工具结果。</summary>
+    /// <param name="Content">结果文本。</param>
+    public sealed record ToolResult(string Content) : DialoguePartView;
+}
 
 /// <summary>一段尾部执行：用户输入与执行状态，失败原因原样转交。</summary>
 /// <param name="Input">该轮的输入，取不到时为空串。</param>
@@ -36,7 +58,7 @@ internal sealed record DialogueMessageView(bool FromUser, string Text);
 /// <param name="Failures">失败原因。</param>
 internal sealed record DialogueTailView(string Input, ExecutionState State, IReadOnlyList<string> Failures);
 
-/// <summary>一次会话历史的读取结果：双方文本、尾部执行与读取错误。读取失败时尾部照常给出。</summary>
+/// <summary>一次会话历史的读取结果：双方内容、尾部执行与读取错误。读取失败时尾部照常给出。</summary>
 internal sealed record DialogueHistoryView(
     IReadOnlyList<DialogueMessageView> Messages,
     IReadOnlyList<DialogueTailView> Tail,
@@ -85,6 +107,6 @@ internal interface IAssistantSessions
     /// <param name="id">会话标识。</param>
     ErrorOr<Success> Delete(TaskId id);
 
-    /// <summary>会话任务记录条目变化。可能在后台线程触发，处理方只投递到界面线程。</summary>
-    event Action<ProcessRecordChange>? RecordChanged;
+    /// <summary>会话流式更新。可能在后台线程触发，处理方只投递到界面线程。</summary>
+    event Action<DialogueStreamUpdate>? StreamChanged;
 }

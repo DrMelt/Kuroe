@@ -218,7 +218,7 @@ public sealed class PresentationBoundaryTests
         string[] contracts =
         [
             Path.Combine(directory, "PortContract", "PageDocument.cs"),
-            Path.Combine(directory, "PortContract", "PageViewModel.cs"),
+            Path.Combine(directory, "PortContract", "PageContent.cs"),
             Path.Combine(directory, "PortContract", "PageSegment.cs"),
             Path.Combine(directory, "PortContract", "PageTimeline.cs"),
             Path.Combine(directory, "PortContract", "IPageContent.cs"),
@@ -232,7 +232,7 @@ public sealed class PresentationBoundaryTests
             Assert.DoesNotContain("Terminal.Gui", text, StringComparison.Ordinal);
         }
 
-        // 页面文档与页面 ViewModel 只给形态与内容段，任务与执行快照只进命令上下文
+        // 页面文档与页面内容只给形态与内容段，任务与执行快照只进命令上下文
         string document = File.ReadAllText(contracts[0]);
         string viewModel = File.ReadAllText(contracts[1]);
         Assert.DoesNotContain("TaskSnapshot", document, StringComparison.Ordinal);
@@ -280,6 +280,23 @@ public sealed class PresentationBoundaryTests
         string session = File.ReadAllText(Path.Combine(KuroeRoot, "Console", "TuiSession.cs"));
         Assert.Contains("shapes.Value.Verify(", session, StringComparison.Ordinal);
         Assert.Contains("template.Page", session, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "控制台 ViewModel 层不引用界面库且不承载进程记录格式")]
+    public void ConsoleViewModelStaysFreeOfUiLibrariesAndRecordFormats()
+    {
+        string directory = Path.Combine(KuroeRoot, "Console", "ViewModel");
+
+        Assert.True(Directory.Exists(directory), $"{directory} 不存在。");
+        string[] files = [.. Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)];
+        Assert.NotEmpty(files);
+        foreach (string file in files)
+        {
+            string text = File.ReadAllText(file);
+            Assert.DoesNotContain("Terminal.Gui", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("kuroe.record.", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("ProcessRecordChange", text, StringComparison.Ordinal);
+        }
     }
 
     [Fact(DisplayName = "执行器与流程实现不引用 Console")]

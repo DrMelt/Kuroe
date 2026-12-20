@@ -63,6 +63,17 @@ public sealed class ChatInputViewTests
         Assert.Equal("下一句", composer.Text);
     }
 
+    [Fact(DisplayName = "Tab 不插入制表符而交给焦点切换")]
+    public void TabIsLeftForFocusNavigation()
+    {
+        ChatInputView composer = new() { Text = "草稿" };
+
+        Assert.False(composer.TabKeyAddsTab);
+        Assert.False(composer.NewKeyDownEvent(Key.Tab));
+        Assert.False(composer.NewKeyDownEvent(Key.Tab.WithShift));
+        Assert.Equal("草稿", composer.Text);
+    }
+
     [Fact(DisplayName = "空内容不提交")]
     public void EmptyInputIsNotSubmitted()
     {

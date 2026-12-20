@@ -103,9 +103,9 @@ public sealed class PageSegmentsTests
             new ChatComposer("输入", "提示", true, "原因", PageCommand.SendMessage));
         PageShapeRegistry shapes = PageShapeRegistry.WithBuiltInShapes().Value;
 
-        Assert.IsType<PageViewModel.ChatPage>(
+        Assert.IsType<PageContent.ChatPage>(
             shapes.Of(FlowPageShapes.Chat, segments, chat).Value);
-        Assert.IsType<PageViewModel.BlockPage>(
+        Assert.IsType<PageContent.BlockPage>(
             shapes.Of(FlowPageShapes.Block, segments, chat).Value);
 
         // 对话形态没有工作区时返回错误
