@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Console.PortContract;
 using Kuroe.Kernel.Execution.Contract.Record;
+using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 
@@ -135,6 +136,10 @@ internal static class AssistantLines
             Expanded: false);
     }
 
+    /// <summary>历史工具块的色调：结果标记失败时与流式失败记录一致。</summary>
+    /// <param name="failed">结果是否标记失败。</param>
+    private static Tone ToolTone(bool failed) => failed ? Tone.Warning : Tone.Normal;
+
     /// <summary>助手页的对话工作区：当前会话信息、左侧会话项、消息流与输入栏。</summary>
     /// <param name="session">当前会话，没有时为空。</param>
     /// <param name="history">当前会话历史，没有当前会话时为空。</param>
@@ -230,6 +235,16 @@ internal static class AssistantLines
         }
     }
 
+    /// <summary>流式期间当前轮的用户消息：角色标题与正文各成一段。</summary>
+    /// <param name="text">用户输入原文。</param>
+    public static ChatMessage UserMessage(string text) =>
+        new(
+            FromUser: true,
+            [
+                ChatPart.Text.Of([new PageLine(User, Tone.Section)]),
+                ChatPart.Text.Of([new PageLine(text, Tone.Normal)]),
+            ]);
+
     /// <summary>用户消息：每个文本段单独成段，保留原始分段与顺序。</summary>
     private static ChatMessage UserMessage(DialogueMessageView message)
     {
@@ -264,22 +279,24 @@ internal static class AssistantLines
                     break;
 
                 case DialoguePartView.ToolCall call:
+                    Tone callTone = ToolTone(call.Failed);
                     parts.Add(new ChatPart.Block(
                         key,
                         ToolHeader(call.Name),
-                        Tone.Normal,
+                        callTone,
                         ToolBody(call.Name, call.Arguments, call.Result),
-                        Tone.Normal,
+                        callTone,
                         Expanded: false));
                     break;
 
                 case DialoguePartView.ToolResult result:
+                    Tone resultTone = ToolTone(result.Failed);
                     parts.Add(new ChatPart.Block(
                         $"message:{messageIndex}:result:{index}",
                         ToolResult,
-                        Tone.Normal,
+                        resultTone,
                         result.Content,
-                        Tone.Normal,
+                        resultTone,
                         Expanded: false));
                     break;
             }
@@ -300,16 +317,17 @@ internal static class AssistantLines
 
         foreach (DialogueTailView execution in shown)
         {
+            bool live = execution.State.IsLive();
             if (execution.Input.Length > 0)
             {
-                messages.Add(Said(true, execution.Input, Tone.Normal));
+                messages.Add(Said(true, execution.Input, Tone.Normal) with { Live = live });
             }
 
             string state = $"〔{Labels.Of(execution.State)}〕";
             string text = execution.Failures.Count == 0
                 ? state
                 : $"{state}{string.Join('；', execution.Failures)}";
-            messages.Add(Said(false, text, ToneTable.Of(execution.State)));
+            messages.Add(Said(false, text, ToneTable.Of(execution.State)) with { Live = live });
         }
     }
 

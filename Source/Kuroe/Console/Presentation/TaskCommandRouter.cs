@@ -89,12 +89,6 @@ internal sealed class TaskCommandRouter(
                 return PageCommandOutcome.Stay;
         }
 
-        if (command == PageCommandKind.SendMessage)
-        {
-            Assistant(command, context.Subject, context.Text);
-            return PageCommandOutcome.Keep;
-        }
-
         if (Assistant(command, context.Subject, context.Text))
         {
             return PageCommandOutcome.Stay;

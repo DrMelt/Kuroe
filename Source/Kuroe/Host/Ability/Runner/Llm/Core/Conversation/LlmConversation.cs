@@ -60,10 +60,24 @@ public abstract record LlmContentPart
     public sealed record Other : LlmContentPart;
 }
 
+/// <summary>一条 Llm 会话消息的来源：用户输入端口进入的消息与执行器注入的消息各自可辨，展示层据此决定是否显示。</summary>
+public enum LlmMessageOrigin
+{
+    /// <summary>没有来源标记，旧恢复数据中的消息按此给出。</summary>
+    None,
+
+    /// <summary>由执行输入端口进入模型的输入消息。</summary>
+    Input,
+
+    /// <summary>由执行器注入的轮次指令或补交要求，不属于用户输入。</summary>
+    Runtime,
+}
+
 /// <summary>一条 Llm 会话消息。</summary>
 public sealed record LlmMessage(
     LlmMessageRole Role,
-    IReadOnlyList<LlmContentPart> Parts);
+    IReadOnlyList<LlmContentPart> Parts,
+    LlmMessageOrigin Origin = LlmMessageOrigin.None);
 
 /// <summary>一次 Llm 执行保存的会话历史。消息按原始顺序排列，内容不过滤。</summary>
 public sealed record LlmConversation(IReadOnlyList<LlmMessage> Messages)

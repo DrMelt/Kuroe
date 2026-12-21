@@ -17,6 +17,7 @@ internal sealed class TranscriptViewModel
     private readonly StringBuilder _pendingText = new();
     private string? _conversationKey;
     private string? _selectedKey;
+    private ChatMessage? _pendingInput;
     private ChatMessage? _streamingMessage;
     private bool _followsTail = true;
 
@@ -38,17 +39,26 @@ internal sealed class TranscriptViewModel
     /// <summary>等待逐字显示的回复字符数。</summary>
     public int PendingTextLength => _pendingText.Length;
 
-    /// <summary>当前可见的全部消息：历史快照加上正在流式输出的消息。</summary>
+    /// <summary>当前可见的全部消息：历史快照加上当前轮输入与正在流式输出的消息。</summary>
     public IReadOnlyList<ChatMessage> Messages
     {
         get
         {
-            if (_streamingMessage is not { } streaming)
+            if (_pendingInput is null && _streamingMessage is null)
             {
                 return _messages;
             }
 
-            List<ChatMessage> messages = [.. _messages, new ChatMessage(streaming.FromUser, [.. _streamingParts])];
+            List<ChatMessage> messages = [.. _messages];
+            if (_pendingInput is not null)
+            {
+                messages.Add(_pendingInput);
+            }
+
+            if (_streamingMessage is { } streaming)
+            {
+                messages.Add(new ChatMessage(streaming.FromUser, [.. _streamingParts]));
+            }
 
             return messages;
         }
@@ -94,6 +104,7 @@ internal sealed class TranscriptViewModel
         _messages.AddRange(messages);
         if (!preserveStreaming)
         {
+            _pendingInput = null;
             _streamingMessage = null;
             _streamingParts.Clear();
             _pendingText.Clear();
@@ -125,6 +136,24 @@ internal sealed class TranscriptViewModel
             _selectedKey = blocks.Count > 0 ? blocks[0].Key : null;
         }
 
+        Changed?.Invoke();
+    }
+
+    /// <summary>接受新会话标识：当前没有会话标识时只对齐标识，不清空已有状态。</summary>
+    /// <param name="key">会话标识。</param>
+    public void AdoptConversationKey(string key)
+    {
+        if (string.IsNullOrEmpty(_conversationKey))
+        {
+            _conversationKey = key;
+        }
+    }
+
+    /// <summary>显示当前轮的用户输入，位于流式助手消息之前。</summary>
+    /// <param name="message">用户消息。</param>
+    public void BeginInput(ChatMessage message)
+    {
+        _pendingInput = message;
         Changed?.Invoke();
     }
 

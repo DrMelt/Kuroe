@@ -194,20 +194,23 @@ public sealed class ToolSetTests
         Assert.Equal("cmd/Run {}\n" + result, Assert.Single(recordWriter.Entries).Text);
     }
 
-    [Fact(DisplayName = "异常工具记录后重新抛出")]
-    public async Task AThrowingToolRecordsTheCallBeforeRethrowing()
+    [Fact(DisplayName = "异常工具给出内部错误结果并记录同一文本")]
+    public async Task AThrowingToolReturnsAnInternalErrorResult()
     {
         SteppingTimeProvider time = new();
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolSet tools = new([ThrowingFunction(() => time.Advance(820))], new ToolJson());
         AIFunction function = tools.Build(recordWriter, [new ToolPath("cmd/Run")], time).Single();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => function.InvokeAsync([], TestContext.Current.CancellationToken).AsTask());
+        object? result = await function.InvokeAsync([], TestContext.Current.CancellationToken);
 
-        Assert.Equal(
-            "cmd/Run {}\nInvalidOperationException: 坏了",
-            Assert.Single(recordWriter.Entries).Text);
+        using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
+        Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal(0.82, document.RootElement.GetProperty("elapsedSeconds").GetDouble());
+        JsonElement error = Assert.Single(document.RootElement.GetProperty("errors").EnumerateArray());
+        Assert.Equal(ToolErrorCodes.Internal, error.GetProperty("code").GetString());
+        Assert.Equal("InvalidOperationException: 坏了", error.GetProperty("message").GetString());
+        Assert.Equal("cmd/Run {}\n" + result, Assert.Single(recordWriter.Entries).Text);
     }
 
     private static TestRecordEntry Record() => TestRecordEntry.Create();

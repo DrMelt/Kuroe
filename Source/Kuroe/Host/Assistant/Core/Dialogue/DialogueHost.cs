@@ -33,6 +33,7 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
         _turns = turns;
         _history = history;
         _restore = restore;
+        _turns.InputAccepted += input => InputSubmitted?.Invoke(input);
     }
 
     /// <summary>一轮后台对话结束触发。</summary>
@@ -48,6 +49,9 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
         add => _registry.RecordChanged += value;
         remove => _registry.RecordChanged -= value;
     }
+
+    /// <summary>一轮对话输入已建立触发，早于执行开始。可能在界面线程触发，处理方只投递。</summary>
+    public event Action<DialogueTurnInput>? InputSubmitted;
 
     /// <summary>当前会话摘要，没有当前会话时为空。</summary>
     public DialogueSessionInfo? Active => _sessions.Active;
@@ -119,7 +123,7 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
     public TaskSnapshot? Snapshot(TaskId id) =>
         _registry.Find(id) is { IsError: false } found ? found.Value.Snapshot() : null;
 
-    /// <summary>读取会话历史。基础历史取最后一次可读的恢复数据，其后的执行作为尾部返回。</summary>
+    /// <summary>读取会话历史。基础历史取最后一次可读的恢复数据，基础轮次输入取执行输入端口，其后的执行作为尾部返回。</summary>
     public Task<ErrorOr<DialogueHistory>> ReadHistoryAsync(
         TaskId id,
         CancellationToken cancellationToken = default) =>

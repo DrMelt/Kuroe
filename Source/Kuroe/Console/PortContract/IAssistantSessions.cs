@@ -45,11 +45,13 @@ internal abstract record DialoguePartView
     /// <param name="Name">工具路径。</param>
     /// <param name="Arguments">实参 JSON，无参时为空对象。</param>
     /// <param name="Result">配对的结果文本，没有配对结果时为空串。</param>
-    public sealed record ToolCall(string Name, string Arguments, string Result) : DialoguePartView;
+    /// <param name="Failed">结果是否标记失败。</param>
+    public sealed record ToolCall(string Name, string Arguments, string Result, bool Failed = false) : DialoguePartView;
 
     /// <summary>没有与调用配对的工具结果。</summary>
     /// <param name="Content">结果文本。</param>
-    public sealed record ToolResult(string Content) : DialoguePartView;
+    /// <param name="Failed">结果是否标记失败。</param>
+    public sealed record ToolResult(string Content, bool Failed = false) : DialoguePartView;
 }
 
 /// <summary>一段尾部执行：用户输入与执行状态，失败原因原样转交。</summary>

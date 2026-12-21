@@ -1,16 +1,21 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Conversation;
-using Kuroe.Kernel.TaskModel.Runtime;
-using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.Host.Assistant.Dialogue.Flow;
+using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.Kernel.TaskModel.Runtime;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 
-/// <summary>会话历史的读取：基础历史取最后一次可读的恢复数据，其后的执行作为尾部返回。</summary>
+/// <summary>会话历史的读取：基础历史取最后一次可读的恢复数据，基础轮次输入取执行输入端口，
+/// 其后的执行作为尾部返回。</summary>
 internal sealed class DialogueHistoryReader(
     TaskRegistry registry,
     ILlmConversationReader conversations)
 {
+    private static readonly ExecutionPortName InputPort = new(DialogueFlow.InputPort.Value);
+
     /// <summary>读取会话历史。恢复数据不可读时记录错误并从前一份继续，尾部仍按执行记录给出。</summary>
     internal async Task<ErrorOr<DialogueHistory>> ReadAsync(TaskId id, CancellationToken cancellationToken)
     {
@@ -48,10 +53,17 @@ internal sealed class DialogueHistoryReader(
             break;
         }
 
-        IReadOnlyList<ExecutionSnapshot> tail = baseIndex < 0
-            ? executions
-            : [.. executions.Skip(baseIndex + 1)];
+        IReadOnlyList<string> inputs = baseIndex < 0
+            ? []
+            : [.. executions.Take(baseIndex + 1).Select(InputOf).Where(input => input.Length > 0)];
+        IReadOnlyList<DialogueTail> tail = baseIndex < 0
+            ? [.. executions.Select(execution => new DialogueTail(execution, InputOf(execution)))]
+            : [.. executions.Skip(baseIndex + 1).Select(execution => new DialogueTail(execution, InputOf(execution)))];
 
-        return new DialogueHistory(conversation, tail, errors);
+        return new DialogueHistory(conversation, inputs, tail, errors);
     }
+
+    /// <summary>取一轮执行的用户输入：只取对话输入端口，恢复后端口名仍保留在执行请求的输入取值里。</summary>
+    internal static string InputOf(ExecutionSnapshot execution) =>
+        execution.Request.Text(InputPort) ?? string.Empty;
 }

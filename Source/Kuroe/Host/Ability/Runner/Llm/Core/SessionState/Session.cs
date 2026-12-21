@@ -1,6 +1,7 @@
 using ErrorOr;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.Usage;
 
@@ -46,7 +47,9 @@ internal sealed class Session(
             }
 
             _requests.ReportProgress(string.Empty);
-            messages.Add(new ChatMessage(ChatRole.User, input));
+            messages.Add(LlmMessageOriginMetadata.Mark(
+                new ChatMessage(ChatRole.User, input),
+                LlmMessageOrigin.Runtime));
         }
 
         try
@@ -115,13 +118,15 @@ internal sealed class Session(
                 continue;
             }
 
-            ChatMessage current = new(message.Role, contents);
+            ChatMessage current = LlmMessageOriginMetadata.Replace(message, contents);
             if (normalized.Count > 0
                 && current.Role == ChatRole.Assistant
                 && normalized[^1].Role == ChatRole.Assistant)
             {
                 ChatMessage previous = normalized[^1];
-                normalized[^1] = new ChatMessage(ChatRole.Assistant, [.. previous.Contents, .. current.Contents]);
+                normalized[^1] = LlmMessageOriginMetadata.Replace(
+                    previous,
+                    [.. previous.Contents, .. current.Contents]);
             }
             else
             {
