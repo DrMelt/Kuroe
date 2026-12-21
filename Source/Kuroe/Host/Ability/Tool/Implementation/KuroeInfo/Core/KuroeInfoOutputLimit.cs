@@ -29,4 +29,7 @@ public static class KuroeInfoOutputLimit
 
     /// <summary>失败说明的字符上限。</summary>
     public const int FailureCharacters = 4000;
+
+    /// <summary>执行摘要字段取值的字符上限。</summary>
+    public const int SummaryValueCharacters = 200;
 }

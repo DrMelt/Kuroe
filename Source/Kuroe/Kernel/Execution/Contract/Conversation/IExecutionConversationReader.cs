@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Data;
 
 namespace Kuroe.Kernel.Execution.Contract.Conversation;
 
@@ -8,6 +8,6 @@ public interface IExecutionConversationReader
 {
     /// <summary>读取一份恢复数据中的会话历史。格式不受支持或数据损坏时返回错误。</summary>
     Task<ErrorOr<ExecutionConversation>> ReadAsync(
-        ExecutionRestoreState restore,
+        ExecutionPayload restore,
         CancellationToken cancellationToken = default);
 }

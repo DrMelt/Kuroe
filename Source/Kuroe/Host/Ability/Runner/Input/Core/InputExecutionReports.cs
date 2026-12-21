@@ -1,7 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Input;
@@ -37,16 +38,15 @@ internal sealed record InputExecutionReportPayload(
 internal static class InputReportCodec
 {
     /// <summary>把报告写成执行报告。</summary>
-    internal static ExecutionReport Encode(InputExecutionReportPayload payload) =>
+    internal static ExecutionPayload Encode(InputExecutionReportPayload payload) =>
         new(
-            InputExecutionReports.Executor,
             InputExecutionReports.Format,
             JsonSerializer.Serialize(
                 payload,
                 InputExecutionReportJson.WriteOptions.GetTypeInfo(typeof(InputExecutionReportPayload))));
 
     /// <summary>从执行报告读回。</summary>
-    internal static InputExecutionReportPayload Decode(ExecutionReport report)
+    internal static InputExecutionReportPayload Decode(ExecutionPayload report)
     {
         if (report.Format != InputExecutionReports.Format)
         {

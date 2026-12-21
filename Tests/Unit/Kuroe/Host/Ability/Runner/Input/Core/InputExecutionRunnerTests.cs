@@ -9,6 +9,7 @@ using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Record;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
@@ -47,8 +48,8 @@ public sealed class InputExecutionRunnerTests
         Assert.Equal("需要支持多语言", value.Text);
         Assert.Empty(channel.Declined);
 
-        InputExecutionReportPayload report = InputReportCodec.Decode(runner.Report);
-        Assert.Equal(InputExecutionReports.Executor, runner.Report.Executor);
+        InputExecutionReportPayload report = InputReportCodec.Decode(runner.Data.Report!);
+        Assert.Equal(InputExecutionReports.Executor, runner.Executor);
         Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
         Assert.True(report.Answered);
         Assert.Equal("需要支持多语言".Length, report.AnswerChars);
@@ -72,7 +73,7 @@ public sealed class InputExecutionRunnerTests
         await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
 
-        InputExecutionReportPayload report = InputReportCodec.Decode(runner.Report);
+        InputExecutionReportPayload report = InputReportCodec.Decode(runner.Data.Report!);
         Assert.Equal(ExecutionReportPhase.Interrupted, report.Phase);
         Assert.False(report.Answered);
         Assert.Equal(0, report.AnswerChars);

@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
-using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Data;
 
 
 
@@ -15,7 +15,7 @@ public sealed record LlmExecutionParameters(
     string? Model) : IExecutionParameters
 {
     /// <summary>本轮的会话历史种子，来自此前执行留下的 Llm 会话快照。不写入执行记录。</summary>
-    public ExecutionRestoreState? ConversationSeed { get; init; }
+    public ExecutionPayload? ConversationSeed { get; init; }
 
     /// <summary>本轮轮次，由流程控制注入。</summary>
     public int Attempt { get; init; } = 1;

@@ -11,9 +11,9 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -265,16 +265,14 @@ internal sealed class PortRunnerFactory(
         ExecutionPortName port,
         string text) : IExecutionRunner
     {
-        private readonly ExecutionReportSource _report = new(requests.Request.Executor);
+        public ExecutorIdentity Executor => requests.Request.Executor;
 
+        public ExecutionData Data => ExecutionData.Initial;
 
-
-        public ExecutionReport Report => _report.Report;
-
-        public event Action? ReportChanged
+        public event Action? DataChanged
         {
-            add => _report.ReportChanged += value;
-            remove => _report.ReportChanged -= value;
+            add => _ = value;
+            remove => _ = value;
         }
 
         public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)
@@ -311,16 +309,14 @@ internal sealed class CannotCompleteRunnerFactory : IExecutionRunnerFactory
 
     private sealed class Runner(IExecutionRequestEntry requests) : IExecutionRunner
     {
-        private readonly ExecutionReportSource _report = new(requests.Request.Executor);
+        public ExecutorIdentity Executor => requests.Request.Executor;
 
+        public ExecutionData Data => ExecutionData.Initial;
 
-
-        public ExecutionReport Report => _report.Report;
-
-        public event Action? ReportChanged
+        public event Action? DataChanged
         {
-            add => _report.ReportChanged += value;
-            remove => _report.ReportChanged -= value;
+            add => _ = value;
+            remove => _ = value;
         }
 
         public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)

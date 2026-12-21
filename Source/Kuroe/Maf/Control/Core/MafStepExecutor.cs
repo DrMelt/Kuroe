@@ -59,7 +59,7 @@ internal sealed class MafStepExecutor(
 
         IExecution? source = RestoreSource();
         PreparedExecutionRestore? prepared = null;
-        if (source is { RestoreData: { } restoreData })
+        if (source?.Data.Restore is { } restoreData)
         {
             try
             {
@@ -133,7 +133,7 @@ internal sealed class MafStepExecutor(
                 return null;
             }
 
-            if (candidate.RestoreData is not null)
+            if (candidate.Data.HasRestore)
             {
                 return candidate;
             }

@@ -1,6 +1,8 @@
 using ErrorOr;
 using Kuroe.Kernel.Input.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
@@ -17,16 +19,19 @@ internal sealed class InputExecutionRunner(
 {
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly TimeProvider _time = time;
-    private readonly ExecutionReportSource _report = new(InputExecutionReports.Executor);
+    private readonly ExecutionDataSource _data = new(InputExecutionReports.Executor);
 
     /// <inheritdoc/>
-    public ExecutionReport Report => _report.Report;
+    public ExecutorIdentity Executor => _data.Executor;
 
-    /// <summary>报告变化后触发。</summary>
-    public event Action? ReportChanged
+    /// <inheritdoc/>
+    public ExecutionData Data => _data.Data;
+
+    /// <inheritdoc/>
+    public event Action? DataChanged
     {
-        add => _report.ReportChanged += value;
-        remove => _report.ReportChanged -= value;
+        add => _data.DataChanged += value;
+        remove => _data.DataChanged -= value;
     }
 
     /// <inheritdoc/>
@@ -83,7 +88,7 @@ internal sealed class InputExecutionRunner(
         int answerChars,
         TimeSpan? waited,
         string? detail) =>
-        _report.Publish(InputReportCodec.Encode(new InputExecutionReportPayload(
+        _data.PublishReport(InputReportCodec.Encode(new InputExecutionReportPayload(
             phase,
             parameters.Step.Value,
             parameters.Question,

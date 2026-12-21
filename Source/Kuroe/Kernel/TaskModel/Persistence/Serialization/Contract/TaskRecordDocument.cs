@@ -16,7 +16,7 @@ public sealed record TaskRecordData(
     bool Completed,
     List<ProcessRecordEntryData>? RecordEntries,
     FlowData? Flow,
-    List<ExecutionData>? Executions);
+    List<ExecutionRecordData>? Executions);
 
 /// <summary>任务身份的形状。</summary>
 public sealed record TaskIdentityData(
@@ -44,7 +44,7 @@ public sealed record FlowData(
     JsonElement? State);
 
 /// <summary>一次执行的形状。</summary>
-public sealed record ExecutionData(
+public sealed record ExecutionRecordData(
     int Id,
     string? Step,
     string? Executor,
@@ -53,11 +53,9 @@ public sealed record ExecutionData(
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     List<ExecutionFailureData>? Failures,
-    ExecutionUsageData? Usage,
+    ExecutionPayloadsData? Data,
     List<ExecutionInputData>? Inputs,
-    RestorePayloadData? RestoreData,
     ExecutionOutputStateData? Outputs,
-    ExecutionReportData? Report,
     int? ContinuedFrom);
 
 /// <summary>一次执行失败原因的形状：错误码、说明与结构化元数据。</summary>
@@ -69,11 +67,14 @@ public sealed record ExecutionFailureData(
 /// <summary>一次执行进入某个输入端口的取值与来源标识。</summary>
 public sealed record ExecutionInputData(string? Port, string? Source, string? Text);
 
-/// <summary>一次执行保留的恢复负载。</summary>
-public sealed record RestorePayloadData(string? Format, string? Payload);
+/// <summary>一次执行附带的三部分数据：执行器自定义数据、恢复数据与报告。</summary>
+public sealed record ExecutionPayloadsData(
+    ExecutionPayloadData? Custom,
+    ExecutionPayloadData? Restore,
+    ExecutionPayloadData? Report);
 
-/// <summary>一次执行的执行器报告：报告格式与负载，执行器身份取自所在执行记录。</summary>
-public sealed record ExecutionReportData(string? Format, string? Payload);
+/// <summary>一份格式名与负载文本。</summary>
+public sealed record ExecutionPayloadData(string? Format, string? Payload);
 
 /// <summary>一次执行的输出状态：契约段与执行器段各自一张端口表，以及本轮的无法完成上报。</summary>
 public sealed record ExecutionOutputStateData(
@@ -93,18 +94,3 @@ public sealed record PortValueData(string? Port, string? Text, bool? Trigger)
 
 /// <summary>端口内容段：文本与来源。</summary>
 public sealed record PortPartData(string? Text, string? Source, string? SourceKey);
-
-/// <summary>一次执行的模型请求用量的形状。</summary>
-public sealed record ExecutionUsageData(
-    int RequestCount,
-    int RequestsWithoutUsage,
-    TokenUsageData? Tokens,
-    long? ContextTokens);
-
-/// <summary>token 用量的形状。</summary>
-public sealed record TokenUsageData(
-    long? Input,
-    long? Output,
-    long? Total,
-    long? CachedInput,
-    long? Reasoning);

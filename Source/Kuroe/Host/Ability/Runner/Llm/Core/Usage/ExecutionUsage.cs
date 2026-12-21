@@ -1,6 +1,6 @@
-namespace Kuroe.Kernel.Execution.Contract.Usage;
+namespace Kuroe.Host.Ability.Runner.Llm.Usage;
 
-/// <summary>一次执行的模型请求用量：请求次数、未取得用量的请求数、token 合计与最近一次返回用量的请求的上下文 token 数。</summary>
+/// <summary>一次 Llm 执行的模型请求用量：请求次数、未取得用量的请求数、token 合计与最近一次返回用量的请求的上下文 token 数。</summary>
 public sealed record ExecutionUsage(int RequestCount, int RequestsWithoutUsage, TokenUsage Tokens)
 {
     /// <summary>没有发起模型请求的形态。Tokens 为 <see cref="TokenUsage.None"/>，表示也没有取得请求级计数。</summary>

@@ -13,7 +13,6 @@ using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.Maf.Control;
 
@@ -229,12 +228,6 @@ public sealed class MafFlowSubmission(
                 $"存档执行的执行器 {record.Executor} 与步骤 {record.Step.Value} 的执行器 {step.InvocationFactory.Executor} 不一致。");
         }
 
-        if (record.Report.Executor != record.Executor)
-        {
-            return Error.Failure(FlowErrorCodes.RecordFormat,
-                $"存档报告的执行器 {record.Report.Executor} 与执行记录的 {record.Executor} 不一致。");
-        }
-
         ExecutionRequest request = new(
             new ExecutionOwnerId(taskId.Value),
             record.Step,
@@ -261,21 +254,8 @@ public sealed class MafFlowSubmission(
                 record.StartedAt,
                 record.FinishedAt,
                 record.Failures,
-                new ExecutionUsage(
-                    record.Usage.RequestCount,
-                    record.Usage.RequestsWithoutUsage,
-                    new TokenUsage(
-                        record.Usage.Tokens.Input,
-                        record.Usage.Tokens.Output,
-                        record.Usage.Tokens.Total,
-                        record.Usage.Tokens.CachedInput,
-                        record.Usage.Tokens.Reasoning))
-                {
-                    ContextTokens = record.Usage.ContextTokens,
-                },
-                record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
+                record.Data,
                 record.Outputs?.Neutral() ?? ExecutionOutputState.Empty,
-                record.Report,
                 record.ContinuedFrom));
 
         execution = restored;

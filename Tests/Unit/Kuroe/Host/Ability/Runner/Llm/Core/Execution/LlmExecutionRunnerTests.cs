@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
 
@@ -75,28 +76,19 @@ public sealed class LlmExecutionRunnerTests
             "fake",
             Tools: 3,
             HasSystemPrompt: true,
-            Requests: 2,
-            InputTokens: 30,
-            OutputTokens: 8,
-            ContextTokens: 12,
             ContractPorts: ["结论"],
             OutstandingPorts: [],
             Resumable: true,
             Detail: null);
 
-        ExecutionReport report = LlmExecutionReportCodec.Encode(payload);
+        ExecutionPayload report = LlmExecutionReportCodec.Encode(payload);
         LlmExecutionReportPayload decoded = LlmExecutionReportCodec.Decode(report);
 
-        Assert.Equal(LlmExecutionReports.Executor, report.Executor);
-        Assert.True(report.IsRecorded);
+        Assert.NotEqual(ExecutionData.NotRecordedReportFormat, report.Format);
         Assert.Equal(payload.Phase, decoded.Phase);
         Assert.Equal(payload.Model, decoded.Model);
         Assert.Equal(payload.Tools, decoded.Tools);
         Assert.Equal(payload.HasSystemPrompt, decoded.HasSystemPrompt);
-        Assert.Equal(payload.Requests, decoded.Requests);
-        Assert.Equal(payload.InputTokens, decoded.InputTokens);
-        Assert.Equal(payload.OutputTokens, decoded.OutputTokens);
-        Assert.Equal(payload.ContextTokens, decoded.ContextTokens);
         Assert.Equal(payload.ContractPorts, decoded.ContractPorts);
         Assert.Equal(payload.OutstandingPorts, decoded.OutstandingPorts);
         Assert.Equal(payload.Resumable, decoded.Resumable);

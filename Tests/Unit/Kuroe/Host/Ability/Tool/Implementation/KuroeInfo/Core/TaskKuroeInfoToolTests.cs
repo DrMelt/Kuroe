@@ -7,6 +7,7 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -29,7 +30,7 @@ public sealed class TaskKuroeInfoToolTests
     [Fact(DisplayName = "任务查询报告缺失任务")]
     public void GetTaskReportsAMissingTask()
     {
-        TaskDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock());
+        TaskDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock(), new ExecutionPresentationCatalog());
 
         Assert.Contains("没有任务 x", Call(tool.Function, ("taskId", "x")), StringComparison.Ordinal);
         Assert.Contains("没有任务 99", Call(tool.Function, ("taskId", "99")), StringComparison.Ordinal);
@@ -38,7 +39,7 @@ public sealed class TaskKuroeInfoToolTests
     [Fact(DisplayName = "执行查询报告实参错误")]
     public void GetExecutionReportsBadArguments()
     {
-        ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock());
+        ExecutionDetailKuroeInfoTool tool = new(new FakeTaskReader(), TestTime.Clock(), new ExecutionPresentationCatalog());
 
         Assert.Contains("参数 executionId 要是整数", Call(tool.Function, ("executionId", "x")), StringComparison.Ordinal);
         Assert.Contains("缺少参数 executionId", Call(tool.Function), StringComparison.Ordinal);

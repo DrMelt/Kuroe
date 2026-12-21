@@ -13,7 +13,6 @@ using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.Host.Assistant.Dialogue.Flow;
 
@@ -84,13 +83,6 @@ internal sealed class DialogueFlowSubmission(
                     $"存档执行的执行器 {execution.Executor} 与回话步骤的执行器 {DialogueFlow.Executor} 不一致。")];
             }
 
-            if (execution.Report.Executor != execution.Executor)
-            {
-                return [Error.Failure(
-                    FlowErrorCodes.RecordFormat,
-                    $"存档报告的执行器 {execution.Report.Executor} 与执行记录的 {execution.Executor} 不一致。")];
-            }
-
             restored.Add(RestoreExecution(record.Identity.Id, execution));
         }
 
@@ -124,21 +116,8 @@ internal sealed class DialogueFlowSubmission(
                 record.StartedAt,
                 record.FinishedAt,
                 record.Failures,
-                new ExecutionUsage(
-                    record.Usage.RequestCount,
-                    record.Usage.RequestsWithoutUsage,
-                    new TokenUsage(
-                        record.Usage.Tokens.Input,
-                        record.Usage.Tokens.Output,
-                        record.Usage.Tokens.Total,
-                        record.Usage.Tokens.CachedInput,
-                        record.Usage.Tokens.Reasoning))
-                {
-                    ContextTokens = record.Usage.ContextTokens,
-                },
-                record.RestoreData is { } restore ? new ExecutionRestoreState(restore.Format, restore.Payload) : null,
+                record.Data,
                 record.Outputs?.Neutral() ?? ExecutionOutputState.Empty,
-                record.Report,
                 record.ContinuedFrom));
     }
 }

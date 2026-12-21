@@ -5,7 +5,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Kuroe.Kernel.Execution.Contract.Conversation;
-using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 
 namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
@@ -89,7 +89,7 @@ public sealed class SessionFactory(
 
     /// <summary>读取恢复数据中的会话历史，使用不接模型的 Agent 完成反序列化。</summary>
     internal static async Task<ErrorOr<ExecutionConversation>> ReadConversationAsync(
-        ExecutionRestoreState restore,
+        ExecutionPayload restore,
         CancellationToken cancellationToken)
     {
         try

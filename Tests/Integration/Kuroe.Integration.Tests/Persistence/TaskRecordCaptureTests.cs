@@ -51,7 +51,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
     public void CaptureRetainsRestoreDataOfASuccessfulExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "data");
+        environment.Runner.RestoreData = new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "data");
         TaskId id = environment.Submit("保留恢复数据");
         environment.Settle(id);
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
@@ -62,7 +62,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
 
         Assert.Contains(
             record.Executions,
-            execution => execution.State == ExecutionState.Succeeded && execution.RestoreData is not null);
+            execution => execution.State == ExecutionState.Succeeded && execution.Data.HasRestore);
     }
 
     private static GraphFlowStateRecord State(TaskRecord record) =>

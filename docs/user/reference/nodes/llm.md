@@ -68,7 +68,7 @@
 
 ## 请求与用量
 
-一次执行内的模型请求次数、token 用量与上下文随执行记录保留，执行详情的 LLM 执行信息与 `KuroeInfo/GetExecution` 可查。LLM 执行信息里的请求次数只统计本次执行。含义与展示规则见[任务与执行](../../usage/tasks-and-execution.md#用量)。
+一次执行内的模型请求次数、token 用量与上下文随执行记录中 Llm 执行数据的自定义载荷保留，执行详情的 LLM 执行信息与 `KuroeInfo/GetExecution` 可查。LLM 执行信息里的请求次数只统计本次执行。含义与展示规则见[任务与执行](../../usage/tasks-and-execution.md#用量)。
 
 ## 工具
 

@@ -1,10 +1,9 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.Kernel.Execution.Contract.Restore;
 
@@ -17,8 +16,6 @@ public sealed record ExecutionRestorePlan(
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     IReadOnlyList<ExecutionFailure> Failures,
-    ExecutionUsage Usage,
-    ExecutionRestoreState? RestoreData,
+    ExecutionData Data,
     ExecutionOutputState Outputs,
-    ExecutionReport Report,
     ExecutionId? ContinuedFrom);

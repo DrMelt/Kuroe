@@ -10,8 +10,9 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using ExecutableNode = Kuroe.Flow.Graph.Contract.StaticGraph.ExecutableNode;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 
@@ -110,14 +111,14 @@ public sealed class RuntimeExecutableTests
             IExecutionRequestEntry requests,
             IReadOnlyList<ExecutionOutputValue> values) : IExecutionRunner
         {
-            private readonly ExecutionReportSource _report = new(TestNodeCapabilities.Executor);
+            public ExecutorIdentity Executor => TestNodeCapabilities.Executor;
 
-            public ExecutionReport Report => _report.Report;
+            public ExecutionData Data => ExecutionData.Initial;
 
-            public event Action? ReportChanged
+            public event Action? DataChanged
             {
-                add => _report.ReportChanged += value;
-                remove => _report.ReportChanged -= value;
+                add => _ = value;
+                remove => _ = value;
             }
 
             public Task<ErrorOr<ExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)

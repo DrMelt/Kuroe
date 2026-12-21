@@ -1,6 +1,8 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
+using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Presentation.Contract;
 using Xunit;
 
@@ -23,10 +25,6 @@ public sealed class LlmExecutionPresentationProviderTests
             "fake",
             Tools: 3,
             HasSystemPrompt: true,
-            Requests: 2,
-            InputTokens: 30,
-            OutputTokens: 8,
-            ContextTokens: 12,
             ContractPorts: ["结论", "问题"],
             OutstandingPorts: ["问题"],
             Resumable: true,
@@ -44,13 +42,13 @@ public sealed class LlmExecutionPresentationProviderTests
         Assert.Equal("fake", Field(section, "模型"));
         Assert.Equal("3", Field(section, "工具"));
         Assert.Equal("是", Field(section, "系统指令"));
-        Assert.Equal(InfoLabels.Requests(usage), Field(section, "请求次数"));
-        foreach ((string label, string value) in InfoLabels.TokenEntries(usage))
+        Assert.Equal(LlmUsageLabels.Requests(usage), Field(section, "请求次数"));
+        foreach ((string label, string value) in LlmUsageLabels.TokenEntries(usage))
         {
             Assert.Equal(value, Field(section, label));
         }
 
-        Assert.Equal(InfoLabels.Context(usage), Field(section, "上下文"));
+        Assert.Equal(LlmUsageLabels.Context(usage), Field(section, "上下文"));
         Assert.Equal("是", Field(section, "恢复数据"));
 
         FlowSectionElement.Text detail = Assert.IsType<FlowSectionElement.Text>(section.Elements[^1]);
@@ -66,10 +64,6 @@ public sealed class LlmExecutionPresentationProviderTests
             Model: null,
             Tools: 0,
             HasSystemPrompt: false,
-            Requests: 0,
-            InputTokens: null,
-            OutputTokens: null,
-            ContextTokens: null,
             ContractPorts: [],
             OutstandingPorts: [],
             Resumable: false,
@@ -79,7 +73,7 @@ public sealed class LlmExecutionPresentationProviderTests
 
         Assert.Equal("开始", Field(section, "阶段"));
         Assert.Equal("—", Field(section, "模型"));
-        Assert.Equal(InfoLabels.Requests(ExecutionUsage.None), Field(section, "请求次数"));
+        Assert.Equal(LlmUsageLabels.Requests(ExecutionUsage.None), Field(section, "请求次数"));
         Assert.Equal("未提供", Field(section, "用量"));
         Assert.Equal("未提供", Field(section, "上下文"));
         Assert.DoesNotContain(section.Elements, element => element is FlowSectionElement.Text);
@@ -89,7 +83,7 @@ public sealed class LlmExecutionPresentationProviderTests
     public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(LlmExecutionReports.Executor, ExecutionReport.NotRecorded(LlmExecutionReports.Executor)));
+            ExecutionSnapshots.With(LlmExecutionReports.Executor));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -100,7 +94,9 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionReport(LlmExecutionReports.Executor, "other.execution.report.v1", "{}")));
+                new ExecutionData(
+                    Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                    Report: new ExecutionPayload("other.execution.report.v1", "{}"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -111,7 +107,9 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionReport(LlmExecutionReports.Executor, LlmExecutionReports.Format, "不是 JSON")));
+                new ExecutionData(
+                    Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                    Report: new ExecutionPayload(LlmExecutionReports.Format, "不是 JSON"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -122,10 +120,94 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionReport(LlmExecutionReports.Executor, LlmExecutionReports.Format, "null")));
+                new ExecutionData(
+                    Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                    Report: new ExecutionPayload(LlmExecutionReports.Format, "null"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
+
+    [Fact(DisplayName = "缺少自定义数据按数据错误报出")]
+    public void AMissingCustomDataIsADataError()
+    {
+        ExecutionSnapshot snapshot = ExecutionSnapshots.With(
+            LlmExecutionReports.Executor,
+            new ExecutionData(Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+
+        ErrorOr<FlowPresentationSection> section = Provider.Section(snapshot);
+        ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
+
+        section.AssertErrorCode(PresentationErrorCodes.Data);
+        summary.AssertErrorCode(PresentationErrorCodes.Data);
+    }
+
+    [Fact(DisplayName = "自定义数据负载不可读按数据错误报出")]
+    public void AnUnreadableCustomDataPayloadIsADataError()
+    {
+        ExecutionSnapshot snapshot = ExecutionSnapshots.With(
+            LlmExecutionReports.Executor,
+            new ExecutionData(
+                Custom: new ExecutionPayload(LlmExecutionData.Format, "不是 JSON"),
+                Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+
+        ErrorOr<FlowPresentationSection> section = Provider.Section(snapshot);
+        ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
+
+        section.AssertErrorCode(PresentationErrorCodes.Data);
+        summary.AssertErrorCode(PresentationErrorCodes.Data);
+    }
+
+    [Fact(DisplayName = "摘要带出请求次数、上下文与 token")]
+    public void TheSummaryCarriesRequestsContextAndTokens()
+    {
+        ExecutionUsage usage = new(2, 1, new TokenUsage(30, 8, 38, 4, 2))
+        {
+            ContextTokens = 12,
+        };
+        ExecutionSnapshot snapshot = ExecutionSnapshots.With(
+            LlmExecutionReports.Executor,
+            new ExecutionData(
+                Custom: LlmExecutionDataCodec.Encode(usage),
+                Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+
+        ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
+
+        Assert.False(summary.IsError, summary.FirstError.Description);
+        FlowPresentationSection section = summary.Value
+            ?? throw new InvalidOperationException("没有摘要。");
+        Assert.Equal("用量", section.Title);
+        Assert.Equal(LlmUsageLabels.Requests(usage), Field(section, "请求次数"));
+        Assert.Equal(LlmUsageLabels.Context(usage), Field(section, "上下文"));
+        foreach ((string label, string value) in LlmUsageLabels.TokenEntries(usage))
+        {
+            Assert.Equal(value, Field(section, label));
+        }
+    }
+
+    [Fact(DisplayName = "没有模型请求的执行没有摘要")]
+    public void AnExecutionWithoutModelRequestsHasNoSummary()
+    {
+        ExecutionSnapshot snapshot = ExecutionSnapshots.With(
+            LlmExecutionReports.Executor,
+            new ExecutionData(
+                Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+
+        ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
+
+        Assert.False(summary.IsError, summary.FirstError.Description);
+        Assert.Null(summary.Value);
+    }
+
+    private static LlmExecutionReportPayload ReportPayload() => new(
+        ExecutionReportPhase.Started,
+        Model: null,
+        Tools: 0,
+        HasSystemPrompt: false,
+        ContractPorts: [],
+        OutstandingPorts: [],
+        Resumable: false,
+        Detail: null);
 
     private static FlowPresentationSection Section(
         LlmExecutionReportPayload payload,
@@ -134,8 +216,9 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                LlmExecutionReportCodec.Encode(payload),
-                usage));
+                new ExecutionData(
+                    Custom: LlmExecutionDataCodec.Encode(usage ?? ExecutionUsage.None),
+                    Report: LlmExecutionReportCodec.Encode(payload))));
 
         Assert.False(section.IsError, section.FirstError.Description);
 

@@ -18,18 +18,15 @@ using NeutralExecutionOutputPort = Kuroe.Kernel.Execution.Contract.PortContract.
 using NeutralExecutionOutputValue = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionOutputValue;
 using NeutralExecutionParameters = Kuroe.Kernel.Execution.Contract.Request.IExecutionParameters;
 using NeutralExecutionPortName = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionPortName;
-using NeutralExecutionReport = Kuroe.Kernel.Execution.Contract.Report.ExecutionReport;
-using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Contract.Report.ExecutionReportSource;
+using NeutralExecutionData = Kuroe.Kernel.Execution.Contract.Data.ExecutionData;
+using NeutralExecutionDataSource = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionDataSource;
+using NeutralExecutionPayload = Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload;
 using NeutralExecutionRequest = Kuroe.Kernel.Execution.Contract.Request.ExecutionRequest;
 using NeutralExecutionRestoreContext = Kuroe.Kernel.Execution.Contract.Restore.ExecutionRestoreContext;
 using NeutralExecutionRestoreData = Kuroe.Kernel.Execution.Contract.Restore.IExecutionRestoreData;
-using NeutralExecutionRestoreDataSource = Kuroe.Kernel.Execution.Contract.Restore.IExecutionRestoreDataSource;
 using NeutralExecutionRestorer = Kuroe.Kernel.Execution.Contract.Restore.IExecutionRestorer;
-using NeutralExecutionRestoreState = Kuroe.Kernel.Execution.Contract.Restore.ExecutionRestoreState;
 using NeutralExecutionRunner = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunner;
 using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunnerFactory;
-using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
-using NeutralExecutionUsageSource = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionUsageSource;
 using NeutralExecutionValuePart = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionValuePart;
 using NeutralExecutorIdentity = Kuroe.Kernel.Execution.Contract.Identity.ExecutorIdentity;
 using NeutralPortKind = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionPortKind;
@@ -166,17 +163,17 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         }
     }
 
-    /// <summary>执行器上报的模型请求用量，不设置时表示没有请求。</summary>
-    public NeutralExecutionUsage Usage { get; set; } = NeutralExecutionUsage.None;
+    /// <summary>执行器上报的自定义数据，不设置时没有。</summary>
+    public NeutralExecutionPayload? CustomData { get; set; }
 
     /// <summary>执行器上报的恢复数据，未设置时不可恢复。</summary>
-    public NeutralExecutionRestoreState? RestoreData { get; set; }
+    public NeutralExecutionPayload? RestoreData { get; set; }
 
     /// <summary>按执行器身份给出报告，未给出时按未记录报告交回。用于让替身交回指定执行器格式的报告。</summary>
-    public Func<NeutralExecutorIdentity, NeutralExecutionReport?>? ReportFor { get; set; }
+    public Func<NeutralExecutorIdentity, NeutralExecutionPayload?>? ReportFor { get; set; }
 
     /// <summary>各次执行收到的恢复数据，普通启动为空，按建立顺序。</summary>
-    public IReadOnlyList<NeutralExecutionRestoreState?> Starts
+    public IReadOnlyList<NeutralExecutionPayload?> Starts
     {
         get
         {
@@ -187,7 +184,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         }
     }
 
-    private readonly List<NeutralExecutionRestoreState?> _starts = [];
+    private readonly List<NeutralExecutionPayload?> _starts = [];
     private readonly List<NeutralExecutionParameters> _parameters = [];
 
     /// <summary>各次执行收到的执行参数，按建立顺序。</summary>
@@ -258,9 +255,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
     {
         lock (_gate)
         {
-            _starts.Add(data is TestRestoreData restored
-                ? new NeutralExecutionRestoreState(restored.Value.Format, restored.Value.Payload)
-                : null);
+            _starts.Add(data is TestRestoreData restored ? restored.Value : null);
             _entries[requests.Id] = requests;
         }
 
@@ -484,29 +479,19 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
 
     /// <summary>一次执行的运行器：过程记录随执行建立，运行委托给共享的假执行器状态。</summary>
     private sealed class Run(FakeRunner owner, IExecutionRequestEntry requests)
-        : NeutralExecutionRunner, NeutralExecutionUsageSource, NeutralExecutionRestoreDataSource
+        : NeutralExecutionRunner
     {
         private readonly IExecutionRequestEntry _requests = requests;
-        private readonly NeutralExecutionReportSource _report = new(new NeutralExecutorIdentity("integration.fake.runner"));
 
-        public NeutralExecutionReport Report =>
-            owner.ReportFor?.Invoke(_requests.Request.Executor)
-            ?? NeutralExecutionReport.NotRecorded(_requests.Request.Executor);
+        public NeutralExecutorIdentity Executor => _requests.Request.Executor;
 
-        public event Action? ReportChanged
-        {
-            add => _report.ReportChanged += value;
-            remove => _report.ReportChanged -= value;
-        }
+        public NeutralExecutionData Data =>
+            new(
+                owner.CustomData,
+                owner.RestoreData,
+                owner.ReportFor?.Invoke(_requests.Request.Executor) ?? NeutralExecutionData.NotRecordedReport);
 
-        public NeutralExecutionUsage Usage => owner.Usage;
-
-        public NeutralExecutionRestoreState? RestoreData =>
-            owner.RestoreData is { } data
-                ? new NeutralExecutionRestoreState(data.Format, data.Payload)
-                : null;
-
-        public event Action? RestoreDataChanged
+        public event Action? DataChanged
         {
             add => _ = value;
             remove => _ = value;
@@ -526,5 +511,5 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         }
     }
 
-    private sealed record TestRestoreData(NeutralExecutionRestoreState Value) : NeutralExecutionRestoreData;
+    private sealed record TestRestoreData(NeutralExecutionPayload Value) : NeutralExecutionRestoreData;
 }

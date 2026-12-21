@@ -1,10 +1,9 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -146,10 +145,8 @@ public sealed class ExecutionPresentationCatalogTests
             null,
             null,
             [],
-            ExecutionUsage.None,
-            null,
+            ExecutionData.Initial,
             ExecutionOutputState.Empty,
-            ExecutionReport.NotRecorded(executor),
             null);
 
     private sealed class Provider(ExecutorIdentity executor, string title, string? failure = null)
@@ -161,6 +158,9 @@ public sealed class ExecutionPresentationCatalogTests
             failure is null
                 ? new FlowPresentationSection(title, [])
                 : Error.Failure(PresentationErrorCodes.Report, failure);
+
+        public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot) =>
+            (FlowPresentationSection?)null;
     }
 
     private sealed class ThrowingProvider(ExecutorIdentity executor) : IExecutionPresentationProvider
@@ -168,6 +168,9 @@ public sealed class ExecutionPresentationCatalogTests
         public ExecutorIdentity Executor => executor;
 
         public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot) =>
+            throw new InvalidOperationException("提供者坏了");
+
+        public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot) =>
             throw new InvalidOperationException("提供者坏了");
     }
 }

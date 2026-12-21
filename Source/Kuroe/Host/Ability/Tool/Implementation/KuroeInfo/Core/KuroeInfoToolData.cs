@@ -166,20 +166,11 @@ public sealed record TaskExecutionData(
     int Round,
     ExecutionState State,
     string Progress,
-    ExecutionUsageData Usage,
     double ElapsedSeconds);
 
-/// <summary>执行用量。</summary>
+/// <summary>执行器给出的表现字段。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ExecutionUsageData(
-    int RequestCount,
-    int RequestsWithoutUsage,
-    long? InputTokens,
-    long? OutputTokens,
-    long? TotalTokens,
-    long? CachedInputTokens,
-    long? ReasoningTokens,
-    long? ContextTokens);
+public sealed record ExecutionSummaryFieldData(string Name, string Value);
 
 /// <summary>执行详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -192,7 +183,7 @@ public sealed record ExecutionDetailData(
     [property: JsonRequired] string? StartedAt,
     [property: JsonRequired] string? FinishedAt,
     double ElapsedSeconds,
-    ExecutionUsageData Usage,
+    IReadOnlyList<ExecutionSummaryFieldData> Summary,
     IReadOnlyList<ExecutionInputData> Inputs,
     ExecutionProcessData Process,
     [property: Description("失败说明，超过上限时截断，没有失败时为空。")]

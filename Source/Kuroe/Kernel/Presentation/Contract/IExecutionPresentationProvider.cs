@@ -13,4 +13,7 @@ public interface IExecutionPresentationProvider
 
     /// <summary>把一次执行快照解码为表现段，报告不可解码时返回错误。</summary>
     ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot);
+
+    /// <summary>把一次执行快照解码为简短摘要，没有摘要时为空。用于命令行等只需概要输出的入口。</summary>
+    ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot);
 }

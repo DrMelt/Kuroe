@@ -15,7 +15,7 @@ using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Kernel.Execution.Contract.Data;
 
 namespace Kuroe.Flow.Control.Runtime;
 
@@ -61,12 +61,6 @@ public sealed class GraphExecution : IGraphExecution
                 $"存档执行的执行器 {record.Executor} 与步骤 {request.Step} 的执行器 {request.Executor} 不一致。");
         }
 
-        if (record.Report.Executor != record.Executor)
-        {
-            throw new FormatException(
-                $"存档报告的执行器 {record.Report.Executor} 与执行记录的 {record.Executor} 不一致。");
-        }
-
         IExecution unit = executions.Restore(
             new ExecutionRestorePlan(
                 record.Id,
@@ -76,10 +70,8 @@ public sealed class GraphExecution : IGraphExecution
                 record.StartedAt,
                 record.FinishedAt,
                 record.Failures,
-                FromRecord(record.Usage),
-                record.RestoreData is { } data ? new ExecutionRestoreState(data.Format, data.Payload) : null,
+                record.Data,
                 NeutralOutputs(record.Outputs),
-                record.Report,
                 record.ContinuedFrom));
 
         return new GraphExecution(input, unit, 0, capabilities);
@@ -117,14 +109,7 @@ public sealed class GraphExecution : IGraphExecution
     }
 
     /// <summary>本次执行保留的恢复数据，作为执行历史，成功与完成后仍在。</summary>
-    internal ExecutionRestoreState? RestoreData => _unit.RestoreData;
-
-    /// <summary>恢复数据变化后触发，存档捕获据此写盘。</summary>
-    internal event Action? RestoreDataChanged
-    {
-        add => _unit.RestoreDataChanged += value;
-        remove => _unit.RestoreDataChanged -= value;
-    }
+    internal ExecutionPayload? RestoreData => _unit.Data.Restore;
 
     /// <summary>本次执行从哪次执行恢复，独立执行时为空。</summary>
     internal ExecutionId? ContinuedFrom => _unit.ContinuedFrom;
@@ -149,8 +134,7 @@ public sealed class GraphExecution : IGraphExecution
             unit.StartedAt,
             unit.FinishedAt,
             unit.Failures,
-            unit.Usage,
-            unit.RestoreData is not null,
+            unit.Data,
             unit.ContinuedFrom)
         {
             Output = unit.Output,
@@ -275,20 +259,6 @@ public sealed class GraphExecution : IGraphExecution
 
         return type == PortTypes.Signal ? ExecutionPortKind.Signal : ExecutionPortKind.Text;
     }
-
-    private static ExecutionUsage FromRecord(ExecutionUsageRecord usage) =>
-        new(
-            usage.RequestCount,
-            usage.RequestsWithoutUsage,
-            new TokenUsage(
-                usage.Tokens.Input,
-                usage.Tokens.Output,
-                usage.Tokens.Total,
-                usage.Tokens.CachedInput,
-                usage.Tokens.Reasoning))
-        {
-            ContextTokens = usage.ContextTokens,
-        };
 
     /// <summary>把存档的输出状态还原为中性输出状态：两段端口表各自还原，无法完成上报原样带出。</summary>
     private static ExecutionOutputState NeutralOutputs(ExecutionOutputStateRecord? outputs) =>

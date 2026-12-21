@@ -1,8 +1,8 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 
@@ -16,12 +16,14 @@ public sealed record GraphExecutionSnapshot(
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     IReadOnlyList<ExecutionFailure> Failures,
-    ExecutionUsage Usage,
-    bool HasRestoreData = false,
+    ExecutionData? Data = null,
     ExecutionId? ContinuedFrom = null)
 {
     /// <summary>本次执行的产出，未收口或没有产出时为空。</summary>
     public ExecutionOutput? Output { get; init; }
+
+    /// <summary>是否留下恢复数据。</summary>
+    public bool HasRestoreData => Data?.HasRestore ?? false;
 
     /// <summary>到给定时刻为止的已耗时，未结束时按该时刻算。</summary>
     public TimeSpan ElapsedAt(DateTimeOffset now) => (FinishedAt ?? now) - (StartedAt ?? CreatedAt);

@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.TestSupport;
@@ -68,7 +69,7 @@ public sealed class FileExecutionPresentationProviderTests
     [Fact(DisplayName = "读取不接受写入格式的报告")]
     public void TheReadProviderRejectsTheWriteFormat()
     {
-        ExecutionReport report = FileReportCodec.EncodeWrite(new FileExecutionReportPayload(
+        ExecutionPayload report = FileReportCodec.EncodeWrite(new FileExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
             "写入",
             "{root}/out.txt",
@@ -79,7 +80,7 @@ public sealed class FileExecutionPresentationProviderTests
             Detail: null));
 
         ErrorOr<FlowPresentationSection> section =
-            Reader.Section(ExecutionSnapshots.With(FileExecutionReports.ReadExecutor, report));
+            Reader.Section(ExecutionSnapshots.With(FileExecutionReports.ReadExecutor, new ExecutionData(Report: report)));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -87,7 +88,7 @@ public sealed class FileExecutionPresentationProviderTests
     [Fact(DisplayName = "写入不接受读取格式的报告")]
     public void TheWriteProviderRejectsTheReadFormat()
     {
-        ExecutionReport report = FileReportCodec.EncodeRead(new FileExecutionReportPayload(
+        ExecutionPayload report = FileReportCodec.EncodeRead(new FileExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
             "读取",
             "{root}/in.txt",
@@ -98,7 +99,7 @@ public sealed class FileExecutionPresentationProviderTests
             Detail: null));
 
         ErrorOr<FlowPresentationSection> section =
-            Writer.Section(ExecutionSnapshots.With(FileExecutionReports.WriteExecutor, report));
+            Writer.Section(ExecutionSnapshots.With(FileExecutionReports.WriteExecutor, new ExecutionData(Report: report)));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -107,13 +108,9 @@ public sealed class FileExecutionPresentationProviderTests
     public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> read = Reader.Section(
-            ExecutionSnapshots.With(
-                FileExecutionReports.ReadExecutor,
-                ExecutionReport.NotRecorded(FileExecutionReports.ReadExecutor)));
+            ExecutionSnapshots.With(FileExecutionReports.ReadExecutor));
         ErrorOr<FlowPresentationSection> write = Writer.Section(
-            ExecutionSnapshots.With(
-                FileExecutionReports.WriteExecutor,
-                ExecutionReport.NotRecorded(FileExecutionReports.WriteExecutor)));
+            ExecutionSnapshots.With(FileExecutionReports.WriteExecutor));
 
         Assert.Equal(PresentationErrorCodes.Report, read.FirstError.Code);
         Assert.Equal(PresentationErrorCodes.Report, write.FirstError.Code);
@@ -125,7 +122,7 @@ public sealed class FileExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Reader.Section(
             ExecutionSnapshots.With(
                 FileExecutionReports.ReadExecutor,
-                new ExecutionReport(FileExecutionReports.ReadExecutor, FileExecutionReports.ReadFormat, "不是 JSON")));
+                new ExecutionData(Report: new ExecutionPayload(FileExecutionReports.ReadFormat, "不是 JSON"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -133,12 +130,12 @@ public sealed class FileExecutionPresentationProviderTests
     private static FlowPresentationSection Read(FileExecutionReportPayload payload) =>
         Decoded(Reader.Section(ExecutionSnapshots.With(
             FileExecutionReports.ReadExecutor,
-            FileReportCodec.EncodeRead(payload))));
+            new ExecutionData(Report: FileReportCodec.EncodeRead(payload)))));
 
     private static FlowPresentationSection Write(FileExecutionReportPayload payload) =>
         Decoded(Writer.Section(ExecutionSnapshots.With(
             FileExecutionReports.WriteExecutor,
-            FileReportCodec.EncodeWrite(payload))));
+            new ExecutionData(Report: FileReportCodec.EncodeWrite(payload)))));
 
     private static FlowPresentationSection Decoded(ErrorOr<FlowPresentationSection> section)
     {

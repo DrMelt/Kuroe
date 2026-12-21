@@ -1,7 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.File;
@@ -45,25 +46,23 @@ internal sealed record FileExecutionReportPayload(
 internal static class FileReportCodec
 {
     /// <summary>把读取报告写成执行报告。</summary>
-    internal static ExecutionReport EncodeRead(FileExecutionReportPayload payload) =>
+    internal static ExecutionPayload EncodeRead(FileExecutionReportPayload payload) =>
         new(
-            FileExecutionReports.ReadExecutor,
             FileExecutionReports.ReadFormat,
             JsonSerializer.Serialize(
                 payload,
                 FileExecutionReportJson.WriteOptions.GetTypeInfo(typeof(FileExecutionReportPayload))));
 
     /// <summary>把写入报告写成执行报告。</summary>
-    internal static ExecutionReport EncodeWrite(FileExecutionReportPayload payload) =>
+    internal static ExecutionPayload EncodeWrite(FileExecutionReportPayload payload) =>
         new(
-            FileExecutionReports.WriteExecutor,
             FileExecutionReports.WriteFormat,
             JsonSerializer.Serialize(
                 payload,
                 FileExecutionReportJson.WriteOptions.GetTypeInfo(typeof(FileExecutionReportPayload))));
 
     /// <summary>从执行报告读回，格式不属于文件执行报告时失败。</summary>
-    internal static FileExecutionReportPayload Decode(ExecutionReport report)
+    internal static FileExecutionReportPayload Decode(ExecutionPayload report)
     {
         if (report.Format is not (FileExecutionReports.ReadFormat or FileExecutionReports.WriteFormat))
         {

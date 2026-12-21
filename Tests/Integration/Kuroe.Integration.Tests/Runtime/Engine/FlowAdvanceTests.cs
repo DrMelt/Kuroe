@@ -109,7 +109,7 @@ public sealed class FlowAdvanceTests
     public void PlanUncollectedThenResumeRestoresPlan()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        environment.Runner.RestoreData = new ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state");
         environment.Runner.SubmitsPorts = false;
 
         TaskId id = environment.Submit("补齐 README");
@@ -129,7 +129,7 @@ public sealed class FlowAdvanceTests
     public void ExecutionFailureThenResumeRestoresTheNode()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        environment.Runner.RestoreData = new ExecutionRestoreState("test", "state");
+        environment.Runner.RestoreData = new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state");
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "分配执行";
 
         TaskId id = environment.Submit("补齐 README");

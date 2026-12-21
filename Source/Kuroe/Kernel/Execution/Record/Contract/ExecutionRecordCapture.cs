@@ -1,23 +1,16 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.State;
-
-
 
 namespace Kuroe.Kernel.Execution.Record.Contract;
 
 /// <summary>把中性执行快照捕获为存档记录。</summary>
 public static class ExecutionRecordCapture
 {
-    /// <summary>捕获一次执行的执行器身份、状态、输入、用量、恢复数据、输出状态与执行器报告。
-    /// 报告的执行器身份必须与请求的执行器身份一致。</summary>
+    /// <summary>捕获一次执行的执行器身份、状态、输入、执行数据与输出状态。
+    /// 执行数据中的报告执行器身份由所在执行记录的执行器身份给出。</summary>
     public static ExecutionRecord CaptureRecord(this ExecutionSnapshot snapshot)
     {
-        if (snapshot.Report.Executor != snapshot.Request.Executor)
-        {
-            throw new InvalidOperationException(
-                $"报告的执行器 {snapshot.Report.Executor} 与请求的执行器 {snapshot.Request.Executor} 不一致。");
-        }
-
         return new(
             snapshot.Id,
             snapshot.Request.Step,
@@ -27,25 +20,12 @@ public static class ExecutionRecordCapture
             snapshot.StartedAt,
             snapshot.FinishedAt,
             snapshot.Failures,
-            new ExecutionUsageRecord(
-                snapshot.Usage.RequestCount,
-                snapshot.Usage.RequestsWithoutUsage,
-                new TokenUsageRecord(
-                    snapshot.Usage.Tokens.Input,
-                    snapshot.Usage.Tokens.Output,
-                    snapshot.Usage.Tokens.Total,
-                    snapshot.Usage.Tokens.CachedInput,
-                    snapshot.Usage.Tokens.Reasoning),
-                snapshot.Usage.ContextTokens),
+            snapshot.Data.Normalize(),
             [.. snapshot.Request.Inputs.Select(input => new ExecutionInputRecord(
                 input.Port,
                 input.SourceKey is { Length: > 0 } key ? key : input.Source ?? string.Empty,
                 input.Text))],
-            snapshot.RestoreData is { } restore
-                ? new ExecutionRestoreRecord(restore.Format, restore.Payload)
-                : null,
             CaptureOutputs(snapshot.Outputs),
-            snapshot.Report,
             snapshot.ContinuedFrom);
     }
 

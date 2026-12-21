@@ -5,7 +5,7 @@ using Kuroe.Maf.Definition;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
@@ -143,43 +143,39 @@ internal sealed class FakeRunnerFactory(Func<FakeRunner> create) : IExecutionRun
 }
 
 /// <summary>测试恢复负载：原样携带来源恢复数据。</summary>
-internal sealed record TestRestoreData(ExecutionRestoreState Value) : IExecutionRestoreData;
+internal sealed record TestRestoreData(ExecutionPayload Value) : IExecutionRestoreData;
 
 /// <summary>可控的测试运行器：可阻塞、可失败，成功时交回空端口，并上报恢复数据。</summary>
-internal sealed class FakeRunner : IExecutionRunner, IExecutionRestoreDataSource
+internal sealed class FakeRunner : IExecutionRunner
 {
-    private readonly ExecutionReportSource _report = new(TestFlow.Executor);
-    private ExecutionRestoreState? _restoreData;
+    private ExecutionPayload? _restoreData;
+    private ExecutionPayload? _report;
 
     /// <summary>恢复运行时拿到的来源恢复数据。</summary>
-    internal ExecutionRestoreState? Seed { get; set; }
+    internal ExecutionPayload? Seed { get; set; }
 
     /// <summary>本次执行上报的恢复数据，未设置时为不可恢复。</summary>
-    public ExecutionRestoreState? RestoreData
+    public ExecutionPayload? RestoreData
     {
         get => _restoreData;
-        set
-        {
-            _restoreData = value;
-            RestoreDataChanged?.Invoke();
-        }
+        set => _restoreData = value;
     }
-
-    /// <summary>恢复数据变化后触发。</summary>
-    public event Action? RestoreDataChanged;
 
     /// <summary>本次执行的报告，测试可写入以验证报告随执行转出。</summary>
-    public ExecutionReport Report
+    public ExecutionPayload? Report
     {
-        get => _report.Report;
-        set => _report.Publish(value);
+        get => _report;
+        set => _report = value;
     }
 
-    /// <summary>报告变化后触发。</summary>
-    public event Action? ReportChanged
+    public ExecutorIdentity Executor => TestFlow.Executor;
+
+    public ExecutionData Data => new(Report: _report, Restore: _restoreData);
+
+    public event Action? DataChanged
     {
-        add => _report.ReportChanged += value;
-        remove => _report.ReportChanged -= value;
+        add => _ = value;
+        remove => _ = value;
     }
 
     internal bool Block { get; set; }

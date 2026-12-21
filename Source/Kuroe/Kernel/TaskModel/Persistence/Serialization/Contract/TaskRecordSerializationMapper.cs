@@ -10,7 +10,7 @@ using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 
 namespace Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract;
 
@@ -107,7 +107,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
     private static ProcessRecordEntryData ToData(ProcessRecordEntry entry) =>
         new(entry.At, entry.Level, entry.Format, entry.Label, entry.Text, entry.Payload, entry.Execution?.Value);
 
-    private static ExecutionData ToData(ExecutionRecord execution) =>
+    private static ExecutionRecordData ToData(ExecutionRecord execution) =>
         new(
             execution.Id.Value,
             execution.Step.Value,
@@ -117,15 +117,23 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             execution.StartedAt,
             execution.FinishedAt,
             [.. execution.Failures.Select(ToData)],
-            ToData(execution.Usage),
+            ToData(execution.Data),
             [.. execution.Inputs.Select(ToData)],
-            ToData(execution.RestoreData),
             ToData(execution.Outputs),
-            ToData(execution.Report),
             execution.ContinuedFrom?.Value);
 
-    private static ExecutionReportData ToData(ExecutionReport report) =>
-        new(report.Format, report.Payload);
+    private static ExecutionPayloadsData ToData(ExecutionData data)
+    {
+        ExecutionData normalized = data.Normalize();
+
+        return new ExecutionPayloadsData(
+            ToPayload(normalized.Custom),
+            ToPayload(normalized.Restore),
+            ToPayload(normalized.Report));
+    }
+
+    private static ExecutionPayloadData? ToPayload(ExecutionPayload? payload) =>
+        payload is null ? null : new ExecutionPayloadData(payload.Format, payload.Payload);
 
     private static ExecutionFailureData ToData(ExecutionFailure failure) =>
         new(
@@ -137,11 +145,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
 
     private static ExecutionInputData ToData(ExecutionInputRecord input) =>
         new(input.Port.Value, input.Source, input.Text);
-
-    private static RestorePayloadData? ToData(ExecutionRestoreRecord? data) =>
-        data is null
-            ? null
-            : new RestorePayloadData(data.Format, data.Payload);
 
     private static ExecutionOutputStateData? ToData(ExecutionOutputStateRecord? outputs)
     {
@@ -178,11 +181,6 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ? null
             : [.. parts.Select(part => new PortPartData(part.Text, part.Source, part.SourceKey))];
 
-    private static ExecutionUsageData ToData(ExecutionUsageRecord usage) =>
-        new(usage.RequestCount, usage.RequestsWithoutUsage, ToData(usage.Tokens), usage.ContextTokens);
-
-    private static TokenUsageData ToData(TokenUsageRecord tokens) =>
-        new(tokens.Input, tokens.Output, tokens.Total, tokens.CachedInput, tokens.Reasoning);
     private ErrorOr<TaskRecord> ReadTask(TaskRecordData? dto)
     {
         if (dto is null)
@@ -249,7 +247,7 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             : new FlowRecord(identity, definition.Value, state.Value);
     }
 
-    private static ExecutionRecord ReadExecution(ExecutionData dto)
+    private static ExecutionRecord ReadExecution(ExecutionRecordData dto)
     {
         ExecutorIdentity executor = new(RequiredText(dto.Executor, "执行器身份"));
 
@@ -262,11 +260,9 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             dto.StartedAt,
             dto.FinishedAt,
             [.. (dto.Failures ?? []).Select(ReadFailure)],
-            ReadUsage(dto.Usage),
+            ReadData(dto.Data),
             [.. (dto.Inputs ?? []).Select(ReadExecutionInput)],
-            ReadRestoreData(dto.RestoreData),
             ReadOutputs(dto.Outputs),
-            ReadReport(dto.Report, executor),
             dto.ContinuedFrom is { } continuedFrom ? new RecordExecutionId(continuedFrom) : null);
     }
 
@@ -335,47 +331,35 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
                 part.Source,
                 part.SourceKey))];
 
-    private static ExecutionRestoreRecord? ReadRestoreData(RestorePayloadData? dto) =>
-        dto is null
-            ? null
-            : new ExecutionRestoreRecord(
-                dto.Format ?? throw new FormatException("恢复数据缺少格式。"),
-                dto.Payload ?? throw new FormatException("恢复数据缺少负载。"));
-
-    private static ExecutionReport ReadReport(ExecutionReportData? dto, ExecutorIdentity executor)
+    private static ExecutionData ReadData(ExecutionPayloadsData? dto)
     {
         if (dto is null)
+        {
+            throw new FormatException("执行记录缺少执行数据。");
+        }
+
+        if (dto.Report is null)
         {
             throw new FormatException("执行记录缺少执行器报告。");
         }
 
-        return new ExecutionReport(
-            executor,
-            RequiredText(dto.Format, "执行报告格式"),
-            dto.Payload ?? throw new FormatException("执行报告缺少负载。"));
+        return new ExecutionData(
+            ReadPayload(dto.Custom, "执行数据"),
+            ReadPayload(dto.Restore, "恢复数据"),
+            ReadPayload(dto.Report, "执行报告"));
     }
 
-    private static ExecutionUsageRecord ReadUsage(ExecutionUsageData? dto)
+    private static ExecutionPayload? ReadPayload(ExecutionPayloadData? dto, string field)
     {
         if (dto is null)
         {
-            throw new FormatException("执行记录缺少用量。");
+            return null;
         }
 
-        if (dto.Tokens is null)
-        {
-            throw new FormatException("执行记录缺少 token 用量。");
-        }
-
-        return new ExecutionUsageRecord(
-            dto.RequestCount,
-            dto.RequestsWithoutUsage,
-            ReadTokenUsage(dto.Tokens),
-            dto.ContextTokens);
+        return new ExecutionPayload(
+            RequiredText(dto.Format, field == "执行报告" ? "执行报告格式" : $"{field}格式"),
+            dto.Payload ?? throw new FormatException($"{field}缺少负载。"));
     }
-
-    private static TokenUsageRecord ReadTokenUsage(TokenUsageData dto) =>
-        new(dto.Input, dto.Output, dto.Total, dto.CachedInput, dto.Reasoning);
 
     private static IReadOnlyList<ProcessRecordEntry> ReadRecords(List<ProcessRecordEntryData> entries) =>
         [.. entries.Select(entry => new ProcessRecordEntry(

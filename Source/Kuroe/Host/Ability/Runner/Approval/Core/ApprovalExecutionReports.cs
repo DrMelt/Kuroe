@@ -1,7 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Approval;
@@ -37,16 +38,15 @@ internal sealed record ApprovalExecutionReportPayload(
 internal static class ApprovalReportCodec
 {
     /// <summary>把报告写成执行报告。</summary>
-    internal static ExecutionReport Encode(ApprovalExecutionReportPayload payload) =>
+    internal static ExecutionPayload Encode(ApprovalExecutionReportPayload payload) =>
         new(
-            ApprovalExecutionReports.Executor,
             ApprovalExecutionReports.Format,
             JsonSerializer.Serialize(
                 payload,
                 ApprovalExecutionReportJson.WriteOptions.GetTypeInfo(typeof(ApprovalExecutionReportPayload))));
 
     /// <summary>从执行报告读回。</summary>
-    internal static ApprovalExecutionReportPayload Decode(ExecutionReport report)
+    internal static ApprovalExecutionReportPayload Decode(ExecutionPayload report)
     {
         if (report.Format != ApprovalExecutionReports.Format)
         {

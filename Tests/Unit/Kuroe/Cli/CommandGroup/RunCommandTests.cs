@@ -1,5 +1,6 @@
 using Kuroe.Cli.CommandGroup;
 using Kuroe.Cli.Tests.Support;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 using Xunit;
 
 namespace Kuroe.Cli.Tests.CommandGroup;
@@ -99,39 +100,49 @@ public sealed class RunCommandTests
     public async Task DoneFlowReportsRequestsTokensAndContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
-            2,
-            0,
-            new Kernel.Execution.Contract.Usage.TokenUsage(100, 20, 120, 80, 5))
-        {
-            ContextTokens = 75,
-        };
+        environment.Runner.CustomData = LlmExecutionData.Encode(
+            new ExecutionUsage(2, 0, new TokenUsage(100, 20, 120, 80, 5))
+            {
+                ContextTokens = 75,
+            });
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);
 
         Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("请求 2 次", error.ToString());
+        Assert.Contains("请求次数 2 次", error.ToString());
         Assert.Contains("输入 100（83%），缓存输入 80（占输入 80%）", error.ToString());
         Assert.Contains("输出 20（17%），推理 5（占输出 25%）", error.ToString());
         Assert.Contains("合计 120", error.ToString());
         Assert.Contains("上下文 75", error.ToString());
     }
 
-    [Fact(DisplayName = "完成流程报告未知上下文")]
-    public async Task DoneFlowReportsUnknownContext()
+    [Fact(DisplayName = "没有模型请求的执行不输出用量摘要")]
+    public async Task AnExecutionWithoutModelRequestsHasNoUsageSummary()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
-            1,
-            1,
-            Kernel.Execution.Contract.Usage.TokenUsage.None);
+        environment.Runner.CustomData = LlmExecutionData.Encode(ExecutionUsage.None);
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);
 
         Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("请求 1 次（均未返回用量）", error.ToString());
+        Assert.DoesNotContain("请求次数", error.ToString());
+        Assert.DoesNotContain("上下文", error.ToString());
+    }
+
+    [Fact(DisplayName = "完成流程报告未知上下文")]
+    public async Task DoneFlowReportsUnknownContext()
+    {
+        await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
+        environment.Runner.CustomData = LlmExecutionData.Encode(
+            new ExecutionUsage(1, 1, TokenUsage.None));
+        (RunCommand command, _, StringWriter error) = Build(environment);
+
+        int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("请求次数 1 次（均未返回用量）", error.ToString());
         Assert.Contains("用量 未提供", error.ToString());
         Assert.Contains("上下文 未提供", error.ToString());
     }

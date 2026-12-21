@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
 
@@ -9,7 +10,7 @@ public sealed class InputExecutionReportJsonTests
     [Fact(DisplayName = "报告负载保留非 ASCII 字符")]
     public void ThePayloadKeepsNonAsciiCharacters()
     {
-        ExecutionReport report = InputReportCodec.Encode(new InputExecutionReportPayload(
+        ExecutionPayload report = InputReportCodec.Encode(new InputExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
             "收话",
             "要做什么",

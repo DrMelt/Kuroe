@@ -178,16 +178,16 @@ public sealed class PresentationBoundaryTests
         Assert.Contains("\"执行器表现\"", timeline, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "执行报告来源与记录捕获核对执行器身份")]
-    public void ReportIdentityIsCheckedAtTheSourceAndTheRecord()
+    [Fact(DisplayName = "执行数据来源在执行核附加时核对执行器身份")]
+    public void DataSourceIdentityIsCheckedWhenAttached()
     {
         string source = File.ReadAllText(Path.Combine(
-            KernelRoot, "Execution", "Contract", "Report", "ExecutionReportSource.cs"));
-        string capture = File.ReadAllText(Path.Combine(
-            KernelRoot, "Execution", "Record", "Contract", "ExecutionRecordCapture.cs"));
+            KernelRoot, "Execution", "Contract", "Runtime", "IExecutionDataSource.cs"));
+        string instance = File.ReadAllText(Path.Combine(
+            KernelRoot, "Execution", "Core", "ExecutionInstance.cs"));
 
-        Assert.Contains("report.Executor != _executor", source, StringComparison.Ordinal);
-        Assert.Contains("snapshot.Report.Executor != snapshot.Request.Executor", capture, StringComparison.Ordinal);
+        Assert.Contains("ExecutorIdentity Executor", source, StringComparison.Ordinal);
+        Assert.Contains("source.Executor != Request.Executor", instance, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "树节点携带并映射语义色调")]

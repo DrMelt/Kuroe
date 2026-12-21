@@ -8,13 +8,11 @@ using Kuroe.Host.FlowIntegration.GraphFlow;
 using Kuroe.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using NeutralExecutionOutput = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionOutput;
-using NeutralExecutionReport = Kuroe.Kernel.Execution.Contract.Report.ExecutionReport;
-using NeutralExecutionReportSource = Kuroe.Kernel.Execution.Contract.Report.ExecutionReportSource;
+using NeutralExecutionData = Kuroe.Kernel.Execution.Contract.Data.ExecutionData;
+using NeutralExecutionPayload = Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload;
 using NeutralExecutionRunner = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunner;
 using NeutralExecutionRunnerFactory = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionRunnerFactory;
 using NeutralExecutionParameters = Kuroe.Kernel.Execution.Contract.Request.IExecutionParameters;
-using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
-using NeutralExecutionUsageSource = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionUsageSource;
 
 namespace Kuroe.Cli.Tests.Support;
 
@@ -180,8 +178,8 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
     /// <summary>每次执行播发的文本。</summary>
     public string Text { get; set; } = "输出";
 
-    /// <summary>执行器上报的模型请求用量，不设置时表示没有请求。</summary>
-    public NeutralExecutionUsage Usage { get; set; } = NeutralExecutionUsage.None;
+    /// <summary>执行器上报的自定义数据，不设置时没有。</summary>
+    public NeutralExecutionPayload? CustomData { get; set; }
 
     public NeutralExecutionRunner Create(
         NeutralExecutionParameters parameters,
@@ -190,19 +188,17 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
 
     /// <summary>一次执行的运行器：过程记录随执行建立，运行委托给共享的替身状态。</summary>
     private sealed class Run(StubRunner owner, IExecutionRequestEntry requests)
-        : NeutralExecutionRunner, NeutralExecutionUsageSource
+        : NeutralExecutionRunner
     {
-        private readonly NeutralExecutionReportSource _report = new(requests.Request.Executor);
+        public Kuroe.Kernel.Execution.Contract.Identity.ExecutorIdentity Executor => requests.Request.Executor;
 
-        public NeutralExecutionReport Report => _report.Report;
+        public NeutralExecutionData Data => new(Custom: owner.CustomData, Report: NeutralExecutionData.NotRecordedReport);
 
-        public event Action? ReportChanged
+        public event Action? DataChanged
         {
-            add => _report.ReportChanged += value;
-            remove => _report.ReportChanged -= value;
+            add => _ = value;
+            remove => _ = value;
         }
-
-        public NeutralExecutionUsage Usage => owner.Usage;
 
         public Task<ErrorOr<NeutralExecutionOutput>> ExecuteAsync(CancellationToken cancellationToken)
         {

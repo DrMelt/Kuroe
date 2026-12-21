@@ -41,6 +41,7 @@ internal sealed class ExecutionRun(
     /// <summary>运行一次执行并收口：先写入执行器段，再按输出齐备与规则判定收口。</summary>
     public async Task ExecuteAsync()
     {
+        bool attached = false;
         try
         {
             if (!Execution.HasRecordWriter)
@@ -50,16 +51,8 @@ internal sealed class ExecutionRun(
                 return;
             }
 
-            Execution.AttachReportSource(runner);
-            if (runner is IExecutionUsageSource usageReader)
-            {
-                Execution.AttachUsageReader(usageReader);
-            }
-
-            if (runner is IExecutionRestoreDataSource restoreDataReader)
-            {
-                Execution.AttachRestoreDataReader(restoreDataReader);
-            }
+            Execution.AttachDataSource(runner);
+            attached = true;
 
             Execution.MarkRunning();
             ErrorOr<ExecutionOutput> outcome = await runner
@@ -96,17 +89,10 @@ internal sealed class ExecutionRun(
         }
         finally
         {
-            if (runner is IExecutionRestoreDataSource restoreDataReader)
+            if (attached)
             {
-                Execution.SettleRestoreData(restoreDataReader);
+                Execution.SettleData(runner);
             }
-
-            if (runner is IExecutionUsageSource usageReader)
-            {
-                Execution.SettleUsage(usageReader.Usage);
-            }
-
-            Execution.SettleReport();
         }
     }
 }

@@ -9,7 +9,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 
 namespace Kuroe.Flow.TestSupport;
 
@@ -115,7 +115,7 @@ public static class TaskRecordFixture
                     At(3, 4, 11),
                     At(3, 4, 12),
                     [],
-                    new ExecutionUsageRecord(2, 0, new TokenUsageRecord(120, 30, 150, 80, 5), 90),
+                    Data,
                     [
                         new ExecutionInputRecord(
                             new Kernel.Execution.Contract.PortContract.ExecutionPortName(target.Value),
@@ -123,8 +123,6 @@ public static class TaskRecordFixture
                             "目标内容"),
                     ],
                     null,
-                    null,
-                    Report,
                     null),
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 2),
@@ -135,11 +133,9 @@ public static class TaskRecordFixture
                     At(3, 4, 21),
                     At(3, 4, 22),
                     [new ExecutionFailure("Test.Failure", "读取失败。")],
-                    new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+                    Data,
                     [],
                     null,
-                    null,
-                    Report,
                     null),
                 new ExecutionRecord(
                     new ExecutionId(taskId * 10 + 3),
@@ -150,18 +146,17 @@ public static class TaskRecordFixture
                     At(3, 4, 31),
                     At(3, 4, 32),
                     [new ExecutionFailure(ExecutionErrorCodes.Interrupted, "任务已暂停。")],
-                    new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+                    ExecutionData.Initial,
                     [],
                     null,
-                    null,
-                    ExecutionReport.NotRecorded(TestNodeCapabilities.Executor),
                     null),
             ]);
     }
 
-    /// <summary>固化执行记录使用的执行器报告：格式与负载都由测试给出，映射层不解释负载。</summary>
-    private static ExecutionReport Report { get; } =
-        new(TestNodeCapabilities.Executor, "flow.test.report.v1", """{"phase":"succeeded"}""");
+    /// <summary>固化执行记录使用的执行数据：自定义数据与报告格式都由测试给出，映射层不解释负载。</summary>
+    private static ExecutionData Data { get; } = new(
+        new ExecutionPayload("test.data.v1", """{"requests":2}"""),
+        Report: new ExecutionPayload("flow.test.report.v1", """{"phase":"succeeded"}"""));
 
     private static DateTimeOffset At(int hour, int minute, int second = 0) =>
         new(2026, 1, 2, hour, minute, second, TimeSpan.Zero);

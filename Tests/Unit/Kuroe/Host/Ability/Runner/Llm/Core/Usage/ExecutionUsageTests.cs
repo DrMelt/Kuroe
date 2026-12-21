@@ -1,8 +1,7 @@
 using Xunit;
-using ExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
-using TokenUsage = Kuroe.Kernel.Execution.Contract.Usage.TokenUsage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 
-namespace Kuroe.Flow.Graph.Contract.Tests.RuntimeGraph.Execution;
+namespace Kuroe.Host.Ability.Runner.Llm.Tests.Usage;
 
 /// <summary>模型请求用量值对象：计数、缺失与合并规则。</summary>
 public sealed class ExecutionUsageTests

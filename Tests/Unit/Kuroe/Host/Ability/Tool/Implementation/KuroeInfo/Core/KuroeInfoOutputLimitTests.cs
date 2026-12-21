@@ -7,10 +7,9 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -58,7 +57,7 @@ public sealed class KuroeInfoOutputLimitTests
             ],
         };
         FakeTaskReader reader = new([task]);
-        TaskDetailKuroeInfoTool tool = new(reader, TestTime.Clock());
+        TaskDetailKuroeInfoTool tool = new(reader, TestTime.Clock(), new ExecutionPresentationCatalog());
 
         JsonElement data = Data(tool.Function, ("taskId", task.Id.Value));
 
@@ -130,7 +129,7 @@ public sealed class KuroeInfoOutputLimitTests
             ],
         };
         FakeTaskReader reader = new([task with { Executions = [execution] }]);
-        ExecutionDetailKuroeInfoTool tool = new(reader, TestTime.Clock());
+        ExecutionDetailKuroeInfoTool tool = new(reader, TestTime.Clock(), new ExecutionPresentationCatalog());
 
         JsonElement data = Data(tool.Function, ("executionId", execution.Id.Value.ToString()));
 
@@ -151,6 +150,36 @@ public sealed class KuroeInfoOutputLimitTests
             new string('f', KuroeInfoOutputLimit.FailureCharacters),
             data.GetProperty("failure").GetString());
         Assert.True(data.GetProperty("failureTruncated").GetBoolean());
+    }
+
+    [Fact(DisplayName = "执行详情按上限截断执行器摘要字段值")]
+    public void GetExecutionTruncatesSummaryFieldValues()
+    {
+        string longValue = new('s', KuroeInfoOutputLimit.SummaryValueCharacters + 1);
+        ExecutionSnapshot execution = Execution(Task(1), 1);
+        TaskSnapshot task = Task(1) with { Executions = [execution] };
+        FakeTaskReader reader = new([task]);
+        ExecutionPresentationCatalog presentations = new();
+        presentations.Register(new LongSummaryProvider(execution.Request.Executor, longValue));
+        ExecutionDetailKuroeInfoTool tool = new(reader, TestTime.Clock(), presentations);
+
+        JsonElement data = Data(tool.Function, ("executionId", execution.Id.Value.ToString()));
+
+        JsonElement summary = data.GetProperty("summary");
+        JsonElement field = Assert.Single(summary.EnumerateArray());
+        Assert.Equal("摘要", field.GetProperty("name").GetString());
+        Assert.Equal(new string('s', KuroeInfoOutputLimit.SummaryValueCharacters), field.GetProperty("value").GetString());
+    }
+
+    private sealed class LongSummaryProvider(ExecutorIdentity executor, string value) : IExecutionPresentationProvider
+    {
+        public ExecutorIdentity Executor => executor;
+
+        public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot) =>
+            new FlowPresentationSection("段", []);
+
+        public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot) =>
+            new FlowPresentationSection("摘要", [new FlowSectionElement.Field("摘要", value)]);
     }
 
     private static ExecutionSnapshot Execution(TaskSnapshot? task, int index)
@@ -178,10 +207,8 @@ public sealed class KuroeInfoOutputLimitTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [],
-            ExecutionUsage.None,
-            null,
+            ExecutionData.Initial,
             ExecutionOutputState.Empty,
-            ExecutionReport.NotRecorded(request.Executor),
             null);
     }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Agents.AI;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Serialization.Contract;
 
@@ -18,7 +19,7 @@ internal static class AgentSessionCodec
     internal const string Format = "llm.agent.session.v1";
 
     /// <summary>把会话写成执行记录中的恢复负载。</summary>
-    internal static ExecutionRestoreState Encode(LlmAgentSessionPayload payload) =>
+    internal static ExecutionPayload Encode(LlmAgentSessionPayload payload) =>
         new(
             Format,
             JsonSerializer.Serialize(
@@ -40,7 +41,7 @@ internal static class AgentSessionCodec
     }
 
     /// <summary>从执行记录中的恢复负载读回。</summary>
-    internal static LlmAgentSessionPayload Decode(ExecutionRestoreState data)
+    internal static LlmAgentSessionPayload Decode(ExecutionPayload data)
     {
         if (data.Format != Format)
         {

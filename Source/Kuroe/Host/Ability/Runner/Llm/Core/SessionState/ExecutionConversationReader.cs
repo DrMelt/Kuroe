@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Conversation;
-using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Data;
 
 namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
 
@@ -9,7 +9,7 @@ public sealed class ExecutionConversationReader : IExecutionConversationReader
 {
     /// <inheritdoc/>
     public Task<ErrorOr<ExecutionConversation>> ReadAsync(
-        ExecutionRestoreState restore,
+        ExecutionPayload restore,
         CancellationToken cancellationToken = default) =>
         SessionFactory.ReadConversationAsync(restore, cancellationToken);
 }

@@ -10,11 +10,11 @@ using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
@@ -84,7 +84,7 @@ public sealed class GraphExecutionTests
     public void RestoreTakesTheExecutorAndTheReportFromTheRecord()
     {
         RecordingGateway gateway = new();
-        ExecutionReport report = new(TestNodeCapabilities.Executor, "flow.test.report.v1", """{"phase":"failed"}""");
+        ExecutionPayload report = new("flow.test.report.v1", """{"phase":"failed"}""");
         GraphExecutionInput input = Input();
 
         GraphExecution execution = GraphExecution.Restore(
@@ -94,9 +94,9 @@ public sealed class GraphExecutionTests
             TestNodeCapabilities.Build());
 
         Assert.Equal(TestNodeCapabilities.Executor, execution.Request.Executor);
-        Assert.Equal(report, execution.Unit.Snapshot().Report);
-        Assert.True(execution.Unit.Snapshot().Report.IsRecorded);
-        Assert.Equal(report, gateway.Plan?.Report);
+        Assert.Equal(report, execution.Unit.Snapshot().Data.Report);
+        Assert.True(execution.Unit.Snapshot().Data.IsReportRecorded);
+        Assert.Equal(report, gateway.Plan?.Data.Report);
     }
 
     [Fact(DisplayName = "恢复拒绝执行器身份与步骤不匹配的记录")]
@@ -106,7 +106,7 @@ public sealed class GraphExecutionTests
         GraphExecutionInput input = Input();
 
         Assert.Throws<FormatException>(() => GraphExecution.Restore(
-            Record(input, other, new ExecutionReport(other, "flow.test.report.v1", "{}")),
+            Record(input, other, new ExecutionPayload("flow.test.report.v1", "{}")),
             input,
             new RecordingGateway(),
             TestNodeCapabilities.Build()));
@@ -116,7 +116,7 @@ public sealed class GraphExecutionTests
     private static ExecutionRecord Record(
         GraphExecutionInput input,
         ExecutorIdentity executor,
-        ExecutionReport report) =>
+        ExecutionPayload report) =>
         new(
             new ExecutionId(1),
             GraphExecution.BuildRequest(input, TestNodeCapabilities.Build()).Step,
@@ -126,11 +126,9 @@ public sealed class GraphExecutionTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [new ExecutionFailure("Test.Failure", "失败。")],
-            new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+            new ExecutionData(Report: report),
             [],
             null,
-            null,
-            report,
             null);
 
     [Fact(DisplayName = "契约与最终产出都取自输出状态派生属性")]
@@ -194,9 +192,11 @@ public sealed class GraphExecutionTests
         {
 
 
-            public ExecutionReport Report => ExecutionReport.NotRecorded(requests.Request.Executor);
+            public ExecutorIdentity Executor => requests.Request.Executor;
 
-            public event Action? ReportChanged
+            public ExecutionData Data => ExecutionData.Initial;
+
+            public event Action? DataChanged
             {
                 add => _ = value;
                 remove => _ = value;

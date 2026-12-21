@@ -1,5 +1,5 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 
 namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
 

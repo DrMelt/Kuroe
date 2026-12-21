@@ -10,6 +10,7 @@
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Cli\Kuroe.Cli.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Composition\Core\Kuroe.Host.Composition.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Ability\Node\Llm\Core\Kuroe.Host.Ability.Node.Llm.csproj" />
+        <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Host\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\..\Source\Kuroe\Kernel\TaskModel\Runtime\Kuroe.Kernel.TaskModel.Runtime.csproj" />
     <ProjectReference Include="..\..\..\..\Source\Kuroe\Flow\Control\Core\Kuroe.Flow.Control.csproj" />

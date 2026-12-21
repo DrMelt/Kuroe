@@ -47,6 +47,28 @@ public sealed class ExecutionPresentationCatalog
                 $"执行器 {string.Join('、', missing.Select(executor => executor.Value))} 没有执行表现提供者。");
     }
 
+    /// <summary>按快照上的执行器身份取提供者并解码简短摘要。身份没有提供者或摘要不可解码时返回错误，没有摘要时为空。</summary>
+    public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot)
+    {
+        if (!_byExecutor.TryGetValue(snapshot.Request.Executor, out IExecutionPresentationProvider? provider))
+        {
+            return Error.Validation(
+                PresentationErrorCodes.Provider,
+                $"执行器 {snapshot.Request.Executor} 没有执行表现提供者。");
+        }
+
+        try
+        {
+            return provider.Summary(snapshot);
+        }
+        catch (Exception exception)
+        {
+            return Error.Failure(
+                PresentationErrorCodes.Data,
+                $"执行器 {snapshot.Request.Executor} 的摘要无法给出：{exception.Message}");
+        }
+    }
+
     /// <summary>按快照上的执行器身份取提供者并解码表现段。身份没有提供者或报告不可解码时返回错误，不退化为空表现。</summary>
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {

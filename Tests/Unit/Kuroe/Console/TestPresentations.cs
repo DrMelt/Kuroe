@@ -43,6 +43,9 @@ internal static class TestPresentations
 
         /// <inheritdoc/>
         public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot) => SectionOfPage;
+
+        public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot) =>
+            (FlowPresentationSection?)null;
     }
 
     /// <summary>按执行器身份给出消息输入呈现方式的提供者。</summary>
@@ -54,5 +57,8 @@ internal static class TestPresentations
         /// <inheritdoc/>
         public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot) =>
             SectionOfPage with { InputPresentation = FlowInputPresentation.Messages };
+
+        public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot) =>
+            (FlowPresentationSection?)null;
     }
 }

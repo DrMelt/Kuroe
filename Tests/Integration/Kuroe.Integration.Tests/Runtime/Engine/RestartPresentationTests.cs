@@ -5,9 +5,10 @@ using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Host.Composition.Pending;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 using Kuroe.Kernel.TaskModel.Contract;
 using Process;
 using Xunit;
@@ -71,13 +72,13 @@ public sealed class RestartPresentationTests
         Section(restarted, restored, LlmExecutionReports.Executor, section =>
         {
             Assert.Equal("fake", Field(section, "模型"));
-            Assert.Equal(InfoLabels.Requests(LlmUsage), Field(section, "请求次数"));
-            foreach ((string label, string value) in InfoLabels.TokenEntries(LlmUsage))
+            Assert.Equal(LlmUsageLabels.Requests(LlmUsage), Field(section, "请求次数"));
+            foreach ((string label, string value) in LlmUsageLabels.TokenEntries(LlmUsage))
             {
                 Assert.Equal(value, Field(section, label));
             }
 
-            Assert.Equal(InfoLabels.Context(LlmUsage), Field(section, "上下文"));
+            Assert.Equal(LlmUsageLabels.Context(LlmUsage), Field(section, "上下文"));
         });
     }
 
@@ -90,7 +91,7 @@ public sealed class RestartPresentationTests
             restarted.Snapshot(id).Executions,
             candidate => candidate.Request.Executor == LlmExecutionReports.Executor);
 
-        Assert.Equal(LlmUsage, execution.Usage);
+        Assert.Equal(LlmUsage, LlmExecutionData.Decode(execution.Data.Custom!));
         ExecutionOutput output = execution.Output ?? throw new InvalidOperationException("Llm 执行没有产出。");
         Assert.Contains(output.Values, value => value.Port.Value == "结论" && value.Text == "结论产出");
     }
@@ -127,7 +128,7 @@ public sealed class RestartPresentationTests
             leases: _leases,
             realRunners: true,
             time: _clock);
-        environment.Runner.Usage = LlmUsage;
+        environment.Runner.CustomData = LlmExecutionData.Encode(LlmUsage);
         environment.Runner.ReportFor = ReportFor;
 
         TaskId id = environment.Submit("重启验证");
@@ -183,9 +184,9 @@ public sealed class RestartPresentationTests
 
     /// <summary>替身执行器只为 Llm 执行给出报告，其余执行器的报告由各自运行器写出。</summary>
     /// <param name="executor">执行请求上的执行器身份。</param>
-    private static ExecutionReport? ReportFor(ExecutorIdentity executor) =>
+    private static ExecutionPayload? ReportFor(ExecutorIdentity executor) =>
         executor == LlmExecutionReports.Executor
-            ? new ExecutionReport(LlmExecutionReports.Executor, LlmFormat, LlmPayload)
+            ? new ExecutionPayload(LlmFormat, LlmPayload)
             : null;
 
     /// <summary>Llm 执行报告的格式名，与本项目声明的格式一致。</summary>
@@ -198,10 +199,6 @@ public sealed class RestartPresentationTests
           "model": "fake",
           "tools": 0,
           "hasSystemPrompt": false,
-          "requests": 1,
-          "inputTokens": 10,
-          "outputTokens": 5,
-          "contextTokens": 10,
           "contractPorts": ["结论"],
           "outstandingPorts": [],
           "resumable": false

@@ -5,6 +5,7 @@ using Kuroe.Host.Ability.Runner.Contract;
 using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Microsoft.Extensions.AI;
@@ -60,9 +61,9 @@ public sealed class LlmExecutionRunnerFactoryTests
         string format = AgentSessionCodec.Format)
     {
         JsonElement empty = JsonSerializer.SerializeToElement(new { });
-        ExecutionRestoreState payload = format == AgentSessionCodec.Format
+        ExecutionPayload payload = format == AgentSessionCodec.Format
             ? AgentSessionCodec.Encode(new LlmAgentSessionPayload(model, empty))
-            : new ExecutionRestoreState(format, "{}");
+            : new ExecutionPayload(format, "{}");
 
         ExecutionRequest request = new(
             new ExecutionOwnerId("1"),

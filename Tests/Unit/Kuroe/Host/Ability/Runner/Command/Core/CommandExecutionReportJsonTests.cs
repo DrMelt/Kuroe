@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
 
@@ -9,7 +10,7 @@ public sealed class CommandExecutionReportJsonTests
     [Fact(DisplayName = "报告负载保留非 ASCII 字符")]
     public void ThePayloadKeepsNonAsciiCharacters()
     {
-        ExecutionReport report = CommandReportCodec.Encode(new CommandExecutionReportPayload(
+        ExecutionPayload report = CommandReportCodec.Encode(new CommandExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
             "命令",
             ["参数"],

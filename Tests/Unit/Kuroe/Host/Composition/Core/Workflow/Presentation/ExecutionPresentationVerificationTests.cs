@@ -2,7 +2,7 @@ using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -75,7 +75,7 @@ public sealed class ExecutionPresentationVerificationTests
     private static ExecutionSnapshot Snapshot(ExecutorIdentity executor) =>
         ExecutionSnapshots.With(
             executor,
-            ExecutionReport.NotRecorded(executor));
+            ExecutionData.Initial);
 
     /// <summary>按给定的步骤执行器身份构造一张模板，模板的其余字段取固定值。</summary>
     /// <param name="executors">步骤执行器身份。</param>

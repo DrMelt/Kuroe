@@ -6,8 +6,9 @@ using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -110,9 +111,11 @@ public sealed class RuntimeExecutablePublicationTests
         {
 
 
-            public ExecutionReport Report => ExecutionReport.NotRecorded(requests.Request.Executor);
+            public ExecutorIdentity Executor => requests.Request.Executor;
 
-            public event Action? ReportChanged
+            public ExecutionData Data => ExecutionData.Initial;
+
+            public event Action? DataChanged
             {
                 add => _ = value;
                 remove => _ = value;

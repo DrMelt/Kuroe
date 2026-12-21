@@ -1,12 +1,11 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
-using Kuroe.Kernel.Execution.Contract.Restore;
 
 namespace Kuroe.Kernel.Execution.Contract.State;
 
-/// <summary>一次执行的只读面：标识、请求、状态、契约、产出、执行器报告与过程订阅。状态迁移只由执行核心完成。</summary>
+/// <summary>一次执行的只读面：标识、请求、状态、契约、产出、执行数据与过程订阅。状态迁移只由执行核心完成。</summary>
 public interface IExecution
 {
     /// <summary>执行标识。</summary>
@@ -33,23 +32,17 @@ public interface IExecution
     /// <summary>本次执行的产出。</summary>
     ExecutionOutput? Output { get; }
 
-    /// <summary>本次执行的执行器报告，任何时刻都可读。</summary>
-    ExecutionReport Report { get; }
-
-    /// <summary>本次执行保留的恢复数据。</summary>
-    ExecutionRestoreState? RestoreData { get; }
+    /// <summary>本次执行附带的执行器自定义数据、恢复数据与报告。</summary>
+    ExecutionData Data { get; }
 
     /// <summary>本次执行从哪次执行恢复。</summary>
     ExecutionId? ContinuedFrom { get; }
 
-    /// <summary>快照可见的状态或过程变化。</summary>
+    /// <summary>快照可见的状态、过程或执行数据变化。</summary>
     event Action? Changed;
 
     /// <summary>执行进入运行态后触发一次。</summary>
     event Action? Started;
-
-    /// <summary>恢复数据变化。</summary>
-    event Action? RestoreDataChanged;
 
     /// <summary>当前状态的只读快照。</summary>
     ExecutionSnapshot Snapshot();

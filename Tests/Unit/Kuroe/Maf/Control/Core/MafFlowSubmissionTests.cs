@@ -10,7 +10,7 @@ using Xunit;
 using Kuroe.Kernel.Execution.Record.Contract;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -227,16 +227,16 @@ public sealed class MafFlowSubmissionTests
     {
         RecordingGateway gateway = new();
         MafFlowDefinition flow = TestFlow.Definition();
-        ExecutionReport report = new(TestFlow.Executor, "maf.test.report.v1", """{"phase":"failed"}""");
+        ExecutionPayload report = new("maf.test.report.v1", """{"phase":"failed"}""");
 
         ErrorOr<FlowRestore> restored = Restore(gateway, Record(flow, TestFlow.Executor, report));
 
         Assert.False(restored.IsError);
         ExecutionSnapshot execution = Assert.Single(restored.Value.Executions).Snapshot();
         Assert.Equal(TestFlow.Executor, execution.Request.Executor);
-        Assert.Equal(report, execution.Report);
-        Assert.True(execution.Report.IsRecorded);
-        Assert.Equal(report, gateway.Plan?.Report);
+        Assert.Equal(report, execution.Data.Report);
+        Assert.True(execution.Data.IsReportRecorded);
+        Assert.Equal(report, gateway.Plan?.Data.Report);
     }
 
     [Fact(DisplayName = "恢复保留检查点并把中断步骤列为待执行")]
@@ -244,7 +244,7 @@ public sealed class MafFlowSubmissionTests
     {
         MafFlowDefinition flow = TestFlow.Definition();
         DateTimeOffset now = DateTimeOffset.UnixEpoch;
-        ExecutionReport report = new(TestFlow.Executor, "maf.test.report.v1", """{"phase":"running"}""");
+        ExecutionPayload report = new("maf.test.report.v1", """{"phase":"running"}""");
         TaskRecord record = new(
             new TaskIdentity(new TaskId(1), "标题", now, now),
             now,
@@ -273,11 +273,9 @@ public sealed class MafFlowSubmissionTests
                     now,
                     null,
                     [],
-                    new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+                    new ExecutionData(Report: report),
                     [],
                     null,
-                    null,
-                    report,
                     null),
             ]);
 
@@ -291,22 +289,10 @@ public sealed class MafFlowSubmissionTests
         Assert.Contains("第二步", restored.Value.Seed.Steps.Select(step => step.Value));
     }
 
-    [Fact(DisplayName = "恢复拒绝报告身份与执行记录不一致的记录")]
-    public void RestoreRejectsAReportWithAnotherExecutor()
-    {
-        ExecutionReport report = new(new ExecutorIdentity("其他执行器"), "maf.test.report.v1", "{}");
-
-        ErrorOr<FlowRestore> restored = Restore(
-            new RecordingGateway(),
-            Record(TestFlow.Definition(), TestFlow.Executor, report));
-
-        restored.AssertErrorsContainCode(FlowErrorCodes.RecordFormat);
-    }
-
     [Fact(DisplayName = "恢复拒绝执行器身份与步骤不一致的记录")]
     public void RestoreRejectsARecordWithAnotherExecutor()
     {
-        ExecutionReport report = new(new ExecutorIdentity("其他执行器"), "maf.test.report.v1", "{}");
+        ExecutionPayload report = new("maf.test.report.v1", "{}");
 
         ErrorOr<FlowRestore> restored = Restore(
             new RecordingGateway(),
@@ -316,7 +302,7 @@ public sealed class MafFlowSubmissionTests
     }
 
     /// <summary>按给定执行器与报告建立一条只有一个已收口执行的存档。</summary>
-    private static TaskRecord Record(MafFlowDefinition flow, ExecutorIdentity executor, ExecutionReport report)
+    private static TaskRecord Record(MafFlowDefinition flow, ExecutorIdentity executor, ExecutionPayload report)
     {
         DateTimeOffset now = DateTimeOffset.UnixEpoch;
 
@@ -347,11 +333,9 @@ public sealed class MafFlowSubmissionTests
                     now,
                     now,
                     [new ExecutionFailure("Test.Failure", "失败。")],
-                    new ExecutionUsageRecord(0, 0, new TokenUsageRecord(null, null, null, null, null), null),
+                    new ExecutionData(Report: report),
                     [],
                     null,
-                    null,
-                    report,
                     null),
             ]);
     }

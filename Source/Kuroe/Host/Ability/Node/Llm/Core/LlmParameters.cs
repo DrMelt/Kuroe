@@ -1,7 +1,7 @@
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Restore;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Host.Ability.Node.Llm;
@@ -37,7 +37,7 @@ public sealed record LlmParameters
     /// <summary>按本次执行使用的模型、轮次与会话种子建立执行参数。</summary>
     public LlmExecutionParameters ToExecutionParameters(
         string? model,
-        ExecutionRestoreState? seed = null,
+        ExecutionPayload? seed = null,
         int attempt = 1,
         int maxAttempts = 1) =>
         new(Prompt, [.. Tools.Select(tool => tool.Value)], SystemPrompt, ToolPorts, model)

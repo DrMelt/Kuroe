@@ -9,6 +9,7 @@ using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Record;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
@@ -44,8 +45,8 @@ public sealed class ApprovalExecutionRunnerTests
         Assert.Empty(outcome.Value.Values);
         Assert.Empty(channel.Declined);
 
-        ApprovalExecutionReportPayload report = ApprovalReportCodec.Decode(runner.Report);
-        Assert.Equal(ApprovalExecutionReports.Executor, runner.Report.Executor);
+        ApprovalExecutionReportPayload report = ApprovalReportCodec.Decode(runner.Data.Report!);
+        Assert.Equal(ApprovalExecutionReports.Executor, runner.Executor);
         Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
         Assert.True(report.Approved);
         Assert.Equal("确认计划", report.Question);
@@ -96,7 +97,7 @@ public sealed class ApprovalExecutionRunnerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
         Assert.Equal([Step], channel.Declined);
 
-        ApprovalExecutionReportPayload report = ApprovalReportCodec.Decode(runner.Report);
+        ApprovalExecutionReportPayload report = ApprovalReportCodec.Decode(runner.Data.Report!);
         Assert.Equal(ExecutionReportPhase.Interrupted, report.Phase);
         Assert.False(report.Approved);
         Assert.NotNull(report.Detail);

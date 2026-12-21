@@ -105,7 +105,7 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
-        ExecutionRestoreState seed = new("fake", "{\"session\":{}}");
+        Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload seed = new("fake", "{\"session\":{}}");
         environment.Runner.RestoreData = seed;
 
         await environment.SayAsync("第一问", null);
@@ -277,7 +277,7 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
-        environment.Runner.RestoreData = new ExecutionRestoreState("unknown", "{}");
+        environment.Runner.RestoreData = new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("unknown", "{}");
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
         await environment.Dialogue.SendAsync(session.Id, "第一问");
 

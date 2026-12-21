@@ -8,8 +8,9 @@ using Kuroe.Kernel.Execution.Contract.Conversation;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Restore;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Xunit;
@@ -49,7 +50,7 @@ public sealed class AgentSessionTests
             "模型",
             CancellationToken.None);
 
-        ExecutionRestoreState restore = AgentSessionCodec.Encode(captured);
+        ExecutionPayload restore = AgentSessionCodec.Encode(captured);
 
         Assert.Contains("开始", restore.Payload);
         Assert.DoesNotContain("\\u", restore.Payload);
@@ -195,7 +196,7 @@ public sealed class AgentSessionTests
     [Fact(DisplayName = "未知负载格式被拒绝")]
     public void AnUnknownPayloadFormatIsRejected()
     {
-        ExecutionRestoreState payload = new("llm.session.v2", "{}");
+        ExecutionPayload payload = new("llm.session.v2", "{}");
 
         Assert.Throws<FormatException>(() => AgentSessionCodec.Decode(payload));
     }
@@ -374,7 +375,7 @@ public sealed class AgentSessionTests
     public async Task ConversationReaderRejectsAnUnknownFormat()
     {
         ErrorOr<ExecutionConversation> conversation = await new ExecutionConversationReader()
-            .ReadAsync(new ExecutionRestoreState("unknown", "{}"), CancellationToken.None);
+            .ReadAsync(new ExecutionPayload("unknown", "{}"), CancellationToken.None);
 
         conversation.AssertErrorCode(LlmErrorCodes.Conversation);
     }

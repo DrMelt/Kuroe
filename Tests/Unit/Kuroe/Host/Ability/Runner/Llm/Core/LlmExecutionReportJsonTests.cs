@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
 
@@ -9,15 +10,11 @@ public sealed class LlmExecutionReportJsonTests
     [Fact(DisplayName = "报告负载保留非 ASCII 字符")]
     public void ThePayloadKeepsNonAsciiCharacters()
     {
-        ExecutionReport report = LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
+        ExecutionPayload report = LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
             "模型",
             Tools: 0,
             HasSystemPrompt: true,
-            Requests: 1,
-            InputTokens: null,
-            OutputTokens: null,
-            ContextTokens: null,
             ContractPorts: ["结论"],
             OutstandingPorts: [],
             Resumable: false,

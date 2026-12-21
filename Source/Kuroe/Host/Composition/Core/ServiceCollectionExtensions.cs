@@ -144,7 +144,8 @@ public static class ServiceCollectionExtensions
             modelService,
             taskRegistry,
             executions,
-            time);
+            time,
+            presentations);
         if (registered.IsError)
         {
             return registered.ErrorsOrEmptyList;
@@ -226,7 +227,8 @@ public static class ServiceCollectionExtensions
         ModelService models,
         TaskRegistry taskRegistry,
         ExecutionIndex executions,
-        TimeProvider time)
+        TimeProvider time,
+        ExecutionPresentationCatalog presentations)
     {
         TaskSnapshotReader taskReader = new(taskRegistry);
         KuroeInfoToolSource info = new(
@@ -234,7 +236,8 @@ public static class ServiceCollectionExtensions
             new ToolCatalogView(catalog, models),
             flowTemplates,
             settings,
-            time);
+            time,
+            presentations);
 
         ErrorOr<Success> added = composition.AddToolSources([info, new ContractToolSource(), new SchemaToolSource()]);
         if (added.IsError)

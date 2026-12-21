@@ -1,12 +1,13 @@
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.SessionState;
 using Kuroe.Kernel.Execution.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
-using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Runtime;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Execution;
 
@@ -16,7 +17,7 @@ internal sealed class LlmExecutionRunner(
     SessionFactory sessions,
     IExecutionRequestEntry requests,
     LlmExecutionParameters parameters,
-    LlmAgentSessionPayload? restored = null) : IExecutionRunner, IExecutionUsageSource, IExecutionRestoreDataSource
+    LlmAgentSessionPayload? restored = null) : IExecutionRunner
 {
     /// <summary>补发要求的上限，用尽仍未交回按收口失败处理。</summary>
     private const int ReminderLimit = 2;
@@ -26,27 +27,36 @@ internal sealed class LlmExecutionRunner(
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly LlmExecutionParameters _parameters = parameters;
     private readonly LlmAgentSessionPayload? _restored = restored;
-    private readonly ExecutionReportSource _report = new(LlmExecutionReports.Executor);
+    private readonly ExecutionDataSource _data = new(LlmExecutionReports.Executor);
     private volatile IConversation? _session;
-    private volatile ExecutionRestoreState? _restoreData;
+    private volatile ExecutionPayload? _restoreData;
 
     /// <summary>本次执行的会话用量与最近一次请求的上下文，运行中可读，执行结束后为最终值。</summary>
     public ExecutionUsage Usage => _session?.Usage ?? ExecutionUsage.None;
 
-    /// <summary>本次执行留下的恢复数据，不产生时为空。</summary>
-    public ExecutionRestoreState? RestoreData => _restoreData;
+    /// <inheritdoc/>
+    public ExecutorIdentity Executor => _data.Executor;
 
-    /// <summary>运行中恢复数据变化后触发。</summary>
-    public event Action? RestoreDataChanged;
-
-    /// <summary>本次执行的报告。</summary>
-    public ExecutionReport Report => _report.Report;
-
-    /// <summary>报告变化后触发。</summary>
-    public event Action? ReportChanged
+    /// <inheritdoc/>
+    public ExecutionData Data
     {
-        add => _report.ReportChanged += value;
-        remove => _report.ReportChanged -= value;
+        get
+        {
+            ExecutionData current = _data.Data;
+
+            return current with
+            {
+                Custom = LlmExecutionDataCodec.Encode(Usage),
+                Restore = _restoreData,
+            };
+        }
+    }
+
+    /// <inheritdoc/>
+    public event Action? DataChanged
+    {
+        add => _data.DataChanged += value;
+        remove => _data.DataChanged -= value;
     }
 
     /// <summary>执行一次 Llm 请求，按产出契约补发要求。恢复数据存在时从上次中断处继续，会话种子存在时接续上一轮历史。</summary>
@@ -170,8 +180,6 @@ internal sealed class LlmExecutionRunner(
 
             return;
         }
-
-        RestoreDataChanged?.Invoke();
     }
 
     /// <summary>按会话当前状态记下恢复数据，返回是否得到可继续的历史。</summary>
@@ -184,6 +192,7 @@ internal sealed class LlmExecutionRunner(
                 .ConfigureAwait(false);
 
             _restoreData = state is null ? null : AgentSessionCodec.Encode(state);
+            _data.SetRestore(_restoreData);
 
             return state is not null;
         }
@@ -215,18 +224,13 @@ internal sealed class LlmExecutionRunner(
     /// <summary>写出当前报告，报告变化经执行变更通知转给订阅者。</summary>
     private void Publish(ExecutionReportPhase phase, bool resumable, string? detail)
     {
-        ExecutionUsage usage = Usage;
         ExecutionStatus status = _requests.ReadStatus();
 
-        _report.Publish(LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
+        _data.PublishReport(LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
             phase,
             _parameters.Model,
             _parameters.Tools.Count,
             _parameters.SystemPromptText() is not null,
-            usage.RequestCount,
-            usage.Tokens.Input,
-            usage.Tokens.Output,
-            usage.ContextTokens,
             ContractPorts(),
             [.. status.OutstandingOutputs.Select(port => port.Value)],
             resumable,

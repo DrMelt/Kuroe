@@ -1,6 +1,8 @@
 using ErrorOr;
 using Process;
 using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Data;
+using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
@@ -15,17 +17,20 @@ internal sealed class CommandExecutionRunner(
     TimeProvider time) : IExecutionRunner
 {
     private readonly IExecutionRequestEntry _requests = requests;
-    private readonly ExecutionReportSource _report = new(CommandExecutionReports.Executor);
+    private readonly ExecutionDataSource _data = new(CommandExecutionReports.Executor);
     private readonly TimeProvider _time = time;
 
-    /// <summary>本次执行的报告。</summary>
-    public ExecutionReport Report => _report.Report;
+    /// <inheritdoc/>
+    public ExecutorIdentity Executor => _data.Executor;
 
-    /// <summary>报告变化后触发。</summary>
-    public event Action? ReportChanged
+    /// <inheritdoc/>
+    public ExecutionData Data => _data.Data;
+
+    /// <inheritdoc/>
+    public event Action? DataChanged
     {
-        add => _report.ReportChanged += value;
-        remove => _report.ReportChanged -= value;
+        add => _data.DataChanged += value;
+        remove => _data.DataChanged -= value;
     }
 
     /// <summary>执行一次命令，成功时给出合并输出。</summary>
@@ -196,7 +201,7 @@ internal sealed class CommandExecutionRunner(
         int outputChars,
         bool truncated,
         string? detail) =>
-        _report.Publish(CommandReportCodec.Encode(new CommandExecutionReportPayload(
+        _data.PublishReport(CommandReportCodec.Encode(new CommandExecutionReportPayload(
             phase,
             parameters.Program,
             arguments,

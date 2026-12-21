@@ -3,6 +3,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using System.Text.Json;
 using Kuroe.Kernel.TaskModel.Record.Contract;
 using Kuroe.Kernel.Execution.Record.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.ErrorModel;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Flow.TestSupport;
@@ -30,7 +31,7 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal(record.Lifecycle, loaded.Lifecycle);
         Assert.Equal(record.Completed, loaded.Completed);
         Assert.Equal(record.Executions.Count, loaded.Executions.Count);
-        Assert.Equal(record.Executions[0].Usage, loaded.Executions[0].Usage);
+        Assert.Equal(record.Executions[0].Data, loaded.Executions[0].Data);
     }
 
     [Fact(DisplayName = "序列化映射往返保留输出状态与内容段")]
@@ -99,6 +100,26 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal("Test.Failure", failure.Code);
         Assert.Equal("失败。", failure.Message);
         Assert.Equal("值", failure.Metadata!["键"]);
+    }
+
+    [Fact(DisplayName = "写出时补上缺失的未记录报告并可读回")]
+    public void MissingReportIsNormalizedOnWrite()
+    {
+        TaskRecord record = Record();
+        TaskRecord withoutReport = record with
+        {
+            Executions =
+            [
+                record.Executions[0] with { Data = new ExecutionData() },
+                .. record.Executions.Skip(1),
+            ],
+        };
+
+        TaskRecord loaded = RoundTrip(withoutReport);
+        ExecutionData data = loaded.Executions[0].Data;
+
+        Assert.Equal(ExecutionData.NotRecordedReportFormat, data.Report!.Format);
+        Assert.False(data.IsReportRecorded);
     }
 
     [Fact(DisplayName = "转换文档使用当前版本")]

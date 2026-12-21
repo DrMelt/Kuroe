@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
@@ -24,10 +25,10 @@ public sealed class TaskDetailKuroeInfoTool
     public ToolFunction Function { get; }
 
     /// <summary>用任务索引与时间来源建立工具。</summary>
-    public TaskDetailKuroeInfoTool(ITaskReader registry, TimeProvider time)
+    public TaskDetailKuroeInfoTool(ITaskReader registry, TimeProvider time, ExecutionPresentationCatalog presentations)
     {
         _registry = registry;
-        _view = new TaskInfoView(time);
+        _view = new TaskInfoView(time, presentations);
         Function = ToolFunction.Bind(Definition, KuroeInfoToolJson.Default.GetTaskInput, Show);
     }
 

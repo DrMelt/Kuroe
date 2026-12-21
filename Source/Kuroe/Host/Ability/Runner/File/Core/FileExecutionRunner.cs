@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Host.Platform;
 using FileSystem.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Report;
@@ -17,7 +18,7 @@ internal abstract class FileExecutionRunner(
     ExecutorIdentity executor) : IExecutionRunner
 {
     private readonly IExecutionRequestEntry _requests = requests;
-    private readonly ExecutionReportSource _report = new(executor);
+    private readonly ExecutionDataSource _data = new(executor);
     private readonly ExecutorIdentity _executor = executor;
 
     /// <summary>本节点的类型专属声明。</summary>
@@ -29,14 +30,17 @@ internal abstract class FileExecutionRunner(
     /// <summary>本次执行的请求入口。</summary>
     protected ExecutionRequest Requests => _requests.Request;
 
-    /// <summary>本次执行的报告。</summary>
-    public ExecutionReport Report => _report.Report;
+    /// <inheritdoc/>
+    public ExecutorIdentity Executor => _data.Executor;
 
-    /// <summary>报告变化后触发。</summary>
-    public event Action? ReportChanged
+    /// <inheritdoc/>
+    public ExecutionData Data => _data.Data;
+
+    /// <inheritdoc/>
+    public event Action? DataChanged
     {
-        add => _report.ReportChanged += value;
-        remove => _report.ReportChanged -= value;
+        add => _data.DataChanged += value;
+        remove => _data.DataChanged -= value;
     }
 
     /// <summary>执行一次文件读写，成功时给出内容。</summary>
@@ -97,7 +101,7 @@ internal abstract class FileExecutionRunner(
             rejection,
             detail);
 
-        _report.Publish(_executor == FileExecutionReports.ReadExecutor
+        _data.PublishReport(_executor == FileExecutionReports.ReadExecutor
             ? FileReportCodec.EncodeRead(payload)
             : FileReportCodec.EncodeWrite(payload));
     }

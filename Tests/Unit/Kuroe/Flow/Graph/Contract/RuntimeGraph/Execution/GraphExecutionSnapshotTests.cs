@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
-using ExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -44,7 +43,7 @@ public sealed class GraphExecutionSnapshotTests
         DateTimeOffset? finished = null) =>
         new(new ExecutionId(1), Input(), state, string.Empty,
             created ?? new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            started, finished, [], ExecutionUsage.None);
+            started, finished, []);
 
     private static GraphExecutionInput Input() => new()
     {

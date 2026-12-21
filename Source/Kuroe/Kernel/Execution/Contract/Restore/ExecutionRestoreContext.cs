@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
@@ -9,5 +10,5 @@ public sealed record ExecutionRestoreContext(
     ExecutionId Execution,
     ExecutionRequest Request,
     ExecutionInvocation Invocation,
-    ExecutionRestoreState Payload,
+    ExecutionPayload Payload,
     ExecutionContract Contract);

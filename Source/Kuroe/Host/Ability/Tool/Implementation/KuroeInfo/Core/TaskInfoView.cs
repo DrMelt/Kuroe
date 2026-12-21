@@ -1,13 +1,15 @@
+using ErrorOr;
 using ExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.KuroeInfo;
 
-/// <summary>任务与执行快照到查询数据的映射。只读取快照与当前时间，不产生状态改动。</summary>
-internal sealed class TaskInfoView(TimeProvider time)
+/// <summary>任务与执行快照到查询数据的映射。只读取快照、表现目录与当前时间，不产生状态改动。</summary>
+internal sealed class TaskInfoView(
+    TimeProvider time,
+    ExecutionPresentationCatalog presentations)
 {
     /// <summary>任务详情的结构化数据，执行列表与开始输入按上限截断。</summary>
     public TaskDetailData TaskDetail(TaskSnapshot task)
@@ -60,7 +62,7 @@ internal sealed class TaskInfoView(TimeProvider time)
             execution.StartedAt is { } started ? InfoLabels.Clock(started) : null,
             execution.FinishedAt is { } finished ? InfoLabels.Clock(finished) : null,
             ElapsedSeconds(execution),
-            Usage(execution.Usage),
+            Summary(execution),
             [
                 .. execution.Request.Inputs.Select(Input),
             ],
@@ -76,7 +78,6 @@ internal sealed class TaskInfoView(TimeProvider time)
             task.RoundOf(execution),
             execution.State,
             execution.Progress,
-            Usage(execution.Usage),
             ElapsedSeconds(execution));
 
     /// <summary>执行耗时秒数。</summary>
@@ -87,17 +88,24 @@ internal sealed class TaskInfoView(TimeProvider time)
         return Math.Round(elapsed.TotalSeconds, 2, MidpointRounding.ToZero);
     }
 
-    /// <summary>用量数据。</summary>
-    private static ExecutionUsageData Usage(ExecutionUsage usage) =>
-        new(
-            usage.RequestCount,
-            usage.RequestsWithoutUsage,
-            usage.Tokens.Input,
-            usage.Tokens.Output,
-            usage.Tokens.Total,
-            usage.Tokens.CachedInput,
-            usage.Tokens.Reasoning,
-            usage.ContextTokens);
+    /// <summary>执行器给出的表现字段摘要，只在查询详情时作为补充信息返回。</summary>
+    private IReadOnlyList<ExecutionSummaryFieldData> Summary(ExecutionSnapshot execution)
+    {
+        ErrorOr<FlowPresentationSection?> summary = presentations.Summary(execution);
+        if (summary.IsError || summary.Value is not { } section)
+        {
+            return [];
+        }
+
+        return
+        [
+            .. section.Elements
+                .OfType<FlowSectionElement.Field>()
+                .Select(field => new ExecutionSummaryFieldData(
+                    field.Name,
+                    Limit(field.Value, KuroeInfoOutputLimit.SummaryValueCharacters))),
+        ];
+    }
 
     /// <summary>过程记录数据，只取最近条目，单条文本按上限截断。</summary>
     private static ExecutionProcessData Process(TaskSnapshot task, ExecutionSnapshot execution)

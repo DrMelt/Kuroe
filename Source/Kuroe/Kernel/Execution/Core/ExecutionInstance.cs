@@ -5,13 +5,12 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 namespace Kuroe.Kernel.Execution;
 
 /// <summary>一次执行的状态机：排队、运行、收口、中断与过程记录写入口转发。执行只使用执行请求与中性产出，不读取节点与图。
@@ -27,13 +26,9 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _finishedAt;
     private readonly List<ExecutionFailure> _failures = [];
-    private ExecutionUsage _usage = ExecutionUsage.None;
-    private ExecutionRestoreState? _restoreData;
-    private IExecutionUsageSource? _usageReader;
-    private IExecutionRestoreDataSource? _restoreReader;
+    private ExecutionData _data = ExecutionData.Initial;
+    private IExecutionDataSource? _dataSource;
     private ExecutionOutputState _outputs = ExecutionOutputState.Empty;
-    private ExecutionReport _report;
-    private IExecutionReportSource? _reportSource;
     private ExecutionId? _continuedFrom;
     private string _interruptReason = "已中断。";
     private bool _startedNotified;
@@ -50,7 +45,6 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         Id = id;
         Request = request;
         CreatedAt = createdAt;
-        _report = ExecutionReport.NotRecorded(request.Executor);
         _time = time;
         CancellationToken = _cancellation.Token;
     }
@@ -90,9 +84,6 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
 
     /// <inheritdoc/>
     public event Action? Started;
-
-    /// <inheritdoc/>
-    public event Action? RestoreDataChanged;
 
     /// <summary>本次执行的输出状态：已产出端口与无法完成上报。</summary>
     internal ExecutionOutputState Outputs
@@ -194,80 +185,66 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         }
     }
 
-    /// <summary>附加本次执行的用量来源，快照读取其当前累计。</summary>
-    internal void AttachUsageReader(IExecutionUsageSource reader)
-    {
-        lock (_gate)
-        {
-            _usageReader = reader;
-        }
-    }
-
-    /// <summary>记下本次执行的最终用量并解除用量来源。</summary>
-    internal void SettleUsage(ExecutionUsage usage)
-    {
-        lock (_gate)
-        {
-            _usage = usage;
-            _usageReader = null;
-        }
-    }
-
-    /// <summary>本次执行的执行器报告，任何时刻都可读。</summary>
-    public ExecutionReport Report
+    /// <summary>本次执行附带的执行数据：自定义数据、恢复数据与报告，运行中可读运行器给出的当前数据。</summary>
+    public ExecutionData Data
     {
         get
         {
+            IExecutionDataSource? source;
+            ExecutionData stored;
             lock (_gate)
             {
-                return _report;
+                source = _dataSource;
+                stored = _data;
             }
+
+            return (source?.Data ?? stored).Normalize();
         }
     }
 
-    /// <summary>附加运行器的报告读取面，报告变化经执行变更通知转给订阅者。报告的执行器身份必须与请求一致。</summary>
-    internal void AttachReportSource(IExecutionReportSource source)
+    /// <summary>附加运行器的执行数据来源，数据变化经执行变更通知转给订阅者。来源的执行器身份必须与请求一致。</summary>
+    internal void AttachDataSource(IExecutionDataSource source)
     {
-        ExecutionReport report = source.Report;
-        if (report.Executor != Request.Executor)
+        if (source.Executor != Request.Executor)
         {
             throw new InvalidOperationException(
-                $"报告的执行器 {report.Executor} 与请求的执行器 {Request.Executor} 不一致。");
+                $"执行数据的执行器 {source.Executor} 与请求的执行器 {Request.Executor} 不一致。");
         }
 
-        source.ReportChanged += OnReportChanged;
+        source.DataChanged += OnDataChanged;
         lock (_gate)
         {
-            _reportSource = source;
-            _report = source.Report;
+            _dataSource = source;
+            _data = source.Data.Normalize();
         }
 
         Changed?.Invoke();
     }
 
-    /// <summary>记下运行器的最终报告并解除读取面，执行器未给出报告时保留未记录。</summary>
-    internal void SettleReport()
+    /// <summary>记下当前已附加来源的最终执行数据并解除来源；来源未附加时不做处理。</summary>
+    internal void SettleData(IExecutionDataSource source)
     {
-        IExecutionReportSource? source;
         lock (_gate)
         {
-            source = _reportSource;
-            _reportSource = null;
+            if (!ReferenceEquals(_dataSource, source))
+            {
+                return;
+            }
         }
 
-        if (source is null)
-        {
-            return;
-        }
-
-        source.ReportChanged -= OnReportChanged;
-
-        ExecutionReport report = source.Report;
+        source.DataChanged -= OnDataChanged;
+        ExecutionData data = source.Data.Normalize();
         bool changed;
         lock (_gate)
         {
-            changed = !Equals(report, _report);
-            _report = report;
+            if (!ReferenceEquals(_dataSource, source))
+            {
+                return;
+            }
+
+            changed = !Equals(data, _data);
+            _data = data;
+            _dataSource = null;
         }
 
         if (changed)
@@ -276,12 +253,12 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         }
     }
 
-    private void OnReportChanged()
+    private void OnDataChanged()
     {
-        IExecutionReportSource? source;
+        IExecutionDataSource? source;
         lock (_gate)
         {
-            source = _reportSource;
+            source = _dataSource;
         }
 
         if (source is null)
@@ -289,86 +266,23 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             return;
         }
 
-        ExecutionReport report = source.Report;
+        ExecutionData data = source.Data.Normalize();
         lock (_gate)
         {
-            if (!ReferenceEquals(_reportSource, source))
+            if (!ReferenceEquals(_dataSource, source))
             {
                 return;
             }
 
-            if (Equals(report, _report))
+            if (Equals(data, _data))
             {
                 return;
             }
 
-            _report = report;
+            _data = data;
         }
 
         Changed?.Invoke();
-    }
-
-    /// <summary>本次执行保留的恢复数据。</summary>
-    public ExecutionRestoreState? RestoreData
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _restoreData;
-            }
-        }
-    }
-
-    /// <summary>记下恢复数据，变化时通知。</summary>
-    internal void SetRestoreData(ExecutionRestoreState? data)
-    {
-        bool changed;
-        lock (_gate)
-        {
-            changed = !Equals(data, _restoreData);
-            _restoreData = data;
-        }
-
-        if (changed)
-        {
-            RestoreDataChanged?.Invoke();
-        }
-    }
-
-    /// <summary>附加运行器的恢复数据读取面。</summary>
-    internal void AttachRestoreDataReader(IExecutionRestoreDataSource reader)
-    {
-        lock (_gate)
-        {
-            _restoreReader = reader;
-        }
-
-        SetRestoreData(reader.RestoreData);
-        reader.RestoreDataChanged += OnRestoreDataChanged;
-    }
-
-    /// <summary>记下运行器的最终恢复数据并解除读取面。</summary>
-    internal void SettleRestoreData(IExecutionRestoreDataSource? reader)
-    {
-        reader?.RestoreDataChanged -= OnRestoreDataChanged;
-        lock (_gate)
-        {
-            _restoreReader = null;
-        }
-
-        SetRestoreData(reader?.RestoreData);
-    }
-
-    private void OnRestoreDataChanged()
-    {
-        IExecutionRestoreDataSource? reader;
-        lock (_gate)
-        {
-            reader = _restoreReader;
-        }
-
-        SetRestoreData(reader?.RestoreData);
     }
 
     /// <summary>本次执行从哪次执行恢复。</summary>
@@ -683,11 +597,9 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         DateTimeOffset? startedAt;
         DateTimeOffset? finishedAt;
         ExecutionFailure[] failures;
-        ExecutionUsage usage;
-        IExecutionUsageSource? usageReader;
-        ExecutionRestoreState? restoreData;
+        ExecutionData data;
+        IExecutionDataSource? dataSource;
         ExecutionOutputState outputs;
-        ExecutionReport report;
         ExecutionId? continuedFrom;
         lock (_gate)
         {
@@ -696,19 +608,17 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             startedAt = _startedAt;
             finishedAt = _finishedAt;
             failures = [.. _failures];
-            usage = _usage;
-            usageReader = _usageReader;
-            restoreData = _restoreData;
+            data = _data;
+            dataSource = _dataSource;
             outputs = _outputs;
-            report = _report;
             continuedFrom = _continuedFrom;
         }
 
-        usage = usageReader?.Usage ?? usage;
+        data = (dataSource?.Data ?? data).Normalize();
 
         return new ExecutionSnapshot(
             Id, Request, state, progress, CreatedAt, startedAt, finishedAt, failures,
-            usage, restoreData, outputs, report, continuedFrom);
+            data, outputs, continuedFrom);
     }
 
     /// <summary>按存档状态建立已收口的执行，未收口的执行记为已中断。</summary>
@@ -721,10 +631,8 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         DateTimeOffset? startedAt,
         DateTimeOffset? finishedAt,
         IReadOnlyList<ExecutionFailure> failures,
-        ExecutionUsage usage,
-        ExecutionRestoreState? restoreData,
+        ExecutionData data,
         ExecutionOutputState outputs,
-        ExecutionReport report,
         ExecutionId? continuedFrom,
         TimeProvider time)
     {
@@ -740,10 +648,8 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             unit._failures.Add(ExecutionFailures.Uncollected("进程退出前未收口。"));
         }
 
-        unit._usage = usage;
-        unit._restoreData = restoreData;
+        unit._data = data.Normalize();
         unit._outputs = outputs;
-        unit._report = report;
         unit._continuedFrom = continuedFrom;
         unit.Dispose();
 

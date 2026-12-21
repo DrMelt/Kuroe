@@ -1,3 +1,4 @@
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
 
@@ -19,8 +20,8 @@ public sealed class FileExecutionReportJsonTests
             Rejection: "内容超过上限。",
             Detail: "写入失败。");
 
-        ExecutionReport read = FileReportCodec.EncodeRead(payload);
-        ExecutionReport write = FileReportCodec.EncodeWrite(payload);
+        ExecutionPayload read = FileReportCodec.EncodeRead(payload);
+        ExecutionPayload write = FileReportCodec.EncodeWrite(payload);
 
         Assert.Contains("路径", read.Payload);
         Assert.DoesNotContain("\\u", read.Payload);

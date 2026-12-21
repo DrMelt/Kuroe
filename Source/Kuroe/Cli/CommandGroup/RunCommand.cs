@@ -201,7 +201,7 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
         if (snapshot.State == TaskState.Paused)
         {
             PlainTaskView.Failures(output, snapshot);
-            PlainTaskView.Usage(output, snapshot);
+            PlainTaskView.Usage(output, snapshot, session.Presentations);
             output.ErrorLine($"任务 {task.Id} 已暂停。");
             output.Hint("可在 Console 中恢复任务。");
 
@@ -211,13 +211,13 @@ internal sealed class RunCommand(CliSession session, CliOutput output)
         if (snapshot.State == TaskState.Done)
         {
             output.Hint($"任务 {task.Id} 已完成。");
-            PlainTaskView.Usage(output, snapshot);
+            PlainTaskView.Usage(output, snapshot, session.Presentations);
 
             return ExitCodes.Success;
         }
 
         PlainTaskView.Failures(output, snapshot);
-        PlainTaskView.Usage(output, snapshot);
+        PlainTaskView.Usage(output, snapshot, session.Presentations);
         output.ErrorLine($"任务 {task.Id} 已阻塞。");
 
         return ExitCodes.Blocked;

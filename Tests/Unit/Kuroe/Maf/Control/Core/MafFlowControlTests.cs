@@ -325,7 +325,7 @@ public sealed class MafFlowControlTests
             {
                 Block = index == 2,
                 RestoreData = index == 2
-                    ? new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state")
+                    ? new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state")
                     : null,
             };
         });
@@ -344,7 +344,7 @@ public sealed class MafFlowControlTests
         Assert.Equal(ExecutionState.Interrupted, second[0].State);
         Assert.Equal(ExecutionState.Succeeded, second[1].State);
         Assert.Equal(second[0].Id, second[1].Snapshot().ContinuedFrom);
-        Assert.Equal(new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state"), runners.Runners[2].Seed);
+        Assert.Equal(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"), runners.Runners[2].Seed);
     }
 
     [Fact(DisplayName = "内容产出映射为文本端口并放行信号端口")]

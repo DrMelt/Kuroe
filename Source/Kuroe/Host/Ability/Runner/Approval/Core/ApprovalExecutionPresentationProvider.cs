@@ -18,7 +18,7 @@ public sealed class ApprovalExecutionPresentationProvider : IExecutionPresentati
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {
         ErrorOr<ApprovalExecutionReportPayload> payload = ExecutionReportPayload.Read(
-            snapshot.Report,
+            snapshot,
             Executor,
             ApprovalExecutionReportJson.Default.ApprovalExecutionReportPayload,
             ApprovalExecutionReports.Format);
@@ -41,6 +41,10 @@ public sealed class ApprovalExecutionPresentationProvider : IExecutionPresentati
 
         return new FlowPresentationSection(Title, elements);
     }
+
+    /// <inheritdoc/>
+    public ErrorOr<FlowPresentationSection?> Summary(ExecutionSnapshot snapshot) =>
+        (FlowPresentationSection?)null;
 
     private static IEnumerable<FlowSectionElement> Detail(string? detail) =>
         ExecutionReportLabels.Detail(detail) is { } element ? [element] : [];

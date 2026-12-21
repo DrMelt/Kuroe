@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.TestSupport;
@@ -77,9 +78,7 @@ public sealed class CommandExecutionPresentationProviderTests
     public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(
-                CommandExecutionReports.Executor,
-                ExecutionReport.NotRecorded(CommandExecutionReports.Executor)));
+            ExecutionSnapshots.With(CommandExecutionReports.Executor));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -90,7 +89,7 @@ public sealed class CommandExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 CommandExecutionReports.Executor,
-                new ExecutionReport(CommandExecutionReports.Executor, "other.execution.report.v1", "{}")));
+                new ExecutionData(Report: new ExecutionPayload("other.execution.report.v1", "{}"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -101,7 +100,7 @@ public sealed class CommandExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 CommandExecutionReports.Executor,
-                new ExecutionReport(CommandExecutionReports.Executor, CommandExecutionReports.Format, "不是 JSON")));
+                new ExecutionData(Report: new ExecutionPayload(CommandExecutionReports.Format, "不是 JSON"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -109,7 +108,7 @@ public sealed class CommandExecutionPresentationProviderTests
     [Fact(DisplayName = "报告属于其它执行器时按格式错误报出")]
     public void AReportFromAnotherExecutorIsAFormatError()
     {
-        ExecutionReport report = CommandReportCodec.Encode(new CommandExecutionReportPayload(
+        ExecutionPayload report = CommandReportCodec.Encode(new CommandExecutionReportPayload(
             ExecutionReportPhase.Succeeded,
             "dotnet",
             [],
@@ -122,9 +121,7 @@ public sealed class CommandExecutionPresentationProviderTests
             Detail: null));
 
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(
-                CommandExecutionReports.Executor,
-                report with { Executor = new ExecutorIdentity("other") }));
+            ExecutionSnapshots.With(new ExecutorIdentity("other"), new ExecutionData(Report: report)));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -132,7 +129,7 @@ public sealed class CommandExecutionPresentationProviderTests
     private static FlowPresentationSection Section(CommandExecutionReportPayload payload)
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(CommandExecutionReports.Executor, CommandReportCodec.Encode(payload)));
+            ExecutionSnapshots.With(CommandExecutionReports.Executor, new ExecutionData(Report: CommandReportCodec.Encode(payload))));
 
         Assert.False(section.IsError, section.FirstError.Description);
 

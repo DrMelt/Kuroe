@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.TestSupport;
@@ -63,9 +64,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
     public void AnUnrecordedReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(
-                ApprovalExecutionReports.Executor,
-                ExecutionReport.NotRecorded(ApprovalExecutionReports.Executor)));
+            ExecutionSnapshots.With(ApprovalExecutionReports.Executor));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -76,7 +75,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 ApprovalExecutionReports.Executor,
-                new ExecutionReport(ApprovalExecutionReports.Executor, "other.execution.report.v1", "{}")));
+                new ExecutionData(Report: new ExecutionPayload("other.execution.report.v1", "{}"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -87,7 +86,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 ApprovalExecutionReports.Executor,
-                new ExecutionReport(ApprovalExecutionReports.Executor, ApprovalExecutionReports.Format, "不是 JSON")));
+                new ExecutionData(Report: new ExecutionPayload(ApprovalExecutionReports.Format, "不是 JSON"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -95,7 +94,7 @@ public sealed class ApprovalExecutionPresentationProviderTests
     private static FlowPresentationSection Section(ApprovalExecutionReportPayload payload)
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
-            ExecutionSnapshots.With(ApprovalExecutionReports.Executor, ApprovalReportCodec.Encode(payload)));
+            ExecutionSnapshots.With(ApprovalExecutionReports.Executor, new ExecutionData(Report: ApprovalReportCodec.Encode(payload))));
 
         Assert.False(section.IsError, section.FirstError.Description);
 

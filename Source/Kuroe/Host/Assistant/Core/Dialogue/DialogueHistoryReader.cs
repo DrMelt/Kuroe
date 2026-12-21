@@ -29,7 +29,7 @@ internal sealed class DialogueHistoryReader(
         int baseIndex = -1;
         for (int index = executions.Length - 1; index >= 0; index--)
         {
-            if (executions[index].RestoreData is not { } restore)
+            if (executions[index].Data.Restore is not { } restore)
             {
                 continue;
             }

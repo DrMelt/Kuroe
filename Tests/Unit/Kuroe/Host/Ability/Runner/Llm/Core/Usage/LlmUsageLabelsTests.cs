@@ -1,10 +1,10 @@
 using Xunit;
-using Kuroe.Kernel.Execution.Contract.Usage;
+using Kuroe.Host.Ability.Runner.Llm.Usage;
 
-namespace Kuroe.Kernel.Presentation.Contract.Tests;
+namespace Kuroe.Host.Ability.Runner.Llm.Tests.Usage;
 
-/// <summary>token 用量条目与请求次数的展示文本。</summary>
-public sealed class InfoLabelsTests
+/// <summary>Llm 用量的展示文本：token 条目、请求次数与上下文。</summary>
+public sealed class LlmUsageLabelsTests
 {
     [Fact(DisplayName = "用量条目按输入输出及其子集分组")]
     public void TokenEntriesGroupInputAndOutputWithTheirSubsets()
@@ -17,7 +17,7 @@ public sealed class InfoLabelsTests
                 ("输出", "20（17%），推理 5（占输出 25%）"),
                 ("合计", "120"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "用量条目省略缺失的子集")]
@@ -31,7 +31,7 @@ public sealed class InfoLabelsTests
                 ("输出", "20（17%）"),
                 ("合计", "120"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "一侧未知时省略总量占比")]
@@ -45,7 +45,7 @@ public sealed class InfoLabelsTests
                 ("输出", "—"),
                 ("合计", "100"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "父项未知时保留子集")]
@@ -59,7 +59,7 @@ public sealed class InfoLabelsTests
                 ("输出", "20"),
                 ("合计", "20"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "四舍五入后总量占比保持一百")]
@@ -73,7 +73,7 @@ public sealed class InfoLabelsTests
                 ("输出", "7（87%）"),
                 ("合计", "8"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "基数为零时省略占比")]
@@ -87,7 +87,7 @@ public sealed class InfoLabelsTests
                 ("输出", "0，推理 0"),
                 ("合计", "0"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "子集超过父项时省略子集占比")]
@@ -101,7 +101,7 @@ public sealed class InfoLabelsTests
                 ("输出", "20（17%），推理 30"),
                 ("合计", "120"),
             ],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "没有已知计数时报告缺失")]
@@ -111,14 +111,14 @@ public sealed class InfoLabelsTests
 
         Assert.Equal(
             [("用量", "未提供")],
-            InfoLabels.TokenEntries(usage));
+            LlmUsageLabels.TokenEntries(usage));
     }
 
     [Fact(DisplayName = "请求追加没有用量的请求次数")]
     public void RequestsAppendTheCountOfRequestsWithoutUsage()
     {
-        Assert.Equal("0 次", InfoLabels.Requests(ExecutionUsage.None));
-        Assert.Equal("2 次（1 次未返回用量）", InfoLabels.Requests(new ExecutionUsage(2, 1, TokenUsage.None)));
-        Assert.Equal("2 次（均未返回用量）", InfoLabels.Requests(new ExecutionUsage(2, 2, TokenUsage.None)));
+        Assert.Equal("0 次", LlmUsageLabels.Requests(ExecutionUsage.None));
+        Assert.Equal("2 次（1 次未返回用量）", LlmUsageLabels.Requests(new ExecutionUsage(2, 1, TokenUsage.None)));
+        Assert.Equal("2 次（均未返回用量）", LlmUsageLabels.Requests(new ExecutionUsage(2, 2, TokenUsage.None)));
     }
 }

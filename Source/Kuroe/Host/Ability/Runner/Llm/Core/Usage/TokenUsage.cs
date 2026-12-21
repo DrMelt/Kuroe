@@ -1,6 +1,6 @@
-namespace Kuroe.Kernel.Execution.Contract.Usage;
+namespace Kuroe.Host.Ability.Runner.Llm.Usage;
 
-/// <summary>一次执行累计的模型 token 用量。字段为 provider 给出的计数，未提供时为空。
+/// <summary>一次 Llm 执行累计的模型 token 用量。字段为 provider 给出的计数，未提供时为空。
 /// 缓存输入是输入的子集，推理是输出的子集，都不参与合计。</summary>
 public sealed record TokenUsage(
     long? Input,

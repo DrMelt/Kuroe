@@ -1,9 +1,8 @@
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Output;
-using Kuroe.Kernel.Execution.Contract.Report;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.State;
-using Kuroe.Kernel.Execution.Contract.Usage;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -118,10 +117,8 @@ internal static class TaskSnapshots
             state == ExecutionState.Queued ? null : Created,
             state.IsSettled() ? Created.AddMinutes(1) : null,
             [],
-            ExecutionUsage.None,
-            null,
+            ExecutionData.Initial,
             ExecutionOutputState.Empty,
-            ExecutionReport.NotRecorded(Executor),
             null);
 
     /// <summary>一个开始端口。</summary>
