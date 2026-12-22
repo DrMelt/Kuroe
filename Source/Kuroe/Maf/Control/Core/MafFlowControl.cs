@@ -139,14 +139,36 @@ internal sealed class MafFlowControl(
         CompleteWhenLoopEnds();
     }
 
-    /// <summary>把暂停或中断时仍在执行的步骤记回待执行步骤。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
+    /// <summary>把暂停或中断时在跑的步骤记回待执行步骤，并按执行记录校正集合，不依赖运行事件是否已消费。
+    /// 事件可能落后于执行记录：未消费开始事件时步骤仍留在待执行里，已收口步骤也可能尚未被事件移出。
+    /// 最近执行未收口或已中断时记入待执行，最近执行已成功或失败时移出待执行。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
     private void RestoreActiveSteps()
     {
-        foreach (MafNodeId step in _activeSteps)
+        foreach (MafStep step in state.Definition.Steps)
         {
-            if (!state.PendingSteps.Contains(step))
+            IExecution? last = task.Executions.LastOrDefault(execution =>
+                execution.Request.Step == step.ExecutionStepId);
+            if (last is null)
             {
-                state.PendingSteps.Add(step);
+                // 开始事件已消费但执行尚未建立的短暂窗口，按活动集合补齐。
+                if (_activeSteps.Contains(step.Id) && !state.PendingSteps.Contains(step.Id))
+                {
+                    state.PendingSteps.Add(step.Id);
+                }
+
+                continue;
+            }
+
+            if (last.IsLive || last.State == ExecutionState.Interrupted)
+            {
+                if (!state.PendingSteps.Contains(step.Id))
+                {
+                    state.PendingSteps.Add(step.Id);
+                }
+            }
+            else
+            {
+                state.PendingSteps.Remove(step.Id);
             }
         }
 

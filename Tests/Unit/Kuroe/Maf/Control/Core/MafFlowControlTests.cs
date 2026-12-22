@@ -313,6 +313,35 @@ public sealed class MafFlowControlTests
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "暂停按执行记录校正待执行步骤，不依赖尚未消费的开始事件")]
+    public async Task PauseReconcilesPendingStepsFromExecutionsWhenEventsLag()
+    {
+        int created = 0;
+        FakeRunnerFactory runners = new(() => new FakeRunner
+        {
+            Block = Interlocked.Increment(ref created) == 2,
+        });
+        Harness harness = new(runners, TestFlow.Definition(runners));
+        harness.Start();
+        await WaitForRunner(runners, 2);
+        await harness.WaitUntilAsync(() => harness.Work.Executions.Count == 2
+            && harness.Work.Executions[0].State == ExecutionState.Succeeded
+            && harness.Work.Executions[1].IsLive);
+
+        // 开始与完成事件尚未被消费时，步骤仍全部留在待执行步骤里。
+        harness.Work.UnderLock(() =>
+        {
+            MafFlowState state = MafFlowAccess.State(harness.Work);
+            state.PendingSteps.Clear();
+            state.PendingSteps.AddRange([new MafNodeId("第一步"), new MafNodeId("第二步")]);
+            return true;
+        });
+
+        Assert.False(harness.Pause().IsError);
+
+        Assert.Equal(["第二步"], harness.Pending());
+    }
+
     [Fact(DisplayName = "暂停后立即恢复仍从检查点继续")]
     public async Task PauseThenImmediateResumeContinuesFromTheCheckpoint()
     {
