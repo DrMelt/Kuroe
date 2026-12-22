@@ -2,7 +2,7 @@
 
 ## 环境要求
 
-构建机需要 .NET SDK 10.0。
+构建机需要 .NET SDK 10.0，版本由仓库根目录的 `global.json` 指定，CI 使用同一份 `global.json` 选择 SDK。
 
 ## 依赖准备
 
@@ -22,6 +22,14 @@ $ver = '0.4.0-alpha'
 ```powershell
 dotnet build Kuroe.slnx
 dotnet test --solution Kuroe.slnx
+```
+
+提交前按 CI 的 Release 配置验证，并检查传递依赖是否存在已知漏洞：
+
+```powershell
+dotnet build Kuroe.slnx -c Release
+dotnet test --solution Kuroe.slnx --configuration Release --no-build
+dotnet list Kuroe.slnx package --vulnerable --include-transitive
 ```
 
 ## 源码运行
