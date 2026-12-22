@@ -260,7 +260,7 @@ internal sealed class MafFlowControl(
 
             await foreach (MafWorkflowEvent update in runHandle.WatchAsync(cancel.Token).ConfigureAwait(false))
             {
-                Handle(update);
+                Handle(run, update);
             }
 
             if (!IsCurrent(run))
@@ -272,7 +272,7 @@ internal sealed class MafFlowControl(
             {
                 SettleInterruption(run, startVersion);
             }
-            else if (!_stopped && !_paused && !_failed)
+            else if (!_stopped && !_paused && !_failed && !cancel.IsCancellationRequested)
             {
                 Complete(run);
             }
@@ -352,14 +352,20 @@ internal sealed class MafFlowControl(
     /// <summary>流程是否已停止接收新的步骤运行。</summary>
     private bool Halted => _stopped || _paused || _interrupted;
 
+    /// <summary>本次运行是否已被取消，取消后旧运行的事件不再改变状态。要求持有 <see cref="ITaskFlowContext.Gate"/>。</summary>
+    private bool Stale => Halted || (_cancel?.IsCancellationRequested ?? false);
+
     /// <summary>本次运行是否已停止推进，过期的运行一律视为停止。</summary>
     private bool HaltedFor(int run)
     {
         lock (task.Gate)
         {
-            return run != _run || Halted;
+            return HaltedLocked(run);
         }
     }
+
+    /// <summary>要求持有 <see cref="ITaskFlowContext.Gate"/>：本次运行是否已停止推进，取消已请求的运行也视为停止。</summary>
+    private bool HaltedLocked(int run) => run != _run || Stale;
 
     /// <summary>步骤执行被中断：冻结检查点并停止当前运行，交给推进循环收口。暂停引起的中断不改变流程状态。</summary>
     private void Interrupt(int run, string reason)
@@ -420,14 +426,19 @@ internal sealed class MafFlowControl(
         task.NotifyChanged();
     }
 
-    /// <summary>把运行事件落到任务过程记录与步骤状态。</summary>
-    private void Handle(MafWorkflowEvent update)
+    /// <summary>把运行事件落到任务过程记录与步骤状态。停止推进后的运行事件不再改变状态，避免回写暂停时保留的待执行步骤。</summary>
+    private void Handle(int run, MafWorkflowEvent update)
     {
         switch (update)
         {
             case MafStepStarted started:
                 lock (task.Gate)
                 {
+                    if (HaltedLocked(run))
+                    {
+                        return;
+                    }
+
                     state.PendingSteps.Remove(started.Step.Id);
                     _activeSteps.Add(started.Step.Id);
                     task.AppendInfo($"MAF 步骤 {started.Step.Label} 开始，实例 {started.Instance}。");
@@ -440,6 +451,11 @@ internal sealed class MafFlowControl(
             case MafStepCompleted completed:
                 lock (task.Gate)
                 {
+                    if (HaltedLocked(run))
+                    {
+                        return;
+                    }
+
                     _activeSteps.Remove(completed.Step.Id);
                     task.AppendInfo($"MAF 步骤 {completed.Step.Label} 完成，实例 {completed.Instance}。");
                     task.Touch();
@@ -451,12 +467,12 @@ internal sealed class MafFlowControl(
             case MafStepFailed failed:
                 lock (task.Gate)
                 {
-                    _activeSteps.Remove(failed.Step.Id);
-                    if (Halted)
+                    if (HaltedLocked(run))
                     {
                         return;
                     }
 
+                    _activeSteps.Remove(failed.Step.Id);
                     _failed = true;
                     task.AppendError($"MAF 步骤 {failed.Step.Label} 失败，实例 {failed.Instance}：{failed.Reason}");
                 }
@@ -467,6 +483,11 @@ internal sealed class MafFlowControl(
             case MafContainerPublished published:
                 lock (task.Gate)
                 {
+                    if (HaltedLocked(run))
+                    {
+                        return;
+                    }
+
                     int current = state.ContainerPublications.GetValueOrDefault(published.Container.Id);
                     state.ContainerPublications[published.Container.Id] = current + 1;
                     task.AppendInfo($"MAF 容器 {published.Container.Label} 发布，实例 {published.Instance}。");
@@ -479,7 +500,7 @@ internal sealed class MafFlowControl(
             case MafContainerFailed failed:
                 lock (task.Gate)
                 {
-                    if (Halted)
+                    if (HaltedLocked(run))
                     {
                         return;
                     }
@@ -494,7 +515,7 @@ internal sealed class MafFlowControl(
             case MafWorkflowFailed error:
                 lock (task.Gate)
                 {
-                    if (Halted)
+                    if (HaltedLocked(run))
                     {
                         return;
                     }

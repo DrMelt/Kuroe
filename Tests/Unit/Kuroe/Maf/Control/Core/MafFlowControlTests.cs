@@ -313,6 +313,28 @@ public sealed class MafFlowControlTests
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "暂停后立即恢复仍从检查点继续")]
+    public async Task PauseThenImmediateResumeContinuesFromTheCheckpoint()
+    {
+        int created = 0;
+        FakeRunnerFactory runners = new(() => new FakeRunner
+        {
+            Block = Interlocked.Increment(ref created) == 2,
+        });
+        Harness harness = new(runners, TestFlow.Definition(runners));
+        harness.Start();
+        await WaitForRunner(runners, 2);
+
+        Assert.False(harness.Pause().IsError);
+        harness.Resume();
+        await harness.WaitUntilAsync(() => harness.Work.Completed);
+
+        Assert.Single(harness.Work.Executions, execution => execution.Request.Step.Value == "第一步");
+        Assert.Equal(2, harness.Work.Executions.Count(execution => execution.Request.Step.Value == "第二步"));
+        Assert.Contains(harness.Work.Executions, execution => execution.State == ExecutionState.Interrupted);
+        Assert.Contains(harness.Work.Executions, execution => execution.State == ExecutionState.Succeeded);
+    }
+
     [Fact(DisplayName = "恢复步骤沿用来源执行的恢复数据")]
     public async Task ResumedStepContinuesFromTheInterruptedExecution()
     {
