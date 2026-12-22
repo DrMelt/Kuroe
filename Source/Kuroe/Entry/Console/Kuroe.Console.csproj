@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="System.CommandLine" />
+        <PackageReference Include="Terminal.Gui" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\Application\Core\Kuroe.Application.csproj" />
+        <ProjectReference Include="..\..\Presentation\Contract\Kuroe.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\Presentation\Core\Kuroe.Presentation.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Console.Tests" />
+    </ItemGroup>
+
+    <Import Project="..\..\..\..\SourceExport.props" />
+</Project>

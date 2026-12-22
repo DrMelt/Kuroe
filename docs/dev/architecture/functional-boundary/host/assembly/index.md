@@ -4,14 +4,14 @@
 
 ```mermaid
 flowchart TD
-    Composition["核心服务与装配<br>Kuroe/Host/Composition"]
-    Library["共享流程库<br>Kuroe/Host/FlowIntegration/Library"]
-    GraphFlow["图流程装配<br>Kuroe/Host/FlowIntegration/GraphFlow"]
-    Maf["MAF 装配<br>Kuroe/Host/FlowIntegration/Maf"]
-    Flow["流程实现共同装配<br>Kuroe/Host/FlowIntegration/Flow"]
-    Example["内置流程示例<br>Kuroe/Host/FlowIntegration/Example"]
-    HostInput["宿主开始输入<br>Kuroe/Host/FlowIntegration/HostInput"]
-    Assistant["内置助手<br>Kuroe/Host/Assistant"]
+    Composition["核心服务与装配<br>Kuroe/Engine/Host/Composition"]
+    Library["共享流程库<br>Kuroe/Engine/Host/FlowIntegration/Library"]
+    GraphFlow["图流程装配<br>Kuroe/Engine/Host/FlowIntegration/GraphFlow"]
+    Maf["MAF 装配<br>Kuroe/Engine/Host/FlowIntegration/Maf"]
+    Flow["流程实现共同装配<br>Kuroe/Engine/Host/FlowIntegration/Flow"]
+    Example["内置流程示例<br>Kuroe/Engine/Host/FlowIntegration/Example"]
+    HostInput["宿主开始输入<br>Kuroe/Engine/Host/FlowIntegration/HostInput"]
+    Assistant["内置助手<br>Kuroe/Engine/Host/Assistant"]
     Flow --> Composition
     Flow --> Library
     Flow --> GraphFlow

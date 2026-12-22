@@ -9,6 +9,7 @@ using RunnerModelErrorCodes = Kuroe.Host.Ability.Runner.Contract.ModelErrorCodes
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.Control.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Notice;
 using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.State;
@@ -105,8 +106,8 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
-        ExecutionRestoreState seed = new("fake", "{\"session\":{}}");
-        environment.Runner.RestoreData = seed;
+        Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload seed = new("fake", "{\"session\":{}}");
+        environment.Runner.Payloads.Add(seed);
 
         await environment.SayAsync("第一问", null);
         await environment.SayAsync("第二问", null);
@@ -117,7 +118,7 @@ public sealed class DialogueHostTests
             environment.Runner.StartedParameters[1]);
 
         Assert.Null(first.ConversationSeed);
-        Assert.Equal(seed, second.ConversationSeed);
+        Assert.Equal(ExecutionData.Of(seed), second.ConversationSeed);
     }
 
     [Fact(DisplayName = "语言变化不改变已有会话，新会话使用新语言")]
@@ -273,7 +274,7 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
-        environment.Runner.RestoreData = new ExecutionRestoreState("unknown", "{}");
+        environment.Runner.Payloads.Add(new ExecutionPayload("unknown", "{}"));
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
         await environment.Dialogue.SendAsync(session.Id, "第一问");
 
@@ -367,7 +368,7 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
-        environment.Runner.RestoreData = new ExecutionRestoreState("unknown", "{}");
+        environment.Runner.Payloads.Add(new ExecutionPayload("llm.agent.session.v1", "不是 JSON"));
         DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
         await environment.Dialogue.SendAsync(session.Id, "第一问");
 

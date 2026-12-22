@@ -4,11 +4,11 @@
 
 ```mermaid
 flowchart TD
-    Definition["定义<br>Kuroe/Maf/Definition"]
-    Compilation["编译<br>Kuroe/Maf/Compilation"]
-    Control["控制<br>Kuroe/Maf/Control"]
-    Record["记录<br>Kuroe/Maf/Record"]
-    Persistence["持久化<br>Kuroe/Maf/Persistence"]
+    Definition["定义<br>Kuroe/Engine/Maf/Definition"]
+    Compilation["编译<br>Kuroe/Engine/Maf/Compilation"]
+    Control["控制<br>Kuroe/Engine/Maf/Control"]
+    Record["记录<br>Kuroe/Engine/Maf/Record"]
+    Persistence["持久化<br>Kuroe/Engine/Maf/Persistence"]
     Compilation --> Definition
     Control --> Record
     Control --> Definition

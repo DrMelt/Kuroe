@@ -38,6 +38,6 @@ Llm 节点的 `Parameters.Model` 写模型输入端口的名字，该端口的�
 
 `Runtime:Model` 的值在任务启动时写入流程，模型输入端口取到的是实际使用的本地模型名。开始端口名与节点的模型输入端口名不必相同，节点用 `Bindings` 取开始端口。需要在流程里固定模型时，把常量开始端口的 `Value` 写成模型名，该端口不进宿主开始输入表。值不是已注册的本地模型名时提交任务与启动执行时报错。图流程与 MAF 都按节点 `Model` 指定的输入端口取绑定值，MAF 的流程级 `MODEL_NAME` 只在节点模型输入来自它时生效。常量读取的完整来源见[流程定义](../reference/flow-definition.md#常量读取与常量输出)。
 
-任务是模型的作用边界，任务启动后模型不再变化。`Runtime:Model` 的切换影响之后提交的任务。内置对话的模型切换行为见[内置助手](../console/built-in-assistant.md)。执行记录的请求次数、token 用量与上下文见[任务与执行](tasks-and-execution.md#用量)。
+任务是模型的作用边界，任务启动后模型不再变化。`Runtime:Model` 的切换影响之后提交的任务。内置对话的模型切换行为见[内置助手](../console/built-in-assistant.md)。Llm 执行记录的请求次数、token 用量与上下文见[任务与执行](tasks-and-execution.md#用量)。
 
 模型请求使用 Kuroe 进程的默认代理，系统代理、直连与自定义代理的配置见[设置](settings.md#网络代理)。

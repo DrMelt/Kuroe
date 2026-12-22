@@ -44,7 +44,7 @@ public sealed class NodeRunnerTests
     public void GraphFlowExecutionAssemblyReferencesInputAndApprovalRunners()
     {
         string runnerRoot = Path.Combine(AbilityRoot, "Runner");
-        string graphFlow = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
+        string graphFlow = Path.Combine(KuroeRoot, "Engine", "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
 
         IReadOnlyList<string> flowReferences = ProjectReferences(graphFlow);
         foreach (string runner in new[] { "Input", "Approval" })
@@ -57,8 +57,8 @@ public sealed class NodeRunnerTests
     public void SharedNodeProjectsStayOutOfFlowImplementations()
     {
         string nodes = Path.Combine(AbilityRoot, "Node");
-        string flow = Path.Combine(KuroeRoot, "Flow");
-        string maf = Path.Combine(KuroeRoot, "Maf");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
+        string maf = Path.Combine(KuroeRoot, "Engine", "Maf");
 
         Assert.NotEmpty(ProjectFiles(nodes));
         foreach (string project in ProjectFiles(nodes))
@@ -77,7 +77,7 @@ public sealed class NodeRunnerTests
         string[] forbidden =
         [
             Path.Combine(AbilityRoot, "Node"),
-            Path.Combine(KuroeRoot, "Flow"),
+            Path.Combine(KuroeRoot, "Engine", "Flow"),
             Path.Combine(KernelRoot, "Control"),
             Path.Combine(KernelRoot, "TaskModel", "Runtime"),
         ];
@@ -94,7 +94,7 @@ public sealed class NodeRunnerTests
     [Fact(DisplayName = "进程项目是中性能力")]
     public void ProcessProjectIsANeutralCapability()
     {
-        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Host", "Process")), $"{Path.Combine(KuroeRoot, "Host", "Process")} 不应存在。");
+        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Engine", "Host", "Process")), $"{Path.Combine(KuroeRoot, "Engine", "Host", "Process")} 不应存在。");
 
         string project = Path.Combine(SourceRoot, "Process", "Core", "Process.csproj");
         Assert.True(File.Exists(project), $"{project} 不存在。");

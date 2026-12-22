@@ -12,15 +12,15 @@ public sealed class RecordPersistenceTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Record",
             "Contract",
             "Kuroe.Flow.Record.Contract.csproj");
-        string nodes = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
+        string nodes = Path.Combine(KuroeRoot, "Engine", "Flow", "Graph", "Contract");
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string tasksRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Definition", "Contract");
 
         ReferencesStayUnder(
             project,
@@ -88,8 +88,8 @@ public sealed class RecordPersistenceTests
                 "Core",
                 "Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.csproj"),
         ];
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Record", "Contract");
-        string nodeContracts = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
+        string graphRecords = Path.Combine(KuroeRoot, "Engine", "Flow", "Record", "Contract");
+        string nodeContracts = Path.Combine(KuroeRoot, "Engine", "Flow", "Graph", "Contract");
 
         foreach (string project in projects)
         {
@@ -106,8 +106,8 @@ public sealed class RecordPersistenceTests
     public void FlowRecordCodecsLiveOutsideCentralSerialization()
     {
         string persistence = Path.Combine(KernelRoot, "TaskModel", "Persistence", "Serialization");
-        string graphCodec = Path.Combine(KuroeRoot, "Flow", "Persistence", "Serialization", "Graph", "Core");
-        string code = Path.Combine(KuroeRoot, "CodeFlow", "Persistence", "Core");
+        string graphCodec = Path.Combine(KuroeRoot, "Engine", "Flow", "Persistence", "Serialization", "Graph", "Core");
+        string code = Path.Combine(KuroeRoot, "Engine", "CodeFlow", "Persistence", "Core");
 
         Assert.True(File.Exists(Path.Combine(graphCodec, "GraphFlowRecordCodec.cs")), $"{Path.Combine(graphCodec, "GraphFlowRecordCodec.cs")} 不存在。");
         Assert.True(File.Exists(Path.Combine(code, "CodeFlowRecordCodec.cs")), $"{Path.Combine(code, "CodeFlowRecordCodec.cs")} 不存在。");
@@ -119,13 +119,13 @@ public sealed class RecordPersistenceTests
     {
         string graph = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Record",
             "Contract",
             "GraphFlowKind.cs");
         string code = Path.Combine(
             KuroeRoot,
-            "CodeFlow",
+            "Engine", "CodeFlow",
             "Record",
             "Contract",
             "CodeFlowKind.cs");
@@ -138,7 +138,7 @@ public sealed class RecordPersistenceTests
     {
         string kind = Path.Combine(
             KuroeRoot,
-            "Maf",
+            "Engine", "Maf",
             "Record",
             "Contract",
             "MafFlowKind.cs");

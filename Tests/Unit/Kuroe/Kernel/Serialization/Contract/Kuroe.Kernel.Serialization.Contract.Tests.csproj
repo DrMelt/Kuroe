@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-    <ItemGroup>
-        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
-    </ItemGroup>
-</Project>

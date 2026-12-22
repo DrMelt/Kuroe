@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart TD
-    TaskModel["任务<br>Kuroe/Kernel/TaskModel/{Contract,Record,Presentation}"]
-    Execution["执行<br>Kuroe/Kernel/Execution/{Contract,Record}"]
-    Control["控制<br>Kuroe/Kernel/Control/Contract"]
-    Input["输入<br>Kuroe/Kernel/Input/Contract"]
-    Presentation["流程表现<br>Kuroe/Kernel/Presentation/Contract"]
-    Serialization["序列化<br>Kuroe/Kernel/Serialization/Contract"]
+    TaskModel["任务<br>Kuroe/Engine/Kernel/TaskModel/{Contract,Record,Presentation}"]
+    Execution["执行<br>Kuroe/Engine/Kernel/Execution/{Contract,Record}"]
+    Control["控制<br>Kuroe/Engine/Kernel/Control/Contract"]
+    Input["输入<br>Kuroe/Engine/Kernel/Input/Contract"]
+    Presentation["流程事实<br>Kuroe/Engine/Kernel/Presentation/Contract"]
+    Serialization["序列化<br>Kuroe/Engine/Kernel/Serialization/Contract"]
     TaskModel --> Execution
     Control --> TaskModel
     Control --> Execution
@@ -30,4 +30,4 @@ flowchart TD
 | 序列化 | `Kuroe.Kernel.Serialization.Contract` | [kuroe-kernel-serialization-contract](kuroe-kernel-serialization-contract.md) |
 | 控制 | `Kuroe.Kernel.Control.Contract` | [kuroe-kernel-control-contract](kuroe-kernel-control-contract.md) |
 | 输入 | `Kuroe.Kernel.Input.Contract` | [kuroe-kernel-input-contract](kuroe-kernel-input-contract.md) |
-| 流程表现 | `Kuroe.Kernel.Presentation.Contract` | [kuroe-kernel-presentation-contract](kuroe-kernel-presentation-contract.md) |
+| 流程事实 | `Kuroe.Kernel.Presentation.Contract` | [kuroe-kernel-presentation-contract](kuroe-kernel-presentation-contract.md) |

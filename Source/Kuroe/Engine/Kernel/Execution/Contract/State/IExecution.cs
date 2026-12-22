@@ -1,0 +1,49 @@
+using Kuroe.Kernel.Execution.Contract.Data;
+using Kuroe.Kernel.Execution.Contract.Identity;
+using Kuroe.Kernel.Execution.Contract.PortContract;
+using Kuroe.Kernel.Execution.Contract.Request;
+
+namespace Kuroe.Kernel.Execution.Contract.State;
+
+/// <summary>一次执行的只读面：标识、请求、状态、契约、产出、执行数据与过程订阅。状态迁移只由执行核心完成。</summary>
+public interface IExecution
+{
+    /// <summary>执行标识。</summary>
+    ExecutionId Id { get; }
+
+    /// <summary>本次执行的中性请求。</summary>
+    ExecutionRequest Request { get; }
+
+    /// <summary>执行创建时刻。</summary>
+    DateTimeOffset CreatedAt { get; }
+
+    /// <summary>当前执行状态。</summary>
+    ExecutionState State { get; }
+
+    /// <summary>还在排队或正在执行。</summary>
+    bool IsLive { get; }
+
+    /// <summary>中断令牌。</summary>
+    CancellationToken CancellationToken { get; }
+
+    /// <summary>本次执行的本轮契约状态。</summary>
+    ExecutionContract Contract { get; }
+
+    /// <summary>本次执行的产出。</summary>
+    ExecutionOutput? Output { get; }
+
+    /// <summary>本次执行附带的完整执行数据，包含哪些格式由执行实现决定。</summary>
+    ExecutionData Data { get; }
+
+    /// <summary>本次执行从哪次执行恢复。</summary>
+    ExecutionId? ContinuedFrom { get; }
+
+    /// <summary>快照可见的状态、过程或执行数据变化。</summary>
+    event Action? Changed;
+
+    /// <summary>执行进入运行态后触发一次。</summary>
+    event Action? Started;
+
+    /// <summary>当前状态的只读快照。</summary>
+    ExecutionSnapshot Snapshot();
+}

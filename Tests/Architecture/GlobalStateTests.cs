@@ -14,14 +14,17 @@ public sealed partial class GlobalStateTests
     /// <summary>系统适配器与组合根，允许读取时钟、随机源与环境。</summary>
     private static readonly string[] AmbientAllowlist =
     [
-        "Kuroe/Host/Composition/Core/ServiceCollectionExtensions.cs",
-        "Kuroe/Host/FlowIntegration/GraphFlow/Core/GraphFlowServiceCollectionExtensions.cs",
-        "Kuroe/Host/Composition/Core/Configuration/FileSystem/KuroePaths.cs",
-        "Kuroe/Cli/CliCommandLine.cs",
-        "Kuroe/Console/TuiPreferences.cs",
+        "Kuroe/Engine/Host/Composition/Core/ServiceCollectionExtensions.cs",
+        "Kuroe/Engine/Host/FlowIntegration/GraphFlow/Core/GraphFlowServiceCollectionExtensions.cs",
+        "Kuroe/Engine/Host/Composition/Core/Configuration/FileSystem/KuroePaths.cs",
+        "Kuroe/Entry/Cli/CliCommandLine.cs",
+        "Kuroe/Entry/Console/TuiPreferences.cs",
+        "Kuroe/Application/Contract/Session.cs",
+        "Kuroe/Application/Contract/Identifiers.cs",
+        "Kuroe/Server/Core/Program.cs",
         "FileSystem/Core/SystemWorkspaceFiles.cs",
-        "Kuroe/Kernel/TaskModel/Contract/TaskId.cs",
-        "Kuroe/Maf/Control/Core/GuidCheckpointIdSource.cs",
+        "Kuroe/Engine/Kernel/TaskModel/Contract/TaskId.cs",
+        "Kuroe/Engine/Maf/Control/Core/GuidCheckpointIdSource.cs",
     ];
 
     [Fact(DisplayName = "源码不含可变的静态字段")]

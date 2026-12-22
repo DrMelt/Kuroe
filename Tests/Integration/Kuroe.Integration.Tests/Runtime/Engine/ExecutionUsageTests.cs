@@ -1,33 +1,32 @@
 using Kuroe.Kernel.TaskModel.Contract;
+using Kuroe.Kernel.Execution.Contract.Data;
 using Xunit;
-using NeutralExecutionUsage = Kuroe.Kernel.Execution.Contract.Usage.ExecutionUsage;
-using NeutralTokenUsage = Kuroe.Kernel.Execution.Contract.Usage.TokenUsage;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>执行器上报的用量进入执行快照，运行中为当前累计，收口后为最终值。</summary>
+/// <summary>执行器写出的执行数据进入执行快照，运行中为当前值，收口后为最终值。</summary>
 public sealed class ExecutionUsageTests
 {
-    [Fact(DisplayName = "运行器用量进入执行快照")]
-    public void RunnerUsageReachesTheExecutionSnapshot()
+    [Fact(DisplayName = "运行器执行数据进入执行快照")]
+    public void RunnerDataReachesTheExecutionSnapshot()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
-        NeutralExecutionUsage usage = new(3, 1, new NeutralTokenUsage(120, 30, 150, 80, 5)) { ContextTokens = 120 };
-        environment.Runner.Usage = usage;
+        ExecutionPayload data = new("test.data.v1", """{"requests":3}""");
+        environment.Runner.Payloads.Add(data);
 
         TaskId id = environment.Submit("统计用量");
         TaskSnapshot done = environment.Settle(id);
 
         ExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
-        Assert.Equal(usage, execution.Usage);
+        Assert.Equal(data, execution.Data!.Find(data.Format));
     }
 
-    [Fact(DisplayName = "执行运行期间用量可见")]
-    public void RunnerUsageIsVisibleWhileTheExecutionRuns()
+    [Fact(DisplayName = "执行运行期间执行数据可见")]
+    public void RunnerDataIsVisibleWhileTheExecutionRuns()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
-        NeutralExecutionUsage usage = new(1, 0, new NeutralTokenUsage(12, 3, 15, 4, 1)) { ContextTokens = 12 };
-        environment.Runner.Usage = usage;
+        ExecutionPayload data = new("test.data.v1", """{"requests":1}""");
+        environment.Runner.Payloads.Add(data);
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("统计用量");
@@ -36,12 +35,12 @@ public sealed class ExecutionUsageTests
             snapshot => snapshot.Executions
                 .Any(execution => execution.State == ExecutionState.Running));
 
-        Assert.Equal(usage, Assert.Single(environment.GraphExecutions(running, 0)).Usage);
+        Assert.Equal(data, Assert.Single(environment.GraphExecutions(running, 0)).Data!.Find(data.Format));
 
         environment.Runner.Gate.ClearHolds();
         TaskSnapshot done = environment.Settle(id);
 
-        Assert.Equal(usage, Assert.Single(environment.GraphExecutions(done, 0)).Usage);
+        Assert.Equal(data, Assert.Single(environment.GraphExecutions(done, 0)).Data!.Find(data.Format));
     }
 
     /// <summary>单个执行节点。</summary>

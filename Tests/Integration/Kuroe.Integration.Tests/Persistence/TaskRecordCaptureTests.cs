@@ -47,12 +47,12 @@ public sealed class TaskRecordCaptureTests : IDisposable
         Assert.All(State(record).Ports, port => Assert.NotEqual(default, port.At));
     }
 
-    [Fact(DisplayName = "存档捕获保留成功执行的恢复数据")]
-    public void CaptureRetainsRestoreDataOfASuccessfulExecution()
+    [Fact(DisplayName = "存档捕获保留成功执行的执行数据")]
+    public void CaptureRetainsExecutionDataOfASuccessfulExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "data");
-        TaskId id = environment.Submit("保留恢复数据");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "data"));
+        TaskId id = environment.Submit("保留执行数据");
         environment.Settle(id);
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
 
@@ -62,7 +62,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
 
         Assert.Contains(
             record.Executions,
-            execution => execution.State == ExecutionState.Succeeded && execution.RestoreData is not null);
+            execution => execution.State == ExecutionState.Succeeded && execution.Data.Find("test") is not null);
     }
 
     private static GraphFlowStateRecord State(TaskRecord record) =>

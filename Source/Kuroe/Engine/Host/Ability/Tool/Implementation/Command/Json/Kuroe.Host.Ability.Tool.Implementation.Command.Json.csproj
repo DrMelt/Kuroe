@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
+        <ProjectReference Include="..\Core\Kuroe.Host.Ability.Tool.Implementation.Command.csproj" />
+        <ProjectReference Include="..\Contract\Kuroe.Host.Ability.Tool.Implementation.Command.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\FileAccess\Contract\Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\Process\Core\Process.csproj" />
+        
+    </ItemGroup>
+
+</Project>

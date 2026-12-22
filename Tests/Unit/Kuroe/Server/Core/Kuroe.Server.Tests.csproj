@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Server\Core\Kuroe.Server.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Contract\Kuroe.Application.Contract.csproj" />
+    </ItemGroup>
+
+</Project>

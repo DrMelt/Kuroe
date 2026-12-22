@@ -12,7 +12,7 @@ public sealed class MafBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Maf",
+            "Engine", "Maf",
             "Control",
             "Core",
             "Kuroe.Maf.Control.csproj");
@@ -23,8 +23,8 @@ public sealed class MafBoundaryTests
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string taskRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
         string serialization = Path.Combine(KernelRoot, "Serialization", "Contract");
-        string mafRecords = Path.Combine(KuroeRoot, "Maf", "Record", "Contract");
-        string mafDefinition = Path.Combine(KuroeRoot, "Maf", "Definition", "Core");
+        string mafRecords = Path.Combine(KuroeRoot, "Engine", "Maf", "Record", "Contract");
+        string mafDefinition = Path.Combine(KuroeRoot, "Engine", "Maf", "Definition", "Core");
 
         ReferencesStayUnder(
             project,
@@ -46,7 +46,7 @@ public sealed class MafBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Maf",
+            "Engine", "Maf",
             "Definition",
             "Core",
             "Kuroe.Maf.Definition.csproj");
@@ -61,13 +61,13 @@ public sealed class MafBoundaryTests
     {
         string[] runtime =
         [
-            Path.Combine(KuroeRoot, "Host", "FlowIntegration", "Maf", "Core"),
-            Path.Combine(KuroeRoot, "Maf", "Control", "Core"),
-            Path.Combine(KuroeRoot, "Maf", "Definition", "Core"),
-            Path.Combine(KuroeRoot, "Maf", "Persistence", "Core"),
-            Path.Combine(KuroeRoot, "Maf", "Record", "Contract"),
+            Path.Combine(KuroeRoot, "Engine", "Host", "FlowIntegration", "Maf", "Core"),
+            Path.Combine(KuroeRoot, "Engine", "Maf", "Control", "Core"),
+            Path.Combine(KuroeRoot, "Engine", "Maf", "Definition", "Core"),
+            Path.Combine(KuroeRoot, "Engine", "Maf", "Persistence", "Core"),
+            Path.Combine(KuroeRoot, "Engine", "Maf", "Record", "Contract"),
         ];
-        string flow = Path.Combine(KuroeRoot, "Flow");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
 
         foreach (string directory in runtime)
         {
@@ -86,25 +86,25 @@ public sealed class MafBoundaryTests
     [Fact(DisplayName = "Maf 文档装配只引用流程描述")]
     public void MafCompilationReferencesOnlyFlowDescription()
     {
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
-        string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
-        string descriptionCompilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Contract");
-        string semanticsShared = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
-        string mafCompilationShared = Path.Combine(KuroeRoot, "Maf", "Compilation", "Contract");
-        string mafDefinition = Path.Combine(KuroeRoot, "Maf", "Definition", "Core");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Description", "Contract");
+        string definition = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Definition", "Contract");
+        string descriptionCompilation = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Compilation", "Contract");
+        string semanticsShared = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Semantics", "Contract");
+        string mafCompilationShared = Path.Combine(KuroeRoot, "Engine", "Maf", "Compilation", "Contract");
+        string mafDefinition = Path.Combine(KuroeRoot, "Engine", "Maf", "Definition", "Core");
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
-        string flow = Path.Combine(KuroeRoot, "Flow");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
 
         string shared = Path.Combine(
             KuroeRoot,
-            "Maf",
+            "Engine", "Maf",
             "Compilation",
             "Contract",
             "Kuroe.Maf.Compilation.Contract.csproj");
         string compilation = Path.Combine(
             KuroeRoot,
-            "Maf",
+            "Engine", "Maf",
             "Compilation",
             "Core",
             "Kuroe.Maf.Compilation.csproj");
@@ -136,8 +136,8 @@ public sealed class MafBoundaryTests
     [Fact(DisplayName = "流程区域不含 Maf")]
     public void FlowAreaStaysFreeOfMaf()
     {
-        string flow = Path.Combine(KuroeRoot, "Flow");
-        string maf = Path.Combine(KuroeRoot, "Maf");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
+        string maf = Path.Combine(KuroeRoot, "Engine", "Maf");
 
         Assert.NotEmpty(ProjectFiles(flow));
         foreach (string project in ProjectFiles(flow))
@@ -151,8 +151,8 @@ public sealed class MafBoundaryTests
     [Fact(DisplayName = "Maf 流程实现不引用图流程区域")]
     public void MafFlowAreaStaysFreeOfGraphFlowArea()
     {
-        string maf = Path.Combine(KuroeRoot, "Maf");
-        string flow = Path.Combine(KuroeRoot, "Flow");
+        string maf = Path.Combine(KuroeRoot, "Engine", "Maf");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
 
         Assert.NotEmpty(ProjectFiles(maf));
         foreach (string project in ProjectFiles(maf))
@@ -168,13 +168,13 @@ public sealed class MafBoundaryTests
     {
         string[] assembly =
         [
-            Path.Combine(KuroeRoot, "Host", "FlowIntegration", "Maf", "Core"),
+            Path.Combine(KuroeRoot, "Engine", "Host", "FlowIntegration", "Maf", "Core"),
         ];
         string[] host =
         [
-            Path.Combine(KuroeRoot, "Host", "Composition"),
-            Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow"),
-            Path.Combine(KuroeRoot, "Host", "Assistant"),
+            Path.Combine(KuroeRoot, "Engine", "Host", "Composition"),
+            Path.Combine(KuroeRoot, "Engine", "Host", "FlowIntegration", "GraphFlow"),
+            Path.Combine(KuroeRoot, "Engine", "Host", "Assistant"),
         ];
 
         foreach (string directory in assembly)

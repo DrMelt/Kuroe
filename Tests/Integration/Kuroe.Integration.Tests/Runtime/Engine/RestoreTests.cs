@@ -5,14 +5,14 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>可恢复的中断：收口后自动暂停，恢复时从记录继续；恢复数据持久保留，恢复可用性不由控制动作改变。</summary>
+/// <summary>可恢复的中断：收口后自动暂停，恢复时从记录继续；恢复载荷随执行数据持久保留，恢复可用性不由控制动作改变。</summary>
 public sealed class RestoreTests
 {
     [Fact(DisplayName = "可恢复失败暂停任务恢复时继续")]
     public void ARestorableFailurePausesTheTaskAndResumeRestores()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -63,11 +63,11 @@ public sealed class RestoreTests
         Assert.Equal(ExecutionState.Interrupted, done.View.Steps[0].Executions[0].State);
     }
 
-    [Fact(DisplayName = "重启加载带恢复数据的中断任务并沿用来源执行")]
+    [Fact(DisplayName = "重启加载带恢复载荷的中断任务并沿用来源执行")]
     public async Task RestartLoadsARestorableInterruptionAndResumeRestoresTheSource()
     {
         using TestEnvironment first = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
-        first.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        first.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         first.Runner.Gate.HoldAll();
         TaskId id = first.Submit("目标");
         first.Wait(id, snapshot => snapshot.LiveExecutions > 0);
@@ -94,11 +94,11 @@ public sealed class RestoreTests
         Assert.Contains(restored.Executions, execution => execution.Snapshot().ContinuedFrom == source);
     }
 
-    [Fact(DisplayName = "成功执行保留恢复数据")]
-    public void ASuccessfulExecutionKeepsRestoreData()
+    [Fact(DisplayName = "成功执行保留执行数据")]
+    public void ASuccessfulExecutionKeepsExecutionData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
 
         TaskId id = environment.Submit("目标");
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
@@ -108,20 +108,20 @@ public sealed class RestoreTests
             new ExecutionId(environment.Registry.Find(id).ThrowIfError().Executions[0].Id.Value))
             .Snapshot();
         Assert.Equal(ExecutionState.Succeeded, execution.State);
-        Assert.True(execution.HasRestoreData);
+        Assert.True(execution.Data?.Find("test") is not null);
     }
 
     [Fact(DisplayName = "恢复失败可从来源数据重试")]
     public void AFailedRestoreCanRetryFromTheSourceData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
         environment.Wait(id, snapshot => snapshot.State == TaskState.Paused);
 
-        environment.Runner.RestoreData = null;
+        environment.Runner.Payloads.Clear();
         environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Paused);
 
@@ -148,11 +148,11 @@ public sealed class RestoreTests
         environment.Tasks.ResumeTask(id).AssertErrorCode(FlowErrorCodes.TaskNotPaused);
     }
 
-    [Fact(DisplayName = "停止执行中断并保留恢复数据")]
-    public void StoppingAnExecutionInterruptsItAndKeepsTheRestoreData()
+    [Fact(DisplayName = "停止执行中断并保留执行数据")]
+    public void StoppingAnExecutionInterruptsItAndKeepsTheExecutionData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("目标");
@@ -170,11 +170,11 @@ public sealed class RestoreTests
         var task = environment.Registry.Find(id).ThrowIfError();
         Kernel.Execution.Contract.State.ExecutionSnapshot stopped = task.Executions.Single(candidate => candidate.Id == execution).Snapshot();
         Assert.Equal(ExecutionState.Interrupted, stopped.State);
-        Assert.NotNull(stopped.RestoreData);
+        Assert.NotNull(stopped.Data.Find("test"));
         Assert.True(Assert.Single(paused.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
 
         environment.Runner.Gate.ClearHolds();
-        environment.Runner.RestoreData = null;
+        environment.Runner.Payloads.Clear();
         environment.Tasks.ResumeTask(id).ThrowIfError();
         environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
     }
@@ -183,7 +183,7 @@ public sealed class RestoreTests
     public void AQueuedExecutionRestartsAfterPauseAndResume()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ManyRootsFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("目标");
@@ -216,17 +216,13 @@ public sealed class RestoreTests
     public void AFailedRestoreThatConsumedRequestsRetriesFromTheSourceData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
         Assert.Equal(TaskState.Paused, environment.Wait(id, snapshot => snapshot.State == TaskState.Paused).State);
 
-        environment.Runner.RestoreData = null;
-        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
-            1,
-            0,
-            Kernel.Execution.Contract.Usage.TokenUsage.None);
+        environment.Runner.Payloads.Clear();
         environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot paused = environment.Wait(id, snapshot =>
             snapshot.State == TaskState.Paused
@@ -236,14 +232,10 @@ public sealed class RestoreTests
         WorkTask task = environment.Registry.Find(id).ThrowIfError();
         Kernel.Execution.Contract.State.ExecutionSnapshot second = task.Executions[^1].Snapshot();
         Assert.NotNull(second.ContinuedFrom);
-        Assert.Null(second.RestoreData);
+        Assert.Null(second.Data.Find("test"));
         Assert.True(Assert.Single(paused.View.Steps, step => step.State == FlowItemState.Blocked).CanRestore);
 
         environment.Runner.FailsWhen = null;
-        environment.Runner.Usage = new Kernel.Execution.Contract.Usage.ExecutionUsage(
-            0,
-            0,
-            Kernel.Execution.Contract.Usage.TokenUsage.None);
         environment.Tasks.ResumeTask(id).ThrowIfError();
         TaskSnapshot done = environment.Wait(id, snapshot => snapshot.State == TaskState.Done);
 
@@ -256,7 +248,7 @@ public sealed class RestoreTests
     public void APendingTargetSurvivesResumeAlongsideARestore()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.ParallelRootFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "先失败";
         environment.Runner.Gate.Hold(NodePath.Of("后完成"));
 
@@ -273,11 +265,11 @@ public sealed class RestoreTests
         Assert.Contains(environment.Runner.Started, execution => execution.Input.Node.Label.Value == "下游");
     }
 
-    [Fact(DisplayName = "终止运行中的恢复保留恢复数据")]
-    public void TerminatingARunningRestoreKeepsRestoreData()
+    [Fact(DisplayName = "终止运行中的恢复保留执行数据")]
+    public void TerminatingARunningRestoreKeepsExecutionData()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -301,13 +293,13 @@ public sealed class RestoreTests
                 .All(entry => entry.State != ExecutionState.Running));
 
         var task = environment.Registry.Find(id).ThrowIfError();
-        Assert.Contains(task.Executions, execution => execution.Snapshot().RestoreData is not null);
+        Assert.Contains(task.Executions, execution => execution.Snapshot().Data.Find("test") is not null);
         Kernel.Execution.Contract.State.ExecutionSnapshot terminatedExecution = task
             .Executions
             .Single(execution => execution.Id == running)
             .Snapshot();
         Assert.Equal(ExecutionState.Interrupted, terminatedExecution.State);
-        Assert.NotNull(terminatedExecution.RestoreData);
+        Assert.NotNull(terminatedExecution.Data.Find("test"));
         Assert.DoesNotContain(terminated.View.Steps, step => step.State == FlowItemState.Blocked);
         environment.Tasks.ResumeTask(id).AssertErrorCode(FlowErrorCodes.TaskTerminated);
 
@@ -318,7 +310,7 @@ public sealed class RestoreTests
     public void RestorePreparationRunsOnceForSnapshotsAndDispatch()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -345,7 +337,7 @@ public sealed class RestoreTests
     public void RestoreInheritsSubmittedPorts()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
 
         TaskId id = environment.Submit("目标");
@@ -366,7 +358,7 @@ public sealed class RestoreTests
     public void ResumeDuringAHeldExecutionDoesNotPauseAgain()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow);
-        environment.Runner.RestoreData = new Kernel.Execution.Contract.Restore.ExecutionRestoreState("test", "state");
+        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = _ => true;
         environment.Runner.Gate.HoldAll();
         environment.Runner.IgnoreCancellationWhileHeld = true;
