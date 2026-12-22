@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart TD
-    Surface["工具面与工具配置<br>Kuroe/Host/Ability/Tool/{Surface,Json}"]
-    FileAccess["文件访问<br>Kuroe/Host/Ability/Tool/FileAccess"]
-    CommandTools["命令工具<br>Kuroe/Host/Ability/Tool/Implementation/{Command,Dotnet,Git}"]
-    Implementation["工具实现<br>Kuroe/Host/Ability/Tool/Implementation/{ContractTool,File,KuroeInfo,Source,Time,ToolSchema}"]
+    Surface["工具面与工具配置<br>Kuroe/Engine/Host/Ability/Tool/{Surface,Json}"]
+    FileAccess["文件访问<br>Kuroe/Engine/Host/Ability/Tool/FileAccess"]
+    CommandTools["命令工具<br>Kuroe/Engine/Host/Ability/Tool/Implementation/{Command,Dotnet,Git}"]
+    Implementation["工具实现<br>Kuroe/Engine/Host/Ability/Tool/Implementation/{ContractTool,File,KuroeInfo,Source,Time,ToolSchema}"]
     FileAccess --> Surface
     CommandTools --> Surface
     CommandTools --> FileAccess

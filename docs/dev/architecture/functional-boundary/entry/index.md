@@ -4,8 +4,8 @@
 
 ```mermaid
 flowchart TD
-    Console["交互终端<br>Kuroe/Console"]
-    Cli["命令行<br>Kuroe/Cli"]
+    Console["交互终端<br>Kuroe/Entry/Console"]
+    Cli["命令行<br>Kuroe/Entry/Cli"]
 ```
 
 | 子域 | 项目 | 文件 |

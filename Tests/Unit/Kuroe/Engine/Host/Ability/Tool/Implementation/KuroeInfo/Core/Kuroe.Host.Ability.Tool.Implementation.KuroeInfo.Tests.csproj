@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\KuroeInfo\Core\Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Platform\Kuroe.Host.Platform.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
+    <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Flow\Control\Core\Kuroe.Flow.Control.csproj" />
+    <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+    </ItemGroup>
+</Project>

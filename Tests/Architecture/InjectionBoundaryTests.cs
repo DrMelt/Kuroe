@@ -11,8 +11,8 @@ public sealed class InjectionBoundaryTests
     {
         string[] roots =
         [
-            Path.Combine(KuroeRoot, "Flow"),
-            Path.Combine(KuroeRoot, "Maf"),
+            Path.Combine(KuroeRoot, "Engine", "Flow"),
+            Path.Combine(KuroeRoot, "Engine", "Maf"),
         ];
 
         foreach (string root in roots)
@@ -29,7 +29,7 @@ public sealed class InjectionBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "GraphFlow",
             "Core",

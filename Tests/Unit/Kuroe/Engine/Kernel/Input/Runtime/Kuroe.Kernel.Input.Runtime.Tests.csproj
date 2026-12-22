@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="ErrorOr" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Input\Runtime\Kuroe.Kernel.Input.Runtime.csproj" />
+    <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Input\Contract\Kuroe.Kernel.Input.Contract.csproj" />
+    <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+    <ProjectReference Include="..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+  </ItemGroup>
+
+</Project>

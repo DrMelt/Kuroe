@@ -9,21 +9,21 @@ public sealed class AssistantBoundaryTests
     [Fact(DisplayName = "对话宿主只依赖代码流程不依赖图控制")]
     public void DialogueHostDependsOnCodeFlowNotGraphControl()
     {
-        string project = Path.Combine(KuroeRoot, "Host", "Assistant", "Core", "Kuroe.Host.Assistant.csproj");
+        string project = Path.Combine(KuroeRoot, "Engine", "Host", "Assistant", "Core", "Kuroe.Host.Assistant.csproj");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control", "Core")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Compilation", "Contract")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow", "Compilation", "Contract")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "FlowDescription")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "FlowDescription")));
     }
 
     [Fact(DisplayName = "助手把对话宿主与其代码流程分开")]
     public void AssistantSeparatesDialogueHostingFromItsCodeFlow()
     {
-        string core = Path.Combine(KuroeRoot, "Host", "Assistant", "Core");
+        string core = Path.Combine(KuroeRoot, "Engine", "Host", "Assistant", "Core");
         string dialogue = Path.Combine(core, "Dialogue");
         string flow = Path.Combine(dialogue, "Flow");
 

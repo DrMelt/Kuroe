@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ApiHub" />
+        <PackageReference Include="ApiHub.Json" />
+        <PackageReference Include="ApiHub.Contract" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Ability\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\Time\Core\Kuroe.Host.Ability.Tool.Implementation.Time.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\File\Core\Kuroe.Host.Ability.Tool.Implementation.File.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\Git\Core\Kuroe.Host.Ability.Tool.Implementation.Git.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\Dotnet\Core\Kuroe.Host.Ability.Tool.Implementation.Dotnet.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\Command\Json\Kuroe.Host.Ability.Tool.Implementation.Command.Json.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\ContractTool\Core\Kuroe.Host.Ability.Tool.Implementation.ContractTool.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\KuroeInfo\Core\Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\ToolSchema\Core\Kuroe.Host.Ability.Tool.Implementation.ToolSchema.csproj" />
+        <ProjectReference Include="..\..\Platform\Kuroe.Host.Platform.csproj" />
+        <ProjectReference Include="..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\FileSystem\Core\FileSystem.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
+
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Record\Contract\Kuroe.Kernel.TaskModel.Record.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\Serialization\Contract\Kuroe.Kernel.TaskModel.Persistence.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\FileSystem\Contract\Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\Restoring\Core\Kuroe.Kernel.TaskModel.Persistence.Restoring.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\Restoring\Contract\Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\Saving\Core\Kuroe.Kernel.TaskModel.Persistence.Saving.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\Saving\Contract\Kuroe.Kernel.TaskModel.Persistence.Saving.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\FileSystem\Core\Kuroe.Kernel.TaskModel.Persistence.FileSystem.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Persistence\Serialization\Json\Core\Kuroe.Kernel.TaskModel.Persistence.Serialization.Json.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Runtime\Kuroe.Kernel.TaskModel.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Control\Runtime\Kuroe.Kernel.Control.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Input\Contract\Kuroe.Kernel.Input.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Input\Runtime\Kuroe.Kernel.Input.Runtime.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Execution\Core\Kuroe.Kernel.Execution.csproj" />
+        <ProjectReference Include="..\..\Ability\Runner\Contract\Kuroe.Host.Ability.Runner.Contract.csproj" />
+        <ProjectReference Include="..\..\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Kernel\Control\Contract\Kuroe.Kernel.Control.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Host.Composition.Tests" />
+    </ItemGroup>
+</Project>

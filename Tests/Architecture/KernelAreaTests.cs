@@ -45,7 +45,7 @@ public sealed class KernelAreaTests
         string input = Path.Combine(KernelRoot, "Input");
         string[] forbidden =
         [
-            Path.Combine(KuroeRoot, "Flow"),
+            Path.Combine(KuroeRoot, "Engine", "Flow"),
             Path.Combine(AbilityRoot, "Node"),
             Path.Combine(KernelRoot, "Execution"),
             Path.Combine(KernelRoot, "Control"),

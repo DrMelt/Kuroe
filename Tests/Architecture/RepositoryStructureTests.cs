@@ -52,9 +52,9 @@ public sealed class RepositoryStructureTests
 
             Assert.NotEmpty(references);
             Assert.DoesNotContain(references, reference =>
-                IsUnder(reference, Path.Combine(KuroeRoot, "Host", "Composition", "Core")));
+                IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Host", "Composition", "Core")));
             Assert.DoesNotContain(references, reference =>
-                IsUnder(reference, Path.Combine(KuroeRoot, "Host", "Assistant")));
+                IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Host", "Assistant")));
         }
     }
 
@@ -138,13 +138,13 @@ public sealed class RepositoryStructureTests
         }
 
         // 宿主共享契约提供路径规则与宿主视图，任何共享层都可引用
-        string platform = Path.Combine(KuroeRoot, "Host", "Platform");
+        string platform = Path.Combine(KuroeRoot, "Engine", "Host", "Platform");
         if (Directory.Exists(platform))
         {
             directories.Add(platform);
         }
 
-        string description = Path.Combine(KuroeRoot, "FlowDescription");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription");
         if (Directory.Exists(description))
         {
             directories.AddRange(Directory
@@ -159,7 +159,7 @@ public sealed class RepositoryStructureTests
             Path.Combine("Record", "Contract"),
         })
         {
-            string directory = Path.Combine(KuroeRoot, "Flow", relative);
+            string directory = Path.Combine(KuroeRoot, "Engine", "Flow", relative);
             if (Directory.Exists(directory))
             {
                 directories.Add(directory);

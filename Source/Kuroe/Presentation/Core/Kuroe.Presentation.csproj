@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Contract\Kuroe.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\Application\Contract\Kuroe.Application.Contract.csproj" />
+    </ItemGroup>
+
+</Project>

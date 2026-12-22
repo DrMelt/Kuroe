@@ -4,9 +4,9 @@
 
 ```mermaid
 flowchart TD
-    Runtime["运行期<br>Kuroe/Kernel/{Control,Input}/Runtime<br>Kuroe/Kernel/Execution/Core<br>Kuroe/Kernel/TaskModel/Runtime"]
-    Archive["任务存档<br>Kuroe/Kernel/TaskModel/Persistence"]
-    Contracts["契约<br>Kuroe/Kernel/{Control,Input}/Contract<br>Kuroe/Kernel/Execution/{Contract,Record}<br>Kuroe/Kernel/Presentation/Contract<br>Kuroe/Kernel/Serialization/Contract<br>Kuroe/Kernel/TaskModel/{Contract,Record,Presentation}"]
+    Runtime["运行期<br>Kuroe/Engine/Kernel/{Control,Input}/Runtime<br>Kuroe/Engine/Kernel/Execution/Core<br>Kuroe/Engine/Kernel/TaskModel/Runtime"]
+    Archive["任务存档<br>Kuroe/Engine/Kernel/TaskModel/Persistence"]
+    Contracts["契约<br>Kuroe/Engine/Kernel/{Control,Input}/Contract<br>Kuroe/Engine/Kernel/Execution/{Contract,Record}<br>Kuroe/Engine/Kernel/Presentation/Contract<br>Kuroe/Engine/Kernel/Serialization/Contract<br>Kuroe/Engine/Kernel/TaskModel/{Contract,Record,Presentation}"]
     Runtime --> Contracts
     Runtime --> Archive
     Archive --> Contracts
