@@ -3,9 +3,9 @@ using Process;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Command;
 
@@ -201,7 +201,7 @@ internal sealed class CommandExecutionRunner(
         int outputChars,
         bool truncated,
         string? detail) =>
-        _data.PublishReport(CommandReportCodec.Encode(new CommandExecutionReportPayload(
+        _data.Put(CommandReportCodec.Encode(new CommandExecutionReportPayload(
             phase,
             parameters.Program,
             arguments,

@@ -4,10 +4,10 @@ using Kuroe.Kernel.Execution.Contract;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Ability.Runner.Llm.Usage;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Execution;
 
@@ -38,19 +38,7 @@ internal sealed class LlmExecutionRunner(
     public ExecutorIdentity Executor => _data.Executor;
 
     /// <inheritdoc/>
-    public ExecutionData Data
-    {
-        get
-        {
-            ExecutionData current = _data.Data;
-
-            return current with
-            {
-                Custom = LlmExecutionDataCodec.Encode(Usage),
-                Restore = _restoreData,
-            };
-        }
-    }
+    public ExecutionData Data => _data.Data.Put(LlmExecutionDataCodec.Encode(Usage));
 
     /// <inheritdoc/>
     public event Action? DataChanged
@@ -59,12 +47,14 @@ internal sealed class LlmExecutionRunner(
         remove => _data.DataChanged -= value;
     }
 
-    /// <summary>执行一次 Llm 请求，按产出契约补发要求。恢复数据存在时从上次中断处继续，会话种子存在时接续上一轮历史。</summary>
+    /// <summary>执行一次 Llm 请求，按产出契约补发要求。恢复载荷存在时从上次中断处继续，会话种子存在时接续上一轮历史。</summary>
     public async Task<ErrorOr<ExecutionOutput>> ExecuteAsync(
         CancellationToken cancellationToken)
     {
         LlmAgentSessionPayload? seeded = null;
-        if (_restored is null && _parameters.ConversationSeed is { } seed)
+        if (_restored is null
+            && _parameters.ConversationSeed is { } seedData
+            && seedData.Find(AgentSessionCodec.Format) is { } seed)
         {
             try
             {
@@ -171,7 +161,7 @@ internal sealed class LlmExecutionRunner(
         return outputs;
     }
 
-    /// <summary>按会话当前状态留下恢复数据；历史不能继续时丢弃尚未收口的一轮并通知。</summary>
+    /// <summary>按会话当前状态留下恢复载荷；历史不能继续时丢弃尚未收口的一轮并通知。</summary>
     private async Task CaptureInterruptedRound(IConversation session)
     {
         if (!await CaptureRestoreData(session, CancellationToken.None).ConfigureAwait(false))
@@ -182,7 +172,7 @@ internal sealed class LlmExecutionRunner(
         }
     }
 
-    /// <summary>按会话当前状态记下恢复数据，返回是否得到可继续的历史。</summary>
+    /// <summary>按会话当前状态记下恢复载荷，返回是否得到可继续的历史。</summary>
     private async Task<bool> CaptureRestoreData(IConversation session, CancellationToken cancellationToken)
     {
         try
@@ -192,13 +182,21 @@ internal sealed class LlmExecutionRunner(
                 .ConfigureAwait(false);
 
             _restoreData = state is null ? null : AgentSessionCodec.Encode(state);
-            _data.SetRestore(_restoreData);
+            if (_restoreData is { } restore)
+            {
+                _data.Put(restore);
+            }
+            else
+            {
+                _data.Remove(AgentSessionCodec.Format);
+            }
 
             return state is not null;
         }
         catch (Exception)
         {
             _restoreData = null;
+            _data.Remove(AgentSessionCodec.Format);
 
             return false;
         }
@@ -221,12 +219,12 @@ internal sealed class LlmExecutionRunner(
         return errors;
     }
 
-    /// <summary>写出当前报告，报告变化经执行变更通知转给订阅者。</summary>
+    /// <summary>写出当前报告载荷，数据变化经执行变更通知转给订阅者。</summary>
     private void Publish(ExecutionReportPhase phase, bool resumable, string? detail)
     {
         ExecutionStatus status = _requests.ReadStatus();
 
-        _data.PublishReport(LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
+        _data.Put(LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
             phase,
             _parameters.Model,
             _parameters.Tools.Count,

@@ -34,7 +34,7 @@ public enum ExecutionInterruption
     /// <summary>执行在启动前被中断，不构成一次失败尝试。</summary>
     NotStarted,
 
-    /// <summary>执行已启动并留下可恢复的恢复数据。</summary>
+    /// <summary>执行已启动并留下可恢复的恢复载荷。</summary>
     Restorable,
 
     /// <summary>执行被中断，没有可用于恢复的数据，恢复时重新派发该节点。</summary>
@@ -367,7 +367,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
         RestorePlan? Restore = null,
         bool Restart = false);
 
-    /// <summary>执行收口：中断先尝试建立恢复计划，中断但没有恢复数据的节点记恢复重派意图，失败与未收口停驻阻塞，
+    /// <summary>执行收口：中断先尝试建立恢复计划，中断但没有恢复载荷的节点记恢复重派意图，失败与未收口停驻阻塞，
     /// 通过后发布产出并给出下游通知。接收器先经 <see cref="RuntimeExecutable.ReleaseActive"/> 再进入。终止任务的收口只通知等待方，不再阻塞或发布。
     /// 执行属于旧实例时临时切换到旧实例记录收口，完成后恢复当前实例。</summary>
     public SettlePlan Settle(RuntimeExecutable node, GraphExecution execution)
@@ -776,7 +776,7 @@ internal sealed class TaskRuntime : INodeContext, INodeRestoreContext, IRuntimeC
                 .Select(container => container.Path)];
 
 
-    /// <summary>一个可执行的恢复计划：停住的节点、提供恢复数据的来源执行与已装配的恢复。</summary>
+    /// <summary>一个可执行的恢复计划：停住的节点、提供恢复载荷的来源执行与已装配的恢复。</summary>
     public sealed record RestorePlan(
         NodePath Blocked,
         GraphExecution Source,

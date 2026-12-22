@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Serialization.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.File;
 
@@ -61,6 +61,18 @@ internal static class FileReportCodec
                 payload,
                 FileExecutionReportJson.WriteOptions.GetTypeInfo(typeof(FileExecutionReportPayload))));
 
+    /// <summary>从执行数据取出指定格式的文件执行报告并读回。</summary>
+    internal static FileExecutionReportPayload Read(ExecutionData data, string format)
+    {
+        if (format is not (FileExecutionReports.ReadFormat or FileExecutionReports.WriteFormat))
+        {
+            throw new FormatException($"不支持的文件执行报告格式 {format}。");
+        }
+
+        return Decode(data.Find(format)
+            ?? throw new FormatException($"执行数据没有格式为 {format} 的载荷。"));
+    }
+
     /// <summary>从执行报告读回，格式不属于文件执行报告时失败。</summary>
     internal static FileExecutionReportPayload Decode(ExecutionPayload report)
     {
@@ -69,10 +81,17 @@ internal static class FileReportCodec
             throw new FormatException($"不支持的文件执行报告格式 {report.Format}。");
         }
 
-        return JsonSerializer.Deserialize(
-            report.Payload,
-            FileExecutionReportJson.Default.FileExecutionReportPayload)
-            ?? throw new FormatException("文件执行报告为空。");
+        try
+        {
+            return JsonSerializer.Deserialize(
+                report.Payload,
+                FileExecutionReportJson.Default.FileExecutionReportPayload)
+                ?? throw new FormatException("文件执行报告为空。");
+        }
+        catch (JsonException exception)
+        {
+            throw new FormatException($"文件执行报告无法读取：{exception.Message}", exception);
+        }
     }
 }
 

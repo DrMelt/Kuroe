@@ -1,6 +1,5 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.TestSupport;
 using Xunit;
@@ -80,7 +79,7 @@ public sealed class FileExecutionPresentationProviderTests
             Detail: null));
 
         ErrorOr<FlowPresentationSection> section =
-            Reader.Section(ExecutionSnapshots.With(FileExecutionReports.ReadExecutor, new ExecutionData(Report: report)));
+            Reader.Section(ExecutionSnapshots.With(FileExecutionReports.ReadExecutor, ExecutionData.Of(report)));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -99,13 +98,13 @@ public sealed class FileExecutionPresentationProviderTests
             Detail: null));
 
         ErrorOr<FlowPresentationSection> section =
-            Writer.Section(ExecutionSnapshots.With(FileExecutionReports.WriteExecutor, new ExecutionData(Report: report)));
+            Writer.Section(ExecutionSnapshots.With(FileExecutionReports.WriteExecutor, ExecutionData.Of(report)));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
-    [Fact(DisplayName = "报告未记录按格式错误报出")]
-    public void AnUnrecordedReportIsAFormatError()
+    [Fact(DisplayName = "缺少报告载荷按格式错误报出")]
+    public void AMissingReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> read = Reader.Section(
             ExecutionSnapshots.With(FileExecutionReports.ReadExecutor));
@@ -122,7 +121,7 @@ public sealed class FileExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Reader.Section(
             ExecutionSnapshots.With(
                 FileExecutionReports.ReadExecutor,
-                new ExecutionData(Report: new ExecutionPayload(FileExecutionReports.ReadFormat, "不是 JSON"))));
+                ExecutionData.Of(new ExecutionPayload(FileExecutionReports.ReadFormat, "不是 JSON"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -130,12 +129,12 @@ public sealed class FileExecutionPresentationProviderTests
     private static FlowPresentationSection Read(FileExecutionReportPayload payload) =>
         Decoded(Reader.Section(ExecutionSnapshots.With(
             FileExecutionReports.ReadExecutor,
-            new ExecutionData(Report: FileReportCodec.EncodeRead(payload)))));
+            ExecutionData.Of(FileReportCodec.EncodeRead(payload)))));
 
     private static FlowPresentationSection Write(FileExecutionReportPayload payload) =>
         Decoded(Writer.Section(ExecutionSnapshots.With(
             FileExecutionReports.WriteExecutor,
-            new ExecutionData(Report: FileReportCodec.EncodeWrite(payload)))));
+            ExecutionData.Of(FileReportCodec.EncodeWrite(payload)))));
 
     private static FlowPresentationSection Decoded(ErrorOr<FlowPresentationSection> section)
     {

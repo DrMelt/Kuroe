@@ -4,9 +4,9 @@ using FileSystem.Contract;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.File;
 
@@ -101,7 +101,7 @@ internal abstract class FileExecutionRunner(
             rejection,
             detail);
 
-        _data.PublishReport(_executor == FileExecutionReports.ReadExecutor
+        _data.Put(_executor == FileExecutionReports.ReadExecutor
             ? FileReportCodec.EncodeRead(payload)
             : FileReportCodec.EncodeWrite(payload));
     }

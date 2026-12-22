@@ -6,7 +6,6 @@ using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Host.Ability.Runner.Llm.Usage;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -91,7 +90,7 @@ public sealed class RestartPresentationTests
             restarted.Snapshot(id).Executions,
             candidate => candidate.Request.Executor == LlmExecutionReports.Executor);
 
-        Assert.Equal(LlmUsage, LlmExecutionData.Decode(execution.Data.Custom!));
+        Assert.Equal(LlmUsage, LlmExecutionData.Decode(execution.Data.Find(LlmExecutionData.Format)!));
         ExecutionOutput output = execution.Output ?? throw new InvalidOperationException("Llm 执行没有产出。");
         Assert.Contains(output.Values, value => value.Port.Value == "结论" && value.Text == "结论产出");
     }
@@ -128,8 +127,8 @@ public sealed class RestartPresentationTests
             leases: _leases,
             realRunners: true,
             time: _clock);
-        environment.Runner.CustomData = LlmExecutionData.Encode(LlmUsage);
-        environment.Runner.ReportFor = ReportFor;
+        environment.Runner.Payloads.Add(LlmExecutionData.Encode(LlmUsage));
+        environment.Runner.Payloads.Add(new ExecutionPayload(LlmFormat, LlmPayload));
 
         TaskId id = environment.Submit("重启验证");
         environment.Wait(id, snapshot => environment.Awaiting(id));
@@ -181,13 +180,6 @@ public sealed class RestartPresentationTests
             .OfType<FlowSectionElement.Field>()
             .Single(field => field.Name == name)
             .Value;
-
-    /// <summary>替身执行器只为 Llm 执行给出报告，其余执行器的报告由各自运行器写出。</summary>
-    /// <param name="executor">执行请求上的执行器身份。</param>
-    private static ExecutionPayload? ReportFor(ExecutorIdentity executor) =>
-        executor == LlmExecutionReports.Executor
-            ? new ExecutionPayload(LlmFormat, LlmPayload)
-            : null;
 
     /// <summary>Llm 执行报告的格式名，与本项目声明的格式一致。</summary>
     private const string LlmFormat = "llm.execution.report.v1";

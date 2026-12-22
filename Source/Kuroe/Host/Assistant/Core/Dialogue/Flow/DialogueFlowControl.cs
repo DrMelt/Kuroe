@@ -172,7 +172,7 @@ internal sealed class DialogueFlowControl(
                 _runnerFactory,
                 state.Parameters.ToExecutionParameters(
                     state.Model,
-                    previous?.Data.Restore,
+                    previous?.Data,
                     task.Executions.Count + 1,
                     int.MaxValue));
             task.AttachExecution(execution);

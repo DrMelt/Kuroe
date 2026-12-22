@@ -2,8 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Serialization.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Llm;
 
@@ -18,14 +18,14 @@ public static class LlmExecutionReports
 }
 
 /// <summary>一次 Llm 执行留下的报告：阶段、模型、工具数量、系统指令有无、
-/// 契约输出端口与仍未交回的端口、恢复数据痕迹与失败说明。用量在 Llm 执行自定义数据中。</summary>
+/// 契约输出端口与仍未交回的端口、恢复载荷痕迹与失败说明。用量在 Llm 执行数据载荷中。</summary>
 /// <param name="Phase">执行阶段。</param>
 /// <param name="Model">本次执行使用的模型，未声明时为空。</param>
 /// <param name="Tools">本次执行可用的工具数量。</param>
 /// <param name="HasSystemPrompt">本次执行是否带系统指令。</param>
 /// <param name="ContractPorts">本轮契约要求的输出端口名。</param>
 /// <param name="OutstandingPorts">仍未交回的契约输出端口名。</param>
-/// <param name="Resumable">是否留下可继续的恢复数据。</param>
+/// <param name="Resumable">是否留下可继续的恢复载荷。</param>
 /// <param name="Detail">失败说明，成功时为空。</param>
 internal sealed record LlmExecutionReportPayload(
     ExecutionReportPhase Phase,
@@ -48,6 +48,11 @@ internal static class LlmExecutionReportCodec
                 payload,
                 LlmExecutionReportJson.WriteOptions.GetTypeInfo(typeof(LlmExecutionReportPayload))));
 
+    /// <summary>从执行数据取出本格式的报告并读回。</summary>
+    internal static LlmExecutionReportPayload Read(ExecutionData data) =>
+        Decode(data.Find(LlmExecutionReports.Format)
+            ?? throw new FormatException($"执行数据没有格式为 {LlmExecutionReports.Format} 的载荷。"));
+
     /// <summary>从执行报告读回。</summary>
     internal static LlmExecutionReportPayload Decode(ExecutionPayload report)
     {
@@ -56,10 +61,17 @@ internal static class LlmExecutionReportCodec
             throw new FormatException($"不支持的 Llm 执行报告格式 {report.Format}。");
         }
 
-        return JsonSerializer.Deserialize(
-            report.Payload,
-            LlmExecutionReportJson.Default.LlmExecutionReportPayload)
-            ?? throw new FormatException("Llm 执行报告为空。");
+        try
+        {
+            return JsonSerializer.Deserialize(
+                report.Payload,
+                LlmExecutionReportJson.Default.LlmExecutionReportPayload)
+                ?? throw new FormatException("Llm 执行报告为空。");
+        }
+        catch (JsonException exception)
+        {
+            throw new FormatException($"Llm 执行报告无法读取：{exception.Message}", exception);
+        }
     }
 }
 

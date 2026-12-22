@@ -1,6 +1,6 @@
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Command.Tests;
 

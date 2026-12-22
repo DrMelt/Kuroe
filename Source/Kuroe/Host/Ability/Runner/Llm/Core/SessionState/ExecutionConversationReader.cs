@@ -8,6 +8,9 @@ namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
 public sealed class ExecutionConversationReader : IExecutionConversationReader
 {
     /// <inheritdoc/>
+    public ExecutionPayload? RestorePayload(ExecutionData data) => data.Find(AgentSessionCodec.Format);
+
+    /// <inheritdoc/>
     public Task<ErrorOr<ExecutionConversation>> ReadAsync(
         ExecutionPayload restore,
         CancellationToken cancellationToken = default) =>

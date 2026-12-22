@@ -100,11 +100,11 @@ public sealed class RunCommandTests
     public async Task DoneFlowReportsRequestsTokensAndContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.CustomData = LlmExecutionData.Encode(
+        environment.Runner.Payloads.Add(LlmExecutionData.Encode(
             new ExecutionUsage(2, 0, new TokenUsage(100, 20, 120, 80, 5))
             {
                 ContextTokens = 75,
-            });
+            }));
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);
@@ -121,7 +121,7 @@ public sealed class RunCommandTests
     public async Task AnExecutionWithoutModelRequestsHasNoUsageSummary()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.CustomData = LlmExecutionData.Encode(ExecutionUsage.None);
+        environment.Runner.Payloads.Add(LlmExecutionData.Encode(ExecutionUsage.None));
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);
@@ -135,8 +135,8 @@ public sealed class RunCommandTests
     public async Task DoneFlowReportsUnknownContext()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
-        environment.Runner.CustomData = LlmExecutionData.Encode(
-            new ExecutionUsage(1, 1, TokenUsage.None));
+        environment.Runner.Payloads.Add(LlmExecutionData.Encode(
+            new ExecutionUsage(1, 1, TokenUsage.None)));
         (RunCommand command, _, StringWriter error) = Build(environment);
 
         int code = await command.RunAsync("默认", "graph", null, ["目标=目标"]);

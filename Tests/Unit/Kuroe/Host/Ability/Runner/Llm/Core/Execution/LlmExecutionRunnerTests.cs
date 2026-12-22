@@ -1,7 +1,7 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Xunit;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tests.Execution;
 
@@ -84,7 +84,7 @@ public sealed class LlmExecutionRunnerTests
         ExecutionPayload report = LlmExecutionReportCodec.Encode(payload);
         LlmExecutionReportPayload decoded = LlmExecutionReportCodec.Decode(report);
 
-        Assert.NotEqual(ExecutionData.NotRecordedReportFormat, report.Format);
+        Assert.False(string.IsNullOrWhiteSpace(report.Format));
         Assert.Equal(payload.Phase, decoded.Phase);
         Assert.Equal(payload.Model, decoded.Model);
         Assert.Equal(payload.Tools, decoded.Tools);

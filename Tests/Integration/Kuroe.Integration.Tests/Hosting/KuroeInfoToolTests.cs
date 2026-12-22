@@ -52,11 +52,11 @@ public sealed class KuroeInfoToolTests
     public async Task GetExecutionRendersExecutionProcessAndToolEntry()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        environment.Runner.CustomData = LlmExecutionData.Encode(
+        environment.Runner.Payloads.Add(LlmExecutionData.Encode(
             new ExecutionUsage(1, 0, new TokenUsage(12, 3, 15, null, null))
             {
                 ContextTokens = 12,
-            });
+            }));
         environment.Runner.Emits = (_, recordWriter) =>
             recordWriter.AppendToolCall("file/ReadFile", "{}", "完成", false);
         TaskId id = environment.Submit("做一个测试任务");

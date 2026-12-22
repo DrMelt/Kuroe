@@ -32,7 +32,7 @@
 | 任务表现 | `IFlowPresentation`、`IFlowView`、`ITaskFlowView`、`TaskSnapshotFactory` |
 | 表现段与页面形态 | `FlowPresentationSection`、`FlowSectionElement`、`FlowPageShapes` |
 | 执行表现目录 | `IExecutionPresentationProvider`、`ExecutionPresentationCatalog` |
-| 执行报告读取与展示名 | `ExecutionReportPayload`、`ExecutionReportLabels` |
+| 执行数据转发与展示名 | `ExecutionReportPayload`、`ExecutionReportLabels` |
 | 流程记录 | `IFlowRecordSource`、`IFlowDefinitionRecord`、`IFlowStateRecord` |
 | 存档片段编解码 | `IFlowRecordCodec`、`FlowRecordData` |
 | 流程提交与恢复 | `IFlowSubmission`、`IFlowStateBinder` |
@@ -44,8 +44,8 @@
 
 节点类型只提供类型名、静态形状与实例建立，参数段按字段声明读取，节点规则由模型层给出并在流程编译时校验。执行器绑定与图节点能力由节点项目按类型提供，图流程与 MAF 各自注册所需能力。
 
-新增执行器时在运行器项目声明执行器身份与报告格式，运行器实现执行数据来源并写出可解码的报告与需要保留的自定义数据、恢复数据，节点项目的绑定填入该身份；装配结果与执行请求都带上身份，不留缺省值。需要写入过程记录时再声明记录格式。同一项目另提供该身份的执行表现提供者，只认自己的报告格式与负载形状，随项目登记进执行表现目录。
+新增执行器时在运行器项目声明执行器身份与自己使用的载荷格式，运行器实现执行数据来源并按需写入或移除载荷，节点项目的绑定填入该身份；装配结果与执行请求都带上身份，不留缺省值。需要写入过程记录时再声明记录格式。同一项目另提供该身份的执行表现提供者，按自己认识的格式读取执行数据，随项目登记进执行表现目录。需要恢复时由同一工厂实现 `IExecutionRestorer`，按自己的格式取出恢复载荷。
 
-执行器报告、自定义数据与恢复数据共用 `ExecutionData` 的三部分载荷，载荷形状为 `ExecutionPayload`。格式名与负载编解码归执行器项目，中央序列化只保存格式名与负载。存档读取要求执行器身份与执行数据都存在，恢复时按记录重建，见[执行模型](execution.md)与[存档与持久化](persistence/index.md)。
+`ExecutionData` 是格式化载荷的数组，每项形状为 `ExecutionPayload`，不固定用途字段；执行数据包含哪些格式由执行器项目决定。格式名与负载编解码归执行器项目，中央序列化只保存格式名与负载。存档读取要求执行器身份与执行数据都存在，恢复时按记录重建，见[执行模型](execution.md)与[存档与持久化](persistence/index.md)。
 
 工具以 `ToolFunction` 给出定义与调用体，以 `IToolSource` 在装配期提供定义并在运行期按执行上下文创建函数。文件配置的工具由装配层读出配置文档，经 `IToolConfigFormat` 解释成配置工具，格式注册到工具配置格式注册表，注册必须显式，同标识注册原位替换，注册序不变。

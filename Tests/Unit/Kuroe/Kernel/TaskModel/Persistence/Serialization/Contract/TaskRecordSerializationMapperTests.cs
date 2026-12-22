@@ -102,24 +102,22 @@ public sealed class TaskRecordSerializationMapperTests
         Assert.Equal("值", failure.Metadata!["键"]);
     }
 
-    [Fact(DisplayName = "写出时补上缺失的未记录报告并可读回")]
-    public void MissingReportIsNormalizedOnWrite()
+    [Fact(DisplayName = "空执行数据可往返")]
+    public void EmptyDataRoundTrips()
     {
         TaskRecord record = Record();
-        TaskRecord withoutReport = record with
+        TaskRecord withoutData = record with
         {
             Executions =
             [
-                record.Executions[0] with { Data = new ExecutionData() },
+                record.Executions[0] with { Data = new ExecutionData([]) },
                 .. record.Executions.Skip(1),
             ],
         };
 
-        TaskRecord loaded = RoundTrip(withoutReport);
-        ExecutionData data = loaded.Executions[0].Data;
+        TaskRecord loaded = RoundTrip(withoutData);
 
-        Assert.Equal(ExecutionData.NotRecordedReportFormat, data.Report!.Format);
-        Assert.False(data.IsReportRecorded);
+        Assert.True(loaded.Executions[0].Data.IsEmpty);
     }
 
     [Fact(DisplayName = "转换文档使用当前版本")]

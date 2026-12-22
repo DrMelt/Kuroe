@@ -4,29 +4,29 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>执行器上报的自定义数据进入执行快照，运行中为当前值，收口后为最终值。</summary>
+/// <summary>执行器写出的执行数据进入执行快照，运行中为当前值，收口后为最终值。</summary>
 public sealed class ExecutionUsageTests
 {
-    [Fact(DisplayName = "运行器自定义数据进入执行快照")]
-    public void RunnerCustomDataReachesTheExecutionSnapshot()
+    [Fact(DisplayName = "运行器执行数据进入执行快照")]
+    public void RunnerDataReachesTheExecutionSnapshot()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
         ExecutionPayload data = new("test.data.v1", """{"requests":3}""");
-        environment.Runner.CustomData = data;
+        environment.Runner.Payloads.Add(data);
 
         TaskId id = environment.Submit("统计用量");
         TaskSnapshot done = environment.Settle(id);
 
         ExecutionSnapshot execution = Assert.Single(environment.GraphExecutions(done, 0));
-        Assert.Equal(data, execution.Data!.Custom);
+        Assert.Equal(data, execution.Data!.Find(data.Format));
     }
 
-    [Fact(DisplayName = "执行运行期间自定义数据可见")]
-    public void RunnerCustomDataIsVisibleWhileTheExecutionRuns()
+    [Fact(DisplayName = "执行运行期间执行数据可见")]
+    public void RunnerDataIsVisibleWhileTheExecutionRuns()
     {
         using TestEnvironment environment = TestEnvironment.Create(SingleNodeFlow);
         ExecutionPayload data = new("test.data.v1", """{"requests":1}""");
-        environment.Runner.CustomData = data;
+        environment.Runner.Payloads.Add(data);
         environment.Runner.Gate.HoldAll();
 
         TaskId id = environment.Submit("统计用量");
@@ -35,12 +35,12 @@ public sealed class ExecutionUsageTests
             snapshot => snapshot.Executions
                 .Any(execution => execution.State == ExecutionState.Running));
 
-        Assert.Equal(data, Assert.Single(environment.GraphExecutions(running, 0)).Data!.Custom);
+        Assert.Equal(data, Assert.Single(environment.GraphExecutions(running, 0)).Data!.Find(data.Format));
 
         environment.Runner.Gate.ClearHolds();
         TaskSnapshot done = environment.Settle(id);
 
-        Assert.Equal(data, Assert.Single(environment.GraphExecutions(done, 0)).Data!.Custom);
+        Assert.Equal(data, Assert.Single(environment.GraphExecutions(done, 0)).Data!.Find(data.Format));
     }
 
     /// <summary>单个执行节点。</summary>

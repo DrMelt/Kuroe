@@ -28,11 +28,11 @@ internal sealed class Session(
     /// <summary>本次对话的模型请求用量与最近一次请求的上下文。</summary>
     public ExecutionUsage Usage => _client.Usage;
 
-    /// <summary>本次执行是否从恢复数据开始。</summary>
+    /// <summary>本次执行是否从恢复载荷开始。</summary>
     public bool IsRestored => _isRestored;
 
     /// <summary>发起一轮请求，input 不为 null 时作为本轮输入写入历史。工具调用由 MAF 在同一会话内完成。
-    /// 输入先写入历史再请求，请求失败时输入仍留在历史与恢复数据里。</summary>
+    /// 输入先写入历史再请求，请求失败时输入仍留在历史与恢复载荷里。</summary>
     public async Task<ErrorOr<Success>> AskAsync(string? input, CancellationToken cancellationToken)
     {
         List<ChatMessage> messages = _history.GetMessages(_session);

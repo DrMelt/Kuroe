@@ -270,13 +270,13 @@ public sealed class AssistantPageTests
             HistoryView = new DialogueHistoryView(
                 [],
                 [new DialogueTailView("再来一轮", ExecutionState.Running, [])],
-                [Error.Failure(StubHistoryReadFailure, "恢复数据不可读。")]),
+                [Error.Failure(StubHistoryReadFailure, "恢复载荷不可读。")]),
         };
 
         IReadOnlyList<PageLine> lines = PageViews.Texts(Content(assistant).Read(AssistantPath()));
 
         PageLine error = Assert.Single(lines, line => line.Tone == Tone.Error);
-        Assert.Equal($"{AssistantLines.HistoryFailed}恢复数据不可读。", error.Text);
+        Assert.Equal($"{AssistantLines.HistoryFailed}恢复载荷不可读。", error.Text);
         Assert.Contains(lines, line => line.Text == "再来一轮");
         Assert.True(lines.ToList().IndexOf(error) < lines.ToList().FindIndex(line => line.Text == "再来一轮"));
     }

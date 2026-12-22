@@ -35,7 +35,7 @@ public sealed class GraphExecutionTests
         GraphExecutionSnapshot snapshot = execution.Snapshot();
 
         Assert.Equal(ExecutionState.Queued, snapshot.State);
-        Assert.False(snapshot.HasRestoreData);
+        Assert.True(snapshot.Data is null or { IsEmpty: true });
     }
 
     [Fact(DisplayName = "请求携带必填输出端口与说明")]
@@ -80,8 +80,8 @@ public sealed class GraphExecutionTests
         Assert.Equal("本次目标", port.Description);
     }
 
-    [Fact(DisplayName = "恢复的执行器身份与报告取自执行记录")]
-    public void RestoreTakesTheExecutorAndTheReportFromTheRecord()
+    [Fact(DisplayName = "恢复的执行器身份与执行数据取自执行记录")]
+    public void RestoreTakesTheExecutorAndTheDataFromTheRecord()
     {
         RecordingGateway gateway = new();
         ExecutionPayload report = new("flow.test.report.v1", """{"phase":"failed"}""");
@@ -94,9 +94,8 @@ public sealed class GraphExecutionTests
             TestNodeCapabilities.Build());
 
         Assert.Equal(TestNodeCapabilities.Executor, execution.Request.Executor);
-        Assert.Equal(report, execution.Unit.Snapshot().Data.Report);
-        Assert.True(execution.Unit.Snapshot().Data.IsReportRecorded);
-        Assert.Equal(report, gateway.Plan?.Data.Report);
+        Assert.Equal(report, execution.Unit.Snapshot().Data.Find(report.Format));
+        Assert.Equal(report, gateway.Plan?.Data.Find(report.Format));
     }
 
     [Fact(DisplayName = "恢复拒绝执行器身份与步骤不匹配的记录")]
@@ -112,7 +111,7 @@ public sealed class GraphExecutionTests
             TestNodeCapabilities.Build()));
     }
 
-    /// <summary>按给定执行器与报告建立一条已收口的执行记录，步骤取请求的步骤。</summary>
+    /// <summary>按给定执行器与载荷建立一条已收口的执行记录，步骤取请求的步骤。</summary>
     private static ExecutionRecord Record(
         GraphExecutionInput input,
         ExecutorIdentity executor,
@@ -126,7 +125,7 @@ public sealed class GraphExecutionTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [new ExecutionFailure("Test.Failure", "失败。")],
-            new ExecutionData(Report: report),
+            ExecutionData.Of(report),
             [],
             null,
             null);
@@ -194,7 +193,7 @@ public sealed class GraphExecutionTests
 
             public ExecutorIdentity Executor => requests.Request.Executor;
 
-            public ExecutionData Data => ExecutionData.Initial;
+            public ExecutionData Data => ExecutionData.Empty;
 
             public event Action? DataChanged
             {

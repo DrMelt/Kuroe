@@ -4,9 +4,9 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Input;
 
@@ -88,7 +88,7 @@ internal sealed class InputExecutionRunner(
         int answerChars,
         TimeSpan? waited,
         string? detail) =>
-        _data.PublishReport(InputReportCodec.Encode(new InputExecutionReportPayload(
+        _data.Put(InputReportCodec.Encode(new InputExecutionReportPayload(
             phase,
             parameters.Step.Value,
             parameters.Question,

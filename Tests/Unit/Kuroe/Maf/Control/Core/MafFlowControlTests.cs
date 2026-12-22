@@ -313,21 +313,20 @@ public sealed class MafFlowControlTests
             entry => entry.Text.Contains("可恢复阻塞", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "恢复步骤沿用来源执行的恢复数据")]
+    [Fact(DisplayName = "恢复步骤沿用来源执行的恢复载荷")]
     public async Task ResumedStepContinuesFromTheInterruptedExecution()
     {
         int created = 0;
         FakeRunnerFactory runners = new(() =>
         {
             int index = Interlocked.Increment(ref created);
-
-            return new FakeRunner
+            FakeRunner runner = new() { Block = index == 2 };
+            if (index == 2)
             {
-                Block = index == 2,
-                RestoreData = index == 2
-                    ? new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state")
-                    : null,
-            };
+                runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+            }
+
+            return runner;
         });
         Harness harness = new(runners, TestFlow.Definition(runners));
         harness.Start();

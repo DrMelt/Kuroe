@@ -17,15 +17,15 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 {
     protected override ITaskRecordCodec CreateCodec() => TaskRecordCodecs.Codec();
 
-    [Fact(DisplayName = "当前版本是执行数据统一的 30，前一版按版本不符拒绝")]
-    public void TheCurrentVersionIs30AndThePreviousVersionIsRejected()
+    [Fact(DisplayName = "当前版本是执行数据数组的 31，前一版按版本不符拒绝")]
+    public void TheCurrentVersionIs31AndThePreviousVersionIsRejected()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        Assert.Equal(30, TaskRecordSerializationVersion.Current);
+        Assert.Equal(31, TaskRecordSerializationVersion.Current);
         Assert.Contains($"\"Version\": {TaskRecordSerializationVersion.Current}", json);
-        Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":29,"Task":{}}""").FirstError.Code);
+        Assert.Equal(FlowErrorCodes.RecordVersion, codec.Read("""{"Version":30,"Task":{}}""").FirstError.Code);
     }
 
     [Fact(DisplayName = "写入输出当前版本")]
@@ -77,6 +77,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [InlineData(27, Label = "版本二十七")]
     [InlineData(28, Label = "版本二十八")]
     [InlineData(29, Label = "版本二十九")]
+    [InlineData(30, Label = "版本三十")]
     public void ReadRejectsPreviousVersions(int version)
     {
         string previous = $"{{\"Version\":{version},\"Task\":{{}}}}";
@@ -114,8 +115,8 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.Contains("\"Message\": \"读取失败。\"", json);
     }
 
-    [Fact(DisplayName = "写入与读取保留执行器身份与报告")]
-    public void WriteAndReadPreserveTheExecutorAndTheReport()
+    [Fact(DisplayName = "写入与读取保留执行器身份与执行数据")]
+    public void WriteAndReadPreserveTheExecutorAndTheData()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         string json = codec.Write(TaskRecordFixture.Create()).ThrowIfError();
@@ -126,10 +127,8 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
 
         Assert.Contains("\"Executor\":", json);
         Assert.Contains("\"Data\":", json);
-        Assert.Contains("\"Report\":", json);
         Assert.Equal(original.Executor, restored.Executor);
-        Assert.Equal(original.Data.Report, restored.Data.Report);
-        Assert.True(restored.Data.IsReportRecorded);
+        Assert.Equal(original.Data, restored.Data);
     }
 
     [Fact(DisplayName = "写入与读取保留执行记录条目")]
@@ -154,13 +153,13 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.Equal("调用", entry.Text);
     }
 
-    [Fact(DisplayName = "读取保留未记录报告")]
-    public void ReadKeepsTheNotRecordedReport()
+    [Fact(DisplayName = "读取保留空执行数据")]
+    public void ReadKeepsEmptyData()
     {
         TaskRecordCodec codec = TaskRecordCodecs.Codec();
         TaskRecord loaded = codec.Read(codec.Write(TaskRecordFixture.Create()).ThrowIfError()).ThrowIfError();
 
-        Assert.False(loaded.Executions[2].Data.IsReportRecorded);
+        Assert.True(loaded.Executions[2].Data.IsEmpty);
         Assert.Equal(TaskRecordFixture.Create().Executions[2].Data, loaded.Executions[2].Data);
     }
 
@@ -171,18 +170,6 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
     [Fact(DisplayName = "读取拒绝缺少执行数据")]
     public void ReadRejectsAMissingData() =>
         AssertRejected((execution, _) => execution.Remove("Data"));
-
-    [Fact(DisplayName = "读取拒绝缺少执行器报告")]
-    public void ReadRejectsAMissingReport() =>
-        AssertRejected((_, data) => data.Remove("Report"));
-
-    [Fact(DisplayName = "读取拒绝缺少报告格式")]
-    public void ReadRejectsAReportWithoutAFormat() =>
-        AssertRejected((_, data) => data["Report"]!.AsObject().Remove("Format"));
-
-    [Fact(DisplayName = "读取拒绝缺少报告负载")]
-    public void ReadRejectsAReportWithoutAPayload() =>
-        AssertRejected((_, data) => data["Report"]!.AsObject().Remove("Payload"));
 
     [Fact(DisplayName = "读取拒绝旧版尝试字段")]
     public void ReadRejectsTheLegacyAttemptField() =>
@@ -196,9 +183,9 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         Assert.DoesNotContain("\"Attempt\"", json);
     }
 
-    /// <summary>改写存档里第一条执行与其报告后读取，断言按格式错误拒绝。</summary>
+    /// <summary>改写存档里第一条执行与其执行数据后读取，断言按格式错误拒绝。</summary>
     private static void AssertRejected(
-        Action<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject> change)
+        Action<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonArray> change)
     {
         System.Text.Json.Nodes.JsonObject root = System.Text.Json.Nodes.JsonNode
             .Parse(TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError())
@@ -208,7 +195,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
             ?? throw new InvalidOperationException("存档没有执行列表。");
         System.Text.Json.Nodes.JsonObject execution = executions[0]?.AsObject()
             ?? throw new InvalidOperationException("存档没有执行。");
-        System.Text.Json.Nodes.JsonObject data = execution["Data"]?.AsObject()
+        System.Text.Json.Nodes.JsonArray data = execution["Data"]?.AsArray()
             ?? throw new InvalidOperationException("存档执行没有执行数据。");
 
         change(execution, data);
@@ -218,23 +205,39 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
             TaskRecordCodecs.Codec().Read(root.ToJsonString()).FirstError.Code);
     }
 
-    [Fact(DisplayName = "写入输出执行器自定义数据")]
-    public void WriteEmitsExecutionCustomData()
+    [Fact(DisplayName = "写入输出执行数据数组")]
+    public void WriteEmitsExecutionDataArray()
     {
         string json = TaskRecordCodecs.Codec().Write(TaskRecordFixture.Create()).ThrowIfError();
 
-        Assert.Contains("\"Data\":", json);
-        Assert.Contains("\"Custom\":", json);
+        Assert.Contains("\"Data\": [", json);
         Assert.Contains("\"Format\": \"test.data.v1\"", json);
     }
 
-    [Fact(DisplayName = "写入与读取保留恢复数据")]
-    public void WriteAndReadPreserveRestoreData()
+    [Fact(DisplayName = "读取拒绝缺少格式的执行数据")]
+    public void ReadRejectsAPayloadWithoutAFormat() =>
+        AssertRejected((_, data) => data[0]!.AsObject().Remove("Format"));
+
+    [Fact(DisplayName = "读取拒绝缺少负载的执行数据")]
+    public void ReadRejectsAPayloadWithoutAPayload() =>
+        AssertRejected((_, data) => data[0]!.AsObject().Remove("Payload"));
+
+    [Fact(DisplayName = "读取拒绝重复格式的执行数据")]
+    public void ReadRejectsDuplicateFormats() =>
+        AssertRejected((_, data) => data.Add(data[0]!.DeepClone()));
+
+    [Fact(DisplayName = "读取拒绝空载荷条目")]
+    public void ReadRejectsANullPayloadEntry() =>
+        AssertRejected((_, data) => data.Add(null));
+
+    [Fact(DisplayName = "写入与读取保留任意格式的执行数据")]
+    public void WriteAndReadPreserveAnyPayloadFormat()
     {
         TaskRecord record = TaskRecordFixture.Create();
+        ExecutionPayload extra = new("test", """{"payload":true}""");
         ExecutionRecord first = record.Executions[0] with
         {
-            Data = record.Executions[0].Data with { Restore = new ExecutionPayload("test", """{"payload":true}""") },
+            Data = record.Executions[0].Data.Put(extra),
             ContinuedFrom = new ExecutionId(6),
         };
         TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
@@ -243,8 +246,7 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         string json = codec.Write(changed).ThrowIfError();
         TaskRecord loaded = codec.Read(json).ThrowIfError();
 
-        Assert.Contains("\"Restore\":", json);
-        Assert.Equal(first.Data.Restore, loaded.Executions[0].Data.Restore);
+        Assert.Equal(extra, loaded.Executions[0].Data.Find("test"));
         Assert.Equal(first.ContinuedFrom, loaded.Executions[0].ContinuedFrom);
     }
 
@@ -322,11 +324,9 @@ public sealed class TaskRecordCodecTests : TaskRecordCodecContractTests
         TaskRecord record = TaskRecordFixture.Create();
         ExecutionRecord first = record.Executions[0] with
         {
-            Data = record.Executions[0].Data with
-            {
-                Report = new ExecutionPayload("test.report.v1", "{\"detail\":\"计划结果\"}"),
-                Restore = new ExecutionPayload("test", "{\"text\":\"计划结果\"}"),
-            },
+            Data = record.Executions[0].Data
+                .Put(new ExecutionPayload("test.report.v1", "{\"detail\":\"计划结果\"}"))
+                .Put(new ExecutionPayload("test", "{\"text\":\"计划结果\"}")),
         };
         TaskRecord changed = record with { Executions = [first, .. record.Executions.Skip(1)] };
 

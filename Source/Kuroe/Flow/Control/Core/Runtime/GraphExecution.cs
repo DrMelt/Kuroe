@@ -108,8 +108,9 @@ public sealed class GraphExecution : IGraphExecution
         remove => _unit.Started -= value;
     }
 
-    /// <summary>本次执行保留的恢复数据，作为执行历史，成功与完成后仍在。</summary>
-    internal ExecutionPayload? RestoreData => _unit.Data.Restore;
+    /// <summary>本次执行保留的恢复载荷，由执行器决定格式，成功与完成后仍在。</summary>
+    internal ExecutionPayload? RestoreData =>
+        Invocation.Factory is IExecutionRestorer restorer ? restorer.RestorePayload(_unit.Data) : null;
 
     /// <summary>本次执行从哪次执行恢复，独立执行时为空。</summary>
     internal ExecutionId? ContinuedFrom => _unit.ContinuedFrom;

@@ -207,7 +207,7 @@ public sealed class KuroeInfoOutputLimitTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             ExecutionOutputState.Empty,
             null);
     }

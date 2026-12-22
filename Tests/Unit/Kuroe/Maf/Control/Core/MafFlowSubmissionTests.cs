@@ -222,8 +222,8 @@ public sealed class MafFlowSubmissionTests
         restored.AssertErrorsContainCode(FlowErrorCodes.RecordFormat);
     }
 
-    [Fact(DisplayName = "恢复的执行器身份与报告取自执行记录")]
-    public void RestoreTakesTheExecutorAndTheReportFromTheRecord()
+    [Fact(DisplayName = "恢复的执行器身份与执行数据取自执行记录")]
+    public void RestoreTakesTheExecutorAndTheDataFromTheRecord()
     {
         RecordingGateway gateway = new();
         MafFlowDefinition flow = TestFlow.Definition();
@@ -234,9 +234,8 @@ public sealed class MafFlowSubmissionTests
         Assert.False(restored.IsError);
         ExecutionSnapshot execution = Assert.Single(restored.Value.Executions).Snapshot();
         Assert.Equal(TestFlow.Executor, execution.Request.Executor);
-        Assert.Equal(report, execution.Data.Report);
-        Assert.True(execution.Data.IsReportRecorded);
-        Assert.Equal(report, gateway.Plan?.Data.Report);
+        Assert.Equal(report, execution.Data.Find(report.Format));
+        Assert.Equal(report, gateway.Plan?.Data.Find(report.Format));
     }
 
     [Fact(DisplayName = "恢复保留检查点并把中断步骤列为待执行")]
@@ -273,7 +272,7 @@ public sealed class MafFlowSubmissionTests
                     now,
                     null,
                     [],
-                    new ExecutionData(Report: report),
+                    ExecutionData.Of(report),
                     [],
                     null,
                     null),
@@ -333,7 +332,7 @@ public sealed class MafFlowSubmissionTests
                     now,
                     now,
                     [new ExecutionFailure("Test.Failure", "失败。")],
-                    new ExecutionData(Report: report),
+                    ExecutionData.Of(report),
                     [],
                     null,
                     null),

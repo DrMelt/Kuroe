@@ -6,7 +6,7 @@ using Kuroe.Kernel.Presentation.Contract;
 namespace Kuroe.Host.Ability.Runner.Approval;
 
 /// <summary>审批执行的表现提供者：按快照上的执行器身份把审批执行报告解码为表现段。
-/// 报告未记录、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
+/// 缺少载荷、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
 public sealed class ApprovalExecutionPresentationProvider : IExecutionPresentationProvider
 {
     private const string Title = "审批等待";
@@ -17,11 +17,10 @@ public sealed class ApprovalExecutionPresentationProvider : IExecutionPresentati
     /// <inheritdoc/>
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {
-        ErrorOr<ApprovalExecutionReportPayload> payload = ExecutionReportPayload.Read(
+        ErrorOr<ApprovalExecutionReportPayload> payload = ExecutionReportPayload.ReadPayload(
             snapshot,
             Executor,
-            ApprovalExecutionReportJson.Default.ApprovalExecutionReportPayload,
-            ApprovalExecutionReports.Format);
+            ApprovalReportCodec.Read);
         if (payload.IsError)
         {
             return payload.ErrorsOrEmptyList;

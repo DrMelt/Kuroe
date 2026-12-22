@@ -178,8 +178,8 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
     /// <summary>每次执行播发的文本。</summary>
     public string Text { get; set; } = "输出";
 
-    /// <summary>执行器上报的自定义数据，不设置时没有。</summary>
-    public NeutralExecutionPayload? CustomData { get; set; }
+    /// <summary>执行器写出的执行数据载荷，按给定顺序进入执行数据；未添加时没有载荷。</summary>
+    public List<NeutralExecutionPayload> Payloads { get; } = [];
 
     public NeutralExecutionRunner Create(
         NeutralExecutionParameters parameters,
@@ -192,7 +192,7 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
     {
         public Kuroe.Kernel.Execution.Contract.Identity.ExecutorIdentity Executor => requests.Request.Executor;
 
-        public NeutralExecutionData Data => new(Custom: owner.CustomData, Report: NeutralExecutionData.NotRecordedReport);
+        public NeutralExecutionData Data => new([.. owner.Payloads]);
 
         public event Action? DataChanged
         {

@@ -11,7 +11,7 @@ public static class ExecutionSnapshots
 {
     /// <summary>构造一份带给定执行器身份与执行数据的执行快照。</summary>
     /// <param name="executor">执行请求上的执行器身份。</param>
-    /// <param name="data">快照上的执行数据，未给出时只带未记录报告。</param>
+    /// <param name="data">快照上的执行数据，未给出时为空。</param>
     public static ExecutionSnapshot With(
         ExecutorIdentity executor,
         ExecutionData? data = null) =>
@@ -30,7 +30,7 @@ public static class ExecutionSnapshots
             null,
             null,
             [],
-            (data ?? ExecutionData.Initial).Normalize(),
+            data ?? ExecutionData.Empty,
             ExecutionOutputState.Empty,
             null);
 }

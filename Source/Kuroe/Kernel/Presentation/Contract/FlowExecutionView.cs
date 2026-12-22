@@ -30,9 +30,6 @@ public sealed record FlowExecutionView(
     /// <summary>失败原因。</summary>
     public IReadOnlyList<ExecutionFailure> Failures { get; init; } = [];
 
-    /// <summary>是否留下恢复数据。</summary>
-    public bool HasRestoreData { get; init; }
-
     /// <summary>继续自的执行号，不是恢复执行时为空。</summary>
     public int? ContinuedFrom { get; init; }
 

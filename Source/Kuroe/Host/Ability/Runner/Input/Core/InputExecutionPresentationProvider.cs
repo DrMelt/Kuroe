@@ -6,7 +6,7 @@ using Kuroe.Kernel.Presentation.Contract;
 namespace Kuroe.Host.Ability.Runner.Input;
 
 /// <summary>输入执行的表现提供者：按快照上的执行器身份把输入执行报告解码为表现段。
-/// 报告未记录、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
+/// 缺少载荷、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
 public sealed class InputExecutionPresentationProvider : IExecutionPresentationProvider
 {
     private const string Title = "输入等待";
@@ -17,11 +17,10 @@ public sealed class InputExecutionPresentationProvider : IExecutionPresentationP
     /// <inheritdoc/>
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {
-        ErrorOr<InputExecutionReportPayload> payload = ExecutionReportPayload.Read(
+        ErrorOr<InputExecutionReportPayload> payload = ExecutionReportPayload.ReadPayload(
             snapshot,
             Executor,
-            InputExecutionReportJson.Default.InputExecutionReportPayload,
-            InputExecutionReports.Format);
+            InputReportCodec.Read);
         if (payload.IsError)
         {
             return payload.ErrorsOrEmptyList;

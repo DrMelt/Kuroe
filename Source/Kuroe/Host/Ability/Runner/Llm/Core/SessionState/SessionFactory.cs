@@ -23,7 +23,7 @@ public sealed class SessionFactory(
     private readonly IToolJson _json = json;
     private readonly TimeProvider _time = time;
 
-    /// <summary>一次执行的会话，工具函数与历史都由执行输入给出。带恢复数据时恢复 MAF 会话，接续历史时恢复后追加本轮输入。</summary>
+    /// <summary>一次执行的会话，工具函数与历史都由执行输入给出。带恢复载荷时恢复 MAF 会话，接续历史时恢复后追加本轮输入。</summary>
     internal async Task<ErrorOr<IConversation>> ForExecutionAsync(
         IExecutionRequestEntry requests,
         LlmExecutionParameters parameters,
@@ -87,7 +87,7 @@ public sealed class SessionFactory(
         return new Session(agent, created, provider, history, requests, executionClient, restored: false);
     }
 
-    /// <summary>读取恢复数据中的会话历史，使用不接模型的 Agent 完成反序列化。</summary>
+    /// <summary>读取恢复载荷中的会话历史，使用不接模型的 Agent 完成反序列化。</summary>
     internal static async Task<ErrorOr<ExecutionConversation>> ReadConversationAsync(
         ExecutionPayload restore,
         CancellationToken cancellationToken)

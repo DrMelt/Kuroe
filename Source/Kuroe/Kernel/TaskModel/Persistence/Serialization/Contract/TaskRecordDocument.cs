@@ -53,7 +53,7 @@ public sealed record ExecutionRecordData(
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,
     List<ExecutionFailureData>? Failures,
-    ExecutionPayloadsData? Data,
+    List<ExecutionPayloadData>? Data,
     List<ExecutionInputData>? Inputs,
     ExecutionOutputStateData? Outputs,
     int? ContinuedFrom);
@@ -67,13 +67,7 @@ public sealed record ExecutionFailureData(
 /// <summary>一次执行进入某个输入端口的取值与来源标识。</summary>
 public sealed record ExecutionInputData(string? Port, string? Source, string? Text);
 
-/// <summary>一次执行附带的三部分数据：执行器自定义数据、恢复数据与报告。</summary>
-public sealed record ExecutionPayloadsData(
-    ExecutionPayloadData? Custom,
-    ExecutionPayloadData? Restore,
-    ExecutionPayloadData? Report);
-
-/// <summary>一份格式名与负载文本。</summary>
+/// <summary>执行数据中的一条载荷：格式名与负载文本，格式与内容都由执行实现定义。</summary>
 public sealed record ExecutionPayloadData(string? Format, string? Payload);
 
 /// <summary>一次执行的输出状态：契约段与执行器段各自一张端口表，以及本轮的无法完成上报。</summary>

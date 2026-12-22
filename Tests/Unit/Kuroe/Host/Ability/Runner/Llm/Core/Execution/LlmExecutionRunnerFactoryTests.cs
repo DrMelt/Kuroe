@@ -43,6 +43,21 @@ public sealed class LlmExecutionRunnerFactoryTests
         factory.Prepare(context).AssertErrorCode(LlmErrorCodes.Restore);
     }
 
+    [Fact(DisplayName = "从执行数据按 Llm 格式取恢复载荷")]
+    public void RestorePayloadFindsTheLlmSessionPayload()
+    {
+        LlmExecutionRunnerFactory factory = new(Factory());
+        JsonElement empty = JsonSerializer.SerializeToElement(new { });
+        ExecutionPayload session = AgentSessionCodec.Encode(new LlmAgentSessionPayload("fake", empty));
+        ExecutionData data = ExecutionData.Of(
+            new ExecutionPayload("other.format.v1", "{}"),
+            session);
+
+        Assert.Equal(session, factory.RestorePayload(data));
+        Assert.Null(factory.RestorePayload(ExecutionData.Of(new ExecutionPayload("other.format.v1", "{}"))));
+        Assert.Null(factory.RestorePayload(ExecutionData.Empty));
+    }
+
     [Fact(DisplayName = "准备拒绝未知负载格式")]
     public void PrepareRejectsAnUnknownPayloadFormat()
     {

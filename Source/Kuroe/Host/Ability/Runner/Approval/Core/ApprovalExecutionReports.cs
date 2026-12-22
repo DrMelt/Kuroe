@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Serialization.Contract;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Approval;
 
@@ -45,6 +45,11 @@ internal static class ApprovalReportCodec
                 payload,
                 ApprovalExecutionReportJson.WriteOptions.GetTypeInfo(typeof(ApprovalExecutionReportPayload))));
 
+    /// <summary>从执行数据取出本格式的报告并读回。</summary>
+    internal static ApprovalExecutionReportPayload Read(ExecutionData data) =>
+        Decode(data.Find(ApprovalExecutionReports.Format)
+            ?? throw new FormatException($"执行数据没有格式为 {ApprovalExecutionReports.Format} 的载荷。"));
+
     /// <summary>从执行报告读回。</summary>
     internal static ApprovalExecutionReportPayload Decode(ExecutionPayload report)
     {
@@ -53,10 +58,17 @@ internal static class ApprovalReportCodec
             throw new FormatException($"不支持的审批执行报告格式 {report.Format}。");
         }
 
-        return JsonSerializer.Deserialize(
-            report.Payload,
-            ApprovalExecutionReportJson.Default.ApprovalExecutionReportPayload)
-            ?? throw new FormatException("审批执行报告为空。");
+        try
+        {
+            return JsonSerializer.Deserialize(
+                report.Payload,
+                ApprovalExecutionReportJson.Default.ApprovalExecutionReportPayload)
+                ?? throw new FormatException("审批执行报告为空。");
+        }
+        catch (JsonException exception)
+        {
+            throw new FormatException($"审批执行报告无法读取：{exception.Message}", exception);
+        }
     }
 }
 

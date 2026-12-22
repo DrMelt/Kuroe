@@ -4,9 +4,9 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Approval;
 
@@ -93,7 +93,7 @@ internal sealed class ApprovalExecutionRunner(
         int outputPorts,
         TimeSpan? waited,
         string? detail) =>
-        _data.PublishReport(ApprovalReportCodec.Encode(new ApprovalExecutionReportPayload(
+        _data.Put(ApprovalReportCodec.Encode(new ApprovalExecutionReportPayload(
             phase,
             parameters.Step.Value,
             parameters.Question,

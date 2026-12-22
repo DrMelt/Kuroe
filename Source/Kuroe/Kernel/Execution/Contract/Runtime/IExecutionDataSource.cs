@@ -3,7 +3,7 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 
 namespace Kuroe.Kernel.Execution.Contract.Runtime;
 
-/// <summary>执行器给出本次执行的执行数据：自定义数据、恢复数据与报告共用同一数据形状。
+/// <summary>执行器给出本次执行的完整执行数据，数据包含哪些格式由执行实现决定。
 /// 来源的执行器身份必须与执行请求一致。</summary>
 public interface IExecutionDataSource
 {

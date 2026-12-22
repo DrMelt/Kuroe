@@ -7,7 +7,7 @@ using Kuroe.Kernel.Execution.Contract.Request;
 
 namespace Kuroe.Kernel.Execution.Contract.State;
 
-/// <summary>一次执行的只读形状：请求、状态、执行数据、输出状态与过程。执行数据包含执行器自定义数据、恢复数据与报告。
+/// <summary>一次执行的只读形状：请求、状态、执行数据、输出状态与过程。执行数据是执行器写出的格式化载荷集合。
 /// 契约与最终产出都不单独携带，按输出状态与执行请求的输出端口派生。过程记录由任务记录承载。</summary>
 public sealed record ExecutionSnapshot(
     ExecutionId Id,

@@ -4,11 +4,11 @@ using Xunit;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tests.Usage;
 
-/// <summary>Llm 执行自定义数据的编解码：用量往返、格式校验与缺失字段拒绝。</summary>
+/// <summary>Llm 执行数据的编解码：用量往返、格式校验与缺失字段拒绝。</summary>
 public sealed class LlmExecutionDataTests
 {
-    [Fact(DisplayName = "执行用量以 Llm 自定义数据往返")]
-    public void UsageRoundTripsThroughLlmCustomData()
+    [Fact(DisplayName = "执行用量以 Llm 执行数据往返")]
+    public void UsageRoundTripsThroughLlmExecutionData()
     {
         ExecutionUsage usage = new(2, 1, new TokenUsage(30, 8, 38, 4, 2))
         {
@@ -45,6 +45,6 @@ public sealed class LlmExecutionDataTests
     {
         ExecutionPayload data = new(LlmExecutionData.Format, "不是 JSON");
 
-        Assert.Throws<System.Text.Json.JsonException>(() => LlmExecutionData.Decode(data));
+        Assert.Throws<FormatException>(() => LlmExecutionData.Decode(data));
     }
 }

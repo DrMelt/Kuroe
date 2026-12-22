@@ -25,7 +25,11 @@ public sealed class ExecutionRecordTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [],
-            new ExecutionData(new ExecutionPayload("test.data.v1", "{}"), new ExecutionPayload("test", "state"), Recorded),
+            new ExecutionData([
+                new ExecutionPayload("test.data.v1", "{}"),
+                new ExecutionPayload("test", "state"),
+                Recorded,
+            ]),
             [new ExecutionInputRecord(port, "start:目标", "目标内容")],
             new ExecutionOutputStateRecord(
                 new Dictionary<ExecutionPortName, ExecutionOutputValue>
@@ -41,9 +45,9 @@ public sealed class ExecutionRecordTests
         IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> contract = outputs.ContractOutputs
             ?? throw new InvalidOperationException("契约段没有产出。");
         Assert.Equal("完成", contract[port].Text);
-        Assert.Equal("test.data.v1", record.Data.Custom?.Format);
+        Assert.Equal("test.data.v1", record.Data.Find("test.data.v1")?.Format);
         Assert.Equal(Executor, record.Executor);
-        Assert.Equal(Recorded, record.Data.Report);
+        Assert.Equal(Recorded, record.Data.Find(Recorded.Format));
     }
 
     [Fact(DisplayName = "记录省略缺失的恢复与输出状态")]
@@ -58,18 +62,18 @@ public sealed class ExecutionRecordTests
             null,
             null,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             [],
             null,
             null);
 
-        Assert.Null(record.Data.Restore);
+        Assert.Null(record.Data.Find("test.restore.v1"));
         Assert.Null(record.Outputs);
         Assert.Null(record.StartedAt);
     }
 
-    [Fact(DisplayName = "捕获写出执行器身份与报告")]
-    public void CaptureWritesTheExecutorAndTheReport()
+    [Fact(DisplayName = "捕获写出执行器身份与执行数据")]
+    public void CaptureWritesTheExecutorAndTheData()
     {
         ExecutionSnapshot snapshot = Snapshot(new ExecutionInputValue(
             new ExecutionPortName("输入"),
@@ -79,24 +83,22 @@ public sealed class ExecutionRecordTests
         ExecutionRecord record = snapshot.CaptureRecord();
 
         Assert.Equal(Executor, record.Executor);
-        Assert.Equal(Recorded, record.Data.Report);
-        Assert.True(record.Data.IsReportRecorded);
+        Assert.Equal(Recorded, record.Data.Find(Recorded.Format));
     }
 
-    [Fact(DisplayName = "捕获保留未记录报告")]
-    public void CaptureKeepsTheNotRecordedReport()
+    [Fact(DisplayName = "捕获保留空执行数据")]
+    public void CaptureKeepsEmptyData()
     {
         ExecutionSnapshot snapshot = Snapshot(
             new ExecutionInputValue(new ExecutionPortName("输入"), "内容", "来源")) with
         {
-            Data = ExecutionData.Initial,
+            Data = ExecutionData.Empty,
         };
 
         ExecutionRecord record = snapshot.CaptureRecord();
 
         Assert.Equal(Executor, record.Executor);
-        Assert.False(record.Data.IsReportRecorded);
-        Assert.Equal(ExecutionData.NotRecordedReportFormat, record.Data.Report!.Format);
+        Assert.True(record.Data.IsEmpty);
     }
 
     [Fact(DisplayName = "捕获优先使用来源标识")]
@@ -188,7 +190,7 @@ public sealed class ExecutionRecordTests
         null,
         null,
         [],
-        new ExecutionData(Report: Recorded),
+        new ExecutionData([Recorded]),
         outputs ?? ExecutionOutputState.Empty,
         null);
 }

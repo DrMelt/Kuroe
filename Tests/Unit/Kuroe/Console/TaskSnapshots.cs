@@ -117,7 +117,7 @@ internal static class TaskSnapshots
             state == ExecutionState.Queued ? null : Created,
             state.IsSettled() ? Created.AddMinutes(1) : null,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             ExecutionOutputState.Empty,
             null);
 

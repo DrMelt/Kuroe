@@ -188,7 +188,6 @@ internal sealed class TaskProjection(
         StartedAt = execution.StartedAt,
         FinishedAt = execution.FinishedAt,
         Failures = execution.Failures,
-        HasRestoreData = execution.HasRestoreData,
         ContinuedFrom = execution.ContinuedFrom?.Value,
     };
 

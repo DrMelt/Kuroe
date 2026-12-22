@@ -75,7 +75,7 @@ public sealed class ExecutionPresentationVerificationTests
     private static ExecutionSnapshot Snapshot(ExecutorIdentity executor) =>
         ExecutionSnapshots.With(
             executor,
-            ExecutionData.Initial);
+            ExecutionData.Empty);
 
     /// <summary>按给定的步骤执行器身份构造一张模板，模板的其余字段取固定值。</summary>
     /// <param name="executors">步骤执行器身份。</param>

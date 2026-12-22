@@ -37,7 +37,7 @@ public sealed record LlmParameters
     /// <summary>按本次执行使用的模型、轮次与会话种子建立执行参数。</summary>
     public LlmExecutionParameters ToExecutionParameters(
         string? model,
-        ExecutionPayload? seed = null,
+        ExecutionData? seed = null,
         int attempt = 1,
         int maxAttempts = 1) =>
         new(Prompt, [.. Tools.Select(tool => tool.Value)], SystemPrompt, ToolPorts, model)

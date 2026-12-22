@@ -146,17 +146,19 @@ public static class TaskRecordFixture
                     At(3, 4, 31),
                     At(3, 4, 32),
                     [new ExecutionFailure(ExecutionErrorCodes.Interrupted, "任务已暂停。")],
-                    ExecutionData.Initial,
+                    ExecutionData.Empty,
                     [],
                     null,
                     null),
             ]);
     }
 
-    /// <summary>固化执行记录使用的执行数据：自定义数据与报告格式都由测试给出，映射层不解释负载。</summary>
+    /// <summary>固化执行记录使用的执行数据：格式与负载都由测试给出，映射层不解释内容。</summary>
     private static ExecutionData Data { get; } = new(
+    [
         new ExecutionPayload("test.data.v1", """{"requests":2}"""),
-        Report: new ExecutionPayload("flow.test.report.v1", """{"phase":"succeeded"}"""));
+        new ExecutionPayload("flow.test.report.v1", """{"phase":"succeeded"}"""),
+    ]);
 
     private static DateTimeOffset At(int hour, int minute, int second = 0) =>
         new(2026, 1, 2, hour, minute, second, TimeSpan.Zero);

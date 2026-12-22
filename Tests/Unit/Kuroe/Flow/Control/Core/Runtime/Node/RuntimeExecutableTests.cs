@@ -113,7 +113,7 @@ public sealed class RuntimeExecutableTests
         {
             public ExecutorIdentity Executor => TestNodeCapabilities.Executor;
 
-            public ExecutionData Data => ExecutionData.Initial;
+            public ExecutionData Data => ExecutionData.Empty;
 
             public event Action? DataChanged
             {

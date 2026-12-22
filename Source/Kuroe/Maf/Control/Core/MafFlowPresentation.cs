@@ -85,7 +85,6 @@ public sealed class MafFlowPresentation : IFlowPresentation
             StartedAt = snapshot.StartedAt,
             FinishedAt = snapshot.FinishedAt,
             Failures = snapshot.Failures,
-            HasRestoreData = snapshot.Data.HasRestore,
             ContinuedFrom = snapshot.ContinuedFrom?.Value,
         };
     }

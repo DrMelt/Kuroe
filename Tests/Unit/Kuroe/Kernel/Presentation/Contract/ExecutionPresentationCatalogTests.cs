@@ -145,7 +145,7 @@ public sealed class ExecutionPresentationCatalogTests
             null,
             null,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             ExecutionOutputState.Empty,
             null);
 

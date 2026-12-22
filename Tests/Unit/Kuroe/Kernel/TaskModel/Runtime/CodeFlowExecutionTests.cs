@@ -267,7 +267,7 @@ internal sealed class PortRunnerFactory(
     {
         public ExecutorIdentity Executor => requests.Request.Executor;
 
-        public ExecutionData Data => ExecutionData.Initial;
+        public ExecutionData Data => ExecutionData.Empty;
 
         public event Action? DataChanged
         {
@@ -311,7 +311,7 @@ internal sealed class CannotCompleteRunnerFactory : IExecutionRunnerFactory
     {
         public ExecutorIdentity Executor => requests.Request.Executor;
 
-        public ExecutionData Data => ExecutionData.Initial;
+        public ExecutionData Data => ExecutionData.Empty;
 
         public event Action? DataChanged
         {

@@ -119,7 +119,7 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
     public TaskSnapshot? Snapshot(TaskId id) =>
         _registry.Find(id) is { IsError: false } found ? found.Value.Snapshot() : null;
 
-    /// <summary>读取会话历史。基础历史取最后一次可读的恢复数据，其后的执行作为尾部返回。</summary>
+    /// <summary>读取会话历史。基础历史取最后一次可读的会话载荷，其后的执行作为尾部返回。</summary>
     public Task<ErrorOr<DialogueHistory>> ReadHistoryAsync(
         TaskId id,
         CancellationToken cancellationToken = default) =>

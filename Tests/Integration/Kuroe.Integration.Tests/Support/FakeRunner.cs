@@ -163,16 +163,13 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
         }
     }
 
-    /// <summary>执行器上报的自定义数据，不设置时没有。</summary>
-    public NeutralExecutionPayload? CustomData { get; set; }
+    /// <summary>执行器写出的执行数据载荷，按给定顺序进入执行数据；未添加时没有载荷。</summary>
+    public List<NeutralExecutionPayload> Payloads { get; } = [];
 
-    /// <summary>执行器上报的恢复数据，未设置时不可恢复。</summary>
-    public NeutralExecutionPayload? RestoreData { get; set; }
+    /// <summary>替身认定的恢复载荷格式。</summary>
+    public string RestoreFormat { get; set; } = "test";
 
-    /// <summary>按执行器身份给出报告，未给出时按未记录报告交回。用于让替身交回指定执行器格式的报告。</summary>
-    public Func<NeutralExecutorIdentity, NeutralExecutionPayload?>? ReportFor { get; set; }
-
-    /// <summary>各次执行收到的恢复数据，普通启动为空，按建立顺序。</summary>
+    /// <summary>各次执行收到的恢复载荷，普通启动为空，按建立顺序。</summary>
     public IReadOnlyList<NeutralExecutionPayload?> Starts
     {
         get
@@ -223,6 +220,8 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
                 : throw new InvalidOperationException($"没有执行 {execution} 的请求入口。");
         }
     }
+
+    public NeutralExecutionPayload? RestorePayload(NeutralExecutionData data) => data.Find(RestoreFormat);
 
     public ErrorOr<NeutralExecutionRestoreData> Prepare(NeutralExecutionRestoreContext context)
     {
@@ -485,11 +484,7 @@ public sealed class FakeRunner : NeutralExecutionRunnerFactory, NeutralExecution
 
         public NeutralExecutorIdentity Executor => _requests.Request.Executor;
 
-        public NeutralExecutionData Data =>
-            new(
-                owner.CustomData,
-                owner.RestoreData,
-                owner.ReportFor?.Invoke(_requests.Request.Executor) ?? NeutralExecutionData.NotRecordedReport);
+        public NeutralExecutionData Data => new([.. owner.Payloads]);
 
         public event Action? DataChanged
         {

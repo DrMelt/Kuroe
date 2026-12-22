@@ -32,7 +32,7 @@ public interface IExecution
     /// <summary>本次执行的产出。</summary>
     ExecutionOutput? Output { get; }
 
-    /// <summary>本次执行附带的执行器自定义数据、恢复数据与报告。</summary>
+    /// <summary>本次执行附带的完整执行数据，包含哪些格式由执行实现决定。</summary>
     ExecutionData Data { get; }
 
     /// <summary>本次执行从哪次执行恢复。</summary>

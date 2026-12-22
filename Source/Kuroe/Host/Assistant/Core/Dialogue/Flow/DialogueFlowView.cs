@@ -28,7 +28,6 @@ internal static class DialogueFlowView
                     StartedAt = entry.Snapshot.StartedAt,
                     FinishedAt = entry.Snapshot.FinishedAt,
                     Failures = entry.Snapshot.Failures,
-                    HasRestoreData = entry.Snapshot.Data.HasRestore,
                     ContinuedFrom = entry.Snapshot.ContinuedFrom?.Value,
                 }),
         ];

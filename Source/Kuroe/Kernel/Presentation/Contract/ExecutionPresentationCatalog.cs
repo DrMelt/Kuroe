@@ -5,7 +5,7 @@ using Kuroe.Kernel.Execution.Contract.State;
 namespace Kuroe.Kernel.Presentation.Contract;
 
 /// <summary>执行表现目录：按执行器身份登记执行表现提供者。
-/// 登记重复身份在登记时报错，启动期校验所需身份都有提供者，运行期按身份取提供者解码执行报告，解码失败返回错误。</summary>
+/// 登记重复身份在登记时报错，启动期校验所需身份都有提供者，运行期按身份取提供者读取执行数据中的载荷，解码失败返回错误。</summary>
 public sealed class ExecutionPresentationCatalog
 {
     private readonly List<IExecutionPresentationProvider> _providers = [];
@@ -69,7 +69,7 @@ public sealed class ExecutionPresentationCatalog
         }
     }
 
-    /// <summary>按快照上的执行器身份取提供者并解码表现段。身份没有提供者或报告不可解码时返回错误，不退化为空表现。</summary>
+    /// <summary>按快照上的执行器身份取提供者并解码表现段。身份没有提供者或载荷不可解码时返回错误，不退化为空表现。</summary>
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {
         if (!_byExecutor.TryGetValue(snapshot.Request.Executor, out IExecutionPresentationProvider? provider))

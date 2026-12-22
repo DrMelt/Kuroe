@@ -122,18 +122,11 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
             ToData(execution.Outputs),
             execution.ContinuedFrom?.Value);
 
-    private static ExecutionPayloadsData ToData(ExecutionData data)
-    {
-        ExecutionData normalized = data.Normalize();
+    private static List<ExecutionPayloadData> ToData(ExecutionData data) =>
+        [.. data.Payloads.Select(ToPayload)];
 
-        return new ExecutionPayloadsData(
-            ToPayload(normalized.Custom),
-            ToPayload(normalized.Restore),
-            ToPayload(normalized.Report));
-    }
-
-    private static ExecutionPayloadData? ToPayload(ExecutionPayload? payload) =>
-        payload is null ? null : new ExecutionPayloadData(payload.Format, payload.Payload);
+    private static ExecutionPayloadData ToPayload(ExecutionPayload payload) =>
+        new(payload.Format, payload.Payload);
 
     private static ExecutionFailureData ToData(ExecutionFailure failure) =>
         new(
@@ -331,34 +324,34 @@ public sealed class TaskRecordSerializationMapper(IReadOnlyList<IFlowRecordCodec
                 part.Source,
                 part.SourceKey))];
 
-    private static ExecutionData ReadData(ExecutionPayloadsData? dto)
+    private static ExecutionData ReadData(List<ExecutionPayloadData>? dto)
     {
         if (dto is null)
         {
             throw new FormatException("执行记录缺少执行数据。");
         }
 
-        if (dto.Report is null)
+        HashSet<string> formats = [];
+        List<ExecutionPayload> payloads = [];
+        foreach (ExecutionPayloadData? item in dto)
         {
-            throw new FormatException("执行记录缺少执行器报告。");
+            if (item is null)
+            {
+                throw new FormatException("执行数据包含空载荷条目。");
+            }
+
+            string format = RequiredText(item.Format, "执行数据格式");
+            if (!formats.Add(format))
+            {
+                throw new FormatException($"执行数据格式 {format} 重复。");
+            }
+
+            payloads.Add(new ExecutionPayload(
+                format,
+                item.Payload ?? throw new FormatException("执行数据缺少负载。")));
         }
 
-        return new ExecutionData(
-            ReadPayload(dto.Custom, "执行数据"),
-            ReadPayload(dto.Restore, "恢复数据"),
-            ReadPayload(dto.Report, "执行报告"));
-    }
-
-    private static ExecutionPayload? ReadPayload(ExecutionPayloadData? dto, string field)
-    {
-        if (dto is null)
-        {
-            return null;
-        }
-
-        return new ExecutionPayload(
-            RequiredText(dto.Format, field == "执行报告" ? "执行报告格式" : $"{field}格式"),
-            dto.Payload ?? throw new FormatException($"{field}缺少负载。"));
+        return new ExecutionData(payloads);
     }
 
     private static IReadOnlyList<ProcessRecordEntry> ReadRecords(List<ProcessRecordEntryData> entries) =>

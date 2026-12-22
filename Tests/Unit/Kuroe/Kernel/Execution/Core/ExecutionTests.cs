@@ -240,7 +240,7 @@ public sealed class ExecutionTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             outputs,
             null,
             TestTime.Clock());
@@ -257,7 +257,7 @@ public sealed class ExecutionTests
             DateTimeOffset.UnixEpoch,
             null,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             ExecutionOutputState.Empty,
             null,
             TestTime.Clock());
@@ -418,15 +418,14 @@ public sealed class ExecutionTests
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch,
             [],
-            ExecutionData.Initial,
+            ExecutionData.Empty,
             ExecutionOutputState.Empty,
             null,
             TestTime.Clock());
 
         ExecutionSnapshot snapshot = unit.Snapshot();
         Assert.Equal("test.executor", snapshot.Request.Executor.Value);
-        Assert.False(snapshot.Data.IsReportRecorded);
-        Assert.Equal(ExecutionData.NotRecordedReportFormat, snapshot.Data.Report!.Format);
+        Assert.True(snapshot.Data.IsEmpty);
     }
 
     private static ExecutionRequest Request(params ExecutionOutputPort[] ports) =>
@@ -456,24 +455,26 @@ public sealed class ExecutionTests
         Assert.Equal("调用工具", snapshot.Progress);
     }
 
-    [Fact(DisplayName = "自定义数据来源跟随到收口")]
+    [Fact(DisplayName = "执行数据来源跟随到收口")]
     public void DataSourceIsFollowedUntilSettled()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         TestDataSource reader = new();
-        reader.Publish(new ExecutionData(new ExecutionPayload("test.data.v1", """{"requests":1}""")));
+        ExecutionPayload first = new("test.data.v1", """{"requests":1}""");
+        reader.Publish(ExecutionData.Of(first));
 
         unit.AttachDataSource(reader);
 
-        Assert.Equal(reader.Data.Custom, unit.Snapshot().Data.Custom);
+        Assert.Equal(first, unit.Snapshot().Data.Find("test.data.v1"));
 
         ExecutionPayload settled = new("test.data.v1", """{"requests":2}""");
-        reader.Publish(new ExecutionData(settled, new ExecutionPayload("test", "data")));
+        ExecutionPayload restore = new("test", "data");
+        reader.Publish(ExecutionData.Of(settled, restore));
         unit.SettleData(reader);
-        reader.Publish(new ExecutionData(new ExecutionPayload("test.data.v1", """{"requests":3}""")));
+        reader.Publish(ExecutionData.Of(new ExecutionPayload("test.data.v1", """{"requests":3}""")));
 
-        Assert.Equal(settled, unit.Snapshot().Data.Custom);
-        Assert.Equal(new ExecutionPayload("test", "data"), unit.Snapshot().Data.Restore);
+        Assert.Equal(settled, unit.Snapshot().Data.Find("test.data.v1"));
+        Assert.Equal(restore, unit.Snapshot().Data.Find("test"));
     }
 
     [Fact(DisplayName = "附加执行数据来源时核对执行器身份")]
@@ -496,9 +497,9 @@ public sealed class ExecutionTests
         int attached = changed;
 
         ExecutionPayload custom = new("test.data.v1", """{"requests":1}""");
-        reader.Publish(new ExecutionData(custom));
+        reader.Publish(ExecutionData.Of(custom));
 
-        Assert.Equal(custom, unit.Snapshot().Data.Custom);
+        Assert.Equal(custom, unit.Snapshot().Data.Find("test.data.v1"));
         Assert.Equal(attached + 1, changed);
     }
 
@@ -512,24 +513,24 @@ public sealed class ExecutionTests
         unit.SettleData(attached);
 
         unit.SettleData(other);
-        other.Publish(new ExecutionData(new ExecutionPayload("test.data.v1", """{"requests":2}""")));
+        other.Publish(ExecutionData.Of(new ExecutionPayload("test.data.v1", """{"requests":2}""")));
 
-        Assert.Null(unit.Snapshot().Data.Custom);
+        Assert.Null(unit.Snapshot().Data.Find("test.data.v1"));
     }
 
-    [Fact(DisplayName = "成功之后保留恢复数据")]
-    public void RestoreDataIsKeptAfterSuccess()
+    [Fact(DisplayName = "成功之后保留执行数据")]
+    public void ExecutionDataIsKeptAfterSuccess()
     {
         NeutralExecution unit = new(new ExecutionId(1), Request(), TestTime.Clock());
         TestDataSource reader = new();
-        reader.Publish(new ExecutionData(Restore: new ExecutionPayload("test", "data")));
+        reader.Publish(ExecutionData.Of(new ExecutionPayload("test", "data")));
 
         unit.AttachDataSource(reader);
         unit.MarkRunning();
         unit.MarkSucceeded();
         unit.SettleData(reader);
 
-        Assert.Equal(new ExecutionPayload("test", "data"), unit.Snapshot().Data.Restore);
+        Assert.Equal(new ExecutionPayload("test", "data"), unit.Snapshot().Data.Find("test"));
     }
 
     [Fact(DisplayName = "开始事件只触发一次")]
@@ -880,7 +881,7 @@ public sealed class ExecutionTests
     {
         public ExecutorIdentity Executor { get; } = executor ?? new("test.executor");
 
-        public ExecutionData Data { get; private set; } = ExecutionData.Initial;
+        public ExecutionData Data { get; private set; } = ExecutionData.Empty;
 
         public event Action? DataChanged;
 

@@ -5,17 +5,17 @@ using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Usage;
 
-/// <summary>Llm 执行器的自定义数据：本次执行的模型请求用量。</summary>
+/// <summary>Llm 执行器的执行数据：本次执行的模型请求用量。</summary>
 public static class LlmExecutionData
 {
-    /// <summary>自定义数据格式名。</summary>
+    /// <summary>执行数据格式名。</summary>
     public const string Format = "llm.execution.data.v1";
 
-    /// <summary>把执行用量写成 Llm 自定义数据。</summary>
+    /// <summary>把执行用量写成 Llm 执行数据。</summary>
     public static ExecutionPayload Encode(ExecutionUsage usage) =>
         LlmExecutionDataCodec.Encode(usage);
 
-    /// <summary>从 Llm 自定义数据读回执行用量。</summary>
+    /// <summary>从 Llm 执行数据读回执行用量。</summary>
     public static ExecutionUsage Decode(ExecutionPayload data) =>
         LlmExecutionDataCodec.Decode(data);
 }
@@ -38,7 +38,7 @@ internal sealed record LlmTokenUsagePayload(
 /// <summary>Llm 执行数据的编解码。</summary>
 internal static class LlmExecutionDataCodec
 {
-    /// <summary>把执行用量写成执行器自定义数据。</summary>
+    /// <summary>把执行用量写成 Llm 执行数据载荷。</summary>
     internal static ExecutionPayload Encode(ExecutionUsage usage) =>
         new(
             LlmExecutionData.Format,
@@ -55,7 +55,12 @@ internal static class LlmExecutionDataCodec
                     usage.ContextTokens),
                 LlmExecutionDataJson.WriteOptions.GetTypeInfo(typeof(LlmExecutionDataPayload))));
 
-    /// <summary>从执行器自定义数据读回执行用量。</summary>
+    /// <summary>从执行数据取出 Llm 用量载荷并读回执行用量。</summary>
+    internal static ExecutionUsage Read(ExecutionData data) =>
+        Decode(data.Find(LlmExecutionData.Format)
+            ?? throw new FormatException($"执行数据没有格式为 {LlmExecutionData.Format} 的载荷。"));
+
+    /// <summary>从 Llm 执行数据载荷读回执行用量。</summary>
     internal static ExecutionUsage Decode(ExecutionPayload data)
     {
         if (data.Format != LlmExecutionData.Format)
@@ -63,23 +68,30 @@ internal static class LlmExecutionDataCodec
             throw new FormatException($"不支持的 Llm 执行数据格式 {data.Format}。");
         }
 
-        LlmExecutionDataPayload payload = JsonSerializer.Deserialize(
-            data.Payload,
-            LlmExecutionDataJson.Default.LlmExecutionDataPayload)
-            ?? throw new FormatException("Llm 执行数据为空。");
-
-        if (payload.Tokens is not { } tokens)
+        try
         {
-            throw new FormatException("Llm 执行数据缺少 token 用量。");
+            LlmExecutionDataPayload payload = JsonSerializer.Deserialize(
+                data.Payload,
+                LlmExecutionDataJson.Default.LlmExecutionDataPayload)
+                ?? throw new FormatException("Llm 执行数据为空。");
+
+            if (payload.Tokens is not { } tokens)
+            {
+                throw new FormatException("Llm 执行数据缺少 token 用量。");
+            }
+
+            return new ExecutionUsage(
+                payload.RequestCount,
+                payload.RequestsWithoutUsage,
+                new TokenUsage(tokens.Input, tokens.Output, tokens.Total, tokens.CachedInput, tokens.Reasoning))
+            {
+                ContextTokens = payload.ContextTokens,
+            };
         }
-
-        return new ExecutionUsage(
-            payload.RequestCount,
-            payload.RequestsWithoutUsage,
-            new TokenUsage(tokens.Input, tokens.Output, tokens.Total, tokens.CachedInput, tokens.Reasoning))
+        catch (JsonException exception)
         {
-            ContextTokens = payload.ContextTokens,
-        };
+            throw new FormatException($"Llm 执行数据无法读取：{exception.Message}", exception);
+        }
     }
 }
 

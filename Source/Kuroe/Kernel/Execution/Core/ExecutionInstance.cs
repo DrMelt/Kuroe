@@ -26,7 +26,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
     private DateTimeOffset? _startedAt;
     private DateTimeOffset? _finishedAt;
     private readonly List<ExecutionFailure> _failures = [];
-    private ExecutionData _data = ExecutionData.Initial;
+    private ExecutionData _data = ExecutionData.Empty;
     private IExecutionDataSource? _dataSource;
     private ExecutionOutputState _outputs = ExecutionOutputState.Empty;
     private ExecutionId? _continuedFrom;
@@ -185,7 +185,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         }
     }
 
-    /// <summary>本次执行附带的执行数据：自定义数据、恢复数据与报告，运行中可读运行器给出的当前数据。</summary>
+    /// <summary>本次执行附带的完整执行数据，运行中可读运行器给出的当前数据。</summary>
     public ExecutionData Data
     {
         get
@@ -198,7 +198,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
                 stored = _data;
             }
 
-            return (source?.Data ?? stored).Normalize();
+            return source?.Data ?? stored;
         }
     }
 
@@ -215,7 +215,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         lock (_gate)
         {
             _dataSource = source;
-            _data = source.Data.Normalize();
+            _data = source.Data;
         }
 
         Changed?.Invoke();
@@ -233,7 +233,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
         }
 
         source.DataChanged -= OnDataChanged;
-        ExecutionData data = source.Data.Normalize();
+        ExecutionData data = source.Data;
         bool changed;
         lock (_gate)
         {
@@ -266,7 +266,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             return;
         }
 
-        ExecutionData data = source.Data.Normalize();
+        ExecutionData data = source.Data;
         lock (_gate)
         {
             if (!ReferenceEquals(_dataSource, source))
@@ -614,7 +614,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             continuedFrom = _continuedFrom;
         }
 
-        data = (dataSource?.Data ?? data).Normalize();
+        data = dataSource?.Data ?? data;
 
         return new ExecutionSnapshot(
             Id, Request, state, progress, CreatedAt, startedAt, finishedAt, failures,
@@ -648,7 +648,7 @@ internal sealed class ExecutionInstance : IExecution, IProcessRecordAttachable, 
             unit._failures.Add(ExecutionFailures.Uncollected("进程退出前未收口。"));
         }
 
-        unit._data = data.Normalize();
+        unit._data = data;
         unit._outputs = outputs;
         unit._continuedFrom = continuedFrom;
         unit.Dispose();

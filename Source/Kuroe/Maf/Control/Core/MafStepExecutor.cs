@@ -57,9 +57,11 @@ internal sealed class MafStepExecutor(
             return MafStepRunResult.Failed(invocation.FirstError.Description);
         }
 
-        IExecution? source = RestoreSource();
+        IExecutionRestorer? restorer = invocation.Value.Factory as IExecutionRestorer;
+        IExecution? source = RestoreSource(restorer);
         PreparedExecutionRestore? prepared = null;
-        if (source?.Data.Restore is { } restoreData)
+        if (source?.Data is { } sourceData
+            && restorer?.RestorePayload(sourceData) is { } restoreData)
         {
             try
             {
@@ -121,8 +123,8 @@ internal sealed class MafStepExecutor(
         return MafStepRunResult.Completed(Output(snapshot));
     }
 
-    /// <summary>该步骤最近一次执行链中带恢复数据的可恢复执行，没有时为空。</summary>
-    private IExecution? RestoreSource()
+    /// <summary>该步骤最近一次执行链中带恢复载荷的可恢复执行，没有时为空。</summary>
+    private IExecution? RestoreSource(IExecutionRestorer? restorer)
     {
         IExecution? candidate = task.Executions.LastOrDefault(execution =>
             execution.Request.Step == step.ExecutionStepId);
@@ -133,7 +135,7 @@ internal sealed class MafStepExecutor(
                 return null;
             }
 
-            if (candidate.Data.HasRestore)
+            if (restorer?.RestorePayload(candidate.Data) is not null)
             {
                 return candidate;
             }

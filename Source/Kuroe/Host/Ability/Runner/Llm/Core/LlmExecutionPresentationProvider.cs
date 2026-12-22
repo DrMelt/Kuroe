@@ -1,4 +1,3 @@
-using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Runner.Llm.Usage;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -8,7 +7,7 @@ using Kuroe.Kernel.Presentation.Contract;
 namespace Kuroe.Host.Ability.Runner.Llm;
 
 /// <summary>Llm 执行的表现提供者：按快照上的执行器身份把 Llm 执行报告与 Llm 自有用量数据解码为表现段。
-/// 报告未记录、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
+/// 缺少载荷、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
 public sealed class LlmExecutionPresentationProvider : IExecutionPresentationProvider
 {
     private const string Title = "LLM 执行信息";
@@ -19,11 +18,10 @@ public sealed class LlmExecutionPresentationProvider : IExecutionPresentationPro
     /// <inheritdoc/>
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {
-        ErrorOr<LlmExecutionReportPayload> payload = ExecutionReportPayload.Read(
+        ErrorOr<LlmExecutionReportPayload> payload = ExecutionReportPayload.ReadPayload(
             snapshot,
             Executor,
-            LlmExecutionReportJson.Default.LlmExecutionReportPayload,
-            LlmExecutionReports.Format);
+            LlmExecutionReportCodec.Read);
         if (payload.IsError)
         {
             return payload.ErrorsOrEmptyList;
@@ -43,7 +41,7 @@ public sealed class LlmExecutionPresentationProvider : IExecutionPresentationPro
             new FlowSectionElement.Field("工具", ExecutionReportLabels.Count(report.Tools)),
             new FlowSectionElement.Field("系统指令", ExecutionReportLabels.Flag(report.HasSystemPrompt)),
             .. UsageElements(usage.Value),
-            new FlowSectionElement.Field("恢复数据", ExecutionReportLabels.Flag(report.Resumable)),
+            new FlowSectionElement.Field("恢复载荷", ExecutionReportLabels.Flag(report.Resumable)),
             .. Detail(report.Detail),
         ];
 
@@ -79,18 +77,11 @@ public sealed class LlmExecutionPresentationProvider : IExecutionPresentationPro
 
     private static ErrorOr<ExecutionUsage> Usage(ExecutionSnapshot snapshot)
     {
-        if (snapshot.Data.Custom is not { } data)
-        {
-            return Error.Failure(
-                PresentationErrorCodes.Data,
-                "Llm 执行缺少执行数据。");
-        }
-
         try
         {
-            return LlmExecutionDataCodec.Decode(data);
+            return LlmExecutionDataCodec.Read(snapshot.Data);
         }
-        catch (Exception exception) when (exception is FormatException or JsonException)
+        catch (FormatException exception)
         {
             return Error.Failure(PresentationErrorCodes.Data, $"Llm 执行数据无法读取：{exception.Message}");
         }

@@ -7,8 +7,7 @@ namespace Kuroe.Kernel.Execution.Record.Contract;
 /// <summary>把中性执行快照捕获为存档记录。</summary>
 public static class ExecutionRecordCapture
 {
-    /// <summary>捕获一次执行的执行器身份、状态、输入、执行数据与输出状态。
-    /// 执行数据中的报告执行器身份由所在执行记录的执行器身份给出。</summary>
+    /// <summary>捕获一次执行的执行器身份、状态、输入、执行数据与输出状态。</summary>
     public static ExecutionRecord CaptureRecord(this ExecutionSnapshot snapshot)
     {
         return new(
@@ -20,7 +19,7 @@ public static class ExecutionRecordCapture
             snapshot.StartedAt,
             snapshot.FinishedAt,
             snapshot.Failures,
-            snapshot.Data.Normalize(),
+            snapshot.Data,
             [.. snapshot.Request.Inputs.Select(input => new ExecutionInputRecord(
                 input.Port,
                 input.SourceKey is { Length: > 0 } key ? key : input.Source ?? string.Empty,

@@ -6,7 +6,7 @@ using Kuroe.Kernel.Presentation.Contract;
 namespace Kuroe.Host.Ability.Runner.File;
 
 /// <summary>文件写入执行的表现提供者：按快照上的执行器身份把文件写入报告解码为表现段。
-/// 报告未记录、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
+/// 缺少载荷、格式不受支持与负载不可读都返回错误，不退回空表现。</summary>
 public sealed class FileWriteExecutionPresentationProvider : IExecutionPresentationProvider
 {
     private const string Title = "文件写入";
@@ -17,11 +17,10 @@ public sealed class FileWriteExecutionPresentationProvider : IExecutionPresentat
     /// <inheritdoc/>
     public ErrorOr<FlowPresentationSection> Section(ExecutionSnapshot snapshot)
     {
-        ErrorOr<FileExecutionReportPayload> payload = ExecutionReportPayload.Read(
+        ErrorOr<FileExecutionReportPayload> payload = ExecutionReportPayload.ReadPayload(
             snapshot,
             Executor,
-            FileExecutionReportJson.Default.FileExecutionReportPayload,
-            FileExecutionReports.WriteFormat);
+            data => FileReportCodec.Read(data, FileExecutionReports.WriteFormat));
         if (payload.IsError)
         {
             return payload.ErrorsOrEmptyList;

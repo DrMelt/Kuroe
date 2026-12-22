@@ -6,10 +6,10 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.TestSupport;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Command.Tests;
 
@@ -67,9 +67,9 @@ public sealed class CommandExecutionRunnerTests
 
         Assert.False((await runner.ExecuteAsync(CancellationToken.None)).IsError);
 
-        ExecutionPayload report = runner.Data.Report!;
+        ExecutionPayload report = runner.Data.Find(CommandExecutionReports.Format)!;
         Assert.Equal(CommandExecutionReports.Executor, runner.Executor);
-        Assert.True(report.Format != ExecutionData.NotRecordedReportFormat);
+        Assert.False(string.IsNullOrWhiteSpace(report.Format));
 
         CommandExecutionReportPayload payload = CommandReportCodec.Decode(report);
         Assert.Equal(ExecutionReportPhase.Succeeded, payload.Phase);
@@ -92,7 +92,7 @@ public sealed class CommandExecutionRunnerTests
 
         (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode(CommandErrorCodes.Failed);
 
-        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Report!);
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Find(CommandExecutionReports.Format)!);
         Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
         Assert.True(payload.TimedOut);
         Assert.Equal(5, payload.TimeoutSeconds);
@@ -108,7 +108,7 @@ public sealed class CommandExecutionRunnerTests
 
         (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode(CommandErrorCodes.Failed);
 
-        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Report!);
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Find(CommandExecutionReports.Format)!);
         Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
         Assert.Equal(["--version"], payload.Arguments);
         Assert.Equal(Root, payload.WorkingDirectory);
@@ -124,7 +124,7 @@ public sealed class CommandExecutionRunnerTests
 
         (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode(CommandErrorCodes.Failed);
 
-        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Report!);
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Find(CommandExecutionReports.Format)!);
         Assert.Equal(ExecutionReportPhase.Failed, payload.Phase);
         Assert.Equal(2, payload.ExitCode);
         Assert.False(payload.TimedOut);
@@ -168,7 +168,7 @@ public sealed class CommandExecutionRunnerTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.ExecuteAsync(cancellation.Token));
 
-        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Report!);
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Find(CommandExecutionReports.Format)!);
         Assert.Equal(ExecutionReportPhase.Interrupted, payload.Phase);
         Assert.NotNull(payload.Detail);
         Assert.Equal(0, process.Calls);
@@ -359,7 +359,7 @@ public sealed class CommandExecutionRunnerTests
 
         Assert.False(result.IsError);
         Assert.Equal("abc", result.Value.Content);
-        Assert.True(CommandReportCodec.Decode(runner.Data.Report!).Truncated);
+        Assert.True(CommandReportCodec.Decode(runner.Data.Find(CommandExecutionReports.Format)!).Truncated);
     }
 
     [Fact(DisplayName = "失败说明的输出按同一上限截断并附截断提示")]
@@ -373,7 +373,7 @@ public sealed class CommandExecutionRunnerTests
 
         result.AssertErrorCode(CommandErrorCodes.Failed);
         Assert.Equal("命令退出码 2：abc…输出已截断", result.FirstError.Description);
-        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Report!);
+        CommandExecutionReportPayload payload = CommandReportCodec.Decode(runner.Data.Find(CommandExecutionReports.Format)!);
         Assert.Equal(3, payload.OutputChars);
         Assert.True(payload.Truncated);
     }

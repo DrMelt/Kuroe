@@ -14,8 +14,8 @@ public sealed record LlmExecutionParameters(
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> ToolPorts,
     string? Model) : IExecutionParameters
 {
-    /// <summary>本轮的会话历史种子，来自此前执行留下的 Llm 会话快照。不写入执行记录。</summary>
-    public ExecutionPayload? ConversationSeed { get; init; }
+    /// <summary>本轮的会话历史种子，来自此前执行留下的执行数据。不写入执行记录。</summary>
+    public ExecutionData? ConversationSeed { get; init; }
 
     /// <summary>本轮轮次，由流程控制注入。</summary>
     public int Attempt { get; init; } = 1;

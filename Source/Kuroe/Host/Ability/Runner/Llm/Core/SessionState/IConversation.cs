@@ -3,13 +3,13 @@ using Kuroe.Host.Ability.Runner.Llm.Usage;
 
 namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
 
-/// <summary>执行器对一段对话的使用面：发起一轮请求，读取本次对话的模型请求用量，并留下可恢复数据。</summary>
+/// <summary>执行器对一段对话的使用面：发起一轮请求，读取本次对话的模型请求用量，并留下可恢复载荷。</summary>
 internal interface IConversation
 {
     /// <summary>本次对话的模型请求用量与最近一次请求的上下文。</summary>
     ExecutionUsage Usage { get; }
 
-    /// <summary>本次执行是否从恢复数据开始。</summary>
+    /// <summary>本次执行是否从恢复载荷开始。</summary>
     bool IsRestored { get; }
 
     /// <summary>发起一轮请求，input 不为 null 时作为本轮输入写入历史。</summary>

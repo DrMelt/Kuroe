@@ -67,8 +67,8 @@ public sealed class PresentationBoundaryTests
         Assert.True(File.Exists(Path.Combine(directory, "ExecutionPresentationCatalog.cs")), "表现目录不存在。");
     }
 
-    [Fact(DisplayName = "表现共享层收拢报告负载读取与展示名")]
-    public void PresentationSharedOwnsTheReportPayloadReaderAndTheLabels()
+    [Fact(DisplayName = "表现共享层收拢载荷转发与展示名，解码交给格式定义方")]
+    public void PresentationSharedOwnsThePayloadForwarderAndTheLabels()
     {
         string directory = Path.Combine(KernelRoot, "Presentation", "Contract");
         string payload = Path.Combine(directory, "ExecutionReportPayload.cs");
@@ -76,7 +76,11 @@ public sealed class PresentationBoundaryTests
 
         Assert.True(File.Exists(payload), $"{payload} 不存在。");
         Assert.True(File.Exists(labels), $"{labels} 不存在。");
-        Assert.Contains("ErrorOr<TPayload> Read<TPayload>", File.ReadAllText(payload), StringComparison.Ordinal);
+        string text = File.ReadAllText(payload);
+        Assert.Contains("ErrorOr<TPayload> ReadPayload<TPayload>", text, StringComparison.Ordinal);
+        Assert.Contains("Func<ExecutionData, TPayload>", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("JsonSerializer", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("JsonTypeInfo", text, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "六种执行器各随执行器项目提供表现提供者")]

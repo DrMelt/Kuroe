@@ -1,6 +1,6 @@
-namespace Kuroe.Kernel.Execution.Contract.Report;
+namespace Kuroe.Kernel.Presentation.Contract;
 
-/// <summary>执行器报告给出的执行阶段。执行核不解释，只随报告保存与转交。</summary>
+/// <summary>执行器报告给出的执行阶段，供展示与检查使用。</summary>
 public enum ExecutionReportPhase
 {
     /// <summary>执行器已建立，尚未开始工作。</summary>

@@ -13,9 +13,9 @@ using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Presentation.Contract;
 
 namespace Kuroe.Host.Ability.Runner.File.Tests;
 
@@ -43,7 +43,7 @@ public sealed class FileExecutionRunnerTests
         Assert.Equal(ExecutionOutputKind.Content, result.Value.Kind);
         Assert.Equal("文件内容", result.Value.Content);
 
-        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Report!);
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Find(FileExecutionReports.ReadFormat)!);
         Assert.Equal(FileExecutionReports.ReadExecutor, runner.Executor);
         Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
         Assert.Equal("读取", report.Action);
@@ -67,7 +67,7 @@ public sealed class FileExecutionRunnerTests
 
         Assert.Equal(FileExecutionReports.WriteExecutor, runner.Executor);
 
-        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Report!);
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Find(FileExecutionReports.WriteFormat)!);
         Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
         Assert.Equal("写入", report.Action);
         Assert.Equal("写内容".Length, report.Chars);
@@ -87,7 +87,7 @@ public sealed class FileExecutionRunnerTests
 
         (await runner.ExecuteAsync(CancellationToken.None)).AssertErrorCode(FileErrorCodes.Failed);
 
-        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Report!);
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Find(FileExecutionReports.ReadFormat)!);
         Assert.Equal(ExecutionReportPhase.Failed, report.Phase);
         Assert.Equal("读取", report.Action);
         Assert.NotNull(report.Detail);
@@ -132,7 +132,7 @@ public sealed class FileExecutionRunnerTests
         ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(CancellationToken.None);
 
         Assert.Equal("abc", result.Value.Content);
-        Assert.True(FileReportCodec.Decode(runner.Data.Report!).Truncated);
+        Assert.True(FileReportCodec.Decode(runner.Data.Find(FileExecutionReports.ReadFormat)!).Truncated);
     }
 
     [Fact(DisplayName = "没有上限时读取整个文件")]
@@ -192,7 +192,7 @@ public sealed class FileExecutionRunnerTests
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => runner.ExecuteAsync(cancellation.Token));
 
-        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Report!);
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Find(FileExecutionReports.ReadFormat)!);
         Assert.Equal(ExecutionReportPhase.Interrupted, report.Phase);
         Assert.NotNull(report.Detail);
     }
@@ -240,7 +240,7 @@ public sealed class FileExecutionRunnerTests
         Assert.Contains("写入内容超过上限 100 字符", result.FirstError.Description, StringComparison.Ordinal);
         Assert.False(_files.FileExists(Path.Combine(_root, "out.txt")));
 
-        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Report!);
+        FileExecutionReportPayload report = FileReportCodec.Decode(runner.Data.Find(FileExecutionReports.WriteFormat)!);
         Assert.Equal(ExecutionReportPhase.Failed, report.Phase);
         Assert.NotNull(report.Rejection);
     }

@@ -15,7 +15,7 @@ internal sealed record LlmAgentSessionPayload(
 /// <summary>MAF 会话快照的编解码。</summary>
 internal static class AgentSessionCodec
 {
-    /// <summary>当前会话恢复数据的格式名。</summary>
+    /// <summary>当前会话恢复载荷的格式名。</summary>
     internal const string Format = "llm.agent.session.v1";
 
     /// <summary>把会话写成执行记录中的恢复负载。</summary>
@@ -45,22 +45,22 @@ internal static class AgentSessionCodec
     {
         if (data.Format != Format)
         {
-            throw new FormatException($"不支持的会话恢复数据格式 {data.Format}。");
+            throw new FormatException($"不支持的会话恢复载荷格式 {data.Format}。");
         }
 
         LlmAgentSessionPayload payload = JsonSerializer.Deserialize(
             data.Payload,
             LlmAgentSessionPayloadJson.Default.LlmAgentSessionPayload)
-            ?? throw new FormatException("会话恢复数据为空。");
+            ?? throw new FormatException("会话恢复载荷为空。");
 
         if (string.IsNullOrWhiteSpace(payload.Model))
         {
-            throw new FormatException("会话恢复数据缺少模型。");
+            throw new FormatException("会话恢复载荷缺少模型。");
         }
 
         if (payload.Session.ValueKind != JsonValueKind.Object)
         {
-            throw new FormatException("会话恢复数据缺少会话状态。");
+            throw new FormatException("会话恢复载荷缺少会话状态。");
         }
 
         return payload;

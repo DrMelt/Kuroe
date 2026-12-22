@@ -23,7 +23,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
-            DataValue = new ExecutionData(
+            DataValue = ExecutionData.Of(
                 new ExecutionPayload("test.data.v1", """{"requests":1}"""),
                 new ExecutionPayload("test", "data"),
                 new ExecutionPayload("test.report.v1", "{\"phase\":\"succeeded\"}")),
@@ -51,7 +51,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
-            DataValue = new ExecutionData(Report: new ExecutionPayload("test.report.v1", "{\"phase\":\"failed\"}")),
+            DataValue = ExecutionData.Of(new ExecutionPayload("test.report.v1", "{\"phase\":\"failed\"}")),
             OnExecute = _ => Task.FromResult<ErrorOr<ExecutionOutput>>(
                 Error.Failure("Test.Failure", "失败。")),
         };
@@ -65,7 +65,7 @@ public sealed class ExecutionRunTests
         Assert.Equal(ExecutionState.Failed, snapshot.State);
         Assert.Contains(snapshot.Failures, failure => failure.Code == "Test.Failure" && failure.Message == "失败。");
         Assert.Equal(Executor, snapshot.Request.Executor);
-        Assert.True(snapshot.Data.IsReportRecorded);
+        Assert.NotNull(snapshot.Data.Find("test.report.v1"));
     }
 
     [Fact(DisplayName = "运行把意外异常映射为失败")]
@@ -73,7 +73,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
-            DataValue = new ExecutionData(Report: new ExecutionPayload("test.report.v1", "{\"phase\":\"failed\"}")),
+            DataValue = ExecutionData.Of(new ExecutionPayload("test.report.v1", "{\"phase\":\"failed\"}")),
             OnExecute = _ => throw new InvalidOperationException("坏了"),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
@@ -88,7 +88,7 @@ public sealed class ExecutionRunTests
             snapshot.Failures,
             failure => failure.Code == ExecutionCoreErrorCodes.Failure && failure.Message == "执行失败：坏了");
         Assert.Equal(Executor, snapshot.Request.Executor);
-        Assert.True(snapshot.Data.IsReportRecorded);
+        Assert.NotNull(snapshot.Data.Find("test.report.v1"));
     }
 
     [Fact(DisplayName = "运行把取消映射为已中断")]
@@ -96,7 +96,7 @@ public sealed class ExecutionRunTests
     {
         TestRunner runner = new()
         {
-            DataValue = new ExecutionData(Report: new ExecutionPayload("test.report.v1", "{\"phase\":\"interrupted\"}")),
+            DataValue = ExecutionData.Of(new ExecutionPayload("test.report.v1", "{\"phase\":\"interrupted\"}")),
             OnExecute = token => throw new OperationCanceledException(token),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
@@ -112,11 +112,11 @@ public sealed class ExecutionRunTests
             snapshot.Failures,
             failure => failure.Code == ExecutionErrorCodes.Interrupted && failure.Message == "测试中断。");
         Assert.Equal(Executor, snapshot.Request.Executor);
-        Assert.True(snapshot.Data.IsReportRecorded);
+        Assert.NotNull(snapshot.Data.Find("test.report.v1"));
     }
 
-    [Fact(DisplayName = "执行器不给出报告的执行收口后保留未记录报告")]
-    public async Task AnExecutionWithoutAReportKeepsTheNotRecordedReport()
+    [Fact(DisplayName = "执行器没有给出数据时收口保留空数据")]
+    public async Task AnExecutionWithoutDataKeepsEmptyData()
     {
         TestRunner runner = new();
         NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
@@ -127,16 +127,16 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Succeeded, snapshot.State);
-        Assert.False(snapshot.Data.IsReportRecorded);
+        Assert.True(snapshot.Data.IsEmpty);
         Assert.Equal(Executor, snapshot.Request.Executor);
     }
 
-    [Fact(DisplayName = "恢复运行附加运行器报告并收口为可读报告")]
+    [Fact(DisplayName = "恢复运行附加运行器数据并收口")]
     public async Task RestoredRunAttachesTheRunnerReport()
     {
         TestRunner runner = new()
         {
-            DataValue = new ExecutionData(Report: new ExecutionPayload("test.report.v1", "{\"phase\":\"succeeded\"}")),
+            DataValue = ExecutionData.Of(new ExecutionPayload("test.report.v1", "{\"phase\":\"succeeded\"}")),
         };
         NeutralExecution execution = new(new ExecutionId(2), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
@@ -158,8 +158,7 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Succeeded, snapshot.State);
-        Assert.True(snapshot.Data.IsReportRecorded);
-        Assert.Equal("test.report.v1", snapshot.Data.Report!.Format);
+        Assert.Equal("test.report.v1", snapshot.Data.Find("test.report.v1")?.Format);
         Assert.Equal(Executor, snapshot.Request.Executor);
     }
 
@@ -177,7 +176,7 @@ public sealed class ExecutionRunTests
         Assert.Contains(
             snapshot.Failures,
             failure => failure.Code == ExecutionErrorCodes.Records && failure.Message == "执行 #1 未附加记录写入口。");
-        Assert.Null(snapshot.Data.Custom);
+        Assert.True(snapshot.Data.IsEmpty);
     }
 
     [Fact(DisplayName = "执行器身份不匹配的运行器数据不写入执行")]
@@ -186,7 +185,7 @@ public sealed class ExecutionRunTests
         TestRunner runner = new()
         {
             ExecutorValue = new ExecutorIdentity("other.executor"),
-            DataValue = new ExecutionData(Report: new ExecutionPayload("test.report.v1", "{}")),
+            DataValue = ExecutionData.Of(new ExecutionPayload("test.report.v1", "{}")),
         };
         NeutralExecution execution = new(new ExecutionId(1), Request(), TestTime.Clock());
         execution.AttachRecordWriter(runner.Log);
@@ -196,8 +195,7 @@ public sealed class ExecutionRunTests
 
         ExecutionSnapshot snapshot = execution.Snapshot();
         Assert.Equal(ExecutionState.Failed, snapshot.State);
-        Assert.False(snapshot.Data.IsReportRecorded);
-        Assert.Equal(ExecutionData.NotRecordedReportFormat, snapshot.Data.Report!.Format);
+        Assert.True(snapshot.Data.IsEmpty);
     }
 
     private static ExecutionRequest Request() =>
@@ -233,6 +231,8 @@ public sealed class ExecutionRunTests
             IExecutionRequestEntry requests) =>
             runner;
 
+        public ExecutionPayload? RestorePayload(ExecutionData data) => data.Find("test.restore.v1");
+
         public ErrorOr<IExecutionRestoreData> Prepare(ExecutionRestoreContext context) => new TestRestoreData();
 
         public IExecutionRunner CreateRestored(
@@ -251,8 +251,8 @@ public sealed class ExecutionRunTests
         /// <summary>本次执行的过程记录，测试写入条目后读取快照。</summary>
         public TestProcessRecordWriter Log => _recordWriter;
 
-        /// <summary>测试给出的执行数据，缺省只带未记录报告。</summary>
-        public ExecutionData DataValue { get; set; } = ExecutionData.Initial;
+        /// <summary>测试给出的执行数据。</summary>
+        public ExecutionData DataValue { get; set; } = ExecutionData.Empty;
 
         public ExecutorIdentity ExecutorValue { get; set; } = ExecutionRunTests.Executor;
 

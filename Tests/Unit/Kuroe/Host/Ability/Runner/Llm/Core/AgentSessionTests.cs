@@ -201,8 +201,8 @@ public sealed class AgentSessionTests
         Assert.Throws<FormatException>(() => AgentSessionCodec.Decode(payload));
     }
 
-    [Fact(DisplayName = "失败请求把输入保留在恢复数据中")]
-    public async Task AFailedRequestKeepsTheInputInTheRestoreData()
+    [Fact(DisplayName = "失败请求把输入保留在恢复载荷中")]
+    public async Task AFailedRequestKeepsTheInputInTheRestorePayload()
     {
         FakeClient client = new(_ => throw new InvalidOperationException("请求失败"));
         TestSession created = await CreateSession(client);
@@ -211,14 +211,14 @@ public sealed class AgentSessionTests
 
         outcome.AssertErrorCode(LlmErrorCodes.Request);
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
-            ?? throw new InvalidOperationException("没有恢复数据。");
+            ?? throw new InvalidOperationException("没有恢复载荷。");
         AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
         List<ChatMessage> messages = created.Provider.GetMessages(restored);
         Assert.Equal("问题", messages[^1].Text);
     }
 
-    [Fact(DisplayName = "失败请求把工具结果留在历史与恢复数据中")]
-    public async Task AFailedRequestKeepsTheToolResultInTheHistoryAndRestoreData()
+    [Fact(DisplayName = "失败请求把工具结果留在历史与恢复载荷中")]
+    public async Task AFailedRequestKeepsTheToolResultInTheHistoryAndRestorePayload()
     {
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         ToolSet tools = new([FakeFunction()], new ToolJson());
@@ -237,7 +237,7 @@ public sealed class AgentSessionTests
             Assert.Single(messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>()).CallId);
 
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
-            ?? throw new InvalidOperationException("没有恢复数据。");
+            ?? throw new InvalidOperationException("没有恢复载荷。");
         AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
         List<ChatMessage> restoredMessages = created.Provider.GetMessages(restored);
         Assert.Equal(
@@ -287,7 +287,7 @@ public sealed class AgentSessionTests
         await created.Session.AskAsync("问题", CancellationToken.None);
 
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
-            ?? throw new InvalidOperationException("没有恢复数据。");
+            ?? throw new InvalidOperationException("没有恢复载荷。");
         TestRecordEntry recordWriter = TestRecordEntry.Create();
         (ChatClientAgent agent, InMemoryChatHistoryProvider provider, ExecutionChatClient executionClient) =
             CreateAgent(client, recordWriter, tools: null);
@@ -329,7 +329,7 @@ public sealed class AgentSessionTests
         TestSession created = await CreateSession(client);
         await created.Session.AskAsync("问题", CancellationToken.None);
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
-            ?? throw new InvalidOperationException("没有恢复数据。");
+            ?? throw new InvalidOperationException("没有恢复载荷。");
 
         ErrorOr<ExecutionConversation> read = await new ExecutionConversationReader()
             .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
@@ -356,7 +356,7 @@ public sealed class AgentSessionTests
         TestSession created = await CreateSession(client);
         await created.Session.AskAsync("问题", CancellationToken.None);
         LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
-            ?? throw new InvalidOperationException("没有恢复数据。");
+            ?? throw new InvalidOperationException("没有恢复载荷。");
 
         ErrorOr<ExecutionConversation> read = await new ExecutionConversationReader()
             .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);

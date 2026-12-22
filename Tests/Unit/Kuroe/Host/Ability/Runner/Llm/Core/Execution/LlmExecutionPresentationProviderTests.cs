@@ -1,6 +1,5 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Host.Ability.Runner.Llm.Usage;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.Presentation.Contract;
@@ -49,7 +48,7 @@ public sealed class LlmExecutionPresentationProviderTests
         }
 
         Assert.Equal(LlmUsageLabels.Context(usage), Field(section, "上下文"));
-        Assert.Equal("是", Field(section, "恢复数据"));
+        Assert.Equal("是", Field(section, "恢复载荷"));
 
         FlowSectionElement.Text detail = Assert.IsType<FlowSectionElement.Text>(section.Elements[^1]);
         Assert.Equal(["模型调用失败。"], detail.Lines);
@@ -79,8 +78,8 @@ public sealed class LlmExecutionPresentationProviderTests
         Assert.DoesNotContain(section.Elements, element => element is FlowSectionElement.Text);
     }
 
-    [Fact(DisplayName = "报告未记录按格式错误报出")]
-    public void AnUnrecordedReportIsAFormatError()
+    [Fact(DisplayName = "缺少报告载荷按格式错误报出")]
+    public void AMissingReportIsAFormatError()
     {
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(LlmExecutionReports.Executor));
@@ -94,9 +93,9 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionData(
-                    Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
-                    Report: new ExecutionPayload("other.execution.report.v1", "{}"))));
+                ExecutionData.Of(
+                    LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                    new ExecutionPayload("other.execution.report.v1", "{}"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -107,9 +106,9 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionData(
-                    Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
-                    Report: new ExecutionPayload(LlmExecutionReports.Format, "不是 JSON"))));
+                ExecutionData.Of(
+                    LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                    new ExecutionPayload(LlmExecutionReports.Format, "不是 JSON"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
@@ -120,19 +119,19 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionData(
-                    Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
-                    Report: new ExecutionPayload(LlmExecutionReports.Format, "null"))));
+                ExecutionData.Of(
+                    LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                    new ExecutionPayload(LlmExecutionReports.Format, "null"))));
 
         section.AssertErrorCode(PresentationErrorCodes.Report);
     }
 
-    [Fact(DisplayName = "缺少自定义数据按数据错误报出")]
-    public void AMissingCustomDataIsADataError()
+    [Fact(DisplayName = "缺少用量执行数据按数据错误报出")]
+    public void AMissingUsageDataIsADataError()
     {
         ExecutionSnapshot snapshot = ExecutionSnapshots.With(
             LlmExecutionReports.Executor,
-            new ExecutionData(Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+            ExecutionData.Of(LlmExecutionReportCodec.Encode(ReportPayload())));
 
         ErrorOr<FlowPresentationSection> section = Provider.Section(snapshot);
         ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
@@ -141,14 +140,14 @@ public sealed class LlmExecutionPresentationProviderTests
         summary.AssertErrorCode(PresentationErrorCodes.Data);
     }
 
-    [Fact(DisplayName = "自定义数据负载不可读按数据错误报出")]
-    public void AnUnreadableCustomDataPayloadIsADataError()
+    [Fact(DisplayName = "用量执行数据负载不可读按数据错误报出")]
+    public void AnUnreadableUsageDataPayloadIsADataError()
     {
         ExecutionSnapshot snapshot = ExecutionSnapshots.With(
             LlmExecutionReports.Executor,
-            new ExecutionData(
-                Custom: new ExecutionPayload(LlmExecutionData.Format, "不是 JSON"),
-                Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+            ExecutionData.Of(
+                new ExecutionPayload(LlmExecutionData.Format, "不是 JSON"),
+                LlmExecutionReportCodec.Encode(ReportPayload())));
 
         ErrorOr<FlowPresentationSection> section = Provider.Section(snapshot);
         ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
@@ -166,9 +165,9 @@ public sealed class LlmExecutionPresentationProviderTests
         };
         ExecutionSnapshot snapshot = ExecutionSnapshots.With(
             LlmExecutionReports.Executor,
-            new ExecutionData(
-                Custom: LlmExecutionDataCodec.Encode(usage),
-                Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+            ExecutionData.Of(
+                LlmExecutionDataCodec.Encode(usage),
+                LlmExecutionReportCodec.Encode(ReportPayload())));
 
         ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
 
@@ -189,9 +188,9 @@ public sealed class LlmExecutionPresentationProviderTests
     {
         ExecutionSnapshot snapshot = ExecutionSnapshots.With(
             LlmExecutionReports.Executor,
-            new ExecutionData(
-                Custom: LlmExecutionDataCodec.Encode(ExecutionUsage.None),
-                Report: LlmExecutionReportCodec.Encode(ReportPayload())));
+            ExecutionData.Of(
+                LlmExecutionDataCodec.Encode(ExecutionUsage.None),
+                LlmExecutionReportCodec.Encode(ReportPayload())));
 
         ErrorOr<FlowPresentationSection?> summary = Provider.Summary(snapshot);
 
@@ -216,9 +215,9 @@ public sealed class LlmExecutionPresentationProviderTests
         ErrorOr<FlowPresentationSection> section = Provider.Section(
             ExecutionSnapshots.With(
                 LlmExecutionReports.Executor,
-                new ExecutionData(
-                    Custom: LlmExecutionDataCodec.Encode(usage ?? ExecutionUsage.None),
-                    Report: LlmExecutionReportCodec.Encode(payload))));
+                ExecutionData.Of(
+                    LlmExecutionDataCodec.Encode(usage ?? ExecutionUsage.None),
+                    LlmExecutionReportCodec.Encode(payload))));
 
         Assert.False(section.IsError, section.FirstError.Description);
 
