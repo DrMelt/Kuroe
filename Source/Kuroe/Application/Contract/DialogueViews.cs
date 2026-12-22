@@ -32,10 +32,12 @@ public abstract record DialoguePartView
     public sealed record Reasoning(string Content) : DialoguePartView;
 
     /// <summary>工具调用，已带上按调用标识配对的结果。</summary>
-    public sealed record ToolCall(string Name, string Arguments, string Result) : DialoguePartView;
+    /// <param name="Failed">结果是否标记失败。</param>
+    public sealed record ToolCall(string Name, string Arguments, string Result, bool Failed = false) : DialoguePartView;
 
     /// <summary>没有与调用配对的工具结果。</summary>
-    public sealed record ToolResult(string Content) : DialoguePartView;
+    /// <param name="Failed">结果是否标记失败。</param>
+    public sealed record ToolResult(string Content, bool Failed = false) : DialoguePartView;
 }
 
 /// <summary>一段尾部执行。</summary>
@@ -47,9 +49,14 @@ public sealed record DialogueHistoryView(
     IReadOnlyList<DialogueTailView> Tail,
     IReadOnlyList<Error> Errors);
 
-/// <summary>会话运行态的一次增量：回复增量或可折叠块到达或更新。</summary>
+/// <summary>会话运行态的一次增量：输入到达时先给出用户消息，回复增量或可折叠块到达或更新。</summary>
 public abstract record DialogueStreamUpdate(TaskId Session)
 {
+    /// <summary>一轮用户输入已建立。</summary>
+    /// <param name="Session">会话标识。</param>
+    /// <param name="Text">用户输入原文。</param>
+    public sealed record Input(TaskId Session, string Text) : DialogueStreamUpdate(Session);
+
     /// <summary>回复文本到达一段增量。</summary>
     public sealed record Reply(TaskId Session, string Delta) : DialogueStreamUpdate(Session);
 

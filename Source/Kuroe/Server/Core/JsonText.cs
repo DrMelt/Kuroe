@@ -116,10 +116,12 @@ internal static class JsonText
                             writer.WriteString("name", call.Name);
                             writer.WriteString("arguments", call.Arguments);
                             writer.WriteString("result", call.Result);
+                            writer.WriteBoolean("failed", call.Failed);
                             break;
                         case DialoguePartView.ToolResult result:
                             writer.WriteString("kind", "toolResult");
                             writer.WriteString("content", result.Content);
+                            writer.WriteBoolean("failed", result.Failed);
                             break;
                     }
 
@@ -931,6 +933,14 @@ internal static class JsonText
 
     public static string StreamEvent(DialogueStreamUpdate update) => update switch
     {
+        DialogueStreamUpdate.Input input => Write(writer =>
+        {
+            writer.WriteStartObject();
+            writer.WriteString("kind", "input");
+            writer.WriteString("session", input.Session.Value);
+            writer.WriteString("text", input.Text);
+            writer.WriteEndObject();
+        }),
         DialogueStreamUpdate.Reply reply => Write(writer =>
         {
             writer.WriteStartObject();

@@ -1,4 +1,5 @@
 using ApiHub.Contract.Models;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Microsoft.Extensions.AI;
@@ -45,9 +46,11 @@ internal sealed class ExecutionHistory(ExecutionRequest request, LlmExecutionPar
                 string? description = descriptions.GetValueOrDefault(port);
                 messages.AddRange(request.Inputs
                     .Where(value => value.Port == port && value.Text.Length > 0)
-                    .Select(value => new ChatMessage(
-                        ChatRole.User,
-                        LlmInputMessage.Text(port, description, value.Text))));
+                    .Select(value => LlmMessageOriginMetadata.Mark(
+                        new ChatMessage(
+                            ChatRole.User,
+                            LlmInputMessage.Text(port, description, value.Text)),
+                        LlmMessageOrigin.Input)));
             }
         }
     }

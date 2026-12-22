@@ -127,9 +127,14 @@ public sealed class JsonTextTests
         Assert.Equal("1", flow.GetProperty("attributes")[0].GetProperty("value").GetString());
     }
 
-    [Fact(DisplayName = "流式事件区分回复与块")]
-    public void StreamEventsDistinguishReplyAndBlock()
+    [Fact(DisplayName = "流式事件区分输入、回复与块")]
+    public void StreamEventsDistinguishInputReplyAndBlock()
     {
+        using JsonDocument input = JsonDocument.Parse(
+            JsonText.StreamEvent(new DialogueStreamUpdate.Input(new TaskId(1), "写说明")));
+        Assert.Equal("input", input.RootElement.GetProperty("kind").GetString());
+        Assert.Equal("写说明", input.RootElement.GetProperty("text").GetString());
+
         using JsonDocument reply = JsonDocument.Parse(
             JsonText.StreamEvent(new DialogueStreamUpdate.Reply(new TaskId(1), "你好")));
         Assert.Equal("reply", reply.RootElement.GetProperty("kind").GetString());
@@ -145,6 +150,27 @@ public sealed class JsonTextTests
         Assert.Equal("block", block.RootElement.GetProperty("kind").GetString());
         Assert.Equal("reasoning", block.RootElement.GetProperty("blockKind").GetString());
         Assert.Equal("Information", block.RootElement.GetProperty("level").GetString());
+    }
+
+    [Fact(DisplayName = "历史工具段写出失败标记")]
+    public void HistoryWritesTheFailedFlagOnToolParts()
+    {
+        DialogueHistoryView history = new(
+            [
+                new DialogueMessageView(
+                    false,
+                    [
+                        new DialoguePartView.ToolCall("cmd/Run", "{}", "{\"ok\":false}", Failed: true),
+                        new DialoguePartView.ToolResult("失败文本", Failed: true),
+                    ]),
+            ],
+            [],
+            []);
+
+        using JsonDocument document = JsonDocument.Parse(JsonText.History(history));
+        JsonElement parts = document.RootElement.GetProperty("messages")[0].GetProperty("parts");
+        Assert.True(parts[0].GetProperty("failed").GetBoolean());
+        Assert.True(parts[1].GetProperty("failed").GetBoolean());
     }
 
     [Fact(DisplayName = "错误列表写出逐条错误码与说明")]

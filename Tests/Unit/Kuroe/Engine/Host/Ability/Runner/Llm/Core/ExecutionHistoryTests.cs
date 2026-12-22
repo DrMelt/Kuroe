@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Xunit;
 using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.PortContract;
@@ -23,6 +24,7 @@ public sealed class ExecutionHistoryTests
         History(request, ["计划"]).LayOut(messages);
 
         Assert.Equal("输入端口「计划」：计划说明\n计划产出", Assert.Single(messages).Text);
+        Assert.Equal(LlmMessageOrigin.Input, LlmMessageOriginMetadata.Read(Assert.Single(messages)));
     }
 
     [Fact(DisplayName = "空白名单不生成输入消息")]

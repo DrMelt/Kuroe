@@ -16,6 +16,9 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
     /// <summary>一轮结束触发。</summary>
     internal event Action<DialogueTurnNotice>? Completed;
 
+    /// <summary>一轮输入被接受并确认可以开始时触发，早于本轮执行。</summary>
+    internal event Action<DialogueTurnInput>? InputAccepted;
+
     /// <summary>会话是否有一轮没有收口。</summary>
     internal bool IsRunning(TaskId id)
     {
@@ -45,6 +48,11 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
             if (IsLive(task))
             {
                 return [DialogueErrors.Busy(task.Id)];
+            }
+
+            if (!string.IsNullOrWhiteSpace(input))
+            {
+                InputAccepted?.Invoke(new DialogueTurnInput(task.Id, input));
             }
 
             outcome = await rounds.AskAsync(task.Id, input).ConfigureAwait(false);

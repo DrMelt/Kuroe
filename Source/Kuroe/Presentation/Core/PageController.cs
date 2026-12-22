@@ -242,9 +242,6 @@ public sealed class PageController(
         PageCommandOutcome outcome = await commands.ExecuteAsync(command, context).ConfigureAwait(true);
         switch (outcome.Disposition)
         {
-            case PageCommandDisposition.Keep:
-                break;
-
             case PageCommandDisposition.Back:
                 await _navigator.BackAsync(outcome.Levels, cancellationToken).ConfigureAwait(true);
 

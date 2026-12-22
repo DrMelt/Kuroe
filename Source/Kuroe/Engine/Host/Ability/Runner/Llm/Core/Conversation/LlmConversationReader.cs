@@ -105,7 +105,10 @@ public sealed class LlmConversationReader : ILlmConversationReader
 
             if (parts.Count > 0)
             {
-                converted.Add(new LlmMessage(RoleOf(message.Role), parts));
+                converted.Add(new LlmMessage(
+                    RoleOf(message.Role),
+                    parts,
+                    LlmMessageOriginMetadata.Read(message)));
             }
         }
 

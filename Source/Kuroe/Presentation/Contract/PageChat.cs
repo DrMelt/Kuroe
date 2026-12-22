@@ -22,7 +22,11 @@ public sealed record PageChat(
 /// <param name="Parts">内容段，按消息的原始顺序。</param>
 public sealed record ChatMessage(
     bool FromUser,
-    IReadOnlyList<ChatPart> Parts);
+    IReadOnlyList<ChatPart> Parts)
+{
+    /// <summary>是否由仍在运行的执行给出的临时消息，流式展示沿用同一轮时由会话运行态过滤。</summary>
+    public bool Live { get; init; }
+}
 
 /// <summary>消息中的一段内容。文本段直接显示若干行；可折叠段折叠时只显示头部，展开时显示完整正文。
 /// 折叠与展开状态由界面保存，正文保留完整原文，不在这里裁剪。</summary>

@@ -299,11 +299,13 @@ public sealed class ApplicationSettingsPort(SettingsProvider settings) : ISettin
 public sealed class ApplicationAssistantSessions : IAssistantSessions
 {
     private readonly DialogueHost _dialogue;
+    private readonly DialogueStreamTracker _streams = new();
 
     public ApplicationAssistantSessions(DialogueHost dialogue)
     {
         _dialogue = dialogue;
         _dialogue.RecordChanged += OnRecordChanged;
+        _dialogue.InputSubmitted += OnInputSubmitted;
     }
 
     /// <inheritdoc/>
@@ -356,51 +358,21 @@ public sealed class ApplicationAssistantSessions : IAssistantSessions
     /// <inheritdoc/>
     public event Action<DialogueStreamUpdate>? StreamChanged;
 
-    /// <summary>任务记录变化转成中性的会话流式更新：只识别回复、思考与工具调用，其余格式与空内容不进入消息流。</summary>
+    /// <summary>把单条记录变化转成中性流式更新，不保留连续思考的跨条目状态。</summary>
     /// <param name="change">任务记录变化。</param>
-    public static DialogueStreamUpdate? StreamUpdate(CoreRecordChange change)
-    {
-        if (change.Entry.Format == LlmRecordFormats.Reply)
-        {
-            return change.Delta.Length == 0
-                ? null
-                : new DialogueStreamUpdate.Reply(SnapshotMapper.TaskId(change.Task), change.Delta);
-        }
-
-        if (change.Entry.Format == LlmRecordFormats.Reasoning)
-        {
-            return change.Entry.Text.Length == 0
-                ? null
-                : new DialogueStreamUpdate.Block(
-                    SnapshotMapper.TaskId(change.Task),
-                    $"stream:reasoning:{change.Index}",
-                    "reasoning",
-                    change.Entry.Text,
-                    (ProcessRecordLevel)change.Entry.Level);
-        }
-
-        if (change.Entry.Format == LlmRecordFormats.Tool && change.Added)
-        {
-            return change.Entry.Text.Length == 0
-                ? null
-                : new DialogueStreamUpdate.Block(
-                    SnapshotMapper.TaskId(change.Task),
-                    $"stream:tool:{change.Index}",
-                    "tool",
-                    change.Entry.Text,
-                    (ProcessRecordLevel)change.Entry.Level);
-        }
-
-        return null;
-    }
+    public static DialogueStreamUpdate? StreamUpdate(CoreRecordChange change) =>
+        new DialogueStreamTracker().Update(change);
 
     private void OnRecordChanged(CoreRecordChange change)
     {
-        if (StreamUpdate(change) is { } update)
+        if (_streams.Update(change) is { } update)
         {
             StreamChanged?.Invoke(update);
         }
     }
+
+    private void OnInputSubmitted(DialogueTurnInput input) =>
+        StreamChanged?.Invoke(new DialogueStreamUpdate.Input(SnapshotMapper.TaskId(input.Session), input.Input));
 
     private static SessionView View(DialogueSessionInfo session) =>
         new(
@@ -418,51 +390,127 @@ public sealed class ApplicationAssistantSessions : IAssistantSessions
 
     private static DialogueHistoryView View(DialogueHistory history) =>
         new(
-            Messages(history.Conversation),
+            Messages(history.Conversation, history.Inputs),
             [.. history.Tail.Select(Tail)],
             history.Errors);
 
-    public static List<DialogueMessageView> Messages(LlmConversation conversation)
+    /// <summary>会话消息转视图：用户输入按执行输入依次成条，执行器注入的轮次指令与补交要求不显示；
+    /// 同一轮的助手与工具内容归并为一条助手消息，工具结果按调用标识与工具调用配对。</summary>
+    /// <param name="conversation">会话历史。</param>
+    /// <param name="inputs">基础轮次的执行输入，按执行顺序；会话可能只保留其中最近一段。</param>
+    public static List<DialogueMessageView> Messages(
+        LlmConversation conversation,
+        IReadOnlyList<string> inputs)
     {
-        List<(bool FromUser, List<LlmContentPart> Parts)> messages = [];
-        foreach (LlmMessage message in conversation.Messages)
+        IReadOnlyList<LlmMessage> messages = conversation.Messages;
+        Dictionary<int, string> boundaries = Boundaries(messages, inputs);
+        List<DialogueMessageView> views = [];
+        List<LlmContentPart> round = [];
+        for (int index = 0; index < messages.Count; index++)
         {
-            List<LlmContentPart> parts = VisibleParts(message.Parts);
+            if (boundaries.TryGetValue(index, out string? input))
+            {
+                Flush();
+                if (input.Length > 0)
+                {
+                    views.Add(new DialogueMessageView(true, [new DialoguePartView.Text(input)]));
+                }
+
+                continue;
+            }
+
+            LlmMessage message = messages[index];
             if (message.Role == LlmMessageRole.User)
             {
-                if (parts.Count > 0)
-                {
-                    messages.Add((true, parts));
-                }
-
                 continue;
             }
 
-            if (message.Role == LlmMessageRole.Assistant)
+            if (message.Role is LlmMessageRole.Assistant or LlmMessageRole.Tool)
             {
-                if (parts.Count > 0)
-                {
-                    messages.Add((false, parts));
-                }
-
-                continue;
-            }
-
-            if (message.Role == LlmMessageRole.Tool && parts.Count > 0)
-            {
-                if (messages.Count > 0 && !messages[^1].FromUser)
-                {
-                    messages[^1].Parts.AddRange(parts);
-                }
-                else
-                {
-                    messages.Add((false, parts));
-                }
+                round.AddRange(VisibleParts(message.Parts));
             }
         }
 
-        return [.. messages.Select(message => new DialogueMessageView(message.FromUser, PartsOf(message.Parts)))];
+        Flush();
+
+        return views;
+
+        void Flush()
+        {
+            List<LlmContentPart> parts = VisibleParts(round);
+            if (parts.Count > 0)
+            {
+                views.Add(new DialogueMessageView(false, PartsOf(parts)));
+            }
+
+            round.Clear();
+        }
     }
+
+    /// <summary>找出会话消息里的用户轮次边界并配上执行输入：有来源标记时输入消息即边界、运行时消息隐藏；
+    /// 旧数据没有标记时按执行输入从后往前匹配，未匹配的用户消息按执行器注入处理。</summary>
+    private static Dictionary<int, string> Boundaries(
+        IReadOnlyList<LlmMessage> messages,
+        IReadOnlyList<string> inputs)
+    {
+        Dictionary<int, string> boundaries = [];
+        List<int> marked = [];
+        List<int> legacy = [];
+        for (int index = 0; index < messages.Count; index++)
+        {
+            LlmMessage message = messages[index];
+            if (message.Role != LlmMessageRole.User || message.Origin == LlmMessageOrigin.Runtime)
+            {
+                continue;
+            }
+
+            if (message.Origin == LlmMessageOrigin.Input)
+            {
+                marked.Add(index);
+            }
+            else
+            {
+                legacy.Add(index);
+            }
+        }
+
+        if (inputs.Count == 0)
+        {
+            foreach (int index in marked.Concat(legacy).Order())
+            {
+                boundaries[index] = TextOf(messages[index]);
+            }
+
+            return boundaries;
+        }
+
+        int markedStart = Math.Max(0, inputs.Count - marked.Count);
+        for (int offset = 0; offset < marked.Count; offset++)
+        {
+            int input = markedStart + offset;
+            boundaries[marked[offset]] = input < inputs.Count
+                ? inputs[input]
+                : TextOf(messages[marked[offset]]);
+        }
+
+        int cursor = markedStart - 1;
+        for (int offset = legacy.Count - 1; offset >= 0 && cursor >= 0; offset--)
+        {
+            string text = TextOf(messages[legacy[offset]]);
+            if (string.Equals(text, inputs[cursor], StringComparison.Ordinal))
+            {
+                boundaries[legacy[offset]] = inputs[cursor];
+                cursor--;
+            }
+        }
+
+        return boundaries;
+    }
+
+    private static string TextOf(LlmMessage message) =>
+        string.Concat(message.Parts
+            .OfType<LlmContentPart.Text>()
+            .Select(part => part.Content));
 
     private static List<LlmContentPart> VisibleParts(IReadOnlyList<LlmContentPart> parts)
     {
@@ -481,17 +529,19 @@ public sealed class ApplicationAssistantSessions : IAssistantSessions
         return visible;
     }
 
+    /// <summary>把合并后的内容段转视图：同一调用标识的工具结果按顺序合并后并入对应工具调用，未配对的结果单独保留；
+    /// 结果 JSON 标记 ok 为 false 时给出失败色调依据。</summary>
     private static List<DialoguePartView> PartsOf(IReadOnlyList<LlmContentPart> parts)
     {
         Dictionary<string, string> results = new(StringComparer.Ordinal);
         HashSet<string> calls = new(StringComparer.Ordinal);
         foreach (LlmContentPart part in parts)
         {
-            if (part is LlmContentPart.ToolCall call && call.CallId.Value.Length > 0)
+            if (part is LlmContentPart.ToolCall call && HasId(call.CallId))
             {
                 calls.Add(call.CallId.Value);
             }
-            else if (part is LlmContentPart.ToolResult result && result.CallId.Value.Length > 0)
+            else if (part is LlmContentPart.ToolResult result && HasId(result.CallId))
             {
                 results[result.CallId.Value] = results.TryGetValue(result.CallId.Value, out string? existing)
                     ? $"{existing}\n{result.Content}"
@@ -514,22 +564,26 @@ public sealed class ApplicationAssistantSessions : IAssistantSessions
 
                 case LlmContentPart.ToolCall call:
                     string paired = string.Empty;
-                    if (call.CallId.Value.Length > 0)
+                    if (HasId(call.CallId))
                     {
                         results.Remove(call.CallId.Value, out string? found);
                         paired = found ?? string.Empty;
                     }
 
-                    views.Add(new DialoguePartView.ToolCall(call.Name.Value, call.Arguments, paired));
+                    views.Add(new DialoguePartView.ToolCall(
+                        call.Name.Value,
+                        call.Arguments,
+                        paired,
+                        ToolFailed(paired)));
                     break;
 
                 case LlmContentPart.ToolResult result:
-                    if (result.CallId.Value.Length > 0 && calls.Contains(result.CallId.Value))
+                    if (HasId(result.CallId) && calls.Contains(result.CallId.Value))
                     {
                         break;
                     }
 
-                    views.Add(new DialoguePartView.ToolResult(result.Content));
+                    views.Add(new DialoguePartView.ToolResult(result.Content, ToolFailed(result.Content)));
                     break;
             }
         }
@@ -537,9 +591,45 @@ public sealed class ApplicationAssistantSessions : IAssistantSessions
         return views;
     }
 
-    private static DialogueTailView Tail(Kernel.Execution.Contract.State.ExecutionSnapshot execution) =>
+    private static bool HasId(LlmToolCallId id) => !string.IsNullOrEmpty(id.Value);
+
+    /// <summary>工具结果是否标记失败：可读 JSON 且根对象的 ok 为 false，或旧数据里的框架错误文本。</summary>
+    private static bool ToolFailed(string result)
+    {
+        if (result.Length == 0)
+        {
+            return false;
+        }
+
+        if (result.StartsWith("Error: Function failed.", StringComparison.Ordinal)
+            || (result.StartsWith("Error: Requested function \"", StringComparison.Ordinal)
+                && result.EndsWith("\" not found.", StringComparison.Ordinal))
+            || result.StartsWith("Error: Function not found.", StringComparison.Ordinal)
+            || result.StartsWith("Error: Function invocation failed.", StringComparison.Ordinal)
+            || result.StartsWith("Error: Unknown status.", StringComparison.Ordinal)
+            || result.StartsWith("Error: Unknown error.", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(result);
+
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("ok", out JsonElement ok)
+                && ok.ValueKind == JsonValueKind.False;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>一段尾部执行：输入取宿主按对话输入端口给出的内容，失败原因原样转交。</summary>
+    private static DialogueTailView Tail(DialogueTail tail) =>
         new(
-            execution.Request.Inputs.Count > 0 ? execution.Request.Inputs[0].Text : string.Empty,
-            (ExecutionState)execution.State,
-            [.. execution.Failures.Select(failure => failure.Message)]);
+            tail.Input,
+            (ExecutionState)tail.Execution.State,
+            [.. tail.Execution.Failures.Select(failure => failure.Message)]);
 }

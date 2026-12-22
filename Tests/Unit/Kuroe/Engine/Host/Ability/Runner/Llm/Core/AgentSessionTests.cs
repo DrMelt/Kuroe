@@ -487,6 +487,80 @@ public sealed class AgentSessionTests
         conversation.AssertErrorCode(LlmErrorCodes.Conversation);
     }
 
+    [Fact(DisplayName = "对话读取把运行中注入的消息保留为运行来源")]
+    public async Task ConversationReaderMarksInjectedMessagesAsRuntime()
+    {
+        FakeClient client = new(_ => Reply("回答"));
+        TestSession created = await CreateSession(client);
+        await created.Session.AskAsync("这是第 2 轮实施。", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(new ToolSet([], new ToolJson()))
+            .ReadAsync(AgentSessionCodec.Encode(payload), CancellationToken.None);
+        Assert.False(read.IsError);
+        LlmMessage injected = Assert.Single(
+            read.Value.Messages,
+            message => message.Role == LlmMessageRole.User && message.Origin == LlmMessageOrigin.Runtime);
+        Assert.Equal("这是第 2 轮实施。", injected.Parts.OfType<LlmContentPart.Text>().Single().Content);
+    }
+
+    [Fact(DisplayName = "注入消息来源经会话快照恢复后仍可识别")]
+    public async Task InjectedMessageOriginSurvivesTheSessionSnapshot()
+    {
+        FakeClient client = new(_ => Reply("回答"));
+        TestSession created = await CreateSession(client);
+        await created.Session.AskAsync("这是第 2 轮实施。", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+        AgentSession restored = await AgentSessionCodec.RestoreAsync(created.Agent, payload, CancellationToken.None);
+        ChatMessage message = Assert.Single(created.Provider.GetMessages(restored), candidate => candidate.Text == "这是第 2 轮实施。");
+
+        Assert.Equal(LlmMessageOrigin.Runtime, LlmMessageOriginMetadata.Read(message));
+    }
+
+    [Fact(DisplayName = "思考与回复聚合为一条助手消息")]
+    public async Task ReasoningAndReplyAggregateIntoOneAssistantMessage()
+    {
+        FakeClient client = new(_ => UsageReply("先想", "再答"));
+        TestSession created = await CreateSession(client);
+
+        await created.Session.AskAsync("问题", CancellationToken.None);
+
+        List<ChatMessage> messages = created.Provider.GetMessages(created.AgentSession);
+        ChatMessage assistant = Assert.Single(messages, message => message.Role == ChatRole.Assistant);
+        Assert.Collection(
+            assistant.Contents,
+            content => Assert.Equal("先想", Assert.IsType<TextReasoningContent>(content).Text),
+            content => Assert.Equal("再答", Assert.IsType<TextContent>(content).Text));
+    }
+
+    [Fact(DisplayName = "规范历史时合并连续助手消息并保留注入来源")]
+    public async Task NormalizationMergesAssistantMessagesAndKeepsRuntimeOrigin()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        FakeClient client = new(_ => Reply(new TextContent("回答")));
+        TestSession created = await CreateSession(client, recordWriter);
+        ChatMessage first = LlmMessageOriginMetadata.Mark(
+            new ChatMessage(ChatRole.Assistant, "前半"),
+            LlmMessageOrigin.Runtime);
+        ChatMessage second = new(ChatRole.Assistant, "后半");
+        ChatMessage runtime = LlmMessageOriginMetadata.Mark(
+            new ChatMessage(ChatRole.User, "补交"),
+            LlmMessageOrigin.Runtime);
+        created.Provider.SetMessages(
+            created.AgentSession,
+            [.. created.Provider.GetMessages(created.AgentSession), first, second, runtime]);
+
+        await created.Session.AskAsync(null, CancellationToken.None);
+
+        List<ChatMessage> normalized = created.Provider.GetMessages(created.AgentSession);
+        ChatMessage merged = Assert.Single(normalized, message => message.Role == ChatRole.Assistant && message.Text == "前半后半");
+        Assert.Equal(LlmMessageOrigin.Runtime, LlmMessageOriginMetadata.Read(merged));
+        Assert.Equal(LlmMessageOrigin.Runtime, LlmMessageOriginMetadata.Read(
+            Assert.Single(normalized, message => message.Text == "补交")));
+    }
+
     private static async Task<TestSession> CreateSession(
         FakeClient client,
         TestRecordEntry? recordWriter = null,

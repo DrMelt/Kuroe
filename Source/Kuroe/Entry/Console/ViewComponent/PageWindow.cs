@@ -453,13 +453,18 @@ internal sealed class PageWindow : Window
     /// <param name="update">流式更新。</param>
     public void StreamChanged(DialogueStreamUpdate update)
     {
-        if (_disposed || _controller.Navigator.Content is not PageContent.ChatPage)
+        if (_disposed)
         {
             return;
         }
 
+        string previousKey = _conversation.Key;
         _conversation.ApplyStream(update);
         _template.RefreshWorkspace();
+        if (!string.Equals(previousKey, _conversation.Key, StringComparison.Ordinal))
+        {
+            RefreshAssistant();
+        }
     }
 
     /// <summary>一轮结束：结束流式消息并重读历史。</summary>

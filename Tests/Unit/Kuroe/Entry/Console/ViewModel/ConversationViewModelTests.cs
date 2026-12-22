@@ -140,6 +140,100 @@ public sealed class ConversationViewModelTests
         Assert.Equal(messages, model.Transcript.Messages.Count);
     }
 
+    [Fact(DisplayName = "当前轮输入先显示为用户消息，助手消息随后才出现")]
+    public void InputStreamShowsUserMessageBeforeAssistant()
+    {
+        ConversationViewModel model = Model();
+
+        model.ApplyStream(new DialogueStreamUpdate.Input(Session, "写说明"));
+
+        ChatMessage input = Assert.Single(model.Transcript.Messages);
+        Assert.True(input.FromUser);
+        Assert.Equal(["用户", "写说明"], TextLines(input));
+
+        model.ApplyStream(new DialogueStreamUpdate.Reply(Session, "好的"));
+        model.Transcript.FlushPending();
+        Assert.Collection(
+            model.Transcript.Messages,
+            message => Assert.True(message.FromUser),
+            message =>
+            {
+                Assert.False(message.FromUser);
+                Assert.Equal("好的", Assert.Single(message.Parts.OfType<ChatPart.Text>().Skip(1)).Lines[0].Text);
+            });
+    }
+
+    [Fact(DisplayName = "没有会话标识时首条输入对齐新会话并只显示输入")]
+    public void FirstInputAdoptsEmptySessionKey()
+    {
+        ConversationViewModel model = new(() => new ChatMessage(
+            FromUser: false,
+            [ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)])]));
+        model.Show(Chat([], string.Empty, enabled: false));
+
+        model.ApplyStream(new DialogueStreamUpdate.Input(Session, "新会话"));
+
+        Assert.Equal(Session.Value, model.Key);
+        Assert.Equal(Session.Value, model.Transcript.ConversationKey);
+        ChatMessage input = Assert.Single(model.Transcript.Messages);
+        Assert.True(input.FromUser);
+    }
+
+    [Fact(DisplayName = "流式刷新不重复显示带运行标记的尾部快照")]
+    public void RefreshDuringStreamingFiltersLiveTailMessages()
+    {
+        ConversationViewModel model = Model();
+        model.ApplyStream(new DialogueStreamUpdate.Input(Session, "写说明"));
+        model.ApplyStream(new DialogueStreamUpdate.Reply(Session, "好的"));
+
+        ChatMessage live = new(FromUser: true, [ChatPart.Text.Of([new PageLine("用户", Tone.Section)])]) { Live = true };
+        ChatMessage history = new(FromUser: false, [ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)])]);
+        model.Show(Chat([history, live], Session.Value, enabled: false));
+
+        Assert.Collection(
+            model.Transcript.Messages,
+            message => Assert.False(message.FromUser),
+            message => Assert.True(message.FromUser),
+            message => Assert.False(message.FromUser));
+    }
+
+    [Fact(DisplayName = "轮次完成后启用输入栏的快照替换流式状态")]
+    public void CompletedSnapshotReplacesStreamingState()
+    {
+        ConversationViewModel model = Model();
+        model.ApplyStream(new DialogueStreamUpdate.Input(Session, "写说明"));
+        model.ApplyStream(new DialogueStreamUpdate.Reply(Session, "好的"));
+        model.Transcript.FlushPending();
+
+        ChatMessage asked = new(FromUser: true, [ChatPart.Text.Of([new PageLine(AssistantLines.User, Tone.Section)])]);
+        ChatMessage answered = new(FromUser: false, [ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)])]);
+        model.Show(Chat([asked, answered], Session.Value));
+
+        Assert.Equal(2, model.Transcript.Messages.Count);
+        Assert.Collection(
+            model.Transcript.Messages,
+            message => Assert.True(message.FromUser),
+            message => Assert.False(message.FromUser));
+    }
+
+    [Fact(DisplayName = "结束后刷新显示完整历史并保留尾部消息")]
+    public void RefreshAfterEndStreamShowsHistoricalTailMessages()
+    {
+        ConversationViewModel model = Model();
+        model.ApplyStream(new DialogueStreamUpdate.Input(Session, "写说明"));
+        model.ApplyStream(new DialogueStreamUpdate.Reply(Session, "好的"));
+        model.EndStream();
+
+        ChatMessage history = new(FromUser: true, [ChatPart.Text.Of([new PageLine("用户", Tone.Section)])]);
+        ChatMessage input = new(FromUser: true, [ChatPart.Text.Of([new PageLine("用户", Tone.Section)])]);
+        ChatMessage state = new(FromUser: false, [ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)])]);
+        model.Show(Chat([history, input, state], Session.Value));
+
+        Assert.Equal(3, model.Transcript.Messages.Count);
+        Assert.True(model.Transcript.Messages[1].FromUser);
+        Assert.False(model.Transcript.Messages[2].FromUser);
+    }
+
     private static ConversationViewModel Model()
     {
         ConversationViewModel model = new(() => new ChatMessage(
@@ -166,6 +260,9 @@ public sealed class ConversationViewModelTests
             ChatPart.Text.Of([new PageLine(AssistantLines.Assistant, Tone.Section)]),
             AssistantLines.ReasoningBlock("message:0:part:0", reasoning),
         ]);
+
+    private static IReadOnlyList<string> TextLines(ChatMessage message) =>
+        [.. message.Parts.OfType<ChatPart.Text>().Select(part => part.Lines[0].Text)];
 
     private static string StreamingVisible(ConversationViewModel model)
     {

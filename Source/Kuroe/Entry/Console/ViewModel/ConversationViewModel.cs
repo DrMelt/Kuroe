@@ -11,6 +11,7 @@ namespace Kuroe.Console.ViewModel;
 internal sealed class ConversationViewModel(Func<ChatMessage> streamingMessage)
 {
     private bool _streaming;
+    private bool _streamingMessage;
 
     /// <summary>当前会话标识，没有会话时为空。</summary>
     public string Key { get; private set; } = string.Empty;
@@ -49,22 +50,46 @@ internal sealed class ConversationViewModel(Func<ChatMessage> streamingMessage)
         if (!keepStreaming)
         {
             _streaming = false;
+            _streamingMessage = false;
         }
 
-        Transcript.Show(chat.Messages, chat.Key, keepStreaming);
+        IReadOnlyList<ChatMessage> messages = keepStreaming
+            ? [.. chat.Messages.Where(message => !message.Live)]
+            : chat.Messages;
+        Transcript.Show(messages, chat.Key, keepStreaming);
     }
 
-    /// <summary>把一条流式更新应用到当前会话；属于其它会话的更新忽略。</summary>
+    /// <summary>把一条流式更新应用到当前会话；当前没有会话时接受首条输入给出的新会话标识，属于其它会话的更新忽略。</summary>
     /// <param name="update">流式更新。</param>
     public void ApplyStream(DialogueStreamUpdate update)
     {
-        if (!string.Equals(update.Session.Value, Key, StringComparison.Ordinal))
+        bool acceptsNewSession = Key.Length == 0
+            && update is DialogueStreamUpdate.Input { Text.Length: > 0 };
+        if (!string.Equals(update.Session.Value, Key, StringComparison.Ordinal) && !acceptsNewSession)
         {
             return;
         }
 
+        if (acceptsNewSession)
+        {
+            Key = update.Session.Value;
+            Transcript.AdoptConversationKey(Key);
+        }
+
         switch (update)
         {
+            case DialogueStreamUpdate.Input input:
+                if (input.Text.Length == 0)
+                {
+                    return;
+                }
+
+                _streaming = true;
+                _streamingMessage = false;
+                Transcript.BeginInput(AssistantLines.UserMessage(input.Text));
+
+                break;
+
             case DialogueStreamUpdate.Reply reply:
                 if (reply.Delta.Length == 0)
                 {
@@ -96,17 +121,19 @@ internal sealed class ConversationViewModel(Func<ChatMessage> streamingMessage)
     public void EndStream()
     {
         _streaming = false;
+        _streamingMessage = false;
         Transcript.EndStream();
     }
 
     private void EnsureStream()
     {
-        if (_streaming)
+        if (_streamingMessage)
         {
             return;
         }
 
         _streaming = true;
+        _streamingMessage = true;
         Transcript.BeginStream(streamingMessage());
     }
 }

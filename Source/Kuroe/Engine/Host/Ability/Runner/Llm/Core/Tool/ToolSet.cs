@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
+using Kuroe.Host.Ability.Tool.Surface.Contract.ErrorModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Record;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
@@ -99,13 +100,7 @@ public sealed class ToolSet
                 }
                 catch (Exception ex)
                 {
-                    Record(new ToolCallRecord(
-                        declaration.Definition.Path.Value,
-                        parameters,
-                        $"{ex.GetType().Name}: {ex.Message}",
-                        true));
-
-                    throw;
+                    outcome = ToolErrors.Internal($"{ex.GetType().Name}: {ex.Message}");
                 }
 
                 TimeSpan elapsed = time.GetElapsedTime(started);
