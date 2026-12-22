@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Runner\Approval\Core\Kuroe.Host.Ability.Runner.Approval.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Input\Contract\Kuroe.Kernel.Input.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\File\Core\Kuroe.Host.Ability.Tool.Implementation.File.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\FileAccess\Contract\Kuroe.Host.Ability.Tool.FileAccess.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\FileAccess\Core\Kuroe.Host.Ability.Tool.FileAccess.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Platform\Kuroe.Host.Platform.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\FileSystem\Contract\FileSystem.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+    </ItemGroup>
+
+<ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
+    </ItemGroup>
+</Project>

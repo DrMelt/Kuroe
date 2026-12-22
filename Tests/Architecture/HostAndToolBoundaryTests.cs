@@ -67,7 +67,7 @@ public sealed class HostAndToolBoundaryTests
     public void ToolContractProjectsStayFreeOfPlatformPaths()
     {
         string tool = Path.Combine(AbilityRoot, "Tool");
-        string platform = Path.Combine(KuroeRoot, "Host", "Platform");
+        string platform = Path.Combine(KuroeRoot, "Engine", "Host", "Platform");
         string[] projects =
         [
             Path.Combine(tool, "Surface", "Core", "Kuroe.Host.Ability.Tool.Surface.csproj"),
@@ -87,12 +87,12 @@ public sealed class HostAndToolBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "HostInput",
             "Core",
             "Kuroe.Host.FlowIntegration.HostInput.csproj");
-        string host = Path.Combine(KuroeRoot, "Host");
+        string host = Path.Combine(KuroeRoot, "Engine", "Host");
         string platform = Path.Combine(host, "Platform");
         string runnerShared = Path.Combine(AbilityRoot, "Runner", "Contract");
         string files = Path.Combine(SourceRoot, "FileSystem");
@@ -114,9 +114,9 @@ public sealed class HostAndToolBoundaryTests
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(host, "FlowIntegration", "Maf")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Maf")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Maf")));
     }
 
     [Fact(DisplayName = "内置示例项目只引用宿主装配与中性契约")]
@@ -124,15 +124,15 @@ public sealed class HostAndToolBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Example",
             "Core",
             "Kuroe.Host.FlowIntegration.Example.csproj");
-        string host = Path.Combine(KuroeRoot, "Host");
+        string host = Path.Combine(KuroeRoot, "Engine", "Host");
         string composition = Path.Combine(host, "Composition");
         string hostInputs = Path.Combine(host, "FlowIntegration", "HostInput");
-        string flowLibrary = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "Library");
+        string flowLibrary = Path.Combine(KuroeRoot, "Engine", "Host", "FlowIntegration", "Library");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.NotEmpty(references);
@@ -152,9 +152,9 @@ public sealed class HostAndToolBoundaryTests
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(host, "FlowIntegration", "Flow")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow", "Control")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Graph")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow", "Graph")));
     }
 
     [Fact(DisplayName = "除交互终端外宿主不引用图运行期与图共享层")]
@@ -162,8 +162,8 @@ public sealed class HostAndToolBoundaryTests
     {
         string[] projects =
         [
-            Path.Combine(KuroeRoot, "Cli", "Kuroe.Cli.csproj"),
-            Path.Combine(KuroeRoot, "Host", "Assistant", "Core", "Kuroe.Host.Assistant.csproj"),
+            Path.Combine(KuroeRoot, "Entry", "Cli", "Kuroe.Cli.csproj"),
+            Path.Combine(KuroeRoot, "Engine", "Host", "Assistant", "Core", "Kuroe.Host.Assistant.csproj"),
             Path.Combine(
                 AbilityRoot,
                 "Tool",
@@ -178,38 +178,72 @@ public sealed class HostAndToolBoundaryTests
             IReadOnlyList<string> references = ProjectReferences(project);
 
             Assert.DoesNotContain(references, reference =>
-                IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Control", "Core")));
+                IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core")));
             Assert.DoesNotContain(references, reference =>
-                IsUnder(reference, Path.Combine(KuroeRoot, "Flow", "Graph", "Contract")));
+                IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow", "Graph", "Contract")));
         }
     }
 
-    [Fact(DisplayName = "交互终端只额外引用图契约层")]
-    public void InteractiveTerminalReferencesOnlyGraphContract()
+    [Fact(DisplayName = "交互终端只引用代码接口与展示层")]
+    public void InteractiveTerminalReferencesOnlyTheApplicationAndPresentationLayers()
     {
-        string project = Path.Combine(KuroeRoot, "Console", "Kuroe.Console.csproj");
-        string flow = Path.Combine(KuroeRoot, "Flow");
-        string graphContract = Path.Combine(flow, "Graph", "Contract", "Kuroe.Flow.Graph.Contract.csproj");
-        string graphFlow = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "GraphFlow", "Core", "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
+        string project = Path.Combine(KuroeRoot, "Entry", "Console", "Kuroe.Console.csproj");
+        string application = Path.Combine(KuroeRoot, "Application");
+        string presentation = Path.Combine(KuroeRoot, "Presentation");
         IReadOnlyList<string> references = ProjectReferences(project);
 
-        Assert.Contains(graphContract, references);
-        Assert.Contains(graphFlow, references);
-        Assert.All(
-            references.Where(reference => IsUnder(reference, flow)),
-            reference => Assert.True(
-                string.Equals(reference, graphContract, StringComparison.OrdinalIgnoreCase),
-                $"{Path.GetFileNameWithoutExtension(project)} 引用了图区域的 {reference}。"));
+        Assert.NotEmpty(references);
+        Assert.All(references, reference => Assert.True(
+            IsUnder(reference, application) || IsUnder(reference, presentation),
+            $"{Path.GetFileNameWithoutExtension(project)} 引用了核心区域的 {reference}。"));
+        Assert.Contains(
+            Path.Combine(application, "Contract", "Kuroe.Application.Contract.csproj"),
+            references);
+        Assert.Contains(
+            Path.Combine(presentation, "Core", "Kuroe.Presentation.csproj"),
+            references);
+    }
+
+    [Fact(DisplayName = "代码接口契约不引用任何项目")]
+    public void ApplicationContractHasNoProjectReferences()
+    {
+        string project = Path.Combine(KuroeRoot, "Application", "Contract", "Kuroe.Application.Contract.csproj");
+
+        Assert.Empty(ProjectReferences(project));
+    }
+
+    [Fact(DisplayName = "网络接口只引用代码接口")]
+    public void ServerReferencesOnlyTheCodeInterface()
+    {
+        string server = Path.Combine(KuroeRoot, "Server", "Core", "Kuroe.Server.csproj");
+        string application = Path.Combine(KuroeRoot, "Application");
+
+        Assert.NotEmpty(ProjectReferences(server));
+        Assert.All(ProjectReferences(server), reference =>
+            Assert.True(IsUnder(reference, application), $"{server} 引用了 {reference}。"));
+    }
+
+    [Fact(DisplayName = "展示契约与展示层只引用代码接口与契约层")]
+    public void PresentationProjectsReferenceOnlyTheCodeInterface()
+    {
+        string contract = Path.Combine(KuroeRoot, "Presentation", "Contract", "Kuroe.Presentation.Contract.csproj");
+        string core = Path.Combine(KuroeRoot, "Presentation", "Core", "Kuroe.Presentation.csproj");
+        string applicationContract = Path.Combine(KuroeRoot, "Application", "Contract");
+
+        Assert.All(ProjectReferences(contract), reference =>
+            Assert.True(IsUnder(reference, applicationContract), $"{contract} 引用了 {reference}。"));
+        Assert.All(ProjectReferences(core), reference =>
+            Assert.True(IsUnder(reference, applicationContract) || IsUnder(reference, Path.Combine(KuroeRoot, "Presentation", "Contract")), $"{core} 引用了 {reference}。"));
     }
 
     [Fact(DisplayName = "命令行入口不引用流程实现与描述契约")]
     public void CommandLineEntryStaysOutOfFlowImplementationsAndDescription()
     {
-        string project = Path.Combine(KuroeRoot, "Cli", "Kuroe.Cli.csproj");
-        string flow = Path.Combine(KuroeRoot, "Flow");
-        string maf = Path.Combine(KuroeRoot, "Maf");
-        string description = Path.Combine(KuroeRoot, "FlowDescription");
-        string mafAssembly = Path.Combine(KuroeRoot, "Host", "FlowIntegration", "Maf");
+        string project = Path.Combine(KuroeRoot, "Entry", "Cli", "Kuroe.Cli.csproj");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
+        string maf = Path.Combine(KuroeRoot, "Engine", "Maf");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription");
+        string mafAssembly = Path.Combine(KuroeRoot, "Engine", "Host", "FlowIntegration", "Maf");
         string controlRuntime = Path.Combine(KernelRoot, "Control", "Runtime");
         string nodes = Path.Combine(AbilityRoot, "Node");
         IReadOnlyList<string> references = ProjectReferences(project);
@@ -228,14 +262,14 @@ public sealed class HostAndToolBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Library",
             "Core",
             "Kuroe.Host.FlowIntegration.Library.csproj");
         string contract = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Library",
             "FileSystem",
@@ -243,12 +277,12 @@ public sealed class HostAndToolBoundaryTests
             "Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj");
         string storageContract = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Library",
             "FileSystem",
             "Contract");
-        string description = Path.Combine(KuroeRoot, "FlowDescription");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.Contains(contract, references);
@@ -270,7 +304,7 @@ public sealed class HostAndToolBoundaryTests
     {
         string contract = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Library",
             "FileSystem",
@@ -278,7 +312,7 @@ public sealed class HostAndToolBoundaryTests
             "Kuroe.Host.FlowIntegration.Library.FileSystem.Contract.csproj");
         string storage = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Library",
             "FileSystem",
@@ -286,14 +320,14 @@ public sealed class HostAndToolBoundaryTests
             "Kuroe.Host.FlowIntegration.Library.FileSystem.csproj");
         string library = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "Library",
             "Core",
             "Kuroe.Host.FlowIntegration.Library.csproj");
         string description = Path.Combine(
             KuroeRoot,
-            "FlowDescription",
+            "Engine", "FlowDescription",
             "Description",
             "Contract",
             "Kuroe.FlowDescription.Description.Contract.csproj");

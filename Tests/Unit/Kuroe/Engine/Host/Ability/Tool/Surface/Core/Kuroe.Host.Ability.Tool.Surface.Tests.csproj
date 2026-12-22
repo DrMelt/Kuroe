@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Platform\Kuroe.Host.Platform.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+    </ItemGroup>
+
+</Project>

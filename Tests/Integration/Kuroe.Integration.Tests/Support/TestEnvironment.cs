@@ -35,6 +35,7 @@ using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract;
 using Kuroe.Kernel.TaskModel.Persistence.Saving.Contract;
 using Kuroe.Kernel.TaskModel.Runtime;
+using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.TaskModel.Contract;
 using Microsoft.Extensions.DependencyInjection;
 using Process;
@@ -163,9 +164,9 @@ public sealed class TestEnvironment : IDisposable
     /// <summary>流程模板目录。</summary>
     public IFlowTemplateCatalog Templates => _provider.GetRequiredService<IFlowTemplateCatalog>();
 
-    /// <summary>执行表现目录，按执行器身份取表现段。</summary>
-    public ExecutionPresentationCatalog Presentations =>
-        _provider.GetRequiredService<ExecutionPresentationCatalog>();
+    /// <summary>执行报告解码目录，按执行器身份取中性报告数据。</summary>
+    public ExecutionReportDecoderCatalog ReportDecoders =>
+        _provider.GetRequiredService<ExecutionReportDecoderCatalog>();
 
     /// <summary>宿主开始输入表，流程展示与任务提交共用。</summary>
     public IHostStartInputs HostStartInputs => _provider.GetRequiredService<IHostStartInputs>();

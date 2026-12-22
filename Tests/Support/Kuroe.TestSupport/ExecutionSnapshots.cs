@@ -6,7 +6,7 @@ using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.TestSupport;
 
-/// <summary>执行快照替身：只带执行器身份与执行数据，供表现提供者的用例构造输入。</summary>
+/// <summary>执行快照替身：只带执行器身份与执行报告，供执行报告解码器的用例构造输入。</summary>
 public static class ExecutionSnapshots
 {
     /// <summary>构造一份带给定执行器身份与执行数据的执行快照。</summary>

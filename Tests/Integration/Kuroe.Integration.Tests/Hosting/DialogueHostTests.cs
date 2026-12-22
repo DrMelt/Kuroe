@@ -215,6 +215,96 @@ public sealed class DialogueHostTests
             environment.Dialogue.Sessions.Single(candidate => candidate.Id == session.Id).Title);
     }
 
+    [Fact(DisplayName = "历史返回每轮执行输入并区分基础与尾部")]
+    public async Task HistoryReturnsInputsPerExecution()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        await environment.Dialogue.SendAsync(session.Id, "第一问");
+        await environment.Dialogue.SendAsync(session.Id, "第二问");
+
+        ErrorOr<DialogueHistory> history = await environment.Dialogue.ReadHistoryAsync(
+            session.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(history.IsError, history.ErrorsText());
+        Assert.Empty(history.Value.Inputs);
+        Assert.Equal(["第一问", "第二问"], history.Value.Tail.Select(tail => tail.Input));
+    }
+
+    [Fact(DisplayName = "一次输入建立时给出一轮输入事件")]
+    public async Task SendingRaisesTheInputSubmittedEvent()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        List<DialogueTurnInput> inputs = [];
+        environment.Dialogue.InputSubmitted += inputs.Add;
+
+        await environment.Dialogue.SendAsync(session.Id, "你好");
+
+        DialogueTurnInput input = Assert.Single(inputs);
+        Assert.Equal(session.Id, input.Session);
+        Assert.Equal("你好", input.Input);
+    }
+
+    [Fact(DisplayName = "会话忙碌时发送不产生输入事件")]
+    public async Task BusyRefusalDoesNotRaiseInputSubmitted()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        environment.Runner.Gate.Hold(NodePath.Of("回话"));
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        List<DialogueTurnInput> inputs = [];
+        environment.Dialogue.InputSubmitted += inputs.Add;
+
+        Task<ErrorOr<Success>> running = environment.Dialogue.SendAsync(session.Id, "第一问");
+        await environment.Runner.Gate.Entered(NodePath.Of("回话"));
+        ErrorOr<Success> second = await environment.Dialogue.SendAsync(session.Id, "第二问");
+
+        Assert.True(second.IsError);
+        Assert.Single(inputs);
+        environment.Runner.Gate.ClearHolds();
+        await running.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact(DisplayName = "恢复数据不可读时尾部给出该执行与输入")]
+    public async Task UnreadableRestoreHistoryCarriesTheExecutionInput()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        environment.Runner.Payloads.Add(new ExecutionPayload("unknown", "{}"));
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        await environment.Dialogue.SendAsync(session.Id, "第一问");
+
+        ErrorOr<DialogueHistory> history = await environment.Dialogue.ReadHistoryAsync(
+            session.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(history.IsError, history.ErrorsText());
+        DialogueTail tail = Assert.Single(history.Value.Tail);
+        Assert.Equal("第一问", tail.Input);
+    }
+
+    [Fact(DisplayName = "基础历史轮次输入取回答端口内容")]
+    public async Task BaseHistoryInputsComeFromTheAnswerPort()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        await environment.Dialogue.SendAsync(session.Id, "写说明");
+
+        ErrorOr<DialogueHistory> history = await environment.Dialogue.ReadHistoryAsync(
+            session.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(history.IsError, history.ErrorsText());
+        DialogueHistory read = history.Value;
+        Assert.Equal(read.Conversation.Messages.Count > 0, read.Inputs.Count > 0);
+        Assert.All(read.Inputs, input => Assert.False(string.IsNullOrWhiteSpace(input)));
+    }
+
     [Fact(DisplayName = "删除会话不影响其他会话")]
     public async Task DeletingASessionLeavesTheOtherSessions()
     {

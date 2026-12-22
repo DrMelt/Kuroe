@@ -3,31 +3,30 @@ using Xunit;
 
 namespace Kuroe.Integration.Tests.Runtime.Engine;
 
-/// <summary>图流程的视图：运行视图与模板视图带实现标识、块页面形态、表现段与步骤执行器身份，执行端口来自执行产出。</summary>
+/// <summary>图流程的视图：运行视图与模板视图带实现标识与步骤执行器身份，执行端口来自执行产出，
+/// 节点属性与来源绑定从步骤事实读出。</summary>
 public sealed class FlowViewPresentationTests
 {
-    [Fact(DisplayName = "运行视图带实现标识与块页面形态")]
-    public void RuntimeViewCarriesImplementationAndBlockPage()
+    [Fact(DisplayName = "运行视图带实现标识")]
+    public void RuntimeViewCarriesImplementation()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
         TaskSnapshot done = environment.Settle(environment.Submit("补齐 README"));
 
         Assert.Equal("graph", done.View.Implementation.Value);
-        Assert.Equal(FlowPageShapes.Block, done.View.Page);
-        Assert.NotEmpty(done.View.Sections);
+        Assert.NotEmpty(done.View.Steps);
     }
 
-    [Fact(DisplayName = "模板视图带实现标识与块页面形态")]
-    public void TemplateViewCarriesImplementationAndBlockPage()
+    [Fact(DisplayName = "模板视图带实现标识")]
+    public void TemplateViewCarriesImplementation()
     {
         using TestEnvironment environment = TestEnvironment.Create();
 
         FlowTemplateView template = environment.Templates.Find(new FlowName("默认"), new FlowImplementation("graph")).Value;
 
         Assert.Equal("graph", template.Implementation.Value);
-        Assert.Equal(FlowPageShapes.Block, template.Page);
-        Assert.NotEmpty(template.Sections);
+        Assert.NotEmpty(template.Steps);
     }
 
     [Fact(DisplayName = "运行视图与模板视图的步骤执行器身份一致")]
@@ -70,37 +69,18 @@ public sealed class FlowViewPresentationTests
     }
 
     [Fact(DisplayName = "运行视图的节点属性与来源绑定取自节点声明")]
-    public void RuntimeSectionsCarryTheNodeAttributesAndSourceBindings()
+    public void RuntimeViewCarriesTheNodeAttributesAndSourceBindings()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.SystemPromptFlow);
 
         TaskSnapshot done = environment.Settle(environment.Submit("目标"));
 
-        FlowPresentationSection attributes = done.View.Sections.Single(section => section.Title == "节点属性");
         Assert.Contains(
-            attributes.Elements.OfType<FlowSectionElement.Text>().SelectMany(text => text.Lines),
-            line => line.Contains("系统指令：2 块", StringComparison.Ordinal));
-
-        FlowPresentationSection bindings = done.View.Sections.Single(section => section.Title == "端口绑定");
+            done.View.Steps.SelectMany(step => step.Attributes),
+            attribute => attribute.Name == "系统指令" && attribute.Value == "2 块");
         Assert.Contains(
-            bindings.Elements.OfType<FlowSectionElement.Text>().SelectMany(text => text.Lines),
-            line => line.Contains("目标←@目标", StringComparison.Ordinal));
-    }
-
-    [Fact(DisplayName = "表现段覆盖节点属性、容器发布、实例、端口绑定与恢复标记")]
-    public void SectionsCoverAttributesPublicationsInstancesBindingsAndRestoreMarks()
-    {
-        using TestEnvironment environment = TestEnvironment.Create();
-
-        TaskSnapshot done = environment.Settle(environment.Submit("补齐 README"));
-
-        string[] titles = [.. done.View.Sections.Select(section => section.Title)];
-
-        Assert.Contains("节点属性", titles);
-        Assert.Contains("端口绑定", titles);
-        Assert.Contains("实例", titles);
-        Assert.Contains("容器发布", titles);
-        Assert.Contains("恢复标记", titles);
+            done.View.Steps.SelectMany(step => step.SourceBindings).Select(binding => binding.Text),
+            text => text.Contains("目标←@目标", StringComparison.Ordinal));
     }
 
     private const string LlmExecutor = "host.ability.runner.llm";

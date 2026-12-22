@@ -29,14 +29,22 @@ dotnet test --solution Kuroe.slnx
 ### Kuroe.Console
 
 ```powershell
-dotnet run --project Source/Kuroe/Console -- -d <工作目录>
+dotnet run --project Source/Kuroe/Entry/Console -- -d <工作目录>
 ```
 
 ### Kuroe.Cli
 
 ```powershell
-dotnet run --project Source/Kuroe/Cli -- <命令> -d <工作目录>
+dotnet run --project Source/Kuroe/Entry/Cli -- <命令> -d <工作目录>
 ```
+
+### Kuroe.Server
+
+```powershell
+dotnet run --project Source/Kuroe/Server/Core -- <工作目录>
+```
+
+默认监听 `http://127.0.0.1:5180`，可用环境变量 `KUROE_SERVER_URL` 覆盖；接口提供任务、执行、等待交付、流程、会话、目录、设置、工具与事件流。
 
 ## 发布
 
@@ -45,15 +53,21 @@ dotnet run --project Source/Kuroe/Cli -- <命令> -d <工作目录>
 ### Console 发布
 
 ```powershell
-dotnet publish Source/Kuroe/Console -c Release -p:UseAppHost=false -o <输出目录>
+dotnet publish Source/Kuroe/Entry/Console -c Release -p:UseAppHost=false -o <输出目录>
 ```
 
 ### CLI 发布
 
 ```powershell
-dotnet publish Source/Kuroe/Cli -c Release -p:UseAppHost=false -o <输出目录>
+dotnet publish Source/Kuroe/Entry/Cli -c Release -p:UseAppHost=false -o <输出目录>
 ```
 
-两个入口可以发布到同一目录。Kuroe.Console 的产物包含 `source/`，见[导出资料](../user/reference/tools/source.md)。发布前会删除输出目录下的 `source/`，按本次构建重新生成；同一目录重复发布不会保留上次导出的文件。产物形态、目标机要求与工作目录见[安装与运行](../user/usage/install-and-run.md)。
+### Server 发布
+
+```powershell
+dotnet publish Source/Kuroe/Server/Core -c Release -p:UseAppHost=false -o <输出目录>
+```
+
+Console、CLI 与 Server 可以发布到各自目录。Kuroe.Console 的产物包含 `source/`，见[导出资料](../user/reference/tools/source.md)。发布前会删除输出目录下的 `source/`，按本次构建重新生成；同一目录重复发布不会保留上次导出的文件。产物形态、目标机要求与工作目录见[安装与运行](../user/usage/install-and-run.md)。
 
 单文件、自包含与 AOT 发布都要求指定运行时标识，产物按平台生成，不能作为跨平台产物分发。

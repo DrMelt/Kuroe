@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart TD
-    FileSystem["文件<br>Kuroe/Kernel/TaskModel/Persistence/FileSystem"]
-    Serialization["序列化<br>Kuroe/Kernel/TaskModel/Persistence/Serialization"]
-    Saving["保存<br>Kuroe/Kernel/TaskModel/Persistence/Saving"]
-    Restoring["恢复<br>Kuroe/Kernel/TaskModel/Persistence/Restoring"]
+    FileSystem["文件<br>Kuroe/Engine/Kernel/TaskModel/Persistence/FileSystem"]
+    Serialization["序列化<br>Kuroe/Engine/Kernel/TaskModel/Persistence/Serialization"]
+    Saving["保存<br>Kuroe/Engine/Kernel/TaskModel/Persistence/Saving"]
+    Restoring["恢复<br>Kuroe/Engine/Kernel/TaskModel/Persistence/Restoring"]
     FileSystem --> Serialization
     Saving --> FileSystem
     Restoring --> FileSystem

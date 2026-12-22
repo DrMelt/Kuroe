@@ -10,21 +10,21 @@ public sealed class KernelTaskTests
     [Fact(DisplayName = "任务运行期不引用执行核与图控制")]
     public void TaskRuntimeProjectDoesNotReferenceExecutionCoreOrGraphControl()
     {
-        string project = Path.Combine(KuroeRoot, "Kernel", "TaskModel", "Runtime", "Kuroe.Kernel.TaskModel.Runtime.csproj");
+        string project = Path.Combine(KuroeRoot, "Engine", "Kernel", "TaskModel", "Runtime", "Kuroe.Kernel.TaskModel.Runtime.csproj");
 
         ReferencesExclude(
             project,
             Path.GetFileName(project),
             "执行核与图控制",
             Path.Combine(KernelRoot, "Execution", "Core"),
-            Path.Combine(KuroeRoot, "Flow", "Control", "Core"));
+            Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core"));
     }
 
     [Fact(DisplayName = "图运行期位于控制图层")]
     public void GraphRuntimeLivesInControlGraph()
     {
-        string core = Path.Combine(KuroeRoot, "Kernel", "TaskModel", "Runtime");
-        string graph = Path.Combine(KuroeRoot, "Flow", "Control", "Core");
+        string core = Path.Combine(KuroeRoot, "Engine", "Kernel", "TaskModel", "Runtime");
+        string graph = Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core");
 
         Assert.True(File.Exists(Path.Combine(core, "WorkTask.cs")), $"{Path.Combine(core, "WorkTask.cs")} 不存在。");
         Assert.False(File.Exists(Path.Combine(graph, "Runtime", "TaskModel", "WorkTask.cs")), $"{Path.Combine(graph, "Runtime", "TaskModel", "WorkTask.cs")} 不应存在。");
@@ -37,7 +37,7 @@ public sealed class KernelTaskTests
     {
         string actions = Path.Combine(
             KuroeRoot,
-            "Kernel",
+            "Engine", "Kernel",
             "TaskModel",
             "Runtime",
             "TaskActions.cs");
@@ -57,9 +57,9 @@ public sealed class KernelTaskTests
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Flow")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Flow")));
         Assert.DoesNotContain(references, reference =>
-            IsUnder(reference, Path.Combine(KuroeRoot, "Kernel", "TaskModel", "Runtime")));
+            IsUnder(reference, Path.Combine(KuroeRoot, "Engine", "Kernel", "TaskModel", "Runtime")));
         Assert.DoesNotContain(references, reference =>
             IsUnder(reference, Path.Combine(KernelRoot, "Execution")));
     }
@@ -92,7 +92,7 @@ public sealed class KernelTaskTests
         string control = Path.Combine(KernelRoot, "Control", "Contract");
         string factory = Path.Combine(control, "TaskSnapshotFactory.cs");
         string workTask = Path.Combine(
-            KuroeRoot, "Kernel", "TaskModel", "Runtime", "WorkTask.cs");
+            KuroeRoot, "Engine", "Kernel", "TaskModel", "Runtime", "WorkTask.cs");
 
         Assert.True(File.Exists(factory), $"{factory} 不存在。");
         Assert.Contains("TaskSnapshotFactory", File.ReadAllText(workTask), StringComparison.Ordinal);

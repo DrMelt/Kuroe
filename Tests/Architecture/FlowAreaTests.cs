@@ -12,7 +12,7 @@ public sealed class FlowAreaTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "GraphFlow",
             "Core",
@@ -29,8 +29,8 @@ public sealed class FlowAreaTests
     {
         string nodes = Path.Combine(AbilityRoot, "Node");
         string execution = Path.Combine(KernelRoot, "Execution", "Core");
-        string flow = Path.Combine(KuroeRoot, "Kernel", "TaskModel", "Runtime");
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Record");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Kernel", "TaskModel", "Runtime");
+        string graphRecords = Path.Combine(KuroeRoot, "Engine", "Flow", "Record");
 
         Assert.NotEmpty(ProjectFiles(nodes));
         foreach (string project in ProjectFiles(nodes))
@@ -48,14 +48,14 @@ public sealed class FlowAreaTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Host",
+            "Engine", "Host",
             "FlowIntegration",
             "GraphFlow",
             "Core",
             "Kuroe.Host.FlowIntegration.GraphFlow.csproj");
         string graphShared = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Graph",
             "Contract",
             "Kuroe.Flow.Graph.Contract.csproj");
@@ -68,13 +68,13 @@ public sealed class FlowAreaTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Graph",
             "Contract",
             "Kuroe.Flow.Graph.Contract.csproj");
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Definition", "Contract");
 
         ReferencesStayUnder(project, "Kuroe.Flow.Graph.Contract", "描述、契约层与执行共享层", tasks, execution, description);
     }
@@ -84,16 +84,16 @@ public sealed class FlowAreaTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Compilation",
             "Core",
             "Kuroe.Flow.Compilation.csproj");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
-        string definition = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
-        string compilation = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Core");
-        string compilationContract = Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Contract");
-        string semantics = Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
-        string graph = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Description", "Contract");
+        string definition = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Definition", "Contract");
+        string compilation = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Compilation", "Core");
+        string compilationContract = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Compilation", "Contract");
+        string semantics = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Semantics", "Contract");
+        string graph = Path.Combine(KuroeRoot, "Engine", "Flow", "Graph", "Contract");
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
 
         ReferencesStayUnder(
@@ -114,10 +114,10 @@ public sealed class FlowAreaTests
     {
         string[] areas =
         [
-            Path.Combine(KuroeRoot, "Flow"),
-            Path.Combine(KuroeRoot, "Maf"),
+            Path.Combine(KuroeRoot, "Engine", "Flow"),
+            Path.Combine(KuroeRoot, "Engine", "Maf"),
         ];
-        string host = Path.Combine(KuroeRoot, "Host");
+        string host = Path.Combine(KuroeRoot, "Engine", "Host");
 
         foreach (string area in areas)
         {
@@ -134,8 +134,8 @@ public sealed class FlowAreaTests
     [Fact(DisplayName = "流程区域不含任务与表现项目")]
     public void FlowAreaStaysFreeOfTaskAndPresentationProjects()
     {
-        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "TaskModel")), $"{Path.Combine(KuroeRoot, "Flow", "TaskModel")} 不应存在。");
-        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Flow", "Presentation")), $"{Path.Combine(KuroeRoot, "Flow", "Presentation")} 不应存在。");
+        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Engine", "Flow", "TaskModel")), $"{Path.Combine(KuroeRoot, "Engine", "Flow", "TaskModel")} 不应存在。");
+        Assert.False(Directory.Exists(Path.Combine(KuroeRoot, "Engine", "Flow", "Presentation")), $"{Path.Combine(KuroeRoot, "Engine", "Flow", "Presentation")} 不应存在。");
     }
 
     [Fact(DisplayName = "图状态保存执行上下文而不是对象")]
@@ -143,7 +143,7 @@ public sealed class FlowAreaTests
     {
         string file = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Control",
             "Core",
             "Runtime",
@@ -157,8 +157,8 @@ public sealed class FlowAreaTests
     [Fact(DisplayName = "流程实现按端口类别拆分文件")]
     public void FlowImplementationsSplitPortsByClass()
     {
-        string graph = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Runtime", "Engine");
-        string dialogue = Path.Combine(KuroeRoot, "Host", "Assistant", "Core", "Dialogue", "Flow");
+        string graph = Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core", "Runtime", "Engine");
+        string dialogue = Path.Combine(KuroeRoot, "Engine", "Host", "Assistant", "Core", "Dialogue", "Flow");
 
         Assert.False(File.Exists(Path.Combine(graph, "GraphFlowFramework.cs")), $"{Path.Combine(graph, "GraphFlowFramework.cs")} 不应存在。");
         Assert.False(File.Exists(Path.Combine(dialogue, "DialogueFlowFramework.cs")), $"{Path.Combine(dialogue, "DialogueFlowFramework.cs")} 不应存在。");
@@ -178,7 +178,7 @@ public sealed class FlowAreaTests
     [Fact(DisplayName = "图侧契约与最终产出来自执行核的派生属性")]
     public void GraphExecutionReadsTheContractAndOutputFromTheUnit()
     {
-        string runtime = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Runtime");
+        string runtime = Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core", "Runtime");
         string execution = File.ReadAllText(Path.Combine(runtime, "GraphExecution.cs"));
         string settling = File.ReadAllText(Path.Combine(runtime, "Graph", "TaskRuntime.cs"));
         string binder = File.ReadAllText(Path.Combine(runtime, "Engine", "GraphFlowStateBinder.cs"));
@@ -196,7 +196,7 @@ public sealed class FlowAreaTests
     {
         string file = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Control",
             "Core",
             "Runtime",
@@ -213,7 +213,7 @@ public sealed class FlowAreaTests
     {
         string execution = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Graph",
             "Contract",
             "RuntimeGraph",
@@ -232,7 +232,7 @@ public sealed class FlowAreaTests
     {
         string execution = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Graph",
             "Contract",
             "RuntimeGraph",
@@ -260,20 +260,20 @@ public sealed class FlowAreaTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "Flow",
+            "Engine", "Flow",
             "Control",
             "Core",
             "Kuroe.Flow.Control.csproj");
         string control = Path.Combine(KernelRoot, "Control", "Contract");
         string execution = Path.Combine(KernelRoot, "Execution", "Contract");
         string executionRecords = Path.Combine(KernelRoot, "Execution", "Record", "Contract");
-        string catalog = Path.Combine(KuroeRoot, "Flow", "Catalog", "Contract");
-        string graphRecords = Path.Combine(KuroeRoot, "Flow", "Record", "Contract");
-        string nodes = Path.Combine(KuroeRoot, "Flow", "Graph", "Contract");
+        string catalog = Path.Combine(KuroeRoot, "Engine", "Flow", "Catalog", "Contract");
+        string graphRecords = Path.Combine(KuroeRoot, "Engine", "Flow", "Record", "Contract");
+        string nodes = Path.Combine(KuroeRoot, "Engine", "Flow", "Graph", "Contract");
         string presentation = Path.Combine(KernelRoot, "Presentation", "Contract");
         string tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
         string taskRecords = Path.Combine(KernelRoot, "TaskModel", "Record", "Contract");
-        string description = Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
+        string description = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Definition", "Contract");
 
         ReferencesStayUnder(
             project,
@@ -294,7 +294,7 @@ public sealed class FlowAreaTests
     [Fact(DisplayName = "图控制不引用输入模块")]
     public void GraphControlDoesNotReferenceInput()
     {
-        string project = Path.Combine(KuroeRoot, "Flow", "Control", "Core", "Kuroe.Flow.Control.csproj");
+        string project = Path.Combine(KuroeRoot, "Engine", "Flow", "Control", "Core", "Kuroe.Flow.Control.csproj");
         string input = Path.Combine(KernelRoot, "Input");
 
         Assert.DoesNotContain(ProjectReferences(project), reference => IsUnder(reference, input));
@@ -303,8 +303,8 @@ public sealed class FlowAreaTests
     [Fact(DisplayName = "流程区域不含代码流程")]
     public void FlowAreaStaysFreeOfCodeFlow()
     {
-        string flow = Path.Combine(KuroeRoot, "Flow");
-        string code = Path.Combine(KuroeRoot, "CodeFlow");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
+        string code = Path.Combine(KuroeRoot, "Engine", "CodeFlow");
 
         Assert.NotEmpty(ProjectFiles(flow));
         foreach (string project in ProjectFiles(flow))

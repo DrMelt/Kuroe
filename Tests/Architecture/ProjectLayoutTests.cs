@@ -129,17 +129,23 @@ public sealed partial class ProjectLayoutTests
     [Fact(DisplayName = "域目录与结构文档一致")]
     public void DomainSubdirectoriesMatchTheStructuralMap()
     {
-        AssertDomain("Kuroe/Flow", "Catalog", "Compilation", "Control", "Graph", "Persistence", "Record");
-        AssertDomain("Kuroe/Maf", "Compilation", "Control", "Definition", "Persistence", "Record");
-        AssertDomain("Kuroe/CodeFlow", "Persistence", "Record");
-        AssertDomain("Kuroe/FlowDescription", "Compilation", "Definition", "Description", "Json", "Semantics");
-        AssertDomain("Kuroe/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
-        AssertDomain("Kuroe/Host/Ability", "Node", "Runner", "Tool");
-        AssertDomain("Kuroe/Host/Ability/Tool", "FileAccess", "Implementation", "Json", "Surface");
-        AssertDomain("Kuroe/Host/FlowIntegration", "Example", "Flow", "GraphFlow", "HostInput", "Library", "Maf");
-        AssertDomain("Kuroe/Kernel", "Control", "Execution", "Input", "Presentation", "Serialization", "TaskModel");
-        AssertDomain("Kuroe/Kernel/TaskModel", "Contract", "Persistence", "Presentation", "Record", "Runtime");
-        AssertDomain("Kuroe/Kernel/TaskModel/Persistence", "FileSystem", "Restoring", "Saving", "Serialization");
+        AssertDomain("Kuroe", "Application", "Engine", "Entry", "Presentation", "Server");
+        AssertDomain("Kuroe/Engine", "CodeFlow", "Flow", "FlowDescription", "Host", "Kernel", "Maf");
+        AssertDomain("Kuroe/Engine/Flow", "Catalog", "Compilation", "Control", "Graph", "Persistence", "Record");
+        AssertDomain("Kuroe/Engine/Maf", "Compilation", "Control", "Definition", "Persistence", "Record");
+        AssertDomain("Kuroe/Engine/CodeFlow", "Persistence", "Record");
+        AssertDomain("Kuroe/Engine/FlowDescription", "Compilation", "Definition", "Description", "Json", "Semantics");
+        AssertDomain("Kuroe/Entry", "Cli", "Console");
+        AssertDomain("Kuroe/Application", "Contract", "Core");
+        AssertDomain("Kuroe/Presentation", "Contract", "Core");
+        AssertDomain("Kuroe/Server", "Core");
+        AssertDomain("Kuroe/Engine/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
+        AssertDomain("Kuroe/Engine/Host/Ability", "Node", "Runner", "Tool");
+        AssertDomain("Kuroe/Engine/Host/Ability/Tool", "FileAccess", "Implementation", "Json", "Surface");
+        AssertDomain("Kuroe/Engine/Host/FlowIntegration", "Example", "Flow", "GraphFlow", "HostInput", "Library", "Maf");
+        AssertDomain("Kuroe/Engine/Kernel", "Control", "Execution", "Input", "Presentation", "Serialization", "TaskModel");
+        AssertDomain("Kuroe/Engine/Kernel/TaskModel", "Contract", "Persistence", "Presentation", "Record", "Runtime");
+        AssertDomain("Kuroe/Engine/Kernel/TaskModel/Persistence", "FileSystem", "Restoring", "Saving", "Serialization");
         AssertDomain("FileSystem", "Contract", "Core");
         AssertDomain("Process", "Core");
     }
@@ -219,6 +225,14 @@ public sealed partial class ProjectLayoutTests
         if (segments[^1] == "Core")
         {
             segments = segments[..^1];
+        }
+
+        // Entry 与 Engine 是分层分组目录，不进入项目名。
+        if (segments.Length >= 2
+            && segments[0] == "Kuroe"
+            && segments[1] is "Entry" or "Engine")
+        {
+            segments = [segments[0], .. segments[2..]];
         }
 
         return string.Join('.', segments);

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ApiHub.ChatClient" />
+        <PackageReference Include="ApiHub.Contract" />
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="Microsoft.Agents.AI" />
+        <PackageReference Include="Microsoft.Extensions.AI" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Contract\Kuroe.Host.Ability.Runner.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Serialization\Contract\Kuroe.Kernel.Serialization.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Tool\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Host.Ability.Runner.Llm.Tests" />
+    </ItemGroup>
+</Project>

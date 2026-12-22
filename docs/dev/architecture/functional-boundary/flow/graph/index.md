@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart TD
-    Record["记录<br>Kuroe/Flow/Record"]
-    GraphModel["模型<br>Kuroe/Flow/Graph"]
-    Catalog["目录契约<br>Kuroe/Flow/Catalog/Contract"]
-    Compilation["编译<br>Kuroe/Flow/Compilation"]
-    Control["控制<br>Kuroe/Flow/Control"]
-    Persistence["持久化<br>Kuroe/Flow/Persistence"]
+    Record["记录<br>Kuroe/Engine/Flow/Record"]
+    GraphModel["模型<br>Kuroe/Engine/Flow/Graph"]
+    Catalog["目录契约<br>Kuroe/Engine/Flow/Catalog/Contract"]
+    Compilation["编译<br>Kuroe/Engine/Flow/Compilation"]
+    Control["控制<br>Kuroe/Engine/Flow/Control"]
+    Persistence["持久化<br>Kuroe/Engine/Flow/Persistence"]
     Record --> GraphModel
     Catalog --> GraphModel
     Compilation --> GraphModel

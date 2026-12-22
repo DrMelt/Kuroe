@@ -27,7 +27,7 @@
 | `Kuroe.Host.Ability.Runner.Input` | `host.ability.runner.input` | `input.execution.report.v1` | 供展示侧读取的执行阶段与结果摘要 |
 | `Kuroe.Host.Ability.Runner.Approval` | `host.ability.runner.approval` | `approval.execution.report.v1` | 供展示侧读取的执行阶段与结果摘要 |
 
-存档只保存执行器写出的格式与负载，不区分用途。`*.execution.report.v1` 是各执行器项目供展示侧读取载荷的命名约定；展示侧按执行器身份与格式取载荷，找不到或无法解码时按表现契约报错。Llm 另外写入用量载荷与会话载荷，读取方同样按格式取用。
+存档只保存执行器写出的格式与负载，不区分用途。`*.execution.report.v1` 是各执行器项目供展示侧读取载荷的命名约定；展示侧按执行器身份与格式取载荷，找不到或无法解码时按执行契约报错。Llm 另外写入用量载荷与会话载荷，读取方同样按格式取用。
 
 ## Llm 用量数据
 
@@ -44,7 +44,7 @@ Llm 按 `llm.execution.data.v1` 保存模型请求用量，负载字段如下。
 
 ## 恢复载荷
 
-恢复载荷是执行数据中的一种格式，由执行器项目定义，并由该执行器的恢复能力选出。`IExecutionRestorer.RestorePayload` 按执行器自己的格式取恢复载荷，没有时为空；`IExecutionConversationReader.RestorePayload` 使用同一口径。存档与执行核不识别哪种格式用于恢复。
+恢复载荷是执行数据中的一种格式，由执行器项目定义，并由该执行器的恢复能力选出。`IExecutionRestorer.RestorePayload` 按执行器自己的格式取恢复载荷，没有时为空；`ILlmConversationReader.RestorePayload` 使用同一口径。存档与执行核不识别哪种格式用于恢复。
 
 Llm 的恢复载荷即会话载荷，格式为 `llm.agent.session.v1`，负载是 Microsoft Agent Framework 会话快照，使用 camelCase 属性名并省略 null 字段，字段为 `model` 与 `session`，读取要求 `model` 非空白且 `session` 为对象。捕获与恢复都不按消息尾部或工具调用配对判定可恢复性。恢复是否可用由执行器的恢复实现判断，不由存档判定。
 
@@ -62,4 +62,4 @@ Llm 的恢复载荷即会话载荷，格式为 `llm.agent.session.v1`，负载�
 
 ## 读取与展示
 
-展示侧从快照的执行数据按格式读取载荷。执行表现契约按执行器身份把执行数据交给拥有该格式的执行器项目取出并解码，Llm 表现提供者另按 `llm.execution.data.v1` 取用量；报告缺失、格式不受支持或负载不可读按格式错误报出，用量载荷缺失或不可读按数据错误报出，不退回空表现，见[执行模型](../execution.md#表现段)与[表现契约](../../functional-boundary/kernel/contracts/kuroe-kernel-presentation-contract.md)。
+展示侧从快照的执行数据按格式读取载荷。执行报告解码契约按执行器身份把执行数据交给拥有该格式的执行器项目取出并解码，Llm 解码器另按 `llm.execution.data.v1` 取用量；报告缺失、格式不受支持或负载不可读按格式错误报出，用量载荷缺失或不可读按数据错误报出，不退回空数据，见[执行模型](../execution.md#执行报告解码)与[执行契约](../../functional-boundary/kernel/contracts/kuroe-kernel-execution-contract.md)。

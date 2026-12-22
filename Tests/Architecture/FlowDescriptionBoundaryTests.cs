@@ -8,19 +8,19 @@ namespace Kuroe.Architecture.Tests;
 public sealed class FlowDescriptionBoundaryTests
 {
     private static readonly string DescriptionShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Description", "Contract");
+        Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Description", "Contract");
 
     private static readonly string DefinitionShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Definition", "Contract");
+        Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Definition", "Contract");
 
     private static readonly string CompilationShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Compilation", "Contract");
+        Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Compilation", "Contract");
 
     private static readonly string SemanticsShared =
-        Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Contract");
+        Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Semantics", "Contract");
 
     private static readonly string Semantics =
-        Path.Combine(KuroeRoot, "FlowDescription", "Semantics", "Core");
+        Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Semantics", "Core");
 
     private static readonly string Tasks = Path.Combine(KernelRoot, "TaskModel", "Contract");
 
@@ -65,12 +65,12 @@ public sealed class FlowDescriptionBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "FlowDescription",
+            "Engine", "FlowDescription",
             "Compilation",
             "Core",
             "Kuroe.FlowDescription.Compilation.csproj");
-        string flow = Path.Combine(KuroeRoot, "Flow");
-        string maf = Path.Combine(KuroeRoot, "Maf");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
+        string maf = Path.Combine(KuroeRoot, "Engine", "Maf");
 
         ReferencesStayUnder(
             project,
@@ -116,7 +116,7 @@ public sealed class FlowDescriptionBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "FlowDescription",
+            "Engine", "FlowDescription",
             "Json",
             "Contract",
             "Kuroe.FlowDescription.Json.Contract.csproj");
@@ -129,12 +129,12 @@ public sealed class FlowDescriptionBoundaryTests
     {
         string project = Path.Combine(
             KuroeRoot,
-            "FlowDescription",
+            "Engine", "FlowDescription",
             "Json",
             "Core",
             "Kuroe.FlowDescription.Json.csproj");
-        string jsonShared = Path.Combine(KuroeRoot, "FlowDescription", "Json", "Contract");
-        string flow = Path.Combine(KuroeRoot, "Flow");
+        string jsonShared = Path.Combine(KuroeRoot, "Engine", "FlowDescription", "Json", "Contract");
+        string flow = Path.Combine(KuroeRoot, "Engine", "Flow");
         string serialization = Path.Combine(KernelRoot, "Serialization", "Contract");
         string definition = DefinitionShared;
 
