@@ -1,6 +1,5 @@
 using ErrorOr;
 using Kuroe.Kernel.Execution.Contract.Data;
-using Kuroe.Kernel.Execution.Contract.Identity;
 using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.TestSupport;
 using Xunit;
@@ -85,7 +84,7 @@ public sealed class CommandExecutionReportDecoderTests
         ErrorOr<ExecutionReportData> section = Decoder.Decode(
             ExecutionSnapshots.With(
                 CommandExecutionReports.Executor,
-                ExecutionData.Of( new ExecutionPayload("other.execution.report.v1", "{}"))));
+                ExecutionData.Of(new ExecutionPayload("other.execution.report.v1", "{}"))));
 
         section.AssertErrorCode(ExecutionReportErrorCodes.Report);
     }
@@ -96,7 +95,7 @@ public sealed class CommandExecutionReportDecoderTests
         ErrorOr<ExecutionReportData> section = Decoder.Decode(
             ExecutionSnapshots.With(
                 CommandExecutionReports.Executor,
-                ExecutionData.Of( new ExecutionPayload(CommandExecutionReports.Format, "不是 JSON"))));
+                ExecutionData.Of(new ExecutionPayload(CommandExecutionReports.Format, "不是 JSON"))));
 
         section.AssertErrorCode(ExecutionReportErrorCodes.Report);
     }

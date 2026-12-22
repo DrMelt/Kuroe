@@ -1,5 +1,4 @@
 using ErrorOr;
-using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -109,7 +108,7 @@ public sealed class FlowAdvanceTests
     public void PlanUncollectedThenResumeRestoresPlan()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+        environment.Runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.SubmitsPorts = false;
 
         TaskId id = environment.Submit("补齐 README");
@@ -129,7 +128,7 @@ public sealed class FlowAdvanceTests
     public void ExecutionFailureThenResumeRestoresTheNode()
     {
         using TestEnvironment environment = TestEnvironment.Create();
-        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+        environment.Runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "分配执行";
 
         TaskId id = environment.Submit("补齐 README");

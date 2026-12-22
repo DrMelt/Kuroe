@@ -1,4 +1,3 @@
-using Kuroe.Application;
 using Kuroe.Application.Contract;
 using Kuroe.TestSupport;
 using Xunit;

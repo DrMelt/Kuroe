@@ -6,7 +6,6 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
-using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.Rule;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Kernel.Execution.Contract.Data;

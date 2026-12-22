@@ -109,7 +109,7 @@ public sealed class ContainerAdvanceTests
     public void NestedContainerRebroadcastsAfterFailedRestore()
     {
         using TestEnvironment environment = TestEnvironment.Create(NestedContainerRestoreFlow);
-        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+        environment.Runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.FailsWhen = execution => execution.Input.Node.Label.Value == "撰写" && execution.Input.ExecutionCount == 1;
 
         TaskId id = environment.Submit("补齐 README");

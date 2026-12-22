@@ -1,4 +1,3 @@
-using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Output;
 using Kuroe.Kernel.Execution.Contract.State;
 

@@ -9,7 +9,7 @@ using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.TestSupport;
 using Xunit;
 
-namespace Kuroe.Host.Composition.Tests.Workflow.ExecutionReportDecoding;
+namespace Kuroe.Host.Composition.Tests.Workflow.ExecutionReport;
 
 /// <summary>内置执行报告解码器的装配：六种身份各登记一次，重复身份使装配失败。</summary>
 public sealed class ExecutionReportDecoderRegistrationTests

@@ -190,7 +190,7 @@ internal sealed class StubRunner : NeutralExecutionRunnerFactory
     private sealed class Run(StubRunner owner, IExecutionRequestEntry requests)
         : NeutralExecutionRunner
     {
-        public Kuroe.Kernel.Execution.Contract.Identity.ExecutorIdentity Executor => requests.Request.Executor;
+        public Kernel.Execution.Contract.Identity.ExecutorIdentity Executor => requests.Request.Executor;
 
         public NeutralExecutionData Data => new([.. owner.Payloads]);
 

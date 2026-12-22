@@ -1,4 +1,3 @@
-using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
 
@@ -11,7 +10,7 @@ public sealed class GateAdvanceTests
     public void GroupStaysGatedUntilSourceReleasesNewVersion()
     {
         using TestEnvironment environment = TestEnvironment.Create(FreshGateFlow);
-        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+        environment.Runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch
         {
             "计划" => "计划产出",
@@ -64,7 +63,7 @@ public sealed class GateAdvanceTests
     public async Task ContainerSourceWaitsAndResumesWithRevision()
     {
         using TestEnvironment environment = TestEnvironment.Create(ContainerGateFlow);
-        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+        environment.Runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
         environment.Runner.Reply = execution => execution.Input.Node.Label.Value switch
         {
             "成员" => execution.Input.ExecutionCount == 1 ? "成员产出不达标" : "成员产出已通过",

@@ -79,7 +79,7 @@ public sealed class RuntimeExecutablePublicationTests
         };
         Kernel.Execution.ExecutionRuntime runtime = new(new Kernel.Execution.ExecutionDispatcher(), TestTime.Clock());
         Kernel.Execution.Contract.State.IExecution unit = runtime.Create(
-            new Kernel.Execution.Contract.Identity.ExecutionId(1),
+            new ExecutionId(1),
             RuntimeExecution.BuildRequest(input, TestNodeCapabilities.Build()));
         ((IProcessRecordAttachable)unit).AttachRecordWriter(new NullRecordWriter());
         RuntimeExecution execution = new(input, unit, 0, TestNodeCapabilities.Build());

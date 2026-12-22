@@ -10,7 +10,7 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.TestSupport;
 using Xunit;
 
-namespace Kuroe.Host.Composition.Tests.Workflow.ExecutionReportDecoding;
+namespace Kuroe.Host.Composition.Tests.Workflow.ExecutionReport;
 
 /// <summary>流程装配处的执行报告解码目录校验：按全部模板步骤的执行器身份校验，缺解码器时一次给出全部缺失身份并让装配失败，
 /// 不补默认解码器，也不跳过未识别身份。</summary>

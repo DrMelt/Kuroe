@@ -666,7 +666,7 @@ internal static class JsonText
                 writer.WriteString("createdAt", execution.CreatedAt);
                 WriteNullableDateTime(writer, "startedAt", execution.StartedAt);
                 WriteNullableDateTime(writer, "finishedAt", execution.FinishedAt);
-                        WriteNullableNumber(writer, "continuedFrom", execution.ContinuedFrom);
+                WriteNullableNumber(writer, "continuedFrom", execution.ContinuedFrom);
                 WriteFlowPorts(writer, "outputs", execution.Outputs);
                 writer.WriteStartArray("failures");
                 foreach (ExecutionFailure failure in execution.Failures)

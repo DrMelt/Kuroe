@@ -51,7 +51,7 @@ public sealed class TaskRecordCaptureTests : IDisposable
     public void CaptureRetainsExecutionDataOfASuccessfulExecution()
     {
         using TestEnvironment environment = TestEnvironment.Create(TestFlows.PortFlow, persistTasks: true);
-        environment.Runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "data"));
+        environment.Runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "data"));
         TaskId id = environment.Submit("保留执行数据");
         environment.Settle(id);
         WorkTask task = environment.Registry.Find(id).ThrowIfError();

@@ -374,7 +374,7 @@ public sealed class MafFlowControlTests
             FakeRunner runner = new() { Block = index == 2 };
             if (index == 2)
             {
-                runner.Payloads.Add(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
+                runner.Payloads.Add(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"));
             }
 
             return runner;
@@ -396,7 +396,7 @@ public sealed class MafFlowControlTests
         Assert.Equal(ExecutionState.Interrupted, second[0].State);
         Assert.Equal(ExecutionState.Succeeded, second[1].State);
         Assert.Equal(second[0].Id, second[1].Snapshot().ContinuedFrom);
-        Assert.Equal(new Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"), runners.Runners[2].Seed);
+        Assert.Equal(new Kernel.Execution.Contract.Data.ExecutionPayload("test", "state"), runners.Runners[2].Seed);
     }
 
     [Fact(DisplayName = "内容产出映射为文本端口并放行信号端口")]

@@ -71,7 +71,7 @@ public sealed class ApprovalExecutionReportDecoderTests
         ErrorOr<ExecutionReportData> section = Decoder.Decode(
             ExecutionSnapshots.With(
                 ApprovalExecutionReports.Executor,
-                ExecutionData.Of( new ExecutionPayload("other.execution.report.v1", "{}"))));
+                ExecutionData.Of(new ExecutionPayload("other.execution.report.v1", "{}"))));
 
         section.AssertErrorCode(ExecutionReportErrorCodes.Report);
     }
@@ -82,7 +82,7 @@ public sealed class ApprovalExecutionReportDecoderTests
         ErrorOr<ExecutionReportData> section = Decoder.Decode(
             ExecutionSnapshots.With(
                 ApprovalExecutionReports.Executor,
-                ExecutionData.Of( new ExecutionPayload(ApprovalExecutionReports.Format, "不是 JSON"))));
+                ExecutionData.Of(new ExecutionPayload(ApprovalExecutionReports.Format, "不是 JSON"))));
 
         section.AssertErrorCode(ExecutionReportErrorCodes.Report);
     }

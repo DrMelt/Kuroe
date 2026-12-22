@@ -1,5 +1,4 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Presentation;
 using Xunit;
 
 namespace Kuroe.Presentation.Tests.Presentation;

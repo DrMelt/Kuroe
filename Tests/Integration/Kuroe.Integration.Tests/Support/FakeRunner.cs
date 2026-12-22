@@ -19,7 +19,6 @@ using NeutralExecutionOutputValue = Kuroe.Kernel.Execution.Contract.PortContract
 using NeutralExecutionParameters = Kuroe.Kernel.Execution.Contract.Request.IExecutionParameters;
 using NeutralExecutionPortName = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionPortName;
 using NeutralExecutionData = Kuroe.Kernel.Execution.Contract.Data.ExecutionData;
-using NeutralExecutionDataSource = Kuroe.Kernel.Execution.Contract.Runtime.IExecutionDataSource;
 using NeutralExecutionPayload = Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload;
 using NeutralExecutionRequest = Kuroe.Kernel.Execution.Contract.Request.ExecutionRequest;
 using NeutralExecutionRestoreContext = Kuroe.Kernel.Execution.Contract.Restore.ExecutionRestoreContext;

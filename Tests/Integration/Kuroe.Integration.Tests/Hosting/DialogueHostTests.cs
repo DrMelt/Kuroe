@@ -11,7 +11,6 @@ using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.Execution.Contract.Data;
 using Kuroe.Kernel.Execution.Contract.Notice;
-using Kuroe.Kernel.Execution.Contract.Restore;
 using Kuroe.Kernel.Execution.Contract.State;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
@@ -106,7 +105,7 @@ public sealed class DialogueHostTests
     {
         using TestEnvironment environment = TestEnvironment.Create();
         environment.Runner.CodeReply = _ => "回复";
-        Kuroe.Kernel.Execution.Contract.Data.ExecutionPayload seed = new("fake", "{\"session\":{}}");
+        ExecutionPayload seed = new("fake", "{\"session\":{}}");
         environment.Runner.Payloads.Add(seed);
 
         await environment.SayAsync("第一问", null);
