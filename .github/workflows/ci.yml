@@ -39,6 +39,7 @@ jobs:
                         "https://github.com/DrMelt/ApiHub/releases/download/v$version/$package.$version.nupkg"
                     done
             - run: dotnet build Kuroe.slnx -c Release
+            - run: dotnet format Kuroe.slnx --severity info --verify-no-changes --no-restore
             - run: dotnet test --solution Kuroe.slnx --configuration Release --no-build --output Normal --show-test-results failed --show-stdout Failed --show-stderr Failed --no-progress --no-ansi --report-trx --results-directory "${{ github.workspace }}/TestResults"
             - run: dotnet publish Source/Kuroe/Entry/Console -c Release --no-build -p:UseAppHost=false -o artifacts
             - run: dotnet publish Source/Kuroe/Entry/Cli -c Release --no-build -p:UseAppHost=false -o artifacts

@@ -24,9 +24,10 @@ dotnet build Kuroe.slnx
 dotnet test --solution Kuroe.slnx
 ```
 
-提交前按 CI 的 Release 配置验证，并检查传递依赖是否存在已知漏洞：
+提交前按 CI 的 Release 配置验证，并检查格式与传递依赖是否存在已知漏洞：
 
 ```powershell
+dotnet format Kuroe.slnx --severity info --verify-no-changes
 dotnet build Kuroe.slnx -c Release
 dotnet test --solution Kuroe.slnx --configuration Release --no-build
 dotnet list Kuroe.slnx package --vulnerable --include-transitive
