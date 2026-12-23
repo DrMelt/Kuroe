@@ -32,10 +32,14 @@ public abstract record DialoguePartView
     public sealed record Reasoning(string Content) : DialoguePartView;
 
     /// <summary>工具调用，已带上按调用标识配对的结果。</summary>
+    /// <param name="Name">工具名。</param>
+    /// <param name="Arguments">调用参数原文。</param>
+    /// <param name="Result">配对的结果正文。</param>
     /// <param name="Failed">结果是否标记失败。</param>
     public sealed record ToolCall(string Name, string Arguments, string Result, bool Failed = false) : DialoguePartView;
 
     /// <summary>没有与调用配对的工具结果。</summary>
+    /// <param name="Content">结果正文。</param>
     /// <param name="Failed">结果是否标记失败。</param>
     public sealed record ToolResult(string Content, bool Failed = false) : DialoguePartView;
 }

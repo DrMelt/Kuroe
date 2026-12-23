@@ -4,6 +4,7 @@
     <PropertyGroup>
         <TestsSupportDirectory>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', 'Support'))</TestsSupportDirectory>
         <IsTestsSupportProject>$([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(TestsSupportDirectory)', System.StringComparison.OrdinalIgnoreCase))</IsTestsSupportProject>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(IsTestsSupportProject)' != 'True'">

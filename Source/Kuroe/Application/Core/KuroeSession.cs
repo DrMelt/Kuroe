@@ -283,6 +283,7 @@ public static class KuroeSessionHost
 /// <summary>代码接口追加的等待型节点类型：输入与审批的描述以及图能力。</summary>
 public static class ApplicationNodeTypes
 {
+    /// <summary>把内置的输入与审批节点类型注册进描述注册表与图能力。</summary>
     public static void Register(
         FlowDescription.Compilation.Contract.NodeType.INodeTypeDescriptionRegistry types,
         Flow.Graph.Contract.RuntimeGraph.Execution.GraphNodeCapabilities capabilities,

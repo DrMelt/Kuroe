@@ -76,6 +76,7 @@ public sealed class ApplicationTaskActions(ITaskControl tasks, SnapshotMapper ma
     public ErrorOr<Success> StopExecution(ExecutionId execution) =>
         tasks.StopExecution(new Kernel.Execution.Contract.Identity.ExecutionId(execution.Value));
 
+    /// <summary>把代码接口的开始输入映射为核心任务输入。</summary>
     public static Kernel.TaskModel.Contract.StartInputs ToCore(StartInputs inputs) =>
         new([.. inputs.Values.Select(input => new Kernel.TaskModel.Contract.StartInput(
             new Kernel.TaskModel.Contract.PortName(input.Port.Value),
@@ -300,6 +301,7 @@ public sealed class ApplicationAssistantSessions : IAssistantSessions
     private readonly DialogueHost _dialogue;
     private readonly DialogueStreamTracker _streams = new();
 
+    /// <summary>以宿主对话装配助手会话端口，并接上记录与输入事件。</summary>
     public ApplicationAssistantSessions(DialogueHost dialogue)
     {
         _dialogue = dialogue;

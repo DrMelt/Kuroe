@@ -2,7 +2,7 @@
 
 ## 环境要求
 
-构建机需要 .NET SDK 10.0。
+构建机需要 .NET SDK 10.0CI 使用同一份 `global.json` 选择 SD。
 
 ## 依赖准备
 
