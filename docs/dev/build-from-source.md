@@ -2,7 +2,7 @@
 
 ## 环境要求
 
-构建机需要 .NET SDK 10.0，版本由仓库根目录的 `global.json` 指定，CI 使用同一份 `global.json` 选择 SDK。
+构建机需要 .NET SDK 10.0。
 
 ## 依赖准备
 
