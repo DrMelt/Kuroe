@@ -51,4 +51,7 @@ public sealed class TaskSnapshotReader(TaskRegistry registry) : ITaskReader
 
     /// <inheritdoc/>
     public IReadOnlyList<TaskSnapshot> Snapshots() => registry.Snapshots();
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TaskSummary> Summaries() => registry.Summaries();
 }

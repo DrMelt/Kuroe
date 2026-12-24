@@ -1,6 +1,6 @@
 # 导出资料
 
-`source` 工具组只读随产物导出的源码与文档，只由 Kuroe.Console 提供，Kuroe.Cli 不读取。导出目录是产物目录下的 `source/`，保留仓库相对路径，生成物与 `.docs` 参考资料不入内。
+`source` 工具组只读随产物导出的源码与文档，由 Kuroe.Console 与 Kuroe.Server 的助手提供，Kuroe.Cli 不读取。导出目录是产物目录下的 `source/`，保留仓库相对路径，生成物与 `.docs` 参考资料不入内。
 
 ## 函数
 

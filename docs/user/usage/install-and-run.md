@@ -2,22 +2,23 @@
 
 ## 环境要求
 
-目标机需要 .NET 10 运行时。Kuroe.Console 要求可读键盘的交互终端，输入或输出被重定向时拒绝启动。
+目标机需要 .NET 10 运行时，Kuroe.Server 还需要 ASP.NET Core 10 运行时。Kuroe.Console 要求可读键盘的交互终端，输入或输出被重定向时拒绝启动。
 
 ## 安装
 
-从 release 页面下载编译产物压缩包，解压到任意目录。压缩包内含 `Kuroe.Console.dll` 与 `Kuroe.Cli.dll`。
+从 release 页面下载编译产物压缩包，解压到任意目录。压缩包内含 `Kuroe.Console.dll`、`Kuroe.Cli.dll` 与 `Kuroe.Server.dll`。
 
 ## 运行入口
 
-| 入口          | 用途                         |
-| ------------- | ---------------------------- |
-| Kuroe.Console | 交互终端、内置助手与任务浏览 |
-| Kuroe.Cli     | 脚本与 CI 的一次性调用       |
+| 入口          | 用途                               |
+| ------------- | ---------------------------------- |
+| Kuroe.Console | 交互终端、内置助手与任务浏览       |
+| Kuroe.Cli     | 脚本与 CI 的一次性调用             |
+| Kuroe.Server  | HTTP JSON 接口与 SSE 事件流，供多端接入 |
 
-Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI 的命令见[命令行接口](../cli/command-line-interface.md)。
+Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI 的命令见[命令行接口](../cli/command-line-interface.md)，Server 的接口见 [HTTP 接口](../server/http-api.md)。
 
-两个入口都支持 `-d` 与 `-h`。`-d` 省略时用启动进程的当前目录，`-h` 打印用法，参数错误以非零退出码结束。
+三个入口都支持 `-d` 与 `-h`。`-d` 省略时用启动进程的当前目录，`-h` 打印用法，参数错误以非零退出码结束。Server 另有 `--url` 指定监听地址，省略时取环境变量 `KUROE_SERVER_URL`，再缺省为 `http://127.0.0.1:9680`。
 
 ## 工作目录
 
@@ -32,7 +33,7 @@ Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI
 | `hostStartInputs.json` | 宿主开始输入表，见[宿主开始输入](../reference/host-start-inputs.md)       |
 | `tools.json`           | 命令模板工具，见[工具配置](../reference/tool-configuration.md#命令模板工具)    |
 
-两个入口的命令里的文件参数相对该工作目录解析，与启动时的进程当前目录无关。
+三个入口的命令与接口里的文件参数相对该工作目录解析，与启动时的进程当前目录无关。
 
 每次提交任务在工作目录的 `.kuroe/tasks/` 下建立任务目录，任务数据的保存与多实例行为见[任务与执行](tasks-and-execution.md)。
 

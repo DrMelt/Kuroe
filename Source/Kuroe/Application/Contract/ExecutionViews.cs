@@ -200,6 +200,13 @@ public static class ExecutionOutputRules
     }
 }
 
+/// <summary>执行产出映射到展示时使用的端口名。</summary>
+public static class ExecutionOutputPorts
+{
+    /// <summary>文本产出使用的展示端口名。</summary>
+    public const string Content = "内容";
+}
+
 /// <summary>一次执行的输入。</summary>
 public sealed record ExecutionRequest(
     ExecutionOwnerId Owner,
@@ -208,13 +215,6 @@ public sealed record ExecutionRequest(
     IReadOnlyList<ExecutionInputPort> InputPorts,
     IReadOnlyList<ExecutionInputValue> Inputs,
     IReadOnlyList<ExecutionOutputPort> OutputPorts);
-
-/// <summary>过程记录的严重程度与格式常量。</summary>
-public static class ProcessRecordFormats
-{
-    /// <summary>普通文本格式。</summary>
-    public const string Plain = "kuroe.record.plain.v1";
-}
 
 /// <summary>过程记录中的一条。</summary>
 public sealed record ProcessRecordEntry(
@@ -233,7 +233,7 @@ public sealed record ProcessRecordEntry(
         string label,
         string text,
         ExecutionId? execution = null)
-        : this(at, level, ProcessRecordFormats.Plain, label, text, string.Empty, execution)
+        : this(at, level, "kuroe.record.plain.v1", label, text, string.Empty, execution)
     {
     }
 }

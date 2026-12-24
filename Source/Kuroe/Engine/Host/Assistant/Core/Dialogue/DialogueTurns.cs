@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Composition.Pending;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Kuroe.Kernel.TaskModel.Contract;
 
@@ -32,44 +33,34 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
     internal bool IsBusy(TaskId id) =>
         IsRunning(id) || (registry.Find(id) is { IsError: false } found && IsLive(found.Value));
 
-    /// <summary>把一轮输入交给会话。会话正在执行时拒绝，不排队。</summary>
+    /// <summary>把一轮输入交给会话并等本轮收口。会话正在执行时拒绝，不排队。</summary>
     internal async Task<ErrorOr<Success>> SendAsync(
         WorkTask task,
         string input)
     {
-        if (!TryStart(task.Id))
+        ErrorOr<Success> begun = Begin(task, input);
+        if (begun.IsError)
         {
-            return [DialogueErrors.Busy(task.Id)];
+            return begun.ErrorsOrEmptyList;
         }
 
-        ErrorOr<Success> outcome;
-        try
-        {
-            if (IsLive(task))
-            {
-                return [DialogueErrors.Busy(task.Id)];
-            }
+        return await RunAsync(task, input).ConfigureAwait(false);
+    }
 
-            if (!string.IsNullOrWhiteSpace(input))
-            {
-                InputAccepted?.Invoke(new DialogueTurnInput(task.Id, input));
-            }
-
-            outcome = await rounds.AskAsync(task.Id, input).ConfigureAwait(false);
-        }
-        finally
+    /// <summary>把一轮输入交给会话，接受后立即返回；轮次在后台继续，结束给出通知。会话正在执行时拒绝，不排队。</summary>
+    internal ErrorOr<Success> Start(
+        WorkTask task,
+        string input)
+    {
+        ErrorOr<Success> begun = Begin(task, input);
+        if (begun.IsError)
         {
-            lock (_gate)
-            {
-                _running.Remove(task.Id);
-            }
+            return begun;
         }
 
-        Completed?.Invoke(new DialogueTurnNotice(
-            task.Id,
-            outcome.IsError ? outcome.ErrorsOrEmptyList : []));
+        _ = RunInBackgroundAsync(task, input);
 
-        return outcome;
+        return Result.Success;
     }
 
     /// <summary>等会话既没有轮次也没有在跑的执行，超时视为仍未空闲。</summary>
@@ -88,11 +79,101 @@ internal sealed class DialogueTurns(TaskRegistry registry, DialogueRound rounds)
         return IsIdle(task);
     }
 
+    /// <summary>占用会话的轮次名额并确认可以开始，失败时释放名额。</summary>
+    private ErrorOr<Success> Begin(WorkTask task, string input)
+    {
+        if (!TryStart(task.Id))
+        {
+            return [DialogueErrors.Busy(task.Id)];
+        }
+
+        if (IsLive(task))
+        {
+            End(task.Id);
+
+            return [DialogueErrors.Busy(task.Id)];
+        }
+
+        if (!string.IsNullOrWhiteSpace(input))
+        {
+            try
+            {
+                InputAccepted?.Invoke(new DialogueTurnInput(task.Id, input));
+            }
+            catch
+            {
+                End(task.Id);
+
+                throw;
+            }
+        }
+
+        return Result.Success;
+    }
+
+    /// <summary>等本轮收口并给出结束通知，异常交回调用方。</summary>
+    private async Task<ErrorOr<Success>> RunAsync(WorkTask task, string input)
+    {
+        ErrorOr<Success> outcome;
+        try
+        {
+            outcome = await rounds.AskAsync(task.Id, input).ConfigureAwait(false);
+        }
+        finally
+        {
+            End(task.Id);
+        }
+
+        Notify(task.Id, outcome);
+
+        return outcome;
+    }
+
+    /// <summary>后台执行本轮并在结束后给出通知，异常折成本轮失败原因，不留在后台任务里。</summary>
+    private async Task RunInBackgroundAsync(WorkTask task, string input)
+    {
+        ErrorOr<Success> outcome;
+        try
+        {
+            outcome = await rounds.AskAsync(task.Id, input).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            outcome = [PendingErrors.RoundFailed([ex.Message])];
+        }
+        finally
+        {
+            End(task.Id);
+        }
+
+        try
+        {
+            Notify(task.Id, outcome);
+        }
+        catch (Exception)
+        {
+            // 后台轮次已收口，订阅方抛出异常不能再交给未观察的后台任务。
+        }
+    }
+
+    private void Notify(TaskId id, ErrorOr<Success> outcome) =>
+        Completed?.Invoke(new DialogueTurnNotice(
+            id,
+            outcome.IsError ? outcome.ErrorsOrEmptyList : []));
+
     private bool TryStart(TaskId id)
     {
         lock (_gate)
         {
             return _running.Add(id);
+        }
+    }
+
+    private void End(TaskId id)
+    {
+        lock (_gate)
+        {
+            _running.Remove(id);
         }
     }
 

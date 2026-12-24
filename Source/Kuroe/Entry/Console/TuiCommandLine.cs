@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Help;
 
 namespace Kuroe.Console;
 
@@ -9,6 +10,7 @@ internal static class TuiCommandLine
     public static RootCommand Build(Func<string?, Task<int>> run)
     {
         RootCommand root = new("Kuroe 全屏交互终端");
+        root.Options.OfType<HelpOption>().Single().Description = "显示帮助与用法信息";
         Option<string?> workDirectory = new("--work-directory", "-d")
         {
             Description = "工作目录，未指定时用进程当前目录",

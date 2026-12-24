@@ -593,6 +593,15 @@ public sealed class WorkTask : ITaskFlowHost
         }
     }
 
+    /// <summary>当前任务的列表概要，不生成执行与过程记录快照。</summary>
+    public TaskSummary Summary()
+    {
+        lock (Gate)
+        {
+            return TaskSnapshotFactory.Summary(this, _provider.Presentation.CaptureView(this));
+        }
+    }
+
     /// <summary>捕获任务存档。要求持有 <see cref="Gate"/>。</summary>
     internal TaskRecord CaptureRecord()
     {

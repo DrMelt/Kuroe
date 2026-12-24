@@ -2,10 +2,12 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <IsAotCompatible>true</IsAotCompatible>
+        <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="ErrorOr" />
+        <PackageReference Include="System.CommandLine" />
     </ItemGroup>
 
     <ItemGroup>

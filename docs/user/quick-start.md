@@ -4,9 +4,9 @@
 
 ## 环境与安装
 
-- 目标机需要 .NET 10 运行时。
+- 目标机需要 .NET 10 运行时，Kuroe.Server 还需要 ASP.NET Core 10 运行时。
 - 从 release 页面下载 `Kuroe.<版本>.zip`，解压到任意目录。
-- 解压目录包含 `Kuroe.Console.dll` 与 `Kuroe.Cli.dll`。
+- 解压目录包含 `Kuroe.Console.dll`、`Kuroe.Cli.dll` 与 `Kuroe.Server.dll`。
 - Kuroe.Console 需要可读键盘的交互终端，输入或输出被重定向时拒绝启动。
 
 ## 创建示例

@@ -137,6 +137,18 @@ public sealed class TaskRegistry : ITaskChangeSource
         return [.. all.OrderBy(task => task.CreatedAt).ThenBy(task => task.Id.Value).Select(task => task.Snapshot())];
     }
 
+    /// <summary>本域全部任务的概要，按创建时间，不生成执行与过程记录快照。</summary>
+    public IReadOnlyList<TaskSummary> Summaries()
+    {
+        WorkTask[] all;
+        lock (_gate)
+        {
+            all = [.. _tasks.Values];
+        }
+
+        return [.. all.OrderBy(task => task.CreatedAt).ThenBy(task => task.Id.Value).Select(task => task.Summary())];
+    }
+
     /// <summary>本域在跑的执行，含排队中的，按启动先后。</summary>
     public IReadOnlyList<ExecutionSnapshot> LiveExecutions()
     {

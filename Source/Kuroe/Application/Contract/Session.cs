@@ -57,7 +57,7 @@ public static class KuroeWorkspaces
     }
 }
 
-/// <summary>一次统一的代码接口会话：五类端口、启动摘要、恢复报告与后台事件。</summary>
+/// <summary>一次统一的代码接口会话：各能力端口、启动摘要、恢复报告与后台事件。</summary>
 public interface IKuroeSession : IAsyncDisposable
 {
     /// <summary>等待型节点的交付端口。</summary>
@@ -105,7 +105,7 @@ public interface IKuroeSession : IAsyncDisposable
     /// <summary>会话流式更新的到达事件。可能在后台线程触发。</summary>
     event Action<DialogueStreamUpdate>? StreamChanged;
 
-    /// <summary>取任务与对话两份恢复报告并合并。</summary>
+    /// <summary>加载任务与对话存档并合并恢复报告；只加载一次，再次调用返回空报告。</summary>
     TaskLoadReport Restore();
 }
 

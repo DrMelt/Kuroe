@@ -25,4 +25,7 @@ public interface ITaskReader
 
     /// <summary>本域全部任务的快照，按创建时间。</summary>
     IReadOnlyList<TaskSnapshot> Snapshots();
+
+    /// <summary>本域全部任务的概要，按创建时间，不生成执行与过程记录快照。</summary>
+    IReadOnlyList<TaskSummary> Summaries();
 }

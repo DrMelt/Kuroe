@@ -10,12 +10,27 @@ using Kuroe.Kernel.TaskModel.Contract;
 using App = Kuroe.Application.Contract;
 using CoreFlowView = Kuroe.Kernel.Presentation.Contract.IFlowView;
 using CoreTaskSnapshot = Kuroe.Kernel.TaskModel.Presentation.Contract.TaskSnapshot;
+using CoreTaskSummary = Kuroe.Kernel.TaskModel.Presentation.Contract.TaskSummary;
 
 namespace Kuroe.Application;
 
 /// <summary>核心只读快照到代码接口视图的映射。快照离开核心时解出执行器报告的中性数据。</summary>
-public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
+internal sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
 {
+    /// <summary>核心列表概要转代码接口列表概要。</summary>
+    public static App.TaskSummary Summary(CoreTaskSummary task) =>
+        new(
+            TaskId(task.Id),
+            task.Title,
+            task.FlowName,
+            ViewStates.Of(task.State),
+            task.LiveExecutions,
+            task.ProgressSteps,
+            task.TotalSteps,
+            task.PendingCount,
+            task.CreatedAt,
+            task.LastActivityAt);
+
     /// <summary>任务快照转视图。</summary>
     public App.TaskSnapshot Task(CoreTaskSnapshot task) =>
         new(
@@ -23,7 +38,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
             task.Title,
             Inputs(task.Inputs),
             View(task.View),
-            (App.TaskState)task.State,
+            ViewStates.Of(task.State),
             task.LiveExecutions,
             [.. task.RecordEntries.Select(Record)],
             task.CreatedAt,
@@ -32,7 +47,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
             Executions = [.. task.Executions.Select(Execution)],
             Pending = [.. task.Pending.Select(pending => new App.PendingStepView(
                 pending.Path,
-                (App.PendingStepKind)pending.Kind,
+                ViewStates.Of(pending.Kind),
                 pending.Question))],
             StartTexts = task.StartTexts is { } texts ? Texts(texts) : null,
         };
@@ -45,7 +60,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
         return new App.ExecutionSnapshot(
             new App.ExecutionId(execution.Id.Value),
             Request(execution.Request),
-            (App.ExecutionState)execution.State,
+            ViewStates.Of(execution.State),
             execution.Progress,
             execution.CreatedAt,
             execution.StartedAt,
@@ -101,7 +116,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
     private static App.ProcessRecordEntry Record(ProcessRecordEntry entry) =>
         new(
             entry.At,
-            (App.ProcessRecordLevel)entry.Level,
+            ViewStates.Of(entry.Level),
             entry.Format,
             entry.Label,
             entry.Text,
@@ -118,9 +133,12 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
             return App.ExecutionUsage.None;
         }
 
-        ExecutionReportField? requestsField = decoded.Value.Fields.FirstOrDefault(field => field.Key == "requests");
-        ExecutionReportField? tokensField = decoded.Value.Fields.FirstOrDefault(field => field.Key == "tokens");
-        ExecutionReportField? contextField = decoded.Value.Fields.FirstOrDefault(field => field.Key == "context");
+        ExecutionReportField? requestsField = decoded.Value.Fields.FirstOrDefault(
+            field => field.Key == App.ExecutionReportFields.Requests);
+        ExecutionReportField? tokensField = decoded.Value.Fields.FirstOrDefault(
+            field => field.Key == App.ExecutionReportFields.Tokens);
+        ExecutionReportField? contextField = decoded.Value.Fields.FirstOrDefault(
+            field => field.Key == App.ExecutionReportFields.Context);
         ExecutionReportValue.Requests? requests = requestsField?.Value as ExecutionReportValue.Requests;
         ExecutionReportValue.Tokens? tokens = tokensField?.Value as ExecutionReportValue.Tokens;
         ExecutionReportValue.Context? context = contextField?.Value as ExecutionReportValue.Context;
@@ -146,7 +164,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
             new App.ExecutorIdentity(request.Executor.Value),
             [.. request.InputPorts.Select(port => new App.ExecutionInputPort(
                 new App.PortName(port.Name.Value),
-                (App.ExecutionPortKind)port.Kind,
+                ViewStates.Of(port.Kind),
                 port.Required,
                 port.DefaultText,
                 port.Description))],
@@ -163,12 +181,12 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
             })],
             [.. request.OutputPorts.Select(port => new App.ExecutionOutputPort(
                 new App.PortName(port.Name.Value),
-                (App.ExecutionPortKind)port.Kind,
+                ViewStates.Of(port.Kind),
                 port.Required,
                 port.CarriesTrigger,
                 port.Description)
             {
-                Origin = (App.ExecutionOutputOrigin)port.Origin,
+                Origin = ViewStates.Of(port.Origin),
             })]);
 
     private static App.ExecutionOutputCache Outputs(ExecutionOutputCache outputs) =>
@@ -199,7 +217,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
         };
 
     private static App.FlowStartPortView StartPort(FlowStartPortView port) =>
-        new(port.Name, port.Kind, port.Description, port.Default, port.Value, (App.FlowStartKind)port.InputKind, port.HostInput)
+        new(port.Name, port.Kind, port.Description, port.Default, port.Value, ViewStates.Of(port.InputKind), port.HostInput)
         {
             Constant = port.Constant,
         };
@@ -212,7 +230,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
             step.Path,
             step.Label,
             step.Kind,
-            (App.FlowItemState)step.State,
+            ViewStates.Of(step.State),
             [.. step.Inputs.Select(Port)],
             [.. step.Outputs.Select(Port)],
             [.. step.Executions.Select(FlowExecution)],
@@ -233,7 +251,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
         new(group.Path, group.Label, group.Members)
         {
             ParentGroupPath = group.ParentGroupPath,
-            State = (App.FlowItemState)group.State,
+            State = ViewStates.Of(group.State),
             TypeName = group.TypeName,
             Inputs = [.. group.Inputs.Select(Port)],
             Outputs = [.. group.Outputs.Select(Port)],
@@ -246,7 +264,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
     private static App.FlowExecutionView FlowExecution(FlowExecutionView execution) =>
         new(
             execution.Id,
-            (App.ExecutionState)execution.State,
+            ViewStates.Of(execution.State),
             execution.Progress,
             [.. execution.Outputs.Select(Port)])
         {
@@ -266,7 +284,7 @@ public sealed class SnapshotMapper(ExecutionReportDecoderCatalog decoders)
         new(
             new App.ExecutorIdentity(data.Executor.Value),
             data.Kind,
-            (App.ExecutionReportPhase)data.Phase,
+            ViewStates.Of(data.Phase),
             [.. data.Fields.Select(field => new App.ExecutionReportField(field.Key, Value(field.Value)))],
             data.Detail);
 

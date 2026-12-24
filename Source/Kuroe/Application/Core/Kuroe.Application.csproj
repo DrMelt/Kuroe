@@ -14,7 +14,6 @@
         <ProjectReference Include="..\..\Engine\Host\Composition\Core\Kuroe.Host.Composition.csproj" />
         <ProjectReference Include="..\..\Engine\Host\Assistant\Core\Kuroe.Host.Assistant.csproj" />
         <ProjectReference Include="..\..\Engine\Host\FlowIntegration\GraphFlow\Core\Kuroe.Host.FlowIntegration.GraphFlow.csproj" />
-        <ProjectReference Include="..\..\Engine\Host\FlowIntegration\Maf\Core\Kuroe.Host.FlowIntegration.Maf.csproj" />
         <ProjectReference Include="..\..\Engine\Host\FlowIntegration\Flow\Core\Kuroe.Host.FlowIntegration.Flow.csproj" />
         <ProjectReference Include="..\..\Engine\Host\FlowIntegration\Library\Core\Kuroe.Host.FlowIntegration.Library.csproj" />
         <ProjectReference Include="..\..\Engine\Host\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
@@ -34,6 +33,10 @@
         <ProjectReference Include="..\..\Engine\Flow\Graph\Contract\Kuroe.Flow.Graph.Contract.csproj" />
         <ProjectReference Include="..\..\Engine\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
         <ProjectReference Include="..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Application.Tests" />
     </ItemGroup>
 
 </Project>

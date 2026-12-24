@@ -20,7 +20,7 @@ internal sealed class TerminalGuiShell : ITuiShell
     private readonly NoticeInbox _inbox;
     private readonly PageWindow _root;
 
-    /// <param name="session">会话，交出页面内容来源、五类端口与两类后台通知。</param>
+    /// <param name="session">会话，交出页面内容来源、各能力端口与两类后台通知。</param>
     /// <param name="startupNotices">启动提示与恢复错误。</param>
     public TerminalGuiShell(IKuroeSession session, IReadOnlyList<Error> startupNotices)
     {

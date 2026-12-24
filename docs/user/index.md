@@ -21,6 +21,10 @@
 
 - [命令行接口](cli/command-line-interface.md)
 
+## Kuroe.Server
+
+- [HTTP 接口](server/http-api.md)
+
 ## 参考
 
 - [概念](reference/concepts.md)

@@ -154,7 +154,7 @@
 
 ## 代码接口接入
 
-- 会话装配、五类端口与恢复报告由 `Kuroe.Application` 的代码接口会话给出；入口只持有 `IKuroeSession`，经 `Kuroe.Application` 装配并调用 `Restore`。
+- 会话装配、各能力端口与恢复报告由 `Kuroe.Application` 的代码接口会话给出；入口只持有 `IKuroeSession`，经 `Kuroe.Application` 装配并调用 `Restore`。
 - 页面内容来源、页面装配、语义视图、文案与色调、执行报告格式化与命令路由由 `Kuroe.Presentation` 提供；入口只承担终端界面、ViewComponent 与 ViewModel。
 - 页面装配与显示方式不在内核：内核只给流程事实，执行器只给中性解码数据，展示层按流程种类与报告种类装配页面与文本。
 - 会话流式块由展示层按中性块种类（思考或工具）给出头部与折叠样式；页面形态由页面直接给出，没有页面形态注册表。

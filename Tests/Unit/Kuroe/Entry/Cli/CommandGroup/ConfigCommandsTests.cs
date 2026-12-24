@@ -27,8 +27,8 @@ public sealed class ConfigCommandsTests
         Assert.Null(environment.Session.Settings.TryGetUserValue("Runtime:LogLevel"));
     }
 
-    [Fact(DisplayName = "助手语言变更报告只影响控制台")]
-    public async Task AssistantLanguageChangeReportsConsoleOnly()
+    [Fact(DisplayName = "助手语言变更报告只影响新建会话")]
+    public async Task AssistantLanguageChangeReportsNewSessionsOnly()
     {
         await using CliEnvironment environment = CliEnvironment.Create(CliFlows.Done);
         (ConfigCommands command, StringWriter output, _) = Build(environment);
@@ -36,7 +36,7 @@ public sealed class ConfigCommandsTests
         int code = command.Set("Assistant:Language", "English");
 
         Assert.Equal(ExitCodes.Success, code);
-        Assert.Contains("只作用于 Kuroe.Console", output.ToString());
+        Assert.Contains("只影响新建会话", output.ToString());
     }
 
     [Fact(DisplayName = "未知设置路径被拒绝")]

@@ -91,6 +91,61 @@ public sealed class JsonTextTests
         Assert.Equal("完成", written.GetProperty("outputs").GetProperty("contract")[0].GetProperty("text").GetString());
     }
 
+    [Fact(DisplayName = "任务列表写出概要字段且不含执行与过程记录")]
+    public void TaskListWritesSummaryFieldsOnly()
+    {
+        TaskSummary summary = new(
+            new TaskId(1),
+            "示例任务",
+            "默认",
+            TaskState.Blocked,
+            2,
+            3,
+            5,
+            1,
+            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 1, 1, 1, 0, 0, TimeSpan.Zero));
+
+        using JsonDocument document = JsonDocument.Parse(JsonText.TaskList([summary]));
+        JsonElement task = document.RootElement[0];
+        Assert.Equal(new TaskId(1).Value, task.GetProperty("id").GetString());
+        Assert.Equal("示例任务", task.GetProperty("title").GetString());
+        Assert.Equal("默认", task.GetProperty("flow").GetString());
+        Assert.Equal("Blocked", task.GetProperty("state").GetString());
+        Assert.Equal(2, task.GetProperty("liveExecutions").GetInt32());
+        Assert.Equal(3, task.GetProperty("progress").GetInt32());
+        Assert.Equal(5, task.GetProperty("totalSteps").GetInt32());
+        Assert.Equal(1, task.GetProperty("pending").GetInt32());
+        Assert.Equal(summary.CreatedAt, task.GetProperty("createdAt").GetDateTimeOffset());
+        Assert.Equal(summary.LastActivityAt, task.GetProperty("lastActivityAt").GetDateTimeOffset());
+        Assert.False(task.TryGetProperty("executions", out _));
+        Assert.False(task.TryGetProperty("records", out _));
+    }
+
+    [Fact(DisplayName = "会话模式、注销、导出与导入写出各自字段")]
+    public void CatalogAndSessionResultsWriteTheirFields()
+    {
+        using JsonDocument modes = JsonDocument.Parse(
+            JsonText.SessionModes([new SessionModeView("read", "只读")]));
+        Assert.Equal("read", modes.RootElement[0].GetProperty("key").GetString());
+
+        using JsonDocument removal = JsonDocument.Parse(
+            JsonText.Removal(new ModelRemovalView(
+                new ChangeEffectView(true, false, true),
+                [Error.Failure("Settings.Write", "失败。")])));
+        Assert.True(removal.RootElement.GetProperty("requiresRestart").GetBoolean());
+        Assert.Equal("Settings.Write", removal.RootElement.GetProperty("failures")[0].GetProperty("code").GetString());
+
+        using JsonDocument exported = JsonDocument.Parse(JsonText.Exported("目录.json"));
+        Assert.Equal("目录.json", exported.RootElement.GetProperty("path").GetString());
+
+        using JsonDocument imported = JsonDocument.Parse(
+            JsonText.CatalogImported(new CatalogImportView("来源.json", ["说明"], ["提供商"])));
+        Assert.Equal("来源.json", imported.RootElement.GetProperty("source").GetString());
+        Assert.Equal("说明", imported.RootElement.GetProperty("notes")[0].GetString());
+        Assert.Equal("提供商", imported.RootElement.GetProperty("placeholderProviders")[0].GetString());
+    }
+
     [Fact(DisplayName = "流程模板写出种类、步骤、分组与属性")]
     public void FlowTemplateWritesKindStepsGroupsAndAttributes()
     {
@@ -125,6 +180,22 @@ public sealed class JsonTextTests
         Assert.Equal("示例模型", flow.GetProperty("steps")[0].GetProperty("model").GetString());
         Assert.Equal("整体", flow.GetProperty("groups")[0].GetProperty("path").GetString());
         Assert.Equal("1", flow.GetProperty("attributes")[0].GetProperty("value").GetString());
+    }
+
+    [Fact(DisplayName = "设置写出用户层文件、各节与可写标记")]
+    public void SettingsWritesSectionsAndEditable()
+    {
+        SettingSectionView section = new(
+            "Runtime",
+            [new SettingEntryView("Runtime:Model", "模型", "示例", true, "模型名")]);
+
+        using JsonDocument document = JsonDocument.Parse(
+            JsonText.Settings("用户层.json", [section], path => path != "Runtime:Model"));
+        Assert.Equal("用户层.json", document.RootElement.GetProperty("userLayerFile").GetString());
+        JsonElement entry = document.RootElement.GetProperty("sections")[0].GetProperty("entries")[0];
+        Assert.True(entry.GetProperty("fromUserLayer").GetBoolean());
+        Assert.False(entry.GetProperty("editable").GetBoolean());
+        Assert.Equal("模型名", entry.GetProperty("valueHint").GetString());
     }
 
     [Fact(DisplayName = "流式事件区分输入、回复与块")]

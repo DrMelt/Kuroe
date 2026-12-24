@@ -80,6 +80,8 @@ public sealed class TaskKuroeInfoToolTests
 
         public IReadOnlyList<TaskSnapshot> Snapshots() => [];
 
+        public IReadOnlyList<TaskSummary> Summaries() => [];
+
         public IReadOnlyList<ExecutionSnapshot> LiveExecutions() => [];
     }
 }

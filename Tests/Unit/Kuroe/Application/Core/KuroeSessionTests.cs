@@ -1,3 +1,4 @@
+using ErrorOr;
 using Kuroe.Application.Contract;
 using Kuroe.TestSupport;
 using Xunit;
@@ -152,6 +153,51 @@ public sealed class KuroeSessionTests
         Assert.Equal(2, report.Failures.Count);
     }
 
+    [Fact(DisplayName = "第二次恢复返回空报告")]
+    public void SecondRestoreReturnsAnEmptyReport()
+    {
+        TestWorkspace workspace = TestWorkspace.Create(null);
+        workspace.Files.AddFile(
+            Path.Combine(workspace.Paths.RecordsDirectory, "坏存档.json"),
+            "{ 不是存档");
+        KuroeSessionStartup.Started started = Assert.IsType<KuroeSessionStartup.Started>(workspace.Assemble());
+        TaskLoadReport first = started.Session.Restore();
+        TaskLoadReport second = started.Session.Restore();
+
+        Assert.NotEmpty(first.Failures);
+        Assert.Empty(second.Loaded);
+        Assert.Empty(second.Busy);
+        Assert.Empty(second.Failures);
+    }
+
+    [Fact(DisplayName = "启动摘要取装配时的快照，不随后续目录改动变化")]
+    public async Task StartupSummaryIsASnapshotTakenAtAssembly()
+    {
+        TestWorkspace workspace = TestWorkspace.Create(InputFlow);
+        KuroeSessionStartup.Started started = Assert.IsType<KuroeSessionStartup.Started>(workspace.Assemble());
+        await using IKuroeSession session = started.Session;
+        StartupSummary summary = session.Summary;
+
+        session.Catalog.AddProvider("测试", "https://example.invalid/v1", "key").ThrowIfError();
+
+        Assert.Same(summary, session.Summary);
+        Assert.Equal(0, summary.Providers);
+        Assert.Single(session.Catalog.Read().Providers);
+    }
+
+    [Fact(DisplayName = "未知会话模式返回模式错误而不查找会话")]
+    public async Task UnknownSessionModeIsRejectedBeforeLookup()
+    {
+        TestWorkspace workspace = TestWorkspace.Create(InputFlow);
+        KuroeSessionStartup.Started started = Assert.IsType<KuroeSessionStartup.Started>(workspace.Assemble());
+        await using IKuroeSession session = started.Session;
+
+        ErrorOr<Success> changed = session.Assistant.ChangeMode(new TaskId(1), "没有这种模式");
+
+        Assert.True(changed.IsError);
+        Assert.Equal("Dialogue.Mode", changed.FirstError.Code);
+    }
+
     /// <summary>一套内存文件访问与内存租约组成的工作目录。</summary>
     private sealed class TestWorkspace
     {
@@ -183,7 +229,7 @@ public sealed class KuroeSessionTests
         }
 
         public KuroeSessionStartup Assemble() =>
-            KuroeSessionHost.Start(
+            KuroeSession.Assemble(
                 Paths,
                 Path.Combine(Paths.WorkingDirectory, "source"),
                 new ApplicationAssemblyOptions { Files = Files, LeaseStores = Leases.Create });

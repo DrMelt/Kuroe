@@ -368,7 +368,7 @@ public static class ProcessTimeline
             { Kind: ExecutionOutputKind.Content } output =>
             [
                 new OutputEntry(
-                    FlowExecutionOutputs.ContentPort,
+                    ExecutionOutputPorts.Content,
                     ExecutionPortKind.Text,
                     Fires: true,
                     "流程",

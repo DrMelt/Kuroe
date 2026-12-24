@@ -2,7 +2,7 @@
 
 ## 偏好设置
 
-偏好只有两个来源：内置默认值与工作目录 `.kuroe/config/` 下的 `settings.json`。文件由两个入口的设置写入操作维护，也可以手工编辑。路径按 `<节>:<设置项>` 书写，如 `Runtime:LogLevel`，大小写不敏感，未定义的路径被拒绝。
+偏好只有两个来源：内置默认值与工作目录 `.kuroe/config/` 下的 `settings.json`。文件由各入口的设置写入操作维护，也可以手工编辑。路径按 `<节>:<设置项>` 书写，如 `Runtime:LogLevel`，大小写不敏感，未定义的路径被拒绝。
 
 ```json
 {
@@ -22,12 +22,12 @@
 
 | 路径                 | 含义                                                                                                      | 默认      | 作用范围      |
 | -------------------- | --------------------------------------------------------------------------------------------------------- | --------- | ------------- |
-| `Runtime:Model`      | 当前选用的本地模型名，新建助手会话使用该模型，已有会话保持建立时的模型，见[模型接入](model-integration.md)         | 未设置    | 两个入口      |
-| `Runtime:LogLevel`   | 日志级别，改动重启后生效                                                                                  | `Warning` | 两个入口      |
-| `Assistant:Language` | 内置助手的回复语言，只影响新建会话                                               | `中文`    | Kuroe.Console |
-| `Network:Proxy`      | 代理模式，改动重启后生效。`system` 使用系统代理，`direct` 直连，绝对地址使用指定代理；未设置时同 `system` | 未设置    | 两个入口      |
+| `Runtime:Model`      | 当前选用的本地模型名，新建助手会话使用该模型，已有会话保持建立时的模型，见[模型接入](model-integration.md)         | 未设置    | 三个入口      |
+| `Runtime:LogLevel`   | 日志级别，改动重启后生效                                                                                  | `Warning` | 三个入口      |
+| `Assistant:Language` | 内置助手的回复语言，只影响新建会话                                               | `中文`    | Kuroe.Console 与 Kuroe.Server |
+| `Network:Proxy`      | 代理模式，改动重启后生效。`system` 使用系统代理，`direct` 直连，绝对地址使用指定代理；未设置时同 `system` | 未设置    | 三个入口      |
 
-`Assistant:Language` 的值是语言名称，如 `中文`、`English`，空白值被拒绝，生效方式见[内置助手](../console/built-in-assistant.md)。模型选择只经模型目录维护，设置页与 `config set` 都不写 `Runtime:Model`。
+`Assistant:Language` 的值是语言名称，如 `中文`、`English`，空白值被拒绝，只影响新建会话，已有会话保持原语言，见[内置助手](../console/built-in-assistant.md)。模型选择只经模型目录维护，设置页与 `config set` 都不写 `Runtime:Model`。
 
 ## 网络代理
 

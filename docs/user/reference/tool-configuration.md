@@ -1,6 +1,6 @@
 # 工具配置
 
-两个入口共用工具配置：节点 `Tools` 白名单限定可用工具，`.kuroe/config/tools.json` 声明命令模板工具。内置工具分组见[内置工具](tools/index.md)。
+各入口共用工具配置：节点 `Tools` 白名单限定可用工具，`.kuroe/config/tools.json` 声明命令模板工具。内置工具分组见[内置工具](tools/index.md)。
 
 ## 工具白名单
 

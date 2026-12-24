@@ -1009,19 +1009,6 @@ public sealed class TaskCommandRouter(
 
         diagnostics.Result(success);
     }
-
-    /// <summary>交付结果：返回的错误集合为空即成立。</summary>
-    private void Result(IReadOnlyList<Error> errors, string success)
-    {
-        if (errors.Count == 0)
-        {
-            diagnostics.Result(success);
-
-            return;
-        }
-
-        diagnostics.Failed(errors);
-    }
 }
 
 /// <summary>提交任务的两条提前收场提示，文案只在这里出现。</summary>

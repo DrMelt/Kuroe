@@ -248,6 +248,19 @@ public sealed class KuroeInfoOutputLimitTests
 
         public IReadOnlyList<TaskSnapshot> Snapshots() => tasks;
 
+        public IReadOnlyList<TaskSummary> Summaries() =>
+            [.. tasks.Select(task => new TaskSummary(
+                task.Id,
+                task.Title,
+                task.View.Name,
+                task.State,
+                task.LiveExecutions,
+                task.ProgressSteps,
+                task.TotalSteps,
+                task.Pending.Count,
+                task.CreatedAt,
+                task.LastActivityAt))];
+
         public IReadOnlyList<ExecutionSnapshot> LiveExecutions() => [];
     }
 }

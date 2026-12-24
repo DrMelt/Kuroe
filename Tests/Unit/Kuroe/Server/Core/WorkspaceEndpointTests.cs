@@ -1,0 +1,319 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using ErrorOr;
+using Kuroe.Application.Contract;
+using Xunit;
+
+namespace Kuroe.Server.Tests;
+
+/// <summary>流程、会话、目录、设置与工具路由：查询与维护动作转交给代码接口端口。</summary>
+public sealed class WorkspaceEndpointTests
+{
+    private const string SettingsWrite = "Settings.Write";
+
+    [Fact(DisplayName = "流程查询、重载与导入转交端口")]
+    public async Task FlowRoutesForwardToPorts()
+    {
+        StubSession session = Session();
+        session.Flows = new StubFlowTemplates(ServerSnapshots.Template("默认"));
+        StubFlowLibrary library = new();
+        session.Library = library;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument flows = await ReadJson(server, "/api/flows", HttpMethod.Get);
+        Assert.Equal("默认", flows.RootElement[0].GetProperty("name").GetString());
+
+        HttpResponseMessage reload = await server.PostAsync("/api/flows/reload", Body("{}"));
+        Assert.Equal(HttpStatusCode.NoContent, reload.StatusCode);
+
+        HttpResponseMessage imported = await server.PostAsync("/api/flows/import", Body("""{"source":"文件.flow.json"}"""));
+        Assert.Equal(HttpStatusCode.OK, imported.StatusCode);
+        using JsonDocument import = JsonDocument.Parse(await imported.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(2, import.RootElement.GetProperty("flows").GetInt32());
+        Assert.Equal(3, import.RootElement.GetProperty("nodes").GetInt32());
+        Assert.Equal("文件.flow.json", library.ImportedFile);
+        Assert.Contains("reload", library.Calls);
+    }
+
+    [Fact(DisplayName = "流程导入失败按错误种类折算状态码")]
+    public async Task FlowImportFailureMapsStatusByErrorType()
+    {
+        StubSession session = Session();
+        StubFlowLibrary library = new();
+        library.ImportResults.Enqueue([Error.NotFound(FlowErrorCodes.FlowFormat, "流程文件不存在。")]);
+        session.Library = library;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        HttpResponseMessage response = await server.PostAsync("/api/flows/import", Body("""{"source":"无"}"""));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact(DisplayName = "会话列表、模式与当前会话查询")]
+    public async Task SessionQueriesWriteTheirViews()
+    {
+        StubSession session = Session();
+        StubAssistantSessions assistant = new();
+        assistant.Sessions.Add(ServerSnapshots.Session());
+        session.Assistant = assistant;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument sessions = await ReadJson(server, "/api/sessions", HttpMethod.Get);
+        Assert.Equal("示例会话", sessions.RootElement[0].GetProperty("title").GetString());
+
+        using JsonDocument modes = await ReadJson(server, "/api/sessions/modes", HttpMethod.Get);
+        Assert.Equal("read", modes.RootElement[0].GetProperty("key").GetString());
+        Assert.Equal("只读", modes.RootElement[0].GetProperty("label").GetString());
+
+        HttpResponseMessage active = await server.GetAsync("/api/sessions/active");
+        Assert.Equal(HttpStatusCode.NoContent, active.StatusCode);
+
+        assistant.CurrentSession = ServerSnapshots.Session(title: "当前会话");
+        using JsonDocument current = await ReadJson(server, "/api/sessions/active", HttpMethod.Get);
+        Assert.Equal("当前会话", current.RootElement.GetProperty("title").GetString());
+    }
+
+    [Fact(DisplayName = "会话创建、选择、模式、改名、发送、删除与历史转交端口")]
+    public async Task SessionRoutesForwardToTheAssistantPort()
+    {
+        StubSession session = Session();
+        StubAssistantSessions assistant = new();
+        session.Assistant = assistant;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+        string id = new TaskId(1).Value;
+
+        HttpResponseMessage created = await server.PostAsync("/api/sessions", Body("{}"));
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/select", Body("{}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/mode", Body("""{"mode":"edit"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/rename", Body("""{"title":"新名"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/send", Body("""{"input":"你好"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.DeleteAsync($"/api/sessions/{id}")).StatusCode);
+        using JsonDocument history = await ReadJson(server, $"/api/sessions/{id}/history", HttpMethod.Get);
+
+        Assert.Equal(new TaskId(1), assistant.LastTask);
+        Assert.Equal("edit", assistant.Mode);
+        Assert.Equal("新名", assistant.Renamed);
+        Assert.Equal("你好", assistant.Sent);
+        Assert.Equal(["create", "select", "selectMode", "rename", "send", "delete", "history"], assistant.Calls);
+        Assert.True(history.RootElement.TryGetProperty("messages", out _));
+    }
+
+    [Fact(DisplayName = "会话路由的任务号格式不合法返回 400")]
+    public async Task SessionRoutesRejectMalformedIds()
+    {
+        await using ServerHarness server = await ServerHarness.StartAsync();
+
+        HttpResponseMessage select = await server.PostAsync("/api/sessions/坏/select", Body("{}"));
+        HttpResponseMessage history = await server.GetAsync("/api/sessions/坏/history");
+        HttpResponseMessage delete = await server.DeleteAsync("/api/sessions/坏");
+
+        Assert.Equal(HttpStatusCode.BadRequest, select.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, history.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, delete.StatusCode);
+    }
+
+    [Fact(DisplayName = "目录查询与提供商维护动作转交端口")]
+    public async Task CatalogProviderRoutesForward()
+    {
+        StubSession session = Session();
+        StubCatalogPort catalog = new();
+        session.Catalog = catalog;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument view = await ReadJson(server, "/api/catalog", HttpMethod.Get);
+        Assert.Equal("提供商", view.RootElement.GetProperty("providers")[0].GetProperty("name").GetString());
+        Assert.Equal("模型", view.RootElement.GetProperty("currentModel").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync("/api/catalog/providers", Body("""{"name":"p","endpoint":"https://e.invalid","credential":"k"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync("/api/catalog/providers/p/key", Body("""{"credential":"k2"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.DeleteAsync("/api/catalog/providers/p")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync("/api/catalog/models", Body("""{"model":"m","provider":"p","providerModel":"上游"}"""))).StatusCode);
+
+        Assert.Equal(["addProvider", "setProviderKey", "removeProvider", "addModel"], catalog.Calls);
+        Assert.Equal(
+            ["p", "https://e.invalid", "k", "p", "k2", "p", "m", "p", "上游"],
+            catalog.Arguments);
+    }
+
+    [Fact(DisplayName = "模型选择、取消选择、注销、导出与导入转交端口")]
+    public async Task CatalogModelRoutesForward()
+    {
+        StubSession session = Session();
+        StubCatalogPort catalog = new()
+        {
+            SelectionEffect = new ChangeEffectView(false, true, false),
+            RemovalEffect = new ChangeEffectView(true, false, false),
+            RemovalFailures = [Error.Failure(SettingsWrite, "取消选择失败。")],
+            Notes = ["说明"],
+            Placeholders = ["p"],
+        };
+        session.Catalog = catalog;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument selected = await JsonResponse(server, "/api/catalog/models/m/select", HttpMethod.Post, "{}");
+        Assert.True(selected.RootElement.GetProperty("changed").GetBoolean());
+        Assert.True(selected.RootElement.GetProperty("invalidatesHistory").GetBoolean());
+
+        using JsonDocument unselected = await JsonResponse(server, "/api/catalog/models/unselect", HttpMethod.Post, "{}");
+        Assert.True(unselected.RootElement.GetProperty("invalidatesHistory").GetBoolean());
+
+        using JsonDocument removed = await JsonResponse(server, "/api/catalog/models/m", HttpMethod.Delete, null);
+        Assert.True(removed.RootElement.GetProperty("requiresRestart").GetBoolean());
+        Assert.Equal(SettingsWrite, removed.RootElement.GetProperty("failures")[0].GetProperty("code").GetString());
+
+        using JsonDocument exported = await JsonResponse(server, "/api/catalog/export", HttpMethod.Post, """{"target":"目录.json"}""");
+        Assert.Equal("导出文件", exported.RootElement.GetProperty("path").GetString());
+
+        using JsonDocument imported = await JsonResponse(server, "/api/catalog/import", HttpMethod.Post, """{"source":"目录.json"}""");
+        Assert.Equal("目录.json", imported.RootElement.GetProperty("source").GetString());
+        Assert.Equal("说明", imported.RootElement.GetProperty("notes")[0].GetString());
+        Assert.Equal("p", imported.RootElement.GetProperty("placeholderProviders")[0].GetString());
+
+        Assert.Equal(["selectModel", "unselectModel", "removeModel", "export", "import"], catalog.Calls);
+    }
+
+    [Fact(DisplayName = "目录动作的错误按种类折算状态码")]
+    public async Task CatalogErrorMapsByErrorType()
+    {
+        StubSession session = Session();
+        StubCatalogPort catalog = new();
+        catalog.Results.Enqueue([Error.NotFound("Catalog.ProviderNotFound", "提供商不存在。")]);
+        catalog.Results.Enqueue([Error.Conflict("Catalog.ProviderInUse", "提供商仍被引用。")]);
+        session.Catalog = catalog;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        HttpResponseMessage missing = await server.PostAsync("/api/catalog/providers/缺/key", Body("""{"credential":"k"}"""));
+        HttpResponseMessage inUse = await server.DeleteAsync("/api/catalog/providers/在用");
+
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, inUse.StatusCode);
+    }
+
+    [Fact(DisplayName = "设置查询给出用户层文件、各节与可写标记")]
+    public async Task SettingsQueryWritesSectionsAndEditable()
+    {
+        StubSession session = Session();
+        StubSettingsPort settings = new();
+        settings.SettingSections.Add(new SettingSectionView(
+            "Runtime",
+            [
+                new SettingEntryView("Runtime:LogLevel", "日志级别", "Warning", false, "级别"),
+                new SettingEntryView("Runtime:Model", "模型", "示例模型", true, "模型名"),
+            ]));
+        settings.ReadOnlyPaths.Add("Runtime:Model");
+        session.Settings = settings;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument view = await ReadJson(server, "/api/settings", HttpMethod.Get);
+        Assert.Equal("用户层文件", view.RootElement.GetProperty("userLayerFile").GetString());
+        JsonElement entries = view.RootElement.GetProperty("sections")[0].GetProperty("entries");
+        Assert.True(entries[0].GetProperty("editable").GetBoolean());
+        Assert.False(entries[1].GetProperty("editable").GetBoolean());
+        Assert.True(entries[1].GetProperty("fromUserLayer").GetBoolean());
+    }
+
+    [Fact(DisplayName = "设置写入与删除转交端口并返回改动影响")]
+    public async Task SettingsWriteAndClearForward()
+    {
+        StubSession session = Session();
+        StubSettingsPort settings = new();
+        session.Settings = settings;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument changed = await JsonResponse(server, "/api/settings", HttpMethod.Put, """{"path":"Runtime:LogLevel","value":"Debug"}""");
+        Assert.True(changed.RootElement.GetProperty("requiresRestart").GetBoolean());
+
+        using JsonDocument cleared = await JsonResponse(server, "/api/settings?path=Runtime:LogLevel", HttpMethod.Delete, null);
+        Assert.True(cleared.RootElement.GetProperty("affectsNewDialogueSessions").GetBoolean());
+
+        Assert.Equal(["set", "clear"], settings.Calls);
+        Assert.Equal(["Runtime:LogLevel", "Debug", "Runtime:LogLevel"], settings.Arguments);
+    }
+
+    [Fact(DisplayName = "删除设置缺少路径参数返回 400 请求不合法")]
+    public async Task ClearSettingRequiresPath()
+    {
+        await using ServerHarness server = await ServerHarness.StartAsync();
+
+        HttpResponseMessage response = await server.DeleteAsync("/api/settings");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using JsonDocument error = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(FlowErrorCodes.RequestInvalid, error.RootElement.GetProperty("errors")[0].GetProperty("code").GetString());
+    }
+
+    [Fact(DisplayName = "设置写入失败按错误种类折算状态码")]
+    public async Task SettingsFailureMapsByErrorType()
+    {
+        StubSession session = Session();
+        StubSettingsPort settings = new();
+        settings.Results.Enqueue([Error.Validation(FlowErrorCodes.SettingsNullValue, "值不能为 null。")]);
+        session.Settings = settings;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        HttpResponseMessage response = await server.PutAsync("/api/settings", Body("""{"path":"Runtime:LogLevel","value":"null"}"""));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(FlowErrorCodes.SettingsNullValue, await ErrorCode(response));
+    }
+
+    [Fact(DisplayName = "工具目录列出全部工具条目")]
+    public async Task ToolsAreListed()
+    {
+        StubSession session = Session();
+        session.Tools = new StubToolCatalog(new ToolCatalogEntry("file/ReadFile", "ReadFile", "读取文件", "path*", null));
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+
+        using JsonDocument tools = await ReadJson(server, "/api/tools", HttpMethod.Get);
+
+        Assert.Equal("file/ReadFile", tools.RootElement[0].GetProperty("path").GetString());
+        Assert.Equal("path*", tools.RootElement[0].GetProperty("parameters").GetString());
+    }
+
+    private static StubSession Session() => new(ServerSnapshots.EmptyReport, []);
+
+    private static StringContent Body(string json) => new(json, Encoding.UTF8, "application/json");
+
+    private static async Task<JsonDocument> ReadJson(
+        ServerHarness server,
+        string path,
+        HttpMethod method)
+    {
+        using HttpRequestMessage request = new(method, path);
+        using HttpResponseMessage response = await server.SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode, $"{method} {path} 返回 {(int)response.StatusCode}。");
+
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+
+
+    private static async Task<JsonDocument> JsonResponse(
+        ServerHarness server,
+        string path,
+        HttpMethod method,
+        string? body)
+    {
+        using HttpRequestMessage request = new(method, path);
+        if (body is not null)
+        {
+            request.Content = Body(body);
+        }
+
+        using HttpResponseMessage response = await server.SendAsync(request);
+        string text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, $"{method} {path} 返回 {(int)response.StatusCode}：{text}");
+
+        return JsonDocument.Parse(text);
+    }
+
+    private static async Task<string?> ErrorCode(HttpResponseMessage response)
+    {
+        using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+
+        return document.RootElement.GetProperty("errors")[0].GetProperty("code").GetString();
+    }
+}

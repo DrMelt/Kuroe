@@ -8,4 +8,7 @@ public static class DialogueErrorCodes
 
     /// <summary>会话没有停止执行，不能删除。</summary>
     public const string Delete = "Dialogue.Delete";
+
+    /// <summary>会话模式名不存在。</summary>
+    public const string Mode = "Dialogue.Mode";
 }

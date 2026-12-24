@@ -19,7 +19,7 @@ public sealed class PresentationCoverageTests
             Title = new string('题', Truncation.TitleLimit + 10),
         };
 
-        string cell = Assert.Single(Assert.Single(TaskList.Table([task]).Rows).Cells.Skip(1).Take(1));
+        string cell = Assert.Single(Assert.Single(TaskList.Table([task.Summary]).Rows).Cells.Skip(1).Take(1));
 
         Assert.Contains(Truncation.Mark, cell, StringComparison.Ordinal);
         Assert.DoesNotContain(task.Title, cell, StringComparison.Ordinal);

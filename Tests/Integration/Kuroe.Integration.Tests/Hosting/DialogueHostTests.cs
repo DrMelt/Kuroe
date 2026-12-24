@@ -200,6 +200,66 @@ public sealed class DialogueHostTests
         Assert.False(first.IsError, first.ErrorsText());
     }
 
+    [Fact(DisplayName = "后台发送接受后立即返回，轮次结束后经事件给出并拒绝并发发送")]
+    public async Task BackgroundSendReturnsImmediatelyAndReportsThroughTheTurnEvent()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        environment.Runner.Gate.Hold(NodePath.Of("回话"));
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        List<DialogueTurnNotice> notices = [];
+        ChangeWaiter waiter = new();
+        environment.Dialogue.TurnCompleted += notice =>
+        {
+            notices.Add(notice);
+            waiter.Raise();
+        };
+        List<DialogueTurnInput> inputs = [];
+        environment.Dialogue.InputSubmitted += inputs.Add;
+
+        ErrorOr<Success> accepted = environment.Dialogue.Send(session.Id, "第一问");
+
+        Assert.False(accepted.IsError, accepted.ErrorsText());
+        await environment.Runner.Gate.Entered(NodePath.Of("回话"));
+        Assert.Empty(notices);
+        Assert.True(environment.Dialogue.Sessions.Single(candidate => candidate.Id == session.Id).Busy);
+        Assert.Equal("第一问", environment.Dialogue.Sessions.Single(candidate => candidate.Id == session.Id).Title);
+        ErrorOr<Success> second = environment.Dialogue.Send(session.Id, "第二问");
+        second.AssertErrorCode(DialogueErrorCodes.Busy);
+
+        environment.Runner.Gate.ClearHolds();
+        await waiter.UntilAsync(() => notices.Count > 0);
+
+        DialogueTurnNotice notice = Assert.Single(notices);
+        Assert.Equal(session.Id, notice.Session);
+        Assert.True(notice.Succeeded);
+        Assert.Equal(["第一问"], inputs.Select(input => input.Input));
+    }
+
+    [Fact(DisplayName = "后台发送的轮次失败经通知给出错误")]
+    public async Task FailedBackgroundSendReportsThroughTheTurnEvent()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => throw new InvalidOperationException("模型炸了");
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        List<DialogueTurnNotice> notices = [];
+        ChangeWaiter waiter = new();
+        environment.Dialogue.TurnCompleted += notice =>
+        {
+            notices.Add(notice);
+            waiter.Raise();
+        };
+
+        ErrorOr<Success> accepted = environment.Dialogue.Send(session.Id, "第一问");
+
+        Assert.False(accepted.IsError, accepted.ErrorsText());
+        await waiter.UntilAsync(() => notices.Count > 0);
+        DialogueTurnNotice notice = Assert.Single(notices);
+        Assert.False(notice.Succeeded);
+        Assert.Contains(notice.Errors, error => error.Description.Contains("模型炸了", StringComparison.Ordinal));
+        Assert.False(environment.Dialogue.Sessions.Single(candidate => candidate.Id == session.Id).Busy);
+    }
+
     [Fact(DisplayName = "首条输入成为会话标题")]
     public async Task TheFirstInputBecomesTheSessionTitle()
     {

@@ -11,8 +11,8 @@ public static class TaskList
     public const string Empty = "还没有任务。";
 
     /// <summary>任务列表的标准表格：任务键、标题、流程、步骤前沿、状态、待处理与最近活动。</summary>
-    /// <param name="tasks">全部任务的快照。</param>
-    public static PageTable Table(IReadOnlyList<TaskSnapshot> tasks) =>
+    /// <param name="tasks">全部任务的概要。</param>
+    public static PageTable Table(IReadOnlyList<TaskSummary> tasks) =>
         new(
             ["#", "标题", "流程", "进度", "状态", "待处理", "最近"],
             [
@@ -20,10 +20,10 @@ public static class TaskList
                 [
                     task.Id.DisplayKey,
                     Truncation.Marked(task.Title, Truncation.TitleLimit),
-                    task.View.Name,
+                    task.FlowName,
                     TaskProgressText.Steps(task),
                     Labels.Of(task.State),
-                    $"{task.Pending.Count}",
+                    $"{task.PendingCount}",
                     Labels.Clock(task.LastActivityAt),
                 ])),
             ]);

@@ -40,6 +40,9 @@ public sealed class StubTaskReader(params TaskSnapshot[] snapshots) : ITaskReade
     /// <inheritdoc/>
     public IReadOnlyList<TaskSnapshot> Snapshots() => snapshots;
 
+    /// <inheritdoc/>
+    public IReadOnlyList<TaskSummary> Summaries() => [.. snapshots.Select(snapshot => snapshot.Summary)];
+
     /// <summary>按执行号在全部任务里找出该执行与归属任务。</summary>
     private (TaskSnapshot Task, ExecutionSnapshot Execution)? Owned(ExecutionId id)
     {

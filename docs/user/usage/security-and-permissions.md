@@ -32,7 +32,7 @@ Kuroe 以启动账户的身份运行，进程拥有该账户的全部能力：�
 
 审批是流程安排的一次停驻，不是工具级审批。输入齐备后节点停在待批准，外部批准后放行下游。批准的对象是节点，不是某次工具调用或命令参数。没有放置停驻的流程不会因工具调用停下。等待人工内容的节点同样只表达停驻，空白内容不构成输入。
 
-停驻的作用范围、操作后果、提供方式与非交互入口的限制见[任务与执行](tasks-and-execution.md#停驻)，节点规则见[审批](../reference/nodes/approval.md)与[输入](../reference/nodes/input.md)。
+停驻的作用范围、操作后果、提供方式与入口差异见[任务与执行](tasks-and-execution.md#停驻)，节点规则见[审批](../reference/nodes/approval.md)与[输入](../reference/nodes/input.md)。
 
 ## 命令风险
 

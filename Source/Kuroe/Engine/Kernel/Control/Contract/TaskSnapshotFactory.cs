@@ -28,6 +28,34 @@ public static class TaskSnapshotFactory
             StartTexts = startTexts,
         };
 
+    /// <summary>按任务当前状态与流程视图装配列表概要，不生成执行与过程记录快照。</summary>
+    public static TaskSummary Summary(ITaskFlowView task, IFlowView view) =>
+        new(
+            task.Id,
+            task.Title,
+            view.Name,
+            task.State,
+            task.Executions.Count(execution => execution.IsLive),
+            ProgressOf(view),
+            view.Steps.Count,
+            task.Pending.Count,
+            task.CreatedAt,
+            task.LastActivityAt);
+
+    private static int ProgressOf(IFlowView view)
+    {
+        int progress = 0;
+        for (int index = 0; index < view.Steps.Count; index++)
+        {
+            if (view.Steps[index].State == FlowItemState.Done)
+            {
+                progress = index + 1;
+            }
+        }
+
+        return progress;
+    }
+
     private static PendingStepView PendingOf(FlowPendingStep pending) => new(
         pending.Step.Value,
         pending.Kind == FlowPendingKind.Approve ? PendingStepKind.Approve : PendingStepKind.Input,

@@ -35,7 +35,7 @@ public sealed class AssistantSessionsTests
             new LlmMessage(LlmMessageRole.Assistant, [new LlmContentPart.Text("完成")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, ["你好"]);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, ["你好"]);
 
         Assert.Equal(2, messages.Count);
         DialogueMessageView user = messages[0];
@@ -127,7 +127,7 @@ public sealed class AssistantSessionsTests
                 ]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, []);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, []);
 
         DialogueMessageView assistant = Assert.Single(messages);
         Assert.False(assistant.FromUser);
@@ -148,7 +148,7 @@ public sealed class AssistantSessionsTests
                 [new LlmContentPart.ToolResult(new LlmToolCallId("call-1"), "结果")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, []);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, []);
 
         Assert.Equal(3, messages.Count);
         Assert.Equal("甲", Assert.IsType<DialoguePartView.Text>(Assert.Single(messages[0].Parts)).Content);
@@ -182,7 +182,7 @@ public sealed class AssistantSessionsTests
             new LlmMessage(LlmMessageRole.Assistant, [new LlmContentPart.Text("答二")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, ["第一问", "第二问"]);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, ["第一问", "第二问"]);
 
         Assert.Equal(4, messages.Count);
         Assert.Equal(
@@ -206,7 +206,7 @@ public sealed class AssistantSessionsTests
             new LlmMessage(LlmMessageRole.Assistant, [new LlmContentPart.Text("答二")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, ["第一问", "第二问"]);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, ["第一问", "第二问"]);
 
         Assert.Equal(
             ["第一问", "答一", "第二问", "答二"],
@@ -222,7 +222,7 @@ public sealed class AssistantSessionsTests
             new LlmMessage(LlmMessageRole.Assistant, [new LlmContentPart.Text("答一")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, []);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, []);
 
         Assert.Equal(2, messages.Count);
         Assert.Equal("第一问", Assert.IsType<DialoguePartView.Text>(Assert.Single(messages[0].Parts)).Content);
@@ -251,7 +251,7 @@ public sealed class AssistantSessionsTests
                 ]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, []);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, []);
 
         DialoguePartView.ToolCall call = Assert.IsType<DialoguePartView.ToolCall>(Assert.Single(Assert.Single(messages).Parts));
         Assert.True(call.Failed);
@@ -271,7 +271,7 @@ public sealed class AssistantSessionsTests
                 [new LlmContentPart.ToolResult(new LlmToolCallId("call-1"), "Error: Function failed.")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(conversation, []);
+        List<DialogueMessageView> messages = AssistantHistory.Messages(conversation, []);
 
         DialoguePartView.ToolCall call = Assert.IsType<DialoguePartView.ToolCall>(Assert.Single(Assert.Single(messages).Parts));
         Assert.True(call.Failed);
@@ -294,7 +294,7 @@ public sealed class AssistantSessionsTests
             new LlmMessage(LlmMessageRole.Assistant, [new LlmContentPart.Text("答二")]),
         ]);
 
-        List<DialogueMessageView> messages = ApplicationAssistantSessions.Messages(
+        List<DialogueMessageView> messages = AssistantHistory.Messages(
             conversation,
             ["第一问", "第二问"]);
 

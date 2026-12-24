@@ -29,7 +29,7 @@ public sealed partial class ContractMirrorTests
             .Select(match => match.Groups[2].Value)];
         HashSet<string> mirrored = [.. direct, .. platform];
 
-        string[] applicationOnly = ["Dialogue.Busy", "Request.Invalid", "Application.Internal"];
+        string[] applicationOnly = ["Request.Invalid"];
         string[] missing = [.. application.Where(value => !applicationOnly.Contains(value) && !mirrored.Contains(value))];
 
         Assert.True(missing.Length == 0, $"代码接口错误码在内核与宿主错误码中找不到同值定义：{string.Join('、', missing)}");
@@ -57,6 +57,45 @@ public sealed partial class ContractMirrorTests
         }
     }
 
+    [Fact(DisplayName = "代码接口枚举是内核枚举的镜像且成员顺序一致")]
+    public void ApplicationStatesMirrorTheKernelEnums()
+    {
+        string states = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Contract", "States.cs"));
+        string[] enums =
+        [
+            "TaskState", "ExecutionState", "FlowItemState", "FlowStartKind", "PendingStepKind",
+            "ProcessRecordLevel", "NoticeLevel", "ExecutionPortKind", "ExecutionOutputOrigin",
+            "ExecutionOutputKind", "ExecutionReportPhase",
+        ];
+        Dictionary<string, string> kernelSources = [];
+        foreach (string file in SourceFiles(KernelRoot).Where(file => file.EndsWith(".cs", StringComparison.Ordinal)))
+        {
+            string text = File.ReadAllText(file);
+            foreach (Match match in EnumDeclaration().Matches(text))
+            {
+                kernelSources[match.Groups["name"].Value] = text;
+            }
+        }
+
+        foreach (string name in enums)
+        {
+            Assert.True(kernelSources.TryGetValue(name, out string? kernel), $"内核没有枚举 {name}。");
+            Assert.Equal(EnumMembers(kernel, name), EnumMembers(states, name));
+        }
+    }
+
+    private static IReadOnlyList<string> EnumMembers(string text, string name)
+    {
+        Match match = Regex.Match(
+            text,
+            $@"public\s+enum\s+{name}\s*\{{(?<body>.*?)\}}",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(match.Success, $"枚举 {name} 不存在。");
+        string body = Comment().Replace(match.Groups["body"].Value, string.Empty);
+
+        return [.. body.Split(',').Select(member => member.Trim()).Where(member => member.Length > 0)];
+    }
+
     private static string Block(string text, string name)
     {
         Match match = Regex.Match(
@@ -79,4 +118,10 @@ public sealed partial class ContractMirrorTests
 
     [GeneratedRegex("new ExecutionReportField\\(\\s*\"([^\"]+)\"", RegexOptions.Singleline | RegexOptions.Compiled)]
     private static partial Regex Field();
+
+    [GeneratedRegex("public\\s+enum\\s+(?<name>\\w+)\\b", RegexOptions.Compiled)]
+    private static partial Regex EnumDeclaration();
+
+    [GeneratedRegex("//[^\\n]*", RegexOptions.Compiled)]
+    private static partial Regex Comment();
 }

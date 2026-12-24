@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Help;
 using Kuroe.Cli.CommandGroup;
 
 namespace Kuroe.Cli;
@@ -10,6 +11,7 @@ internal static class CliCommandLine
     public static RootCommand Build(CliApplication application)
     {
         RootCommand root = new("Kuroe 命令行：一次运行完成一个操作后退出。");
+        root.Options.OfType<HelpOption>().Single().Description = "显示帮助与用法信息";
         Option<string?> workDirectory = new("--work-directory", "-d")
         {
             Description = "工作目录，未指定时用进程当前目录",

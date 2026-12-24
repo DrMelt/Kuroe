@@ -94,7 +94,7 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
     /// <summary>改会话标题。</summary>
     public ErrorOr<Success> Rename(TaskId id, string title) => _sessions.Rename(id, title);
 
-    /// <summary>向指定会话发送一轮输入。会话正在执行时拒绝，不排队。</summary>
+    /// <summary>向指定会话发送一轮输入并等本轮收口。会话正在执行时拒绝，不排队。</summary>
     public async Task<ErrorOr<Success>> SendAsync(
         TaskId id,
         string input)
@@ -113,6 +113,27 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
         _sessions.NameFromInput(found.Value, input);
 
         return await _turns.SendAsync(found.Value, input).ConfigureAwait(false);
+    }
+
+    /// <summary>向指定会话发送一轮输入，接受后立即返回；轮次在后台继续，结束经轮次事件给出。会话正在执行时拒绝，不排队。</summary>
+    public ErrorOr<Success> Send(
+        TaskId id,
+        string input)
+    {
+        ErrorOr<WorkTask> found = _sessions.Find(id);
+        if (found.IsError)
+        {
+            return found.ErrorsOrEmptyList;
+        }
+
+        if (_turns.IsBusy(id))
+        {
+            return [DialogueErrors.Busy(id)];
+        }
+
+        _sessions.NameFromInput(found.Value, input);
+
+        return _turns.Start(found.Value, input);
     }
 
     /// <summary>删除会话。运行中的任务先停止，等执行收口后移除任务、存档与租约。</summary>

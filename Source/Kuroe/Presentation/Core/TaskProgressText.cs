@@ -10,6 +10,10 @@ public static class TaskProgressText
     /// <param name="task">任务快照。</param>
     public static string Steps(TaskSnapshot task) => $"步骤 {task.ProgressSteps}/{task.TotalSteps}";
 
+    /// <summary>步骤前沿：最远已完成步骤的位置与步骤总数，取列表概要。</summary>
+    /// <param name="task">任务概要。</param>
+    public static string Steps(TaskSummary task) => $"步骤 {task.ProgressSteps}/{task.TotalSteps}";
+
     /// <summary>步骤前沿与在跑执行数。</summary>
     /// <param name="task">任务快照。</param>
     public static string WithLive(TaskSnapshot task) =>

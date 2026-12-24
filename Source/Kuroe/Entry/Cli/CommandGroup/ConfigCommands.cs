@@ -31,7 +31,7 @@ internal sealed class ConfigCommands(CliSession session, CliOutput output)
         }
         else if (applied.Value.AffectsNewDialogueSessions)
         {
-            output.Line("已保存；该设置只作用于 Kuroe.Console，下次启动生效。");
+            output.Line("已保存；该设置只影响新建会话，已有会话保持原语言。");
         }
         else
         {

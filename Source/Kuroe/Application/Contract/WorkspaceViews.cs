@@ -145,11 +145,11 @@ public interface IToolCatalog
 /// <summary>等待型节点的交付端口。</summary>
 public interface IPendingDelivery
 {
-    /// <summary>回答一个待输入节点。</summary>
-    IReadOnlyList<Error> Answer(TaskId task, string nodePath, string answer);
+    /// <summary>回答一个待输入节点；节点路径为空时回答唯一的待输入节点，多个时必须点名。</summary>
+    ErrorOr<Success> Answer(TaskId task, string nodePath, string answer);
 
     /// <summary>一次批准全部待批准节点。</summary>
-    IReadOnlyList<Error> Approve(TaskId task);
+    ErrorOr<Success> Approve(TaskId task);
 }
 
 /// <summary>任务动作端口。</summary>

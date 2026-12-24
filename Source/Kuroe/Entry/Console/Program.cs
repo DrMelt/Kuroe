@@ -10,8 +10,7 @@ TuiLauncher launcher = new(
     KuroeWorkspaces.Resolve,
     paths => KuroeSessionHost.Start(
         paths,
-        Path.Combine(AppContext.BaseDirectory, "source"),
-        new ApplicationAssemblyOptions()),
+        Path.Combine(AppContext.BaseDirectory, "source")),
     new TuiRecovery(output),
     (session, notices) => new TerminalGuiShell(session, notices));
 

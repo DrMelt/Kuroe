@@ -236,6 +236,63 @@ public sealed class WorkTaskTests
         Assert.Equal(later, task.RecordEntries[^1].At);
     }
 
+    [Fact(DisplayName = "任务概要不生成执行与过程记录并带上流程名与待处理数")]
+    public void SummaryCarriesListFieldsWithoutExecutionsOrRecords()
+    {
+        FlowPendingStep pending = new(FlowStepPath.Of("等待"), FlowPendingKind.Input, "要什么");
+        TaskRegistry registry = new(new ExecutionIndex(), new FakeInputDelivery([pending]));
+        WorkTask task = CreateTask(registry);
+
+        TaskSummary summary = task.Summary();
+
+        Assert.Equal(task.Id, summary.Id);
+        Assert.Equal("测试任务", summary.Title);
+        Assert.Equal("测试", summary.FlowName);
+        Assert.Equal(task.State, summary.State);
+        Assert.Equal(0, summary.LiveExecutions);
+        Assert.Equal(0, summary.ProgressSteps);
+        Assert.Equal(0, summary.TotalSteps);
+        Assert.Equal(1, summary.PendingCount);
+        Assert.Equal(task.CreatedAt, summary.CreatedAt);
+        Assert.Equal(task.LastActivityAt, summary.LastActivityAt);
+    }
+
+    [Fact(DisplayName = "任务概要按创建时间与任务号排序")]
+    public void RegistrySummariesAreOrderedByCreationThenId()
+    {
+        TaskRegistry registry = new(new ExecutionIndex());
+        WorkTask later = new(
+            registry,
+            Runtime(),
+            new TaskId(2),
+            new StartInputs(new PortName("目标"), "目标"),
+            FlowTexts.Empty,
+            "后建",
+            new TestProvider().Provider,
+            new TestState(new StartInputs(new PortName("目标"), "目标")),
+            null,
+            time: new StubTimeProvider(TestTime.At));
+        WorkTask earlier = new(
+            registry,
+            Runtime(),
+            new TaskId(1),
+            new StartInputs(new PortName("目标"), "目标"),
+            FlowTexts.Empty,
+            "先建",
+            new TestProvider().Provider,
+            new TestState(new StartInputs(new PortName("目标"), "目标")),
+            null,
+            time: new StubTimeProvider(TestTime.At.AddMinutes(-1)));
+        registry.Adopt(later);
+        registry.Adopt(earlier);
+
+        IReadOnlyList<TaskSummary> summaries = registry.Summaries();
+
+        Assert.Equal(
+            [new TaskId(1), new TaskId(2)],
+            summaries.Select(summary => summary.Id));
+    }
+
     private static WorkTask CreateTask(TaskRegistry? registry = null)
     {
         StartInputs inputs = new(new PortName("目标"), "目标");

@@ -8,7 +8,7 @@ namespace Kuroe.Application;
 
 /// <summary>任务记录到中性流式更新的转换：回复与工具调用逐条转换，同一任务的连续思考合并为一个稳定块，
 /// 较长思考被记录拆成多个条目时仍沿用首个条目的稳定标识并给出累计原文。</summary>
-public sealed class DialogueStreamTracker
+internal sealed class DialogueStreamTracker
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<CoreTaskId, ReasoningGroup> _reasoning = [];
@@ -46,7 +46,7 @@ public sealed class DialogueStreamTracker
                     $"stream:tool:{change.Index}",
                     "tool",
                     change.Entry.Text,
-                    (ProcessRecordLevel)change.Entry.Level);
+                    ViewStates.Of(change.Entry.Level));
         }
 
         if (change.Entry.Format != LlmRecordFormats.Reasoning || change.Entry.Text.Length == 0)
@@ -61,7 +61,7 @@ public sealed class DialogueStreamTracker
             $"stream:reasoning:{group.StartIndex}",
             "reasoning",
             group.Text,
-            (ProcessRecordLevel)change.Entry.Level);
+            ViewStates.Of(change.Entry.Level));
     }
 
     /// <summary>推进任务的思考分组：同一条目更新时替换末段，新条目时把先前累计原文作为前缀。</summary>

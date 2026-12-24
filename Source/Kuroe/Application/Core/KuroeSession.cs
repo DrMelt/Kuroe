@@ -24,8 +24,8 @@ using Microsoft.Extensions.Logging;
 namespace Kuroe.Application;
 
 /// <summary>一次代码接口会话的装配与释放。装配顺序是核心、流程实现、助手，任一步失败即停下。
-/// 五类端口只在这里接线，宿主、展示层与网络层都只经代码接口使用。</summary>
-public sealed class KuroeSession : IKuroeSession
+/// 各能力端口只在这里接线，宿主、展示层与网络层都只经代码接口使用。</summary>
+internal sealed class KuroeSession : IKuroeSession
 {
     private readonly ServiceProvider _provider;
     private readonly ITaskControl _tasks;
@@ -35,6 +35,9 @@ public sealed class KuroeSession : IKuroeSession
     private readonly Kernel.TaskModel.Presentation.Contract.ITaskChangeSource _taskChanges;
     private readonly SnapshotMapper _mapper;
     private readonly TimeProvider _time;
+    private readonly Action<Kernel.Execution.Contract.Notice.ExecutionNotice> _onNotified;
+    private readonly Action<DialogueTurnNotice> _onTurnCompleted;
+    private Action<Kernel.TaskModel.Contract.TaskId>? _onTaskChanged;
     private Action<ExecutionNotice>? _notified;
     private int _disposed;
 
@@ -46,35 +49,34 @@ public sealed class KuroeSession : IKuroeSession
         _restore = provider.GetRequiredService<ITaskRestoreService>();
         _registry = provider.GetRequiredService<TaskRegistry>();
         _taskChanges = provider.GetRequiredService<Kernel.TaskModel.Presentation.Contract.ITaskChangeSource>();
+        CatalogService catalog = provider.GetRequiredService<CatalogService>();
+        ModelService models = provider.GetRequiredService<ModelService>();
         IFlowTemplateCatalog templates = provider.GetRequiredService<IFlowTemplateCatalog>();
+        ToolSet tools = provider.GetRequiredService<ToolSet>();
         _time = provider.GetRequiredService<TimeProvider>();
         _mapper = new SnapshotMapper(provider.GetRequiredService<ExecutionReportDecoderCatalog>());
-        Summary = StartupSummaryOf(
-            provider.GetRequiredService<CatalogService>(),
-            provider.GetRequiredService<ModelService>(),
-            templates,
-            provider.GetRequiredService<ToolSet>());
+        Summary = StartupSummaryOf(catalog, models, templates, tools);
         Delivery = new ApplicationPendingDelivery(provider.GetRequiredService<PendingService>());
         Actions = new ApplicationTaskActions(_tasks, _mapper);
         Flows = new ApplicationFlowTemplates(templates);
         Library = new ApplicationFlowLibrary(provider.GetRequiredService<IFlowLibrary>());
         Assistant = new ApplicationAssistantSessions(_dialogue);
-        Catalog = new ApplicationCatalogPort(
-            provider.GetRequiredService<CatalogService>(),
-            provider.GetRequiredService<ModelService>());
+        Catalog = new ApplicationCatalogPort(catalog, models);
         Settings = new ApplicationSettingsPort(provider.GetRequiredService<SettingsProvider>());
         Tools = new ApplicationToolCatalog(
-            provider.GetRequiredService<ToolSet>(),
+            tools,
             provider.GetRequiredService<IReadOnlyList<ConfiguredTool>>());
         Tasks = new ApplicationTaskReader(
             provider.GetRequiredService<Kernel.TaskModel.Presentation.Contract.ITaskReader>(),
             _mapper);
-        _registry.Notified += notice =>
-            _notified?.Invoke(new ExecutionNotice((NoticeLevel)notice.Level, notice.Text));
-        _dialogue.TurnCompleted += notice =>
+        _onNotified = notice =>
+            _notified?.Invoke(new ExecutionNotice(ViewStates.Of(notice.Level), notice.Text));
+        _onTurnCompleted = notice =>
             TurnCompleted?.Invoke(new DialogueTurnArrival(
                 SnapshotMapper.TaskId(notice.Session),
                 notice.Errors));
+        _registry.Notified += _onNotified;
+        _dialogue.TurnCompleted += _onTurnCompleted;
     }
 
     /// <inheritdoc/>
@@ -136,7 +138,7 @@ public sealed class KuroeSession : IKuroeSession
         Kernel.TaskModel.Persistence.Restoring.Contract.TaskLoadReport merged = _restore.Restore().Merge(_dialogue.Restore());
 
         return new App.TaskLoadReport(
-            [.. merged.Loaded.Select(_mapper.Task)],
+            [.. merged.Loaded.Select(task => SnapshotMapper.TaskId(task.Id))],
             [.. merged.Busy.Select(SnapshotMapper.TaskId)],
             [.. merged.Failures.Select(failure => new App.TaskLoadFailure(
                 failure.Task is { } task ? SnapshotMapper.TaskId(task) : null,
@@ -152,6 +154,13 @@ public sealed class KuroeSession : IKuroeSession
             return;
         }
 
+        _registry.Notified -= _onNotified;
+        _dialogue.TurnCompleted -= _onTurnCompleted;
+        (Assistant as IDisposable)?.Dispose();
+        if (_onTaskChanged is { } onTaskChanged)
+        {
+            _taskChanges.Changed -= onTaskChanged;
+        }
         try
         {
             await _tasks.ShutdownAsync().ConfigureAwait(false);
@@ -169,6 +178,12 @@ public sealed class KuroeSession : IKuroeSession
         }
     }
 
+    private void SubscribeTaskChanges()
+    {
+        _onTaskChanged = task => TaskChanged?.Invoke(SnapshotMapper.TaskId(task));
+        _taskChanges.Changed += _onTaskChanged;
+    }
+
     private static StartupSummary StartupSummaryOf(
         CatalogService catalog,
         ModelService models,
@@ -176,8 +191,7 @@ public sealed class KuroeSession : IKuroeSession
         ToolSet tools)
     {
         CatalogContents contents = catalog.Snapshot();
-        IReadOnlyList<Kernel.Presentation.Contract.FlowTemplateView> templates = flows.All();
-        int flowCount = templates.Select(flow => flow.Name).Distinct(StringComparer.Ordinal).Count();
+        int flowCount = flows.All().Select(flow => flow.Name).Distinct(StringComparer.Ordinal).Count();
 
         return new StartupSummary(
             models.Current?.Value,
@@ -192,7 +206,7 @@ public sealed class KuroeSession : IKuroeSession
     /// <param name="sourceDirectory">随程序导出的源码与文档目录，交给助手工具。</param>
     /// <param name="options">装配选项，测试用内存文件访问与内存租约替换文件系统。</param>
     /// <param name="configure">构建容器前的追加注册，供测试替换运行器。</param>
-    public static KuroeSessionStartup Assemble(
+    internal static KuroeSessionStartup Assemble(
         KuroeWorkspaceLayout paths,
         string sourceDirectory,
         ApplicationAssemblyOptions? options = null,
@@ -243,7 +257,7 @@ public sealed class KuroeSession : IKuroeSession
         try
         {
             KuroeSession session = new(provider);
-            session._taskChanges.Changed += task => session.TaskChanged?.Invoke(SnapshotMapper.TaskId(task));
+            session.SubscribeTaskChanges();
             return new KuroeSessionStartup.Started(flowResult.Warnings, session);
         }
         catch
@@ -256,7 +270,7 @@ public sealed class KuroeSession : IKuroeSession
 }
 
 /// <summary>代码接口的装配选项。文件访问、租约与时钟可由测试替换为内存实现。</summary>
-public sealed record ApplicationAssemblyOptions
+internal sealed record ApplicationAssemblyOptions
 {
     /// <summary>文件访问实现，未给出时使用系统文件访问。</summary>
     public FileSystem.Contract.IWorkspaceFiles? Files { get; init; }
@@ -271,17 +285,16 @@ public sealed record ApplicationAssemblyOptions
 /// <summary>代码接口首次接入时的默认装配入口。</summary>
 public static class KuroeSessionHost
 {
-    /// <summary>把代码接口会话装配的公开选项与结果接到调用方。</summary>
+    /// <summary>把代码接口会话装配的公开入口接到调用方。</summary>
     public static KuroeSessionStartup Start(
         KuroeWorkspaceLayout paths,
         string sourceDirectory,
-        ApplicationAssemblyOptions? options = null,
         Action<IServiceCollection>? configure = null) =>
-        KuroeSession.Assemble(paths, sourceDirectory, options, configure);
+        KuroeSession.Assemble(paths, sourceDirectory, null, configure);
 }
 
 /// <summary>代码接口追加的等待型节点类型：输入与审批的描述以及图能力。</summary>
-public static class ApplicationNodeTypes
+internal static class ApplicationNodeTypes
 {
     /// <summary>把内置的输入与审批节点类型注册进描述注册表与图能力。</summary>
     public static void Register(

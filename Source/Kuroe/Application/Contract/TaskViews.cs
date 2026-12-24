@@ -5,6 +5,19 @@ namespace Kuroe.Application.Contract;
 /// <summary>任务快照里一个正在等待外部输入的步骤。</summary>
 public sealed record PendingStepView(string Path, PendingStepKind Kind, string? Question);
 
+/// <summary>任务列表用的概要：只含列表呈现所需字段，不含执行与执行报告。</summary>
+public sealed record TaskSummary(
+    TaskId Id,
+    string Title,
+    string FlowName,
+    TaskState State,
+    int LiveExecutions,
+    int ProgressSteps,
+    int TotalSteps,
+    int PendingCount,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastActivityAt);
+
 /// <summary>任务在某一刻的只读形状。</summary>
 public sealed record TaskSnapshot(
     TaskId Id,
@@ -38,10 +51,6 @@ public sealed record TaskSnapshot(
             .DefaultIfEmpty(0)
             .Max();
 
-    /// <summary>步骤在步骤表里的顺位。</summary>
-    public int OrdinalOf(string path) =>
-        View.IndexOf(path) is { } index ? index + 1 : View.Steps.Count + 1;
-
     /// <summary>该执行在所属目标上的轮次，按执行序列计算。</summary>
     public int RoundOf(ExecutionSnapshot execution)
     {
@@ -61,6 +70,19 @@ public sealed record TaskSnapshot(
 
         return round;
     }
+
+    /// <summary>只含列表呈现所需字段的概要。</summary>
+    public TaskSummary Summary => new(
+        Id,
+        Title,
+        View.Name,
+        State,
+        LiveExecutions,
+        ProgressSteps,
+        TotalSteps,
+        Pending.Count,
+        CreatedAt,
+        LastActivityAt);
 }
 
 /// <summary>任务索引的只读查询面。</summary>
@@ -83,13 +105,9 @@ public interface ITaskReader
 
     /// <summary>全部任务的快照。</summary>
     IReadOnlyList<TaskSnapshot> Snapshots();
-}
 
-/// <summary>任务状态变化的播发面。</summary>
-public interface ITaskChangeSource
-{
-    /// <summary>任务状态已变，给出任务号。</summary>
-    event Action<TaskId>? Changed;
+    /// <summary>全部任务的概要，按创建时间，不映射执行与执行报告。</summary>
+    IReadOnlyList<TaskSummary> Summaries();
 }
 
 /// <summary>一个任务存档的加载失败。</summary>
@@ -98,9 +116,9 @@ public sealed record TaskLoadFailure(
     string Source,
     IReadOnlyList<Error> Errors);
 
-/// <summary>一次启动加载的报告。</summary>
+/// <summary>一次启动加载的报告：已加载任务的任务号、由其他实例持有的任务号与加载失败。</summary>
 public sealed record TaskLoadReport(
-    IReadOnlyList<TaskSnapshot> Loaded,
+    IReadOnlyList<TaskId> Loaded,
     IReadOnlyList<TaskId> Busy,
     IReadOnlyList<TaskLoadFailure> Failures)
 {

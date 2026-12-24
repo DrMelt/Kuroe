@@ -76,8 +76,6 @@ public static class FlowErrorCodes
     public const string SettingsModelPath = "Settings.ModelPath";
     /// <summary>写入的值是 JSON null。</summary>
     public const string SettingsNullValue = "Settings.NullValue";
-    /// <summary>工具配置无法读取。</summary>
-    public const string ToolRead = "Tool.Read";
     /// <summary>工具配置内容不是合法 JSON 或结构不符。</summary>
     public const string ToolFormat = "Tool.Format";
     /// <summary>命令工具定义本身不合规。</summary>
@@ -86,26 +84,12 @@ public static class FlowErrorCodes
     public const string ToolDuplicate = "Tool.Duplicate";
     /// <summary>多条工具路径的模型调用名相同。</summary>
     public const string ToolCallName = "Tool.CallName";
-    /// <summary>工具面附加路径不在已注册的工具定义中。</summary>
-    public const string ToolFace = "Tool.Face";
     /// <summary>启动参数给出的工作目录不是合法路径。</summary>
     public const string WorkDirectoryInvalid = "WorkDirectory.Invalid";
-    /// <summary>命令行执行中出现未预期异常。</summary>
-    public const string CliInternal = "Cli.Internal";
-    /// <summary>命令行操作缺少提供商凭据。</summary>
-    public const string CliCredentialMissing = "Cli.CredentialMissing";
-    /// <summary>任务工作目录已被同名目录或文件占用。</summary>
-    public const string TaskWorkspaceConflict = "TaskWorkspace.Conflict";
-    /// <summary>任务工作目录无法建立。</summary>
-    public const string TaskWorkspaceCreate = "TaskWorkspace.Create";
     /// <summary>宿主开始输入表的读取、名字校验与流程开始入口不一致。</summary>
     public const string TaskStartInput = "Task.StartInput";
-    /// <summary>对话轮次无法继续。</summary>
-    public const string DialogueBusy = "Dialogue.Busy";
     /// <summary>请求内容不合法。</summary>
     public const string RequestInvalid = "Request.Invalid";
-    /// <summary>内部错误。</summary>
-    public const string Internal = "Application.Internal";
 }
 
 /// <summary>任务标识：跨进程唯一的 32 位十六进制键。界面显示末尾 8 位，存储与引用使用完整键。</summary>

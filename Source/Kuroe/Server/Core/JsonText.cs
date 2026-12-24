@@ -36,19 +36,19 @@ internal static class JsonText
             writer.WriteEndObject();
         });
 
-    public static string TaskList(IReadOnlyList<TaskSnapshot> tasks) =>
+    public static string TaskList(IReadOnlyList<TaskSummary> tasks) =>
         Write(writer =>
         {
             writer.WriteStartArray();
-            foreach (TaskSnapshot task in tasks)
+            foreach (TaskSummary task in tasks)
             {
-                WriteTask(writer, task, detailed: false);
+                WriteTaskSummary(writer, task);
             }
 
             writer.WriteEndArray();
         });
 
-    public static string Task(TaskSnapshot task) => Write(writer => WriteTask(writer, task, detailed: true));
+    public static string Task(TaskSnapshot task) => Write(writer => WriteTask(writer, task));
 
     public static string ExecutionList(IReadOnlyList<ExecutionSnapshot> executions) =>
         Write(writer =>
@@ -87,6 +87,21 @@ internal static class JsonText
         });
 
     public static string Session(SessionView session) => Write(writer => WriteSession(writer, session));
+
+    public static string SessionModes(IReadOnlyList<SessionModeView> modes) =>
+        Write(writer =>
+        {
+            writer.WriteStartArray();
+            foreach (SessionModeView mode in modes)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("key", mode.Key);
+                writer.WriteString("label", mode.Label);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        });
 
     public static string History(DialogueHistoryView history) =>
         Write(writer =>
@@ -180,7 +195,10 @@ internal static class JsonText
             writer.WriteEndObject();
         });
 
-    public static string Settings(string userLayerFile, IReadOnlyList<SettingSectionView> sections) =>
+    public static string Settings(
+        string userLayerFile,
+        IReadOnlyList<SettingSectionView> sections,
+        Func<string, bool> editable) =>
         Write(writer =>
         {
             writer.WriteStartObject();
@@ -198,6 +216,7 @@ internal static class JsonText
                     writer.WriteString("name", entry.Name);
                     writer.WriteString("value", entry.Value);
                     writer.WriteBoolean("fromUserLayer", entry.FromUserLayer);
+                    writer.WriteBoolean("editable", editable(entry.Path));
                     writer.WriteString("valueHint", entry.ValueHint);
                     writer.WriteEndObject();
                 }
@@ -228,33 +247,23 @@ internal static class JsonText
             writer.WriteEndArray();
         });
 
-    public static string Restore(TaskLoadReport report) =>
-        Write(writer =>
-        {
-            writer.WriteStartObject();
-            writer.WriteNumber("loaded", report.Loaded.Count);
-            writer.WriteStartArray("busy");
-            foreach (TaskId id in report.Busy)
-            {
-                writer.WriteStringValue(id.Value);
-            }
+    private static void WriteTaskSummary(Utf8JsonWriter writer, TaskSummary task)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("id", task.Id.Value);
+        writer.WriteString("title", task.Title);
+        writer.WriteString("state", task.State.ToString());
+        writer.WriteString("flow", task.FlowName);
+        writer.WriteNumber("liveExecutions", task.LiveExecutions);
+        writer.WriteNumber("progress", task.ProgressSteps);
+        writer.WriteNumber("totalSteps", task.TotalSteps);
+        writer.WriteNumber("pending", task.PendingCount);
+        writer.WriteString("createdAt", task.CreatedAt);
+        writer.WriteString("lastActivityAt", task.LastActivityAt);
+        writer.WriteEndObject();
+    }
 
-            writer.WriteEndArray();
-            writer.WriteStartArray("failures");
-            foreach (TaskLoadFailure failure in report.Failures)
-            {
-                writer.WriteStartObject();
-                WriteNullableString(writer, "task", failure.Task?.Value);
-                writer.WriteString("source", failure.Source);
-                WriteErrors(writer, "errors", failure.Errors);
-                writer.WriteEndObject();
-            }
-
-            writer.WriteEndArray();
-            writer.WriteEndObject();
-        });
-
-    private static void WriteTask(Utf8JsonWriter writer, TaskSnapshot task, bool detailed)
+    private static void WriteTask(Utf8JsonWriter writer, TaskSnapshot task)
     {
         writer.WriteStartObject();
         writer.WriteString("id", task.Id.Value);
@@ -303,36 +312,32 @@ internal static class JsonText
         }
 
         writer.WriteEndArray();
-        if (detailed)
+        writer.WriteString("flowImplementation", task.View.Implementation.Value);
+        writer.WriteStartObject("view");
+        WriteFlowView(writer, task.View);
+        writer.WriteEndObject();
+        writer.WriteStartArray("executions");
+        foreach (ExecutionSnapshot execution in task.Executions)
         {
-            writer.WriteString("flowImplementation", task.View.Implementation.Value);
-            writer.WriteStartObject("view");
-            WriteFlowView(writer, task.View);
-            writer.WriteEndObject();
-            writer.WriteStartArray("executions");
-            foreach (ExecutionSnapshot execution in task.Executions)
-            {
-                WriteExecution(writer, execution);
-            }
-
-            writer.WriteEndArray();
-            writer.WriteStartArray("records");
-            foreach (ProcessRecordEntry entry in task.RecordEntries)
-            {
-                writer.WriteStartObject();
-                writer.WriteString("at", entry.At);
-                writer.WriteString("level", entry.Level.ToString());
-                writer.WriteString("format", entry.Format);
-                writer.WriteString("label", entry.Label);
-                writer.WriteString("text", entry.Text);
-                writer.WriteString("payload", entry.Payload);
-                WriteNullableNumber(writer, "execution", entry.Execution?.Value);
-                writer.WriteEndObject();
-            }
-
-            writer.WriteEndArray();
+            WriteExecution(writer, execution);
         }
 
+        writer.WriteEndArray();
+        writer.WriteStartArray("records");
+        foreach (ProcessRecordEntry entry in task.RecordEntries)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("at", entry.At);
+            writer.WriteString("level", entry.Level.ToString());
+            writer.WriteString("format", entry.Format);
+            writer.WriteString("label", entry.Label);
+            writer.WriteString("text", entry.Text);
+            writer.WriteString("payload", entry.Payload);
+            WriteNullableNumber(writer, "execution", entry.Execution?.Value);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
         writer.WriteEndObject();
     }
 
@@ -891,6 +896,33 @@ internal static class JsonText
             writer.WriteStartObject();
             writer.WriteBoolean("changed", selected.Changed);
             WriteEffect(writer, selected.Effect);
+            writer.WriteEndObject();
+        });
+
+    public static string Removal(ModelRemovalView removed) =>
+        Write(writer =>
+        {
+            writer.WriteStartObject();
+            WriteEffect(writer, removed.Effect);
+            WriteErrors(writer, "failures", removed.Failures);
+            writer.WriteEndObject();
+        });
+
+    public static string Exported(string path) =>
+        Write(writer =>
+        {
+            writer.WriteStartObject();
+            writer.WriteString("path", path);
+            writer.WriteEndObject();
+        });
+
+    public static string CatalogImported(CatalogImportView imported) =>
+        Write(writer =>
+        {
+            writer.WriteStartObject();
+            writer.WriteString("source", imported.Source);
+            WriteStrings(writer, "notes", imported.Notes);
+            WriteStrings(writer, "placeholderProviders", imported.PlaceholderProviders);
             writer.WriteEndObject();
         });
 

@@ -10,7 +10,7 @@ Kuroe 是流程驱动的任务运行器。
 
 ## 快速开始
 
-目标机需要 .NET 10 运行时。从 release 下载压缩包解压后，在产物目录执行：
+目标机需要 .NET 10 运行时，Kuroe.Server 还需要 ASP.NET Core 10 运行时。从 release 下载压缩包解压后，在产物目录执行：
 
 ```powershell
 dotnet Kuroe.Cli.dll example add 快速开始 -d <工作目录>

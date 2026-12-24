@@ -7,7 +7,7 @@ using CoreExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSna
 namespace Kuroe.Application;
 
 /// <summary>任务查询面的代码接口实现：把核心快照映射为代码接口视图，执行报告随映射一并解码。</summary>
-public sealed class ApplicationTaskReader(CoreReader reader, SnapshotMapper mapper) : ITaskReader
+internal sealed class ApplicationTaskReader(CoreReader reader, SnapshotMapper mapper) : ITaskReader
 {
     /// <inheritdoc/>
     public ErrorOr<TaskSnapshot> Find(TaskId id) => Map(reader.Find(new Kernel.TaskModel.Contract.TaskId(id.Value)));
@@ -36,6 +36,9 @@ public sealed class ApplicationTaskReader(CoreReader reader, SnapshotMapper mapp
 
     /// <inheritdoc/>
     public IReadOnlyList<TaskSnapshot> Snapshots() => [.. reader.Snapshots().Select(mapper.Task)];
+
+    /// <inheritdoc/>
+    public IReadOnlyList<TaskSummary> Summaries() => [.. reader.Summaries().Select(SnapshotMapper.Summary)];
 
     private ErrorOr<TaskSnapshot> Map(ErrorOr<CoreTaskSnapshot> found) =>
         found.IsError ? found.ErrorsOrEmptyList : mapper.Task(found.Value);

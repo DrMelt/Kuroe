@@ -84,8 +84,9 @@ public sealed class PageSource(
     private IReadOnlyList<PageEntry> RootOverview()
     {
         CatalogView catalogView = session.Catalog.Read();
-        int taskCount = session.Tasks.Snapshots().Count;
-        int liveCount = session.Tasks.LiveExecutions().Count;
+        IReadOnlyList<TaskSummary> summaries = session.Tasks.Summaries();
+        int taskCount = summaries.Count;
+        int liveCount = summaries.Sum(task => task.LiveExecutions);
 
         return
         [
@@ -212,7 +213,7 @@ public sealed class PageSource(
     /// 下级页为各任务概览，命令为提交与清理。</summary>
     private PageDocument TaskListPage()
     {
-        IReadOnlyList<TaskSnapshot> snapshots = session.Tasks.Snapshots();
+        IReadOnlyList<TaskSummary> snapshots = session.Tasks.Summaries();
         List<PageDescriptor> children =
         [
             .. snapshots.Select(snapshot => new PageDescriptor(

@@ -2,11 +2,14 @@
 
     <ItemGroup>
         <PackageReference Include="ErrorOr" />
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="System.CommandLine" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Server\Core\Kuroe.Server.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
 
 </Project>

@@ -4,7 +4,7 @@ using Kuroe.Presentation.Contract;
 
 namespace Kuroe.Presentation.Tests;
 
-/// <summary>会话替身：恢复报告、页面内容、五类端口与启动摘要由测试给出，释放时记进调用序列。</summary>
+/// <summary>会话替身：恢复报告、页面内容、各能力端口与启动摘要由测试给出，释放时记进调用序列。</summary>
 internal sealed class StubSession(Func<TaskLoadReport> report, List<string> calls) : IKuroeSession
 {
     public bool Restored { get; private set; }
@@ -101,10 +101,10 @@ internal sealed class StubPendingDelivery : IPendingDelivery
     public List<Delivery> Calls { get; } = [];
 
     /// <summary>每次交付返回的错误集合，用完即按交付成立处理。</summary>
-    public Queue<IReadOnlyList<Error>> Results { get; } = new();
+    public Queue<List<Error>> Results { get; } = new();
 
     /// <inheritdoc/>
-    public IReadOnlyList<Error> Answer(TaskId task, string nodePath, string answer)
+    public ErrorOr<Success> Answer(TaskId task, string nodePath, string answer)
     {
         Calls.Add(new Delivery("answer", task, nodePath, answer));
 
@@ -112,7 +112,7 @@ internal sealed class StubPendingDelivery : IPendingDelivery
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<Error> Approve(TaskId task)
+    public ErrorOr<Success> Approve(TaskId task)
     {
         Calls.Add(new Delivery("approve", task, null, null));
 
@@ -120,8 +120,8 @@ internal sealed class StubPendingDelivery : IPendingDelivery
     }
 
     /// <summary>取下一次交付的错误集合，没有给出即交付成立。</summary>
-    private IReadOnlyList<Error> Next() =>
-        Results.TryDequeue(out IReadOnlyList<Error>? errors) ? errors : [];
+    private ErrorOr<Success> Next() =>
+        Results.TryDequeue(out List<Error>? errors) ? errors : Result.Success;
 
     /// <summary>一次交付调用的参数。</summary>
     /// <param name="Kind">交付种类：回答或批准。</param>
