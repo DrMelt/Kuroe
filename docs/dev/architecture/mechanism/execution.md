@@ -81,7 +81,7 @@
 
 流程装配处把内置解码器按身份登记进执行报告解码目录（`ExecutionReportDecoders`），同一身份重复登记使装配失败。
 
-展示层把中立报告数据格式化为执行详情内容：`ExecutionReportPresentation` 按报告种类给出标题、字段与失败说明，不按执行器身份分支，未知字段按键兜底显示；输入取值、输出取值、消息块与过程记录由 `ProcessTimeline` 统一装配。展示层用到的报告种类与字段键集中在 `Kuroe.Application.Contract` 的 `ExecutionReportKinds` 与 `ExecutionReportFields`。
+展示层把中立报告数据格式化为执行详情内容：`ExecutionReportPresentation` 按报告种类给出标题、字段与失败说明，不按执行器身份分支，未知字段按键兜底显示；输入取值、输出取值、消息块与过程记录由 `ProcessTimeline` 统一装配。展示层用到的报告种类与字段键集中在 `Kuroe.Application.Model` 的 `ExecutionReportKinds` 与 `ExecutionReportFields`。
 
 流程视图只承载流程事实：实现标识、流程种类（`Kind`）、说明、开始端口、步骤、分组与属性由流程实现填入，宿主与展示层只读取；流程实现不在视图里提供页面形态、表现段或文案。执行产出经 `FlowExecutionOutputs` 映射为展示端口，端口产出逐端口给出，文本产出写在一个内容端口上。
 

@@ -160,7 +160,18 @@
     <Project Path="Source/Kuroe/Presentation/Contract/Kuroe.Presentation.Contract.csproj" />
     <Project Path="Source/Kuroe/Presentation/Core/Kuroe.Presentation.csproj" />
     <Project Path="Tests/Unit/Kuroe/Application/Core/Kuroe.Application.Tests.csproj" />
-    <Project Path="Source/Kuroe/Server/Core/Kuroe.Server.csproj" />
+    <Project Path="Source/Kuroe/Entry/Server/Kuroe.Server.csproj" />
     <Project Path="Tests/Unit/Kuroe/Presentation/Core/Kuroe.Presentation.Tests.csproj" />
-    <Project Path="Tests/Unit/Kuroe/Server/Core/Kuroe.Server.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Entry/Server/Kuroe.Server.Tests.csproj" />
+    <Project Path="Source/Kuroe/Application/Model/Kuroe.Application.Model.csproj" />
+    <Project Path="Source/Kuroe/Transport/Client/Contract/Kuroe.Transport.Client.Contract.csproj" />
+    <Project Path="Source/Kuroe/Transport/Client/Local/Kuroe.Transport.Client.Local.csproj" />
+    <Project Path="Source/Kuroe/Transport/Contract/Kuroe.Transport.Contract.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Transport/Client/Local/Kuroe.Transport.Client.Local.Tests.csproj" />
+    <Project Path="Source/Kuroe/Transport/Http/Client/Kuroe.Transport.Http.Client.csproj" />
+    <Project Path="Source/Kuroe/Transport/Http/Protocol/Kuroe.Transport.Http.Protocol.csproj" />
+    <Project Path="Source/Kuroe/Transport/Http/Server/Kuroe.Transport.Http.Server.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Transport/Http/Client/Kuroe.Transport.Http.Client.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Transport/Http/Protocol/Kuroe.Transport.Http.Protocol.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Transport/Http/Server/Kuroe.Transport.Http.Server.Tests.csproj" />
 </Solution>

@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using CoreReader = Kuroe.Kernel.TaskModel.Presentation.Contract.ITaskReader;
 using CoreTaskSnapshot = Kuroe.Kernel.TaskModel.Presentation.Contract.TaskSnapshot;
 using CoreExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;

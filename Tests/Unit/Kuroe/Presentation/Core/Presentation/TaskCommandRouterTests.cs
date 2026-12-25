@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Presentation.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Application.Contract;
 
 using Xunit;
@@ -537,13 +538,14 @@ public sealed class TaskCommandRouterTests
         ITaskActionPort? actions = null,
         IFlowTemplates? flows = null) =>
         new(
-            delivery,
-            actions ?? new StubTaskActions(),
-            flows ?? new StubFlowTemplates(),
-            new StubFlowLibrary(),
+            TestClient.Of(
+                delivery,
+                actions ?? new StubTaskActions(),
+                flows ?? new StubFlowTemplates(),
+                new StubFlowLibrary(),
+                new StubAssistantSessions(),
+                new StubCatalogPort(),
+                new StubSettingsPort()),
             interaction,
-            new DiagnosticsReport(output),
-            new StubAssistantSessions(),
-            new StubCatalogPort(),
-            new StubSettingsPort());
+            new DiagnosticsReport(output));
 }

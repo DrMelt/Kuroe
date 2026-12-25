@@ -18,12 +18,12 @@ dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
 
 请求体是 JSON 对象，响应体是 JSON 文本，字符集为 UTF-8。字段缺失、类型不符、不是合法 JSON 或不是对象时返回 400，错误体的 `code` 为 `Request.Invalid`。无响应体的成功动作返回 204。
 
-错误统一写成错误体：
+错误统一写成错误体，`type` 是错误种类：
 
 ```json
 {
   "errors": [
-    { "code": "Task.NotFound", "description": "没有任务 00000000。" }
+    { "code": "Task.NotFound", "description": "没有任务 00000000。", "type": "NotFound" }
   ]
 }
 ```
@@ -38,6 +38,14 @@ dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
 | 500    | 失败与未预期   | 存档写入失败、运行故障与未预期异常 |
 
 任务号是 32 位十六进制完整键，解析失败返回 400 `Task.NotFound`；执行号必须是正整数，解析失败返回 400 `Execution.NotFound`。
+
+## 握手
+
+| 方法与路径      | 成功响应 |
+| --------------- | -------- |
+| `GET /api/handshake` | 协议版本、服务端时间、启动摘要、启动告警与恢复失败 |
+
+握手只读；协议版本不匹配时客户端给出协议错误并停止连接。启动摘要包含当前模型、提供商、模型、流程与工具计数。
 
 ## 任务与执行
 
@@ -70,6 +78,7 @@ dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
 | `GET /api/flows`       |          | 流程模板列表   |
 | `POST /api/flows/reload` |        | 204            |
 | `POST /api/flows/import` | `source` | 导入结果     |
+| `POST /api/flows/import-content` | 查询参数 `fileName`，请求体为文件内容 | 导入结果 |
 
 `source` 是节点库或流程文件路径，相对工作目录解析。
 
@@ -103,7 +112,9 @@ dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
 | `POST /api/catalog/models/unselect`           |                           | 选择结果       |
 | `DELETE /api/catalog/models/{model}`          |                           | 注销结果       |
 | `POST /api/catalog/export`                    | `target`                  | 导出路径       |
+| `GET /api/catalog/export-content`             |                           | 脱敏目录内容   |
 | `POST /api/catalog/import`                    | `source`                  | 导入结果       |
+| `POST /api/catalog/import-content`            | 查询参数 `fileName`，请求体为文件内容 | 导入结果 |
 
 目录视图只报告凭据是否已设置与是否为占位符，不返回凭据原文。`providerModel` 省略时取本地模型名。注销当前选中模型时一并取消选择，取消失败的原因列在 `failures`，目录注销不受影响。`export` 把凭据替换为占位符，`target` 不能指向正在使用的目录文件。`import` 合并导入，冲突条目跳过并在 `notes` 中逐条说明，导入后凭据仍为占位符的提供商列在 `placeholderProviders`。
 
@@ -115,7 +126,7 @@ dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
 | `PUT /api/settings`  | `path`、`value`      | 改动影响   |
 | `DELETE /api/settings` | 查询参数 `path`    | 改动影响   |
 
-`path` 按 `<节>:<设置项>` 书写。`value` 按 JSON 字面量解析，不是合法 JSON 时按字符串写入，写成 `null` 时返回 400 `Settings.NullValue`。生效配置逐项给出 `path`、`name`、`value`、`fromUserLayer`、`editable` 与 `valueHint`，同时给出用户层文件路径。`Runtime:Model` 不可按路径写入，模型选择只经目录接口维护。改动影响包含 `requiresRestart`、`invalidatesHistory` 与 `affectsNewDialogueSessions`。
+`path` 按 `<节>:<设置项>` 书写。`value` 按 JSON 字面量解析，不是合法 JSON 时按字符串写入，写成 `null` 时返回 400 `Settings.NullValue`。`GET /api/settings` 的每个设置项给出 `editable`，但不返回凭据原文。生效配置逐项给出 `path`、`name`、`value`、`fromUserLayer`、`editable` 与 `valueHint`，同时给出用户层文件路径。`Runtime:Model` 不可按路径写入，模型选择只经目录接口维护。改动影响包含 `requiresRestart`、`invalidatesHistory` 与 `affectsNewDialogueSessions`。
 
 ## 工具
 
@@ -125,7 +136,7 @@ dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
 
 ## 事件流
 
-`GET /api/events` 返回 `text/event-stream`。连接建立后先写一条 `ready` 事件，随后按到达次序写出 `notice`、`task`、`turn` 与 `stream` 四类事件，每条事件以 `event:` 与 `data:` 两行写成，数据是 JSON 文本。每个连接的缓冲有上限，消费更慢时丢弃最旧的事件；客户端断开后解除订阅。事件内容与触发时机如下：
+`GET /api/events` 返回 `text/event-stream`。连接建立后先写一条 `ready` 事件，随后按到达次序写出 `notice`、`task`、`turn` 与 `stream` 四类事件，每条事件以 `id:`、`event:` 与 `data:` 行写成，数据是 JSON 文本，`id` 是连接内单调序号，每个连接从 `ready` 事件起从 1 开始编号。每个连接的缓冲有上限，消费更慢时丢弃最旧的事件；客户端断开后解除订阅。客户端发现序号跳跃或重连成功时自行重读当前页与会话历史。事件内容与触发时机如下：
 
 | 事件     | 数据                                                         |
 | -------- | ------------------------------------------------------------ |

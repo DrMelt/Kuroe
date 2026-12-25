@@ -12,4 +12,10 @@
         <ProjectReference Include="..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Model\Kuroe.Application.Model.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Transport\Client\Contract\Kuroe.Transport.Client.Contract.csproj" />
+    </ItemGroup>
 </Project>

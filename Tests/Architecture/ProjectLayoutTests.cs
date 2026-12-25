@@ -129,16 +129,18 @@ public sealed partial class ProjectLayoutTests
     [Fact(DisplayName = "域目录与结构文档一致")]
     public void DomainSubdirectoriesMatchTheStructuralMap()
     {
-        AssertDomain("Kuroe", "Application", "Engine", "Entry", "Presentation", "Server");
+        AssertDomain("Kuroe", "Application", "Engine", "Entry", "Presentation", "Transport");
         AssertDomain("Kuroe/Engine", "CodeFlow", "Flow", "FlowDescription", "Host", "Kernel", "Maf");
         AssertDomain("Kuroe/Engine/Flow", "Catalog", "Compilation", "Control", "Graph", "Persistence", "Record");
         AssertDomain("Kuroe/Engine/Maf", "Compilation", "Control", "Definition", "Persistence", "Record");
         AssertDomain("Kuroe/Engine/CodeFlow", "Persistence", "Record");
         AssertDomain("Kuroe/Engine/FlowDescription", "Compilation", "Definition", "Description", "Json", "Semantics");
-        AssertDomain("Kuroe/Entry", "Cli", "Console");
-        AssertDomain("Kuroe/Application", "Contract", "Core");
+        AssertDomain("Kuroe/Entry", "Cli", "Console", "Server");
+        AssertDomain("Kuroe/Application", "Contract", "Core", "Model");
+        AssertDomain("Kuroe/Transport", "Client", "Contract", "Http");
+        AssertDomain("Kuroe/Transport/Client", "Contract", "Local");
+        AssertDomain("Kuroe/Transport/Http", "Client", "Protocol", "Server");
         AssertDomain("Kuroe/Presentation", "Contract", "Core");
-        AssertDomain("Kuroe/Server", "Core");
         AssertDomain("Kuroe/Engine/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
         AssertDomain("Kuroe/Engine/Host/Ability", "Node", "Runner", "Tool");
         AssertDomain("Kuroe/Engine/Host/Ability/Tool", "FileAccess", "Implementation", "Json", "Surface");

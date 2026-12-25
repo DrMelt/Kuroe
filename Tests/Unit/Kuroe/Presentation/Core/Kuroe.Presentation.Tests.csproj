@@ -7,7 +7,14 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Presentation\Core\Kuroe.Presentation.csproj" />
         <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Presentation\Contract\Kuroe.Presentation.Contract.csproj" />
-        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Transport\Client\Contract\Kuroe.Transport.Client.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Model\Kuroe.Application.Model.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Contract\Kuroe.Application.Contract.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Transport\Client\Local\Kuroe.Transport.Client.Local.csproj" />
+    </ItemGroup>
 </Project>

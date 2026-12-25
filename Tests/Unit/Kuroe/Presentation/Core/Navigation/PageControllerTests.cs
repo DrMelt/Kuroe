@@ -1,5 +1,5 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Xunit;
 
 namespace Kuroe.Presentation.Tests.Navigation;
@@ -259,46 +259,46 @@ public sealed class PageControllerTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageDocument Read(PagePath path)
+        public Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
         {
             Reads++;
 
-            return PageDocument.Text([new PageLine(path.Title, Tone.Normal)]) with
+            return Task.FromResult(PageDocument.Text([new PageLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
                 Children = Children,
-            };
+            });
         }
     }
 
     /// <summary>任务列表与单个任务页的内容来源：列表关注任何任务变化，任务页有关注的任务快照。</summary>
     private sealed class TaskPageContent(TaskSnapshot task) : IPageContent
     {
-        public PageDocument Read(PagePath path)
+        public Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
         {
             if (path.Keys.Count == 1)
             {
-                return PageDocument.Text([new PageLine(PageNames.Root, Tone.Normal)]);
+                return Task.FromResult(PageDocument.Text([new PageLine(PageNames.Root, Tone.Normal)]));
             }
 
             if (path.Keys.Count == 2)
             {
                 PageDescriptor page = new(task.Id.Value, "任务", []);
 
-                return new PageDocument(new PageContent.BlockPage(
+                return Task.FromResult(new PageDocument(new PageContent.BlockPage(
                     [new PageSegment.Entries([PageEntry.Open("任务", Tone.Normal, page)])]))
                 {
                     Children = [page],
                     WatchesTaskChanges = true,
-                };
+                });
             }
 
-            return new PageDocument(new PageContent.BlockPage(
+            return Task.FromResult(new PageDocument(new PageContent.BlockPage(
                 [new PageSegment.Entries([PageEntry.Plain("任务页", Tone.Normal)])]))
             {
                 Context = new PageCommandContext { Task = task },
                 WatchesTaskChanges = true,
-            };
+            });
         }
     }
 }

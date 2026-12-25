@@ -1,54 +1,63 @@
+using ErrorOr;
+using Kuroe.Transport.Client.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
 
 namespace Kuroe.Presentation;
 
 /// <summary>设置层级的页面构建：设置页与设置项编辑页。只负责这一层级的段、命令与下级页。</summary>
 /// <param name="settings">生效配置的端口。</param>
-public sealed class SettingsPage(ISettingsPort settings)
+public sealed class SettingsPage(IClientSettings settings)
 {
     /// <summary>按页面路径取设置层级的一页。</summary>
     /// <param name="keys">页面路径的层级键。</param>
-    public PageDocument Read(IReadOnlyList<string> keys)
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task<PageDocument> ReadAsync(
+        IReadOnlyList<string> keys,
+        CancellationToken cancellationToken = default)
     {
         if (keys.Count == 2)
         {
-            return Overview();
+            return await OverviewAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return keys.Count == 3 && PageKeys.RestOf(keys[2], PageKeys.SettingPrefix) is { Length: > 0 } path
-            ? Detail(path)
+            ? await DetailAsync(path, cancellationToken).ConfigureAwait(false)
             : PageFallbacks.Missing();
     }
 
-    /// <summary>设置页：用户层文件路径进字段段，可写设置项进一张表，下级页为各可写设置项。</summary>
-    private PageDocument Overview()
+    private async Task<PageDocument> OverviewAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<SettingSectionView> sections = settings.Sections();
+        ErrorOr<IReadOnlyList<SettingSectionView>> read = await settings.SectionsAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return read.IsError ? PageFallbacks.Failure(read.ErrorsOrEmptyList) : OverviewOf(settings.UserLayerFile, read.Value);
+    }
+
+    /// <summary>设置页正文：给定用户层文件路径与配置节给出字段、表格与下级页。</summary>
+    /// <param name="userLayerFile">用户层配置文件路径。</param>
+    /// <param name="sections">配置节。</param>
+    public static PageDocument OverviewOf(string userLayerFile, IReadOnlyList<SettingSectionView> sections)
+    {
         List<PageDescriptor> children = [];
         List<PageTableRow> rows = [];
-
         foreach (SettingSectionView section in sections)
         {
             foreach (SettingEntryView entry in section.Entries)
             {
-                if (!settings.Editable(entry.Path))
+                if (!entry.Editable)
                 {
                     continue;
                 }
 
                 PageDescriptor child = new(PageKeys.Setting(entry.Path), Label(entry), []);
                 children.Add(child);
-                rows.Add(SettingLines.Row(section.Name, entry) with
-                {
-                    Action = PageRowAction.Open(child),
-                });
+                rows.Add(SettingLines.Row(section.Name, entry) with { Action = PageRowAction.Open(child) });
             }
         }
 
         List<PageSegment> segments =
         [
-            new PageSegment.Fields([SettingLines.FileField(settings.UserLayerFile)]) { Title = "配置来源" },
+            new PageSegment.Fields([SettingLines.FileField(userLayerFile)]) { Title = "配置来源" },
         ];
         if (rows.Count == 0)
         {
@@ -63,17 +72,19 @@ public sealed class SettingsPage(ISettingsPort settings)
             });
         }
 
-        return new PageDocument(new PageContent.BlockPage(segments))
-        {
-            Children = children,
-        };
+        return new PageDocument(new PageContent.BlockPage(segments)) { Children = children };
     }
 
-    /// <summary>设置项编辑页：路径、项名、当前值与来源作为只读项，新值作为可编辑项进正文表单；
-    /// 用户层已设置时另有删除命令。</summary>
-    private PageDocument Detail(string path)
+    private async Task<PageDocument> DetailAsync(string path, CancellationToken cancellationToken)
     {
-        SettingEntryView? entry = settings.Sections()
+        ErrorOr<IReadOnlyList<SettingSectionView>> read = await settings.SectionsAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (read.IsError)
+        {
+            return PageFallbacks.Failure(read.ErrorsOrEmptyList);
+        }
+
+        SettingEntryView? entry = read.Value
             .SelectMany(section => section.Entries)
             .FirstOrDefault(candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal));
         if (entry is null)
@@ -102,6 +113,5 @@ public sealed class SettingsPage(ISettingsPort settings)
         };
     }
 
-    /// <summary>设置项下级页的页名：路径与项名。</summary>
     private static string Label(SettingEntryView entry) => $"{entry.Path} · {entry.Name}";
 }

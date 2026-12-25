@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 namespace Kuroe.Presentation;
 
@@ -165,7 +165,7 @@ public static class AssistantLines
             ComposerHint,
             enabled,
             session is null ? ComposerNoSession : ComposerBusy,
-            PageCommand.SendMessage);
+            new PageCommand(PageCommandKind.SendMessage, session?.Id.Value));
 
         return new PageChat(
             session?.Id.Value ?? string.Empty,

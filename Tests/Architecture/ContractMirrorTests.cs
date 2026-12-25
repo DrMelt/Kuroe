@@ -10,7 +10,7 @@ public sealed partial class ContractMirrorTests
     [Fact(DisplayName = "代码接口错误码是内核与宿主错误码的镜像")]
     public void ApplicationErrorCodesMirrorTheEngineDefinitions()
     {
-        string identifiers = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Contract", "Identifiers.cs"));
+        string identifiers = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Model", "Identifiers.cs"));
         HashSet<string> application = [.. Values(Block(identifiers, "FlowErrorCodes"))];
         HashSet<string> engine = [];
         foreach (string file in SourceFiles(Path.Combine(KuroeRoot, "Engine")).Where(file => file.EndsWith(".cs", StringComparison.Ordinal)))
@@ -38,7 +38,7 @@ public sealed partial class ContractMirrorTests
     [Fact(DisplayName = "报告种类与字段键覆盖全部执行器解码器")]
     public void ReportKindsAndFieldsCoverEveryDecoder()
     {
-        string views = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Contract", "ExecutionViews.cs"));
+        string views = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Model", "ExecutionViews.cs"));
         HashSet<string> kinds = [.. Values(Block(views, "ExecutionReportKinds"))];
         HashSet<string> fields = [.. Values(Block(views, "ExecutionReportFields"))];
         string[] decoders = [.. SourceFiles(Path.Combine(AbilityRoot, "Runner"))
@@ -60,12 +60,11 @@ public sealed partial class ContractMirrorTests
     [Fact(DisplayName = "代码接口枚举是内核枚举的镜像且成员顺序一致")]
     public void ApplicationStatesMirrorTheKernelEnums()
     {
-        string states = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Contract", "States.cs"));
+        string states = File.ReadAllText(Path.Combine(KuroeRoot, "Application", "Model", "States.cs"));
         string[] enums =
         [
             "TaskState", "ExecutionState", "FlowItemState", "FlowStartKind", "PendingStepKind",
-            "ProcessRecordLevel", "NoticeLevel", "ExecutionPortKind", "ExecutionOutputOrigin",
-            "ExecutionOutputKind", "ExecutionReportPhase",
+            "ProcessRecordLevel", "NoticeLevel", "ExecutionPortKind", "ExecutionOutputOrigin", "ExecutionReportPhase",
         ];
         Dictionary<string, string> kernelSources = [];
         foreach (string file in SourceFiles(KernelRoot).Where(file => file.EndsWith(".cs", StringComparison.Ordinal)))

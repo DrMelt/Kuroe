@@ -1,5 +1,5 @@
 using System.Globalization;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 namespace Kuroe.Presentation;
 

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Transport\Http\Protocol\Kuroe.Transport.Http.Protocol.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\Source\Kuroe\Application\Model\Kuroe.Application.Model.csproj" />
+    </ItemGroup>
+</Project>

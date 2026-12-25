@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Xunit;
 
 namespace Kuroe.Presentation.Tests.Presentation;
@@ -39,11 +39,11 @@ public sealed class AssistantPageTests
 
         Assert.Equal(
             [
-                PageCommand.SendMessage,
+                new PageCommand(PageCommandKind.SendMessage, assistant.CurrentSession.Id.Value),
                 PageCommand.SwitchModel,
-                PageCommand.SwitchMode,
-                PageCommand.RenameSession,
-                PageCommand.DeleteSession,
+                new PageCommand(PageCommandKind.SwitchMode, assistant.CurrentSession.Id.Value),
+                new PageCommand(PageCommandKind.RenameSession, assistant.CurrentSession.Id.Value),
+                new PageCommand(PageCommandKind.DeleteSession, assistant.CurrentSession.Id.Value),
             ],
             view.Commands);
     }
@@ -83,7 +83,7 @@ public sealed class AssistantPageTests
         Assert.Contains(
             chat.Messages,
             message => !message.FromUser && PageViews.Body(message).Text == "你好，需要什么帮助");
-        Assert.Equal(PageCommand.SendMessage, chat.Composer.Submit);
+        Assert.Equal(new PageCommand(PageCommandKind.SendMessage, current.Id.Value), chat.Composer.Submit);
         Assert.True(chat.Composer.Enabled);
     }
 
@@ -96,6 +96,7 @@ public sealed class AssistantPageTests
 
         PageChat chat = Assert.IsType<PageContent.ChatPage>(view.Content).Chat;
         Assert.True(chat.Composer.Enabled);
+        Assert.Equal(PageCommand.SendMessage, chat.Composer.Submit);
         Assert.Equal(AssistantLines.NewSessionEntry, chat.Sessions[0].Text);
     }
 

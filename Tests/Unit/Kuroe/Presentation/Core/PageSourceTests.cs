@@ -1,5 +1,6 @@
+using ErrorOr;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 
 using Xunit;
@@ -34,6 +35,28 @@ public sealed class PageSourceTests
         Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("任务 1 个", StringComparison.Ordinal));
         Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("流程 0 条", StringComparison.Ordinal));
         Assert.Contains(PageViews.Entries(view), entry => entry.Action?.Target?.Key == PageNames.Tasks);
+    }
+
+    [Fact(DisplayName = "回到主菜单时各项读取失败逐条写错误行而不给假零")]
+    public void RootPageReportsReadFailures()
+    {
+        PageSource content = new(FailingClient.Of(new FailingClientPorts
+        {
+            CatalogReadErrors = [Error.Failure("Stub.Catalog", "目录不可用。")],
+            FlowsErrors = [Error.Failure("Stub.Flows", "流程库不可用。")],
+            ToolsErrors = [Error.Failure("Stub.Tools", "工具表不可用。")],
+            TasksErrors = [Error.Failure("Stub.Tasks", "任务列表不可用。")],
+        }));
+        content.Read(PagePath.Empty.Append(PageNames.Root));
+
+        PageDocument view = content.Read(PagePath.Empty.Append(PageNames.Root));
+
+        Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("目录不可用。", StringComparison.Ordinal) && line.Tone == Tone.Error);
+        Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("流程库不可用。", StringComparison.Ordinal) && line.Tone == Tone.Error);
+        Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("工具表不可用。", StringComparison.Ordinal) && line.Tone == Tone.Error);
+        Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("任务列表不可用。", StringComparison.Ordinal) && line.Tone == Tone.Error);
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text == "当前模型：未选择");
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text.Contains("任务 0 个", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "任务列表只给一张标准表格，行携带打开任务概览的动作，命令为提交与清理")]
@@ -389,6 +412,24 @@ public sealed class PageSourceTests
         navigator.Enter(navigator.Children.First(child => child.Name == PageNames.NodeTree));
 
         Assert.Equal([PageNames.Refresh, PageNames.Back], navigator.Menu.Select(item => item.Label));
+    }
+
+    [Fact(DisplayName = "执行不存在时错误说明只带一次执行号")]
+    public void MissingExecutionReportsExecutionNotFound()
+    {
+        TaskSnapshot task = TaskSnapshots.With(
+            1,
+            TaskState.Running,
+            [TaskSnapshots.Step("节点甲", FlowItemState.Running)],
+            [TaskSnapshots.Snapshot(7)]);
+        PageSource content = Content(new StubTaskReader(task));
+
+        PageDocument view = content.Read(
+            TasksPath().Append(PageKeys.Task(task.Id)).Append(PageKeys.Execution(new ExecutionId(99))));
+
+        PageLine line = Assert.Single(PageViews.Texts(view));
+        Assert.Equal(Tone.Error, line.Tone);
+        Assert.Equal("没有执行 #99。", line.Text);
     }
 
     [Fact(DisplayName = "任务不存在时给出错误行，不抛异常")]

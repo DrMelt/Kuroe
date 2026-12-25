@@ -7,6 +7,7 @@
 | 执行契约工具 | 端口交回、上报与状态读取 | [执行契约工具](contract-tools.md) |
 | 流程语义解释 | 语言解析、目标适配与诊断归属 | [流程语义解释](description-semantics.md) |
 | 流程激活 | 启动计划、来源版本与执行上限 | [流程激活](flow-activation.md) |
+| 客户端会话与传输 | 本地与网络客户端、传输抽象、同步与重同步 | [客户端会话与传输](client-transmission.md) |
 | 存档与持久化 | 存档内容、记录格式与归属、写盘协调与编解码边界 | [存档与持久化](persistence/index.md) |
 | MAF 流程 | 运行期推进与装配入口 | [MAF 流程](maf-flow.md) |
 | 新增流程实现与扩展点 | 接入顺序与扩展点清单 | [新增流程实现与扩展点](extensions.md) |

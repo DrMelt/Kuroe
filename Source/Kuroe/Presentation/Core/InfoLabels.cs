@@ -1,5 +1,5 @@
-using ExecutionUsage = Kuroe.Application.Contract.ExecutionUsage;
-using TokenUsage = Kuroe.Application.Contract.TokenUsage;
+using ExecutionUsage = Kuroe.Application.Model.ExecutionUsage;
+using TokenUsage = Kuroe.Application.Model.TokenUsage;
 
 namespace Kuroe.Presentation;
 

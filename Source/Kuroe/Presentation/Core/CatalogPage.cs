@@ -1,19 +1,24 @@
+using ErrorOr;
+using Kuroe.Transport.Client.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
 
 namespace Kuroe.Presentation;
 
 /// <summary>目录层级的页面构建：目录页、添加提供商页与提供商详情。只负责这一层级的段、命令与下级页。</summary>
 /// <param name="catalog">模型与提供商目录的端口。</param>
-public sealed class CatalogPage(ICatalogPort catalog)
+public sealed class CatalogPage(IClientCatalog catalog)
 {
     /// <summary>按页面路径取目录层级的一页。</summary>
     /// <param name="keys">页面路径的层级键。</param>
-    public PageDocument Read(IReadOnlyList<string> keys)
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task<PageDocument> ReadAsync(
+        IReadOnlyList<string> keys,
+        CancellationToken cancellationToken = default)
     {
         if (keys.Count == 2)
         {
-            return Overview();
+            return await OverviewAsync(cancellationToken).ConfigureAwait(false);
         }
 
         if (keys[2] == PageKeys.AddProvider)
@@ -22,15 +27,21 @@ public sealed class CatalogPage(ICatalogPort catalog)
         }
 
         return PageKeys.RestOf(keys[2], PageKeys.ProviderPrefix) is { Length: > 0 } provider
-            ? Detail(provider)
+            ? await DetailAsync(provider, cancellationToken).ConfigureAwait(false)
             : PageFallbacks.Missing();
     }
 
     /// <summary>目录页：当前模型进字段段，提供商与模型各一张表；提供商行打开该提供商的详情，
     /// 模型行直接选择该模型，清单为空时表内给一行提示。</summary>
-    private PageDocument Overview()
+    private async Task<PageDocument> OverviewAsync(CancellationToken cancellationToken)
     {
-        CatalogView view = catalog.Read();
+        ErrorOr<CatalogView> read = await catalog.ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (read.IsError)
+        {
+            return PageFallbacks.Failure(read.ErrorsOrEmptyList);
+        }
+
+        CatalogView view = read.Value;
         IReadOnlyList<PageDescriptor> children = Children(view);
         PageTable providers = CatalogLines.ProviderTable(view);
         PageTable providerTable = providers with
@@ -99,9 +110,15 @@ public sealed class CatalogPage(ICatalogPort catalog)
         };
 
     /// <summary>提供商详情：提供商字段段与属于它的模型表，命令限定到该提供商。</summary>
-    private PageDocument Detail(string name)
+    private async Task<PageDocument> DetailAsync(string name, CancellationToken cancellationToken)
     {
-        CatalogView view = catalog.Read();
+        ErrorOr<CatalogView> read = await catalog.ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (read.IsError)
+        {
+            return PageFallbacks.Failure(read.ErrorsOrEmptyList);
+        }
+
+        CatalogView view = read.Value;
         ProviderEntry? provider = view.Providers.FirstOrDefault(candidate =>
             string.Equals(candidate.Name, name, StringComparison.Ordinal));
         if (provider is null)

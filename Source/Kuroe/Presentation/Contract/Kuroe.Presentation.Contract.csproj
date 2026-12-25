@@ -8,6 +8,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\Application\Model\Kuroe.Application.Model.csproj" />
     </ItemGroup>
 </Project>

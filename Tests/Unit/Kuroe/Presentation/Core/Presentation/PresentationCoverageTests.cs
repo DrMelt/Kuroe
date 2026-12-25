@@ -1,5 +1,5 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 using Xunit;
 

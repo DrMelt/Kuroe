@@ -18,7 +18,9 @@ public sealed class TuiCommandLineTests
         RootCommand root = Build();
 
         Assert.Empty(root.Parse(["--work-directory", "工作"]).Errors);
-        Assert.Equal("工作", root.Parse(["-d", "工作"]).GetValue(root.Options.OfType<Option<string?>>().Single()));
+        Option<string?> work = root.Options.OfType<Option<string?>>().First(option =>
+            option.Name.Contains("work", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("工作", root.Parse(["-d", "工作"]).GetValue(work));
     }
 
     [Fact(DisplayName = "未知选项是解析错误")]
@@ -31,7 +33,7 @@ public sealed class TuiCommandLineTests
     public async Task ParsedWorkDirectoryReachesTheRunEntry()
     {
         string? seen = null;
-        RootCommand root = TuiCommandLine.Build(directory =>
+        RootCommand root = TuiCommandLine.Build((directory, _) =>
         {
             seen = directory;
 
@@ -47,12 +49,12 @@ public sealed class TuiCommandLineTests
     [Fact(DisplayName = "运行入口的退出码原样作为命令结果")]
     public async Task RunExitCodeBecomesTheCommandResult()
     {
-        RootCommand root = TuiCommandLine.Build(_ => Task.FromResult(ExitCodes.Failure));
+        RootCommand root = TuiCommandLine.Build((_, _) => Task.FromResult(ExitCodes.Failure));
 
         int code = await root.Parse([]).InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(ExitCodes.Failure, code);
     }
 
-    private static RootCommand Build() => TuiCommandLine.Build(_ => Task.FromResult(ExitCodes.Success));
+    private static RootCommand Build() => TuiCommandLine.Build((_, _) => Task.FromResult(ExitCodes.Success));
 }

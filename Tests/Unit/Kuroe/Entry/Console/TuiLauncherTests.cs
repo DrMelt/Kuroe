@@ -1,5 +1,7 @@
 using ErrorOr;
 using Kuroe.Application.Contract;
+using Kuroe.Transport.Client.Contract;
+using Kuroe.Application.Model;
 using Kuroe.TestSupport;
 using Xunit;
 
@@ -27,6 +29,23 @@ public sealed class TuiLauncherTests
         Assert.Equal(ExitCodes.Failure, code);
         Assert.Contains(TuiErrorCodes.NotInteractive, harness.Error.ToString());
         Assert.Contains("需要可交互的终端", harness.Error.ToString());
+    }
+
+    [Theory(DisplayName = "远程地址不是 http 或 https 的绝对地址时拒绝启动")]
+    [InlineData("ftp://example.test")]
+    [InlineData("file:///tmp/kuroe")]
+    [InlineData("不合法地址")]
+    [InlineData("http://")]
+    public async Task InvalidRemoteAddressIsRejectedBeforeConnecting(string remoteUrl)
+    {
+        using Harness harness = new();
+
+        int code = await harness.Launcher.RunAsync(null, remoteUrl);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.False(harness.ShellCreated);
+        Assert.Contains(TuiErrorCodes.InvalidRemote, harness.Error.ToString(), StringComparison.Ordinal);
+        Assert.Contains("远端地址不合法", harness.Error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "工作目录非法在装配前失败")]
@@ -188,7 +207,7 @@ public sealed class TuiLauncherTests
 
         public void Dispose() => _error.Dispose();
 
-        private ITuiShell CreateShell(IKuroeSession session, IReadOnlyList<Error> notices)
+        private ITuiShell CreateShell(IClientSession session, IReadOnlyList<Error> notices)
         {
             ShellCreated = true;
 

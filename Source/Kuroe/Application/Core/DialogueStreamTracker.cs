@@ -1,4 +1,4 @@
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Host.Ability.Runner.Llm;
 using CoreExecutionId = Kuroe.Kernel.Execution.Contract.Identity.ExecutionId;
 using CoreTaskId = Kuroe.Kernel.TaskModel.Contract.TaskId;

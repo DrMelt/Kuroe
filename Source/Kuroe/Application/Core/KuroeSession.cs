@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using ApiHub.Contract.Models;
 using Kuroe.Host.Ability.Runner.Llm.Tool;
 using Kuroe.Host.Ability.Tool.Json;
@@ -18,7 +19,6 @@ using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract;
 using Kuroe.Kernel.TaskModel.Runtime;
 using Microsoft.Extensions.DependencyInjection;
-using App = Kuroe.Application.Contract;
 using Microsoft.Extensions.Logging;
 
 namespace Kuroe.Application;
@@ -133,14 +133,14 @@ internal sealed class KuroeSession : IKuroeSession
     }
 
     /// <inheritdoc/>
-    public App.TaskLoadReport Restore()
+    public Contract.TaskLoadReport Restore()
     {
         Kernel.TaskModel.Persistence.Restoring.Contract.TaskLoadReport merged = _restore.Restore().Merge(_dialogue.Restore());
 
-        return new App.TaskLoadReport(
+        return new Contract.TaskLoadReport(
             [.. merged.Loaded.Select(task => SnapshotMapper.TaskId(task.Id))],
             [.. merged.Busy.Select(SnapshotMapper.TaskId)],
-            [.. merged.Failures.Select(failure => new App.TaskLoadFailure(
+            [.. merged.Failures.Select(failure => new Contract.TaskLoadFailure(
                 failure.Task is { } task ? SnapshotMapper.TaskId(task) : null,
                 failure.Source,
                 failure.Errors))]);

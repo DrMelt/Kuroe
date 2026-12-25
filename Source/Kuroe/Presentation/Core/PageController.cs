@@ -1,5 +1,5 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 namespace Kuroe.Presentation;
 
@@ -239,7 +239,7 @@ public sealed class PageController(
             Text = text,
             Values = values,
         }).At(_navigator.Path);
-        PageCommandOutcome outcome = await commands.ExecuteAsync(command, context).ConfigureAwait(true);
+        PageCommandOutcome outcome = await commands.ExecuteAsync(command, context, cancellationToken).ConfigureAwait(true);
         switch (outcome.Disposition)
         {
             case PageCommandDisposition.Back:

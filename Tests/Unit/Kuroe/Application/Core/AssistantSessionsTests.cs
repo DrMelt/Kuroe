@@ -1,4 +1,4 @@
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Host.Ability.Runner.Llm;
 using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;

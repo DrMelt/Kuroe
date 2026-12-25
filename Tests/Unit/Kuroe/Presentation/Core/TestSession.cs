@@ -1,3 +1,5 @@
+using Kuroe.Transport.Client.Contract;
+using Kuroe.Transport.Client.Local;
 using Kuroe.Application.Contract;
 
 namespace Kuroe.Presentation.Tests;
@@ -6,7 +8,7 @@ namespace Kuroe.Presentation.Tests;
 internal static class TestSession
 {
     /// <summary>按给出的端口装配一个会话。</summary>
-    public static IKuroeSession Of(
+    public static IClientSession Of(
         ITaskReader? tasks = null,
         DateTimeOffset? now = null,
         IAssistantSessions? assistant = null,
@@ -26,6 +28,32 @@ internal static class TestSession
         if (catalog is not null) session.Catalog = catalog;
         if (settings is not null) session.Settings = settings;
 
-        return session;
+        return new LocalKuroeClientSession(session, []);
+    }
+}
+
+/// <summary>测试用客户端会话构造：以代码接口替身装配本地客户端会话。</summary>
+internal static class TestClient
+{
+    /// <summary>按给出的端口替身装配客户端会话。</summary>
+    public static IClientSession Of(
+        IPendingDelivery? delivery = null,
+        ITaskActionPort? actions = null,
+        IFlowTemplates? flows = null,
+        IFlowLibraryPort? library = null,
+        IAssistantSessions? assistant = null,
+        ICatalogPort? catalog = null,
+        ISettingsPort? settings = null)
+    {
+        StubSession session = new(() => new TaskLoadReport([], [], []), []);
+        if (delivery is not null) session.Delivery = delivery;
+        if (actions is not null) session.Actions = actions;
+        if (flows is not null) session.Flows = flows;
+        if (library is not null) session.Library = library;
+        if (assistant is not null) session.Assistant = assistant;
+        if (catalog is not null) session.Catalog = catalog;
+        if (settings is not null) session.Settings = settings;
+
+        return new LocalKuroeClientSession(session, []);
     }
 }

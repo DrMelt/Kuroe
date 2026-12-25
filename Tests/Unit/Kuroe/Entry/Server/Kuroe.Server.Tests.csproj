@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Entry\Server\Kuroe.Server.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Application\Model\Kuroe.Application.Model.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Source\Kuroe\Transport\Http\Server\Kuroe.Transport.Http.Server.csproj" />
+        <ProjectReference Include="..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+    </ItemGroup>
+</Project>

@@ -1,7 +1,7 @@
 using Kuroe.Console.Notification;
 using Kuroe.Presentation.Contract;
 using Kuroe.Presentation;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Xunit;
 
 namespace Kuroe.Console.Tests.Notification;

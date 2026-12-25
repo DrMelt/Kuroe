@@ -9,7 +9,10 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Contract\Kuroe.Presentation.Contract.csproj" />
-        <ProjectReference Include="..\..\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\Transport\Client\Contract\Kuroe.Transport.Client.Contract.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="..\..\Application\Model\Kuroe.Application.Model.csproj" />
+    </ItemGroup>
 </Project>

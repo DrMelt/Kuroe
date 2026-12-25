@@ -1,5 +1,5 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 using Xunit;
 
@@ -326,7 +326,7 @@ public sealed class PageMenuCoverageTests
         public IReadOnlyList<PageDescriptor> Children { get; init; } = [];
 
         /// <inheritdoc/>
-        public PageDocument Read(PagePath path) =>
-            new(new PageContent.BlockPage(segments)) { Children = Children };
+        public Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PageDocument(new PageContent.BlockPage(segments)) { Children = Children });
     }
 }

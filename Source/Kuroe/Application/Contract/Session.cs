@@ -1,3 +1,4 @@
+using Kuroe.Application.Model;
 using ErrorOr;
 
 namespace Kuroe.Application.Contract;

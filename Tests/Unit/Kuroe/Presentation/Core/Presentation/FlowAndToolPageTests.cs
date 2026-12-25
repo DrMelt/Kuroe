@@ -1,6 +1,6 @@
 using ErrorOr;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 using Xunit;
 
@@ -119,6 +119,34 @@ public sealed class FlowAndToolPageTests
 
         Assert.Equal(ToolLines.Empty, Assert.Single(PageViews.Texts(view)).Text);
         Assert.IsType<PageSegment.Text>(Assert.Single(PageViews.Segments(view)));
+    }
+
+    [Fact(DisplayName = "工具页读不到工具时写错误行而不当空表")]
+    public void ToolPageReadFailureReportsTheError()
+    {
+        PageSource content = new(FailingClient.Of(new FailingClientPorts
+        {
+            ToolsErrors = [Error.Failure("Stub.Tools", "工具表不可用。")],
+        }));
+
+        PageDocument view = content.Read(ToolsPath());
+
+        Assert.Contains(PageViews.Texts(view), line => line is { Tone: Tone.Error } && line.Text.Contains("工具表不可用。", StringComparison.Ordinal));
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text == ToolLines.Empty);
+    }
+
+    [Fact(DisplayName = "流程详情读不到流程库时写错误行而不当未接入")]
+    public void FlowDetailReadFailureReportsTheError()
+    {
+        PageSource content = new(FailingClient.Of(new FailingClientPorts
+        {
+            FlowsErrors = [Error.Failure("Stub.Flows", "流程库不可用。")],
+        }));
+
+        PageDocument view = content.Read(FlowsPath().Append(PageKeys.Flow("默认", "graph")));
+
+        Assert.Contains(PageViews.Texts(view), line => line is { Tone: Tone.Error } && line.Text.Contains("流程库不可用。", StringComparison.Ordinal));
+        Assert.DoesNotContain(PageViews.Texts(view), line => line.Text == PageNames.Missing);
     }
 
     [Fact(DisplayName = "经导航从主菜单进流程列表、流程详情并返回，逐级标题与菜单按页给出")]

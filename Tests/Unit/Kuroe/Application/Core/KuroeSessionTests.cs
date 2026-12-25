@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.TestSupport;
 using Xunit;
 

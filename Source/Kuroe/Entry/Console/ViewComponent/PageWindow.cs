@@ -6,7 +6,7 @@ using ErrorOr;
 using Kuroe.Presentation;
 using Kuroe.Presentation.Contract;
 using Kuroe.Console.Notification;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Console.ViewModel;
 
 namespace Kuroe.Console.ViewComponent;
@@ -410,7 +410,7 @@ internal sealed class PageWindow : Window
 
         try
         {
-            await _controller.RunCommandAsync(PageCommand.SendMessage, input, _lifetime.Token)
+            await _controller.RunCommandAsync(_conversation.Composer.Submit, input, _lifetime.Token)
                 .ConfigureAwait(true);
             if (!_disposed)
             {
@@ -633,6 +633,17 @@ internal sealed class PageWindow : Window
         {
             EndBusy();
         }
+    }
+
+    /// <summary>重连或事件断档后重新读取当前页面；助手页同时重读会话历史。</summary>
+    public void Resync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _ = RunAsync(_controller.RefreshAsync(_lifetime.Token));
     }
 
     private async Task RunAsync(Task action)

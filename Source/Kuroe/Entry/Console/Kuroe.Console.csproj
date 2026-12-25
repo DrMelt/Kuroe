@@ -14,8 +14,13 @@
     <ItemGroup>
         <ProjectReference Include="..\..\Application\Contract\Kuroe.Application.Contract.csproj" />
         <ProjectReference Include="..\..\Application\Core\Kuroe.Application.csproj" />
+        <ProjectReference Include="..\..\Application\Model\Kuroe.Application.Model.csproj" />
+        <ProjectReference Include="..\..\Transport\Client\Contract\Kuroe.Transport.Client.Contract.csproj" />
+        <ProjectReference Include="..\..\Transport\Client\Local\Kuroe.Transport.Client.Local.csproj" />
+        <ProjectReference Include="..\..\Transport\Http\Client\Kuroe.Transport.Http.Client.csproj" />
         <ProjectReference Include="..\..\Presentation\Contract\Kuroe.Presentation.Contract.csproj" />
         <ProjectReference Include="..\..\Presentation\Core\Kuroe.Presentation.csproj" />
+        <ProjectReference Include="..\..\Transport\Contract\Kuroe.Transport.Contract.csproj" />
     </ItemGroup>
 
     <ItemGroup>

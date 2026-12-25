@@ -2,6 +2,7 @@ using System.Text.Json;
 using ApiHub.Contract.Models;
 using ErrorOr;
 using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Host.Ability.Runner.Llm.Tool;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Composition.CatalogModel;
@@ -9,7 +10,7 @@ using Kuroe.Host.Composition.Configuration;
 using Kuroe.Host.Composition.Pending;
 using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Kernel.Control.Contract;
-using App = Kuroe.Application.Contract;
+using App = Kuroe.Application.Model;
 
 namespace Kuroe.Application;
 
@@ -264,7 +265,8 @@ internal sealed class ApplicationSettingsPort(SettingsProvider settings) : ISett
                 entry.Name,
                 entry.Value,
                 entry.FromUserLayer,
-                entry.ValueHint))])),
+                entry.ValueHint,
+                !SettingsProvider.ResolvePath(entry.Path).IsError))])),
     ];
 
     /// <inheritdoc/>

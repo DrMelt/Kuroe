@@ -6,4 +6,7 @@
     <ItemGroup>
         <PackageReference Include="ErrorOr" />
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\Application\Model\Kuroe.Application.Model.csproj" />
+    </ItemGroup>
 </Project>

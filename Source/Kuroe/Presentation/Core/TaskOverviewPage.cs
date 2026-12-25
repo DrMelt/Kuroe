@@ -1,6 +1,7 @@
 using ErrorOr;
+using Kuroe.Transport.Client.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
 
 namespace Kuroe.Presentation;
 
@@ -8,18 +9,19 @@ namespace Kuroe.Presentation;
 /// 页面定位与分派由内容来源承担。命令按任务状态与待处理项给出，下级页为各执行详情与两个只读页。</summary>
 /// <param name="tasks">任务快照的只读查询面。</param>
 /// <param name="now">读取页面时取当前时刻，用于计算未收口执行的耗时。</param>
-public sealed class TaskOverviewPage(ITaskReader tasks, Func<DateTimeOffset> now)
+public sealed class TaskOverviewPage(IClientTasks tasks, Func<DateTimeOffset> now)
 {
     /// <summary>按任务号取一页任务概览，任务不存在时给错误段。</summary>
     /// <param name="taskKey">任务键。</param>
-    public PageDocument Read(string taskKey)
+    /// <param name="cancellationToken">取消标记。</param>
+    public async Task<PageDocument> ReadAsync(string taskKey, CancellationToken cancellationToken = default)
     {
         if (!TaskId.TryParse(taskKey, out TaskId id))
         {
             return PageFallbacks.Missing();
         }
 
-        ErrorOr<TaskSnapshot> found = tasks.Find(id);
+        ErrorOr<TaskSnapshot> found = await tasks.FindAsync(id, cancellationToken).ConfigureAwait(false);
         if (found.IsError)
         {
             return PageFallbacks.Failure(found.ErrorsOrEmptyList);

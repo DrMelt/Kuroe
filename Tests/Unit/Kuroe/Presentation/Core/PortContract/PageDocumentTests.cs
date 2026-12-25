@@ -1,4 +1,4 @@
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Presentation.Contract;
 using Xunit;
 

@@ -1,5 +1,4 @@
-using App = Kuroe.Application.Contract;
-using CoreExecutionOutputKind = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionOutputKind;
+using App = Kuroe.Application.Model;
 using CoreExecutionOutputOrigin = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionOutputOrigin;
 using CoreExecutionPortKind = Kuroe.Kernel.Execution.Contract.PortContract.ExecutionPortKind;
 using CoreExecutionReportPhase = Kuroe.Kernel.Execution.Contract.Report.ExecutionReportPhase;
@@ -100,14 +99,6 @@ internal static class ViewStates
         CoreExecutionOutputOrigin.Contract => App.ExecutionOutputOrigin.Contract,
         CoreExecutionOutputOrigin.Executor => App.ExecutionOutputOrigin.Executor,
         _ => throw new InvalidOperationException($"未知执行端口产出方 {origin}。"),
-    };
-
-    /// <summary>执行产出的形态。</summary>
-    public static App.ExecutionOutputKind Of(CoreExecutionOutputKind kind) => kind switch
-    {
-        CoreExecutionOutputKind.Ports => App.ExecutionOutputKind.Ports,
-        CoreExecutionOutputKind.Content => App.ExecutionOutputKind.Content,
-        _ => throw new InvalidOperationException($"未知执行产出形态 {kind}。"),
     };
 
     /// <summary>执行器报告给出的执行阶段。</summary>

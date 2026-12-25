@@ -1,5 +1,5 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 namespace Kuroe.Presentation;
 
@@ -53,9 +53,6 @@ public sealed class PageNavigator(IPageContent content, PageDescriptor root)
     /// <summary>当前页面的菜单项，页面段已经承担的打开目标不再重复列出。</summary>
     public IReadOnlyList<PageMenuItem> Menu => PageMenu.Of(Current, Children, Commands, SegmentTargets());
 
-    /// <summary>进入下级页面：压栈后立即读取文档。</summary>
-    public void Enter(PageDescriptor page) => EnterAsync(page).GetAwaiter().GetResult();
-
     /// <summary>异步进入下级页面。</summary>
     /// <param name="page">目标页面。</param>
     /// <param name="cancellationToken">取消标记。</param>
@@ -65,15 +62,9 @@ public sealed class PageNavigator(IPageContent content, PageDescriptor root)
         await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
-    /// <summary>刷新当前页面：重读文档。</summary>
-    public void Refresh() => RefreshAsync().GetAwaiter().GetResult();
-
     /// <summary>异步刷新当前页面。</summary>
     /// <param name="cancellationToken">取消标记。</param>
     public Task RefreshAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
-
-    /// <summary>返回上级页面：弹栈后重读上级文档，已在主菜单时保持不变。</summary>
-    public void Back() => BackAsync().GetAwaiter().GetResult();
 
     /// <summary>异步返回上级页面。</summary>
     /// <param name="cancellationToken">取消标记。</param>
@@ -102,15 +93,9 @@ public sealed class PageNavigator(IPageContent content, PageDescriptor root)
         await LoadAsync(cancellationToken).ConfigureAwait(true);
     }
 
-    /// <summary>不改变层级路径地重读当前页面，命令执行后回到原页面时调用。</summary>
-    public void Reload() => ReloadAsync().GetAwaiter().GetResult();
-
     /// <summary>异步重读当前页面。</summary>
     /// <param name="cancellationToken">取消标记。</param>
     public Task ReloadAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
-
-    /// <summary>按菜单项推进导航。返回是否退出界面。</summary>
-    public bool Apply(PageMenuItem item) => ApplyAsync(item).GetAwaiter().GetResult();
 
     /// <summary>异步按菜单项推进导航。</summary>
     /// <param name="item">菜单项。</param>
@@ -141,9 +126,6 @@ public sealed class PageNavigator(IPageContent content, PageDescriptor root)
                 return false;
         }
     }
-
-    /// <summary>首个页面也要有一次文档与标题。</summary>
-    public void Start() => StartAsync().GetAwaiter().GetResult();
 
     /// <summary>异步读取首个页面。</summary>
     /// <param name="cancellationToken">取消标记。</param>

@@ -190,11 +190,12 @@ public sealed class HostAndToolBoundaryTests
         string project = Path.Combine(KuroeRoot, "Entry", "Console", "Kuroe.Console.csproj");
         string application = Path.Combine(KuroeRoot, "Application");
         string presentation = Path.Combine(KuroeRoot, "Presentation");
+        string transport = Path.Combine(KuroeRoot, "Transport");
         IReadOnlyList<string> references = ProjectReferences(project);
 
         Assert.NotEmpty(references);
         Assert.All(references, reference => Assert.True(
-            IsUnder(reference, application) || IsUnder(reference, presentation),
+            IsUnder(reference, application) || IsUnder(reference, presentation) || IsUnder(reference, transport),
             $"{Path.GetFileNameWithoutExtension(project)} 引用了核心区域的 {reference}。"));
         Assert.Contains(
             Path.Combine(application, "Contract", "Kuroe.Application.Contract.csproj"),
@@ -204,23 +205,98 @@ public sealed class HostAndToolBoundaryTests
             references);
     }
 
-    [Fact(DisplayName = "代码接口契约不引用任何项目")]
+    [Fact(DisplayName = "代码接口契约只引用共享模型")]
     public void ApplicationContractHasNoProjectReferences()
     {
         string project = Path.Combine(KuroeRoot, "Application", "Contract", "Kuroe.Application.Contract.csproj");
+        string model = Path.Combine(KuroeRoot, "Application", "Model", "Kuroe.Application.Model.csproj");
 
-        Assert.Empty(ProjectReferences(project));
+        IReadOnlyList<string> references = ProjectReferences(project);
+        Assert.Equal([model], references);
     }
 
-    [Fact(DisplayName = "网络接口只引用代码接口")]
-    public void ServerReferencesOnlyTheCodeInterface()
+    [Fact(DisplayName = "客户端契约只引用共享模型")]
+    public void ClientContractReferencesOnlyTheSharedModel()
     {
-        string server = Path.Combine(KuroeRoot, "Server", "Core", "Kuroe.Server.csproj");
+        string project = Path.Combine(KuroeRoot, "Transport", "Client", "Contract", "Kuroe.Transport.Client.Contract.csproj");
+        string model = Path.Combine(KuroeRoot, "Application", "Model", "Kuroe.Application.Model.csproj");
+
+        Assert.Equal([model], ProjectReferences(project));
+    }
+
+    [Fact(DisplayName = "客户端本地实现只引用客户端契约与代码接口")]
+    public void ClientLocalReferencesOnlyClientContractAndApplication()
+    {
+        string project = Path.Combine(KuroeRoot, "Transport", "Client", "Local", "Kuroe.Transport.Client.Local.csproj");
+        string clientContract = Path.Combine(KuroeRoot, "Transport", "Client", "Contract");
+        string applicationContract = Path.Combine(KuroeRoot, "Application", "Contract");
+        string applicationModel = Path.Combine(KuroeRoot, "Application", "Model");
+
+        ReferencesStayUnder(
+            project,
+            "Kuroe.Transport.Client.Local",
+            "客户端契约与代码接口契约和共享模型",
+            clientContract,
+            applicationContract,
+            applicationModel);
+    }
+
+    [Fact(DisplayName = "传输客户端适配只引用客户端契约、共享模型、传输契约与协议")]
+    public void TransportClientReferencesOnlyClientContractModelAndTransport()
+    {
+        string client = Path.Combine(KuroeRoot, "Transport", "Http", "Client", "Kuroe.Transport.Http.Client.csproj");
+        string clientContract = Path.Combine(KuroeRoot, "Transport", "Client", "Contract");
+        string model = Path.Combine(KuroeRoot, "Application", "Model");
+        string transportContract = Path.Combine(KuroeRoot, "Transport", "Contract");
+        string protocol = Path.Combine(KuroeRoot, "Transport", "Http", "Protocol");
+        IReadOnlyList<string> references = ProjectReferences(client);
+
+        Assert.NotEmpty(references);
+        Assert.All(references, reference =>
+            Assert.True(
+                IsUnder(reference, clientContract)
+                    || IsUnder(reference, model)
+                    || IsUnder(reference, transportContract)
+                    || IsUnder(reference, protocol),
+                $"{client} 引用了 {reference}。"));
+        Assert.DoesNotContain(
+            references,
+            reference => IsUnder(reference, Path.Combine(KuroeRoot, "Transport", "Http", "Server")));
+        Assert.DoesNotContain(
+            references,
+            reference => IsUnder(reference, Path.Combine(KuroeRoot, "Transport", "Client", "Local")));
+    }
+
+    [Fact(DisplayName = "传输服务端适配只引用代码接口与协议")]
+    public void TransportServerReferencesOnlyTheCodeInterfaceAndProtocol()
+    {
+        string server = Path.Combine(KuroeRoot, "Transport", "Http", "Server", "Kuroe.Transport.Http.Server.csproj");
         string application = Path.Combine(KuroeRoot, "Application");
+        string protocol = Path.Combine(KuroeRoot, "Transport", "Http", "Protocol");
+        string applicationCore = Path.Combine(KuroeRoot, "Application", "Core");
 
         Assert.NotEmpty(ProjectReferences(server));
         Assert.All(ProjectReferences(server), reference =>
-            Assert.True(IsUnder(reference, application), $"{server} 引用了 {reference}。"));
+            Assert.True(
+                IsUnder(reference, application) || IsUnder(reference, protocol),
+                $"{server} 引用了 {reference}。"));
+        Assert.DoesNotContain(
+            ProjectReferences(server),
+            reference => IsUnder(reference, applicationCore));
+    }
+
+    [Fact(DisplayName = "服务端入口只引用代码接口与传输服务端适配")]
+    public void ServerEntryReferencesOnlyTheCodeInterfaceAndTransportServer()
+    {
+        string server = Path.Combine(KuroeRoot, "Entry", "Server", "Kuroe.Server.csproj");
+        string application = Path.Combine(KuroeRoot, "Application");
+        string transportServer = Path.Combine(KuroeRoot, "Transport", "Http", "Server");
+
+        Assert.NotEmpty(ProjectReferences(server));
+        Assert.All(ProjectReferences(server), reference =>
+            Assert.True(
+                IsUnder(reference, application) || IsUnder(reference, transportServer),
+                $"{server} 引用了 {reference}。"));
     }
 
     [Fact(DisplayName = "展示契约与展示层只引用代码接口与契约层")]
@@ -228,12 +304,15 @@ public sealed class HostAndToolBoundaryTests
     {
         string contract = Path.Combine(KuroeRoot, "Presentation", "Contract", "Kuroe.Presentation.Contract.csproj");
         string core = Path.Combine(KuroeRoot, "Presentation", "Core", "Kuroe.Presentation.csproj");
-        string applicationContract = Path.Combine(KuroeRoot, "Application", "Contract");
+        string clientContract = Path.Combine(KuroeRoot, "Transport", "Client", "Contract");
+        string model = Path.Combine(KuroeRoot, "Application", "Model");
 
         Assert.All(ProjectReferences(contract), reference =>
-            Assert.True(IsUnder(reference, applicationContract), $"{contract} 引用了 {reference}。"));
+            Assert.True(IsUnder(reference, model), $"{contract} 引用了 {reference}。"));
         Assert.All(ProjectReferences(core), reference =>
-            Assert.True(IsUnder(reference, applicationContract) || IsUnder(reference, Path.Combine(KuroeRoot, "Presentation", "Contract")), $"{core} 引用了 {reference}。"));
+            Assert.True(
+                IsUnder(reference, clientContract) || IsUnder(reference, model) || IsUnder(reference, Path.Combine(KuroeRoot, "Presentation", "Contract")),
+                $"{core} 引用了 {reference}。"));
     }
 
     [Fact(DisplayName = "命令行入口不引用流程实现与描述契约")]

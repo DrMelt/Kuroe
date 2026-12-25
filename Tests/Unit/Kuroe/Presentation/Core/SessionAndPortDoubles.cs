@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Application.Model;
 using Kuroe.Application.Contract;
 using Kuroe.Presentation.Contract;
 
@@ -91,7 +92,8 @@ internal sealed class StubPageContent : IPageContent
     public const string Line = "页面内容替身。";
 
     /// <inheritdoc/>
-    public PageDocument Read(PagePath path) => PageDocument.Text([PageLine.Plain(Line)]);
+    public Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default) =>
+        Task.FromResult(PageDocument.Text([PageLine.Plain(Line)]));
 }
 
 /// <summary>交付端口替身：记下每次交付的参数，按用例给出的错误集合返回，没有给出即交付成立。</summary>
@@ -623,12 +625,15 @@ internal sealed class RecordingCommands : IPageCommandPort
     public PageCommandOutcome Outcome { get; set; } = PageCommandOutcome.Stay;
 
     /// <inheritdoc/>
-    public PageCommandOutcome Execute(PageCommandKind command, PageCommandContext context)
+    public Task<PageCommandOutcome> ExecuteAsync(
+        PageCommandKind command,
+        PageCommandContext context,
+        CancellationToken cancellationToken = default)
     {
         Calls.Add(new Call(command, context));
         After?.Invoke();
 
-        return Outcome;
+        return Task.FromResult(Outcome);
     }
 
     /// <summary>一次命令调用的参数：命令标识与命令上下文。</summary>

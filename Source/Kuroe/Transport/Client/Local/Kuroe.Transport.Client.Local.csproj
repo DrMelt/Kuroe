@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Contract\Kuroe.Transport.Client.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Application\Contract\Kuroe.Application.Contract.csproj" />
+        <ProjectReference Include="..\..\..\Application\Model\Kuroe.Application.Model.csproj" />
+    </ItemGroup>
+
+</Project>

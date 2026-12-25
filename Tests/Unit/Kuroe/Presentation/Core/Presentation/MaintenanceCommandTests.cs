@@ -1,6 +1,7 @@
 using ErrorOr;
+using Kuroe.Transport.Client.Contract;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 
 using Xunit;
 
@@ -173,10 +174,76 @@ public sealed class MaintenanceCommandTests
         RecordingOutput confirmed = new();
         TaskCommandRouter accepting = Router(accepted, confirmed, assistant: assistant);
 
-        accepting.Execute(PageCommandKind.DeleteSession, new PageCommandContext { Page = AssistantPage });
+        PageCommandOutcome outcome = accepting.Execute(PageCommandKind.DeleteSession, new PageCommandContext { Page = AssistantPage });
 
         Assert.Contains("delete", assistant.Calls);
         Assert.Equal((AssistantResults.Deleted, Tone.Success), Assert.Single(confirmed.Lines));
+        Assert.Equal(PageCommandDisposition.Back, outcome.Disposition);
+        Assert.Equal(1, outcome.Levels);
+    }
+
+    [Fact(DisplayName = "会话标识不合法时写错误行且不调用会话端口")]
+    public void MalformedSessionSubjectReportsAnError()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
+
+        router.Execute(
+            PageCommandKind.SendMessage,
+            new PageCommandContext { Page = AssistantPage, Subject = "不是会话标识", Text = "你好" });
+
+        Assert.DoesNotContain("send", assistant.Calls);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Error);
+        Assert.DoesNotContain(output.Lines, line => line.Tone == Tone.Success);
+    }
+
+    [Fact(DisplayName = "读会话列表失败时选择会话写错误行而不当空列表")]
+    public void SessionListFailureIsReported()
+    {
+        IClientSession session = FailingClient.Of(new FailingClientPorts
+        {
+            DialogueAllErrors = [Error.Failure("Stub.DialogueList", "会话列表不可用。")],
+        });
+        RecordingOutput output = new();
+        TaskCommandRouter router = new(session, new ScriptedInteraction(), new DiagnosticsReport(output));
+
+        router.Execute(PageCommandKind.SelectSession, new PageCommandContext { Page = AssistantPage.Append(PageNames.SessionList) });
+
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Error && line.Text.Contains("会话列表不可用。", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "读会话失败时发送与删除都写错误行")]
+    public void ActiveSessionFailureIsReported()
+    {
+        IClientSession session = FailingClient.Of(new FailingClientPorts
+        {
+            DialogueActiveErrors = [Error.Failure("Stub.DialogueActive", "当前会话不可用。")],
+        });
+        RecordingOutput output = new();
+        TaskCommandRouter router = new(session, new ScriptedInteraction(), new DiagnosticsReport(output));
+
+        router.Execute(PageCommandKind.SendMessage, new PageCommandContext { Page = AssistantPage, Text = "你好" });
+        router.Execute(PageCommandKind.DeleteSession, new PageCommandContext { Page = AssistantPage });
+
+        Assert.Equal(2, output.Lines.Count(line => line.Tone == Tone.Error && line.Text.Contains("当前会话不可用。", StringComparison.Ordinal)));
+    }
+
+    [Fact(DisplayName = "读目录失败时切换模型与注销模型写错误行而不给假空的注册指引")]
+    public void CatalogReadFailureIsReported()
+    {
+        IClientSession session = FailingClient.Of(new FailingClientPorts
+        {
+            CatalogReadErrors = [Error.Failure("Stub.CatalogRead", "目录不可用。")],
+        });
+        RecordingOutput output = new();
+        TaskCommandRouter router = new(session, new ScriptedInteraction(), new DiagnosticsReport(output));
+
+        router.Execute(PageCommandKind.SwitchModel, new PageCommandContext { Page = AssistantPage });
+        router.Execute(PageCommandKind.RemoveModel, new PageCommandContext { Page = CatalogPage });
+
+        Assert.Equal(2, output.Lines.Count(line => line.Tone == Tone.Error && line.Text.Contains("目录不可用。", StringComparison.Ordinal)));
+        Assert.DoesNotContain(output.Lines, line => line.Text == CatalogResults.RegisterModel());
     }
 
     [Fact(DisplayName = "新建会话成功写一行结果，模型未选择时给错误行与选择指引")]
@@ -353,7 +420,7 @@ public sealed class MaintenanceCommandTests
 
         Assert.Empty(catalog.Calls);
         Assert.Empty(interaction.SecretAsks);
-        Assert.Empty(output.Lines);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Error);
     }
 
     [Fact(DisplayName = "导出目录取消读入即不调用端口，失败时写错误行与指引")]
@@ -907,13 +974,14 @@ public sealed class MaintenanceCommandTests
         StubCatalogPort? catalog = null,
         StubSettingsPort? settings = null) =>
         new(
-            new StubPendingDelivery(),
-            new StubTaskActions(),
-            new StubFlowTemplates(),
-            library ?? new StubFlowLibrary(),
+            TestClient.Of(
+                new StubPendingDelivery(),
+                new StubTaskActions(),
+                new StubFlowTemplates(),
+                library ?? new StubFlowLibrary(),
+                assistant ?? new StubAssistantSessions(),
+                catalog ?? new StubCatalogPort(),
+                settings ?? new StubSettingsPort()),
             interaction,
-            new DiagnosticsReport(output),
-            assistant ?? new StubAssistantSessions(),
-            catalog ?? new StubCatalogPort(),
-            settings ?? new StubSettingsPort());
+            new DiagnosticsReport(output));
 }

@@ -1,5 +1,5 @@
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Xunit;
 
 namespace Kuroe.Presentation.Tests.Navigation;
@@ -236,15 +236,12 @@ public sealed class PageNavigatorTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageDocument Read(PagePath path) => PageDocument.Text([new PageLine(path.Title, Tone.Normal)]);
-
-        /// <inheritdoc/>
         public async Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
         {
             await Task.Yield();
             Reads++;
 
-            return Read(path);
+            return PageDocument.Text([new PageLine(path.Title, Tone.Normal)]);
         }
     }
 
@@ -252,7 +249,7 @@ public sealed class PageNavigatorTests
     private sealed class ThrowingContent : IPageContent
     {
         /// <inheritdoc/>
-        public PageDocument Read(PagePath path) => throw new InvalidOperationException("读取失败。");
+        public Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default) => throw new InvalidOperationException("读取失败。");
     }
 
     /// <summary>记录读取次数并给出可替换命令、快照、下级页与页名的内容来源。</summary>
@@ -277,17 +274,17 @@ public sealed class PageNavigatorTests
         public int Reads { get; private set; }
 
         /// <inheritdoc/>
-        public PageDocument Read(PagePath path)
+        public Task<PageDocument> ReadAsync(PagePath path, CancellationToken cancellationToken = default)
         {
             Reads++;
 
-            return PageDocument.Text([new PageLine(path.Title, Tone.Normal)]) with
+            return System.Threading.Tasks.Task.FromResult(PageDocument.Text([new PageLine(path.Title, Tone.Normal)]) with
             {
                 Commands = Commands,
                 Context = new PageCommandContext { Task = Task, Execution = Execution },
                 Children = Children,
                 Name = Names.GetValueOrDefault(path.Keys[^1]),
-            };
+            });
         }
     }
 }

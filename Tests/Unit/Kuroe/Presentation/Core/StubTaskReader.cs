@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Application.Model;
 using Kuroe.Application.Contract;
 
 namespace Kuroe.Presentation.Tests;

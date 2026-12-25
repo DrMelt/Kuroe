@@ -1,5 +1,6 @@
 using ErrorOr;
 using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Host.Assistant.Dialogue;
 using CoreRecordChange = Kuroe.Kernel.TaskModel.Presentation.Contract.ProcessRecordChange;
 

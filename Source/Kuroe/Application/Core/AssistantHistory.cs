@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Host.Assistant.Dialogue;
 

@@ -1,28 +1,28 @@
 using ErrorOr;
 using Terminal.Gui.App;
 using Kuroe.Presentation;
-using Kuroe.Console.Notification;
 using Kuroe.Presentation.Contract;
-using Kuroe.Application.Contract;
+using Kuroe.Transport.Client.Contract;
+using Kuroe.Application.Model;
+using Kuroe.Console.Notification;
 using Kuroe.Console.ViewComponent;
 
 namespace Kuroe.Console;
 
-/// <summary>全屏界面的真实实现：由会话构造，建立 Terminal.Gui 实例并初始化，运行页面容器后释放。
-/// 会话的后台通知只经界面线程投递端口入队，界面占用期间排队，界面空闲或离开页面时冲刷，不直接写屏幕。
-/// 启动提示与恢复错误先进入通知队列，页面初始化后按轮次显示。页命令路由与集中诊断出口在此装配。</summary>
+/// <summary>全屏界面的真实实现：由客户端会话构造，建立 Terminal.Gui 实例并初始化，运行页面容器后释放。
+/// 客户端会话的后台通知只经界面线程投递端口入队，页面初始化后按轮次显示。</summary>
 internal sealed class TerminalGuiShell : ITuiShell
 {
-    private readonly IKuroeSession _session;
+    private readonly IClientSession _session;
     private readonly IApplication _application;
     private readonly UiDispatcher _dispatcher;
     private readonly OutputView _output;
     private readonly NoticeInbox _inbox;
     private readonly PageWindow _root;
 
-    /// <param name="session">会话，交出页面内容来源、各能力端口与两类后台通知。</param>
+    /// <param name="session">客户端会话。</param>
     /// <param name="startupNotices">启动提示与恢复错误。</param>
-    public TerminalGuiShell(IKuroeSession session, IReadOnlyList<Error> startupNotices)
+    public TerminalGuiShell(IClientSession session, IReadOnlyList<Error> startupNotices)
     {
         _session = session;
         TuiPreferences preferences = TuiPreferences.FromEnvironment();
@@ -36,16 +36,7 @@ internal sealed class TerminalGuiShell : ITuiShell
             NoticeQueue notices = new(_output);
             TuiInteractionPort interaction = new(_application);
             DiagnosticsReport diagnostics = new(_output);
-            IPageCommandPort commands = new TaskCommandRouter(
-                session.Delivery,
-                session.Actions,
-                session.Flows,
-                session.Library,
-                interaction,
-                diagnostics,
-                session.Assistant,
-                session.Catalog,
-                session.Settings);
+            IPageCommandPort commands = new TaskCommandRouter(session, interaction, diagnostics);
             _inbox = new NoticeInbox(_dispatcher, notices);
             foreach (Error notice in startupNotices)
             {
@@ -63,10 +54,12 @@ internal sealed class TerminalGuiShell : ITuiShell
                 preferences);
             root = _root;
             _output.Attach(_root.Sink);
-            session.Notified += OnNotice;
+            session.NoticeReceived += OnNotice;
             session.TurnCompleted += OnTurnCompleted;
             session.TaskChanged += OnTaskChanged;
             session.StreamChanged += OnStreamChanged;
+            session.ResyncRequired += OnResyncRequired;
+            session.ConnectionChanged += OnConnectionChanged;
         }
         catch
         {
@@ -76,7 +69,7 @@ internal sealed class TerminalGuiShell : ITuiShell
         }
     }
 
-    /// <summary>运行页面容器，返回即界面结束。页面循环的异常在界面结束后交给启动器。</summary>
+    /// <inheritdoc/>
     public void Run()
     {
         _application.Run(_root);
@@ -87,34 +80,48 @@ internal sealed class TerminalGuiShell : ITuiShell
         }
     }
 
-    /// <summary>先摘掉通知订阅，再释放页面容器，最后释放应用实例。</summary>
+    /// <inheritdoc/>
     public void Dispose()
     {
-        _session.Notified -= OnNotice;
+        _session.NoticeReceived -= OnNotice;
         _session.TurnCompleted -= OnTurnCompleted;
         _session.TaskChanged -= OnTaskChanged;
         _session.StreamChanged -= OnStreamChanged;
+        _session.ResyncRequired -= OnResyncRequired;
+        _session.ConnectionChanged -= OnConnectionChanged;
         _output.Detach();
         _root.Dispose();
         _application.Dispose();
     }
 
-    /// <summary>后台通知只交出投递动作，入队与上屏都发生在界面线程。</summary>
     private void OnNotice(ExecutionNotice notice) =>
         _inbox.Post(new Notice(notice.Text, ToneTable.Of(notice.Level)));
 
-    /// <summary>任务变化只交出投递动作，相关性判断与重读都发生在界面线程。</summary>
     private void OnTaskChanged(TaskId task) =>
         _dispatcher.Post(() => _root.TaskChanged(task));
 
-    /// <summary>会话流式更新只交出投递动作，过滤与状态更新都发生在界面线程。</summary>
     private void OnStreamChanged(DialogueStreamUpdate update) =>
         _dispatcher.Post(() => _root.StreamChanged(update));
 
-    /// <summary>后台轮次结束也只在界面线程入队一行，成功与失败各取展示层给出的一句与色调。</summary>
     private void OnTurnCompleted(DialogueTurnArrival arrival)
     {
         (string text, Tone tone) = AssistantResults.TurnNotice(arrival);
         _inbox.Post(new Notice(text, tone), _root.CompleteTurn);
     }
+
+    private void OnResyncRequired() =>
+        _dispatcher.Post(_root.Resync);
+
+    private void OnConnectionChanged(ClientConnectionChange change) =>
+        _dispatcher.Post(() =>
+        {
+            if (change.State == ClientConnectionState.Reconnecting)
+            {
+                _inbox.Post(new Notice("连接中断，正在重连。", Tone.Warning));
+            }
+            else if (change.State == ClientConnectionState.Connected)
+            {
+                _inbox.Post(new Notice("连接已恢复。", Tone.Success));
+            }
+        });
 }

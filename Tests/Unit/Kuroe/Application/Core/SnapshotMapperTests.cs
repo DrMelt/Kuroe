@@ -7,7 +7,7 @@ using Kuroe.Kernel.Execution.Contract.Report;
 using Kuroe.Kernel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Xunit;
-using App = Kuroe.Application.Contract;
+using App = Kuroe.Application.Model;
 using CoreExecutionSnapshot = Kuroe.Kernel.Execution.Contract.State.ExecutionSnapshot;
 using CoreTaskSnapshot = Kuroe.Kernel.TaskModel.Presentation.Contract.TaskSnapshot;
 

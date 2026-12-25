@@ -184,7 +184,7 @@ public sealed class PresentationBoundaryTests
         Assert.Contains("ExecutionReportDecoders.Register(composition.ReportDecoders)", assembly, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "代码接口契约不依赖内核且只引用错误库")]
+    [Fact(DisplayName = "代码接口契约不依赖内核且只引用错误库与共享模型")]
     public void ApplicationContractReferencesNoProjects()
     {
         string project = Path.Combine(
@@ -192,8 +192,9 @@ public sealed class PresentationBoundaryTests
             "Application",
             "Contract",
             "Kuroe.Application.Contract.csproj");
+        string model = Path.Combine(KuroeRoot, "Application", "Model", "Kuroe.Application.Model.csproj");
 
-        Assert.Empty(ProjectReferences(project));
+        Assert.Equal([model], ProjectReferences(project));
         string[] files = [.. Directory.EnumerateFiles(DirectoryOf(project), "*.cs")];
         Assert.NotEmpty(files);
         foreach (string file in files)
@@ -219,19 +220,21 @@ public sealed class PresentationBoundaryTests
             "Presentation",
             "Core",
             "Kuroe.Presentation.csproj");
-        string applicationContract = Path.Combine(KuroeRoot, "Application", "Contract");
+        string clientContract = Path.Combine(KuroeRoot, "Transport", "Client", "Contract");
+        string model = Path.Combine(KuroeRoot, "Application", "Model");
         string presentationContract = Path.Combine(KuroeRoot, "Presentation", "Contract");
 
         ReferencesStayUnder(
             contractProject,
             "Kuroe.Presentation.Contract",
-            "代码接口契约",
-            applicationContract);
+            "共享模型",
+            model);
         ReferencesStayUnder(
             coreProject,
             "Kuroe.Presentation",
-            "代码接口与展示契约",
-            applicationContract,
+            "客户端契约、共享模型与展示契约",
+            clientContract,
+            model,
             presentationContract);
         foreach (string project in new[] { contractProject, coreProject })
         {

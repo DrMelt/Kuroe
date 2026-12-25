@@ -1,4 +1,4 @@
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Xunit;
 
 namespace Kuroe.Application.Tests;
@@ -28,12 +28,11 @@ public sealed class ViewStatesTests
         AssertAll<Kernel.Execution.Contract.Notice.NoticeLevel, NoticeLevel>(ViewStates.Of);
     }
 
-    [Fact(DisplayName = "执行端口种类、产出方、产出形态与报告阶段逐成员按名称映射")]
+    [Fact(DisplayName = "执行端口种类、产出方与报告阶段逐成员按名称映射")]
     public void ExecutionKindsMapByName()
     {
         AssertAll<Kernel.Execution.Contract.PortContract.ExecutionPortKind, ExecutionPortKind>(ViewStates.Of);
         AssertAll<Kernel.Execution.Contract.PortContract.ExecutionOutputOrigin, ExecutionOutputOrigin>(ViewStates.Of);
-        AssertAll<Kernel.Execution.Contract.PortContract.ExecutionOutputKind, ExecutionOutputKind>(ViewStates.Of);
         AssertAll<Kernel.Execution.Contract.Report.ExecutionReportPhase, ExecutionReportPhase>(ViewStates.Of);
     }
 

@@ -1,4 +1,4 @@
-using Kuroe.Application.Contract;
+using Kuroe.Application.Model;
 using Kuroe.Presentation.Contract;
 
 namespace Kuroe.Presentation;
@@ -362,24 +362,7 @@ public static class ProcessTimeline
 
     /// <summary>把最终产出拆成逐端口条目，文本产出映射为内容端口。</summary>
     private static IReadOnlyList<OutputEntry> OutputEntries(ExecutionSnapshot execution) =>
-        execution.Output switch
-        {
-            null => [],
-            { Kind: ExecutionOutputKind.Content } output =>
-            [
-                new OutputEntry(
-                    ExecutionOutputPorts.Content,
-                    ExecutionPortKind.Text,
-                    Fires: true,
-                    "流程",
-                    output.Content,
-                    []),
-            ],
-            { Values: var values } =>
-            [
-                .. values.Select(value => OutputEntryOf(execution, value)),
-            ],
-        };
+        [.. execution.OutputValues.Select(value => OutputEntryOf(execution, value))];
 
     private static OutputEntry OutputEntryOf(ExecutionSnapshot execution, ExecutionOutputValue value)
     {

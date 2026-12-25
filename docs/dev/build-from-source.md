@@ -50,7 +50,7 @@ dotnet run --project Source/Kuroe/Entry/Cli -- <命令> -d <工作目录>
 ### Kuroe.Server
 
 ```powershell
-dotnet run --project Source/Kuroe/Server/Core -- -d <工作目录> [--url <监听地址>]
+dotnet run --project Source/Kuroe/Entry/Server -- -d <工作目录> [--url <监听地址>]
 ```
 
 默认监听 `http://127.0.0.1:9680`，可用 `--url` 或环境变量 `KUROE_SERVER_URL` 覆盖；接口提供任务、执行、等待交付、流程、会话、目录、设置、工具与事件流，见 [HTTP 接口](../user/server/http-api.md)。
@@ -74,7 +74,7 @@ dotnet publish Source/Kuroe/Entry/Cli -c Release -p:UseAppHost=false -o <输出�
 ### Server 发布
 
 ```powershell
-dotnet publish Source/Kuroe/Server/Core -c Release -p:UseAppHost=false -o <输出目录>
+dotnet publish Source/Kuroe/Entry/Server -c Release -p:UseAppHost=false -o <输出目录>
 ```
 
 Console、CLI 与 Server 可以发布到各自目录，Console 与 Server 的产物包含 `source/`，CLI 的产物不含 `source/`，见[导出资料](../user/reference/tools/source.md)。发布前会删除输出目录下的 `source/`，按本次构建重新生成；同一目录重复发布不会保留上次导出的文件。产物形态、目标机要求与工作目录见[安装与运行](../user/usage/install-and-run.md)。
