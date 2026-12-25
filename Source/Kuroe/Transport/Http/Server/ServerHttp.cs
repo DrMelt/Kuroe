@@ -20,8 +20,8 @@ internal static class ServerHttp
             ? new ExecutionId(value)
             : ServerErrors.InvalidExecutionId();
 
-    /// <summary>取路径里从末段起的第 N 段并按原始请求解码一次，保留名称里的斜杠与百分号。</summary>
-    public static string RouteSegment(HttpContext context, int fromEnd)
+    /// <summary>还原本段路由名称：按请求路径解码一次，保留名称里的斜杠与百分号；路径缺段时退回绑定值。</summary>
+    public static string RouteName(HttpContext context, string value, int fromEnd)
     {
         string target = context.Features.Get<IHttpRequestFeature>()?.RawTarget ?? string.Empty;
         if (string.IsNullOrEmpty(target))
@@ -37,7 +37,7 @@ internal static class ServerHttp
 
         string[] segments = target.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
-        return Uri.UnescapeDataString(segments[^fromEnd]);
+        return segments.Length >= fromEnd ? Uri.UnescapeDataString(segments[^fromEnd]) : value;
     }
 
     /// <summary>取必填查询参数，缺失或空白时抛出请求错误。</summary>

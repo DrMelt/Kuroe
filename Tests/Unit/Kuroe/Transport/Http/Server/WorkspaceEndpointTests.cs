@@ -304,11 +304,15 @@ public sealed class WorkspaceEndpointTests
         HttpResponseMessage percent = await server.PostAsync(
             "/api/catalog/models/a%25b/select",
             Body("{}"));
+        HttpResponseMessage keyed = await server.PostAsync(
+            "/api/catalog/providers/a%2Fb/key",
+            Body("""{"credential":"k"}"""));
 
         Assert.Equal(HttpStatusCode.OK, select.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
         Assert.Equal(HttpStatusCode.OK, percent.StatusCode);
-        Assert.Equal(["a/b?c#d", "a/b", "a%b"], catalog.Arguments);
+        Assert.Equal(HttpStatusCode.NoContent, keyed.StatusCode);
+        Assert.Equal(["a/b?c#d", "a/b", "a%b", "a/b", "k"], catalog.Arguments);
     }
 
     [Fact(DisplayName = "目录动作的错误按种类折算状态码")]

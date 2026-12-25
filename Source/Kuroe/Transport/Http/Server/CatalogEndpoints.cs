@@ -24,16 +24,16 @@ internal static class CatalogEndpoints
                 ServerHttp.RequiredString(root, "endpoint"),
                 ServerHttp.RequiredString(root, "credential")));
         });
-        app.MapPost("/api/catalog/providers/{provider}/key", async (HttpContext context) =>
+        app.MapPost("/api/catalog/providers/{provider}/key", async (HttpContext context, string provider) =>
         {
             using JsonDocument body = await ServerHttp.ReadBody(context);
 
             await ServerHttp.WriteSuccess(context, session.Catalog.SetProviderKey(
-                ServerHttp.RouteSegment(context, 2),
+                ServerHttp.RouteName(context, provider, 2),
                 ServerHttp.RequiredString(body.RootElement, "credential")));
         });
-        app.MapDelete("/api/catalog/providers/{provider}", async (HttpContext context) =>
-            await ServerHttp.WriteSuccess(context, session.Catalog.RemoveProvider(ServerHttp.RouteSegment(context, 1))));
+        app.MapDelete("/api/catalog/providers/{provider}", async (HttpContext context, string provider) =>
+            await ServerHttp.WriteSuccess(context, session.Catalog.RemoveProvider(ServerHttp.RouteName(context, provider, 1))));
         app.MapPost("/api/catalog/models", async context =>
         {
             using JsonDocument body = await ServerHttp.ReadBody(context);
@@ -56,9 +56,9 @@ internal static class CatalogEndpoints
 
             await ServerHttp.WriteJson(context, TransportJson.Selection(unselected.Value));
         });
-        app.MapDelete("/api/catalog/models/{model}", async (HttpContext context) =>
+        app.MapDelete("/api/catalog/models/{model}", async (HttpContext context, string model) =>
         {
-            ErrorOr<ModelRemovalView> removed = session.Catalog.RemoveModel(ServerHttp.RouteSegment(context, 1));
+            ErrorOr<ModelRemovalView> removed = session.Catalog.RemoveModel(ServerHttp.RouteName(context, model, 1));
             if (removed.IsError)
             {
                 await ServerHttp.WriteErrors(context, removed.ErrorsOrEmptyList);
@@ -68,9 +68,9 @@ internal static class CatalogEndpoints
 
             await ServerHttp.WriteJson(context, TransportJson.Removal(removed.Value));
         });
-        app.MapPost("/api/catalog/models/{model}/select", async (HttpContext context) =>
+        app.MapPost("/api/catalog/models/{model}/select", async (HttpContext context, string model) =>
         {
-            ErrorOr<ModelSelectionView> selected = session.Catalog.SelectModel(ServerHttp.RouteSegment(context, 2));
+            ErrorOr<ModelSelectionView> selected = session.Catalog.SelectModel(ServerHttp.RouteName(context, model, 2));
             if (selected.IsError)
             {
                 await ServerHttp.WriteErrors(context, selected.ErrorsOrEmptyList);
