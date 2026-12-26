@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 using ErrorOr;
 
 namespace Kuroe.Application.Model;
@@ -82,11 +84,11 @@ public sealed record ExecutionOutputCache
 {
     /// <summary>契约段：由执行契约交回的端口值。</summary>
     public IReadOnlyDictionary<PortName, ExecutionOutputValue> ContractOutputs { get; init; } =
-        new Dictionary<PortName, ExecutionOutputValue>();
+        FrozenDictionary<PortName, ExecutionOutputValue>.Empty;
 
     /// <summary>执行器段：由执行器直接产出的端口值。</summary>
     public IReadOnlyDictionary<PortName, ExecutionOutputValue> ExecutorOutputs { get; init; } =
-        new Dictionary<PortName, ExecutionOutputValue>();
+        FrozenDictionary<PortName, ExecutionOutputValue>.Empty;
 
     /// <summary>没有任何已产出端口的缓存。</summary>
     public static ExecutionOutputCache Empty { get; } = new();

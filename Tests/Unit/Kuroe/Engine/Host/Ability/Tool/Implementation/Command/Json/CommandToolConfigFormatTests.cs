@@ -18,7 +18,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Command.Json.Tests;
 /// <summary>命令工具配置格式：解释与装配校验，条目不合法时一次给出全部错误。</summary>
 public sealed class CommandToolConfigFormatTests
 {
-    private static readonly string[] values = ["src/secret/token.txt"];
+    private static readonly string[] SecretPaths = ["src/secret/token.txt"];
 
     private readonly CommandToolConfigFormat _format = new();
 
@@ -262,7 +262,7 @@ public sealed class CommandToolConfigFormatTests
         Assert.Equal("array", Property(loaded.Value[0], "paths").GetProperty("type").GetString());
 
         ToolFunction tool = loaded.Value[0].Create(EmptyBinding());
-        ErrorOr<ToolPayload> denied = tool.Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = values }));
+        ErrorOr<ToolPayload> denied = tool.Invoke(new ToolCallArguments(new Dictionary<string, object?> { ["paths"] = SecretPaths }));
 
         denied.AssertErrorCode(ToolErrorCodes.Path);
         Assert.Contains("黑名单", denied.FirstError.Description, StringComparison.Ordinal);

@@ -102,7 +102,7 @@ internal static class LlmExecutionDataCodec
 [JsonSerializable(typeof(LlmExecutionDataPayload))]
 internal sealed partial class LlmExecutionDataJson : JsonSerializerContext
 {
-    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default));
 
     /// <summary>写侧选项。</summary>
     internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;

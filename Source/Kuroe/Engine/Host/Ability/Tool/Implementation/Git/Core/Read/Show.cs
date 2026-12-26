@@ -19,7 +19,7 @@ internal static class Show
     private const string FirstParent = "firstParent";
 
     /// <summary>函数定义与模板：git show [--stat] [--first-parent] {revision} [-- paths]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/Show"),
         "查看一个提交的说明与改动；可只看统计或限定路径。",
         [

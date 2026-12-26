@@ -24,7 +24,7 @@ internal static class Rebase
     /// <summary>函数定义与模板：git -c core.editor=: rebase [--autostash] [upstream] [--abort | --continue | --skip]。
     /// core.editor 固定为 :，进程非交互，继续变基时不打开编辑器。upstream 与 abort、continue、skip 互斥；
     /// autostash 也不能与 abort、continue、skip 同时给出，收尾模式只带自己的开关。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/branch/Rebase"),
         "把当前分支的提交变基到上游；可中止、继续或跳过一次进行中的变基。",
         [

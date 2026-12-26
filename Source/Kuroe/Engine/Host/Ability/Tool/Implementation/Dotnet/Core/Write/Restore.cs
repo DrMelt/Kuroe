@@ -10,7 +10,7 @@ internal static class Restore
     private const string Project = "project";
 
     /// <summary>函数定义与模板：dotnet restore {project} --nologo。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/Restore"),
         "还原项目的包依赖。",
         [CommandToolParameter.Path(new ToolName(Project), "项目、解决方案或目录路径，缺省在路径基准目录里查找")],

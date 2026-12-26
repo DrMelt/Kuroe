@@ -38,6 +38,7 @@
 | 流程提交与恢复 | `IFlowSubmission`、`IFlowStateBinder` |
 | 流程模板 | `IFlowTemplateSource`、`IFlowTemplateCatalog` |
 | 节点类型 | `INodeTypeDescription`、`INodeTypeValidation`、`INodeType` |
+| 端口类型 | `IPortTypeRegistry`、`PortTypeRegistry`、`PortType`、`GraphFlowOptions.RegisterPortTypes` |
 | 工具 | `IToolSource`、`IToolConfigFormat`、`IToolContractCatalog` |
 
 ## 节点与工具的接入

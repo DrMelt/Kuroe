@@ -20,7 +20,7 @@ public static class AssistantLines
     public const string WaitingInput = "等待输入";
 
     /// <summary>会话忙碌时的状态说明，取共享表现层里运行状态的同一文案。</summary>
-    public static readonly string Busy = Labels.Of(TaskState.Running);
+    public static string Busy { get; } = Labels.Of(TaskState.Running);
 
     /// <summary>会话忙碌时拒绝发送的一行警告，路由与页面都取这一处文案。</summary>
     public const string BusyRefused = "会话正在执行，等本轮结束后再发送。";

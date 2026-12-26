@@ -84,6 +84,11 @@ public sealed class PageController(
             ? Task.CompletedTask
             : ApplyAsync(new PageMenuItem(PageNames.Refresh, PageAction.Refresh), cancellationToken);
 
+    /// <summary>重读当前页面，主菜单也重读以更新服务器状态与概览；不改变菜单是否提供刷新项。</summary>
+    /// <param name="cancellationToken">取消标记。</param>
+    public Task ResyncAsync(CancellationToken cancellationToken = default) =>
+        ApplyAsync(new PageMenuItem(PageNames.Refresh, PageAction.Refresh), cancellationToken);
+
     /// <summary>返回上级页面，已在主菜单时保持不动。</summary>
     /// <param name="cancellationToken">取消标记。</param>
     public Task<bool> BackAsync(CancellationToken cancellationToken = default) =>

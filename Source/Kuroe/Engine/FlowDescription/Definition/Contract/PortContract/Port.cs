@@ -9,7 +9,7 @@ namespace Kuroe.FlowDescription.Definition.Contract.PortContract;
 /// <see cref="Value"/> 是固定值；容器输出来源由容器发布配置给出，执行节点常量输出由固定值或 <see cref="NodeEmission.Once"/> 执行产出给出。
 /// <see cref="Default"/> 只用于需要值的开始端口，是提交输入的预填值与省略时的回退值，不改变端口的提交属性。
 /// 常量模式是单值端口，值在任务内确定一次，只供下游 <see cref="NodeSpec.Bindings"/> 读取。
-/// 动态端口由执行逐次产出或转发动态来源。模式支持范围由端口类型注册声明。</summary>
+/// 动态端口由执行逐次产出或转发动态来源。模式支持范围由端口类型声明。</summary>
 public readonly record struct Port
 {
     /// <summary>声明一个输出端口，未写模式时取端口类型的默认模式。</summary>
@@ -25,7 +25,7 @@ public readonly record struct Port
         Type = type;
         Description = description;
         Value = value;
-        Mode = mode ?? PortTypes.DefaultMode(type);
+        Mode = mode ?? type.DefaultMode;
         Default = defaultValue;
     }
 

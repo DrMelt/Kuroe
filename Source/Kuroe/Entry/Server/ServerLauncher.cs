@@ -7,13 +7,13 @@ namespace Kuroe.Server;
 /// <summary>网络接口的启动器：串起解析、装配、恢复、服务与收口，把每一步的失败映射为 stderr 输出与退出码。</summary>
 /// <param name="output">stderr 写出端口。</param>
 /// <param name="resolveDirectory">工作目录解析端口。</param>
-/// <param name="assemble">会话装配工厂，解析成功后才调用。</param>
-/// <param name="serve">在会话上运行网络接口，直到停止。</param>
+/// <param name="assemble">会话装配工厂，接收解析后的路径与日志文件，解析成功后才调用。</param>
+/// <param name="serve">在会话上运行网络接口，接收日志文件，直到停止。</param>
 internal sealed class ServerLauncher(
     ServerOutput output,
     Func<string?, ErrorOr<KuroeWorkspaceLayout>> resolveDirectory,
-    Func<KuroeWorkspaceLayout, KuroeSessionStartup> assemble,
-    Func<IKuroeSession, string, IReadOnlyList<Error>, IReadOnlyList<Error>, Task<int>> serve)
+    Func<KuroeWorkspaceLayout, ServerLogFile, KuroeSessionStartup> assemble,
+    Func<IKuroeSession, string, IReadOnlyList<Error>, IReadOnlyList<Error>, ServerLogFile, Task<int>> serve)
 {
     /// <summary>解析工作目录、装配会话、恢复任务与对话、运行网络接口，并在退出时收口。</summary>
     public async Task<int> RunAsync(string? workDirectory, string url)
@@ -28,7 +28,8 @@ internal sealed class ServerLauncher(
                 return ExitCodes.Failure;
             }
 
-            KuroeSessionStartup startup = assemble(paths.Value);
+            ServerLogFile logFile = new(paths.Value.ServerLogFile);
+            KuroeSessionStartup startup = assemble(paths.Value, logFile);
             if (startup is KuroeSessionStartup.Rejected rejected)
             {
                 output.Hint(rejected.Warnings);
@@ -49,7 +50,12 @@ internal sealed class ServerLauncher(
                     output.Report(failure.Errors);
                 }
 
-                return await serve(started.Session, url, started.Warnings, recoveryFailures).ConfigureAwait(false);
+                return await serve(
+                    started.Session,
+                    url,
+                    started.Warnings,
+                    recoveryFailures,
+                    logFile).ConfigureAwait(false);
             }
         }
         catch (Exception ex)

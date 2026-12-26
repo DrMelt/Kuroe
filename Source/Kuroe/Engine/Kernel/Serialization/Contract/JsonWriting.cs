@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Kuroe.Kernel.Serialization.Contract;
 
@@ -19,4 +20,10 @@ public static class JsonWriting
         {
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
+
+    /// <summary>按源生成上下文生成写侧选项，字段、命名、缩进与空值省略沿用上下文声明。</summary>
+    public static JsonSerializerOptions For(JsonSerializerContext? context) =>
+        context is null
+            ? throw new InvalidOperationException("JSON 源生成上下文未初始化。")
+            : For(context.Options);
 }

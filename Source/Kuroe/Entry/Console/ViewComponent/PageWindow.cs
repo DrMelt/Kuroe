@@ -31,6 +31,8 @@ internal sealed class PageWindow : Window
         + $"{_preferences.OperationsKey} 展开或收起操作列，{_preferences.QuitKey} 退出。";
 
     private readonly IApplication _application;
+    private readonly IInteractionPort _interaction;
+    private readonly ITuiSessionManagement _sessions;
     private readonly PageController _controller;
     private readonly PageTemplateView _template;
     private readonly NoticeLogView _notice;
@@ -60,6 +62,7 @@ internal sealed class PageWindow : Window
     /// <param name="commands">页命令的执行端口。</param>
     /// <param name="notices">通知队列，启动期通知在首屏就绪后冲刷。</param>
     /// <param name="diagnostics">集中诊断出口。</param>
+    /// <param name="sessions">本地会话管理端口。</param>
     /// <param name="preferences">外观与按键偏好，未给出时取默认值。</param>
     public PageWindow(
         IApplication application,
@@ -68,9 +71,12 @@ internal sealed class PageWindow : Window
         IPageCommandPort commands,
         NoticeQueue notices,
         DiagnosticsReport diagnostics,
+        ITuiSessionManagement sessions,
         TuiPreferences? preferences = null)
     {
         _application = application;
+        _interaction = interaction;
+        _sessions = sessions;
         _notices = notices;
         _diagnostics = diagnostics;
         _preferences = preferences ?? new TuiPreferences();
@@ -165,6 +171,9 @@ internal sealed class PageWindow : Window
     /// <summary>页面动作抛出的异常，界面结束后由外壳交给启动器。</summary>
     public Exception? Failure { get; private set; }
 
+    /// <summary>界面请求的会话动作，未请求时为空。</summary>
+    public TuiShellRequest? Requested { get; private set; }
+
     /// <summary>菜单栏的固定入口与全局命令。</summary>
     private MenuBar BuildMenuBar() =>
         new(
@@ -193,6 +202,13 @@ internal sealed class PageWindow : Window
             new MenuBarItem(
                 "_文件",
                 [
+                    new MenuItem(
+                        TuiStartupSelector.WorkDirectoryChoice,
+                        action: SwitchWorkDirectory),
+                    new MenuItem(
+                        TuiStartupSelector.ServerChoice,
+                        action: SwitchServer),
+                    new MenuItem(TuiSessionMenu.Title, action: ManageSessions),
                     new MenuItem(PageNames.Exit, _preferences.QuitKey, () => _ = RequestExitAsync()),
                 ]),
         ]);
@@ -635,7 +651,7 @@ internal sealed class PageWindow : Window
         }
     }
 
-    /// <summary>重连或事件断档后重新读取当前页面；助手页同时重读会话历史。</summary>
+    /// <summary>重连、事件断档或连接状态变化后重新读取当前页面（含主菜单）；助手页同时重读会话历史。</summary>
     public void Resync()
     {
         if (_disposed)
@@ -643,7 +659,7 @@ internal sealed class PageWindow : Window
             return;
         }
 
-        _ = RunAsync(_controller.RefreshAsync(_lifetime.Token));
+        _ = RunAsync(_controller.ResyncAsync(_lifetime.Token));
     }
 
     private async Task RunAsync(Task action)
@@ -678,6 +694,93 @@ internal sealed class PageWindow : Window
         {
             FocusPrimary();
         }
+    }
+
+    /// <summary>请求切换工作目录：选择目录后立即结束当前界面，由启动器切换会话。</summary>
+    private void SwitchWorkDirectory()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (TuiStartupSelector.ChooseDirectory(_interaction) is { } target)
+        {
+            Request(new TuiShellRequest.Switch(target));
+        }
+    }
+
+    /// <summary>请求连接服务器：读入合法地址后立即结束当前界面，由启动器切换会话。</summary>
+    private void SwitchServer()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (TuiStartupSelector.ChooseServer(_application, _interaction) is { } target)
+        {
+            Request(new TuiShellRequest.Switch(target));
+        }
+    }
+
+    /// <summary>打开本地会话管理：切换已有会话或关闭会话；关闭其他会话不重建当前界面。</summary>
+    private void ManageSessions() => _ = ManageSessionsAsync();
+
+    private async Task ManageSessionsAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (_sessions.LocalSessions.Count == 0)
+        {
+            _diagnostics.Note(TuiSessionMenu.Empty);
+            _application.LayoutAndDraw();
+
+            return;
+        }
+
+        try
+        {
+            switch (TuiSessionMenu.Choose(_sessions, _interaction))
+            {
+                case TuiSessionMenuAction.Switch switched:
+                    Request(new TuiShellRequest.Switch(
+                        new TuiSessionTarget.LocalWorkspace(switched.WorkingDirectory)));
+
+                    break;
+
+                case TuiSessionMenuAction.Close { Current: true } close:
+                    Request(new TuiShellRequest.CloseLocal(close.WorkingDirectory));
+
+                    break;
+
+                case TuiSessionMenuAction.Close { Current: false } other:
+                    await _sessions.CloseLocalAsync(other.WorkingDirectory).ConfigureAwait(true);
+                    if (!_disposed)
+                    {
+                        _diagnostics.Result(TuiSessionMenu.Closed(other.WorkingDirectory));
+                        _application.LayoutAndDraw();
+                    }
+
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed)
+            {
+                _diagnostics.Reject([Error.Failure(TuiErrorCodes.Internal, ex.Message)]);
+            }
+        }
+    }
+
+    private void Request(TuiShellRequest request)
+    {
+        Requested = request;
+        _application.RequestStop(this);
     }
 
     private async Task RequestExitAsync()

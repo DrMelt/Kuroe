@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 using Kuroe.Kernel.Execution.Contract.PortContract;
 
 namespace Kuroe.Kernel.Execution.Contract.Output;
@@ -8,11 +10,11 @@ public sealed record ExecutionOutputCache
 {
     /// <summary>契约段：由执行契约交回的端口值，键即端口名。</summary>
     public IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> ContractOutputs { get; init; } =
-        new Dictionary<ExecutionPortName, ExecutionOutputValue>();
+        FrozenDictionary<ExecutionPortName, ExecutionOutputValue>.Empty;
 
     /// <summary>执行器段：由执行器直接产出的端口值，键即端口名。</summary>
     public IReadOnlyDictionary<ExecutionPortName, ExecutionOutputValue> ExecutorOutputs { get; init; } =
-        new Dictionary<ExecutionPortName, ExecutionOutputValue>();
+        FrozenDictionary<ExecutionPortName, ExecutionOutputValue>.Empty;
 
     /// <summary>没有任何已产出端口的缓存。</summary>
     public static ExecutionOutputCache Empty { get; } = new();

@@ -39,7 +39,7 @@ internal static class Log
     /// <summary>函数定义与模板：git log --oneline --decorate --max-count={count} [--author={author}]
     /// [--grep={grep}] [--since={since}] [--until={until}] [--stat] [--first-parent] [revision]
     /// -- [paths] [:(exclude){excludePaths}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/Log"),
         "查看提交历史，单行概述并按新到旧排列；可按作者、说明、时间与修订筛选。",
         [

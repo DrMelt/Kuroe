@@ -39,9 +39,12 @@ using Process;
 
 namespace Kuroe.Host.FlowIntegration.GraphFlow;
 
-/// <summary>图流程装配选项：节点类型与命令节点的进程边界。</summary>
+/// <summary>图流程装配选项：节点类型、端口类型与命令节点的进程边界。</summary>
 public sealed record GraphFlowOptions
 {
+    /// <summary>追加端口类型。未给出时只使用内置的 Text、Context 与 Signal。</summary>
+    public Action<IPortTypeRegistry>? RegisterPortTypes { get; init; }
+
     /// <summary>追加节点类型描述。图流程固定注册 Container、Llm、FileRead、FileWrite 与 Command。</summary>
     public Action<INodeTypeDescriptionRegistry, GraphNodeCapabilities, FlowNodeExecutionRunners>? RegisterNodeTypes { get; init; }
 
@@ -116,7 +119,9 @@ public static class GraphFlowServiceCollectionExtensions
         JsonFlowFormat flowFormat = new();
         IFlowExpander expander = new NodeLibraryExpander();
         IFlowSemanticsAnalyzer semantics = new FlowSemanticsAnalyzer();
-        FlowDescriptionCompiler descriptionCompiler = new(typeFiles, expander, semantics);
+        PortTypeRegistry portTypes = new();
+        graphOptions.RegisterPortTypes?.Invoke(portTypes);
+        FlowDescriptionCompiler descriptionCompiler = new(typeFiles, expander, semantics, portTypes);
         IFlowGraphCompiler graphCompiler = new FlowGraphCompiler(semantics);
         IFlowCompiler flowCompiler = new FlowCompilation(descriptionCompiler, graphCompiler);
         ContainerNodeTypeDescriptions.RegisterInto(typeFiles);
@@ -157,6 +162,8 @@ public static class GraphFlowServiceCollectionExtensions
             paths.WorkingDirectory,
             taskDirectory.Value,
             () => sp.GetRequiredService<ModelService>().Current?.Value));
+        services.AddSingleton(portTypes);
+        services.AddSingleton<IPortTypeRegistry>(portTypes);
         services.AddSingleton(descriptionCompiler);
         services.AddSingleton<IFlowDescriptionCompiler>(descriptionCompiler);
         services.AddSingleton<IFlowSemanticCompiler>(descriptionCompiler);

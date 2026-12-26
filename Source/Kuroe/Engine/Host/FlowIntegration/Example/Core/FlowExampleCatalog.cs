@@ -6,9 +6,6 @@ namespace Kuroe.Host.FlowIntegration.Example;
 /// <summary>内置示例集合。</summary>
 internal static class FlowExampleCatalog
 {
-    /// <summary>全部内置示例。</summary>
-    public static IReadOnlyList<FlowExample> All => [QuickStart];
-
     private static FlowExample QuickStart { get; } = new(
         "快速开始",
         "按目标撰写一篇短文并保存到本次任务目录",
@@ -19,6 +16,9 @@ internal static class FlowExampleCatalog
             [new PortName("任务目录")] = StartSources.Task,
             [new PortName("模型")] = StartSources.Model,
         });
+
+    /// <summary>全部内置示例。</summary>
+    public static IReadOnlyList<FlowExample> All { get; } = [QuickStart];
 
     private const string FlowText = """
         {

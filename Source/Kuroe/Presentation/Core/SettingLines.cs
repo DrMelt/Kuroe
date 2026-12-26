@@ -44,7 +44,7 @@ public static class SettingLines
     public const string NewSessions = "内置助手语言已变更，已有会话保持原语言，新建会话使用新语言。";
 
     /// <summary>可编辑设置表的列名。</summary>
-    public static readonly IReadOnlyList<string> Columns = ["节", "项", "当前值", "来源"];
+    public static IReadOnlyList<string> Columns { get; } = ["节", "项", "当前值", "来源"];
 
     /// <summary>该路径未在用户层设置，无需删除。</summary>
     /// <param name="path">设置项路径。</param>

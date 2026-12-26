@@ -14,15 +14,17 @@ using Kuroe.Kernel.TaskModel.Contract;
 namespace Kuroe.FlowDescription.Compilation;
 
 /// <summary>流程描述的统一编译入口：构造、展开、校验与语言解析按固定顺序执行。</summary>
-/// <remarks>按类型注册表、展开器与语言解析器建立编译入口。</remarks>
+/// <remarks>按类型注册表、展开器、语言解析器与端口类型注册表建立编译入口。</remarks>
 public sealed class FlowDescriptionCompiler(
     INodeTypeDescriptionRegistry types,
     IFlowExpander expander,
-    IFlowSemanticsAnalyzer semantics) : IFlowDescriptionCompiler, IFlowSemanticCompiler
+    IFlowSemanticsAnalyzer semantics,
+    IPortTypeRegistry? ports = null) : IFlowDescriptionCompiler, IFlowSemanticCompiler
 {
     private readonly INodeTypeDescriptionRegistry _types = types;
     private readonly IFlowExpander _expander = expander;
     private readonly IFlowSemanticsAnalyzer _semantics = semantics;
+    private readonly IPortTypeRegistry _ports = ports ?? new PortTypeRegistry();
 
     /// <summary>编译一份流程描述并给出语言解析结果。任一条流程失败时返回全部错误。</summary>
     public ErrorOr<IReadOnlyList<FlowSemantics>> CompileWithSemantics(FlowDescriptionSet descriptionSet)
@@ -73,7 +75,7 @@ public sealed class FlowDescriptionCompiler(
 
     private ErrorOr<IReadOnlyList<FlowDefinition>> CompileDefinitions(FlowDescriptionSet descriptionSet)
     {
-        FlowModelBuilder builder = new(_types);
+        FlowModelBuilder builder = new(_types, _ports);
         ErrorOr<IReadOnlyList<FlowDefinition>> authoring = builder.Build(descriptionSet);
         ErrorOr<IReadOnlyList<NodeSpec>> fileNodes = builder.BuildLibrary(descriptionSet.Nodes);
         List<Error> errors = [];

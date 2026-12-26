@@ -28,7 +28,7 @@ public sealed class CommandToolTemplateTests
     {
         Assert.Equal(
             ["cmd", "/c", "echo", "一", "二"],
-            Argv(Texts(["cmd", "/c", "echo", "{files}"]), [FileParameter], Given(("files", stringArray))));
+            Argv(Texts(["cmd", "/c", "echo", "{files}"]), [FileParameter], Given(("files", ListValues))));
     }
 
     [Fact(DisplayName = "展开把不含占位符的项作为单个实参")]
@@ -45,7 +45,7 @@ public sealed class CommandToolTemplateTests
     {
         Assert.Equal(
             ["cmd", "/c", "echo", "开始", "你好", "一", "二"],
-            Argv(Texts(["cmd", "/c", "echo", "开始", "{text}", "{files}"]), [TextParameter, FileParameter], Given(("text", "你好"), ("files", stringArray))));
+            Argv(Texts(["cmd", "/c", "echo", "开始", "{text}", "{files}"]), [TextParameter, FileParameter], Given(("text", "你好"), ("files", ListValues))));
     }
 
     [Fact(DisplayName = "展开把标量空字符串视为已给值")]
@@ -122,7 +122,7 @@ public sealed class CommandToolTemplateTests
         IReadOnlyList<CommandToolTemplateItem> template =
             Linked(("cmd", null), ("/c", null), ("echo", null), ("开始", null), ("--", IsGiven("files")), ("{files}", null));
 
-        Assert.Equal(["cmd", "/c", "echo", "开始", "--", "一", "二"], Argv(template, [FileParameter], Given(("files", stringArray))));
+        Assert.Equal(["cmd", "/c", "echo", "开始", "--", "一", "二"], Argv(template, [FileParameter], Given(("files", ListValues))));
         Assert.Equal(["cmd", "/c", "echo", "开始"], Argv(template, [FileParameter], Given(("files", Array.Empty<string>()))));
     }
 
@@ -160,7 +160,7 @@ public sealed class CommandToolTemplateTests
             Linked(("cmd", null), ("/c", null), ("echo", null), ("{files}", IsGiven("files")));
 
         Assert.Equal(["cmd", "/c", "echo"], Argv(template, [FileParameter], Given(("files", Array.Empty<string>()))));
-        Assert.Equal(["cmd", "/c", "echo", "一", "二"], Argv(template, [FileParameter], Given(("files", stringArray))));
+        Assert.Equal(["cmd", "/c", "echo", "一", "二"], Argv(template, [FileParameter], Given(("files", ListValues))));
     }
 
     [Fact(DisplayName = "展开拒绝没有程序的定义")]
@@ -198,7 +198,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             ["cmd", "--files=a", "--files=b"],
-            Argv(template, [FileParameter], Given(("files", stringArray0))));
+            Argv(template, [FileParameter], Given(("files", EmbeddedListValues))));
     }
 
     [Fact(DisplayName = "展开按顺序重复前缀与后缀")]
@@ -209,7 +209,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             ["cmd", "--file=a:v1", "--file=b:v1"],
-            Argv(template, [FileParameter], Given(("files", stringArray0))));
+            Argv(template, [FileParameter], Given(("files", EmbeddedListValues))));
     }
 
     [Fact(DisplayName = "展开省略空的可选内嵌列表")]
@@ -240,7 +240,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             ["cmd", "一:x", "二:y"],
-            Argv(template, [FileParameter, OthersParameter], Given(("files", stringArray), ("others", stringArray2))));
+            Argv(template, [FileParameter, OthersParameter], Given(("files", ListValues), ("others", OtherListValues))));
     }
 
     [Fact(DisplayName = "展开拒绝长度不等的列表")]
@@ -251,7 +251,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             "列表参数 files 与 others 的元素数量必须一致。",
-            Rejected(template, [FileParameter, OthersParameter], Given(("files", stringArray), ("others", stringArray3))));
+            Rejected(template, [FileParameter, OthersParameter], Given(("files", ListValues), ("others", ShortOtherListValues))));
     }
 
     [Fact(DisplayName = "展开在所有可选列表为空时省略项")]
@@ -275,7 +275,7 @@ public sealed class CommandToolTemplateTests
         Assert.Equal(
             "缺少参数 files。",
             Rejected(template, [RequiredFileParameter, OthersParameter],
-                Given(("files", Array.Empty<string>()), ("others", stringArray3))));
+                Given(("files", Array.Empty<string>()), ("others", ShortOtherListValues))));
     }
 
     [Fact(DisplayName = "展开用单值重复同一列表参数")]
@@ -286,7 +286,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             ["cmd", "一:一", "二:二"],
-            Argv(template, [FileParameter], Given(("files", stringArray))));
+            Argv(template, [FileParameter], Given(("files", ListValues))));
     }
 
     [Fact(DisplayName = "展开拒绝列表项中缺失的可选标量")]
@@ -297,7 +297,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Contains(
             "参数 role 缺失",
-            Rejected(template, [FileParameter, RoleParameter], Given(("files", stringArray))),
+            Rejected(template, [FileParameter, RoleParameter], Given(("files", ListValues))),
             StringComparison.Ordinal);
     }
 
@@ -309,7 +309,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             ["cmd", "--user=一:admin", "--user=二:admin"],
-            Argv(template, [FileParameter, RoleParameter], Given(("files", stringArray), ("role", "admin"))));
+            Argv(template, [FileParameter, RoleParameter], Given(("files", ListValues), ("role", "admin"))));
     }
 
     [Fact(DisplayName = "展开不重新扫描替换值")]
@@ -350,7 +350,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             "参数 files 的值不能以 - 开头。",
-            Rejected(template, [FileParameter], Given(("files", stringArray1))));
+            Rejected(template, [FileParameter], Given(("files", DashLeadingValues))));
     }
 
     [Fact(DisplayName = "展开拒绝终止符之后的短横线值")]
@@ -400,7 +400,7 @@ public sealed class CommandToolTemplateTests
 
         Assert.Equal(
             ["a", "-b"],
-            Argv(template, [AllowedFileParameter], Given(("files", stringArray1))));
+            Argv(template, [AllowedFileParameter], Given(("files", DashLeadingValues))));
     }
 
     [Fact(DisplayName = "展开拒绝关联选项之后的短横线值")]
@@ -526,9 +526,9 @@ public sealed class CommandToolTemplateTests
     private static readonly CommandToolParameter ForceParameter = CommandToolParameter.Flag(new ToolName("force"), "强制开关", defaultFlag: false);
     private static readonly CommandToolParameter AllowedNameParameter = CommandToolParameter.Text(new ToolName("name"), "名字", allowLeadingDash: true);
     private static readonly CommandToolParameter AllowedFileParameter = CommandToolParameter.TextList(new ToolName("files"), "文件列表", allowLeadingDash: true);
-    private static readonly string[] stringArray = ["一", "二"];
-    private static readonly string[] stringArray0 = ["a", "b"];
-    private static readonly string[] stringArray1 = ["a", "-b"];
-    private static readonly string[] stringArray2 = ["x", "y"];
-    private static readonly string[] stringArray3 = ["x"];
+    private static readonly string[] ListValues = ["一", "二"];
+    private static readonly string[] EmbeddedListValues = ["a", "b"];
+    private static readonly string[] DashLeadingValues = ["a", "-b"];
+    private static readonly string[] OtherListValues = ["x", "y"];
+    private static readonly string[] ShortOtherListValues = ["x"];
 }

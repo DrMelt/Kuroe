@@ -13,11 +13,11 @@ internal static class TuiCommandLine
         root.Options.OfType<HelpOption>().Single().Description = "显示帮助与用法信息";
         Option<string?> workDirectory = new("--work-directory", "-d")
         {
-            Description = "工作目录，未指定时用进程当前目录",
+            Description = "工作目录，与远程地址都未指定时在启动选择页选择",
         };
         Option<string?> remote = new("--remote", "-r")
         {
-            Description = "远程服务端地址，未指定时使用本地代码核心",
+            Description = "远程服务端地址，与工作目录都未指定时在启动选择页选择",
         };
         root.Options.Add(workDirectory);
         root.Options.Add(remote);

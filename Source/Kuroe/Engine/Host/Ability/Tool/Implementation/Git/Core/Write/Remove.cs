@@ -16,7 +16,7 @@ internal static class Remove
     private const string ExcludePaths = "excludePaths";
 
     /// <summary>函数定义与模板：git rm -r [--cached] -- {paths} [:(exclude){excludePaths}]。-- 之后的路径按路径解析。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/write/Remove"),
         "删除已跟踪的文件；cached 为真时只把路径移出索引并保留工作树文件；可排除部分路径。",
         [

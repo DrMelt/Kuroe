@@ -13,7 +13,7 @@ internal static class VerifyFormat
     private const string Severity = "severity";
 
     /// <summary>函数定义与模板：dotnet format {project} [--severity {severity}] --verify-no-changes。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/read/VerifyFormat"),
         "校验源码是否符合项目里的格式设置，不改动文件；存在待整理的文件时命令以非零退出码结束。",
         [

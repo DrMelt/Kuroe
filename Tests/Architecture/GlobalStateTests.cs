@@ -9,7 +9,7 @@ public sealed partial class GlobalStateTests
 {
     /// <summary>静态成员声明的公共前缀，排除不可变字段与类型声明。</summary>
     private const string StaticMember =
-        @"\bstatic\s+(?!readonly\b|const\b|class\b|partial\b|async\b|void\b|extern\b|unsafe\b)[\w<>,?\[\]\.]+\s+\w+\s*";
+        @"\bstatic\s+(?!readonly\b|const\b|class\b|partial\b|async\b|void\b|extern\b|unsafe\b)[\w<>,?\[\]\.\s]+\s+\w+\s*";
 
     /// <summary>系统适配器与组合根，允许读取时钟、随机源与环境。</summary>
     private static readonly string[] AmbientAllowlist =
@@ -68,10 +68,10 @@ public sealed partial class GlobalStateTests
         }
     }
 
-    [GeneratedRegex(StaticMember + @"(?:=(?![=>])[^;{]*)?;", RegexOptions.Compiled)]
+    [GeneratedRegex(StaticMember + @"(?:=(?![=>])[^;]*)?;", RegexOptions.Compiled)]
     private static partial Regex StaticField();
 
-    [GeneratedRegex(StaticMember + @"\{[^}]*\bset\b", RegexOptions.Compiled)]
+    [GeneratedRegex(StaticMember + @"\{[^}]*\b(?:set|init)\b", RegexOptions.Compiled)]
     private static partial Regex StaticSetter();
 
     [GeneratedRegex(@"\b(?:Guid\.(?:NewGuid|CreateVersion7)|Random\.Shared|Environment\.(?:GetEnvironmentVariable|CurrentDirectory|ProcessId)|Directory\.GetCurrentDirectory|TimeProvider\.System|DateTime(?:Offset)?\.(?:Now|UtcNow))\b", RegexOptions.Compiled)]

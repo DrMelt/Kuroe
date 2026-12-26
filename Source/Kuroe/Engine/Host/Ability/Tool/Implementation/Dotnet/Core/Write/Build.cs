@@ -13,7 +13,7 @@ internal static class Build
     private const string Configuration = "configuration";
 
     /// <summary>函数定义与模板：dotnet build {project} [--configuration {configuration}] --verbosity quiet --nologo。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/Build"),
         "编译项目。",
         [

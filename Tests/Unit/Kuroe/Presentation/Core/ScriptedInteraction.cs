@@ -44,6 +44,9 @@ internal sealed class ScriptedInteraction(int[] picked, string[] answers, bool[]
     /// <summary>文件选择对话框的标题与用途，按调用顺序；打开为 false，保存为 true。</summary>
     public List<(string Title, bool Save)> FileAsks { get; } = [];
 
+    /// <summary>目录选择对话框的标题，按调用顺序。</summary>
+    public List<string> DirectoryAsks { get; } = [];
+
     /// <inheritdoc/>
     public string? Ask(string label)
     {
@@ -107,6 +110,15 @@ internal sealed class ScriptedInteraction(int[] picked, string[] answers, bool[]
     public string? AskSaveFile(string title)
     {
         FileAsks.Add((title, true));
+        Asked.Add(title);
+
+        return _answers.TryDequeue(out string? answer) ? answer : null;
+    }
+
+    /// <inheritdoc/>
+    public string? AskOpenDirectory(string title)
+    {
+        DirectoryAsks.Add(title);
         Asked.Add(title);
 
         return _answers.TryDequeue(out string? answer) ? answer : null;

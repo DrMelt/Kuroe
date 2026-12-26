@@ -42,7 +42,7 @@ dotnet Kuroe.Cli.dll example add 快速开始 -d <工作目录>
 dotnet Kuroe.Console.dll -d <工作目录>
 ```
 
-`-d` 省略时使用启动进程的当前目录。Console 在启动时读取 `.kuroe/config` 下的配置。
+`-d` 省略且未给出 `-r` 时启动选择页先让选择工作目录或连接服务器；给出 `-r <地址>` 时连接 `Kuroe.Server`。Console 在启动时读取 `.kuroe/config` 下的配置。
 
 ## 注册模型
 

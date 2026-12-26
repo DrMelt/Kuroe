@@ -112,6 +112,20 @@ public sealed class PageControllerTests
         Assert.Equal($"{PageNames.Root}{PagePath.Separator}{PageNames.Tasks}", controller.Navigator.Path.Title);
     }
 
+    [Fact(DisplayName = "重同步会重读主菜单而不改变路径")]
+    public async Task ResyncReloadsTheRootPage()
+    {
+        CountingContent content = new();
+        PageController controller = new(content, new ScriptedInteraction(), new RecordingCommands());
+        await controller.StartAsync(TestContext.Current.CancellationToken);
+        int readsBefore = content.Reads;
+
+        await controller.ResyncAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(readsBefore + 1, content.Reads);
+        Assert.Equal(PageNames.Root, controller.Navigator.Path.Title);
+    }
+
     [Fact(DisplayName = "命中命令即交给执行端口，返回后重载当前页且路径不变")]
     public async Task CommandRunsAndReloadsTheSamePage()
     {

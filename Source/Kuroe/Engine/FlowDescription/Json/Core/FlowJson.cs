@@ -26,7 +26,7 @@ internal sealed partial class FlowJson : JsonSerializerContext
 {
     private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () =>
     {
-        JsonSerializerOptions options = JsonWriting.For(Default!.Options);
+        JsonSerializerOptions options = JsonWriting.For(Default);
         options.WriteIndented = true;
 
         return options;

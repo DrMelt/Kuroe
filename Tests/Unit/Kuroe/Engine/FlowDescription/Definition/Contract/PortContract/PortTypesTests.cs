@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Tests.PortContract;
 
-/// <summary>端口类型注册：类型只表达名字与语义，模式由类型注册声明支持范围。</summary>
+/// <summary>内置端口类型：名字、语义、默认模式与允许的模式集合，模式支持不依赖外部注册表。</summary>
 public sealed class PortTypesTests
 {
     [Fact(DisplayName = "内置类型声明支持模式与默认值")]
@@ -12,61 +12,48 @@ public sealed class PortTypesTests
         Assert.Multiple(
             () => Assert.Equal("Text", PortTypes.Text.Name),
             () => Assert.Equal(PortSemantics.Text, PortTypes.Text.Semantics),
-            () => Assert.Equal(PortMode.Plain, PortTypes.DefaultMode(PortTypes.Text)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Text, PortMode.Plain)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Text, PortMode.Trigger)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Text, PortMode.Constant)));
+            () => Assert.Equal(PortMode.Plain, PortTypes.Text.DefaultMode),
+            () => Assert.True(PortTypes.Text.Supports(PortMode.Plain)),
+            () => Assert.True(PortTypes.Text.Supports(PortMode.Trigger)),
+            () => Assert.True(PortTypes.Text.Supports(PortMode.Constant)));
 
         Assert.Multiple(
             () => Assert.Equal("Context", PortTypes.Context.Name),
             () => Assert.Equal(PortSemantics.Context, PortTypes.Context.Semantics),
-            () => Assert.Equal(PortMode.Plain, PortTypes.DefaultMode(PortTypes.Context)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Context, PortMode.Plain)),
-            () => Assert.False(PortTypes.Supports(PortTypes.Context, PortMode.Trigger)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Context, PortMode.Constant)));
+            () => Assert.Equal(PortMode.Plain, PortTypes.Context.DefaultMode),
+            () => Assert.True(PortTypes.Context.Supports(PortMode.Plain)),
+            () => Assert.False(PortTypes.Context.Supports(PortMode.Trigger)),
+            () => Assert.True(PortTypes.Context.Supports(PortMode.Constant)));
 
         Assert.Multiple(
             () => Assert.Equal("Signal", PortTypes.Signal.Name),
             () => Assert.Equal(PortSemantics.Signal, PortTypes.Signal.Semantics),
-            () => Assert.Equal(PortMode.Plain, PortTypes.DefaultMode(PortTypes.Signal)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Signal, PortMode.Plain)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Signal, PortMode.Trigger)),
-            () => Assert.True(PortTypes.Supports(PortTypes.Signal, PortMode.Constant)));
+            () => Assert.Equal(PortMode.Plain, PortTypes.Signal.DefaultMode),
+            () => Assert.True(PortTypes.Signal.Supports(PortMode.Plain)),
+            () => Assert.True(PortTypes.Signal.Supports(PortMode.Trigger)),
+            () => Assert.True(PortTypes.Signal.Supports(PortMode.Constant)));
     }
 
-    [Fact(DisplayName = "解析不区分大小写且类型不带模式后缀")]
-    public void ParseIsCaseInsensitiveAndTypesHaveNoModeSuffixes()
+    [Fact(DisplayName = "未初始化的类型不支持任何模式")]
+    public void DefaultTypeSupportsNoMode()
     {
-        Assert.True(PortTypes.TryParse("text", out PortType parsed));
-        Assert.Equal(PortTypes.Text, parsed);
-        Assert.False(PortTypes.TryParse("TextTrigger", out _));
-        Assert.False(PortTypes.TryParse("TextConstant", out _));
-        Assert.False(PortTypes.TryParse("Unknown", out _));
-        Assert.False(PortTypes.TryParse(null, out _));
+        PortType type = default;
+
+        Assert.False(type.Supports(PortMode.Plain));
+        Assert.False(type.Supports(PortMode.Trigger));
+        Assert.False(type.Supports(PortMode.Constant));
     }
 
-    [Fact(DisplayName = "注册声明模式并拒绝非法注册")]
-    public void RegisterDeclaresModesAndRejectsInvalidRegistration()
+    [Fact(DisplayName = "声明端口类型拒绝未定义的语义与模式")]
+    public void CreateRejectsUndefinedEnumValues()
     {
-        PortType audit = PortTypes.Register("Audit", PortSemantics.Text, PortMode.Plain,
-            PortMode.Plain, PortMode.Constant);
-
-        Assert.Equal("Audit", audit.Name);
-        Assert.Equal(PortSemantics.Text, audit.Semantics);
-        Assert.Equal(PortMode.Plain, PortTypes.DefaultMode(audit));
-        Assert.True(PortTypes.Supports(audit, PortMode.Plain));
-        Assert.False(PortTypes.Supports(audit, PortMode.Trigger));
-        Assert.True(PortTypes.Supports(audit, PortMode.Constant));
-        Assert.True(PortTypes.TryParse("audit", out PortType parsed));
-        Assert.Equal(audit, parsed);
-
-        Assert.Throws<InvalidOperationException>(() =>
-            PortTypes.Register("Audit", PortSemantics.Text, PortMode.Plain, PortMode.Plain));
         Assert.Throws<ArgumentException>(() =>
-            PortTypes.Register("EmptyModes", PortSemantics.Text, PortMode.Plain));
+            PortType.Create("Audit", (PortSemantics)99, PortMode.Plain, PortMode.Plain));
         Assert.Throws<ArgumentException>(() =>
-            PortTypes.Register("BadDefault", PortSemantics.Text, PortMode.Trigger, PortMode.Plain));
+            PortType.Create("Audit", PortSemantics.Text, (PortMode)99, PortMode.Plain));
         Assert.Throws<ArgumentException>(() =>
-            PortTypes.Register(" ", PortSemantics.Text, PortMode.Plain, PortMode.Plain));
+            PortType.Create("Audit", PortSemantics.Text, PortMode.Plain, (PortMode)99));
+        Assert.False(PortTypes.Text.Supports((PortMode)99));
+        Assert.False(PortTypes.Text.Supports((PortMode)(-1)));
     }
 }

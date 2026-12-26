@@ -229,7 +229,7 @@ public sealed class ToolSetTests
             return ToolErrors.Execute("命令：cmd\n坏了");
         });
 
-    private static readonly string[] value = ["text"];
+    private static readonly string[] RequiredProperties = ["text"];
 
     private static ToolFunction TimedFunction(Action onInvoke, string result) =>
         ToolFunction.Bind(
@@ -240,7 +240,7 @@ public sealed class ToolSetTests
                     {
                         type = "object",
                         properties = new { text = new { type = "string" } },
-                        required = value,
+                        required = RequiredProperties,
                         additionalProperties = false,
                     }))),
             },

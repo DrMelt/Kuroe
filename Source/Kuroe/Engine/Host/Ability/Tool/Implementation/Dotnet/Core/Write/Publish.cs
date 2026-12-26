@@ -13,7 +13,7 @@ internal static class Publish
     private const string Configuration = "configuration";
 
     /// <summary>函数定义与模板：dotnet publish {project} [--configuration {configuration}] --nologo。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/Publish"),
         "发布项目到输出目录。",
         [

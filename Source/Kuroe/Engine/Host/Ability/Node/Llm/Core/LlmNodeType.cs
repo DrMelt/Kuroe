@@ -90,7 +90,7 @@ public sealed class LlmNodeType(
                 fail(scope.Node(node.Label.Value,
                     $"PromptInputs 的端口 {promptInput} 没有在 Inputs 中声明。"));
             }
-            else if (declared.Type != PortTypes.Text)
+            else if (declared.Type.Semantics != PortSemantics.Text)
             {
                 fail(scope.Node(node.Label.Value,
                     $"PromptInputs 的端口 {promptInput} 类型只能是 Text。"));
@@ -110,7 +110,7 @@ public sealed class LlmNodeType(
                 fail(scope.Node(node.Label.Value,
                     $"ContextInputs 的端口 {contextInput} 没有声明。"));
             }
-            else if (input.Type != PortTypes.Context)
+            else if (input.Type.Semantics != PortSemantics.Context)
             {
                 fail(scope.Node(node.Label.Value,
                     $"ContextInputs 的端口 {contextInput} 类型只能是 Context。"));
@@ -125,7 +125,7 @@ public sealed class LlmNodeType(
         IReadOnlyList<PortName> contextOutputs =
         [
             .. node.Outputs
-                .Where(port => port.Type == PortTypes.Context && !port.IsConstant)
+                .Where(port => port.Type.Semantics == PortSemantics.Context && !port.IsConstant)
                 .Select(port => port.Name),
         ];
 
@@ -163,7 +163,7 @@ public sealed class LlmNodeType(
             fail(scope.Node(node.Label.Value,
                 $"Llm 节点必须声明模型输入端口 {modelPort.Value}。"));
         }
-        else if (model.Type != PortTypes.Text)
+        else if (model.Type.Semantics != PortSemantics.Text)
         {
             fail(scope.Node(node.Label.Value,
                 $"Llm 节点的模型输入 {modelPort.Value} 类型只能是 Text。"));

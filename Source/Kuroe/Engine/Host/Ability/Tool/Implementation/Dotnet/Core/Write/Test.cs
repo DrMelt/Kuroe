@@ -13,7 +13,7 @@ internal static class Test
     private const string Filter = "filter";
 
     /// <summary>函数定义与模板：dotnet test {project} [--filter {filter}] --verbosity quiet。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/Test"),
         "运行测试。",
         [

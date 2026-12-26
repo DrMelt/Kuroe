@@ -17,6 +17,9 @@ public enum ClientConnectionState
 
     /// <summary>连接中断，正在重连。</summary>
     Reconnecting,
+
+    /// <summary>没有服务器后端：本地工作目录直接承载。</summary>
+    Serverless,
 }
 
 /// <summary>连接状态变化。</summary>

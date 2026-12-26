@@ -13,7 +13,7 @@ internal static class Format
     private const string Severity = "severity";
 
     /// <summary>函数定义与模板：dotnet format {project} [--severity {severity}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/Format"),
         "按项目里的代码风格设置整理源码。",
         [

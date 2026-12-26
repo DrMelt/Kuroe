@@ -6,9 +6,9 @@ using Kuroe.Presentation.Contract;
 
 namespace Kuroe.Console.ViewComponent;
 
-/// <summary>交互端口的界面实现：九种读入各用一个标准模态会话，取消一律返回空值。
+/// <summary>交互端口的界面实现：十种读入各用一个标准模态会话，取消一律返回空值。
 /// 单行、多行与多字段使用 Prompt，多字段表单由 FormFieldsView 承载同时显示的字段；
-/// 文件路径使用 OpenDialog 与 SaveDialog，选择使用带滚动条的 ListView，再确认使用双按钮对话框。
+/// 文件与目录路径使用 OpenDialog 与 SaveDialog，选择使用带滚动条的 ListView，再确认使用双按钮对话框。
 /// 判定仍由 <see cref="MultilineText"/> 与 <see cref="Confirmation"/> 给出。</summary>
 /// <param name="application">界面应用实例，模态会话挂在它上面。</param>
 internal sealed class TuiInteractionPort(IApplication application) : IInteractionPort
@@ -113,6 +113,23 @@ internal sealed class TuiInteractionPort(IApplication application) : IInteractio
         };
         application.Run(dialog);
         string? path = dialog.Canceled ? null : dialog.FileName;
+        dialog.Dispose();
+
+        return Text(path);
+    }
+
+    /// <inheritdoc/>
+    public string? AskOpenDirectory(string title)
+    {
+        OpenDialog dialog = new()
+        {
+            Title = title,
+            OpenMode = OpenMode.Directory,
+            AllowsMultipleSelection = false,
+            MustExist = true,
+        };
+        application.Run(dialog);
+        string? path = dialog.Canceled ? null : dialog.Path;
         dialog.Dispose();
 
         return Text(path);

@@ -27,7 +27,7 @@ public static class FlowRules
         var names = new HashSet<PortName>();
         foreach (Port port in flow.StartPorts)
         {
-            if (!PortTypes.Supports(port.Type, port.Mode))
+            if (!port.Type.Supports(port.Mode))
             {
                 errors.Add(FlowErrors.Body(flow.Name.Value,
                     $"开始端口 {port.Name} 的类型 {port.Type} 不支持模式 {port.Mode}。"));

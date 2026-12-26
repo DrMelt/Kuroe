@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 using Kuroe.Flow.Graph.Contract.StaticGraph;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.Execution;
 using Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
@@ -12,7 +14,7 @@ namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.Node;
 public sealed class NodeInputValues : INodeInputs
 {
     /// <summary>没有输入的激活使用的空值。</summary>
-    public static NodeInputValues Empty { get; } = new([], new HashSet<PortName>());
+    public static NodeInputValues Empty { get; } = new([], FrozenSet<PortName>.Empty);
 
     private readonly IReadOnlyList<NodeInputValue> _ordered;
     private readonly Dictionary<PortName, IReadOnlyList<ContextValue>> _values;

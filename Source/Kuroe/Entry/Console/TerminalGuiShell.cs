@@ -22,7 +22,11 @@ internal sealed class TerminalGuiShell : ITuiShell
 
     /// <param name="session">客户端会话。</param>
     /// <param name="startupNotices">启动提示与恢复错误。</param>
-    public TerminalGuiShell(IClientSession session, IReadOnlyList<Error> startupNotices)
+    /// <param name="sessions">本地会话管理端口。</param>
+    public TerminalGuiShell(
+        IClientSession session,
+        IReadOnlyList<Error> startupNotices,
+        ITuiSessionManagement sessions)
     {
         _session = session;
         TuiPreferences preferences = TuiPreferences.FromEnvironment();
@@ -51,6 +55,7 @@ internal sealed class TerminalGuiShell : ITuiShell
                 commands,
                 notices,
                 diagnostics,
+                sessions,
                 preferences);
             root = _root;
             _output.Attach(_root.Sink);
@@ -70,7 +75,7 @@ internal sealed class TerminalGuiShell : ITuiShell
     }
 
     /// <inheritdoc/>
-    public void Run()
+    public TuiShellRequest? Run()
     {
         _application.Run(_root);
 
@@ -78,6 +83,8 @@ internal sealed class TerminalGuiShell : ITuiShell
         {
             throw failure;
         }
+
+        return _root.Requested;
     }
 
     /// <inheritdoc/>
@@ -123,5 +130,7 @@ internal sealed class TerminalGuiShell : ITuiShell
             {
                 _inbox.Post(new Notice("连接已恢复。", Tone.Success));
             }
+
+            _root.Resync();
         });
 }

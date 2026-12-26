@@ -64,7 +64,7 @@ public sealed class LocalKuroeClientSession : IClientSession
     public DateTimeOffset Now => _session.Now;
 
     /// <inheritdoc/>
-    public ClientConnectionState Connection { get; private set; } = ClientConnectionState.Disconnected;
+    public ClientConnectionState Connection { get; private set; } = ClientConnectionState.Serverless;
 
     /// <inheritdoc/>
     public event Action<ClientConnectionChange>? ConnectionChanged;
@@ -98,7 +98,7 @@ public sealed class LocalKuroeClientSession : IClientSession
         }
 
         TaskLoadReport report = _session.Restore();
-        Connection = ClientConnectionState.Connected;
+        Connection = ClientConnectionState.Serverless;
         ConnectionChanged?.Invoke(new ClientConnectionChange(Connection));
         return Task.FromResult<ErrorOr<ClientStartup>>(Startup(report));
     }

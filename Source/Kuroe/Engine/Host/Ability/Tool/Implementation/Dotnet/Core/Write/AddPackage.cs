@@ -16,7 +16,7 @@ internal static class AddPackage
     private const string Version = "version";
 
     /// <summary>函数定义与模板：dotnet add {project} package {package} [--version {version}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/AddPackage"),
         "给项目添加包引用。",
         [

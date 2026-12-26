@@ -16,7 +16,7 @@ internal static class Clean
     private const string Paths = "paths";
 
     /// <summary>函数定义与模板：git clean -d [--dry-run] [--force] -- {paths}。-- 之后的路径按路径解析。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/write/Clean"),
         "清理指定路径下的未跟踪文件与目录；dryRun 为真时只列出将删除的条目，force 为真时才实际删除。",
         [

@@ -207,6 +207,41 @@ public sealed class LlmNodeTypeTests
             ExpectedError.Node(FlowName, NodeLabel, "PromptInputs 的端口名不能为空。"));
     }
 
+    [Fact(DisplayName = "文本语义的自定义端口可用于模型与普通输入")]
+    public void CustomTextSemanticPortsAreAccepted()
+    {
+        PortType custom = PortType.Create("Audit", PortSemantics.Text, PortMode.Plain, PortMode.Plain);
+        LlmNodeType type = Type(promptInputs: [Goal]);
+
+        Assert.Empty(Failures(
+            type,
+            Node(
+                type,
+                new ExecutableSpec(),
+                inputs:
+                [
+                    new InputPort(ModelPort, custom),
+                    new InputPort(Goal, custom),
+                ])));
+    }
+
+    [Fact(DisplayName = "上下文语义的自定义端口可用于 Context 输入与输出")]
+    public void CustomContextSemanticPortsAreAccepted()
+    {
+        PortName contextInput = new("上轮");
+        PortName contextOutput = new("上下文");
+        PortType custom = PortType.Create("Trace", PortSemantics.Context, PortMode.Plain, PortMode.Plain);
+        LlmNodeType type = new(new LlmParameters
+        {
+            Model = ModelPort,
+            PromptInputs = [],
+            ContextInputs = [contextInput],
+            ContextOutput = contextOutput,
+        });
+
+        Assert.Empty(Failures(type, ContextNode(type, contextInput, contextOutput, bindContext: true, contextPort: custom)));
+    }
+
     [Fact(DisplayName = "声明的文本 PromptInputs 端口被接受")]
     public void DeclaredTextPromptInputsAreAccepted()
     {
@@ -287,14 +322,15 @@ public sealed class LlmNodeTypeTests
         INodeType type,
         PortName contextInput,
         PortName contextOutput,
-        bool bindContext) => new()
+        bool bindContext,
+        PortType? contextPort = null) => new()
         {
             Label = new NodeLabel(NodeLabel),
             Type = type,
             Inputs =
             [
                 new InputPort(ModelPort, PortTypes.Text),
-                new InputPort(contextInput, PortTypes.Context),
+                new InputPort(contextInput, contextPort ?? PortTypes.Context),
             ],
             Bindings = bindContext
                 ? new Dictionary<PortName, PortRef>
@@ -303,7 +339,7 @@ public sealed class LlmNodeTypeTests
                     [contextInput] = PortRef.Start(contextInput),
                 }
                 : new Dictionary<PortName, PortRef> { [ModelPort] = PortRef.Start(ModelPort) },
-            Outputs = [new Port(contextOutput, PortTypes.Context)],
+            Outputs = [new Port(contextOutput, contextPort ?? PortTypes.Context)],
             Spec = new ExecutableSpec(),
         };
 

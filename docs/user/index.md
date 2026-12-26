@@ -23,6 +23,7 @@
 
 ## Kuroe.Server
 
+- [Kuroe.Server](server/index.md)
 - [HTTP 接口](server/http-api.md)
 
 ## 参考

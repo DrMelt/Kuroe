@@ -44,6 +44,30 @@ public sealed class GraphExecutionInputBuilderTests
         Assert.Contains(input.Inputs, value => value.Port == Static && value.Text == "静态值");
     }
 
+    [Fact(DisplayName = "文本语义的自定义端口类型默认值进入输入")]
+    public void CustomTextSemanticPortDefaultIsIncluded()
+    {
+        PortType audit = PortType.Create("Audit", PortSemantics.Text, PortMode.Plain, PortMode.Plain);
+        RuntimeExecutable node = new(new ExecutableNode
+        {
+            Path = NodePath.Of("节点"),
+            Type = TestNodeTypes.Executable,
+            Spec = new ExecutableSpec(),
+            Inputs = [new InputPort(Fallback, audit, defaultValue: "自定义默认")],
+            Outputs = [],
+            MaxExecutions = ExecutableSpec.DefaultMaxExecutions,
+        }, TestTime.Clock());
+
+        GraphExecutionInput input = GraphExecutionInputBuilder.Build(
+            new TaskId(1),
+            node,
+            new NodeInputValues([], new HashSet<PortName>()),
+            null,
+            new NodeGraph([], [node.Executable], []));
+
+        Assert.Equal("自定义默认", input.Text(Fallback));
+    }
+
     [Fact(DisplayName = "执行输入携带节点声明的规则")]
     public void InputCarriesTheRulesDeclaredByTheNode()
     {

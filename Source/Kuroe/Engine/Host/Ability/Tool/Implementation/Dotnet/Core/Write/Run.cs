@@ -13,7 +13,7 @@ internal static class Run
     private const string Arguments = "arguments";
 
     /// <summary>函数定义与模板：dotnet run [--project {project}] [-- {arguments}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/Run"),
         "运行项目；应用参数写在 -- 之后，应用在超时前不结束会被终止。不建议用于无法停止的程序和交互程序。",
         [

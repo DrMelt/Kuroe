@@ -17,7 +17,7 @@ namespace Kuroe.Kernel.TaskModel.Persistence.Serialization.Json;
 [JsonSerializable(typeof(TaskRecordDocument))]
 internal sealed partial class TaskRecordJson : JsonSerializerContext
 {
-    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default));
 
     /// <summary>写侧选项：沿用源生成声明，输出缩进与不转义非 ASCII 字符。</summary>
     internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;

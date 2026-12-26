@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Kuroe.FlowDescription.Description.Contract;
 
 /// <summary>节点类型参数段：流程描述里类型专属字段的唯一位置。键与取值的含义由节点类型解释，
@@ -6,5 +8,5 @@ namespace Kuroe.FlowDescription.Description.Contract;
 public sealed record NodeParameters(IReadOnlyDictionary<string, FlowValue> Values)
 {
     /// <summary>没有写参数段的节点取此值。</summary>
-    public static NodeParameters Empty { get; } = new(new Dictionary<string, FlowValue>());
+    public static NodeParameters Empty { get; } = new(FrozenDictionary<string, FlowValue>.Empty);
 }

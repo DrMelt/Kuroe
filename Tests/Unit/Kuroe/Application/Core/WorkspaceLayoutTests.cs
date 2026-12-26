@@ -24,5 +24,18 @@ public sealed class WorkspaceLayoutTests
         Assert.Equal(layout.UserSettingsFile, core.UserSettingsFile);
         Assert.Equal(layout.CatalogFile, core.CatalogFile);
         Assert.Equal(layout.HostStartInputsFile, core.HostStartInputsFile);
+        Assert.Equal(layout.LogsDirectory, core.LogsDirectory);
+        Assert.Equal(layout.ServerLogFile, core.ServerLogFile);
+    }
+
+    [Fact(DisplayName = "工作目录键去掉尾分隔符且同目录比较忽略尾分隔符")]
+    public void WorkspaceKeysNormalizeTrailingSeparators()
+    {
+        string root = FixedTestRoot.Of("workspace-layout-tests");
+        string trailing = root + Path.DirectorySeparatorChar;
+
+        Assert.Equal(root, KuroeWorkspaces.KeyOf(trailing));
+        Assert.True(KuroeWorkspaces.IsSame(root, trailing));
+        Assert.False(KuroeWorkspaces.IsSame(root, Path.Combine(root, "child")));
     }
 }

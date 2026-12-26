@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+using System.Collections.Frozen;
 using ErrorOr;
 using Kuroe.Kernel.Control.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
@@ -13,7 +13,7 @@ public sealed class HostStartInputs(
     IReadOnlySet<string> supportedInputs) : IHostStartInputs
 {
     private static readonly IReadOnlyDictionary<PortName, string> Empty =
-        new ReadOnlyDictionary<PortName, string>(new Dictionary<PortName, string>());
+        FrozenDictionary<PortName, string>.Empty;
 
     private readonly IReadOnlyDictionary<FlowName, IReadOnlyDictionary<PortName, string>> _entries = entries;
     private readonly IReadOnlySet<string> _supportedInputs = supportedInputs;

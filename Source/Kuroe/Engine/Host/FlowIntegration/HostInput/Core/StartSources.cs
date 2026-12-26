@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Kuroe.Host.FlowIntegration.HostInput;
 
 /// <summary>Kuroe 提供的宿主开始输入名。宿主开始输入表的值引用这些名字。</summary>
@@ -14,5 +16,5 @@ public static class StartSources
 
     /// <summary>全部可用的宿主输入名，开始输入表的值只能取其中之一。</summary>
     public static IReadOnlySet<string> Supported { get; } =
-        new HashSet<string> { Workspace, Task, Model };
+        new[] { Workspace, Task, Model }.ToFrozenSet();
 }

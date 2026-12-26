@@ -32,9 +32,9 @@ public sealed class FileToolsTests
 
     private readonly string _root = FixedTestRoot.Of("file-tools-tests");
     private readonly InMemoryWorkspaceFiles _files = new();
-    private static readonly string[] stringArray1 = ["Source"];
-    private static readonly string[] stringArray0 = [" "];
-    private static readonly string[] stringArray = ["Source"];
+    private static readonly string[] ReplacePaths = ["Source"];
+    private static readonly string[] BlankPaths = [" "];
+    private static readonly string[] SourcePaths = ["Source"];
 
     [Fact(DisplayName = "读取默认读取整个文件并标注文件末尾")]
     public void ReadFileDefaultsToTheWholeFileAndNotesFileEnd()
@@ -562,7 +562,7 @@ public sealed class FileToolsTests
         _files.AddFile(PathOf("Source/a.txt"), "needle");
         _files.AddFile(PathOf("b.md"), "needle");
 
-        JsonElement data = SearchData(("pattern", "needle"), ("paths", stringArray));
+        JsonElement data = SearchData(("pattern", "needle"), ("paths", SourcePaths));
 
         Assert.Equal([Path.Combine("Source", "a.txt")], MatchPaths(data));
     }
@@ -570,7 +570,7 @@ public sealed class FileToolsTests
     [Fact(DisplayName = "搜索拒绝空白路径")]
     public void SearchTextRejectsABlankPath()
     {
-        string output = Call("SearchText", ("pattern", "needle"), ("paths", stringArray0));
+        string output = Call("SearchText", ("pattern", "needle"), ("paths", BlankPaths));
 
         Assert.Contains("paths", output);
         Assert.Contains("不能为空", output);
@@ -1497,7 +1497,7 @@ public sealed class FileToolsTests
 
         JsonElement data = CallData(
             "ReplaceText",
-            ("paths", stringArray1),
+            ("paths", ReplacePaths),
             ("pattern", "needle"),
             ("replacement", "x"));
 

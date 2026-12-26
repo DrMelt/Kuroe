@@ -20,7 +20,7 @@ public sealed class ToolInputTests
         {
             ["text"] = "值",
             ["flag"] = true,
-            ["files"] = values,
+            ["files"] = FileValues,
         });
 
         ErrorOr<BindingSampleInput> result = arguments.ToInput(BindingSampleJson.Default.BindingSampleInput);
@@ -154,7 +154,7 @@ public sealed class ToolInputTests
         Assert.Equal(["text"], schema.GetProperty("required").EnumerateArray().Select(item => item.GetString()));
     }
 
-    private static readonly string[] values = ["一", "二"];
+    private static readonly string[] FileValues = ["一", "二"];
 }
 
 /// <summary>绑定测试的输入模型。</summary>

@@ -61,7 +61,7 @@ public sealed class JsonFlowFormatTests
         Assert.Equal(text, Ok(Format.Write(Ok(Format.Read(text)))));
     }
 
-    [Fact(DisplayName = "端口类型名按原样保留，类型注册由装配层判断")]
+    [Fact(DisplayName = "端口类型名按原样保留，类型解析由装配层判断")]
     public void PortTypeNamesAreKeptAsWritten()
     {
         const string flow = """

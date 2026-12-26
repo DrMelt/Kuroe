@@ -80,7 +80,7 @@ internal static class ApprovalReportCodec
 [JsonSerializable(typeof(ApprovalExecutionReportPayload))]
 internal sealed partial class ApprovalExecutionReportJson : JsonSerializerContext
 {
-    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default!.Options));
+    private static readonly Lazy<JsonSerializerOptions> LazyWrite = new(static () => JsonWriting.For(Default));
 
     /// <summary>写侧选项。</summary>
     internal static JsonSerializerOptions WriteOptions => LazyWrite.Value;

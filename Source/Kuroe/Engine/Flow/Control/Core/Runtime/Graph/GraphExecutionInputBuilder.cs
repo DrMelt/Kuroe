@@ -59,7 +59,7 @@ internal static class GraphExecutionInputBuilder
                 continue;
             }
 
-            if (port.Type != PortTypes.Text
+            if (port.Type.Semantics != PortSemantics.Text
                 || port.Default is not { Length: > 0 } text)
             {
                 continue;

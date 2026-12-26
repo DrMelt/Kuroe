@@ -19,7 +19,7 @@ internal static class TestMtp
     /// --ignore-exit-code 8 --verbosity quiet -- --report-trx [--coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml]。
     /// 项目与解决方案二选一，都不给时由 dotnet test 在路径基准目录里查找；-- 之后的选项由 dotnet test 转给各测试应用。
     /// 覆盖率报告按模块落在各自的测试结果目录，固定文件名避免多模块互相覆盖。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/write/TestMtp"),
         "使用 Microsoft.Testing.Platform 运行测试。",
         [

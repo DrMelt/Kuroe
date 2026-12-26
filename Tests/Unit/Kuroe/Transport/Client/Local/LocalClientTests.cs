@@ -21,7 +21,7 @@ public sealed class LocalClientTests
         Assert.True(session.Restored);
         Assert.Equal("示例模型", startup.Value.Summary.Model);
         Assert.Single(startup.Value.Warnings);
-        Assert.Equal(ClientConnectionState.Connected, client.Connection);
+        Assert.Equal(ClientConnectionState.Serverless, client.Connection);
     }
 
     [Fact(DisplayName = "内容导入拒绝带路径成分的文件名且不调用端口")]

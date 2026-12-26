@@ -58,6 +58,19 @@ public sealed class NodeSpecRulesInterfaceTests
             ExpectedError.Node(FlowName, node.Label.Value, "输入端口 背景 的默认值只用于 Text 输入端口。"));
     }
 
+    [Fact(DisplayName = "文本语义的自定义端口类型可以使用默认值")]
+    public void DefaultValueIsAcceptedOnCustomTextSemanticPort()
+    {
+        PortType audit = PortType.Create("Audit", PortSemantics.Text, PortMode.Plain, PortMode.Plain);
+        NodeSpec node = NodeSpec.Define(new NodeName("实施")) with
+        {
+            Spec = new ExecutableSpec(),
+            Inputs = [new InputPort(Input, audit, defaultValue: "默认")],
+        };
+
+        Assert.Empty(Errors(node, Shape(input: [audit])));
+    }
+
     [Fact(DisplayName = "容器静态输入不能声明默认值")]
     public void ContainerStaticInputCannotDeclareADefault()
     {

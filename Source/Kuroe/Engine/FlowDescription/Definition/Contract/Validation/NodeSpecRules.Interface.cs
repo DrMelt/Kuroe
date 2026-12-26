@@ -4,12 +4,12 @@ using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.FlowDescription.Definition.Contract.Validation;
 
-/// <summary>节点接口的静态规则：输入与输出端口名在同一节点内唯一，端口类型落在类型形状的值域，模式落在类型注册支持范围，
+/// <summary>节点接口的静态规则：输入与输出端口名在同一节点内唯一，端口类型落在类型形状的值域，模式落在端口类型声明的支持范围，
 /// 输出按 Value、发布来源与运行期常量判定来源。流程校验与节点库校验共用这一份，报错出口由调用方给出。</summary>
 public static partial class NodeSpecRules
 {
     /// <summary>逐条检查一个节点的端口声明，每条错误经 <paramref name="fail"/> 报出。<paramref name="shape"/> 给出端口类型值域与推进方式，
-    /// 端口模式由类型注册声明支持范围。</summary>
+    /// 端口模式由端口类型声明支持范围。</summary>
     public static void CheckInterface(
         this NodeSpec node,
         NodeTypeShape? shape,
@@ -56,7 +56,7 @@ public static partial class NodeSpecRules
                 : $"输出端口名 {name} 不能含 @。");
         }
 
-        foreach (Port port in node.Outputs.Where(port => !PortTypes.Supports(port.Type, port.Mode)))
+        foreach (Port port in node.Outputs.Where(port => !port.Type.Supports(port.Mode)))
         {
             fail($"输出端口 {port.Name.Value} 的类型 {port.Type} 不支持模式 {port.Mode}。");
         }
@@ -119,7 +119,7 @@ public static partial class NodeSpecRules
         {
             foreach (InputPort port in inputs.Where(port => port.Default is not null))
             {
-                if (port.Type != PortTypes.Text)
+                if (port.Type.Semantics != PortSemantics.Text)
                 {
                     fail($"输入端口 {port.Name.Value} 的默认值只用于 Text 输入端口。");
                 }

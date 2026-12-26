@@ -1,6 +1,6 @@
 namespace Kuroe.Presentation.Contract;
 
-/// <summary>交互端口：单行、可留空单行、凭据、多行、多字段表单、打开文件、保存文件、带框选择与确认九种读入，
+/// <summary>交互端口：单行、可留空单行、凭据、多行、多字段表单、打开文件、保存文件、选择目录、带框选择与确认十种读入，
 /// 全部阻塞返回。逻辑层只经此取输入，按键级行为由实现承担。</summary>
 public interface IInteractionPort
 {
@@ -26,6 +26,9 @@ public interface IInteractionPort
 
     /// <summary>用文件选择对话框选择保存目标，取消返回 null。</summary>
     string? AskSaveFile(string title);
+
+    /// <summary>用目录选择对话框选择一个已有目录，取消返回 null。</summary>
+    string? AskOpenDirectory(string title);
 
     /// <summary>带框选择一项，Esc 返回取消结果。</summary>
     MenuChoice<T> Choose<T>(string title, IReadOnlyList<T> choices, Func<T, string> label, T cancel)

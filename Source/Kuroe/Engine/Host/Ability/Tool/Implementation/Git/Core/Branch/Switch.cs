@@ -13,7 +13,7 @@ internal static class Switch
     private const string Create = "create";
 
     /// <summary>函数定义与模板：git switch [-c] {branch}。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/branch/Switch"),
         "切到指定分支。",
         [

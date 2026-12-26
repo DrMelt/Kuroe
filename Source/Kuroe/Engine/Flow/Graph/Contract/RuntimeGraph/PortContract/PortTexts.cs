@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 using Kuroe.Kernel.TaskModel.Contract;
 
 namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
@@ -7,7 +9,7 @@ namespace Kuroe.Flow.Graph.Contract.RuntimeGraph.PortContract;
 public sealed class PortTexts(IReadOnlyDictionary<PortName, string> texts) : IPortTexts
 {
     /// <summary>没有端口值的文本表。</summary>
-    public static PortTexts Empty { get; } = new(new Dictionary<PortName, string>());
+    public static PortTexts Empty { get; } = new(FrozenDictionary<PortName, string>.Empty);
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<PortName, string> Texts { get; } = texts;

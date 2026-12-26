@@ -14,7 +14,7 @@ internal static class PreviewCommit
 
     /// <summary>函数定义与模板：git commit --dry-run --short --branch [-- {paths}] [:(exclude){excludePaths}]。
     /// dry-run 固定在模板里，没有关闭开关；不接收提交说明，不生成提交。输出是短格式状态列表，作为提交摘要。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/PreviewCommit"),
         "给出提交摘要：列出将提交、有本地改动但不会被提交与未跟踪的路径，不生成提交。",
         [

@@ -13,7 +13,7 @@ internal static class ListPackages
     private const string Outdated = "outdated";
 
     /// <summary>函数定义与模板：dotnet list {project} package [--outdated]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/read/ListPackages"),
         "列出项目的顶层包引用。",
         [

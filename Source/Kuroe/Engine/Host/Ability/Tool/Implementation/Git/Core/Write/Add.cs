@@ -13,7 +13,7 @@ internal static class Add
     private const string ExcludePaths = "excludePaths";
 
     /// <summary>函数定义与模板：git add -- {paths} [:(exclude){excludePaths}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/write/Add"),
         "把指定路径的改动放入暂存区，供 Commit 提交；可排除部分路径。",
         [

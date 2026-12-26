@@ -16,7 +16,7 @@ internal static class Restore
     private const string ExcludePaths = "excludePaths";
 
     /// <summary>函数定义与模板：git restore [--staged] -- {paths} [:(exclude){excludePaths}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/write/Restore"),
         "丢弃指定路径的改动，缺省丢弃工作树的改动；可排除部分路径。",
         [

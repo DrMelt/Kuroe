@@ -1,4 +1,6 @@
 using ErrorOr;
+using Kuroe.FlowDescription.Compilation.Contract;
+using Kuroe.FlowDescription.Definition.Contract.PortContract;
 using Kuroe.Host.FlowIntegration.Library;
 using Kuroe.Host.Ability.Runner.Llm.SessionState;
 using Kuroe.Host.Ability.Runner.Llm.Tool;
@@ -143,6 +145,33 @@ public sealed class WiringTests
         Assert.NotNull(provider.GetRequiredService<TaskService>());
         Assert.NotNull(provider.GetRequiredService<ITaskControl>());
         Assert.NotEmpty(provider.GetServices<IToolSource>());
+    }
+
+    [Fact(DisplayName = "图流程装配按选项登记自定义端口类型")]
+    public void CustomPortTypesRegisteredInGraphFlowOptionsReachTheRegistry()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        ErrorOr<KuroeComposition> composition = Compose(services, Workspace());
+        Assert.False(composition.IsError, composition.ErrorsText());
+
+        ErrorOr<Success> graph = services.AddKuroeGraphFlows(
+            composition.Value,
+            new GraphFlowOptions
+            {
+                RegisterPortTypes = ports => ports.Register(
+                    "Audit",
+                    PortSemantics.Text,
+                    PortMode.Plain,
+                    PortMode.Plain),
+            });
+        Assert.False(graph.IsError, graph.ErrorsText());
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        IPortTypeRegistry registry = provider.GetRequiredService<IPortTypeRegistry>();
+        Assert.True(registry.TryParse("audit", out PortType type));
+        Assert.Equal("Audit", type.Name);
     }
 
     private static InMemoryWorkspaceFiles Workspace() => new();

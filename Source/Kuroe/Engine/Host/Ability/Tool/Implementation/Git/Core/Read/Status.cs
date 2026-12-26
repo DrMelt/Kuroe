@@ -13,7 +13,7 @@ internal static class Status
     private const string Untracked = "untracked";
 
     /// <summary>函数定义与模板：git status --short --branch [--untracked-files={untracked}] [-- paths]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/Status"),
         "查看工作树的改动状态：当前分支与各项的暂存、未暂存、未跟踪情况。",
         [

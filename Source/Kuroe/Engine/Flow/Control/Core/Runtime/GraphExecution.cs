@@ -251,15 +251,12 @@ public sealed class GraphExecution : IGraphExecution
         _ => null,
     };
 
-    private static ExecutionPortKind KindOf(PortType type)
+    private static ExecutionPortKind KindOf(PortType type) => type.Semantics switch
     {
-        if (type == PortTypes.Context)
-        {
-            return ExecutionPortKind.Context;
-        }
-
-        return type == PortTypes.Signal ? ExecutionPortKind.Signal : ExecutionPortKind.Text;
-    }
+        PortSemantics.Context => ExecutionPortKind.Context,
+        PortSemantics.Signal => ExecutionPortKind.Signal,
+        _ => ExecutionPortKind.Text,
+    };
 
     /// <summary>把存档的输出状态还原为中性输出状态：两段端口表各自还原，无法完成上报原样带出。</summary>
     private static ExecutionOutputState NeutralOutputs(ExecutionOutputStateRecord? outputs) =>

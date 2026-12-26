@@ -2,7 +2,7 @@ using Kuroe.FlowDescription.Definition.Contract.Node;
 
 namespace Kuroe.FlowDescription.Definition.Contract.PortContract;
 
-/// <summary>端口模式：普通动态、触发动态或常量。模式互斥，由端口类型的注册声明支持范围。</summary>
+/// <summary>端口模式：普通动态、触发动态或常量。模式互斥，支持范围由端口类型声明。</summary>
 public enum PortMode
 {
     /// <summary>普通动态端口。</summary>

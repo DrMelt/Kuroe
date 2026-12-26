@@ -1,5 +1,6 @@
 using Kuroe.FlowDescription.Description.Contract.Reporting;
 using ErrorOr;
+using Kuroe.FlowDescription.Compilation.Contract;
 using Kuroe.FlowDescription.Compilation.NodeType;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
@@ -12,8 +13,10 @@ using Kuroe.Kernel.TaskModel.Contract;
 namespace Kuroe.FlowDescription.Compilation.Description;
 
 /// <summary>流程描述到授权模型的构造：字段映射、缺省值与形状驱动的结构，不判断模型不变量。</summary>
-internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
+internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types, IPortTypeRegistry? ports = null)
 {
+    private readonly IPortTypeRegistry _ports = ports ?? new PortTypeRegistry();
+
     /// <summary>把描述里的流程逐条构造成授权模型，错误一次给全。</summary>
     public ErrorOr<IReadOnlyList<FlowDefinition>> Build(FlowDescriptionSet document)
     {
@@ -289,7 +292,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
         }
     }
 
-    private static ErrorOr<IReadOnlyList<InputPort>> ToInputs(
+    private ErrorOr<IReadOnlyList<InputPort>> ToInputs(
         IReadOnlyList<InputPortDescription> entries,
         NodeScope scope,
         string nodeLabel)
@@ -308,7 +311,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             PortType? type = null;
             if (entry.Type is { } typeName)
             {
-                if (!PortTypes.TryParse(typeName, out PortType parsed))
+                if (!_ports.TryParse(typeName, out PortType parsed))
                 {
                     errors.Add(scope.Node(nodeLabel, $"端口类型 {typeName} 未注册。"));
                     continue;
@@ -328,7 +331,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
         return errors.Count > 0 ? errors : result;
     }
 
-    private static IReadOnlyList<Port> ToOutputs(
+    private IReadOnlyList<Port> ToOutputs(
         NodeDefinitionDescription document,
         NodeTypeShape shape,
         IReadOnlyList<InputPort> inputs,
@@ -380,7 +383,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
                 input.Description,
                 mode: PortMode.Plain))];
 
-    private static ErrorOr<IReadOnlyList<Port>> ToPorts(
+    private ErrorOr<IReadOnlyList<Port>> ToPorts(
         IReadOnlyList<PortDescription> entries,
         NodeScope scope,
         string nodeLabel)
@@ -397,7 +400,7 @@ internal sealed class FlowModelBuilder(INodeTypeDescriptionRegistry types)
             }
 
             PortType type = PortTypes.Text;
-            if (entry.Type is { } typeName && !PortTypes.TryParse(typeName, out type))
+            if (entry.Type is { } typeName && !_ports.TryParse(typeName, out type))
             {
                 errors.Add(scope.Node(nodeLabel, $"端口类型 {typeName} 未注册。"));
                 continue;

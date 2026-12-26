@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 using ErrorOr;
 using Kuroe.Cli.ViewComponent;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
@@ -7,11 +9,9 @@ namespace Kuroe.Cli;
 /// <summary>stdout 与 stderr 的写出口。stdout 承载主要结果，stderr 承载问题与用量，全部写入串行。</summary>
 internal sealed class CliOutput(TextWriter output, TextWriter error)
 {
-    private static readonly HashSet<string> MainFormats = new(StringComparer.Ordinal)
-    {
-        "kuroe.record.assistant.reply.v1",
-        "kuroe.record.command.output.v1",
-    };
+    private static readonly FrozenSet<string> MainFormats = FrozenSet.ToFrozenSet(
+        ["kuroe.record.assistant.reply.v1", "kuroe.record.command.output.v1"],
+        StringComparer.Ordinal);
 
     private readonly Lock _gate = new();
     private bool _lineOpen;

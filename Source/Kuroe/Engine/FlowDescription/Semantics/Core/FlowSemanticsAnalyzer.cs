@@ -981,7 +981,7 @@ public sealed class FlowSemanticsAnalyzer : IFlowSemanticsAnalyzer
                         continue;
                     }
 
-                    if (input.Port.Type == PortTypes.Context && !SupportsContext(binding))
+                    if (input.Port.Type.Semantics == PortSemantics.Context && !SupportsContext(binding))
                     {
                         AddDiagnostic(node.Path,
                             $"Context 输入来源 {binding.Display} 必须产出 Context 端口，实际来源端口 {binding.Port} 是 {port.Type}。");

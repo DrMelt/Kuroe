@@ -7,7 +7,7 @@ namespace Kuroe.Host.Ability.Tool.Implementation.Dotnet.Read;
 internal static class ListSdks
 {
     /// <summary>函数定义与模板：dotnet --list-sdks，无参数。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("dotnet/read/ListSdks"),
         "列出本机已安装的 SDK 版本与安装位置。",
         [],

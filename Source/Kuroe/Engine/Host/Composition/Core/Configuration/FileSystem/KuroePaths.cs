@@ -19,6 +19,8 @@ public sealed class KuroePaths
         UserSettingsFile = Path.Combine(ConfigDirectory, "settings.json");
         CatalogFile = Path.Combine(ConfigDirectory, "catalog.json");
         HostStartInputsFile = Path.Combine(ConfigDirectory, "hostStartInputs.json");
+        LogsDirectory = Path.Combine(kuroe, "logs");
+        ServerLogFile = Path.Combine(LogsDirectory, "server.log");
     }
 
     /// <summary>工作目录根，命令里的文件参数以此为基准。</summary>
@@ -47,6 +49,12 @@ public sealed class KuroePaths
 
     /// <summary>宿主开始输入表文件，按流程名配置哪些开始端口由宿主给值。</summary>
     public string HostStartInputsFile { get; }
+
+    /// <summary>日志目录，各入口的日志文件在其下。</summary>
+    public string LogsDirectory { get; }
+
+    /// <summary>服务端日志文件。</summary>
+    public string ServerLogFile { get; }
 
     /// <summary>按存储目录组装文件路径，相对目录按进程当前目录解析。</summary>
     public static KuroePaths At(string directory) => new(directory);

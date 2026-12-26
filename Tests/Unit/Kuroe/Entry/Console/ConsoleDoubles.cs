@@ -12,6 +12,9 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
 
     public bool Disposed { get; private set; }
 
+    /// <summary>释放时抛出的异常，未给出时正常释放。</summary>
+    public Exception? DisposeFailure { get; set; }
+
     /// <inheritdoc/>
     public IPendingDelivery Delivery { get; set; } = new StubPendingDelivery();
 
@@ -68,6 +71,10 @@ internal sealed class StubSession(Func<TaskLoadReport> report, List<string> call
     {
         Disposed = true;
         calls.Add("session");
+        if (DisposeFailure is { } failure)
+        {
+            throw failure;
+        }
 
         return ValueTask.CompletedTask;
     }
@@ -661,10 +668,15 @@ internal sealed class RecordingCommands : IPageCommandPort
     }
 }
 
-/// <summary>界面替身：不接触真实终端，运行与释放都记进调用序列。</summary>
-internal sealed class StubShell(List<string> calls) : ITuiShell
+/// <summary>界面替身：不接触真实终端，运行与释放都记进调用序列；可在运行结束时给出会话请求。</summary>
+internal sealed class StubShell(List<string> calls, Func<TuiShellRequest?>? nextRequest = null) : ITuiShell
 {
-    public void Run() => calls.Add("shell");
+    public TuiShellRequest? Run()
+    {
+        calls.Add("shell");
+
+        return nextRequest?.Invoke();
+    }
 
     public void Dispose() => calls.Add("shell-disposed");
 }

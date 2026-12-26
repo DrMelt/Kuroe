@@ -19,7 +19,7 @@ internal static class Apply
     private const string Patch = "patch";
 
     /// <summary>函数定义与模板：git apply [--check] [--stat] [--reverse] {patch}。补丁路径解析为绝对路径，不会被当成开关。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/write/Apply"),
         "把补丁文件的改动应用到工作树；check 为真时只判断能否应用，stat 为真时只给改动统计。",
         [

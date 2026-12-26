@@ -13,7 +13,9 @@ public sealed record KuroeWorkspaceLayout(
     string AssistantRecordsDirectory,
     string UserSettingsFile,
     string CatalogFile,
-    string HostStartInputsFile);
+    string HostStartInputsFile,
+    string LogsDirectory,
+    string ServerLogFile);
 
 /// <summary>解析工作目录路径布局。</summary>
 public static class KuroeWorkspaces
@@ -26,6 +28,7 @@ public static class KuroeWorkspaces
         string config = Path.Combine(kuroe, "config");
         string tasks = Path.Combine(kuroe, "tasks");
         string assistant = Path.Combine(kuroe, "assistant");
+        string logs = Path.Combine(kuroe, "logs");
 
         return new KuroeWorkspaceLayout(
             root,
@@ -36,7 +39,9 @@ public static class KuroeWorkspaces
             Path.Combine(assistant, "records"),
             Path.Combine(config, "settings.json"),
             Path.Combine(config, "catalog.json"),
-            Path.Combine(config, "hostStartInputs.json"));
+            Path.Combine(config, "hostStartInputs.json"),
+            logs,
+            Path.Combine(logs, "server.log"));
     }
 
     /// <summary>解析启动参数给出的工作目录：空白用当前目录，非法路径返回错误。</summary>
@@ -56,6 +61,22 @@ public static class KuroeWorkspaces
             return Error.Validation(FlowErrorCodes.WorkDirectoryInvalid, $"工作目录不是合法路径：{directory}");
         }
     }
+
+    /// <summary>工作目录比较的平台规则：Windows 不区分大小写，其他平台区分。</summary>
+    public static StringComparison Comparison { get; } =
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    /// <summary>工作目录键比较器，与 <see cref="Comparison"/> 同一规则。</summary>
+    public static StringComparer Comparer { get; } =
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    /// <summary>规范化工作目录键：去掉完整路径末尾的分隔符，根目录保持不变。</summary>
+    public static string KeyOf(string workingDirectory) =>
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(workingDirectory));
+
+    /// <summary>两个工作目录是否指向同一位置：按平台大小写规则比较并忽略尾分隔符。</summary>
+    public static bool IsSame(string left, string right) =>
+        string.Equals(KeyOf(left), KeyOf(right), Comparison);
 }
 
 /// <summary>一次统一的代码接口会话：各能力端口、启动摘要、恢复报告与后台事件。</summary>

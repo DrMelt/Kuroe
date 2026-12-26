@@ -17,7 +17,7 @@ internal static class PreviewRemove
 
     /// <summary>函数定义与模板：git rm -r --dry-run [--cached] -- {paths} [:(exclude){excludePaths}]。
     /// dry-run 固定在模板里，没有关闭开关。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/PreviewRemove"),
         "预演删除已跟踪的文件，列出将删除的文件，不改动索引与工作树。",
         [

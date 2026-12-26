@@ -698,7 +698,7 @@ public sealed class FlowRulesTests
     private static ExpectedError BodyError(string message) =>
         ExpectedError.Body("默认", message);
 
-    /// <summary>校验流程，取全部错误。类型规则按引擎内置类型注册表判定。</summary>
+    /// <summary>校验流程，取全部错误。类型规则按引擎内置端口类型判定。</summary>
     private static List<Error> Errors(FlowDefinition flow) =>
         new FlowGraphCompiler(new FlowSemanticsAnalyzer()).Compile(flow).ErrorsOrEmptyList;
 

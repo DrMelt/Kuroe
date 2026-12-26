@@ -43,6 +43,8 @@ public sealed class KuroePathsTests
         Assert.Equal(Path.Combine(paths.ConfigDirectory, "settings.json"), paths.UserSettingsFile);
         Assert.Equal(Path.Combine(paths.ConfigDirectory, "catalog.json"), paths.CatalogFile);
         Assert.Equal(Path.Combine(paths.ConfigDirectory, "hostStartInputs.json"), paths.HostStartInputsFile);
+        Assert.Equal(Path.Combine(kuroe, "logs"), paths.LogsDirectory);
+        Assert.Equal(Path.Combine(kuroe, "logs", "server.log"), paths.ServerLogFile);
         Assert.NotEqual(paths.RecordsDirectory, paths.AssistantRecordsDirectory);
     }
 

@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Kuroe.Application.Model;
 
 /// <summary>提交任务时给出的一个开始输入：开始端口名与文本。</summary>
@@ -40,7 +42,7 @@ public sealed class StartInputs
 public sealed class FlowTexts(IReadOnlyDictionary<PortName, string> texts)
 {
     /// <summary>空文本表。</summary>
-    public static FlowTexts Empty { get; } = new(new Dictionary<PortName, string>());
+    public static FlowTexts Empty { get; } = new(FrozenDictionary<PortName, string>.Empty);
 
     /// <summary>全部端口文本。</summary>
     public IReadOnlyDictionary<PortName, string> Texts { get; } = texts;

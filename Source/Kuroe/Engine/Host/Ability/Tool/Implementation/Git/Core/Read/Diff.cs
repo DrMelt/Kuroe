@@ -32,7 +32,7 @@ internal static class Diff
 
     /// <summary>函数定义与模板：git diff [--staged] [--stat] [--name-only | --name-status]
     /// [--diff-filter={diffFilter}] [revision] -- [paths] [:(exclude){excludePaths}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/Diff"),
         "查看改动的差异，缺省比较工作树与索引；可按改动类型筛选并排除路径。",
         [

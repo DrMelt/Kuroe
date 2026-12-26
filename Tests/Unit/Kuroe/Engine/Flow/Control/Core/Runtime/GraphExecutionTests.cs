@@ -80,6 +80,23 @@ public sealed class GraphExecutionTests
         Assert.Equal("本次目标", port.Description);
     }
 
+    [Fact(DisplayName = "自定义端口类型按语义映射为执行端口种类")]
+    public void CustomPortTypesMapToExecutionPortKindsBySemantics()
+    {
+        PortType context = PortType.Create("Trace", PortSemantics.Context, PortMode.Plain, PortMode.Plain);
+        PortType signal = PortType.Create("Tick", PortSemantics.Signal, PortMode.Plain, PortMode.Plain);
+        GraphExecutionInput input = Input() with
+        {
+            InputPorts = [new InputPort(new PortName("上下文"), context)],
+            OutputPorts = [new Port(new PortName("完成"), signal)],
+        };
+
+        ExecutionRequest request = GraphExecution.BuildRequest(input, TestNodeCapabilities.Build());
+
+        Assert.Equal(ExecutionPortKind.Context, Assert.Single(request.InputPorts).Kind);
+        Assert.Equal(ExecutionPortKind.Signal, Assert.Single(request.OutputPorts).Kind);
+    }
+
     [Fact(DisplayName = "恢复的执行器身份与执行数据取自执行记录")]
     public void RestoreTakesTheExecutorAndTheDataFromTheRecord()
     {

@@ -16,7 +16,7 @@ internal static class Commit
     private const string ExcludePaths = "excludePaths";
 
     /// <summary>函数定义与模板：git commit -m {message} [-- {paths}] [:(exclude){excludePaths}]。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/write/Commit"),
         "把暂存区的改动提交；给 paths 时只提交这些路径的改动，可再排除部分路径。",
         [

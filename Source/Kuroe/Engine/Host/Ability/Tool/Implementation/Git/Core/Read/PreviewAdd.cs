@@ -13,7 +13,7 @@ internal static class PreviewAdd
     private const string ExcludePaths = "excludePaths";
 
     /// <summary>函数定义与模板：git add --dry-run -- {paths} [:(exclude){excludePaths}]。dry-run 固定在模板里，没有关闭开关。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/read/PreviewAdd"),
         "预演把指定路径的改动放入暂存区，列出将暂存的路径，不改动暂存区。",
         [

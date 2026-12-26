@@ -30,6 +30,23 @@ public sealed class JsonWritingTests
         Assert.DoesNotContain("omitted", json);
         Assert.DoesNotContain("\\u", json);
     }
+
+    [Fact(DisplayName = "按源生成上下文生成写侧选项")]
+    public void ForContextKeepsTheSourceConventions()
+    {
+        JsonSerializerOptions options = JsonWriting.For(SourceJson.Default);
+        JsonTypeInfo<Sample> info = (JsonTypeInfo<Sample>)options.GetTypeInfo(typeof(Sample));
+
+        string json = JsonSerializer.Serialize(new Sample("内容", null), info);
+
+        Assert.Contains("\"text\": \"内容\"", json);
+        Assert.DoesNotContain("omitted", json);
+        Assert.DoesNotContain("\\u", json);
+    }
+
+    [Fact(DisplayName = "源生成上下文未初始化时拒绝生成选项")]
+    public void ForContextRejectsNullContext() =>
+        Assert.Throws<InvalidOperationException>(() => JsonWriting.For((JsonSerializerContext?)null));
 }
 
 /// <summary>写侧选项的测试样例。</summary>

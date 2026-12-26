@@ -58,6 +58,7 @@ public sealed class PageSource(
             entries.AddRange(await RootOverviewAsync(cancellationToken).ConfigureAwait(false));
         }
 
+        entries.Add(PageEntry.From(ServerStatusLines.Line(session.Connection)));
         entries.AddRange(PageCatalog.Root().Children.Select(child =>
             PageEntry.Open(child.Name, Tone.Normal, child)));
 

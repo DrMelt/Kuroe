@@ -27,7 +27,7 @@ public sealed class ToolFunctionTests
         {
             ["text"] = "值",
             ["flag"] = true,
-            ["files"] = values,
+            ["files"] = FileValues,
         }));
 
         Assert.False(result.IsError);
@@ -76,5 +76,5 @@ public sealed class ToolFunctionTests
         ReturnSchema = ToolReturnSchema.Empty,
     };
 
-    private static readonly string[] values = ["一", "二"];
+    private static readonly string[] FileValues = ["一", "二"];
 }

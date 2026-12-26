@@ -24,7 +24,7 @@ internal static class Merge
     /// <summary>函数定义与模板：git -c core.editor=: merge [--ff-only | --no-ff] [revision] [--abort | --continue]。
     /// core.editor 固定为 :，进程非交互，合并提交不打开编辑器。revision 与 abort、continue 互斥；
     /// 快进开关也不能与 abort、continue 同时给出，收尾模式只带自己的开关。</summary>
-    internal static readonly CommandToolDefinition Definition = new(
+    internal static CommandToolDefinition Definition { get; } = new(
         new ToolPath("git/branch/Merge"),
         "把指定分支或提交合并进当前分支；可中止或继续一次进行中的合并。",
         [

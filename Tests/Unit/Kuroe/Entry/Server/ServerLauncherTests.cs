@@ -52,7 +52,7 @@ public sealed class ServerLauncherTests
     {
         using Harness harness = new()
         {
-            ServeSession = (_, _, _, _) => Task.FromResult(7),
+            ServeSession = (_, _, _, _, _) => Task.FromResult(7),
         };
 
         int code = await harness.Launcher.RunAsync("路径", "http://127.0.0.1:6000");
@@ -63,6 +63,9 @@ public sealed class ServerLauncherTests
         Assert.True(harness.Session.Restored);
         Assert.True(harness.Session.Disposed);
         Assert.Equal("http://127.0.0.1:6000", harness.ServedUrl);
+        Assert.Equal(Paths.ServerLogFile, harness.AssembledLogFile?.FilePath);
+        Assert.Equal(Paths.ServerLogFile, harness.ServedLogFile?.FilePath);
+        Assert.Same(harness.AssembledLogFile, harness.ServedLogFile);
     }
 
     [Fact(DisplayName = "启动告警送入服务以便握手告知客户端")]
@@ -104,7 +107,7 @@ public sealed class ServerLauncherTests
     {
         using Harness harness = new()
         {
-            ServeSession = (_, _, _, _) => throw new InvalidOperationException("服务故障"),
+            ServeSession = (_, _, _, _, _) => throw new InvalidOperationException("服务故障"),
         };
 
         int code = await harness.Launcher.RunAsync(null, "http://127.0.0.1:1");
@@ -182,21 +185,23 @@ public sealed class ServerLauncherTests
 
                     return ResolveDirectory(directory);
                 },
-                paths =>
+                (paths, logFile) =>
                 {
                     Assembled = true;
+                    AssembledLogFile = logFile;
 
                     return AssembleSession(paths);
                 },
-                (session, url, warnings, failures) =>
+                (session, url, warnings, failures, logFile) =>
                 {
                     Served = true;
                     ServedUrl = url;
                     ServedWarnings = warnings;
                     ServedRecoveryFailures = failures;
+                    ServedLogFile = logFile;
                     Calls.Add("serve");
 
-                    return ServeSession(session, url, warnings, failures);
+                    return ServeSession(session, url, warnings, failures, logFile);
                 });
         }
 
@@ -210,8 +215,8 @@ public sealed class ServerLauncherTests
 
         public Func<KuroeWorkspaceLayout, KuroeSessionStartup> AssembleSession { get; set; }
 
-        public Func<IKuroeSession, string, IReadOnlyList<Error>, IReadOnlyList<Error>, Task<int>> ServeSession { get; set; } =
-            (_, _, _, _) => Task.FromResult(ExitCodes.Success);
+        public Func<IKuroeSession, string, IReadOnlyList<Error>, IReadOnlyList<Error>, ServerLogFile, Task<int>> ServeSession { get; set; } =
+            (_, _, _, _, _) => Task.FromResult(ExitCodes.Success);
 
         private StubSession? _session;
 
@@ -219,7 +224,11 @@ public sealed class ServerLauncherTests
 
         public string? Resolved { get; private set; }
 
+        public ServerLogFile? AssembledLogFile { get; private set; }
+
         public string? ServedUrl { get; private set; }
+
+        public ServerLogFile? ServedLogFile { get; private set; }
 
         public IReadOnlyList<Error>? ServedWarnings { get; private set; }
 

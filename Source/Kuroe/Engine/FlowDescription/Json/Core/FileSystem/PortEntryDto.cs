@@ -6,7 +6,7 @@ public sealed class PortEntryDto
     /// <summary>端口名。</summary>
     public string? Name { get; set; }
 
-    /// <summary>端口类型名，取值由端口类型注册表决定。未写时按 Text。</summary>
+    /// <summary>端口类型名，取值由端口类型注册表或内置类型决定。未写时按 Text。</summary>
     public string? Type { get; set; }
 
     /// <summary>端口模式：Plain、Trigger 或 Constant。未写时按类型默认模式。</summary>

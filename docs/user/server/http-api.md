@@ -1,18 +1,6 @@
 # HTTP 接口
 
-Kuroe.Server 在代码接口之上提供 HTTP JSON 接口与 SSE 事件流，供网页、桌面端、移动端与命令行工具接入。接口不提供认证，只用于受信任的运行环境。产物与工作目录见[安装与运行](../usage/install-and-run.md)。
-
-## 运行
-
-在产物目录执行：
-
-```powershell
-dotnet Kuroe.Server.dll [-d <工作目录>] [--url <监听地址>]
-```
-
-`-d` 省略时用启动进程的当前目录。`--url` 省略时取环境变量 `KUROE_SERVER_URL`，再缺省为 `http://127.0.0.1:9680`。`-h` 打印用法，参数错误以非零退出码结束。启动时装配会话并恢复任务与对话存档，恢复失败逐条写 stderr 但不阻断启动；收到停止信号后收口并退出。
-
-告警、错误、恢复报告与日志写 stderr，标准输出不承载内容。
+Kuroe.Server 的 HTTP JSON 接口与 SSE 事件流。运行方式与日志见 [Kuroe.Server](index.md)，产物与工作目录见[安装与运行](../usage/install-and-run.md)。
 
 ## 传输约定
 
