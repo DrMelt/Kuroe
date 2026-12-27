@@ -2,12 +2,9 @@
 
 从安装产物开始，完成第一个任务。本页给出开始所需的全部步骤。
 
-## 环境与安装
+## 准备产物
 
-- 目标机需要 .NET 10 运行时，Kuroe.Server 还需要 ASP.NET Core 10 运行时。
-- 从 release 页面下载 `Kuroe.<版本>.zip`，解压到任意目录。
-- 解压目录包含 `Kuroe.Console.dll`、`Kuroe.Cli.dll` 与 `Kuroe.Server.dll`。
-- Kuroe.Console 需要可读键盘的交互终端，输入或输出被重定向时拒绝启动。
+按[安装与运行](usage/install-and-run.md)准备 .NET 10 运行时，并解压 release 产物 `Kuroe.<版本>.zip` 到任意目录。下文均在解压目录执行。
 
 ## 创建示例
 
@@ -32,7 +29,11 @@ dotnet Kuroe.Cli.dll example add 快速开始 -d <工作目录>
 
 `.kuroe/config` 存放配置，任务数据在 `.kuroe/tasks`，内置助手会话保存在 `.kuroe/assistant`。
 
-示例流程提交时填写 `目标`。`任务目录` 由宿主输入 `TASK_WORK_PATH` 给值，`模型` 由宿主输入 `MODEL` 给值。`撰写` 节点调用模型生成正文，`保存` 节点把正文写入本次任务目录的 `快速开始定稿.md`。宿主输入的规则见[宿主开始输入](reference/host-start-inputs.md)，流程写法见[流程定义](reference/flow-definition.md)。
+示例流程提交时填写 `目标`。
+
+- `任务目录` 由宿主输入 `TASK_WORK_PATH` 给值，`模型` 由宿主输入 `MODEL` 给值。
+- `撰写` 节点调用模型生成正文，`保存` 节点把正文写入本次任务目录的 `快速开始定稿.md`。
+- 宿主输入的规则见[宿主开始输入](reference/host-start-inputs.md)，流程写法见[流程定义](reference/flow-definition.md)。
 
 ## 启动
 
