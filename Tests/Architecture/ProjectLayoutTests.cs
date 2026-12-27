@@ -126,53 +126,66 @@ public sealed partial class ProjectLayoutTests
         }
     }
 
-    [Fact(DisplayName = "域目录与结构文档一致")]
-    public void DomainSubdirectoriesMatchTheStructuralMap()
+    [Fact(DisplayName = "结构文档与源目录树一致")]
+    public void StructureDocumentsMirrorSourceDirectories()
     {
-        AssertDomain("Kuroe", "Application", "Engine", "Entry", "Presentation", "Transport");
-        AssertDomain("Kuroe/Engine", "CodeFlow", "Flow", "FlowDescription", "Host", "Kernel", "Maf");
-        AssertDomain("Kuroe/Engine/Flow", "Catalog", "Compilation", "Control", "Graph", "Persistence", "Record");
-        AssertDomain("Kuroe/Engine/Maf", "Compilation", "Control", "Definition", "Persistence", "Record");
-        AssertDomain("Kuroe/Engine/CodeFlow", "Persistence", "Record");
-        AssertDomain("Kuroe/Engine/FlowDescription", "Compilation", "Definition", "Description", "Json", "Semantics");
-        AssertDomain("Kuroe/Entry", "Cli", "Console", "Server");
-        AssertDomain("Kuroe/Application", "Contract", "Core", "Model");
-        AssertDomain("Kuroe/Transport", "Client", "Contract", "Http");
-        AssertDomain("Kuroe/Transport/Client", "Contract", "Local");
-        AssertDomain("Kuroe/Transport/Http", "Client", "Protocol", "Server");
-        AssertDomain("Kuroe/Presentation", "Contract", "Core");
-        AssertDomain("Kuroe/Engine/Host", "Ability", "Assistant", "Composition", "FlowIntegration", "Platform");
-        AssertDomain("Kuroe/Engine/Host/Ability", "Node", "Runner", "Tool");
-        AssertDomain("Kuroe/Engine/Host/Ability/Tool", "FileAccess", "Implementation", "Json", "Surface");
-        AssertDomain("Kuroe/Engine/Host/FlowIntegration", "Example", "Flow", "GraphFlow", "HostInput", "Library", "Maf");
-        AssertDomain("Kuroe/Engine/Kernel", "Control", "Execution", "Input", "Presentation", "Serialization", "TaskModel");
-        AssertDomain("Kuroe/Engine/Kernel/TaskModel", "Contract", "Persistence", "Presentation", "Record", "Runtime");
-        AssertDomain("Kuroe/Engine/Kernel/TaskModel/Persistence", "FileSystem", "Restoring", "Saving", "Serialization");
-        AssertDomain("FileSystem", "Contract", "Core");
-        AssertDomain("Process", "Core");
+        string boundaryRoot = BoundaryRoot();
+        Dictionary<string, string> projects = ProjectFiles(SourceRoot)
+            .ToDictionary(project => Path.GetFileNameWithoutExtension(project), project => project);
+        HashSet<string> allDirectories = ["", .. DirectoriesUnderSource(projects.Values)];
+        HashSet<string> expectedDocuments = ["index.md"];
+        foreach (string directory in allDirectories)
+        {
+            if (directory.Length == 0 || DirectChildDirectories(directory, allDirectories).Count >= 2)
+            {
+                expectedDocuments.Add(Path.Combine(
+                    StructureDirectory(directory),
+                    "index.md"));
+            }
+        }
+
+        string[] actualDocuments = [.. Directory
+            .EnumerateFiles(boundaryRoot, "*.md", SearchOption.AllDirectories)
+            .Where(file => Path.GetFileName(file) == "index.md")
+            .Select(file => Path.GetRelativePath(boundaryRoot, file))
+            .Order(StringComparer.Ordinal)];
+        Assert.Equal(expectedDocuments.Order(StringComparer.Ordinal), actualDocuments);
+
+        foreach (string directory in allDirectories)
+        {
+            string relativeDocument = directory.Length == 0
+                ? "index.md"
+                : Path.Combine(StructureDirectory(directory), "index.md");
+            if (expectedDocuments.Contains(relativeDocument))
+            {
+                AssertStructureDoc(
+                    directory,
+                    Path.Combine(boundaryRoot, relativeDocument),
+                    allDirectories,
+                    projects,
+                    boundaryRoot);
+            }
+        }
     }
 
     [Fact(DisplayName = "边界文档与源项目一一对应")]
     public void BoundaryDocumentsMatchSourceProjects()
     {
-        string boundaryRoot = Path.Combine(
-            Root,
-            "docs",
-            "dev",
-            "architecture",
-            "functional-boundary");
+        string boundaryRoot = BoundaryRoot();
         string[] documented =
         [
             .. Directory
                 .EnumerateFiles(boundaryRoot, "*.md", SearchOption.AllDirectories)
                 .Where(file => Path.GetFileName(file) != "index.md")
-                .Select(file => Path.GetFileNameWithoutExtension(file))
+                .Select(file => Path.GetRelativePath(boundaryRoot, file))
                 .Order(StringComparer.Ordinal),
         ];
         string[] expected =
         [
             .. ProjectFiles(SourceRoot)
-                .Select(project => DocumentSlug(Path.GetFileNameWithoutExtension(project)))
+                .Select(project => Path.Combine(
+                    StructureDirectory(RelativeSourceDirectory(project)),
+                    DocumentSlug(Path.GetFileNameWithoutExtension(project)) + ".md"))
                 .Order(StringComparer.Ordinal),
         ];
 
@@ -192,21 +205,183 @@ public sealed partial class ProjectLayoutTests
         }
     }
 
-    private static void AssertDomain(string relative, params string[] expected)
-    {
-        string directory = Path.Combine(SourceRoot, relative.Replace('/', Path.DirectorySeparatorChar));
-        string[] actual = [.. ProjectFiles(directory)
-            .Select(project => Path.GetRelativePath(directory, DirectoryOf(project)))
-            .Select(relative => relative.Split(Path.DirectorySeparatorChar)[0])
-            .Where(name => name != ".")
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)];
-        string[] want = [.. expected.Order(StringComparer.Ordinal)];
+    private static string BoundaryRoot() => Path.Combine(
+        Root,
+        "docs",
+        "dev",
+        "architecture",
+        "functional-boundary");
 
+    private static void AssertStructureDoc(
+        string directory,
+        string doc,
+        HashSet<string> allDirectories,
+        Dictionary<string, string> projects,
+        string boundaryRoot)
+    {
+        string text = File.ReadAllText(doc);
+        string expectedTitle = directory.Length == 0 ? "项目结构" : directory;
         Assert.True(
-            want.SequenceEqual(actual, StringComparer.Ordinal),
-            $"{directory} 的子目录与结构文档不一致，见 docs/dev/architecture/functional-boundary/index.md。实际：{string.Join('、', actual)}");
+            text.StartsWith($"# {expectedTitle}\n", StringComparison.Ordinal),
+            $"{doc} 的标题应为 {expectedTitle}。");
+
+        Dictionary<string, string> nodeByPath = [];
+        foreach (Match match in MermaidNode().Matches(text))
+        {
+            string id = match.Groups[1].Value;
+            string path = match.Groups[2].Value;
+            Assert.True(nodeByPath.TryAdd(path, id), $"{doc} 的节点目录 {path} 重复。");
+            Assert.Equal(Path.GetFileName(path), id);
+        }
+
+        string[] children =
+        [
+            .. DirectChildDirectories(directory, allDirectories)
+                .Order(StringComparer.Ordinal),
+        ];
+        Assert.Equal(
+            [.. children],
+            [.. nodeByPath.Keys.Order(StringComparer.Ordinal)]);
+
+        Dictionary<string, string> nodeByProjectDirectory = [];
+        foreach (string project in projects.Values)
+        {
+            string projectDirectory = RelativeSourceDirectory(project);
+            if (directory.Length != 0
+                && !projectDirectory.Equals(directory, StringComparison.Ordinal)
+                && !projectDirectory.StartsWith(
+                    directory + Path.DirectorySeparatorChar,
+                    StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string child = children.Single(candidate =>
+                projectDirectory.Equals(candidate, StringComparison.Ordinal)
+                || projectDirectory.StartsWith(
+                    candidate + Path.DirectorySeparatorChar,
+                    StringComparison.Ordinal));
+            nodeByProjectDirectory[projectDirectory] = nodeByPath[child];
+        }
+
+        HashSet<(string From, string To)> expectedEdges = [];
+        foreach (string project in projects.Values)
+        {
+            if (!nodeByProjectDirectory.TryGetValue(
+                RelativeSourceDirectory(project),
+                out string? from))
+            {
+                continue;
+            }
+
+            foreach (string reference in ProjectReferences(project))
+            {
+                if (!nodeByProjectDirectory.TryGetValue(
+                    RelativeSourceDirectory(reference),
+                    out string? to))
+                {
+                    continue;
+                }
+
+                if (!from.Equals(to, StringComparison.Ordinal))
+                {
+                    expectedEdges.Add((from, to));
+                }
+            }
+        }
+
+        HashSet<(string From, string To)> actualEdges =
+        [
+            .. MermaidEdge().Matches(text)
+                .Select(match => (match.Groups[1].Value, match.Groups[2].Value)),
+        ];
+        Assert.Equal(
+            expectedEdges
+                .OrderBy(edge => edge.From, StringComparer.Ordinal)
+                .ThenBy(edge => edge.To, StringComparer.Ordinal),
+            actualEdges
+                .OrderBy(edge => edge.From, StringComparer.Ordinal)
+                .ThenBy(edge => edge.To, StringComparer.Ordinal));
+
+        foreach (string child in children)
+        {
+            string display = Path.GetFileName(child);
+            string childDoc = Path.Combine(boundaryRoot, StructureDirectory(child), "index.md");
+            if (File.Exists(childDoc))
+            {
+                string expectedLine = $"| {display} |  | [{display}]({RelativeLink(doc, childDoc)}) |";
+                Assert.Contains(expectedLine, text, StringComparison.Ordinal);
+                continue;
+            }
+
+            foreach (string project in projects.Values
+                .Where(project => IsUnder(project, Path.Combine(SourceRoot, child)))
+                .Order(StringComparer.Ordinal))
+            {
+                string name = Path.GetFileNameWithoutExtension(project);
+                string path = Path.Combine(
+                    boundaryRoot,
+                    StructureDirectory(RelativeSourceDirectory(project)),
+                    DocumentSlug(name) + ".md");
+                string row =
+                    $"| {display} | `{name}` | [{DocumentSlug(name)}]({RelativeLink(doc, path)}) |";
+                Assert.Contains(row, text, StringComparison.Ordinal);
+            }
+        }
     }
+
+    private static IReadOnlyList<string> DirectoriesUnderSource(IEnumerable<string> projects)
+    {
+        HashSet<string> directories = [];
+        foreach (string project in projects)
+        {
+            string relative = RelativeSourceDirectory(project);
+            string[] segments = relative.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 1; i <= segments.Length; i++)
+            {
+                directories.Add(string.Join(Path.DirectorySeparatorChar, segments[..i]));
+            }
+        }
+
+        return [.. directories.Order(StringComparer.Ordinal)];
+    }
+
+    private static HashSet<string> DirectChildDirectories(string directory, IEnumerable<string> allDirectories)
+    {
+        string prefix = directory.Length == 0
+            ? string.Empty
+            : directory + Path.DirectorySeparatorChar;
+        return
+        [
+            .. allDirectories
+                .Where(candidate => candidate.Length > 0
+                    && (directory.Length == 0 || candidate.StartsWith(prefix, StringComparison.Ordinal))
+                    && !candidate.Equals(directory, StringComparison.Ordinal))
+                .Select(candidate => candidate[prefix.Length..].Split(Path.DirectorySeparatorChar)[0])
+                .Select(first => Path.Combine(prefix, first))
+                .Distinct(StringComparer.Ordinal),
+        ];
+    }
+
+    private static string RelativeSourceDirectory(string project) =>
+        Path.GetRelativePath(SourceRoot, DirectoryOf(project));
+
+    private static string StructureDirectory(string relative) =>
+        string.Join(
+            Path.DirectorySeparatorChar,
+            relative.Length == 0
+                ? []
+                : relative.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(segment => MyRegex().Replace(segment, "-").ToLowerInvariant()));
+
+    private static string RelativeLink(string fromFile, string toFile) =>
+        Path.GetRelativePath(DirectoryOf(fromFile), toFile).Replace(Path.DirectorySeparatorChar, '/');
+
+    [GeneratedRegex(@"^\s+(\w+)\[""[^""]+<br>([^""]+)""\]$", RegexOptions.Multiline)]
+    private static partial Regex MermaidNode();
+
+    [GeneratedRegex(@"^\s+(\w+)\s+-->\s+(\w+)$", RegexOptions.Multiline)]
+    private static partial Regex MermaidEdge();
 
     private static string[] Segments(string project) =>
         Path.GetRelativePath(SourceRoot, DirectoryOf(project))

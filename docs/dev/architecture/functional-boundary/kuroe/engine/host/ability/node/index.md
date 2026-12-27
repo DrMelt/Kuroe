@@ -1,0 +1,22 @@
+# Kuroe/Engine/Host/Ability/Node
+
+上层结构见[Kuroe/Engine/Host/Ability](../index.md)。
+
+```mermaid
+flowchart TD
+    Approval["Approval<br>Kuroe/Engine/Host/Ability/Node/Approval"]
+    Command["Command<br>Kuroe/Engine/Host/Ability/Node/Command"]
+    Container["Container<br>Kuroe/Engine/Host/Ability/Node/Container"]
+    File["File<br>Kuroe/Engine/Host/Ability/Node/File"]
+    Input["Input<br>Kuroe/Engine/Host/Ability/Node/Input"]
+    Llm["Llm<br>Kuroe/Engine/Host/Ability/Node/Llm"]
+```
+
+| 目录 | 项目 | 文件 |
+| --- | --- | --- |
+| Approval | `Kuroe.Host.Ability.Node.Approval` | [kuroe-host-ability-node-approval](approval/core/kuroe-host-ability-node-approval.md) |
+| Command | `Kuroe.Host.Ability.Node.Command` | [kuroe-host-ability-node-command](command/core/kuroe-host-ability-node-command.md) |
+| Container | `Kuroe.Host.Ability.Node.Container` | [kuroe-host-ability-node-container](container/core/kuroe-host-ability-node-container.md) |
+| File | `Kuroe.Host.Ability.Node.File` | [kuroe-host-ability-node-file](file/core/kuroe-host-ability-node-file.md) |
+| Input | `Kuroe.Host.Ability.Node.Input` | [kuroe-host-ability-node-input](input/core/kuroe-host-ability-node-input.md) |
+| Llm | `Kuroe.Host.Ability.Node.Llm` | [kuroe-host-ability-node-llm](llm/core/kuroe-host-ability-node-llm.md) |

@@ -52,14 +52,14 @@ Llm 的恢复载荷即会话载荷，格式为 `llm.agent.session.v1`，负载�
 
 各执行器项目的载荷由本项目编解码，字段与解码规则见对应边界文档：
 
-- [Llm](../../functional-boundary/host/ability/runner/kuroe-host-ability-runner-llm.md)
-- [命令](../../functional-boundary/host/ability/runner/kuroe-host-ability-runner-command.md)
-- [文件](../../functional-boundary/host/ability/runner/kuroe-host-ability-runner-file.md)
-- [输入](../../functional-boundary/host/ability/runner/kuroe-host-ability-runner-input.md)
-- [审批](../../functional-boundary/host/ability/runner/kuroe-host-ability-runner-approval.md)
+- [Llm](../../functional-boundary/kuroe/engine/host/ability/runner/llm/core/kuroe-host-ability-runner-llm.md)
+- [命令](../../functional-boundary/kuroe/engine/host/ability/runner/command/core/kuroe-host-ability-runner-command.md)
+- [文件](../../functional-boundary/kuroe/engine/host/ability/runner/file/core/kuroe-host-ability-runner-file.md)
+- [输入](../../functional-boundary/kuroe/engine/host/ability/runner/input/core/kuroe-host-ability-runner-input.md)
+- [审批](../../functional-boundary/kuroe/engine/host/ability/runner/approval/core/kuroe-host-ability-runner-approval.md)
 
 报告负载使用 camelCase 属性名与字符串枚举，省略 null 字段。
 
 ## 读取与展示
 
-展示侧从快照的执行数据按格式读取载荷。执行报告解码契约按执行器身份把执行数据交给拥有该格式的执行器项目取出并解码，Llm 解码器另按 `llm.execution.data.v1` 取用量；报告缺失、格式不受支持或负载不可读按格式错误报出，用量载荷缺失或不可读按数据错误报出，不退回空数据，见[执行模型](../execution.md#执行报告解码)与[执行契约](../../functional-boundary/kernel/contracts/kuroe-kernel-execution-contract.md)。
+展示侧从快照的执行数据按格式读取载荷。执行报告解码契约按执行器身份把执行数据交给拥有该格式的执行器项目取出并解码，Llm 解码器另按 `llm.execution.data.v1` 取用量；报告缺失、格式不受支持或负载不可读按格式错误报出，用量载荷缺失或不可读按数据错误报出，不退回空数据，见[执行模型](../execution.md#执行报告解码)与[执行契约](../../functional-boundary/kuroe/engine/kernel/execution/contract/kuroe-kernel-execution-contract.md)。

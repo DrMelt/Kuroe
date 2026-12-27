@@ -7,7 +7,7 @@
 | 文件 | 覆盖 |
 | --- | --- |
 | `RepositoryStructureTests` | `InternalsVisibleTo` 只指向对应测试程序集、契约测试项目只引用契约源码与工具内核、编译集成测试不引用宿主装配与助手、测试应用共享包集中声明 |
-| `ProjectLayoutTests` | 源项目名与目录一致、测试项目目录与命名镜像源项目、解决方案包含全部项目且不重复、命名空间根与项目名一致、源项目按产品与通用分组、各结构域下项目所在的一级目录与结构文档一致、边界文档与源项目一一对应、通用项目不引用产品项目 |
+| `ProjectLayoutTests` | 源项目名与目录一致、测试项目目录与命名镜像源项目、解决方案包含全部项目且不重复、命名空间根与项目名一致、源项目按产品与通用分组、结构文档与源目录树一致、边界文档与源项目一一对应且位于源目录镜像位置、通用项目不引用产品项目 |
 | `KernelAreaTests` | Kernel 项目只引用 Kernel 与文件访问契约、输入项目只引用 Kernel 契约、输入项目不含流程实现 |
 | `KernelControlTests` | 流程运行期独立成项目、恢复按身份解析、控制契约层只引用中性契约、任务视图暴露待处理步骤、流程运行期只引用中性契约、输入端口承载接受、拒绝、待处理与交付、流程不提供重新执行契约、流程模板目录使用提供方来源、流程控制经网关运行与恢复 |
 | `KernelExecutionTests` | 执行契约层不引用其他项目、执行核只引用执行契约、执行记录项目只引用执行契约层、执行记录保存来源标识、执行状态机位于执行核 |
@@ -37,4 +37,5 @@
 - 测试支持项目位于 `Tests/Support`，项目名以 `.TestSupport` 结尾，目录名为项目名。
 - `Kuroe.Architecture.Tests`、`Kuroe.Integration.Tests` 与 `Kuroe.FlowDescription.Compilation.Integration.Tests` 按测试类型放置，不镜像源项目。
 - `Kuroe.slnx` 包含全部源项目与测试项目且不重复。
+- `functional-boundary` 的结构文档按源目录树映射：`Source` 目录路径各段按 PascalCase 词边界转连字符小写，含两个及以上直接子目录的源目录对应 `<dir>/index.md`，根目录对应 `index.md`；每个项目边界文档位于项目源目录对应的镜像目录下。目录与项目边界文档由 `ProjectLayoutTests` 校验。
 - 命名空间根取项目名，类型由项目名定位，由 `ProjectLayoutTests` 校验。

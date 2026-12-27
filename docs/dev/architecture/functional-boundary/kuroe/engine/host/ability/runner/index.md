@@ -1,0 +1,24 @@
+# Kuroe/Engine/Host/Ability/Runner
+
+上层结构见[Kuroe/Engine/Host/Ability](../index.md)。
+
+```mermaid
+flowchart TD
+    Approval["Approval<br>Kuroe/Engine/Host/Ability/Runner/Approval"]
+    Command["Command<br>Kuroe/Engine/Host/Ability/Runner/Command"]
+    Contract["Contract<br>Kuroe/Engine/Host/Ability/Runner/Contract"]
+    File["File<br>Kuroe/Engine/Host/Ability/Runner/File"]
+    Input["Input<br>Kuroe/Engine/Host/Ability/Runner/Input"]
+    Llm["Llm<br>Kuroe/Engine/Host/Ability/Runner/Llm"]
+
+    Llm --> Contract
+```
+
+| 目录 | 项目 | 文件 |
+| --- | --- | --- |
+| Approval | `Kuroe.Host.Ability.Runner.Approval` | [kuroe-host-ability-runner-approval](approval/core/kuroe-host-ability-runner-approval.md) |
+| Command | `Kuroe.Host.Ability.Runner.Command` | [kuroe-host-ability-runner-command](command/core/kuroe-host-ability-runner-command.md) |
+| Contract | `Kuroe.Host.Ability.Runner.Contract` | [kuroe-host-ability-runner-contract](contract/kuroe-host-ability-runner-contract.md) |
+| File | `Kuroe.Host.Ability.Runner.File` | [kuroe-host-ability-runner-file](file/core/kuroe-host-ability-runner-file.md) |
+| Input | `Kuroe.Host.Ability.Runner.Input` | [kuroe-host-ability-runner-input](input/core/kuroe-host-ability-runner-input.md) |
+| Llm | `Kuroe.Host.Ability.Runner.Llm` | [kuroe-host-ability-runner-llm](llm/core/kuroe-host-ability-runner-llm.md) |
