@@ -15,7 +15,7 @@
 
 契约工具由引擎自动附加，见[契约工具](contract.md)。路径参数在调用前校验，路径基准与边界都是工具的工作路径；工作路径的模板可含路径变量，节点用 `ToolPorts` 映射这些变量，见[工具变量](../flow-definition.md#工具变量)。
 
-命令模板工具写在 `.kuroe/config/tools.json`，不属于内置工具，见[工具配置](../tool-configuration.md#命令模板工具)。内置助手的模式白名单见[内置助手](../../console/built-in-assistant.md#工具白名单)。
+命令模板工具写在 `.kuroe/config/tools.json`，不属于内置工具，见[工具配置](../tool-configuration.md#命令模板工具)。MCP 服务写在 `.kuroe/config/mcp.json`，工具路径为 `mcp/<服务名>/<工具名>`，由 Llm 节点按白名单在执行时动态发现，不在内置工具列表中显示，见[工具配置](../tool-configuration.md#mcp-服务)。内置助手的模式白名单见[内置助手](../../console/built-in-assistant.md#工具白名单)。
 
 ## 返回 JSON
 

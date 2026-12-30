@@ -91,10 +91,10 @@ internal sealed class LlmExecutionRunner(
             _requests.AppendEntry(LlmRecordFormats.Restore, "恢复", "从上次中断处恢复。", string.Empty);
         }
 
-        Publish(ExecutionReportPhase.Started, resumable: false, detail: null);
-
         try
         {
+            Publish(ExecutionReportPhase.Started, resumable: false, detail: null);
+
             ErrorOr<Success> reply = await AskWithReminders(
                 text => session.AskAsync(text, cancellationToken),
                 session.IsRestored ? null : _parameters.Instruction(),
@@ -125,6 +125,23 @@ internal sealed class LlmExecutionRunner(
             Publish(ExecutionReportPhase.Failed, _restoreData is not null, detail: "执行失败。");
 
             throw;
+        }
+        finally
+        {
+            await DisposeAsync(session).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>执行结束后释放会话占有的资源，忽略释放上的异常，避免覆盖原本的执行结局。</summary>
+    private static async ValueTask DisposeAsync(IConversation session)
+    {
+        try
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // 释放失败不影响执行结果。
         }
     }
 
@@ -227,7 +244,7 @@ internal sealed class LlmExecutionRunner(
         _data.Put(LlmExecutionReportCodec.Encode(new LlmExecutionReportPayload(
             phase,
             _parameters.Model,
-            _parameters.Tools.Count,
+            _session?.ToolCount ?? _parameters.Tools.Count,
             _parameters.SystemPromptText() is not null,
             ContractPorts(),
             [.. status.OutstandingOutputs.Select(port => port.Value)],

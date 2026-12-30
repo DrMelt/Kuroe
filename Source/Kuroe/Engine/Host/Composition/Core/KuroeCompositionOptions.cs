@@ -1,4 +1,5 @@
 using FileSystem.Contract;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Connection;
 using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
 
 namespace Kuroe.Host.Composition;
@@ -17,4 +18,7 @@ public sealed record KuroeCompositionOptions
 
     /// <summary>打时间戳用的时钟，未给出时使用系统时钟。</summary>
     public TimeProvider? Time { get; init; }
+
+    /// <summary>MCP 服务连接器，未给出时使用真实 MCP 客户端连接器。</summary>
+    public IMcpServerConnector? McpConnector { get; init; }
 }

@@ -40,6 +40,7 @@ Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI
 | `*.flow.json`          | 任务流程模板，可在任意层级，见[流程定义](../reference/flow-definition.md) |
 | `hostStartInputs.json` | 宿主开始输入表，见[宿主开始输入](../reference/host-start-inputs.md)       |
 | `tools.json`           | 命令模板工具，见[工具配置](../reference/tool-configuration.md#命令模板工具)    |
+| `mcp.json`             | MCP 服务定义，见[工具配置](../reference/tool-configuration.md#mcp-服务)      |
 
 三个入口的命令与接口里的文件参数都相对该工作目录解析，与启动时的进程当前目录无关。
 
@@ -49,4 +50,4 @@ Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI
 | `.kuroe/assistant/records/` | 内置助手会话，与用户任务分开存档并各自持有租约，见[任务与执行](tasks-and-execution.md#助手会话) |
 | `.kuroe/logs/server.log` | Kuroe.Server 的运行日志，见 [Kuroe.Server](../server/index.md#日志) |
 
-`.kuroe/config/` 下任意层级的 `.node.json` 与 `.flow.json` 以及 `tools.json` 含命令执行声明，来源不可信的工作目录不要直接运行，见[安全与权限](security-and-permissions.md)。
+`.kuroe/config/` 下任意层级的 `.node.json` 与 `.flow.json` 以及 `tools.json`、`mcp.json` 含命令执行声明，来源不可信的工作目录不要直接运行，见[安全与权限](security-and-permissions.md)。

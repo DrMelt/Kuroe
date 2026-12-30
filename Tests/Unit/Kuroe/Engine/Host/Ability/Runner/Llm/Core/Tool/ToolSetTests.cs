@@ -213,6 +213,28 @@ public sealed class ToolSetTests
         Assert.Equal("cmd/Run {}\n" + result, Assert.Single(recordWriter.Entries).Text);
     }
 
+    [Fact(DisplayName = "异步工具调用等待完成并记录结果")]
+    public async Task AsynchronousToolInvocationAwaitsTheBody()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        ToolFunction function = ToolFunction.BindAsync(
+            EmptyDefinition("mcp/files/read"),
+            async (_, _) =>
+            {
+                await Task.Yield();
+
+                return ToolPayload.Empty;
+            });
+        ToolSet tools = new([function], new ToolJson());
+        AIFunction built = tools.Build(recordWriter, [new ToolPath("mcp")], TestTime.Clock()).Single();
+
+        object? result = await built.InvokeAsync([], TestContext.Current.CancellationToken);
+
+        using JsonDocument document = JsonDocument.Parse(result!.ToString()!);
+        Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Contains("mcp/files/read", Assert.Single(recordWriter.Entries).Text, StringComparison.Ordinal);
+    }
+
     private static TestRecordEntry Record() => TestRecordEntry.Create();
 
     private static ToolDefinition EmptyDefinition(string path) =>

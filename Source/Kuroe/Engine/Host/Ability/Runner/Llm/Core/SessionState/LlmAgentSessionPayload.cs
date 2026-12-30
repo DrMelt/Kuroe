@@ -7,10 +7,11 @@ using Kuroe.Kernel.Serialization.Contract;
 
 namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
 
-/// <summary>一次执行的 MAF 会话快照与执行使用的模型。</summary>
+/// <summary>一次执行的 MAF 会话快照与执行使用的模型；动态工具存在时附带模型调用名到工具路径的映射。</summary>
 internal sealed record LlmAgentSessionPayload(
     string Model,
-    JsonElement Session) : IExecutionRestoreData;
+    JsonElement Session,
+    IReadOnlyDictionary<string, string>? ToolPaths = null) : IExecutionRestoreData;
 
 /// <summary>MAF 会话快照的编解码。</summary>
 internal static class AgentSessionCodec
@@ -31,13 +32,14 @@ internal static class AgentSessionCodec
         AIAgent agent,
         AgentSession session,
         string model,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? toolPaths = null)
     {
         JsonElement serialized = await agent
             .SerializeSessionAsync(session, null, cancellationToken)
             .ConfigureAwait(false);
 
-        return new LlmAgentSessionPayload(model, serialized.Clone());
+        return new LlmAgentSessionPayload(model, serialized.Clone(), toolPaths);
     }
 
     /// <summary>从执行记录中的恢复负载读回。</summary>

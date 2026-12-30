@@ -36,4 +36,4 @@
 
 每条过程记录给出 `format` 与 `payload`，载荷可能包含敏感数据。
 
-`ListTools` 随内置助手装配加入工具注册表，Console 与 Server 都装配内置助手，CLI 不装配。它列出助手各模式的白名单与 `.kuroe/config/tools.json` 声明的命令工具；工具注册后，任何放行 `KuroeInfo` 路径的执行都可能调用它，不只限助手会话。见[内置助手](../../console/built-in-assistant.md#工具白名单)。
+`ListTools` 随内置助手装配加入工具注册表，Console 与 Server 都装配内置助手，CLI 不装配。它列出助手各模式的白名单与 `.kuroe/config/tools.json` 声明的命令工具；MCP 服务声明的工具只在执行时动态发现，不在列表中显示。工具注册后，任何放行 `KuroeInfo` 路径的执行都可能调用它，不只限助手会话。见[内置助手](../../console/built-in-assistant.md#工具白名单)与[工具配置](../tool-configuration.md#mcp-服务)。

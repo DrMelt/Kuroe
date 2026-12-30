@@ -19,6 +19,8 @@
     <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/Dotnet/Core/Kuroe.Host.Ability.Tool.Implementation.Dotnet.csproj" />
     <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/ContractTool/Core/Kuroe.Host.Ability.Tool.Implementation.ContractTool.csproj" />
     <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/KuroeInfo/Core/Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/Mcp/Core/Kuroe.Host.Ability.Tool.Implementation.Mcp.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/Mcp/Json/Kuroe.Host.Ability.Tool.Implementation.Mcp.Json.csproj" />
     <Project Path="Source/Kuroe/Engine/Host/Ability/Node/Llm/Core/Kuroe.Host.Ability.Node.Llm.csproj" />
     <Project Path="Source/Kuroe/Engine/Host/Ability/Runner/Contract/Kuroe.Host.Ability.Runner.Contract.csproj" />
     <Project Path="Source/Kuroe/Engine/Host/Ability/Runner/Llm/Core/Kuroe.Host.Ability.Runner.Llm.csproj" />
@@ -114,6 +116,8 @@
     <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/Dotnet/Core/Kuroe.Host.Ability.Tool.Implementation.Dotnet.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/ContractTool/Core/Kuroe.Host.Ability.Tool.Implementation.ContractTool.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/KuroeInfo/Core/Kuroe.Host.Ability.Tool.Implementation.KuroeInfo.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/Mcp/Core/Kuroe.Host.Ability.Tool.Implementation.Mcp.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/Mcp/Json/Kuroe.Host.Ability.Tool.Implementation.Mcp.Json.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Kernel/Execution/Contract/Kuroe.Kernel.Execution.Contract.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Kernel/Execution/Core/Kuroe.Kernel.Execution.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Kernel/Execution/Record/Contract/Kuroe.Kernel.Execution.Record.Contract.Tests.csproj" />

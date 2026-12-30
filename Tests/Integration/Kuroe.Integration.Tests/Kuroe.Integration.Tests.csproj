@@ -25,6 +25,7 @@
         <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Runner\Input\Core\Kuroe.Host.Ability.Runner.Input.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Surface\Core\Kuroe.Host.Ability.Tool.Surface.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Mcp\Core\Kuroe.Host.Ability.Tool.Implementation.Mcp.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Time\Core\Kuroe.Host.Ability.Tool.Implementation.Time.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Dotnet\Core\Kuroe.Host.Ability.Tool.Implementation.Dotnet.csproj" />
         <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\File\Core\Kuroe.Host.Ability.Tool.Implementation.File.csproj" />

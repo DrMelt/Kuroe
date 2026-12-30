@@ -31,11 +31,16 @@ using Kuroe.Host.Ability.Tool.Implementation.ContractTool;
 using Kuroe.Host.Ability.Tool.Implementation.Dotnet;
 using Kuroe.Host.Ability.Tool.Implementation.File;
 using Kuroe.Host.Ability.Tool.Implementation.Git;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Config;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Connection;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Json;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Tool;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Ability.Tool.Implementation.Time;
 using Kuroe.Host.Ability.Tool.Implementation.ToolSchema;
 using Kuroe.Host.Composition.Tool;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Composition.TaskModel;
@@ -74,6 +79,7 @@ public static class ServiceCollectionExtensions
 
         ToolConfigFormats formats = new();
         CommandToolConfigs.RegisterInto(formats);
+        McpToolConfigs.RegisterInto(formats);
 
         ErrorOr<IReadOnlyList<ToolConfigDocument>> documents =
             ToolConfigDocuments.Read(formats, files, paths.ConfigDirectory);
@@ -82,19 +88,23 @@ public static class ServiceCollectionExtensions
             return documents.ErrorsOrEmptyList;
         }
 
-        ErrorOr<IReadOnlyList<ConfiguredTool>> configuredTools =
+        ErrorOr<ToolConfigContent> loaded =
             ToolConfigs.Load(formats, documents.Value, new ToolConfigContext(paths.WorkingDirectory));
-        if (configuredTools.IsError)
+        if (loaded.IsError)
         {
-            return configuredTools.ErrorsOrEmptyList;
+            return loaded.ErrorsOrEmptyList;
         }
+
+        IReadOnlyList<ConfiguredTool> configuredTools = loaded.Value.Tools;
+        IReadOnlyList<McpServerDefinition> mcpServers =
+            [.. loaded.Value.Sections.OfType<McpServersConfig>().SelectMany(section => section.Servers)];
 
         InputChannelRegistry inputs = new();
         FlowTemplateCatalog flowTemplates = new([]);
         ExecutionReportDecoderCatalog reportDecoders = new();
         KuroeComposition composition = new(
             services,
-            configuredTools.Value,
+            configuredTools,
             new KuroeStartup(settings.Value.Current.Runtime.LogLevel),
             files,
             paths,
@@ -102,14 +112,15 @@ public static class ServiceCollectionExtensions
             inputs,
             flowTemplates,
             reportDecoders,
-            time);
+            time,
+            mcpServers);
 
         List<IToolSource> definitionSources =
         [
             new FileToolSource(files, paths.WorkingDirectory),
             new GitToolSource(paths.WorkingDirectory),
             new DotnetToolSource(paths.WorkingDirectory),
-            new ConfiguredToolSource(configuredTools.Value),
+            new ConfiguredToolSource(configuredTools),
             new TimeToolSource(time),
         ];
         ErrorOr<Success> definitionTools = composition.AddToolSources(definitionSources);
@@ -125,7 +136,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(settings.Value);
         services.AddSingleton(catalog.Value);
         services.AddSingleton<IModelAccess>(catalog.Value);
-        services.AddSingleton(configuredTools.Value);
+        services.AddSingleton(configuredTools);
         services.AddSingleton(flowTemplates);
         services.AddSingleton<IFlowTemplateCatalog>(flowTemplates);
         services.AddSingleton(reportDecoders);
@@ -151,14 +162,26 @@ public static class ServiceCollectionExtensions
             return registered.ErrorsOrEmptyList;
         }
 
+        IMcpServerConnector mcpConnector =
+            coreOptions.McpConnector ?? new McpServerConnector(time, NullLoggerFactory.Instance);
+        McpToolProvider mcpTools = new(composition.McpServers, mcpConnector, time);
+
         ToolJson toolJson = new();
-        KuroeToolFactory toolFactory = new(composition.ToolRegistry, composition.ToolFacePolicy);
+        KuroeToolFactory toolFactory = new(
+            composition.ToolRegistry,
+            composition.ToolFacePolicy,
+            paths,
+            files,
+            mcpTools);
         SessionFactory sessions = new(catalog.Value, toolFactory, toolJson, time);
         LlmExecutionRunnerFactory llmRunner = new(sessions);
         composition.AttachLlmRunner(llmRunner);
 
         services.AddSingleton(composition.ToolRegistry);
         services.AddSingleton(composition.ToolFacePolicy);
+        services.AddSingleton(mcpConnector);
+        services.AddSingleton(mcpTools);
+        services.AddSingleton(composition.McpServers);
         services.AddSingleton<IToolJson>(toolJson);
         services.AddSingleton<IToolFactory>(toolFactory);
         services.AddSingleton(_ => sessions);

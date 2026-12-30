@@ -1,8 +1,10 @@
 using ErrorOr;
 using FileSystem.Contract;
 using Kuroe.Host.Ability.Tool.Surface;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Config;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Tool;
@@ -34,7 +36,8 @@ public sealed class KuroeComposition
         IInputChannel inputChannel,
         FlowTemplateCatalog flowTemplates,
         ExecutionReportDecoderCatalog reportDecoders,
-        TimeProvider time)
+        TimeProvider time,
+        IReadOnlyList<McpServerDefinition> mcpServers)
     {
         _services = services;
         ConfiguredTools = configuredTools;
@@ -46,6 +49,8 @@ public sealed class KuroeComposition
         FlowTemplates = flowTemplates;
         ReportDecoders = reportDecoders;
         Time = time;
+        McpServers = mcpServers;
+        McpContracts = McpToolContracts.Create(mcpServers);
     }
 
     /// <summary>启动信息，其中的日志级别用于宿主注册日志输出。</summary>
@@ -74,6 +79,12 @@ public sealed class KuroeComposition
 
     /// <summary>本次装配使用的时钟，容器注册与后续流程装配共用同一实例。</summary>
     public TimeProvider Time { get; }
+
+    /// <summary>已校验的 MCP 服务定义，装配期只读取配置，执行时按工具白名单连接。</summary>
+    public IReadOnlyList<McpServerDefinition> McpServers { get; }
+
+    /// <summary>MCP 服务的装载期工具契约：stdio 服务以 mcp/&lt;服务名&gt; 为子树，root 可省略并默认取任务工作目录。</summary>
+    public IReadOnlyList<ToolContract> McpContracts { get; }
 
     /// <summary>运行期工具注册表，装配期并入工具源，运行期提供全量定义与按工具面过滤的可用定义。</summary>
     internal ToolRegistry ToolRegistry { get; } = new();

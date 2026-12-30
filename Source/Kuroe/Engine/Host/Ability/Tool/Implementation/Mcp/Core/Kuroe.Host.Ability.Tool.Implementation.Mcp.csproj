@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <PackageReference Include="ModelContextProtocol.Core" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Host.Ability.Tool.Implementation.Mcp.Tests" />
+    </ItemGroup>
+</Project>

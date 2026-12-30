@@ -284,8 +284,8 @@
 - 键必须匹配至少一个白名单放行的工具。
 - 变量名必须与工具声明的路径变量一致。
 - 映射的端口必须在 `Inputs` 中声明且为 `Text`；映射到由 `Bindings` 提供值的端口时，值由绑定给出。
-- 被白名单放行且带路径变量的工具必须完整映射，否则导入报错；没有变量的工具不写映射。
-- 工具定义用 `WorkingPath` 给出程序工作目录，路径参数按它解析并限制在它之内；`WorkingPath` 的模板可引用路径变量，未声明时取 `root` 变量的值，没有时取工作区根。
+- 被白名单放行且带路径变量的工具必须完整映射，否则导入报错；没有变量的工具不写映射。MCP stdio 服务的 `root` 可省略并默认取任务工作目录，模板中的其他占位符仍必须映射；http 服务没有路径变量。
+- 工具定义用 `WorkingPath` 给出程序工作目录，路径参数按它解析并限制在它之内；`WorkingPath` 的模板可引用路径变量，未声明时取 `root` 变量的值，没有时取工作区根。MCP stdio 服务的 `WorkingDirectory` 同样按路径变量模板展开，`root` 未映射时取本次执行的任务工作目录，结果必须落在工作区内。
 
 ## 常量读取与常量输出
 
@@ -312,7 +312,7 @@
 
 `WORKSPACE_PATH` 与 `TASK_WORK_PATH` 按模型同样的方式声明、转发与绑定。文件节点的 `Path` 与命令节点的 `WorkingPath`、`Arguments` 用 `Variables` 把变量映射到静态 `Text` 输入端口，`root` 变量是相对路径的基准，解析结果必须落在工作区根内。在宿主开始输入表里把某个开始端口绑定到 `TASK_WORK_PATH` 并转发到节点，再把 `Path` 或 `WorkingPath` 写成 `{root}/...`，路径就落在本次任务目录下，绑定写法见[宿主开始输入](host-start-inputs.md)。
 
-Llm 节点的工具用 `ToolPorts` 把 `root` 映射到 `TASK_WORK_PATH`，工具即以任务目录为基准。任务目录见[任务与执行](../usage/tasks-and-execution.md#任务数据)。
+Llm 节点的工具用 `ToolPorts` 把 `root` 映射到 `TASK_WORK_PATH`，工具即以任务目录为基准。MCP stdio 服务即使不写 `ToolPorts`，工作目录也默认取任务目录；写 `mcp` 或 `mcp/<服务名>` 的 `root` 映射可覆盖为其他输入端口。任务目录见[任务与执行](../usage/tasks-and-execution.md#任务数据)。
 
 ## 可达性、环与执行上限
 

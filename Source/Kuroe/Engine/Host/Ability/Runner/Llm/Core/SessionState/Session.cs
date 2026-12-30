@@ -3,7 +3,9 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Kuroe.Host.Ability.Runner.Llm.Conversation;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Host.Ability.Runner.Llm.Tool;
 using Kuroe.Host.Ability.Runner.Llm.Usage;
+using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Runner.Llm.SessionState;
 
@@ -15,7 +17,9 @@ internal sealed class Session(
     ISessionHistory source,
     IExecutionRequestEntry requests,
     ExecutionChatClient client,
-    bool restored) : IConversation
+    bool restored,
+    ToolSet? tools = null,
+    IAsyncDisposable? disposal = null) : IConversation
 {
     private readonly ChatClientAgent _agent = agent;
     private readonly AgentSession _session = session;
@@ -24,13 +28,19 @@ internal sealed class Session(
     private readonly IExecutionRequestEntry _requests = requests;
     private readonly ExecutionChatClient _client = client;
     private readonly bool _isRestored = restored;
+    private readonly ToolSet? _tools = tools;
+    private readonly IAsyncDisposable? _disposal = disposal;
     private int _roundStart;
+    private int _disposed;
 
     /// <summary>本次对话的模型请求用量与最近一次请求的上下文。</summary>
     public ExecutionUsage Usage => _client.Usage;
 
     /// <summary>本次执行是否从恢复载荷开始。</summary>
     public bool IsRestored => _isRestored;
+
+    /// <summary>本次执行可用的工具数量，取本轮工具面内的函数定义数。</summary>
+    public int ToolCount => _tools?.Definitions.Count ?? 0;
 
     /// <summary>发起一轮请求，input 不为 null 时作为本轮输入写入历史。工具调用由 MAF 在同一会话内完成。
     /// 输入先写入历史再请求，请求失败时输入仍留在历史与恢复载荷里。</summary>
@@ -90,8 +100,39 @@ internal sealed class Session(
         }
 
         return await AgentSessionCodec
-            .CaptureAsync(_agent, _session, model.Value, cancellationToken)
+            .CaptureAsync(_agent, _session, model.Value, cancellationToken, ToolPathsOf(_tools))
             .ConfigureAwait(false);
+    }
+
+    /// <summary>本轮工具面内模型调用名到工具路径的映射，没有工具时为空。</summary>
+    private static Dictionary<string, string>? ToolPathsOf(ToolSet? tools)
+    {
+        if (tools is null || tools.Definitions.Count == 0)
+        {
+            return null;
+        }
+
+        Dictionary<string, string> paths = new(StringComparer.Ordinal);
+        foreach (ToolDefinition definition in tools.Definitions)
+        {
+            paths.TryAdd(definition.Path.CallName.Value, definition.Path.Value);
+        }
+
+        return paths;
+    }
+
+    /// <summary>释放本次执行占有的资源；重复调用只释放一次。</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        if (_disposal is not null)
+        {
+            await _disposal.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>丢弃尚未收口的一轮，回到本轮开始前的历史。</summary>

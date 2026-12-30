@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+        <PackageReference Include="ModelContextProtocol.Core" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Mcp\Json\Kuroe.Host.Ability.Tool.Implementation.Mcp.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Mcp\Core\Kuroe.Host.Ability.Tool.Implementation.Mcp.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Platform\Kuroe.Host.Platform.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\..\..\Support\Kuroe.TestSupport\Kuroe.TestSupport.csproj" />
+    </ItemGroup>
+
+</Project>

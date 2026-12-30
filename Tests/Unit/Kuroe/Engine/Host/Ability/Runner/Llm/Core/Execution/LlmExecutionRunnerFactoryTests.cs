@@ -111,9 +111,11 @@ public sealed class LlmExecutionRunnerFactoryTests
 
     private sealed class ToolFactory : IToolFactory
     {
-        public ToolProvision Create(
+        public ValueTask<ErrorOr<ToolProvision>> CreateAsync(
             IExecutionRequestEntry requests,
-            LlmExecutionParameters parameters) => new([], []);
+            LlmExecutionParameters parameters,
+            CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult<ErrorOr<ToolProvision>>(new ToolProvision([], []));
     }
 
     private sealed class ToolJson : IToolJson

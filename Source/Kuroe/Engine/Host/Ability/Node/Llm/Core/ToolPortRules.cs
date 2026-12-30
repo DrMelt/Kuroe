@@ -69,6 +69,11 @@ internal static class ToolPortRules
             return;
         }
 
+        bool Whitelisted(ToolContract contract) =>
+            parameters.Tools.Any(tool =>
+                tool.Allows(contract.Path)
+                || (contract.Subtree && new ToolPath(contract.Path).Allows(tool.Value)));
+
         IReadOnlyList<ToolContract> all = contracts.Contracts;
         foreach (ToolPath prefix in mappings.Select(mapping => mapping.Prefix))
         {
@@ -77,7 +82,7 @@ internal static class ToolPortRules
             {
                 Report($"工具路径 {prefix.Value} 没有匹配任何已注册工具。");
             }
-            else if (!matched.Any(contract => parameters.Tools.Any(tool => tool.Allows(contract.Path))))
+            else if (!matched.Any(Whitelisted))
             {
                 Report($"工具路径 {prefix.Value} 不在工具白名单内。");
             }
@@ -85,13 +90,16 @@ internal static class ToolPortRules
 
         foreach (ToolContract contract in all)
         {
-            if (!parameters.Tools.Any(tool => tool.Allows(contract.Path)))
+            if (!Whitelisted(contract))
             {
                 continue;
             }
 
             List<Mapping> effective = [.. mappings.Where(mapping => mapping.Prefix.Allows(contract.Path))];
-            if (contract.Variables.Count == 0)
+            HashSet<string> expected = [.. contract.Variables];
+            HashSet<string> optional = [.. contract.OptionalVariables];
+            HashSet<string> required = [.. expected.Where(variable => !optional.Contains(variable))];
+            if (expected.Count == 0)
             {
                 if (effective.Count > 0)
                 {
@@ -103,19 +111,22 @@ internal static class ToolPortRules
 
             if (effective.Count == 0)
             {
-                Report($"工具 {contract.Path} 缺少路径变量 {string.Join('、', contract.Variables)} 的映射。");
+                if (required.Count > 0)
+                {
+                    Report($"工具 {contract.Path} 缺少路径变量 {string.Join('、', required)} 的映射。");
+                }
+
                 continue;
             }
 
             Mapping selected = effective.OrderByDescending(mapping => mapping.Prefix.Value.Length).First();
-            HashSet<string> expected = [.. contract.Variables];
             HashSet<string> actual = [.. selected.Ports.Keys];
             foreach (string variable in actual.Except(expected))
             {
                 Report($"工具 {contract.Path} 的路径变量 {variable} 不属于工具定义。");
             }
 
-            foreach (string variable in expected.Except(actual))
+            foreach (string variable in required.Except(actual))
             {
                 Report($"工具 {contract.Path} 缺少路径变量 {variable} 的映射。");
             }

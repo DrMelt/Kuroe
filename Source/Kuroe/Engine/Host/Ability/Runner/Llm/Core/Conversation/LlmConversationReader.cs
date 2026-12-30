@@ -52,7 +52,7 @@ public sealed class LlmConversationReader : ILlmConversationReader
                 .ConfigureAwait(false);
 
             return session.TryGetInMemoryChatHistory(out List<ChatMessage>? messages) && messages is not null
-                ? ConversationOf(messages)
+                ? ConversationOf(messages, payload.ToolPaths)
                 : LlmConversation.Empty;
         }
         catch (OperationCanceledException)
@@ -66,7 +66,9 @@ public sealed class LlmConversationReader : ILlmConversationReader
     }
 
     /// <summary>把 MAF 消息转为会话消息，保留内容种类、顺序与工具调用信息，不做展示过滤。</summary>
-    private LlmConversation ConversationOf(IReadOnlyList<ChatMessage> messages)
+    private LlmConversation ConversationOf(
+        IReadOnlyList<ChatMessage> messages,
+        IReadOnlyDictionary<string, string>? payloadToolPaths)
     {
         List<LlmMessage> converted = [];
         foreach (ChatMessage message in messages)
@@ -86,7 +88,7 @@ public sealed class LlmConversationReader : ILlmConversationReader
 
                     case FunctionCallContent call:
                         parts.Add(new LlmContentPart.ToolCall(
-                            new ToolName(DisplayNameOf(call.Name ?? string.Empty)),
+                            new ToolName(DisplayNameOf(call.Name ?? string.Empty, payloadToolPaths)),
                             ArgumentsText(call.Arguments),
                             new LlmToolCallId(call.CallId)));
                         break;
@@ -118,9 +120,16 @@ public sealed class LlmConversationReader : ILlmConversationReader
         return new LlmConversation(converted);
     }
 
-    /// <summary>把模型调用名还原为工具路径；工具目录里没有的调用保留原文。</summary>
-    private string DisplayNameOf(string callName) =>
-        _toolPaths.TryGetValue(callName, out string? path) ? path : callName;
+    /// <summary>把模型调用名还原为工具路径：优先取载荷里的动态映射，其次取启动期工具目录，都没有时保留原文。</summary>
+    private string DisplayNameOf(string callName, IReadOnlyDictionary<string, string>? payloadToolPaths)
+    {
+        if (payloadToolPaths is not null && payloadToolPaths.TryGetValue(callName, out string? dynamicPath))
+        {
+            return dynamicPath;
+        }
+
+        return _toolPaths.TryGetValue(callName, out string? path) ? path : callName;
+    }
 
     /// <summary>工具实参写成 JSON 文本，无参时为空对象。</summary>
     private static string ArgumentsText(IDictionary<string, object?>? arguments)

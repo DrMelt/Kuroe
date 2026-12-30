@@ -40,6 +40,7 @@
 | 节点类型 | `INodeTypeDescription`、`INodeTypeValidation`、`INodeType` |
 | 端口类型 | `IPortTypeRegistry`、`PortTypeRegistry`、`PortType`、`GraphFlowOptions.RegisterPortTypes` |
 | 工具 | `IToolSource`、`IToolConfigFormat`、`IToolContractCatalog` |
+| MCP 工具 | `IMcpServerConnector`、`IMcpToolSession`、`McpConfigFormat`、`McpServersConfig`、`McpConfigs`、`McpToolProvider`、`McpServerDefinition`、`McpToolContracts`、`McpWorkingContext` |
 
 ## 节点与工具的接入
 

@@ -91,7 +91,7 @@
 
 配置的 `.kuroe/config/tools.json` 命令模板工具与内置工具共用同一工具注册表，模型看到的工具按同一套白名单路径前缀过滤。配置工具的路径是 `分组/函数名` 或 `函数名`：路径落在当前模式的白名单前缀内时会被放行，不在前缀内时不会出现在模型面前。
 
-`KuroeInfo/ListTools` 由内置助手的装配加入工具注册表，列出各模式的白名单前缀与配置的命令工具，包括调用名、路径、说明、配置形态与参数名。Console 与 Server 都装配内置助手，CLI 不装配；工具注册后，放行 `KuroeInfo` 路径的执行都可调用，不只限助手会话。
+`KuroeInfo/ListTools` 由内置助手的装配加入工具注册表，列出各模式的白名单前缀与配置的命令工具，包括调用名、路径、说明、配置形态与参数名。MCP 工具不在其中，因为 MCP 工具只在执行时按白名单动态发现。Console 与 Server 都装配内置助手，CLI 不装配；工具注册后，放行 `KuroeInfo` 路径的执行都可调用，不只限助手会话。
 
 ### 工具作用域
 
@@ -101,4 +101,4 @@
 | `file`、`git`、`dotnet` | 工作区根 |
 | `KuroeInfo` | 当前工作区状态 |
 
-白名单说明见[工具配置](../reference/tool-configuration.md#工具白名单)，工具分组见[内置工具](../reference/tools/index.md)，契约工具见[契约工具](../reference/tools/contract.md)，导出资料范围见[导出资料](../reference/tools/source.md)，权限边界见[安全与权限](../usage/security-and-permissions.md)。
+内置助手的模式白名单不含 `mcp`，配置的 MCP 服务不会自动放行给助手；需要 MCP 工具的流程在自己的 `Tools` 白名单里写 `mcp`、`mcp/<服务名>` 或完整路径，见[工具配置](../reference/tool-configuration.md#mcp-服务)。白名单说明见[工具配置](../reference/tool-configuration.md#工具白名单)，工具分组见[内置工具](../reference/tools/index.md)，契约工具见[契约工具](../reference/tools/contract.md)，导出资料范围见[导出资料](../reference/tools/source.md)，权限边界见[安全与权限](../usage/security-and-permissions.md)。

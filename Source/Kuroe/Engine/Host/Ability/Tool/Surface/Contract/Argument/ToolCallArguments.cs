@@ -17,6 +17,10 @@ public sealed class ToolCallArguments
         _values = values;
     }
 
+    /// <summary>原始实参表，供不接受类型化输入模型的工具读取。缺失、null 与 undefined 的实参不在此列。</summary>
+    public IReadOnlyDictionary<string, object?> Values =>
+        _values.Where(pair => IsPresent(pair.Value)).ToDictionary(pair => pair.Key, pair => pair.Value);
+
     /// <summary>按输入模型的 JSON 类型元数据把原始实参绑定为输入模型。</summary>
     public ErrorOr<TInput> ToInput<TInput>(JsonTypeInfo<TInput> inputType)
         where TInput : class, IToolInput

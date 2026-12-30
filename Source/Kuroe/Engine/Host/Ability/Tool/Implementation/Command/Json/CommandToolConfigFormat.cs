@@ -15,7 +15,7 @@ public sealed class CommandToolConfigFormat : IToolConfigFormat
     public string Id => "tools.json";
 
     /// <summary>解释一份命令工具配置，得到配置工具。</summary>
-    public ErrorOr<IReadOnlyList<ConfiguredTool>> Read(ToolConfigDocument document, ToolConfigContext context)
+    public ErrorOr<ToolConfigContent> Read(ToolConfigDocument document, ToolConfigContext context)
     {
         CommandToolConfigDto? parsed;
         try
@@ -41,7 +41,7 @@ public sealed class CommandToolConfigFormat : IToolConfigFormat
         List<ConfiguredTool> configured =
             [.. definitions.Value.Select(definition => ToConfigured(definition, context.WorkDirectory))];
 
-        return configured;
+        return ToolConfigContent.OfTools(configured);
     }
 
     /// <summary>配置形态文本：模板项按序拼接，有条件项在文字后给出条件摘要。</summary>

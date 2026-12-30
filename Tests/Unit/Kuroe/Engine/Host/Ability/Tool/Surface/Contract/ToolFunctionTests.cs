@@ -68,6 +68,42 @@ public sealed class ToolFunctionTests
         Assert.True(invoked);
     }
 
+    [Fact(DisplayName = "异步绑定等待调用体并收到取消令牌")]
+    public async Task BindAsyncAwaitsTheBodyWithTheCancellationToken()
+    {
+        using CancellationTokenSource source = new();
+        CancellationToken received = default;
+        ToolFunction function = ToolFunction.BindAsync(Definition, async (arguments, cancellationToken) =>
+        {
+            received = cancellationToken;
+            await Task.Yield();
+
+            return ToolPayload.Empty;
+        });
+
+        ErrorOr<ToolPayload> result = await function.InvokeAsync(
+            new ToolCallArguments(new Dictionary<string, object?>()),
+            source.Token);
+
+        Assert.False(result.IsError);
+        Assert.Equal(source.Token, received);
+    }
+
+    [Fact(DisplayName = "同步调用等待异步调用体完成")]
+    public void InvokeWaitsForAnAsynchronousBody()
+    {
+        ToolFunction function = ToolFunction.BindAsync(Definition, async (_, _) =>
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+
+            return ToolErrors.Execute("失败");
+        });
+
+        ErrorOr<ToolPayload> result = function.Invoke(new ToolCallArguments(new Dictionary<string, object?>()));
+
+        result.AssertErrorCode(ToolErrorCodes.Execute);
+    }
+
     private static readonly ToolDefinition Definition = new(
         new ToolPath("Test"),
         "测试",

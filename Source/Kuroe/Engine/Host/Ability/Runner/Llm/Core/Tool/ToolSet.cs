@@ -82,7 +82,9 @@ public sealed class ToolSet
 
         public override JsonElement? ReturnJsonSchema => declaration.Definition.ReturnSchema.Json;
 
-        protected override ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+        protected override async ValueTask<object?> InvokeCoreAsync(
+            AIFunctionArguments arguments,
+            CancellationToken cancellationToken)
         {
             string parameters = json.Describe(arguments);
             requests.ReportProgress($"调用工具 {declaration.Definition.Path.Value}");
@@ -92,7 +94,9 @@ public sealed class ToolSet
                 ErrorOr<ToolPayload> outcome;
                 try
                 {
-                    outcome = declaration.Invoke(new ToolCallArguments(arguments));
+                    outcome = await declaration
+                        .InvokeAsync(new ToolCallArguments(arguments), cancellationToken)
+                        .ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -111,7 +115,7 @@ public sealed class ToolSet
                     result,
                     outcome.IsError));
 
-                return new ValueTask<object?>(result);
+                return result;
             }
             finally
             {

@@ -98,7 +98,7 @@ public static class GraphFlowServiceCollectionExtensions
             return taskDirectory.ErrorsOrEmptyList;
         }
 
-        ToolContractCatalog contracts = new(composition.ToolDefinitions);
+        ToolContractCatalog contracts = new(composition.ToolDefinitions, composition.McpContracts);
         IProcessRunner process = graphOptions.CommandNodeProcessRunner ?? new ProcessRunner();
         IExecutionRunnerFactory llmRunner = graphOptions.LlmRunnerFactory ?? composition.LlmRunner;
         FlowNodeExecutionRunners runners = graphOptions.ExecutionRunners ?? new(

@@ -67,7 +67,7 @@ public sealed class ToolConfigDocumentsTests
         public string Id { get; } = id;
 
         /// <summary>测试只关心文档读取，不解释内容。</summary>
-        public ErrorOr<IReadOnlyList<ConfiguredTool>> Read(ToolConfigDocument document, ToolConfigContext context) =>
+        public ErrorOr<ToolConfigContent> Read(ToolConfigDocument document, ToolConfigContext context) =>
             throw new NotSupportedException();
     }
 }

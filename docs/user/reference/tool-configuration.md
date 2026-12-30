@@ -94,3 +94,54 @@
 - 参数项直接传入进程，不经 shell 解释，模板不支持管道与重定向。
 
 `tools.json` 声明模型有权调用的命令，是命令执行边界所在。采纳外部目录前先检查模板与 `WorkingPath`。模板第一项是程序本身，不要把占位符嵌进 `cmd /c`、`bash -c` 这类 shell 命令串，模型实参里的元字符会被 shell 解释，等同于把任意命令执行能力交给模型。工具边界之外的进程权限见[安全与权限](../usage/security-and-permissions.md)。
+
+## MCP 服务
+
+在工作目录 `.kuroe/config/mcp.json` 里声明 MCP 服务，与 `tools.json` 一起由统一配置装载管线在启动时读取并解析，不连接服务端；配置不合法时启动报错，文件不存在时没有 MCP 工具。执行时按 Llm 节点的 `Tools` 白名单筛选相关服务，每次执行重新连接并列出工具，执行结束后释放连接；不跨执行缓存发现结果。MCP 工具不在内置工具列表与 `KuroeInfo/ListTools` 中显示，配置后由 Llm 节点按白名单动态发现。
+
+服务的工具路径为 `mcp/<服务名>/<工具名>`，模型调用名为 `mcp_<服务名>_<工具名>`。`Tools` 白名单写 `mcp` 放行全部服务，写 `mcp/<服务名>` 放行单个服务，写完整路径只放行一个工具。服务名与工具名只能写字母、数字、下划线与连字符，服务名不区分大小写唯一。工具失败（服务端返回错误或调用失败、超时）以 `Tool.Execute` 错误码交回模型；连接或工具发现失败让本次执行准备失败，不降级为空工具面。动态工具与已注册工具之间按路径与模型调用名查重。
+
+stdio 服务的工作目录是路径变量模板：`root` 变量始终可用，未映射时取本次执行的任务工作目录（对话等没有任务目录的执行取工作区根）；模板里的其他占位符必须在节点的 `ToolPorts` 中映射。节点可对 `mcp` 或 `mcp/<服务名>` 映射 `root` 覆盖默认工作目录，例如 `"ToolPorts": { "mcp/files": { "root": "任务路径" } }`；映射前缀按最长前缀生效。`WorkingDirectory` 省略时取 `root` 的值，相对路径按 `root` 的值解析，解析结果必须在工作区内，越界时本次执行准备失败。http 服务没有路径变量。
+
+```json
+{
+  "Servers": [
+    {
+      "Name": "files",
+      "Transport": "stdio",
+      "Command": "npx",
+      "Arguments": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "Environment": { "TOKEN": "值" }
+    },
+    {
+      "Name": "remote",
+      "Transport": "http",
+      "Endpoint": "https://example.invalid/mcp",
+      "TransportMode": "AutoDetect",
+      "Headers": { "Authorization": "Bearer 值" },
+      "TimeoutSeconds": 30
+    }
+  ]
+}
+```
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `Name` | string | 服务名，必填，唯一且不区分大小写，只能写字母、数字、下划线与连字符 |
+| `Transport` | string | 连接方式，必填，`stdio` 或 `http`，不区分大小写 |
+| `Description` | string | 给模型的补充说明，可省略 |
+| `Command` | string | stdio 服务的启动程序，必填非空白 |
+| `Arguments` | string[] | stdio 服务的启动参数，不能含 null |
+| `WorkingDirectory` | string | stdio 服务的工作目录模板，可含路径变量；`root` 未映射时取任务工作目录，省略时取 `root` 的值，相对路径按 `root` 的值解析，解析结果必须在工作区内 |
+| `Environment` | object | stdio 服务的附加环境变量，键不能为空，值不能为 null |
+| `InheritEnvironment` | bool | stdio 服务是否继承进程环境变量，缺省 `false`；不继承时只传安全白名单环境与配置的 `Environment` |
+| `ShutdownTimeoutSeconds` | int | stdio 服务关闭等待秒数，缺省 5，取值 1 到 2147483 |
+| `Endpoint` | string | http 服务的端点，必填，必须是绝对的 `http` 或 `https` 地址 |
+| `TransportMode` | string | http 传输模式，`AutoDetect`、`StreamableHttp` 或 `Sse`，不区分大小写，缺省 `AutoDetect` |
+| `Headers` | object | http 服务的附加请求头 |
+| `ConnectionTimeoutSeconds` | int | http 连接超时秒数，缺省 30，取值 1 到 2147483 |
+| `TimeoutSeconds` | int | 工具调用超时秒数，省略时不限制，取值 1 到 2147483 |
+
+- `mcp.json` 可写注释与尾逗号，字段名不区分大小写；服务条目不能是 null。
+- stdio 服务不能设置 `Endpoint`、`TransportMode`、`Headers` 与 `ConnectionTimeoutSeconds`；http 服务不能设置 `Command`、`Arguments`、`WorkingDirectory`、`Environment`、`InheritEnvironment` 与 `ShutdownTimeoutSeconds`。
+- `Headers` 与 `Environment` 中的凭据是明文，保存在工作区配置里，不要提交，见[安全与权限](../usage/security-and-permissions.md#凭据与数据)。

@@ -420,10 +420,19 @@ public sealed class CommandToolConfigFormatTests
         tool.Definition.InputSchema.Json.TryGetProperty("required", out JsonElement required)
         && required.EnumerateArray().Any(item => item.GetString() == name);
 
-    private ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string json) =>
-        _format.Read(
+    private ErrorOr<IReadOnlyList<ConfiguredTool>> Load(string json)
+    {
+        ErrorOr<ToolConfigContent> content = _format.Read(
             new ToolConfigDocument("tools.json", "tools.json", json),
             new ToolConfigContext(FixedTestRoot.Of("command-tool-config-format-tests")));
+
+        if (content.IsError)
+        {
+            return content.ErrorsOrEmptyList;
+        }
+
+        return new List<ConfiguredTool>(content.Value.Tools);
+    }
 
     private static ToolBinding EmptyBinding() =>
         new(new EmptyPortAccess(), new Dictionary<string, ExecutionPortName>());

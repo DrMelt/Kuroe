@@ -4,6 +4,7 @@ using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Result;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
+using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Tool;
 using Kuroe.Host.Platform;
 using Kuroe.Kernel.Execution.Contract;
@@ -12,6 +13,7 @@ using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.TestSupport;
 using Xunit;
 
 namespace Kuroe.Host.Composition.Tests.Tool;
@@ -20,7 +22,7 @@ namespace Kuroe.Host.Composition.Tests.Tool;
 public sealed class KuroeToolFactoryTests
 {
     [Fact(DisplayName = "最长前缀把每个工具绑定到自己的映射")]
-    public void LongestPrefixBindsEachToolToItsOwnMapping()
+    public async Task LongestPrefixBindsEachToolToItsOwnMapping()
     {
         CapturingToolSource source = new(
             new ToolDefinition(new ToolPath("group/tool"), "父", ToolInputSchema.Empty, ["root"])
@@ -48,8 +50,8 @@ public sealed class KuroeToolFactoryTests
             [new ExecutionPortName("项目路径")] = "项目值",
         });
 
-        ToolProvision provision = Factory(source)
-            .Create(new Entry(request), parameters);
+        ToolProvision provision = (await Factory(source)
+            .CreateAsync(new Entry(request), parameters, TestContext.Current.CancellationToken)).Value;
 
         Assert.Equal(["group/tool", "group/sub/tool"],
             provision.Functions.Select(function => function.Definition.Path.Value));
@@ -58,7 +60,7 @@ public sealed class KuroeToolFactoryTests
     }
 
     [Fact(DisplayName = "静态端口只读取静态值")]
-    public void AStaticPortReadsOnlyTheStaticValue()
+    public async Task AStaticPortReadsOnlyTheStaticValue()
     {
         CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", ToolInputSchema.Empty, [PathVariables.RootName])
         {
@@ -67,13 +69,13 @@ public sealed class KuroeToolFactoryTests
         ExecutionRequest request = ToolInput(staticPort: true, "任务值", "动态值");
         LlmExecutionParameters parameters = ToolParameters();
 
-        Assert.Single(Factory(source).Create(new Entry(request), parameters).Functions);
+        Assert.Single((await Factory(source).CreateAsync(new Entry(request), parameters, TestContext.Current.CancellationToken)).Value.Functions);
 
         Assert.Equal("任务值", source.Bindings["group/tool"].Variable(PathVariables.RootName));
     }
 
     [Fact(DisplayName = "动态端口只读取输入值")]
-    public void ADynamicPortReadsOnlyTheInputValue()
+    public async Task ADynamicPortReadsOnlyTheInputValue()
     {
         CapturingToolSource source = new(new ToolDefinition(new ToolPath("group/tool"), "父", ToolInputSchema.Empty, [PathVariables.RootName])
         {
@@ -82,7 +84,7 @@ public sealed class KuroeToolFactoryTests
         ExecutionRequest request = ToolInput(staticPort: false, "静态值", "动态值");
         LlmExecutionParameters parameters = ToolParameters();
 
-        Assert.Single(Factory(source).Create(new Entry(request), parameters).Functions);
+        Assert.Single((await Factory(source).CreateAsync(new Entry(request), parameters, TestContext.Current.CancellationToken)).Value.Functions);
 
         Assert.Equal("动态值", source.Bindings["group/tool"].Variable(PathVariables.RootName));
     }
@@ -117,7 +119,7 @@ public sealed class KuroeToolFactoryTests
             []);
 
     [Fact(DisplayName = "宿主附加路径进入工具面且可用定义只含面内工具")]
-    public void HostAdditionsJoinTheFaceAndAvailableDefinitionsFollowTheFace()
+    public async Task HostAdditionsJoinTheFaceAndAvailableDefinitionsFollowTheFace()
     {
         ToolDefinition one = Definition("group/one");
         ToolDefinition two = Definition("group/two");
@@ -131,9 +133,14 @@ public sealed class KuroeToolFactoryTests
             null);
         KuroeToolFactory factory = new(
             new ToolRegistry([source]),
-            new ToolFacePolicy([added.Path]));
+            new ToolFacePolicy([added.Path]),
+            KuroePaths.At(FixedTestRoot.Of("kuroe-tool-factory-tests")),
+            new InMemoryWorkspaceFiles());
 
-        ToolProvision provision = factory.Create(new Entry(Request(new Dictionary<ExecutionPortName, string>())), parameters);
+        ToolProvision provision = (await factory.CreateAsync(
+            new Entry(Request(new Dictionary<ExecutionPortName, string>())),
+            parameters,
+            TestContext.Current.CancellationToken)).Value;
 
         Assert.Equal(
             ["group/one", "ReportCannotComplete", "WithdrawCannotComplete", "GetStatus", "GetToolSchema"],
@@ -174,7 +181,11 @@ public sealed class KuroeToolFactoryTests
     }
 
     private static KuroeToolFactory Factory(IToolSource source) =>
-        new(new ToolRegistry([source]), new ToolFacePolicy([]));
+        new(
+            new ToolRegistry([source]),
+            new ToolFacePolicy([]),
+            KuroePaths.At(FixedTestRoot.Of("kuroe-tool-factory-tests")),
+            new InMemoryWorkspaceFiles());
 
     private static ToolDefinition Definition(string path) =>
         new(new ToolPath(path), "测试工具", ToolInputSchema.Empty)

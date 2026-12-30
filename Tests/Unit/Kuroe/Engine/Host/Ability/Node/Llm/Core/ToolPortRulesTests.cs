@@ -21,8 +21,13 @@ public sealed class ToolPortRulesTests
     private static readonly ToolContract Read = new("file/read/ReadFile", ["root"]);
     private static readonly ToolContract Write = new("file/write/WriteFile", ["project"]);
     private static readonly ToolContract Info = new("KuroeInfo/GetTask", []);
+    private static readonly ToolContract McpFiles = new("mcp/files", ["root", "project"])
+    {
+        Subtree = true,
+        OptionalVariables = ["root"],
+    };
 
-    private static readonly IToolContractCatalog Catalog = new FakeCatalog(Build, Read, Write, Info);
+    private static readonly IToolContractCatalog Catalog = new FakeCatalog(Build, Read, Write, Info, McpFiles);
 
     [Fact(DisplayName = "前缀映射覆盖每个白名单工具")]
     public void PrefixMappingCoversEveryWhitelistedTool()
@@ -196,6 +201,65 @@ public sealed class ToolPortRulesTests
         AssertErrorsContain(
             Failures(parameters, Text("任务路径")),
             ExpectedError.Node(FlowName, NodeLabel, "工具 build 的路径变量名不合法：路径变量名不能为空。"));
+    }
+
+    [Fact(DisplayName = "可省略变量不写映射时使用默认值")]
+    public void OptionalVariablesMayBeOmitted()
+    {
+        LlmParameters parameters = new()
+        {
+            Tools = [new ToolPath("mcp/files")],
+            ToolPorts = Mapping(("mcp/files", ("project", "项目路径"))),
+        };
+
+        Assert.Empty(Failures(parameters, Text("项目路径")));
+    }
+
+    [Fact(DisplayName = "必选变量缺少映射仍被拒绝")]
+    public void RequiredVariablesAlongsideOptionalOnesAreStillRequired()
+    {
+        LlmParameters parameters = new()
+        {
+            Tools = [new ToolPath("mcp/files")],
+            ToolPorts = Mapping(("mcp/files", ("root", "任务路径"))),
+        };
+
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径"), Text("项目路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具 mcp/files 缺少路径变量 project 的映射。"));
+    }
+
+    [Fact(DisplayName = "子树契约接受白名单里的完整工具路径")]
+    public void SubtreeContractMatchesAFullToolPathInTheWhitelist()
+    {
+        LlmParameters parameters = new()
+        {
+            Tools = [new ToolPath("mcp/files/read")],
+            ToolPorts = new Dictionary<string, IReadOnlyDictionary<string, string>>
+            {
+                ["mcp/files"] = new Dictionary<string, string>
+                {
+                    ["root"] = "任务路径",
+                    ["project"] = "项目路径",
+                },
+            },
+        };
+
+        Assert.Empty(Failures(parameters, Text("任务路径"), Text("项目路径")));
+    }
+
+    [Fact(DisplayName = "子树契约的映射必须落在白名单内")]
+    public void SubtreeContractMappingOutsideTheWhitelistIsRejected()
+    {
+        LlmParameters parameters = new()
+        {
+            Tools = [new ToolPath("mcp/other")],
+            ToolPorts = Mapping(("mcp/files", ("root", "任务路径"))),
+        };
+
+        AssertErrorsContain(
+            Failures(parameters, Text("任务路径"), Text("项目路径")),
+            ExpectedError.Node(FlowName, NodeLabel, "工具路径 mcp/files 不在工具白名单内。"));
     }
 
     private static IReadOnlyList<Error> Failures(

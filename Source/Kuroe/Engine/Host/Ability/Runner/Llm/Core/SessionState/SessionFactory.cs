@@ -43,46 +43,106 @@ public sealed class SessionFactory(
 
         InMemoryChatHistoryProvider provider = new(new InMemoryChatHistoryProviderOptions());
         ExecutionChatClient executionClient = new(resolved.Value.Client, requests);
-        ToolProvision provision = _tools.Create(requests, parameters);
-        ToolSet tools = new(provision.Functions, _json);
-        ChatClientAgent agent = CreateAgent(
-            executionClient,
-            provider,
-            history.SystemPrompt,
-            tools.Build(requests, provision.Paths, _time));
-
-        if (restored is not null)
+        ErrorOr<ToolProvision> provision = await _tools
+            .CreateAsync(requests, parameters, cancellationToken)
+            .ConfigureAwait(false);
+        if (provision.IsError)
         {
-            return await RestoreAsync(
+            return [.. provision.ErrorsOrEmptyList];
+        }
+
+        ToolProvision createdProvision = provision.Value;
+        ToolSet tools = new(createdProvision.Functions, _json);
+        IAsyncDisposable? disposal = createdProvision.Disposal;
+        try
+        {
+            ChatClientAgent agent = CreateAgent(
+                executionClient,
+                provider,
+                history.SystemPrompt,
+                tools.Build(requests, createdProvision.Paths, _time));
+
+            if (restored is not null)
+            {
+                ErrorOr<IConversation> resumed = await RestoreAsync(
+                    agent,
+                    provider,
+                    history,
+                    requests,
+                    executionClient,
+                    restored,
+                    continuesRound: true,
+                    tools,
+                    disposal,
+                    cancellationToken).ConfigureAwait(false);
+                if (resumed.IsError)
+                {
+                    await DisposeAsync(disposal).ConfigureAwait(false);
+                }
+
+                return resumed;
+            }
+
+            if (seeded is not null)
+            {
+                ErrorOr<IConversation> resumed = await RestoreAsync(
+                    agent,
+                    provider,
+                    history,
+                    requests,
+                    executionClient,
+                    seeded,
+                    continuesRound: false,
+                    tools,
+                    disposal,
+                    cancellationToken).ConfigureAwait(false);
+                if (resumed.IsError)
+                {
+                    await DisposeAsync(disposal).ConfigureAwait(false);
+                }
+
+                return resumed;
+            }
+
+            AgentSession created = await agent.CreateSessionAsync(cancellationToken).ConfigureAwait(false);
+            List<ChatMessage> initial = [];
+            history.LayOut(initial);
+            provider.SetMessages(created, initial);
+
+            return new Session(
                 agent,
+                created,
                 provider,
                 history,
                 requests,
                 executionClient,
-                restored,
-                continuesRound: true,
-                cancellationToken).ConfigureAwait(false);
+                restored: false,
+                tools,
+                disposal);
         }
-
-        if (seeded is not null)
+        catch
         {
-            return await RestoreAsync(
-                agent,
-                provider,
-                history,
-                requests,
-                executionClient,
-                seeded,
-                continuesRound: false,
-                cancellationToken).ConfigureAwait(false);
+            await DisposeAsync(disposal).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>释放执行工具占有的资源，忽略释放上的异常，避免覆盖原本的执行结局。</summary>
+    private static async ValueTask DisposeAsync(IAsyncDisposable? disposal)
+    {
+        if (disposal is null)
+        {
+            return;
         }
 
-        AgentSession created = await agent.CreateSessionAsync(cancellationToken).ConfigureAwait(false);
-        List<ChatMessage> initial = [];
-        history.LayOut(initial);
-        provider.SetMessages(created, initial);
-
-        return new Session(agent, created, provider, history, requests, executionClient, restored: false);
+        try
+        {
+            await disposal.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // 释放失败不影响执行结果。
+        }
     }
 
     /// <summary>装配一次执行的模型客户端管线：工具调用在会话内完成，历史按服务调用持久化，失败请求的输入也写入历史。</summary>
@@ -131,6 +191,8 @@ public sealed class SessionFactory(
         ExecutionChatClient executionClient,
         LlmAgentSessionPayload restored,
         bool continuesRound,
+        ToolSet tools,
+        IAsyncDisposable? disposal,
         CancellationToken cancellationToken)
     {
         AgentSession session;
@@ -156,7 +218,16 @@ public sealed class SessionFactory(
             provider.SetMessages(session, messages);
         }
 
-        return new Session(agent, session, provider, history, requests, executionClient, restored: continuesRound);
+        return new Session(
+            agent,
+            session,
+            provider,
+            history,
+            requests,
+            executionClient,
+            restored: continuesRound,
+            tools,
+            disposal);
     }
 
     /// <summary>释放缓存的模型客户端。</summary>

@@ -5,6 +5,7 @@ using Kuroe.Kernel.Execution.Contract.Record;
 using Kuroe.Kernel.Execution.Contract.PortContract;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Host.Ability.Runner.Llm.Tests;
 
@@ -34,7 +35,13 @@ internal sealed class TestRecordEntry(ExecutionRequest request) : IExecutionRequ
 
     public ExecutionRequest Request => request;
 
-    public ExecutionStatus ReadStatus() => throw new NotSupportedException();
+    private readonly ExecutionStatus _status = new(
+        new ExecutionStepId("测试"),
+        ExecutionState.Running,
+        [],
+        null);
+
+    public ExecutionStatus ReadStatus() => _status;
 
     public ErrorOr<ExecutionStatus> SubmitOutputs(IReadOnlyList<ExecutionOutputValue> values) =>
         throw new NotSupportedException();

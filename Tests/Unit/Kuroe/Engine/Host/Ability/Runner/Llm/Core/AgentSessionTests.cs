@@ -478,6 +478,60 @@ public sealed class AgentSessionTests
         Assert.Equal("missing", call.Name.Value);
     }
 
+    [Fact(DisplayName = "对话读取用载荷里的动态工具映射还原 MCP 工具路径")]
+    public async Task ConversationReaderUsesPayloadToolPathsForDynamicTools()
+    {
+        TestRecordEntry recordWriter = TestRecordEntry.Create();
+        FakeClient client = new(
+            _ => Reply(new FunctionCallContent("call-1", "mcp_files_read")),
+            _ => Reply("完成"));
+        TestSession created = await CreateSession(client, recordWriter);
+        await created.Session.AskAsync("问题", CancellationToken.None);
+        LlmAgentSessionPayload payload = await created.Session.CreateRestoreDataAsync(CancellationToken.None)
+            ?? throw new InvalidOperationException("没有恢复数据。");
+        LlmAgentSessionPayload withTools = payload with
+        {
+            ToolPaths = new Dictionary<string, string> { ["mcp_files_read"] = "mcp/files/read" },
+        };
+
+        ErrorOr<LlmConversation> read = await new LlmConversationReader(new ToolSet([], new ToolJson()))
+            .ReadAsync(AgentSessionCodec.Encode(withTools), CancellationToken.None);
+        Assert.False(read.IsError);
+        LlmContentPart.ToolCall call = Assert.IsType<LlmContentPart.ToolCall>(Assert.Single(
+            read.Value.Messages.SelectMany(message => message.Parts),
+            part => part is LlmContentPart.ToolCall));
+        Assert.Equal("mcp/files/read", call.Name.Value);
+    }
+
+    [Fact(DisplayName = "会话载荷附带本轮工具路径映射，旧载荷缺少该字段仍可读")]
+    public async Task SessionCaptureRecordsToolPathsAndDecodesLegacyPayload()
+    {
+        FakeClient client = new(_ => Reply("回答"));
+        ToolSet tools = new([FakeFunction("mcp/files/read")], new ToolJson());
+        IReadOnlyList<AIFunction> functions = tools.Build(
+            TestRecordEntry.Create(),
+            [new ToolPath("mcp/files/read")],
+            TestTime.Clock());
+        TestSession created = await CreateSession(client, tools: functions);
+        await created.Session.AskAsync("问题", CancellationToken.None);
+
+        LlmAgentSessionPayload payload = await AgentSessionCodec.CaptureAsync(
+            created.Agent,
+            created.AgentSession,
+            "fake",
+            CancellationToken.None,
+            tools.Definitions.ToDictionary(
+                definition => definition.Path.CallName.Value,
+                definition => definition.Path.Value));
+        LlmAgentSessionPayload decoded = AgentSessionCodec.Decode(AgentSessionCodec.Encode(payload));
+
+        Assert.Equal("mcp/files/read", decoded.ToolPaths?["mcp_files_read"]);
+
+        string legacy = "{\"model\":\"fake\",\"session\":" + payload.Session.GetRawText() + "}";
+        LlmAgentSessionPayload fromLegacy = AgentSessionCodec.Decode(new ExecutionPayload(AgentSessionCodec.Format, legacy));
+        Assert.Null(fromLegacy.ToolPaths);
+    }
+
     [Fact(DisplayName = "对话读取拒绝未知格式")]
     public async Task ConversationReaderRejectsAnUnknownFormat()
     {
