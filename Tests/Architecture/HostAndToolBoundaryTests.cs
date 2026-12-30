@@ -299,6 +299,29 @@ public sealed class HostAndToolBoundaryTests
                 $"{server} 引用了 {reference}。"));
     }
 
+    [Fact(DisplayName = "事件入口只引用代码接口与传输客户端层")]
+    public void EventGatewayEntryReferencesOnlyTheCodeInterfaceAndTransportClient()
+    {
+        string gateway = Path.Combine(KuroeRoot, "Entry", "EventGateway", "Kuroe.EventGateway.csproj");
+        string application = Path.Combine(KuroeRoot, "Application");
+        string transport = Path.Combine(KuroeRoot, "Transport");
+        IReadOnlyList<string> references = ProjectReferences(gateway);
+
+        Assert.NotEmpty(references);
+        Assert.All(references, reference =>
+            Assert.True(
+                IsUnder(reference, application) || IsUnder(reference, transport),
+                $"{gateway} 引用了 {reference}。"));
+        Assert.Contains(
+            Path.Combine(application, "Core", "Kuroe.Application.csproj"),
+            references);
+        Assert.Contains(
+            Path.Combine(transport, "Client", "Local", "Kuroe.Transport.Client.Local.csproj"),
+            references);
+        Assert.DoesNotContain(references, reference =>
+            IsUnder(reference, Path.Combine(transport, "Http", "Server")));
+    }
+
     [Fact(DisplayName = "展示契约与展示层只引用代码接口与契约层")]
     public void PresentationProjectsReferenceOnlyTheCodeInterface()
     {

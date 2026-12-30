@@ -165,8 +165,10 @@
     <Project Path="Source/Kuroe/Presentation/Core/Kuroe.Presentation.csproj" />
     <Project Path="Tests/Unit/Kuroe/Application/Core/Kuroe.Application.Tests.csproj" />
     <Project Path="Source/Kuroe/Entry/Server/Kuroe.Server.csproj" />
+    <Project Path="Source/Kuroe/Entry/EventGateway/Kuroe.EventGateway.csproj" />
     <Project Path="Tests/Unit/Kuroe/Presentation/Core/Kuroe.Presentation.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Entry/Server/Kuroe.Server.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Entry/EventGateway/Kuroe.EventGateway.Tests.csproj" />
     <Project Path="Source/Kuroe/Application/Model/Kuroe.Application.Model.csproj" />
     <Project Path="Source/Kuroe/Transport/Client/Contract/Kuroe.Transport.Client.Contract.csproj" />
     <Project Path="Source/Kuroe/Transport/Client/Local/Kuroe.Transport.Client.Local.csproj" />

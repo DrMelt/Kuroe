@@ -23,6 +23,8 @@ public sealed partial class GlobalStateTests
         "Kuroe/Application/Model/Identifiers.cs",
         "Kuroe/Transport/Http/Client/KuroeNetworkClientSession.cs",
         "Kuroe/Entry/Server/Program.cs",
+        "Kuroe/Entry/EventGateway/Program.cs",
+        "Kuroe/Entry/EventGateway/Hosting/GatewayHost.cs",
         "FileSystem/Core/SystemWorkspaceFiles.cs",
         "Kuroe/Engine/Kernel/TaskModel/Contract/TaskId.cs",
         "Kuroe/Engine/Maf/Control/Core/GuidCheckpointIdSource.cs",

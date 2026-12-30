@@ -25,6 +25,7 @@
 
 - [Kuroe.Server](server/index.md)
 - [HTTP 接口](server/http-api.md)
+- [事件入口](server/event-gateway.md)
 
 ## 参考
 

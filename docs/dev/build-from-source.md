@@ -55,6 +55,14 @@ dotnet run --project Source/Kuroe/Entry/Server -- -d <工作目录> [--url <监�
 
 默认监听 `http://127.0.0.1:9680`，可用 `--url` 或环境变量 `KUROE_SERVER_URL` 覆盖；接口提供任务、执行、等待交付、流程、会话、目录、设置、工具与事件流，见 [HTTP 接口](../user/server/http-api.md)。
 
+### Kuroe.EventGateway
+
+```powershell
+dotnet run --project Source/Kuroe/Entry/EventGateway -- -d <工作目录> [--url <监听地址>] [--server <服务端地址>]
+```
+
+默认监听 `http://127.0.0.1:9681`，默认在进程内装配本地工作目录会话；给出 `--server` 时连接 Kuroe.Server。配置与用法见[事件入口](../user/server/event-gateway.md)。
+
 ## 发布
 
 发布时不指定运行时标识，得到与操作系统和处理器架构无关的产物：
@@ -77,6 +85,12 @@ dotnet publish Source/Kuroe/Entry/Cli -c Release -p:UseAppHost=false -o <输出�
 dotnet publish Source/Kuroe/Entry/Server -c Release -p:UseAppHost=false -o <输出目录>
 ```
 
-Console、CLI 与 Server 可以发布到各自目录，Console 与 Server 的产物包含 `source/`，CLI 的产物不含 `source/`，见[导出资料](../user/reference/tools/source.md)。发布前会删除输出目录下的 `source/`，按本次构建重新生成；同一目录重复发布不会保留上次导出的文件。产物形态、目标机要求与工作目录见[安装与运行](../user/usage/install-and-run.md)。
+### 事件入口发布
+
+```powershell
+dotnet publish Source/Kuroe/Entry/EventGateway -c Release -p:UseAppHost=false -o <输出目录>
+```
+
+Console、CLI、Server 与事件入口可以发布到各自目录，Console、Server 与事件入口的产物包含 `source/`，CLI 的产物不含 `source/`，见[导出资料](../user/reference/tools/source.md)。发布前会删除输出目录下的 `source/`，按本次构建重新生成；同一目录重复发布不会保留上次导出的文件。产物形态、目标机要求与工作目录见[安装与运行](../user/usage/install-and-run.md)。
 
 单文件、自包含与 AOT 发布都要求指定运行时标识，产物按平台生成，不能作为跨平台产物分发。
