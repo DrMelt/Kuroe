@@ -29,6 +29,8 @@
         <ProjectReference Include="..\..\Ability\Tool\Implementation\ToolSchema\Core\Kuroe.Host.Ability.Tool.Implementation.ToolSchema.csproj" />
         <ProjectReference Include="..\..\Ability\Tool\Implementation\Mcp\Core\Kuroe.Host.Ability.Tool.Implementation.Mcp.csproj" />
         <ProjectReference Include="..\..\Ability\Tool\Implementation\Mcp\Json\Kuroe.Host.Ability.Tool.Implementation.Mcp.Json.csproj" />
+        <ProjectReference Include="..\..\Ability\Tool\Implementation\GitHub\Core\Kuroe.Host.Ability.Tool.Implementation.GitHub.csproj" />
+        <ProjectReference Include="..\..\Ability\GitHub\Core\Kuroe.Host.Ability.GitHub.csproj" />
         <ProjectReference Include="..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\..\..\FileSystem\Contract\FileSystem.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\..\FileSystem\Core\FileSystem.csproj" />

@@ -1,8 +1,10 @@
+using Kuroe.Maf.Compilation;
 using ErrorOr;
 using Kuroe.Host.Ability.Node.Approval;
 using Kuroe.Host.Ability.Node.Command;
 using Kuroe.Host.Ability.Node.File;
 using Kuroe.Host.Ability.Node.Input;
+using Kuroe.Host.Ability.Node.GitHub;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.CatalogModel;
@@ -11,7 +13,8 @@ using Kuroe.Host.FlowIntegration.GraphFlow.NodeExecution;
 using Kuroe.Host.FlowIntegration.Maf;
 using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.Maf.Compilation;
+using Kuroe.Kernel.Execution.Contract.Runtime;
+using Kuroe.Host.Ability.Runner.GitHub;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuroe.Host.FlowIntegration.Flow;
@@ -38,6 +41,12 @@ public static class FlowIntegrationServiceCollectionExtensions
         }
 
         MafNodeExecutions executions = Executions(graph.Value.Runners);
+        if (composition.GitHubClient is { } gitHubClient)
+        {
+            IExecutionRunnerFactory gitHubRunner = new GitHubExecutionRunnerFactory(gitHubClient, composition.Time);
+            executions.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner, composition.GitHub?.GrantedPermissions));
+        }
+
         ErrorOr<MafDocumentFlowSource> maf = MafDocumentFlowSource.Create(
             new MafFlowAssembler(graph.Value.Compiler, executions),
             graph.Value.Library.Document);

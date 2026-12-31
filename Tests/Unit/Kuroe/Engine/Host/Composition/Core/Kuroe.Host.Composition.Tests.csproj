@@ -50,5 +50,9 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Flow\Compilation\Core\Kuroe.Flow.Compilation.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\GitHub\Core\Kuroe.Host.Ability.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\GitHub\Core\Kuroe.Host.Ability.Tool.Implementation.GitHub.csproj" />
+    </ItemGroup>
 
 </Project>

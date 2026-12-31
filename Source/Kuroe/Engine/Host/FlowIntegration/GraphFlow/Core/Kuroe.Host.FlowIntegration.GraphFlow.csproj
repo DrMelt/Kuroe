@@ -18,6 +18,9 @@
         <ProjectReference Include="..\..\..\Ability\Node\Command\Core\Kuroe.Host.Ability.Node.Command.csproj" />
         <ProjectReference Include="..\..\..\Ability\Node\Input\Core\Kuroe.Host.Ability.Node.Input.csproj" />
         <ProjectReference Include="..\..\..\Ability\Node\Approval\Core\Kuroe.Host.Ability.Node.Approval.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\GitHub\Core\Kuroe.Host.Ability.Node.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Runner\GitHub\Core\Kuroe.Host.Ability.Runner.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\Ability\GitHub\Core\Kuroe.Host.Ability.GitHub.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Contract\Kuroe.Host.Ability.Runner.Contract.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Llm\Core\Kuroe.Host.Ability.Runner.Llm.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\Command\Core\Kuroe.Host.Ability.Runner.Command.csproj" />

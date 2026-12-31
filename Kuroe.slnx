@@ -180,4 +180,12 @@
     <Project Path="Tests/Unit/Kuroe/Transport/Http/Client/Kuroe.Transport.Http.Client.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Transport/Http/Protocol/Kuroe.Transport.Http.Protocol.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Transport/Http/Server/Kuroe.Transport.Http.Server.Tests.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/GitHub/Core/Kuroe.Host.Ability.GitHub.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/GitHub/Core/Kuroe.Host.Ability.Tool.Implementation.GitHub.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Runner/GitHub/Core/Kuroe.Host.Ability.Runner.GitHub.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Node/GitHub/Core/Kuroe.Host.Ability.Node.GitHub.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/GitHub/Core/Kuroe.Host.Ability.GitHub.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/GitHub/Core/Kuroe.Host.Ability.Tool.Implementation.GitHub.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Runner/GitHub/Core/Kuroe.Host.Ability.Runner.GitHub.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Node/GitHub/Core/Kuroe.Host.Ability.Node.GitHub.Tests.csproj" />
 </Solution>

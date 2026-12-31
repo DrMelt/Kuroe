@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\..\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\Execution\Contract\Kuroe.Kernel.Execution.Contract.csproj" />
+        <ProjectReference Include="..\..\..\..\..\Kernel\TaskModel\Contract\Kuroe.Kernel.TaskModel.Contract.csproj" />
+        <ProjectReference Include="..\..\..\GitHub\Core\Kuroe.Host.Ability.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\Runner\GitHub\Core\Kuroe.Host.Ability.Runner.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Host.Ability.Node.GitHub.Tests" />
+    </ItemGroup>
+</Project>

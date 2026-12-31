@@ -23,6 +23,8 @@ using Kuroe.Host.Ability.Runner.Command;
 using Kuroe.Host.Ability.Runner.File;
 using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Host.Ability.Runner.Contract;
+using Kuroe.Host.Ability.Runner.GitHub;
+using Kuroe.Host.Ability.Node.GitHub;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.CatalogModel;
@@ -130,6 +132,18 @@ public static class GraphFlowServiceCollectionExtensions
         CommandNodeTypeDescriptions.RegisterInto(typeFiles, paths.WorkingDirectory);
         GraphNodeCapabilities capabilities = new();
         FlowNodeExecution.Register(capabilities, runners);
+        if (composition.GitHubClient is { } gitHubClient)
+        {
+            GitHubNodeTypeDescriptions.RegisterInto(typeFiles, composition.GitHub?.GrantedPermissions);
+            IExecutionRunnerFactory gitHubRunner = new GitHubExecutionRunnerFactory(gitHubClient, time);
+            capabilities.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner, composition.GitHub?.GrantedPermissions));
+            ErrorOr<Success> gitHubDecoder = composition.ReportDecoders.Register(new GitHubExecutionReportDecoder());
+            if (gitHubDecoder.IsError)
+            {
+                return gitHubDecoder.ErrorsOrEmptyList;
+            }
+        }
+
         graphOptions.RegisterNodeTypes?.Invoke(typeFiles, capabilities, runners);
 
         ErrorOr<FlowLibrary> flows = FlowLibrary.Create(

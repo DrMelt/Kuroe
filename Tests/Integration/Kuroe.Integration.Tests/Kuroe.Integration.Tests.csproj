@@ -76,4 +76,12 @@
     <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Kernel\Presentation\Contract\Kuroe.Kernel.Presentation.Contract.csproj" />
     <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Kernel\TaskModel\Presentation\Contract\Kuroe.Kernel.TaskModel.Presentation.Contract.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\GitHub\Core\Kuroe.Host.Ability.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\GitHub\Core\Kuroe.Host.Ability.Tool.Implementation.GitHub.csproj" />
+        <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\Ability\Runner\GitHub\Core\Kuroe.Host.Ability.Runner.GitHub.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Source\Kuroe\Engine\Host\FlowIntegration\Flow\Core\Kuroe.Host.FlowIntegration.Flow.csproj" />
+    </ItemGroup>
 </Project>

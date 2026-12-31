@@ -9,6 +9,7 @@ flowchart TD
     Dotnet["Dotnet<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Dotnet"]
     File["File<br>Kuroe/Engine/Host/Ability/Tool/Implementation/File"]
     Git["Git<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Git"]
+    GitHub["GitHub<br>Kuroe/Engine/Host/Ability/Tool/Implementation/GitHub"]
     KuroeInfo["KuroeInfo<br>Kuroe/Engine/Host/Ability/Tool/Implementation/KuroeInfo"]
     Mcp["Mcp<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Mcp"]
     Source["Source<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Source"]
@@ -26,6 +27,7 @@ flowchart TD
 | Dotnet | `Kuroe.Host.Ability.Tool.Implementation.Dotnet` | [kuroe-host-ability-tool-implementation-dotnet](dotnet/core/kuroe-host-ability-tool-implementation-dotnet.md) |
 | File | `Kuroe.Host.Ability.Tool.Implementation.File` | [kuroe-host-ability-tool-implementation-file](file/core/kuroe-host-ability-tool-implementation-file.md) |
 | Git | `Kuroe.Host.Ability.Tool.Implementation.Git` | [kuroe-host-ability-tool-implementation-git](git/core/kuroe-host-ability-tool-implementation-git.md) |
+| GitHub | `Kuroe.Host.Ability.Tool.Implementation.GitHub` | [kuroe-host-ability-tool-implementation-git-hub](git-hub/core/kuroe-host-ability-tool-implementation-git-hub.md) |
 | KuroeInfo | `Kuroe.Host.Ability.Tool.Implementation.KuroeInfo` | [kuroe-host-ability-tool-implementation-kuroe-info](kuroe-info/core/kuroe-host-ability-tool-implementation-kuroe-info.md) |
 | Mcp |  | [Mcp](mcp/index.md) |
 | Source | `Kuroe.Host.Ability.Tool.Implementation.Source` | [kuroe-host-ability-tool-implementation-source](source/core/kuroe-host-ability-tool-implementation-source.md) |

@@ -11,6 +11,7 @@
 | `Command`   | 执行命令并给出输出与完成信号 | [命令执行](command.md)    |
 | `Input`     | 等用户回答                   | [输入](input.md)          |
 | `Approval`  | 等用户批准                   | [审批](approval.md)       |
+| `GitHub`    | 调用 GitHub REST API         | [GitHub](github.md)       |
 
 文件必须显式写 `Kind`。
 

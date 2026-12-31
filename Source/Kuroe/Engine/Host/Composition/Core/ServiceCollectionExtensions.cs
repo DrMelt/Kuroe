@@ -38,6 +38,10 @@ using Kuroe.Host.Ability.Tool.Implementation.Mcp.Tool;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Ability.Tool.Implementation.Time;
 using Kuroe.Host.Ability.Tool.Implementation.ToolSchema;
+using Kuroe.Host.Ability.Tool.Implementation.GitHub;
+using Kuroe.Host.Ability.GitHub;
+using Kuroe.Host.Ability.GitHub.Client;
+using Kuroe.Host.Ability.GitHub.Configuration;
 using Kuroe.Host.Composition.Tool;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,6 +84,7 @@ public static class ServiceCollectionExtensions
         ToolConfigFormats formats = new();
         CommandToolConfigs.RegisterInto(formats);
         McpToolConfigs.RegisterInto(formats);
+        GitHubToolConfigs.RegisterInto(formats);
 
         ErrorOr<IReadOnlyList<ToolConfigDocument>> documents =
             ToolConfigDocuments.Read(formats, files, paths.ConfigDirectory);
@@ -98,6 +103,26 @@ public static class ServiceCollectionExtensions
         IReadOnlyList<ConfiguredTool> configuredTools = loaded.Value.Tools;
         IReadOnlyList<McpServerDefinition> mcpServers =
             [.. loaded.Value.Sections.OfType<McpServersConfig>().SelectMany(section => section.Servers)];
+        GitHubAppConfig? gitHub = loaded.Value.Sections.OfType<GitHubConfigSection>().Select(section => section.App).FirstOrDefault();
+        IGitHubApiClient? gitHubClient = null;
+        IGitHubApiTransport? gitHubTransport = null;
+        if (gitHub is not null)
+        {
+            Func<string, string?> readEnvironment = coreOptions.ReadEnvironment ?? Environment.GetEnvironmentVariable;
+            string? privateKey = readEnvironment(gitHub.PrivateKeyEnvironment);
+            if (string.IsNullOrWhiteSpace(privateKey))
+            {
+                return [GitHubErrors.Config($"缺少 GitHub App 私钥，请设置环境变量 {gitHub.PrivateKeyEnvironment}。")];
+            }
+
+            gitHubTransport = coreOptions.GitHubTransport ?? new GitHubHttpTransport(gitHub.BaseAddress);
+            GitHubInstallationTokenProvider tokenProvider = new(
+                gitHub,
+                () => privateKey,
+                gitHubTransport,
+                time);
+            gitHubClient = new GitHubApiClient(tokenProvider, gitHubTransport);
+        }
 
         InputChannelRegistry inputs = new();
         FlowTemplateCatalog flowTemplates = new([]);
@@ -113,7 +138,9 @@ public static class ServiceCollectionExtensions
             flowTemplates,
             reportDecoders,
             time,
-            mcpServers);
+            mcpServers,
+            gitHub,
+            gitHubClient);
 
         List<IToolSource> definitionSources =
         [
@@ -122,6 +149,7 @@ public static class ServiceCollectionExtensions
             new DotnetToolSource(paths.WorkingDirectory),
             new ConfiguredToolSource(configuredTools),
             new TimeToolSource(time),
+            .. gitHubClient is null ? Array.Empty<IToolSource>() : [new GitHubToolSource(gitHubClient, gitHub?.GrantedPermissions)],
         ];
         ErrorOr<Success> definitionTools = composition.AddToolSources(definitionSources);
         if (definitionTools.IsError)
@@ -140,6 +168,20 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(flowTemplates);
         services.AddSingleton<IFlowTemplateCatalog>(flowTemplates);
         services.AddSingleton(reportDecoders);
+        if (gitHub is not null)
+        {
+            services.AddSingleton(gitHub);
+        }
+
+        if (gitHubClient is not null)
+        {
+            services.AddSingleton(gitHubClient);
+        }
+
+        if (gitHubTransport is not null)
+        {
+            services.AddSingleton(gitHubTransport);
+        }
 
         ModelService modelService = new(settings.Value, catalog.Value);
         services.AddSingleton(modelService);
