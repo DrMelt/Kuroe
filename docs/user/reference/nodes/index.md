@@ -12,6 +12,7 @@
 | `Input`     | 等用户回答                   | [输入](input.md)          |
 | `Approval`  | 等用户批准                   | [审批](approval.md)       |
 | `GitHub`    | 调用 GitHub REST API         | [GitHub](github.md)       |
+| `GitLab`    | 调用 GitLab REST API         | [GitLab](gitlab.md)       |
 
 文件必须显式写 `Kind`。
 

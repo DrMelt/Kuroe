@@ -10,6 +10,8 @@ using Kuroe.Host.Composition.Configuration.FileSystem;
 using Kuroe.Host.Composition.Tool;
 using Kuroe.Host.Ability.GitHub.Configuration;
 using Kuroe.Host.Ability.GitHub.Client;
+using Kuroe.Host.Ability.GitLab.Configuration;
+using Kuroe.Host.Ability.GitLab.Client;
 using Kuroe.Host.Platform;
 using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Control.Contract;
@@ -41,7 +43,9 @@ public sealed class KuroeComposition
         TimeProvider time,
         IReadOnlyList<McpServerDefinition> mcpServers,
         GitHubAppConfig? gitHub = null,
-        IGitHubApiClient? gitHubClient = null)
+        IGitHubApiClient? gitHubClient = null,
+        GitLabAppConfig? gitLab = null,
+        IGitLabApiClient? gitLabClient = null)
     {
         _services = services;
         ConfiguredTools = configuredTools;
@@ -57,6 +61,8 @@ public sealed class KuroeComposition
         McpContracts = McpToolContracts.Create(mcpServers);
         GitHub = gitHub;
         GitHubClient = gitHubClient;
+        GitLab = gitLab;
+        GitLabClient = gitLabClient;
     }
 
     /// <summary>启动信息，其中的日志级别用于宿主注册日志输出。</summary>
@@ -97,6 +103,12 @@ public sealed class KuroeComposition
 
     /// <summary>GitHub API 客户端，未配置时为 null。</summary>
     public IGitHubApiClient? GitHubClient { get; }
+
+    /// <summary>GitLab 配置，未配置时为 null，此时不注册 GitLab 工具与节点。</summary>
+    public GitLabAppConfig? GitLab { get; }
+
+    /// <summary>GitLab API 客户端，未配置时为 null。</summary>
+    public IGitLabApiClient? GitLabClient { get; }
 
     /// <summary>运行期工具注册表，装配期并入工具源，运行期提供全量定义与按工具面过滤的可用定义。</summary>
     internal ToolRegistry ToolRegistry { get; } = new();

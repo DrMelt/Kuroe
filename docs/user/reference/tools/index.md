@@ -8,6 +8,7 @@
 | `file` | [文件](file.md) | 读取、搜索、列出、取信息与写入、批量文本替换、移动、删除 |
 | `git` | [git](git.md) | 状态、差异、历史与筛选、路径排除、写操作预演、当前分支的暂存与提交、删除与清理、补丁应用、分支切换与合并变基 |
 | `github` | [GitHub](github.md) | GitHub App 安装身份读写仓库、Issue、拉取请求、评论与 Check Run，按 `github.json` 启用 |
+| `gitlab` | [GitLab](gitlab.md) | GitLab 访问令牌读写项目、Issue、评论与合并请求，按 `gitlab.json` 启用 |
 | `dotnet` | [dotnet](dotnet.md) | 环境查询、包查询、格式整理与校验、构建、测试与覆盖率、发布 |
 | `KuroeInfo` | [KuroeInfo](kuroe-info.md) | 任务、执行、流程、目录、配置与工具面查询 |
 | `source` | [导出资料](source.md) | 随产物导出的源码与文档查询 |

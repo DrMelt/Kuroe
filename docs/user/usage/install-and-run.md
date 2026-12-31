@@ -45,6 +45,7 @@ Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI
 | `mcp.json`             | MCP 服务定义，见[工具配置](../reference/tool-configuration.md#mcp-服务)      |
 | `events.json`          | 事件入口的来源与触发规则，见[事件入口](../server/event-gateway.md#配置)     |
 | `github.json`          | GitHub App 身份配置，配置后启用 GitHub 工具与节点，见[GitHub 工具](../reference/tools/github.md) |
+| `gitlab.json`          | GitLab 访问配置，配置后启用 GitLab 工具与节点，见[GitLab 工具](../reference/tools/gitlab.md) |
 
 四个入口的命令与接口里的文件参数都相对该工作目录解析，与启动时的进程当前目录无关。
 

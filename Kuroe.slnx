@@ -188,4 +188,12 @@
     <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/GitHub/Core/Kuroe.Host.Ability.Tool.Implementation.GitHub.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Runner/GitHub/Core/Kuroe.Host.Ability.Runner.GitHub.Tests.csproj" />
     <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Node/GitHub/Core/Kuroe.Host.Ability.Node.GitHub.Tests.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/GitLab/Core/Kuroe.Host.Ability.GitLab.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Tool/Implementation/GitLab/Core/Kuroe.Host.Ability.Tool.Implementation.GitLab.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Runner/GitLab/Core/Kuroe.Host.Ability.Runner.GitLab.csproj" />
+    <Project Path="Source/Kuroe/Engine/Host/Ability/Node/GitLab/Core/Kuroe.Host.Ability.Node.GitLab.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/GitLab/Core/Kuroe.Host.Ability.GitLab.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Tool/Implementation/GitLab/Core/Kuroe.Host.Ability.Tool.Implementation.GitLab.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Runner/GitLab/Core/Kuroe.Host.Ability.Runner.GitLab.Tests.csproj" />
+    <Project Path="Tests/Unit/Kuroe/Engine/Host/Ability/Node/GitLab/Core/Kuroe.Host.Ability.Node.GitLab.Tests.csproj" />
 </Solution>

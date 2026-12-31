@@ -1,6 +1,7 @@
 using FileSystem.Contract;
 using Kuroe.Host.Ability.Tool.Implementation.Mcp.Connection;
 using Kuroe.Host.Ability.GitHub.Client;
+using Kuroe.Host.Ability.GitLab.Client;
 using Kuroe.Kernel.TaskModel.Persistence.FileSystem.Contract;
 
 namespace Kuroe.Host.Composition;
@@ -23,9 +24,12 @@ public sealed record KuroeCompositionOptions
     /// <summary>MCP 服务连接器，未给出时使用真实 MCP 客户端连接器。</summary>
     public IMcpServerConnector? McpConnector { get; init; }
 
-    /// <summary>读取环境变量的实现，未给出时读取进程环境。GitHub App 私钥按配置里的变量名读取。</summary>
+    /// <summary>读取环境变量的实现，未给出时读取进程环境。GitHub App 私钥与 GitLab 访问令牌按配置里的变量名读取。</summary>
     public Func<string, string?>? ReadEnvironment { get; init; }
 
     /// <summary>GitHub API 传输，未给出时使用系统 HttpClient。</summary>
     public IGitHubApiTransport? GitHubTransport { get; init; }
+
+    /// <summary>GitLab API 传输，未给出时使用系统 HttpClient。</summary>
+    public IGitLabApiTransport? GitLabTransport { get; init; }
 }

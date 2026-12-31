@@ -25,6 +25,8 @@ using Kuroe.Host.Ability.Runner.Input;
 using Kuroe.Host.Ability.Runner.Contract;
 using Kuroe.Host.Ability.Runner.GitHub;
 using Kuroe.Host.Ability.Node.GitHub;
+using Kuroe.Host.Ability.Runner.GitLab;
+using Kuroe.Host.Ability.Node.GitLab;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.CatalogModel;
@@ -141,6 +143,18 @@ public static class GraphFlowServiceCollectionExtensions
             if (gitHubDecoder.IsError)
             {
                 return gitHubDecoder.ErrorsOrEmptyList;
+            }
+        }
+
+        if (composition.GitLabClient is { } gitLabClient)
+        {
+            GitLabNodeTypeDescriptions.RegisterInto(typeFiles, composition.GitLab?.GrantedPermissions);
+            IExecutionRunnerFactory gitLabRunner = new GitLabExecutionRunnerFactory(gitLabClient, time);
+            capabilities.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner, composition.GitLab?.GrantedPermissions));
+            ErrorOr<Success> gitLabDecoder = composition.ReportDecoders.Register(new GitLabExecutionReportDecoder());
+            if (gitLabDecoder.IsError)
+            {
+                return gitLabDecoder.ErrorsOrEmptyList;
             }
         }
 

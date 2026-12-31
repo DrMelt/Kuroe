@@ -5,6 +5,7 @@ using Kuroe.Host.Ability.Node.Command;
 using Kuroe.Host.Ability.Node.File;
 using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.GitHub;
+using Kuroe.Host.Ability.Node.GitLab;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.CatalogModel;
@@ -15,6 +16,7 @@ using Kuroe.FlowDescription.Description.Contract;
 using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Ability.Runner.GitHub;
+using Kuroe.Host.Ability.Runner.GitLab;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuroe.Host.FlowIntegration.Flow;
@@ -45,6 +47,12 @@ public static class FlowIntegrationServiceCollectionExtensions
         {
             IExecutionRunnerFactory gitHubRunner = new GitHubExecutionRunnerFactory(gitHubClient, composition.Time);
             executions.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner, composition.GitHub?.GrantedPermissions));
+        }
+
+        if (composition.GitLabClient is { } gitLabClient)
+        {
+            IExecutionRunnerFactory gitLabRunner = new GitLabExecutionRunnerFactory(gitLabClient, composition.Time);
+            executions.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner, composition.GitLab?.GrantedPermissions));
         }
 
         ErrorOr<MafDocumentFlowSource> maf = MafDocumentFlowSource.Create(

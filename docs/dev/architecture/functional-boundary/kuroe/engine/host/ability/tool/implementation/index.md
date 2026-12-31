@@ -10,6 +10,7 @@ flowchart TD
     File["File<br>Kuroe/Engine/Host/Ability/Tool/Implementation/File"]
     Git["Git<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Git"]
     GitHub["GitHub<br>Kuroe/Engine/Host/Ability/Tool/Implementation/GitHub"]
+    GitLab["GitLab<br>Kuroe/Engine/Host/Ability/Tool/Implementation/GitLab"]
     KuroeInfo["KuroeInfo<br>Kuroe/Engine/Host/Ability/Tool/Implementation/KuroeInfo"]
     Mcp["Mcp<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Mcp"]
     Source["Source<br>Kuroe/Engine/Host/Ability/Tool/Implementation/Source"]
@@ -28,6 +29,7 @@ flowchart TD
 | File | `Kuroe.Host.Ability.Tool.Implementation.File` | [kuroe-host-ability-tool-implementation-file](file/core/kuroe-host-ability-tool-implementation-file.md) |
 | Git | `Kuroe.Host.Ability.Tool.Implementation.Git` | [kuroe-host-ability-tool-implementation-git](git/core/kuroe-host-ability-tool-implementation-git.md) |
 | GitHub | `Kuroe.Host.Ability.Tool.Implementation.GitHub` | [kuroe-host-ability-tool-implementation-git-hub](git-hub/core/kuroe-host-ability-tool-implementation-git-hub.md) |
+| GitLab | `Kuroe.Host.Ability.Tool.Implementation.GitLab` | [kuroe-host-ability-tool-implementation-git-lab](git-lab/core/kuroe-host-ability-tool-implementation-git-lab.md) |
 | KuroeInfo | `Kuroe.Host.Ability.Tool.Implementation.KuroeInfo` | [kuroe-host-ability-tool-implementation-kuroe-info](kuroe-info/core/kuroe-host-ability-tool-implementation-kuroe-info.md) |
 | Mcp |  | [Mcp](mcp/index.md) |
 | Source | `Kuroe.Host.Ability.Tool.Implementation.Source` | [kuroe-host-ability-tool-implementation-source](source/core/kuroe-host-ability-tool-implementation-source.md) |

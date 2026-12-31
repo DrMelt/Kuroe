@@ -9,6 +9,7 @@ flowchart TD
     Container["Container<br>Kuroe/Engine/Host/Ability/Node/Container"]
     File["File<br>Kuroe/Engine/Host/Ability/Node/File"]
     GitHub["GitHub<br>Kuroe/Engine/Host/Ability/Node/GitHub"]
+    GitLab["GitLab<br>Kuroe/Engine/Host/Ability/Node/GitLab"]
     Input["Input<br>Kuroe/Engine/Host/Ability/Node/Input"]
     Llm["Llm<br>Kuroe/Engine/Host/Ability/Node/Llm"]
 ```
@@ -20,5 +21,6 @@ flowchart TD
 | Container | `Kuroe.Host.Ability.Node.Container` | [kuroe-host-ability-node-container](container/core/kuroe-host-ability-node-container.md) |
 | File | `Kuroe.Host.Ability.Node.File` | [kuroe-host-ability-node-file](file/core/kuroe-host-ability-node-file.md) |
 | GitHub | `Kuroe.Host.Ability.Node.GitHub` | [kuroe-host-ability-node-git-hub](git-hub/core/kuroe-host-ability-node-git-hub.md) |
+| GitLab | `Kuroe.Host.Ability.Node.GitLab` | [kuroe-host-ability-node-git-lab](git-lab/core/kuroe-host-ability-node-git-lab.md) |
 | Input | `Kuroe.Host.Ability.Node.Input` | [kuroe-host-ability-node-input](input/core/kuroe-host-ability-node-input.md) |
 | Llm | `Kuroe.Host.Ability.Node.Llm` | [kuroe-host-ability-node-llm](llm/core/kuroe-host-ability-node-llm.md) |

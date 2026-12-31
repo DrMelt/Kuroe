@@ -42,6 +42,10 @@ using Kuroe.Host.Ability.Tool.Implementation.GitHub;
 using Kuroe.Host.Ability.GitHub;
 using Kuroe.Host.Ability.GitHub.Client;
 using Kuroe.Host.Ability.GitHub.Configuration;
+using Kuroe.Host.Ability.Tool.Implementation.GitLab;
+using Kuroe.Host.Ability.GitLab;
+using Kuroe.Host.Ability.GitLab.Client;
+using Kuroe.Host.Ability.GitLab.Configuration;
 using Kuroe.Host.Composition.Tool;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -85,6 +89,7 @@ public static class ServiceCollectionExtensions
         CommandToolConfigs.RegisterInto(formats);
         McpToolConfigs.RegisterInto(formats);
         GitHubToolConfigs.RegisterInto(formats);
+        GitLabToolConfigs.RegisterInto(formats);
 
         ErrorOr<IReadOnlyList<ToolConfigDocument>> documents =
             ToolConfigDocuments.Read(formats, files, paths.ConfigDirectory);
@@ -124,6 +129,23 @@ public static class ServiceCollectionExtensions
             gitHubClient = new GitHubApiClient(tokenProvider, gitHubTransport);
         }
 
+        GitLabAppConfig? gitLab = loaded.Value.Sections.OfType<GitLabConfigSection>().Select(section => section.App).FirstOrDefault();
+        IGitLabApiClient? gitLabClient = null;
+        IGitLabApiTransport? gitLabTransport = null;
+        if (gitLab is not null)
+        {
+            Func<string, string?> readEnvironment = coreOptions.ReadEnvironment ?? Environment.GetEnvironmentVariable;
+            string? accessToken = readEnvironment(gitLab.TokenEnvironment);
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                return [GitLabErrors.Config($"缺少 GitLab 访问令牌，请设置环境变量 {gitLab.TokenEnvironment}。")];
+            }
+
+            gitLabTransport = coreOptions.GitLabTransport ?? new GitLabHttpTransport(gitLab.BaseAddress);
+            GitLabAccessTokenProvider tokenProvider = new(() => accessToken, gitLab.TokenEnvironment);
+            gitLabClient = new GitLabApiClient(tokenProvider, gitLabTransport);
+        }
+
         InputChannelRegistry inputs = new();
         FlowTemplateCatalog flowTemplates = new([]);
         ExecutionReportDecoderCatalog reportDecoders = new();
@@ -140,7 +162,9 @@ public static class ServiceCollectionExtensions
             time,
             mcpServers,
             gitHub,
-            gitHubClient);
+            gitHubClient,
+            gitLab,
+            gitLabClient);
 
         List<IToolSource> definitionSources =
         [
@@ -150,6 +174,7 @@ public static class ServiceCollectionExtensions
             new ConfiguredToolSource(configuredTools),
             new TimeToolSource(time),
             .. gitHubClient is null ? Array.Empty<IToolSource>() : [new GitHubToolSource(gitHubClient, gitHub?.GrantedPermissions)],
+            .. gitLabClient is null ? Array.Empty<IToolSource>() : [new GitLabToolSource(gitLabClient, gitLab?.GrantedPermissions)],
         ];
         ErrorOr<Success> definitionTools = composition.AddToolSources(definitionSources);
         if (definitionTools.IsError)
@@ -181,6 +206,21 @@ public static class ServiceCollectionExtensions
         if (gitHubTransport is not null)
         {
             services.AddSingleton(gitHubTransport);
+        }
+
+        if (gitLab is not null)
+        {
+            services.AddSingleton(gitLab);
+        }
+
+        if (gitLabClient is not null)
+        {
+            services.AddSingleton(gitLabClient);
+        }
+
+        if (gitLabTransport is not null)
+        {
+            services.AddSingleton(gitLabTransport);
         }
 
         ModelService modelService = new(settings.Value, catalog.Value);

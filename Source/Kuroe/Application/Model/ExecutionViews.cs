@@ -219,6 +219,8 @@ public static class ExecutionReportKinds
     public const string Approval = "approval";
     /// <summary>GitHub 操作。</summary>
     public const string GitHub = "github";
+    /// <summary>GitLab 操作。</summary>
+    public const string GitLab = "gitlab";
 }
 
 /// <summary>执行报告字段键，与各执行器报告解码器给出的字段键一致。</summary>
@@ -278,11 +280,13 @@ public static class ExecutionReportFields
     public const string Context = "context";
     /// <summary>是否可恢复。</summary>
     public const string Resumable = "resumable";
-    /// <summary>GitHub 操作名。</summary>
+    /// <summary>GitHub 或 GitLab 操作名。</summary>
     public const string Operation = "operation";
     /// <summary>GitHub 仓库。</summary>
     public const string Repository = "repository";
-    /// <summary>GitHub API 状态码。</summary>
+    /// <summary>GitLab 项目。</summary>
+    public const string Project = "project";
+    /// <summary>GitHub 或 GitLab API 状态码。</summary>
     public const string StatusCode = "statusCode";
 }
 
