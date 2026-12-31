@@ -24,6 +24,9 @@ public sealed class GitHubRepositoryTests
     [InlineData("/name")]
     [InlineData("owner/name/extra")]
     [InlineData("own er/name")]
+    [InlineData("./name")]
+    [InlineData("owner/..")]
+    [InlineData("../name")]
     public void RejectsInvalidNames(string? text)
     {
         Assert.False(GitHubRepository.TryParse(text, out _));

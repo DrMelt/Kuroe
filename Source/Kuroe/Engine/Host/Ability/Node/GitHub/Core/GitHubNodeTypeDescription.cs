@@ -55,7 +55,7 @@ internal sealed class GitHubNodeTypeDescription(
             fail("GitHub 节点的 Owner 与 Repository 只能包含字母、数字、下划线、连字符与点。");
         }
 
-        int? installation = values.GetInt32(GitHubNodeParameterNames.InstallationId);
+        long? installation = values.GetInt64(GitHubNodeParameterNames.InstallationId);
         if (installation is <= 0)
         {
             fail("InstallationId 必须是正整数。");

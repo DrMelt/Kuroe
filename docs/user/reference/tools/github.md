@@ -48,9 +48,9 @@ GitHub 工具组按 GitHub App 安装身份调用 GitHub REST API。工具路径
 | `github/read/GetPullRequest` | 读取拉取请求详情，需要 `number` |
 | `github/write/CreateIssue` | 创建 Issue，需要 `title`，可选 `body` |
 | `github/write/CreateIssueComment` | 在 Issue 或拉取请求上创建评论，需要 `number` 与 `body` |
-| `github/write/CreateCheckRun` | 在提交上创建 Check Run，需要 `name`、`headSha`，可选 `status`、`conclusion`、`detailsUrl`、`outputTitle`、`outputSummary` |
+| `github/write/CreateCheckRun` | 在提交上创建 Check Run，需要 `name`、`headSha`，可选 `status`、`conclusion`、`detailsUrl`、`outputTitle`、`outputSummary`；`status` 为 `completed` 时必须给出 `conclusion`，其他状态不能给出 `conclusion`。`conclusion` 可取 `success`、`failure`、`neutral`、`cancelled`、`skipped`、`stale`、`timed_out` 或 `action_required` |
 
-所有工具都接受 `owner`、`repository` 与可选 `installationId`，输入 schema 按操作列出各自字段、必填项与类型，出现不支持的字段会拒绝。成功时 `data` 给出 `operation`、`repository`、`statusCode` 与 GitHub 返回的 `response` JSON。API 失败返回 `Tool.Execute`；参数缺失或操作字段不合法返回 `Tool.Argument`。
+所有工具都接受 `owner`、`repository` 与可选 `installationId`，输入 schema 按操作列出各自字段、必填项与类型，出现不支持的字段会拒绝。成功时 `data` 给出 `operation`、`repository`、`statusCode` 与 GitHub 返回的 `response` JSON。API 失败返回 `Tool.Execute`；参数缺失或操作字段不合法返回 `Tool.Argument`。API 请求不跟随重定向，收到重定向响应按失败返回，避免安装令牌被带往其他地址。
 
 ## GitHub 节点
 

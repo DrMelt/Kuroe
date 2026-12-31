@@ -117,6 +117,24 @@ static class NodeParameterReader
             return null;
         }
 
+        public long? GetInt64(string name)
+        {
+            if (!values.TryGetValue(name, out FlowValue? value) || value is FlowValue.Null)
+            {
+                return null;
+            }
+
+            if (value is FlowValue.Number number
+                && long.TryParse(number.Raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed))
+            {
+                return parsed;
+            }
+
+            fail($"字段 {name} 必须是整数。");
+
+            return null;
+        }
+
         public bool? GetBoolean(string name)
         {
             if (!values.TryGetValue(name, out FlowValue? value) || value is FlowValue.Null)

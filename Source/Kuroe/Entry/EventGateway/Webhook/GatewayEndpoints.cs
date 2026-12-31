@@ -137,6 +137,13 @@ internal static class GatewayEndpoints
             return;
         }
 
+        if (source == "github" && string.Equals(eventName, "ping", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status202Accepted;
+
+            return;
+        }
+
         ErrorOr<bool> added = inbox.Add(normalized);
         if (added.IsError)
         {
@@ -157,6 +164,11 @@ internal static class GatewayEndpoints
 
     private static async Task<ErrorOr<byte[]>> ReadBodyAsync(HttpContext context)
     {
+        if (context.Request.ContentLength is > MaxPayloadBytes)
+        {
+            return [GatewayErrors.PayloadTooLarge(MaxPayloadBytes)];
+        }
+
         using MemoryStream buffer = new();
         byte[] chunk = new byte[16 * 1024];
         while (true)

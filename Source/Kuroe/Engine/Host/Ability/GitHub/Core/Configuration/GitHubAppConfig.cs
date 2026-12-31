@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Kuroe.Host.Ability.GitHub.Client;
 
 namespace Kuroe.Host.Ability.GitHub.Configuration;
@@ -18,12 +19,15 @@ public sealed record GitHubAppConfig(
     /// <summary>默认 API 基础地址。</summary>
     public static Uri DefaultApiBaseAddress { get; } = new("https://api.github.com/");
 
+    private static FrozenDictionary<string, GitHubPermissionLevel> EmptyPermissions =>
+        FrozenDictionary<string, GitHubPermissionLevel>.Empty;
+
     /// <summary>实际使用的 API 基础地址。</summary>
     public Uri BaseAddress => ApiBaseAddress ?? DefaultApiBaseAddress;
 
     /// <summary>已声明的 GitHub App 权限，未声明时为空。</summary>
     public IReadOnlyDictionary<string, GitHubPermissionLevel> GrantedPermissions =>
-        Permissions ?? new Dictionary<string, GitHubPermissionLevel>(StringComparer.OrdinalIgnoreCase);
+        Permissions ?? EmptyPermissions;
 
     /// <summary>操作是否在已声明权限范围内。</summary>
     public bool Allows(GitHubOperation operation) => GitHubPermissions.Allows(GrantedPermissions, operation);

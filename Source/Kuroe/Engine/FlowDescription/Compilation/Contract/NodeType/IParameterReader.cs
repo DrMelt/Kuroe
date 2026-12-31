@@ -15,6 +15,9 @@ public interface IParameterReader
     /// <summary>取整数值，未写或为空值时为 null，形状不符或不是整数时经校验错误出口报出。</summary>
     int? GetInt32(string name);
 
+    /// <summary>取 64 位整数值，未写或为空值时为 null，形状不符或不是整数时经校验错误出口报出。</summary>
+    long? GetInt64(string name);
+
     /// <summary>取布尔值，未写或为空值时为 null，形状不符时经校验错误出口报出。</summary>
     bool? GetBoolean(string name);
 

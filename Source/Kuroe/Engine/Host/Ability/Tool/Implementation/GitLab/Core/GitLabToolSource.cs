@@ -41,15 +41,22 @@ public sealed class GitLabToolSource(
         [
             .. Operations
                 .Where(operation => GitLabPermissions.Allows(granted, operation.Operation))
-                .Select(operation => new ToolEntry(
-                    GitLabToolDefinitions.Definition(operation.Path, operation.Operation),
-                    (_, _) => Function(client, operation.Path, operation.Operation))),
+                .Select(operation =>
+                {
+                    ToolDefinition definition = GitLabToolDefinitions.Definition(operation.Path, operation.Operation);
+                    return new ToolEntry(
+                        definition,
+                        (_, _) => Function(client, definition, operation.Operation));
+                }),
         ];
     }
 
-    private static ToolFunction Function(IGitLabApiClient client, ToolPath path, GitLabOperation operation) =>
+    private static ToolFunction Function(
+        IGitLabApiClient client,
+        ToolDefinition definition,
+        GitLabOperation operation) =>
         ToolFunction.BindAsync(
-            GitLabToolDefinitions.Definition(path, operation),
+            definition,
             (arguments, cancellationToken) => CallAsync(client, operation, arguments, cancellationToken));
 
     private static async ValueTask<ErrorOr<ToolPayload>> CallAsync(

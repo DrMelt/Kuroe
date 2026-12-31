@@ -34,31 +34,41 @@ public sealed class GitHubApiClient(
         string? body = null,
         CancellationToken cancellationToken = default)
     {
-        ErrorOr<string> token = await tokens.GetTokenAsync(installation.InstallationId, cancellationToken)
-            .ConfigureAwait(false);
-        if (token.IsError)
+        for (int attempt = 0; ; attempt++)
         {
-            return token.ErrorsOrEmptyList;
-        }
+            ErrorOr<string> token = await tokens.GetTokenAsync(installation.InstallationId, cancellationToken)
+                .ConfigureAwait(false);
+            if (token.IsError)
+            {
+                return token.ErrorsOrEmptyList;
+            }
 
-        ErrorOr<GitHubApiResponse> response = await transport.SendAsync(
-            new GitHubApiRequest(method, path, token.Value, body),
-            cancellationToken).ConfigureAwait(false);
-        if (response.IsError)
-        {
-            return response.ErrorsOrEmptyList;
-        }
+            ErrorOr<GitHubApiResponse> response = await transport.SendAsync(
+                new GitHubApiRequest(method, path, token.Value, body),
+                cancellationToken).ConfigureAwait(false);
+            if (response.IsError)
+            {
+                return response.ErrorsOrEmptyList;
+            }
 
-        if (response.Value.StatusCode is < 200 or > 299)
-        {
-            string detail = response.Value.ErrorMessage();
-            string message = detail.Length > 0
-                ? $"请求 {method} {path} 失败，状态码 {response.Value.StatusCode}：{detail}"
-                : $"请求 {method} {path} 失败，状态码 {response.Value.StatusCode}。";
-            return [GitHubErrors.Api(response.Value.StatusCode, message)];
-        }
+            if (response.Value.StatusCode == 401 && attempt == 0)
+            {
+                tokens.Invalidate(installation.InstallationId);
 
-        return response;
+                continue;
+            }
+
+            if (response.Value.StatusCode is < 200 or > 299)
+            {
+                string detail = response.Value.ErrorMessage();
+                string message = detail.Length > 0
+                    ? $"请求 {method} {path} 失败，状态码 {response.Value.StatusCode}：{detail}"
+                    : $"请求 {method} {path} 失败，状态码 {response.Value.StatusCode}。";
+                return [GitHubErrors.Api(response.Value.StatusCode, message)];
+            }
+
+            return response;
+        }
     }
 }
 

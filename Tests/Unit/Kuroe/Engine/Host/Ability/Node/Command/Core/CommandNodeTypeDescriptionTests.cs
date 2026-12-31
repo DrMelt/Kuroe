@@ -147,6 +147,8 @@ public sealed class CommandNodeTypeDescriptionTests
             _ => null,
         };
 
+        public long? GetInt64(string name) => null;
+
         public bool? GetBoolean(string name) =>
             name == "FailOnNonZeroExitCode" ? failOnNonZeroExitCode : null;
 

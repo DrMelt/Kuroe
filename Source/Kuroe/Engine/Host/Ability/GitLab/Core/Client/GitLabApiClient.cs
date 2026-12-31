@@ -101,23 +101,24 @@ public sealed record GitLabApiResponse(int StatusCode, string Body)
         }
     }
 
-    /// <summary>响应正文里的错误说明：JSON 对象的 message 字段，没有时取截断后的正文。</summary>
+    /// <summary>响应正文里的错误说明：JSON 对象的 message 或 error 字段，没有时取截断后的正文。</summary>
     public string ErrorMessage()
     {
-        if (TryJson() is { ValueKind: JsonValueKind.Object } json
-            && json.TryGetProperty("message", out JsonElement message)
-            && message.ValueKind == JsonValueKind.String
-            && message.GetString() is { Length: > 0 } text)
+        if (TryJson() is { ValueKind: JsonValueKind.Object } json)
         {
-            return Truncate(text.Trim());
-        }
+            if (json.TryGetProperty("message", out JsonElement message)
+                && message.ValueKind == JsonValueKind.String
+                && message.GetString() is { Length: > 0 } text)
+            {
+                return Truncate(text.Trim());
+            }
 
-        if (TryJson() is { ValueKind: JsonValueKind.Object } error
-            && error.TryGetProperty("error", out JsonElement errorText)
-            && errorText.ValueKind == JsonValueKind.String
-            && errorText.GetString() is { Length: > 0 } description)
-        {
-            return Truncate(description.Trim());
+            if (json.TryGetProperty("error", out JsonElement errorText)
+                && errorText.ValueKind == JsonValueKind.String
+                && errorText.GetString() is { Length: > 0 } description)
+            {
+                return Truncate(description.Trim());
+            }
         }
 
         return Truncate(Body.Trim());

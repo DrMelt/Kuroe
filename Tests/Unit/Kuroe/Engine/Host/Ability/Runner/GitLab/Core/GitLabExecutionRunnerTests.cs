@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using Kuroe.Host.Ability.GitLab;
 using Kuroe.Host.Ability.GitLab.Client;
@@ -43,6 +44,31 @@ public sealed class GitLabExecutionRunnerTests
         GitLabExecutionReportPayload report = GitLabReportCodec.Decode(Assert.IsType<ExecutionPayload>(runner.Data.Find(GitLabExecutionReports.Format)));
         Assert.Equal(ExecutionReportPhase.Succeeded, report.Phase);
         Assert.Equal(200, report.StatusCode);
+    }
+
+    [Fact(DisplayName = "占位符值中的花括号不会被二次展开")]
+    public async Task PlaceholderValuesAreNotExpandedTwice()
+    {
+        FakeClient client = new() { Response = new GitLabApiResponse(200, "{}") };
+        GitLabExecutionParameters parameters = new()
+        {
+            Operation = GitLabOperation.CreateIssue,
+            Namespace = "group",
+            Project = "project",
+            Fields = new Dictionary<string, string> { ["title"] = "Bug {编号}" },
+            Variables = new Dictionary<string, string> { ["编号"] = "号码" },
+        };
+        GitLabExecutionRunner runner = new(
+            parameters,
+            client,
+            new Entry(Input(("号码", "{编号} 原样"))),
+            TestTime.Clock());
+
+        ErrorOr<ExecutionOutput> result = await runner.ExecuteAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError, result.IsError ? result.FirstError.Description : string.Empty);
+        using JsonDocument body = JsonDocument.Parse(client.LastBody ?? string.Empty);
+        Assert.Equal("Bug {编号} 原样", body.RootElement.GetProperty("title").GetString());
     }
 
     [Fact(DisplayName = "API 失败时给出带状态码的失败报告")]

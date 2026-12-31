@@ -82,7 +82,11 @@ public sealed class GitLabHttpTransport(
     }
 
     internal static SocketsHttpHandler CreateDefaultHandler() =>
-        new() { AllowAutoRedirect = false };
+        new()
+        {
+            AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.All,
+        };
 
     private static HttpClient CreateDefaultClient() => new(CreateDefaultHandler());
 

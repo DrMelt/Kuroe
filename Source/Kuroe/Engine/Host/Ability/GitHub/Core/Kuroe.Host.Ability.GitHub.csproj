@@ -10,4 +10,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Platform\Kuroe.Host.Platform.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kuroe.Host.Ability.GitHub.Tests" />
+    </ItemGroup>
 </Project>

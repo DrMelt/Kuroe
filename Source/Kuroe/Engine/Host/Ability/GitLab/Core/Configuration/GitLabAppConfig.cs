@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Kuroe.Host.Ability.GitLab.Client;
 
 namespace Kuroe.Host.Ability.GitLab.Configuration;
@@ -14,12 +15,15 @@ public sealed record GitLabAppConfig(
     /// <summary>默认 API 基础地址。</summary>
     public static Uri DefaultApiBaseAddress { get; } = new("https://gitlab.com/api/v4/");
 
+    private static FrozenDictionary<string, GitLabPermissionLevel> EmptyPermissions =>
+        FrozenDictionary<string, GitLabPermissionLevel>.Empty;
+
     /// <summary>实际使用的 API 基础地址。</summary>
     public Uri BaseAddress => ApiBaseAddress ?? DefaultApiBaseAddress;
 
     /// <summary>已声明的 GitLab 权限，未声明时为空。</summary>
     public IReadOnlyDictionary<string, GitLabPermissionLevel> GrantedPermissions =>
-        Permissions ?? new Dictionary<string, GitLabPermissionLevel>(StringComparer.OrdinalIgnoreCase);
+        Permissions ?? EmptyPermissions;
 
     /// <summary>操作是否在已声明权限范围内。</summary>
     public bool Allows(GitLabOperation operation) => GitLabPermissions.Allows(GrantedPermissions, operation);

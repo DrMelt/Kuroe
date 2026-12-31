@@ -55,7 +55,7 @@ internal static class GatewayErrors
 
     /// <summary>规则引用的字段缺失。</summary>
     public static Error RuleFieldMissing(string rule, string path) =>
-        Error.Failure(GatewayErrorCodes.RuleFieldMissing, $"规则 {rule} 引用的字段 {path} 缺失。");
+        Error.Validation(GatewayErrorCodes.RuleFieldMissing, $"规则 {rule} 引用的字段 {path} 缺失。");
 
     /// <summary>规则的流程不存在。</summary>
     public static Error FlowNotFound(string flow) =>

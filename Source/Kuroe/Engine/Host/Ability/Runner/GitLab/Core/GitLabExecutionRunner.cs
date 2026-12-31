@@ -121,18 +121,14 @@ internal sealed class GitLabExecutionRunner(
         Dictionary<string, string> values = [];
         foreach ((string name, string value) in fields)
         {
-            string expanded = value;
-            foreach (string placeholder in PathTemplate.Placeholders(value))
+            string? missing = PathTemplate.Placeholders(value)
+                .FirstOrDefault(placeholder => !inputs.ContainsKey(placeholder));
+            if (missing is not null)
             {
-                if (!inputs.TryGetValue(placeholder, out string? replacement))
-                {
-                    return GitLabErrors.InvalidOperation($"字段 {name} 的占位符 {{{placeholder}}} 没有对应变量映射。");
-                }
-
-                expanded = expanded.Replace($"{{{placeholder}}}", replacement, StringComparison.Ordinal);
+                return GitLabErrors.InvalidOperation($"字段 {name} 的占位符 {{{missing}}} 没有对应变量映射。");
             }
 
-            values[name] = expanded;
+            values[name] = PathTemplate.Expand(value, inputs);
         }
 
         return values;

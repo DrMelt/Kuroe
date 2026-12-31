@@ -33,6 +33,45 @@ public sealed class GitHubHttpTransportTests
         Assert.Contains(sent.Headers.Accept, value => value.MediaType == "application/vnd.github+json");
     }
 
+    [Fact(DisplayName = "默认客户端不自动跟随重定向")]
+    public void DefaultHandlerDoesNotFollowRedirects()
+    {
+        using SocketsHttpHandler handler = GitHubHttpTransport.CreateDefaultHandler();
+
+        Assert.False(handler.AllowAutoRedirect);
+    }
+
+    [Fact(DisplayName = "收到重定向响应返回 API 错误且不返回正文")]
+    public async Task RedirectResponseReturnsApiError()
+    {
+        RecordingHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.Found)
+        {
+            Headers = { Location = new Uri("https://other.example/leak") },
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        });
+        using GitHubHttpTransport transport = new(new Uri("https://api.github.example/"), new HttpClient(handler));
+
+        ErrorOr<GitHubApiResponse> response = await transport.SendAsync(
+            new GitHubApiRequest("GET", "/repos/o/r", "token"),
+            TestContext.Current.CancellationToken);
+
+        response.AssertErrorCode(GitHubErrorCodes.Api);
+    }
+
+    [Fact(DisplayName = "请求带 API 版本头")]
+    public async Task SendsApiVersionHeader()
+    {
+        RecordingHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        });
+        using GitHubHttpTransport transport = new(new Uri("https://api.github.example/"), new HttpClient(handler));
+
+        await transport.SendAsync(new GitHubApiRequest("GET", "/repos/o/r"), TestContext.Current.CancellationToken);
+
+        Assert.Contains("2022-11-28", handler.Request?.Headers.GetValues("X-GitHub-Api-Version") ?? []);
+    }
+
     [Fact(DisplayName = "HttpClient 超时返回 API 错误")]
     public async Task TimeoutReturnsApiError()
     {

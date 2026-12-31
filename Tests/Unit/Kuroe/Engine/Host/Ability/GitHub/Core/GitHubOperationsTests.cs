@@ -114,11 +114,32 @@ public sealed class GitHubOperationsTests
                 ["headSha"] = "abc123",
                 ["status"] = "bogus",
             });
+        var missingConclusion = GitHubOperationRequests.Build(
+            GitHubOperation.CreateCheckRun,
+            Repo,
+            new Dictionary<string, string>
+            {
+                ["name"] = "ci",
+                ["headSha"] = "abc123",
+                ["status"] = "completed",
+            });
+        var prematureConclusion = GitHubOperationRequests.Build(
+            GitHubOperation.CreateCheckRun,
+            Repo,
+            new Dictionary<string, string>
+            {
+                ["name"] = "ci",
+                ["headSha"] = "abc123",
+                ["status"] = "in_progress",
+                ["conclusion"] = "success",
+            });
 
         Assert.Equal("/repos/octocat/Hello-World/check-runs", ok.Value.Path);
         Assert.Contains("\"head_sha\":\"abc123\"", ok.Value.Body ?? string.Empty, StringComparison.Ordinal);
         Assert.Contains("\"conclusion\":\"success\"", ok.Value.Body ?? string.Empty, StringComparison.Ordinal);
         bad.AssertErrorCode(GitHubErrorCodes.Operation);
+        missingConclusion.AssertErrorCode(GitHubErrorCodes.Operation);
+        prematureConclusion.AssertErrorCode(GitHubErrorCodes.Operation);
     }
 
     [Fact(DisplayName = "操作不支持的字段被拒绝")]

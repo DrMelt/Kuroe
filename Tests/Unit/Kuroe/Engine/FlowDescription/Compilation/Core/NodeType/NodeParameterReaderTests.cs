@@ -26,6 +26,7 @@ public sealed class NodeParameterReaderTests
                 ("Text", new FlowValue.Text("展开")),
                 ("Texts", new FlowValue.Array([new FlowValue.Text("一"), new FlowValue.Text("二")])),
                 ("Number", new FlowValue.Number("5")),
+                ("Large", new FlowValue.Number("9007199254740993")),
                 ("Flag", new FlowValue.Bool(true)),
             ],
             errors));
@@ -35,6 +36,7 @@ public sealed class NodeParameterReaderTests
         Assert.Equal("展开", parameters.Text);
         Assert.Equal(["一", "二"], parameters.Texts);
         Assert.Equal(5, parameters.Number);
+        Assert.Equal(9007199254740993L, parameters.Large);
         Assert.True(parameters.Flag);
     }
 
@@ -50,6 +52,7 @@ public sealed class NodeParameterReaderTests
         Assert.Null(parameters.Text);
         Assert.Empty(parameters.Texts);
         Assert.Null(parameters.Number);
+        Assert.Null(parameters.Large);
         Assert.Null(parameters.Flag);
     }
 
@@ -117,6 +120,7 @@ public sealed class NodeParameterReaderTests
             new("Text", ParameterValueKind.Text),
             new("Texts", ParameterValueKind.Texts),
             new("Number", ParameterValueKind.Number),
+            new("Large", ParameterValueKind.Number),
             new("Flag", ParameterValueKind.Boolean),
         ];
 
@@ -125,6 +129,7 @@ public sealed class NodeParameterReaderTests
                 values.Text("Text"),
                 values.Texts("Texts"),
                 values.GetInt32("Number"),
+                values.GetInt64("Large"),
                 values.GetBoolean("Flag")));
     }
 
@@ -144,5 +149,5 @@ public sealed class NodeParameterReaderTests
         public static ParameterNodeType Create(TestParameters parameters) => new(parameters);
     }
 
-    private sealed record TestParameters(string? Text, IReadOnlyList<string> Texts, int? Number, bool? Flag);
+    private sealed record TestParameters(string? Text, IReadOnlyList<string> Texts, int? Number, long? Large, bool? Flag);
 }

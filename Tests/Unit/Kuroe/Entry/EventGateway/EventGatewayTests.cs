@@ -184,6 +184,60 @@ public sealed class EventGatewayTests : IDisposable
         Assert.Equal("opened", inputs.Value["动作"]);
     }
 
+    [Fact(DisplayName = "GitHub ping 事件只确认接收不写入收件箱")]
+    public async Task GitHubPingIsAcceptedWithoutInboxEntry()
+    {
+        EventInbox inbox = new(Path.Combine(_root, "inbox"));
+        await using GatewayTestApp app = await GatewayTestApp.StartAsync(Config(), inbox);
+        byte[] body = Encoding.UTF8.GetBytes("""{"zen":"x","hook_id":1}""");
+
+        HttpResponseMessage response = await app.SendAsync("github", body, new Dictionary<string, string>
+        {
+            ["X-GitHub-Delivery"] = "delivery-ping",
+            ["X-GitHub-Event"] = "ping",
+            ["X-Hub-Signature-256"] = Sign(Secret, body),
+        });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Empty(inbox.Pending().Value);
+    }
+
+    [Fact(DisplayName = "载荷中的非法路径字符与缺失字段不使渲染抛异常")]
+    public void RenderHandlesMissingFieldsAndArbitraryPaths()
+    {
+        GatewayConfig config = GatewayConfigLoader.Parse("""
+            {
+              "Sources": {
+                "github": {
+                  "SecretEnvironment": "SECRET",
+                  "Rules": [
+                    {
+                      "Name": "模板",
+                      "Event": "*",
+                      "Flow": "审查",
+                      "Inputs": { "值": "$event.a..b.0" }
+                    }
+                  ]
+                }
+              }
+            }
+            """).Value;
+        NormalizedEvent normalized = new(
+            "github",
+            "delivery-1",
+            "push",
+            null,
+            "DrMelt/Kuroe",
+            TestTime.At,
+            """{"a":{"b":["x"]}}""");
+
+        TriggerRule rule = Assert.Single(config.FindSource("github")!.Rules);
+        ErrorOr<IReadOnlyDictionary<string, string>> rendered = RuleMatcher.Render(rule, normalized);
+
+        Assert.False(rendered.IsError);
+        Assert.Equal("x", rendered.Value["值"]);
+    }
+
     [Fact(DisplayName = "模板引用缺失字段时处理失败且不提交任务")]
     public async Task MissingTemplateFieldFailsWithoutSubmitting()
     {

@@ -40,6 +40,9 @@ public sealed class GitLabProjectTests
     [InlineData("/project")]
     [InlineData("group/pro ject")]
     [InlineData("group//project")]
+    [InlineData("group/.")]
+    [InlineData("../project")]
+    [InlineData("group/..")]
     public void RejectsInvalidPaths(string? text)
     {
         Assert.False(GitLabProject.TryParse(text, out _));

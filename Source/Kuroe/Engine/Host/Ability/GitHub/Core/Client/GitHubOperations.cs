@@ -83,7 +83,7 @@ public static class GitHubOperationRequests
     private static readonly string[] IssueStates = ["open", "closed", "all"];
     private static readonly string[] CheckStatuses = ["queued", "in_progress", "completed"];
     private static readonly string[] CheckConclusions =
-        ["success", "failure", "neutral", "cancelled", "skipped", "timed_out", "action_required"];
+        ["success", "failure", "neutral", "cancelled", "skipped", "stale", "timed_out", "action_required"];
 
     /// <summary>按文本名解析操作，名字不区分大小写。</summary>
     public static bool TryParse(string? text, out GitHubOperation operation)
@@ -217,6 +217,30 @@ public static class GitHubOperationRequests
             && InvalidConclusion(conclusion) is { } invalidConclusion)
         {
             return invalidConclusion;
+        }
+
+        if (!HasPlaceholder(fields, GitHubFieldNames.Status, allowPlaceholders)
+            && !HasPlaceholder(fields, GitHubFieldNames.Conclusion, allowPlaceholders)
+            && CheckRunStateError(fields) is { } invalidState)
+        {
+            return invalidState;
+        }
+
+        return null;
+    }
+
+    private static Error? CheckRunStateError(IReadOnlyDictionary<string, string> fields)
+    {
+        string status = Field(fields, GitHubFieldNames.Status) ?? "queued";
+        string? conclusion = NullIfEmpty(Field(fields, GitHubFieldNames.Conclusion));
+        if (conclusion is not null && !status.Equals("completed", StringComparison.OrdinalIgnoreCase))
+        {
+            return GitHubErrors.InvalidOperation("CreateCheckRun 的 conclusion 只能在 status 为 completed 时给出。");
+        }
+
+        if (conclusion is null && status.Equals("completed", StringComparison.OrdinalIgnoreCase))
+        {
+            return GitHubErrors.InvalidOperation("CreateCheckRun 的 status 为 completed 时必须给出 conclusion。");
         }
 
         return null;

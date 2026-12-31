@@ -71,6 +71,7 @@ GitHub 事件类型取 `X-GitHub-Event`，动作取载荷的 `action`，仓库�
 | GitLab | `POST /api/hooks/gitlab` | `X-Gitlab-Token` | `X-Gitlab-Event-UUID` |
 
 - 验签失败返回 401，缺少请求头、载荷不合法或超过 25 MiB 大小上限返回 400。
+- GitHub 的 `ping` 事件验签通过后返回 202，只确认接收，不写入收件箱。
 - 合法事件按投递标识幂等写入 `.kuroe/gateway/inbox/`，重复投递返回 202 且不重复提交。
 - 回执状态为 `pending`、`processed`、`ignored` 或 `failed`，后台工作器处理完成后回写状态与任务号。
 - 会话提交出现连接失败或服务端失败类错误时回执保持 `pending` 等待下一轮重试；规则、字段或业务校验失败记为 `failed`。

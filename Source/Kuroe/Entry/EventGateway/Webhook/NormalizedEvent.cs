@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace Kuroe.EventGateway.Webhook;
@@ -12,39 +13,51 @@ internal sealed record NormalizedEvent(
     DateTimeOffset ReceivedAt,
     string RawPayload)
 {
-    /// <summary>按点号路径读取原始载荷中的字段，用于规则输入映射。</summary>
+    /// <summary>按点号路径读取原始载荷中的字段，用于规则输入映射。载荷不是 JSON 对象时返回 null。</summary>
     public string? Field(string path)
     {
-        using JsonDocument document = JsonDocument.Parse(RawPayload);
-        JsonElement current = document.RootElement;
-        foreach (string segment in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        JsonDocument document;
+        try
         {
-            if (current.ValueKind == JsonValueKind.Object
-                && current.TryGetProperty(segment, out JsonElement property))
-            {
-                current = property;
-
-                continue;
-            }
-
-            if (current.ValueKind == JsonValueKind.Array
-                && int.TryParse(segment, out int index)
-                && index >= 0
-                && index < current.GetArrayLength())
-            {
-                current = current[index];
-
-                continue;
-            }
-
+            document = JsonDocument.Parse(RawPayload);
+        }
+        catch (JsonException)
+        {
             return null;
         }
 
-        return current.ValueKind switch
+        using (document)
         {
-            JsonValueKind.String => current.GetString() ?? string.Empty,
-            JsonValueKind.Null => null,
-            _ => current.GetRawText(),
-        };
+            JsonElement current = document.RootElement;
+            foreach (string segment in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (current.ValueKind == JsonValueKind.Object
+                    && current.TryGetProperty(segment, out JsonElement property))
+                {
+                    current = property;
+
+                    continue;
+                }
+
+                if (current.ValueKind == JsonValueKind.Array
+                    && int.TryParse(segment, CultureInfo.InvariantCulture, out int index)
+                    && index >= 0
+                    && index < current.GetArrayLength())
+                {
+                    current = current[index];
+
+                    continue;
+                }
+
+                return null;
+            }
+
+            return current.ValueKind switch
+            {
+                JsonValueKind.String => current.GetString() ?? string.Empty,
+                JsonValueKind.Null => null,
+                _ => current.GetRawText(),
+            };
+        }
     }
 }

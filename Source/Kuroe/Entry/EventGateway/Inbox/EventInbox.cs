@@ -40,10 +40,32 @@ internal sealed class EventInbox(string directory)
                     null,
                     normalized.RawPayload,
                     null);
-                using FileStream stream = new(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-                stream.Write(Encoding.UTF8.GetBytes(WriteReceipt(receipt)));
+                string temp = $"{file}.tmp";
+                int suffix = 0;
+                while (File.Exists(temp))
+                {
+                    temp = $"{file}.{++suffix}.tmp";
+                }
 
-                return true;
+                try
+                {
+                    using (FileStream stream = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        byte[] bytes = Encoding.UTF8.GetBytes(WriteReceipt(receipt));
+                        stream.Write(bytes);
+                        stream.Flush(flushToDisk: true);
+                    }
+
+                    File.Move(temp, file);
+                    return true;
+                }
+                finally
+                {
+                    if (File.Exists(temp))
+                    {
+                        File.Delete(temp);
+                    }
+                }
             }
             catch (IOException) when (File.Exists(PathFor(normalized.Source, normalized.DeliveryId)))
             {
@@ -116,7 +138,31 @@ internal sealed class EventInbox(string directory)
                 }
 
                 EventReceipt updated = receipt with { Status = status, Detail = detail, TaskId = taskId };
-                File.WriteAllText(file, WriteReceipt(updated), Encoding.UTF8);
+                string temp = $"{file}.update.tmp";
+                int suffix = 0;
+                while (File.Exists(temp))
+                {
+                    temp = $"{file}.update.{++suffix}.tmp";
+                }
+
+                try
+                {
+                    using (FileStream stream = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        byte[] bytes = Encoding.UTF8.GetBytes(WriteReceipt(updated));
+                        stream.Write(bytes);
+                        stream.Flush(flushToDisk: true);
+                    }
+
+                    File.Move(temp, file, overwrite: true);
+                }
+                finally
+                {
+                    if (File.Exists(temp))
+                    {
+                        File.Delete(temp);
+                    }
+                }
 
                 return Result.Success;
             }

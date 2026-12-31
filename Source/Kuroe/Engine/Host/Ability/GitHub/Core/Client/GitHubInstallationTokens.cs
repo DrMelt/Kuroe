@@ -25,6 +25,9 @@ public interface IGitHubInstallationTokenProvider
 {
     /// <summary>取某个安装的可用令牌。未给安装标识时使用配置里的默认安装标识。</summary>
     Task<ErrorOr<string>> GetTokenAsync(long? installationId, CancellationToken cancellationToken = default);
+
+    /// <summary>使某个安装的缓存令牌失效，下一次取令牌时重新换取。</summary>
+    void Invalidate(long? installationId);
 }
 
 /// <summary>按 GitHub App 配置与传输获取安装令牌，按安装标识缓存到失效前。</summary>
@@ -74,6 +77,16 @@ public sealed class GitHubInstallationTokenProvider(
         finally
         {
             gate.Release();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Invalidate(long? installationId)
+    {
+        long id = installationId ?? config.InstallationId ?? 0;
+        if (id > 0)
+        {
+            _tokens.TryRemove(id, out _);
         }
     }
 

@@ -41,15 +41,22 @@ public sealed class GitHubToolSource(
         [
             .. Operations
                 .Where(operation => GitHubPermissions.Allows(granted, operation.Operation))
-                .Select(operation => new ToolEntry(
-                    GitHubToolDefinitions.Definition(operation.Path, operation.Operation),
-                    (_, _) => Function(client, operation.Path, operation.Operation))),
+                .Select(operation =>
+                {
+                    ToolDefinition definition = GitHubToolDefinitions.Definition(operation.Path, operation.Operation);
+                    return new ToolEntry(
+                        definition,
+                        (_, _) => Function(client, definition, operation.Operation));
+                }),
         ];
     }
 
-    private static ToolFunction Function(IGitHubApiClient client, ToolPath path, GitHubOperation operation) =>
+    private static ToolFunction Function(
+        IGitHubApiClient client,
+        ToolDefinition definition,
+        GitHubOperation operation) =>
         ToolFunction.BindAsync(
-            GitHubToolDefinitions.Definition(path, operation),
+            definition,
             (arguments, cancellationToken) => CallAsync(client, operation, arguments, cancellationToken));
 
     private static async ValueTask<ErrorOr<ToolPayload>> CallAsync(
@@ -127,10 +134,11 @@ internal sealed record GitHubArguments(
             return ToolErrors.Argument("缺少参数 owner 或 repository。");
         }
 
+        string? installationText = Find(values, "installationId") is { } raw ? TextOf(raw) : null;
         long? installation = null;
-        if (Find(values, "installationId") is { } raw)
+        if (installationText is not null)
         {
-            if (!long.TryParse(TextOf(raw), NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed)
+            if (!long.TryParse(installationText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed)
                 || parsed <= 0)
             {
                 return ToolErrors.Argument("installationId 必须是正整数。");
@@ -215,7 +223,7 @@ internal static class GitHubToolDefinitions
         new(GitHubFieldNames.Name, "string", "Check Run 名称", Required: true),
         new(GitHubFieldNames.HeadSha, "string", "关联提交 SHA", Required: true),
         new(GitHubFieldNames.Status, "string", "状态，取 queued、in_progress 或 completed，缺省 queued"),
-        new(GitHubFieldNames.Conclusion, "string", "结论，取 success、failure、neutral、cancelled、skipped、timed_out 或 action_required"),
+        new(GitHubFieldNames.Conclusion, "string", "结论，取 success、failure、neutral、cancelled、skipped、stale、timed_out 或 action_required；status 为 completed 时必填，其他状态不能给出"),
         new(GitHubFieldNames.DetailsUrl, "string", "详情页地址"),
         new(GitHubFieldNames.OutputTitle, "string", "检查输出标题"),
         new(GitHubFieldNames.OutputSummary, "string", "检查输出摘要"),
@@ -251,7 +259,7 @@ internal static class GitHubToolDefinitions
         GitHubOperation.GetPullRequest => "读取 GitHub 拉取请求详情，需要 number。",
         GitHubOperation.CreateIssue => "在 GitHub 仓库创建 Issue，需要 title，可选 body。",
         GitHubOperation.CreateIssueComment => "在 GitHub Issue 或拉取请求上创建评论，需要 number 与 body。",
-        GitHubOperation.CreateCheckRun => "在 GitHub 仓库的提交上创建 Check Run，需要 name 与 headSha，可选 status、conclusion、detailsUrl、outputTitle、outputSummary。",
+        GitHubOperation.CreateCheckRun => "在 GitHub 仓库的提交上创建 Check Run，需要 name 与 headSha，可选 status、conclusion、detailsUrl、outputTitle、outputSummary；status 为 completed 时必须给出 conclusion，其他状态不能给出 conclusion。",
         _ => "GitHub 操作。",
     };
 

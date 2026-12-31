@@ -29,6 +29,8 @@ public sealed record GitHubRepository(string Owner, string Name)
     }
 
     private static bool IsSegment(string value) =>
-        value.Length > 0 && value.All(character =>
+        value.Length > 0
+        && value is not ("." or "..")
+        && value.All(character =>
             char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
 }

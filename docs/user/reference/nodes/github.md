@@ -11,11 +11,11 @@
 | `Operation` | string | 必填，`GetRepository`、`ListIssues`、`GetPullRequest`、`CreateIssue`、`CreateIssueComment` 或 `CreateCheckRun` |
 | `Owner` | string | 必填，仓库拥有者 |
 | `Repository` | string | 必填，仓库名 |
-| `InstallationId` | int | 可选，覆盖配置里的默认安装标识 |
+| `InstallationId` | long | 可选，覆盖配置里的默认安装标识 |
 | `Fields` | object | 操作字段，可含 `{变量}` 占位符；字段名按操作校验 |
 | `Variables` | object | 字段变量名到输入端口名的映射 |
 
-不同操作支持的字段与[GitHub 工具](../tools/github.md)一致。字段占位符必须有对应变量映射，映射端口必须声明为 Text 输入；节点至少需要一个 Signal 输入作为触发，只声明一个输出端口。
+不同操作支持的字段与[GitHub 工具](../tools/github.md)一致，Check Run 的 `status` 与 `conclusion` 组合规则同样适用。字段占位符必须有对应变量映射，映射端口必须声明为 Text 输入；节点至少需要一个 Signal 输入作为触发，只声明一个输出端口。
 
 ## 执行报告
 

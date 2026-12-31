@@ -116,7 +116,7 @@ public sealed class GitHubNodeTypeDescriptionTests
         string? operation = null,
         string? owner = null,
         string? repository = null,
-        int? installationId = null,
+        long? installationId = null,
         IReadOnlyDictionary<string, string>? fields = null,
         IReadOnlyDictionary<string, string>? variables = null) : IParameterReader
     {
@@ -132,7 +132,9 @@ public sealed class GitHubNodeTypeDescriptionTests
 
         public IReadOnlyList<string> Texts(string name) => [];
 
-        public int? GetInt32(string name) => name == "InstallationId" ? installationId : null;
+        public int? GetInt32(string name) => null;
+
+        public long? GetInt64(string name) => name == "InstallationId" ? installationId : null;
 
         public bool? GetBoolean(string name) => null;
 

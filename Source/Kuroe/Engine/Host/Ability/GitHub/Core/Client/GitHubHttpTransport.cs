@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using ErrorOr;
 
@@ -11,8 +12,9 @@ public sealed class GitHubHttpTransport(
     HttpClient? client = null) : IGitHubApiTransport, IDisposable
 {
     private const string UserAgent = "Kuroe";
+    private const string ApiVersion = "2022-11-28";
 
-    private readonly HttpClient _client = client ?? new HttpClient();
+    private readonly HttpClient _client = client ?? CreateDefaultClient();
     private readonly Uri _baseAddress = EnsureTrailingSlash(baseAddress);
 
     /// <inheritdoc/>
@@ -23,6 +25,7 @@ public sealed class GitHubHttpTransport(
         using HttpRequestMessage message = new(new HttpMethod(request.Method), new Uri(_baseAddress, request.Path.TrimStart('/')));
         message.Headers.UserAgent.ParseAdd(UserAgent);
         message.Headers.Accept.ParseAdd("application/vnd.github+json");
+        message.Headers.Add("X-GitHub-Api-Version", ApiVersion);
         if (!string.IsNullOrEmpty(request.Token))
         {
             message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.Token);
@@ -38,6 +41,15 @@ public sealed class GitHubHttpTransport(
             using HttpResponseMessage response = await _client
                 .SendAsync(message, cancellationToken)
                 .ConfigureAwait(false);
+            if (response.StatusCode is HttpStatusCode.MovedPermanently
+                or HttpStatusCode.Found
+                or HttpStatusCode.SeeOther
+                or HttpStatusCode.TemporaryRedirect
+                or HttpStatusCode.PermanentRedirect)
+            {
+                return [GitHubErrors.Api("GitHub API 请求收到重定向，已拒绝跟随以保护安装令牌。")];
+            }
+
             string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
             return new GitHubApiResponse((int)response.StatusCode, body);
@@ -55,6 +67,15 @@ public sealed class GitHubHttpTransport(
             return [GitHubErrors.Api($"GitHub API 请求失败：{ex.Message}")];
         }
     }
+
+    internal static SocketsHttpHandler CreateDefaultHandler() =>
+        new()
+        {
+            AllowAutoRedirect = false,
+            AutomaticDecompression = DecompressionMethods.All,
+        };
+
+    private static HttpClient CreateDefaultClient() => new(CreateDefaultHandler());
 
     private static Uri EnsureTrailingSlash(Uri address) =>
         address.AbsoluteUri.EndsWith('/') ? address : new Uri($"{address.AbsoluteUri}/");

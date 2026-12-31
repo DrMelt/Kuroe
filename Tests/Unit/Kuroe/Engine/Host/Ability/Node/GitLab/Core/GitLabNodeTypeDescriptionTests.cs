@@ -131,6 +131,8 @@ public sealed class GitLabNodeTypeDescriptionTests
 
         public int? GetInt32(string name) => null;
 
+        public long? GetInt64(string name) => null;
+
         public bool? GetBoolean(string name) => null;
 
         public IReadOnlyDictionary<string, string> Mappings(string name) => name switch
