@@ -52,27 +52,6 @@ public sealed class ForgejoCompositionTests
             decoder => decoder.Executor == ForgejoExecutionReports.Executor);
     }
 
-    [Fact(DisplayName = "配置权限后只注册权限范围内的 Forgejo 工具")]
-    public void PermissionsLimitToolsAndNode()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "forgejo.json"),
-            """
-            {
-              "TokenEnvironment": "KUROE_FORGEJO_ACCESS_TOKEN",
-              "ApiBaseAddress": "https://codeberg.org/api/v1/",
-              "Permissions": { "issue": "read" }
-            }
-            """);
-        var services = new ServiceCollection();
-        services.AddLogging();
-        KuroeComposition composition = Compose(services, files);
-
-        Assert.Contains(composition.ToolDefinitions, definition => definition.Path.Value == "forgejo/read/ListIssues");
-        Assert.DoesNotContain(composition.ToolDefinitions, definition => definition.Path.Value.StartsWith("forgejo/write/", StringComparison.Ordinal));
-    }
-
     private static KuroeComposition Compose(IServiceCollection services, InMemoryWorkspaceFiles files)
     {
         ErrorOr<KuroeComposition> result = services.AddKuroeComposition(

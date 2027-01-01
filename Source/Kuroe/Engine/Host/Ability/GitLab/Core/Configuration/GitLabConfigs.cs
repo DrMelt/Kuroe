@@ -48,19 +48,12 @@ public static class GitLabConfigs
             }
         }
 
-        ErrorOr<IReadOnlyDictionary<string, GitLabPermissionLevel>> permissions =
-            GitLabPermissions.Parse(parsed.Permissions);
-        if (permissions.IsError)
-        {
-            errors.AddRange(permissions.ErrorsOrEmptyList);
-        }
-
         if (errors.Count > 0)
         {
             return errors;
         }
 
-        return new GitLabAppConfig(tokenEnvironment, baseAddress, permissions.Value);
+        return new GitLabAppConfig(tokenEnvironment, baseAddress);
     }
 }
 
@@ -80,7 +73,4 @@ internal sealed class GitLabConfigDto
 
     /// <summary>GitLab REST API 基础地址。</summary>
     public string? ApiBaseAddress { get; set; }
-
-    /// <summary>已声明的 GitLab 权限，如 read_api=read、api=write。</summary>
-    public Dictionary<string, string?>? Permissions { get; set; }
 }

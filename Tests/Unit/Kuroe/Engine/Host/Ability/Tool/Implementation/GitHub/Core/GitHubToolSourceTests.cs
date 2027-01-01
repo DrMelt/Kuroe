@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.GitHub.Client;
-using Kuroe.Host.Ability.GitHub.Configuration;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
@@ -34,20 +33,6 @@ public sealed class GitHubToolSourceTests
         Assert.Equal(6, source.Definitions.Count);
         Assert.Contains(source.Definitions, definition => definition.Path == ReadRepository);
         Assert.Contains(source.Definitions, definition => definition.Path == CreateIssue);
-    }
-
-    [Fact(DisplayName = "已声明权限时只提供权限范围内的工具")]
-    public void PermissionsHideDisallowedTools()
-    {
-        GitHubToolSource source = new(
-            new RecordingClient(),
-            new Dictionary<string, GitHubPermissionLevel>
-            {
-                ["contents"] = GitHubPermissionLevel.Read,
-            });
-
-        ToolDefinition definition = Assert.Single(source.Definitions);
-        Assert.Equal("github/read/GetRepository", definition.Path.Value);
     }
 
     [Fact(DisplayName = "只创建本轮工具面白名单内的函数")]

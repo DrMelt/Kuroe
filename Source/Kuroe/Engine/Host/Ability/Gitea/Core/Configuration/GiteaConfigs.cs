@@ -40,19 +40,12 @@ public static class GiteaConfigs
             errors.AddRange(baseAddress.ErrorsOrEmptyList);
         }
 
-        ErrorOr<IReadOnlyDictionary<string, GiteaPermissionLevel>> permissions =
-            GiteaPermissions.Parse(parsed.Permissions);
-        if (permissions.IsError)
-        {
-            errors.AddRange(permissions.ErrorsOrEmptyList);
-        }
-
         if (errors.Count > 0)
         {
             return errors;
         }
 
-        return new GiteaAppConfig(tokenEnvironment, baseAddress.Value, permissions.Value);
+        return new GiteaAppConfig(tokenEnvironment, baseAddress.Value);
     }
 
     private static ErrorOr<Uri> ParseBaseAddress(string? text, string source)
@@ -88,7 +81,4 @@ internal sealed class GiteaConfigDto
 
     /// <summary>Gitea REST API 基础地址。</summary>
     public string? ApiBaseAddress { get; set; }
-
-    /// <summary>已声明的 Gitea 权限，如 issue=read、repository=write。</summary>
-    public Dictionary<string, string?>? Permissions { get; set; }
 }

@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Host.Ability.Gitea.Client;
-using Kuroe.Host.Ability.Gitea.Configuration;
 using Kuroe.TestSupport;
 using Xunit;
 using static Kuroe.TestSupport.ErrorAssertions;
@@ -81,22 +80,6 @@ public sealed class GiteaNodeTypeDescriptionTests
             failures.Fail);
 
         Assert.Empty(failures.Errors);
-    }
-
-    [Fact(DisplayName = "权限外的操作在描述读取时报出")]
-    public void OperationOutsidePermissionsIsReported()
-    {
-        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
-        _ = new GiteaNodeTypeDescription(new Dictionary<string, GiteaPermissionLevel>
-        {
-            ["issue"] = GiteaPermissionLevel.Read,
-        }).Read(
-            new Reader("CreateIssue", "acme", "app", new Dictionary<string, string> { ["title"] = "x" }),
-            failures.Fail);
-
-        AssertErrorsContain(
-            failures.Errors,
-            ExpectedError.Library(NodeLabel, "Gitea 节点声明的操作 CreateIssue 不在已授予的 Gitea 权限范围内。"));
     }
 
     [Fact(DisplayName = "操作不支持的字段被报告")]

@@ -39,28 +39,6 @@ public sealed class GitHubCompositionTests
         Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "github/write/CreateCheckRun");
     }
 
-    [Fact(DisplayName = "声明权限后只注册权限范围内的工具")]
-    public void PermissionsLimitRegisteredTools()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "github.json"),
-            """
-            {
-              "AppId": "1",
-              "PrivateKeyEnvironment": "KUROE_GITHUB_APP_PRIVATE_KEY",
-              "Permissions": { "contents": "read", "issues": "read" }
-            }
-            """);
-        ErrorOr<KuroeComposition> result = Compose(files, new FakeTransport());
-
-        Assert.False(result.IsError, string.Join("；", result.ErrorsOrEmptyList.Select(error => error.Description)));
-        Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "github/read/GetRepository");
-        Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "github/read/ListIssues");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "github/write/CreateIssue");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "github/write/CreateCheckRun");
-    }
-
     [Fact(DisplayName = "配置 github.json 但缺少私钥环境变量时启动失败")]
     public void MissingPrivateKeyFailsStartup()
     {

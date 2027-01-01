@@ -52,27 +52,6 @@ public sealed class GiteaCompositionTests
             decoder => decoder.Executor == GiteaExecutionReports.Executor);
     }
 
-    [Fact(DisplayName = "配置权限后只注册权限范围内的 Gitea 工具")]
-    public void PermissionsLimitToolsAndNode()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "gitea.json"),
-            """
-            {
-              "TokenEnvironment": "KUROE_GITEA_ACCESS_TOKEN",
-              "ApiBaseAddress": "https://gitea.example.invalid/api/v1/",
-              "Permissions": { "issue": "read" }
-            }
-            """);
-        var services = new ServiceCollection();
-        services.AddLogging();
-        KuroeComposition composition = Compose(services, files);
-
-        Assert.Contains(composition.ToolDefinitions, definition => definition.Path.Value == "gitea/read/ListIssues");
-        Assert.DoesNotContain(composition.ToolDefinitions, definition => definition.Path.Value.StartsWith("gitea/write/", StringComparison.Ordinal));
-    }
-
     private static KuroeComposition Compose(IServiceCollection services, InMemoryWorkspaceFiles files)
     {
         ErrorOr<KuroeComposition> result = services.AddKuroeComposition(

@@ -52,26 +52,6 @@ public sealed class GitLabCompositionTests
             decoder => decoder.Executor == GitLabExecutionReports.Executor);
     }
 
-    [Fact(DisplayName = "配置权限后只注册权限范围内的 GitLab 工具")]
-    public void PermissionsLimitToolsAndNode()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "gitlab.json"),
-            """
-            {
-              "TokenEnvironment": "KUROE_GITLAB_ACCESS_TOKEN",
-              "Permissions": { "read_api": "read" }
-            }
-            """);
-        var services = new ServiceCollection();
-        services.AddLogging();
-        KuroeComposition composition = Compose(services, files);
-
-        Assert.Contains(composition.ToolDefinitions, definition => definition.Path.Value == "gitlab/read/GetProject");
-        Assert.DoesNotContain(composition.ToolDefinitions, definition => definition.Path.Value.StartsWith("gitlab/write/", StringComparison.Ordinal));
-    }
-
     private static KuroeComposition Compose(IServiceCollection services, InMemoryWorkspaceFiles files)
     {
         ErrorOr<KuroeComposition> result = services.AddKuroeComposition(

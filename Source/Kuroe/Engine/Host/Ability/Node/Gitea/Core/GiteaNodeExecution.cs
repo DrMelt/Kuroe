@@ -1,7 +1,5 @@
 using ErrorOr;
 using Kuroe.FlowDescription.Definition.Contract.Node;
-using Kuroe.Host.Ability.Gitea.Client;
-using Kuroe.Host.Ability.Gitea.Configuration;
 using Kuroe.Host.Ability.Runner.Gitea;
 using Kuroe.Kernel.Execution.Contract.Request;
 using Kuroe.Kernel.Execution.Contract.Runtime;
@@ -12,34 +10,22 @@ namespace Kuroe.Host.Ability.Node.Gitea;
 /// <summary>Gitea 节点的执行器能力：类型声明转成执行参数并绑定 Gitea 执行器身份。</summary>
 public static class GiteaNodeExecution
 {
-    /// <summary>按类型实例建立执行器绑定，类型不匹配时为空；已声明权限时拒绝权限外的操作。</summary>
+    /// <summary>按类型实例建立执行器绑定，类型不匹配时为空。</summary>
     public static IExecutionBinder? Bind(
         INodeType type,
-        IExecutionRunnerFactory runnerFactory,
-        IReadOnlyDictionary<string, GiteaPermissionLevel>? permissions = null) =>
+        IExecutionRunnerFactory runnerFactory) =>
         type is GiteaNodeType node
             ? new ExecutionBinder(
                 GiteaExecutionReports.Executor,
                 runnerFactory,
-                _ => Parameters(node, permissions))
+                _ => Parameters(node))
             : null;
 
-    private static ErrorOr<IExecutionParameters> Parameters(
-        GiteaNodeType node,
-        IReadOnlyDictionary<string, GiteaPermissionLevel>? permissions)
+    private static ErrorOr<IExecutionParameters> Parameters(GiteaNodeType node)
     {
         if (node.Parameters is not { } parameters)
         {
             return Error.Validation(FlowErrorCodes.FlowComposition, "Gitea 节点缺少声明的参数，无法建立执行器。");
-        }
-
-        if (!GiteaPermissions.Allows(
-            permissions ?? new Dictionary<string, GiteaPermissionLevel>(StringComparer.OrdinalIgnoreCase),
-            parameters.Operation))
-        {
-            return Error.Validation(
-                FlowErrorCodes.FlowComposition,
-                $"Gitea 操作 {GiteaOperationRequests.Name(parameters.Operation)} 不在已授予的 Gitea 权限范围内。");
         }
 
         return new GiteaExecutionParameters

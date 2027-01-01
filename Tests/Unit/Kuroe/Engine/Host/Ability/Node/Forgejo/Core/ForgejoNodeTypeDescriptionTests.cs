@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Host.Ability.Forgejo.Client;
-using Kuroe.Host.Ability.Forgejo.Configuration;
 using Kuroe.TestSupport;
 using Xunit;
 using static Kuroe.TestSupport.ErrorAssertions;
@@ -81,22 +80,6 @@ public sealed class ForgejoNodeTypeDescriptionTests
             failures.Fail);
 
         Assert.Empty(failures.Errors);
-    }
-
-    [Fact(DisplayName = "权限外的操作在描述读取时报出")]
-    public void OperationOutsidePermissionsIsReported()
-    {
-        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
-        _ = new ForgejoNodeTypeDescription(new Dictionary<string, ForgejoPermissionLevel>
-        {
-            ["issue"] = ForgejoPermissionLevel.Read,
-        }).Read(
-            new Reader("CreateIssue", "acme", "app", new Dictionary<string, string> { ["title"] = "x" }),
-            failures.Fail);
-
-        AssertErrorsContain(
-            failures.Errors,
-            ExpectedError.Library(NodeLabel, "Forgejo 节点声明的操作 CreateIssue 不在已授予的 Forgejo 权限范围内。"));
     }
 
     [Fact(DisplayName = "操作不支持的字段被报告")]

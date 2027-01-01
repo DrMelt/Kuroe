@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Ability.Gitea.Client;
-using Kuroe.Host.Ability.Gitea.Configuration;
 using Kuroe.Host.Ability.Runner.Gitea;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -36,31 +35,6 @@ public sealed class GiteaNodeExecutionTests
         Assert.Equal("app", parameters.Repository);
         Assert.Equal("closed", parameters.Fields["state"]);
         Assert.Equal("状态", parameters.Variables["state"]);
-    }
-
-    [Fact(DisplayName = "权限外的操作建立参数时返回错误")]
-    public void PermissionOutsideGrantedRangeFails()
-    {
-        GiteaNodeType node = new(new GiteaNodeParameters
-        {
-            Operation = GiteaOperation.CreateIssue,
-            Owner = "acme",
-            Repository = "app",
-        });
-
-        IExecutionBinder? binder = GiteaNodeExecution.Bind(
-            node,
-            new FakeRunnerFactory(),
-            new Dictionary<string, GiteaPermissionLevel>
-            {
-                ["issue"] = GiteaPermissionLevel.Read,
-            });
-        Assert.NotNull(binder);
-        ExecutionParameterContext context = new(new ExecutionOwnerId("1"), new ExecutionStepId("node"), 1, 1, [], [], [], null);
-        var parameters = binder.Parameters(context);
-
-        Assert.True(parameters.IsError);
-        Assert.Contains("不在已授予的 Gitea 权限范围内", parameters.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "非 Gitea 节点类型返回空绑定")]

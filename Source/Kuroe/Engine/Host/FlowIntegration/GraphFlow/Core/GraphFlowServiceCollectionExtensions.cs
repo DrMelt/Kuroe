@@ -140,9 +140,9 @@ public static class GraphFlowServiceCollectionExtensions
         FlowNodeExecution.Register(capabilities, runners);
         if (composition.GitHubClient is { } gitHubClient)
         {
-            GitHubNodeTypeDescriptions.RegisterInto(typeFiles, composition.GitHub?.GrantedPermissions);
+            GitHubNodeTypeDescriptions.RegisterInto(typeFiles);
             IExecutionRunnerFactory gitHubRunner = new GitHubExecutionRunnerFactory(gitHubClient, time);
-            capabilities.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner, composition.GitHub?.GrantedPermissions));
+            capabilities.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner));
             ErrorOr<Success> gitHubDecoder = composition.ReportDecoders.Register(new GitHubExecutionReportDecoder());
             if (gitHubDecoder.IsError)
             {
@@ -152,9 +152,9 @@ public static class GraphFlowServiceCollectionExtensions
 
         if (composition.GitLabClient is { } gitLabClient)
         {
-            GitLabNodeTypeDescriptions.RegisterInto(typeFiles, composition.GitLab?.GrantedPermissions);
+            GitLabNodeTypeDescriptions.RegisterInto(typeFiles);
             IExecutionRunnerFactory gitLabRunner = new GitLabExecutionRunnerFactory(gitLabClient, time);
-            capabilities.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner, composition.GitLab?.GrantedPermissions));
+            capabilities.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner));
             ErrorOr<Success> gitLabDecoder = composition.ReportDecoders.Register(new GitLabExecutionReportDecoder());
             if (gitLabDecoder.IsError)
             {
@@ -164,9 +164,9 @@ public static class GraphFlowServiceCollectionExtensions
 
         if (composition.ForgejoClient is { } forgejoClient)
         {
-            ForgejoNodeTypeDescriptions.RegisterInto(typeFiles, composition.Forgejo?.GrantedPermissions);
+            ForgejoNodeTypeDescriptions.RegisterInto(typeFiles);
             IExecutionRunnerFactory forgejoRunner = new ForgejoExecutionRunnerFactory(forgejoClient, time);
-            capabilities.Register(ForgejoNodeTypes.Name, type => ForgejoNodeExecution.Bind(type, forgejoRunner, composition.Forgejo?.GrantedPermissions));
+            capabilities.Register(ForgejoNodeTypes.Name, type => ForgejoNodeExecution.Bind(type, forgejoRunner));
             ErrorOr<Success> forgejoDecoder = composition.ReportDecoders.Register(new ForgejoExecutionReportDecoder());
             if (forgejoDecoder.IsError)
             {
@@ -176,9 +176,9 @@ public static class GraphFlowServiceCollectionExtensions
 
         if (composition.GiteaClient is { } giteaClient)
         {
-            GiteaNodeTypeDescriptions.RegisterInto(typeFiles, composition.Gitea?.GrantedPermissions);
+            GiteaNodeTypeDescriptions.RegisterInto(typeFiles);
             IExecutionRunnerFactory giteaRunner = new GiteaExecutionRunnerFactory(giteaClient, time);
-            capabilities.Register(GiteaNodeTypes.Name, type => GiteaNodeExecution.Bind(type, giteaRunner, composition.Gitea?.GrantedPermissions));
+            capabilities.Register(GiteaNodeTypes.Name, type => GiteaNodeExecution.Bind(type, giteaRunner));
             ErrorOr<Success> giteaDecoder = composition.ReportDecoders.Register(new GiteaExecutionReportDecoder());
             if (giteaDecoder.IsError)
             {

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Kuroe.Host.Ability.GitLab.Client;
-using Kuroe.Host.Ability.GitLab.Configuration;
 using ErrorOr;
 using Kuroe.Host.Ability.Tool.Surface;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Argument;
@@ -34,20 +33,6 @@ public sealed class GitLabToolSourceTests
         Assert.Equal(7, source.Definitions.Count);
         Assert.Contains(source.Definitions, definition => definition.Path == ReadProject);
         Assert.Contains(source.Definitions, definition => definition.Path == CreateIssue);
-    }
-
-    [Fact(DisplayName = "已声明权限时只提供权限范围内的工具")]
-    public void PermissionsHideDisallowedTools()
-    {
-        GitLabToolSource source = new(
-            new RecordingClient(),
-            new Dictionary<string, GitLabPermissionLevel>
-            {
-                ["read_api"] = GitLabPermissionLevel.Read,
-            });
-
-        Assert.Equal(4, source.Definitions.Count);
-        Assert.DoesNotContain(source.Definitions, definition => definition.Path.Value.StartsWith("gitlab/write/", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "只创建本轮工具面白名单内的函数")]

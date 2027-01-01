@@ -221,10 +221,10 @@ public static class ServiceCollectionExtensions
             new DotnetToolSource(paths.WorkingDirectory),
             new ConfiguredToolSource(configuredTools),
             new TimeToolSource(time),
-            .. gitHubClient is null ? Array.Empty<IToolSource>() : [new GitHubToolSource(gitHubClient, gitHub?.GrantedPermissions)],
-            .. gitLabClient is null ? Array.Empty<IToolSource>() : [new GitLabToolSource(gitLabClient, gitLab?.GrantedPermissions)],
-            .. forgejoClient is null ? Array.Empty<IToolSource>() : [new ForgejoToolSource(forgejoClient, forgejo?.GrantedPermissions)],
-            .. giteaClient is null ? Array.Empty<IToolSource>() : [new GiteaToolSource(giteaClient, gitea?.GrantedPermissions)],
+            .. gitHubClient is null ? Array.Empty<IToolSource>() : [new GitHubToolSource(gitHubClient)],
+            .. gitLabClient is null ? Array.Empty<IToolSource>() : [new GitLabToolSource(gitLabClient)],
+            .. forgejoClient is null ? Array.Empty<IToolSource>() : [new ForgejoToolSource(forgejoClient)],
+            .. giteaClient is null ? Array.Empty<IToolSource>() : [new GiteaToolSource(giteaClient)],
         ];
         ErrorOr<Success> definitionTools = composition.AddToolSources(definitionSources);
         if (definitionTools.IsError)

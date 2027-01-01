@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Ability.GitLab.Client;
-using Kuroe.Host.Ability.GitLab.Configuration;
 using Kuroe.Host.Ability.Runner.GitLab;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -36,31 +35,6 @@ public sealed class GitLabNodeExecutionTests
         Assert.Equal("project", parameters.Project);
         Assert.Equal("closed", parameters.Fields["state"]);
         Assert.Equal("状态", parameters.Variables["state"]);
-    }
-
-    [Fact(DisplayName = "权限外的操作建立参数时返回错误")]
-    public void PermissionOutsideGrantedRangeFails()
-    {
-        GitLabNodeType node = new(new GitLabNodeParameters
-        {
-            Operation = GitLabOperation.CreateIssue,
-            Namespace = "group",
-            Project = "project",
-        });
-
-        IExecutionBinder? binder = GitLabNodeExecution.Bind(
-            node,
-            new FakeRunnerFactory(),
-            new Dictionary<string, GitLabPermissionLevel>
-            {
-                ["read_api"] = GitLabPermissionLevel.Read,
-            });
-        Assert.NotNull(binder);
-        ExecutionParameterContext context = new(new ExecutionOwnerId("1"), new ExecutionStepId("node"), 1, 1, [], [], [], null);
-        var parameters = binder.Parameters(context);
-
-        Assert.True(parameters.IsError);
-        Assert.Contains("不在已授予的 GitLab 权限范围内", parameters.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "非 GitLab 节点类型返回空绑定")]

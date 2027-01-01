@@ -7,9 +7,8 @@ using Kuroe.Host.Ability.Forgejo.Configuration;
 
 namespace Kuroe.Host.Ability.Node.Forgejo;
 
-/// <summary>Forgejo 节点的描述契约：声明操作、仓库、字段与变量；已声明权限时拒绝权限外的操作。</summary>
-internal sealed class ForgejoNodeTypeDescription(
-    IReadOnlyDictionary<string, ForgejoPermissionLevel>? permissions = null) : INodeTypeDescription
+/// <summary>Forgejo 节点的描述契约：声明操作、仓库、字段与变量。</summary>
+internal sealed class ForgejoNodeTypeDescription : INodeTypeDescription
 {
     /// <summary>形状所属的节点类型名。</summary>
     public NodeKind Kind => ForgejoNodeTypes.Name;
@@ -35,12 +34,6 @@ internal sealed class ForgejoNodeTypeDescription(
         {
             fail($"Forgejo 节点必须声明合法的 Operation，当前为 {operationText}。");
             operation = ForgejoOperation.GetRepository;
-        }
-        else if (!ForgejoPermissions.Allows(
-            permissions ?? new Dictionary<string, ForgejoPermissionLevel>(StringComparer.OrdinalIgnoreCase),
-            operation))
-        {
-            fail($"Forgejo 节点声明的操作 {operationText} 不在已授予的 Forgejo 权限范围内。");
         }
 
         string owner = values.Text(ForgejoNodeParameterNames.Owner) ?? string.Empty;

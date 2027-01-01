@@ -11,12 +11,10 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Forgejo;
 
-/// <summary>Forgejo 工具源：只创建本轮白名单内且已获声明权限的工具函数，所有操作经访问令牌访问 Forgejo API。</summary>
+/// <summary>Forgejo 工具源：只创建本轮白名单内的工具函数，所有操作经访问令牌访问 Forgejo API。</summary>
 /// <param name="client">按访问令牌调用 Forgejo API 的客户端。</param>
-/// <param name="permissions">已声明的 Forgejo 权限；为空表示不按本地权限限制。</param>
 public sealed class ForgejoToolSource(
-    IForgejoApiClient client,
-    IReadOnlyDictionary<string, ForgejoPermissionLevel>? permissions = null) : ToolSource(Entries(client, permissions))
+    IForgejoApiClient client) : ToolSource(Entries(client))
 {
     /// <summary>工具路径与对应操作。</summary>
     private static readonly (ToolPath Path, ForgejoOperation Operation)[] Operations =
@@ -31,26 +29,16 @@ public sealed class ForgejoToolSource(
         (new ToolPath("forgejo/write/CreateCommitStatus"), ForgejoOperation.CreateCommitStatus),
     ];
 
-    private static IReadOnlyList<ToolEntry> Entries(
-        IForgejoApiClient client,
-        IReadOnlyDictionary<string, ForgejoPermissionLevel>? permissions)
-    {
-        IReadOnlyDictionary<string, ForgejoPermissionLevel> granted =
-            permissions ?? new Dictionary<string, ForgejoPermissionLevel>(StringComparer.OrdinalIgnoreCase);
-
-        return
-        [
-            .. Operations
-                .Where(operation => ForgejoPermissions.Allows(granted, operation.Operation))
-                .Select(operation =>
-                {
-                    ToolDefinition definition = ForgejoToolDefinitions.Definition(operation.Path, operation.Operation);
-                    return new ToolEntry(
-                        definition,
-                        (_, _) => Function(client, definition, operation.Operation));
-                }),
-        ];
-    }
+    private static IReadOnlyList<ToolEntry> Entries(IForgejoApiClient client) =>
+    [
+        .. Operations.Select(operation =>
+        {
+            ToolDefinition definition = ForgejoToolDefinitions.Definition(operation.Path, operation.Operation);
+            return new ToolEntry(
+                definition,
+                (_, _) => Function(client, definition, operation.Operation));
+        }),
+    ];
 
     private static ToolFunction Function(
         IForgejoApiClient client,

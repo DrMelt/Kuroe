@@ -59,13 +59,6 @@ public static class GitHubConfigs
             }
         }
 
-        ErrorOr<IReadOnlyDictionary<string, GitHubPermissionLevel>> permissions =
-            GitHubPermissions.Parse(parsed.Permissions);
-        if (permissions.IsError)
-        {
-            errors.AddRange(permissions.ErrorsOrEmptyList);
-        }
-
         if (errors.Count > 0)
         {
             return errors;
@@ -75,8 +68,7 @@ public static class GitHubConfigs
             appId,
             privateKeyEnvironment,
             parsed.InstallationId,
-            baseAddress,
-            permissions.Value);
+            baseAddress);
     }
 }
 
@@ -102,7 +94,4 @@ internal sealed class GitHubConfigDto
 
     /// <summary>GitHub REST API 基础地址。</summary>
     public string? ApiBaseAddress { get; set; }
-
-    /// <summary>已声明的 GitHub App 权限，如 contents=read、issues=write。</summary>
-    public Dictionary<string, string?>? Permissions { get; set; }
 }

@@ -7,9 +7,8 @@ using Kuroe.Host.Ability.Gitea.Configuration;
 
 namespace Kuroe.Host.Ability.Node.Gitea;
 
-/// <summary>Gitea 节点的描述契约：声明操作、仓库、字段与变量；已声明权限时拒绝权限外的操作。</summary>
-internal sealed class GiteaNodeTypeDescription(
-    IReadOnlyDictionary<string, GiteaPermissionLevel>? permissions = null) : INodeTypeDescription
+/// <summary>Gitea 节点的描述契约：声明操作、仓库、字段与变量。</summary>
+internal sealed class GiteaNodeTypeDescription : INodeTypeDescription
 {
     /// <summary>形状所属的节点类型名。</summary>
     public NodeKind Kind => GiteaNodeTypes.Name;
@@ -35,12 +34,6 @@ internal sealed class GiteaNodeTypeDescription(
         {
             fail($"Gitea 节点必须声明合法的 Operation，当前为 {operationText}。");
             operation = GiteaOperation.GetRepository;
-        }
-        else if (!GiteaPermissions.Allows(
-            permissions ?? new Dictionary<string, GiteaPermissionLevel>(StringComparer.OrdinalIgnoreCase),
-            operation))
-        {
-            fail($"Gitea 节点声明的操作 {operationText} 不在已授予的 Gitea 权限范围内。");
         }
 
         string owner = values.Text(GiteaNodeParameterNames.Owner) ?? string.Empty;

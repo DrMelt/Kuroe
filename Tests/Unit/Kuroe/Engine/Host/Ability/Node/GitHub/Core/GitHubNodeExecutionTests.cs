@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Definition.Contract.Model;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Ability.GitHub.Client;
-using Kuroe.Host.Ability.GitHub.Configuration;
 using Kuroe.Host.Ability.Runner.GitHub;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Kernel.Execution.Contract.Identity;
@@ -38,31 +37,6 @@ public sealed class GitHubNodeExecutionTests
         Assert.Equal(3, parameters.InstallationId);
         Assert.Equal("closed", parameters.Fields["state"]);
         Assert.Equal("状态", parameters.Variables["state"]);
-    }
-
-    [Fact(DisplayName = "权限外的操作建立参数时返回错误")]
-    public void PermissionOutsideGrantedRangeFails()
-    {
-        GitHubNodeType node = new(new GitHubNodeParameters
-        {
-            Operation = GitHubOperation.CreateIssue,
-            Owner = "o",
-            Repository = "r",
-        });
-
-        IExecutionBinder? binder = GitHubNodeExecution.Bind(
-            node,
-            new FakeRunnerFactory(),
-            new Dictionary<string, GitHubPermissionLevel>
-            {
-                ["contents"] = GitHubPermissionLevel.Read,
-            });
-        Assert.NotNull(binder);
-        ExecutionParameterContext context = new(new ExecutionOwnerId("1"), new ExecutionStepId("node"), 1, 1, [], [], [], null);
-        var parameters = binder.Parameters(context);
-
-        Assert.True(parameters.IsError);
-        Assert.Contains("不在已授予的 GitHub App 权限范围内", parameters.FirstError.Description, StringComparison.Ordinal);
     }
 
     [Fact(DisplayName = "非 GitHub 节点类型返回空绑定")]

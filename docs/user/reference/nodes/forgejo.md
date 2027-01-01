@@ -2,8 +2,6 @@
 
 `Forgejo` 节点按 Forgejo 访问令牌执行一次 Forgejo API 操作，把返回 JSON 文本写入唯一的输出端口。节点需要先在 `.kuroe/config/forgejo.json` 配置 Forgejo 访问令牌，否则不会注册该节点，见[Forgejo 工具](../tools/forgejo.md)。
 
-在 `forgejo.json` 声明 `Permissions` 时，`Operation` 必须落在已授予的权限范围内，否则描述校验与执行参数建立都会报错。
-
 ## 类型参数
 
 | 字段 | 类型 | 说明 |

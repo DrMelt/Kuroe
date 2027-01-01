@@ -50,25 +50,25 @@ public static class FlowIntegrationServiceCollectionExtensions
         if (composition.GitHubClient is { } gitHubClient)
         {
             IExecutionRunnerFactory gitHubRunner = new GitHubExecutionRunnerFactory(gitHubClient, composition.Time);
-            executions.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner, composition.GitHub?.GrantedPermissions));
+            executions.Register(GitHubNodeTypes.Name, type => GitHubNodeExecution.Bind(type, gitHubRunner));
         }
 
         if (composition.GitLabClient is { } gitLabClient)
         {
             IExecutionRunnerFactory gitLabRunner = new GitLabExecutionRunnerFactory(gitLabClient, composition.Time);
-            executions.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner, composition.GitLab?.GrantedPermissions));
+            executions.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner));
         }
 
         if (composition.ForgejoClient is { } forgejoClient)
         {
             IExecutionRunnerFactory forgejoRunner = new ForgejoExecutionRunnerFactory(forgejoClient, composition.Time);
-            executions.Register(ForgejoNodeTypes.Name, type => ForgejoNodeExecution.Bind(type, forgejoRunner, composition.Forgejo?.GrantedPermissions));
+            executions.Register(ForgejoNodeTypes.Name, type => ForgejoNodeExecution.Bind(type, forgejoRunner));
         }
 
         if (composition.GiteaClient is { } giteaClient)
         {
             IExecutionRunnerFactory giteaRunner = new GiteaExecutionRunnerFactory(giteaClient, composition.Time);
-            executions.Register(GiteaNodeTypes.Name, type => GiteaNodeExecution.Bind(type, giteaRunner, composition.Gitea?.GrantedPermissions));
+            executions.Register(GiteaNodeTypes.Name, type => GiteaNodeExecution.Bind(type, giteaRunner));
         }
 
         ErrorOr<MafDocumentFlowSource> maf = MafDocumentFlowSource.Create(

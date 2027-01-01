@@ -7,9 +7,8 @@ using Kuroe.Host.Ability.GitHub.Configuration;
 
 namespace Kuroe.Host.Ability.Node.GitHub;
 
-/// <summary>GitHub 节点的描述契约：声明操作、仓库、安装标识、字段与变量；已声明权限时拒绝权限外的操作。</summary>
-internal sealed class GitHubNodeTypeDescription(
-    IReadOnlyDictionary<string, GitHubPermissionLevel>? permissions = null) : INodeTypeDescription
+/// <summary>GitHub 节点的描述契约：声明操作、仓库、安装标识、字段与变量。</summary>
+internal sealed class GitHubNodeTypeDescription : INodeTypeDescription
 {
     /// <summary>形状所属的节点类型名。</summary>
     public NodeKind Kind => GitHubNodeTypes.Name;
@@ -36,12 +35,6 @@ internal sealed class GitHubNodeTypeDescription(
         {
             fail($"GitHub 节点必须声明合法的 Operation，当前为 {operationText}。");
             operation = GitHubOperation.GetRepository;
-        }
-        else if (!GitHubPermissions.Allows(
-            permissions ?? new Dictionary<string, GitHubPermissionLevel>(StringComparer.OrdinalIgnoreCase),
-            operation))
-        {
-            fail($"GitHub 节点声明的操作 {operationText} 不在已授予的 GitHub App 权限范围内。");
         }
 
         string owner = values.Text(GitHubNodeParameterNames.Owner) ?? string.Empty;

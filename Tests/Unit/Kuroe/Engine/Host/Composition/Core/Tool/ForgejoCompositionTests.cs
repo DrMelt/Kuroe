@@ -41,27 +41,6 @@ public sealed class ForgejoCompositionTests
         Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "forgejo/write/CreateCommitStatus");
     }
 
-    [Fact(DisplayName = "声明权限后只注册权限范围内的工具")]
-    public void PermissionsLimitRegisteredTools()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "forgejo.json"),
-            """
-            {
-              "TokenEnvironment": "KUROE_FORGEJO_ACCESS_TOKEN",
-              "ApiBaseAddress": "https://codeberg.org/api/v1/",
-              "Permissions": { "issue": "read" }
-            }
-            """);
-        ErrorOr<KuroeComposition> result = Compose(files, new FakeTransport());
-
-        Assert.False(result.IsError, string.Join("；", result.ErrorsOrEmptyList.Select(error => error.Description)));
-        Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "forgejo/read/ListIssues");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "forgejo/read/GetRepository");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "forgejo/write/CreateIssue");
-    }
-
     [Fact(DisplayName = "配置 forgejo.json 但缺少访问令牌环境变量时启动失败")]
     public void MissingTokenFailsStartup()
     {

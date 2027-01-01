@@ -41,27 +41,6 @@ public sealed class GitLabCompositionTests
         Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitlab/write/CreateMergeRequest");
     }
 
-    [Fact(DisplayName = "声明权限后只注册权限范围内的工具")]
-    public void PermissionsLimitRegisteredTools()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "gitlab.json"),
-            """
-            {
-              "TokenEnvironment": "KUROE_GITLAB_ACCESS_TOKEN",
-              "Permissions": { "read_api": "read" }
-            }
-            """);
-        ErrorOr<KuroeComposition> result = Compose(files, new FakeTransport());
-
-        Assert.False(result.IsError, string.Join("；", result.ErrorsOrEmptyList.Select(error => error.Description)));
-        Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitlab/read/GetProject");
-        Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitlab/read/ListIssues");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitlab/write/CreateIssue");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitlab/write/CreateMergeRequest");
-    }
-
     [Fact(DisplayName = "配置 gitlab.json 但缺少访问令牌环境变量时启动失败")]
     public void MissingTokenFailsStartup()
     {

@@ -12,12 +12,10 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.GitHub;
 
-/// <summary>GitHub App 工具源：只创建本轮白名单内且已获声明权限的工具函数，所有操作经安装身份访问 GitHub API。</summary>
+/// <summary>GitHub App 工具源：只创建本轮白名单内的工具函数，所有操作经安装身份访问 GitHub API。</summary>
 /// <param name="client">按安装身份调用 GitHub API 的客户端。</param>
-/// <param name="permissions">已声明的 GitHub App 权限；为空表示不按本地权限限制。</param>
 public sealed class GitHubToolSource(
-    IGitHubApiClient client,
-    IReadOnlyDictionary<string, GitHubPermissionLevel>? permissions = null) : ToolSource(Entries(client, permissions))
+    IGitHubApiClient client) : ToolSource(Entries(client))
 {
     /// <summary>工具路径与对应操作。</summary>
     private static readonly (ToolPath Path, GitHubOperation Operation)[] Operations =
@@ -30,26 +28,16 @@ public sealed class GitHubToolSource(
         (new ToolPath("github/write/CreateCheckRun"), GitHubOperation.CreateCheckRun),
     ];
 
-    private static IReadOnlyList<ToolEntry> Entries(
-        IGitHubApiClient client,
-        IReadOnlyDictionary<string, GitHubPermissionLevel>? permissions)
-    {
-        IReadOnlyDictionary<string, GitHubPermissionLevel> granted =
-            permissions ?? new Dictionary<string, GitHubPermissionLevel>(StringComparer.OrdinalIgnoreCase);
-
-        return
-        [
-            .. Operations
-                .Where(operation => GitHubPermissions.Allows(granted, operation.Operation))
-                .Select(operation =>
-                {
-                    ToolDefinition definition = GitHubToolDefinitions.Definition(operation.Path, operation.Operation);
-                    return new ToolEntry(
-                        definition,
-                        (_, _) => Function(client, definition, operation.Operation));
-                }),
-        ];
-    }
+    private static IReadOnlyList<ToolEntry> Entries(IGitHubApiClient client) =>
+    [
+        .. Operations.Select(operation =>
+        {
+            ToolDefinition definition = GitHubToolDefinitions.Definition(operation.Path, operation.Operation);
+            return new ToolEntry(
+                definition,
+                (_, _) => Function(client, definition, operation.Operation));
+        }),
+    ];
 
     private static ToolFunction Function(
         IGitHubApiClient client,

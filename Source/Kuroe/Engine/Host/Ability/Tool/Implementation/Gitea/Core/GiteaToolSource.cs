@@ -11,12 +11,10 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.Gitea;
 
-/// <summary>Gitea 工具源：只创建本轮白名单内且已获声明权限的工具函数，所有操作经访问令牌访问 Gitea API。</summary>
+/// <summary>Gitea 工具源：只创建本轮白名单内的工具函数，所有操作经访问令牌访问 Gitea API。</summary>
 /// <param name="client">按访问令牌调用 Gitea API 的客户端。</param>
-/// <param name="permissions">已声明的 Gitea 权限；为空表示不按本地权限限制。</param>
 public sealed class GiteaToolSource(
-    IGiteaApiClient client,
-    IReadOnlyDictionary<string, GiteaPermissionLevel>? permissions = null) : ToolSource(Entries(client, permissions))
+    IGiteaApiClient client) : ToolSource(Entries(client))
 {
     /// <summary>工具路径与对应操作。</summary>
     private static readonly (ToolPath Path, GiteaOperation Operation)[] Operations =
@@ -31,26 +29,16 @@ public sealed class GiteaToolSource(
         (new ToolPath("gitea/write/CreateCommitStatus"), GiteaOperation.CreateCommitStatus),
     ];
 
-    private static IReadOnlyList<ToolEntry> Entries(
-        IGiteaApiClient client,
-        IReadOnlyDictionary<string, GiteaPermissionLevel>? permissions)
-    {
-        IReadOnlyDictionary<string, GiteaPermissionLevel> granted =
-            permissions ?? new Dictionary<string, GiteaPermissionLevel>(StringComparer.OrdinalIgnoreCase);
-
-        return
-        [
-            .. Operations
-                .Where(operation => GiteaPermissions.Allows(granted, operation.Operation))
-                .Select(operation =>
-                {
-                    ToolDefinition definition = GiteaToolDefinitions.Definition(operation.Path, operation.Operation);
-                    return new ToolEntry(
-                        definition,
-                        (_, _) => Function(client, definition, operation.Operation));
-                }),
-        ];
-    }
+    private static IReadOnlyList<ToolEntry> Entries(IGiteaApiClient client) =>
+    [
+        .. Operations.Select(operation =>
+        {
+            ToolDefinition definition = GiteaToolDefinitions.Definition(operation.Path, operation.Operation);
+            return new ToolEntry(
+                definition,
+                (_, _) => Function(client, definition, operation.Operation));
+        }),
+    ];
 
     private static ToolFunction Function(
         IGiteaApiClient client,

@@ -41,27 +41,6 @@ public sealed class GiteaCompositionTests
         Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitea/write/CreateCommitStatus");
     }
 
-    [Fact(DisplayName = "声明权限后只注册权限范围内的工具")]
-    public void PermissionsLimitRegisteredTools()
-    {
-        InMemoryWorkspaceFiles files = new();
-        files.AddFile(
-            Path.Combine(Root, ".kuroe", "config", "gitea.json"),
-            """
-            {
-              "TokenEnvironment": "KUROE_GITEA_ACCESS_TOKEN",
-              "ApiBaseAddress": "https://gitea.example.invalid/api/v1/",
-              "Permissions": { "issue": "read" }
-            }
-            """);
-        ErrorOr<KuroeComposition> result = Compose(files, new FakeTransport());
-
-        Assert.False(result.IsError, string.Join("；", result.ErrorsOrEmptyList.Select(error => error.Description)));
-        Assert.Contains(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitea/read/ListIssues");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitea/read/GetRepository");
-        Assert.DoesNotContain(result.Value.ToolDefinitions, definition => definition.Path.Value == "gitea/write/CreateIssue");
-    }
-
     [Fact(DisplayName = "配置 gitea.json 但缺少访问令牌环境变量时启动失败")]
     public void MissingTokenFailsStartup()
     {

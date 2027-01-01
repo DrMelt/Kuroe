@@ -1,7 +1,6 @@
 using Kuroe.FlowDescription.Compilation.Contract.NodeType;
 using Kuroe.FlowDescription.Definition.Contract.Node;
 using Kuroe.Host.Ability.GitHub.Client;
-using Kuroe.Host.Ability.GitHub.Configuration;
 using Kuroe.TestSupport;
 using Xunit;
 using static Kuroe.TestSupport.ErrorAssertions;
@@ -56,22 +55,6 @@ public sealed class GitHubNodeTypeDescriptionTests
         _ = new GitHubNodeTypeDescription().Read(new Reader(), failures.Fail);
 
         AssertErrorsContain(failures.Errors, ExpectedError.Library(NodeLabel, "GitHub 节点必须声明合法的 Operation，当前为 。"));
-    }
-
-    [Fact(DisplayName = "权限外的操作在描述读取时报出")]
-    public void OperationOutsidePermissionsIsReported()
-    {
-        NodeValidationErrors failures = NodeValidationErrors.Library(NodeLabel);
-        _ = new GitHubNodeTypeDescription(new Dictionary<string, GitHubPermissionLevel>
-        {
-            ["contents"] = GitHubPermissionLevel.Read,
-        }).Read(
-            new Reader("CreateIssue", "o", "r", null, new Dictionary<string, string> { ["title"] = "x" }),
-            failures.Fail);
-
-        AssertErrorsContain(
-            failures.Errors,
-            ExpectedError.Library(NodeLabel, "GitHub 节点声明的操作 CreateIssue 不在已授予的 GitHub App 权限范围内。"));
     }
 
     [Fact(DisplayName = "操作不支持的字段被报告")]

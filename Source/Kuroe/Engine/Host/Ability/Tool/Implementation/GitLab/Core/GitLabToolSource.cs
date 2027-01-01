@@ -11,12 +11,10 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.Tool;
 
 namespace Kuroe.Host.Ability.Tool.Implementation.GitLab;
 
-/// <summary>GitLab 工具源：只创建本轮白名单内且已获声明权限的工具函数，所有操作经访问令牌访问 GitLab API。</summary>
+/// <summary>GitLab 工具源：只创建本轮白名单内的工具函数，所有操作经访问令牌访问 GitLab API。</summary>
 /// <param name="client">按访问令牌调用 GitLab API 的客户端。</param>
-/// <param name="permissions">已声明的 GitLab 权限；为空表示不按本地权限限制。</param>
 public sealed class GitLabToolSource(
-    IGitLabApiClient client,
-    IReadOnlyDictionary<string, GitLabPermissionLevel>? permissions = null) : ToolSource(Entries(client, permissions))
+    IGitLabApiClient client) : ToolSource(Entries(client))
 {
     /// <summary>工具路径与对应操作。</summary>
     private static readonly (ToolPath Path, GitLabOperation Operation)[] Operations =
@@ -30,26 +28,16 @@ public sealed class GitLabToolSource(
         (new ToolPath("gitlab/write/CreateMergeRequest"), GitLabOperation.CreateMergeRequest),
     ];
 
-    private static IReadOnlyList<ToolEntry> Entries(
-        IGitLabApiClient client,
-        IReadOnlyDictionary<string, GitLabPermissionLevel>? permissions)
-    {
-        IReadOnlyDictionary<string, GitLabPermissionLevel> granted =
-            permissions ?? new Dictionary<string, GitLabPermissionLevel>(StringComparer.OrdinalIgnoreCase);
-
-        return
-        [
-            .. Operations
-                .Where(operation => GitLabPermissions.Allows(granted, operation.Operation))
-                .Select(operation =>
-                {
-                    ToolDefinition definition = GitLabToolDefinitions.Definition(operation.Path, operation.Operation);
-                    return new ToolEntry(
-                        definition,
-                        (_, _) => Function(client, definition, operation.Operation));
-                }),
-        ];
-    }
+    private static IReadOnlyList<ToolEntry> Entries(IGitLabApiClient client) =>
+    [
+        .. Operations.Select(operation =>
+        {
+            ToolDefinition definition = GitLabToolDefinitions.Definition(operation.Path, operation.Operation);
+            return new ToolEntry(
+                definition,
+                (_, _) => Function(client, definition, operation.Operation));
+        }),
+    ];
 
     private static ToolFunction Function(
         IGitLabApiClient client,

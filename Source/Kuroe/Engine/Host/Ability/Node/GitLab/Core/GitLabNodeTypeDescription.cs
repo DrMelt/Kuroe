@@ -7,9 +7,8 @@ using Kuroe.Host.Ability.GitLab.Configuration;
 
 namespace Kuroe.Host.Ability.Node.GitLab;
 
-/// <summary>GitLab 节点的描述契约：声明操作、项目、字段与变量；已声明权限时拒绝权限外的操作。</summary>
-internal sealed class GitLabNodeTypeDescription(
-    IReadOnlyDictionary<string, GitLabPermissionLevel>? permissions = null) : INodeTypeDescription
+/// <summary>GitLab 节点的描述契约：声明操作、项目、字段与变量。</summary>
+internal sealed class GitLabNodeTypeDescription : INodeTypeDescription
 {
     /// <summary>形状所属的节点类型名。</summary>
     public NodeKind Kind => GitLabNodeTypes.Name;
@@ -35,12 +34,6 @@ internal sealed class GitLabNodeTypeDescription(
         {
             fail($"GitLab 节点必须声明合法的 Operation，当前为 {operationText}。");
             operation = GitLabOperation.GetProject;
-        }
-        else if (!GitLabPermissions.Allows(
-            permissions ?? new Dictionary<string, GitLabPermissionLevel>(StringComparer.OrdinalIgnoreCase),
-            operation))
-        {
-            fail($"GitLab 节点声明的操作 {operationText} 不在已授予的 GitLab 权限范围内。");
         }
 
         string projectNamespace = values.Text(GitLabNodeParameterNames.Namespace) ?? string.Empty;
