@@ -221,6 +221,10 @@ public static class ExecutionReportKinds
     public const string GitHub = "github";
     /// <summary>GitLab 操作。</summary>
     public const string GitLab = "gitlab";
+    /// <summary>Forgejo 操作。</summary>
+    public const string Forgejo = "forgejo";
+    /// <summary>Gitea 操作。</summary>
+    public const string Gitea = "gitea";
 }
 
 /// <summary>执行报告字段键，与各执行器报告解码器给出的字段键一致。</summary>
@@ -280,13 +284,13 @@ public static class ExecutionReportFields
     public const string Context = "context";
     /// <summary>是否可恢复。</summary>
     public const string Resumable = "resumable";
-    /// <summary>GitHub 或 GitLab 操作名。</summary>
+    /// <summary>GitHub、GitLab、Forgejo 或 Gitea 操作名。</summary>
     public const string Operation = "operation";
-    /// <summary>GitHub 仓库。</summary>
+    /// <summary>GitHub、Forgejo 或 Gitea 仓库。</summary>
     public const string Repository = "repository";
     /// <summary>GitLab 项目。</summary>
     public const string Project = "project";
-    /// <summary>GitHub 或 GitLab API 状态码。</summary>
+    /// <summary>GitHub、GitLab、Forgejo 或 Gitea API 状态码。</summary>
     public const string StatusCode = "statusCode";
 }
 

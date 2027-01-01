@@ -23,6 +23,12 @@
         <ProjectReference Include="..\..\..\Ability\Node\GitLab\Core\Kuroe.Host.Ability.Node.GitLab.csproj" />
         <ProjectReference Include="..\..\..\Ability\Runner\GitLab\Core\Kuroe.Host.Ability.Runner.GitLab.csproj" />
         <ProjectReference Include="..\..\..\Ability\GitLab\Core\Kuroe.Host.Ability.GitLab.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\Forgejo\Core\Kuroe.Host.Ability.Node.Forgejo.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Runner\Forgejo\Core\Kuroe.Host.Ability.Runner.Forgejo.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Forgejo\Core\Kuroe.Host.Ability.Forgejo.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Node\Gitea\Core\Kuroe.Host.Ability.Node.Gitea.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Runner\Gitea\Core\Kuroe.Host.Ability.Runner.Gitea.csproj" />
+        <ProjectReference Include="..\..\..\Ability\Gitea\Core\Kuroe.Host.Ability.Gitea.csproj" />
         <ProjectReference Include="..\..\..\..\FlowDescription\Description\Contract\Kuroe.FlowDescription.Description.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\FlowDescription\Definition\Contract\Kuroe.FlowDescription.Definition.Contract.csproj" />
         <ProjectReference Include="..\..\..\..\FlowDescription\Compilation\Contract\Kuroe.FlowDescription.Compilation.Contract.csproj" />

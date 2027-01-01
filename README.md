@@ -7,7 +7,7 @@ Kuroe 是流程驱动的任务运行器。
 | Kuroe.Console | 交互终端，浏览任务、等待输入与批准，带内置助手 |
 | Kuroe.Cli | 一次性命令，进程退出即结束 |
 | Kuroe.Server | HTTP JSON 与事件流网络接口，供多端接入 |
-| Kuroe.EventGateway | 实验性 GitHub 与 GitLab 事件入口，触发任务 |
+| Kuroe.EventGateway | 实验性 GitHub、GitLab、Forgejo 与 Gitea 事件入口，触发任务 |
 
 ## 快速开始
 

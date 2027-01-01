@@ -55,6 +55,10 @@
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\GitHub\Core\Kuroe.Host.Ability.Tool.Implementation.GitHub.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\GitLab\Core\Kuroe.Host.Ability.GitLab.csproj" />
         <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\GitLab\Core\Kuroe.Host.Ability.Tool.Implementation.GitLab.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Forgejo\Core\Kuroe.Host.Ability.Forgejo.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Forgejo\Core\Kuroe.Host.Ability.Tool.Implementation.Forgejo.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Gitea\Core\Kuroe.Host.Ability.Gitea.csproj" />
+        <ProjectReference Include="..\..\..\..\..\..\..\Source\Kuroe\Engine\Host\Ability\Tool\Implementation\Gitea\Core\Kuroe.Host.Ability.Tool.Implementation.Gitea.csproj" />
     </ItemGroup>
 
 </Project>

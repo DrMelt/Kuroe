@@ -46,6 +46,14 @@ using Kuroe.Host.Ability.Tool.Implementation.GitLab;
 using Kuroe.Host.Ability.GitLab;
 using Kuroe.Host.Ability.GitLab.Client;
 using Kuroe.Host.Ability.GitLab.Configuration;
+using Kuroe.Host.Ability.Tool.Implementation.Forgejo;
+using Kuroe.Host.Ability.Forgejo;
+using Kuroe.Host.Ability.Forgejo.Client;
+using Kuroe.Host.Ability.Forgejo.Configuration;
+using Kuroe.Host.Ability.Tool.Implementation.Gitea;
+using Kuroe.Host.Ability.Gitea;
+using Kuroe.Host.Ability.Gitea.Client;
+using Kuroe.Host.Ability.Gitea.Configuration;
 using Kuroe.Host.Composition.Tool;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -90,6 +98,8 @@ public static class ServiceCollectionExtensions
         McpToolConfigs.RegisterInto(formats);
         GitHubToolConfigs.RegisterInto(formats);
         GitLabToolConfigs.RegisterInto(formats);
+        ForgejoToolConfigs.RegisterInto(formats);
+        GiteaToolConfigs.RegisterInto(formats);
 
         ErrorOr<IReadOnlyList<ToolConfigDocument>> documents =
             ToolConfigDocuments.Read(formats, files, paths.ConfigDirectory);
@@ -146,6 +156,40 @@ public static class ServiceCollectionExtensions
             gitLabClient = new GitLabApiClient(tokenProvider, gitLabTransport);
         }
 
+        ForgejoAppConfig? forgejo = loaded.Value.Sections.OfType<ForgejoConfigSection>().Select(section => section.App).FirstOrDefault();
+        IForgejoApiClient? forgejoClient = null;
+        IForgejoApiTransport? forgejoTransport = null;
+        if (forgejo is not null)
+        {
+            Func<string, string?> readEnvironment = coreOptions.ReadEnvironment ?? Environment.GetEnvironmentVariable;
+            string? accessToken = readEnvironment(forgejo.TokenEnvironment);
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                return [ForgejoErrors.Config($"缺少 Forgejo 访问令牌，请设置环境变量 {forgejo.TokenEnvironment}。")];
+            }
+
+            forgejoTransport = coreOptions.ForgejoTransport ?? new ForgejoHttpTransport(forgejo.BaseAddress);
+            ForgejoAccessTokenProvider tokenProvider = new(() => accessToken, forgejo.TokenEnvironment);
+            forgejoClient = new ForgejoApiClient(tokenProvider, forgejoTransport);
+        }
+
+        GiteaAppConfig? gitea = loaded.Value.Sections.OfType<GiteaConfigSection>().Select(section => section.App).FirstOrDefault();
+        IGiteaApiClient? giteaClient = null;
+        IGiteaApiTransport? giteaTransport = null;
+        if (gitea is not null)
+        {
+            Func<string, string?> readEnvironment = coreOptions.ReadEnvironment ?? Environment.GetEnvironmentVariable;
+            string? accessToken = readEnvironment(gitea.TokenEnvironment);
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                return [GiteaErrors.Config($"缺少 Gitea 访问令牌，请设置环境变量 {gitea.TokenEnvironment}。")];
+            }
+
+            giteaTransport = coreOptions.GiteaTransport ?? new GiteaHttpTransport(gitea.BaseAddress);
+            GiteaAccessTokenProvider tokenProvider = new(() => accessToken, gitea.TokenEnvironment);
+            giteaClient = new GiteaApiClient(tokenProvider, giteaTransport);
+        }
+
         InputChannelRegistry inputs = new();
         FlowTemplateCatalog flowTemplates = new([]);
         ExecutionReportDecoderCatalog reportDecoders = new();
@@ -164,7 +208,11 @@ public static class ServiceCollectionExtensions
             gitHub,
             gitHubClient,
             gitLab,
-            gitLabClient);
+            gitLabClient,
+            forgejo,
+            forgejoClient,
+            gitea,
+            giteaClient);
 
         List<IToolSource> definitionSources =
         [
@@ -175,6 +223,8 @@ public static class ServiceCollectionExtensions
             new TimeToolSource(time),
             .. gitHubClient is null ? Array.Empty<IToolSource>() : [new GitHubToolSource(gitHubClient, gitHub?.GrantedPermissions)],
             .. gitLabClient is null ? Array.Empty<IToolSource>() : [new GitLabToolSource(gitLabClient, gitLab?.GrantedPermissions)],
+            .. forgejoClient is null ? Array.Empty<IToolSource>() : [new ForgejoToolSource(forgejoClient, forgejo?.GrantedPermissions)],
+            .. giteaClient is null ? Array.Empty<IToolSource>() : [new GiteaToolSource(giteaClient, gitea?.GrantedPermissions)],
         ];
         ErrorOr<Success> definitionTools = composition.AddToolSources(definitionSources);
         if (definitionTools.IsError)
@@ -221,6 +271,36 @@ public static class ServiceCollectionExtensions
         if (gitLabTransport is not null)
         {
             services.AddSingleton(gitLabTransport);
+        }
+
+        if (forgejo is not null)
+        {
+            services.AddSingleton(forgejo);
+        }
+
+        if (forgejoClient is not null)
+        {
+            services.AddSingleton(forgejoClient);
+        }
+
+        if (forgejoTransport is not null)
+        {
+            services.AddSingleton(forgejoTransport);
+        }
+
+        if (gitea is not null)
+        {
+            services.AddSingleton(gitea);
+        }
+
+        if (giteaClient is not null)
+        {
+            services.AddSingleton(giteaClient);
+        }
+
+        if (giteaTransport is not null)
+        {
+            services.AddSingleton(giteaTransport);
         }
 
         ModelService modelService = new(settings.Value, catalog.Value);

@@ -15,7 +15,7 @@
 | Kuroe.Console | 交互终端、内置助手与任务浏览       |
 | Kuroe.Cli     | 脚本与 CI 的一次性调用             |
 | Kuroe.Server  | HTTP JSON 接口与 SSE 事件流，供多端接入 |
-| Kuroe.EventGateway | 实验性 GitHub 与 GitLab 事件入口 |
+| `Kuroe.EventGateway` | 实验性 GitHub、GitLab、Forgejo 与 Gitea 事件入口 |
 
 Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI 的命令见[命令行接口](../cli/command-line-interface.md)，Server 的入口与日志见 [Kuroe.Server](../server/index.md)，接口见 [HTTP 接口](../server/http-api.md)，事件入口见[事件入口](../server/event-gateway.md)。
 
@@ -46,6 +46,8 @@ Console 的页面与操作见[操作指南](../console/operation-guide.md)，CLI
 | `events.json`          | 事件入口的来源与触发规则，见[事件入口](../server/event-gateway.md#配置)     |
 | `github.json`          | GitHub App 身份配置，配置后启用 GitHub 工具与节点，见[GitHub 工具](../reference/tools/github.md) |
 | `gitlab.json`          | GitLab 访问配置，配置后启用 GitLab 工具与节点，见[GitLab 工具](../reference/tools/gitlab.md) |
+| `forgejo.json`         | Forgejo 访问配置，配置后启用 Forgejo 工具与节点，见[Forgejo 工具](../reference/tools/forgejo.md) |
+| `gitea.json`           | Gitea 访问配置，配置后启用 Gitea 工具与节点，见[Gitea 工具](../reference/tools/gitea.md) |
 
 四个入口的命令与接口里的文件参数都相对该工作目录解析，与启动时的进程当前目录无关。
 

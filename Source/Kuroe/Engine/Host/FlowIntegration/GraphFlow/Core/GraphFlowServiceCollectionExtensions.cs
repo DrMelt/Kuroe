@@ -27,6 +27,10 @@ using Kuroe.Host.Ability.Runner.GitHub;
 using Kuroe.Host.Ability.Node.GitHub;
 using Kuroe.Host.Ability.Runner.GitLab;
 using Kuroe.Host.Ability.Node.GitLab;
+using Kuroe.Host.Ability.Runner.Forgejo;
+using Kuroe.Host.Ability.Node.Forgejo;
+using Kuroe.Host.Ability.Runner.Gitea;
+using Kuroe.Host.Ability.Node.Gitea;
 using Kuroe.Host.Ability.Tool.Surface.Contract.Catalog;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.CatalogModel;
@@ -155,6 +159,30 @@ public static class GraphFlowServiceCollectionExtensions
             if (gitLabDecoder.IsError)
             {
                 return gitLabDecoder.ErrorsOrEmptyList;
+            }
+        }
+
+        if (composition.ForgejoClient is { } forgejoClient)
+        {
+            ForgejoNodeTypeDescriptions.RegisterInto(typeFiles, composition.Forgejo?.GrantedPermissions);
+            IExecutionRunnerFactory forgejoRunner = new ForgejoExecutionRunnerFactory(forgejoClient, time);
+            capabilities.Register(ForgejoNodeTypes.Name, type => ForgejoNodeExecution.Bind(type, forgejoRunner, composition.Forgejo?.GrantedPermissions));
+            ErrorOr<Success> forgejoDecoder = composition.ReportDecoders.Register(new ForgejoExecutionReportDecoder());
+            if (forgejoDecoder.IsError)
+            {
+                return forgejoDecoder.ErrorsOrEmptyList;
+            }
+        }
+
+        if (composition.GiteaClient is { } giteaClient)
+        {
+            GiteaNodeTypeDescriptions.RegisterInto(typeFiles, composition.Gitea?.GrantedPermissions);
+            IExecutionRunnerFactory giteaRunner = new GiteaExecutionRunnerFactory(giteaClient, time);
+            capabilities.Register(GiteaNodeTypes.Name, type => GiteaNodeExecution.Bind(type, giteaRunner, composition.Gitea?.GrantedPermissions));
+            ErrorOr<Success> giteaDecoder = composition.ReportDecoders.Register(new GiteaExecutionReportDecoder());
+            if (giteaDecoder.IsError)
+            {
+                return giteaDecoder.ErrorsOrEmptyList;
             }
         }
 

@@ -14,7 +14,7 @@ internal static class GatewayCommandLine
         Func<string?, string, string?, Task<int>> run,
         string defaultUrl)
     {
-        RootCommand root = new("Kuroe 事件入口：接收 GitHub 与 GitLab 事件并触发任务。");
+        RootCommand root = new("Kuroe 事件入口：接收 GitHub、GitLab、Forgejo 与 Gitea 事件并触发任务。");
         root.Options.OfType<HelpOption>().Single().Description = "显示帮助与用法信息";
         Option<string?> workDirectory = new("--work-directory", "-d")
         {

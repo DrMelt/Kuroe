@@ -12,6 +12,10 @@ using Kuroe.Host.Ability.GitHub.Configuration;
 using Kuroe.Host.Ability.GitHub.Client;
 using Kuroe.Host.Ability.GitLab.Configuration;
 using Kuroe.Host.Ability.GitLab.Client;
+using Kuroe.Host.Ability.Forgejo.Configuration;
+using Kuroe.Host.Ability.Forgejo.Client;
+using Kuroe.Host.Ability.Gitea.Configuration;
+using Kuroe.Host.Ability.Gitea.Client;
 using Kuroe.Host.Platform;
 using Kuroe.Kernel.Control.Runtime;
 using Kuroe.Kernel.Control.Contract;
@@ -45,7 +49,11 @@ public sealed class KuroeComposition
         GitHubAppConfig? gitHub = null,
         IGitHubApiClient? gitHubClient = null,
         GitLabAppConfig? gitLab = null,
-        IGitLabApiClient? gitLabClient = null)
+        IGitLabApiClient? gitLabClient = null,
+        ForgejoAppConfig? forgejo = null,
+        IForgejoApiClient? forgejoClient = null,
+        GiteaAppConfig? gitea = null,
+        IGiteaApiClient? giteaClient = null)
     {
         _services = services;
         ConfiguredTools = configuredTools;
@@ -63,6 +71,10 @@ public sealed class KuroeComposition
         GitHubClient = gitHubClient;
         GitLab = gitLab;
         GitLabClient = gitLabClient;
+        Forgejo = forgejo;
+        ForgejoClient = forgejoClient;
+        Gitea = gitea;
+        GiteaClient = giteaClient;
     }
 
     /// <summary>启动信息，其中的日志级别用于宿主注册日志输出。</summary>
@@ -109,6 +121,18 @@ public sealed class KuroeComposition
 
     /// <summary>GitLab API 客户端，未配置时为 null。</summary>
     public IGitLabApiClient? GitLabClient { get; }
+
+    /// <summary>Forgejo 配置，未配置时为 null，此时不注册 Forgejo 工具与节点。</summary>
+    public ForgejoAppConfig? Forgejo { get; }
+
+    /// <summary>Forgejo API 客户端，未配置时为 null。</summary>
+    public IForgejoApiClient? ForgejoClient { get; }
+
+    /// <summary>Gitea 配置，未配置时为 null，此时不注册 Gitea 工具与节点。</summary>
+    public GiteaAppConfig? Gitea { get; }
+
+    /// <summary>Gitea API 客户端，未配置时为 null。</summary>
+    public IGiteaApiClient? GiteaClient { get; }
 
     /// <summary>运行期工具注册表，装配期并入工具源，运行期提供全量定义与按工具面过滤的可用定义。</summary>
     internal ToolRegistry ToolRegistry { get; } = new();

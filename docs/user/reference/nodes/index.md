@@ -13,6 +13,8 @@
 | `Approval`  | 等用户批准                   | [审批](approval.md)       |
 | `GitHub`    | 调用 GitHub REST API         | [GitHub](github.md)       |
 | `GitLab`    | 调用 GitLab REST API         | [GitLab](gitlab.md)       |
+| `Forgejo`   | 调用 Forgejo REST API        | [Forgejo](forgejo.md)     |
+| `Gitea`     | 调用 Gitea REST API          | [Gitea](gitea.md)         |
 
 文件必须显式写 `Kind`。
 

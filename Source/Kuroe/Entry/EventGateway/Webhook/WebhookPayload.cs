@@ -20,8 +20,12 @@ internal static class WebhookPayload
             return false;
         }
 
-        string? action = source == "github" ? GitHubAction(root) : GitLabAction(root, eventType);
-        string? repository = source == "github" ? GitHubRepository(root) : GitLabRepository(root);
+        string? action = source == "github"
+            ? Action(root)
+            : source == "gitlab" ? GitLabAction(root, eventType) : GiteaFamilyAction(root, eventType);
+        string? repository = source == "github"
+            ? Repository(root)
+            : source == "gitlab" ? GitLabRepository(root) : GiteaFamilyRepository(root);
         normalized = new NormalizedEvent(
             source,
             deliveryId,
@@ -34,18 +38,36 @@ internal static class WebhookPayload
         return true;
     }
 
-    private static string? GitHubAction(JsonElement root) =>
+    private static string? Action(JsonElement root) =>
         root.TryGetProperty("action", out JsonElement action) && action.ValueKind == JsonValueKind.String
             ? action.GetString()
             : null;
 
-    private static string? GitHubRepository(JsonElement root) =>
+    private static string? Repository(JsonElement root) =>
         root.TryGetProperty("repository", out JsonElement repository)
         && repository.ValueKind == JsonValueKind.Object
         && repository.TryGetProperty("full_name", out JsonElement name)
         && name.ValueKind == JsonValueKind.String
             ? name.GetString()
             : null;
+
+    private static string? GiteaFamilyAction(JsonElement root, string eventType)
+    {
+        if (Action(root) is { } action)
+        {
+            return action;
+        }
+
+        return eventType switch
+        {
+            "push" => "push",
+            "issues" => "issues",
+            "pull_request" => "pull_request",
+            _ => null,
+        };
+    }
+
+    private static string? GiteaFamilyRepository(JsonElement root) => Repository(root);
 
     private static string? GitLabAction(JsonElement root, string eventType)
     {

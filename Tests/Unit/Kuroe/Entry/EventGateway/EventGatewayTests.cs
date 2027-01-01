@@ -120,6 +120,89 @@ public sealed class EventGatewayTests : IDisposable
         Assert.Equal("push", receipt.Action);
     }
 
+    [Fact(DisplayName = "Forgejo 正确签名时写入收件箱")]
+    public async Task ValidForgejoEventIsStored()
+    {
+        EventInbox inbox = new(Path.Combine(_root, "inbox"));
+        await using GatewayTestApp app = await GatewayTestApp.StartAsync(Config(), inbox);
+        byte[] body = Encoding.UTF8.GetBytes("""
+            {
+              "action": "opened",
+              "repository": { "full_name": "acme/app" },
+              "pull_request": { "number": 8, "title": "示例" }
+            }
+            """);
+
+        HttpResponseMessage response = await app.SendAsync("forgejo", body, new Dictionary<string, string>
+        {
+            ["X-Forgejo-Delivery"] = "forgejo-1",
+            ["X-Forgejo-Event"] = "pull_request",
+            ["X-Forgejo-Signature"] = SignRaw(Secret, body),
+        });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        EventReceipt receipt = Assert.Single(inbox.Pending().Value);
+        Assert.Equal("forgejo", receipt.Source);
+        Assert.Equal("forgejo-1", receipt.DeliveryId);
+        Assert.Equal("pull_request", receipt.EventType);
+        Assert.Equal("opened", receipt.Action);
+        Assert.Equal("acme/app", receipt.Repository);
+    }
+
+    [Fact(DisplayName = "Gitea 正确签名时写入收件箱")]
+    public async Task ValidGiteaEventIsStored()
+    {
+        EventInbox inbox = new(Path.Combine(_root, "inbox"));
+        await using GatewayTestApp app = await GatewayTestApp.StartAsync(Config(), inbox);
+        byte[] body = Encoding.UTF8.GetBytes("""
+            {
+              "action": "opened",
+              "repository": { "full_name": "acme/app" },
+              "pull_request": { "number": 8, "title": "示例" }
+            }
+            """);
+
+        HttpResponseMessage response = await app.SendAsync("gitea", body, new Dictionary<string, string>
+        {
+            ["X-Gitea-Delivery"] = "gitea-1",
+            ["X-Gitea-Event"] = "pull_request",
+            ["X-Gitea-Signature"] = SignRaw(Secret, body),
+        });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        EventReceipt receipt = Assert.Single(inbox.Pending().Value);
+        Assert.Equal("gitea", receipt.Source);
+        Assert.Equal("gitea-1", receipt.DeliveryId);
+        Assert.Equal("opened", receipt.Action);
+        Assert.Equal("acme/app", receipt.Repository);
+    }
+
+    [Fact(DisplayName = "Gitea 推送载荷缺少 action 时按事件类型回退动作")]
+    public async Task GiteaPushWithoutActionUsesEventTypeAsAction()
+    {
+        EventInbox inbox = new(Path.Combine(_root, "inbox"));
+        await using GatewayTestApp app = await GatewayTestApp.StartAsync(Config(), inbox);
+        byte[] body = Encoding.UTF8.GetBytes("""
+            {
+              "repository": { "full_name": "acme/app" }
+            }
+            """);
+
+        HttpResponseMessage response = await app.SendAsync("gitea", body, new Dictionary<string, string>
+        {
+            ["X-Gitea-Delivery"] = "gitea-2",
+            ["X-Gitea-Event"] = "push",
+            ["X-Gitea-Signature"] = SignRaw(Secret, body),
+        });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        EventReceipt receipt = Assert.Single(inbox.Pending().Value);
+        Assert.Equal("gitea", receipt.Source);
+        Assert.Equal("push", receipt.EventType);
+        Assert.Equal("push", receipt.Action);
+        Assert.Equal("acme/app", receipt.Repository);
+    }
+
     [Fact(DisplayName = "超过上限的请求体返回 400 且不写入")]
     public async Task OversizedPayloadIsRejected()
     {
@@ -408,6 +491,30 @@ public sealed class EventGatewayTests : IDisposable
                       "Implementation": "graph"
                     }
                   ]
+                },
+                "forgejo": {
+                  "SecretEnvironment": "KUROE_FORGEJO_WEBHOOK_SECRET",
+                  "Rules": [
+                    {
+                      "Name": "Forgejo 审查",
+                      "Event": "pull_request",
+                      "Action": "opened",
+                      "Flow": "审查",
+                      "Implementation": "graph"
+                    }
+                  ]
+                },
+                "gitea": {
+                  "SecretEnvironment": "KUROE_GITEA_WEBHOOK_SECRET",
+                  "Rules": [
+                    {
+                      "Name": "Gitea 审查",
+                      "Event": "pull_request",
+                      "Action": "opened",
+                      "Flow": "审查",
+                      "Implementation": "graph"
+                    }
+                  ]
                 }
               }
             }
@@ -434,7 +541,10 @@ public sealed class EventGatewayTests : IDisposable
     }
 
     private static string Sign(string secret, byte[] body) =>
-        "sha256=" + Convert.ToHexString(System.Security.Cryptography.HMACSHA256.HashData(
+        "sha256=" + SignRaw(secret, body);
+
+    private static string SignRaw(string secret, byte[] body) =>
+        Convert.ToHexString(System.Security.Cryptography.HMACSHA256.HashData(
             Encoding.UTF8.GetBytes(secret),
             body)).ToLowerInvariant();
 }
@@ -469,6 +579,8 @@ internal sealed class GatewayTestApp : IAsyncDisposable
         {
             "KUROE_GITHUB_WEBHOOK_SECRET" => "top-secret",
             "KUROE_GITLAB_WEBHOOK_SECRET" => "top-secret",
+            "KUROE_FORGEJO_WEBHOOK_SECRET" => "top-secret",
+            "KUROE_GITEA_WEBHOOK_SECRET" => "top-secret",
             _ => null,
         });
         WebApplication app = builder.Build();

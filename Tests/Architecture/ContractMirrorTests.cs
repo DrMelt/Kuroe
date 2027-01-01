@@ -44,7 +44,7 @@ public sealed partial class ContractMirrorTests
         string[] decoders = [.. SourceFiles(Path.Combine(AbilityRoot, "Runner"))
             .Where(file => file.EndsWith("ExecutionReportDecoder.cs", StringComparison.Ordinal))];
 
-        Assert.Equal(8, decoders.Length);
+        Assert.Equal(10, decoders.Length);
         foreach (string file in decoders)
         {
             string text = File.ReadAllText(file);

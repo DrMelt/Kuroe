@@ -10,6 +10,8 @@ internal static class GatewayConfigLoader
 {
     private const string GitHubSource = "github";
     private const string GitLabSource = "gitlab";
+    private const string ForgejoSource = "forgejo";
+    private const string GiteaSource = "gitea";
 
     /// <summary>读取并校验配置文件。</summary>
     public static ErrorOr<GatewayConfig> Load(string file)
@@ -70,9 +72,10 @@ internal static class GatewayConfigLoader
         {
             string name = sourceProperty.Name.Trim();
             string canonical = name.ToLowerInvariant();
-            if (canonical is not (GitHubSource or GitLabSource))
+            if (canonical is not (GitHubSource or GitLabSource or ForgejoSource or GiteaSource))
             {
-                errors.Add(GatewayErrors.ConfigInvalid($"不支持的来源 {sourceProperty.Name}，只支持 github 与 gitlab。"));
+                errors.Add(GatewayErrors.ConfigInvalid(
+                    $"不支持的来源 {sourceProperty.Name}，只支持 github、gitlab、forgejo 与 gitea。"));
 
                 continue;
             }
@@ -295,6 +298,12 @@ internal static class GatewayConfigLoader
         return value.GetString();
     }
 
-    private static string DefaultSecretEnvironment(string source) =>
-        source == GitHubSource ? "KUROE_GITHUB_WEBHOOK_SECRET" : "KUROE_GITLAB_WEBHOOK_SECRET";
+    private static string DefaultSecretEnvironment(string source) => source switch
+    {
+        GitHubSource => "KUROE_GITHUB_WEBHOOK_SECRET",
+        GitLabSource => "KUROE_GITLAB_WEBHOOK_SECRET",
+        ForgejoSource => "KUROE_FORGEJO_WEBHOOK_SECRET",
+        GiteaSource => "KUROE_GITEA_WEBHOOK_SECRET",
+        _ => throw new InvalidOperationException($"不支持的来源 {source}。"),
+    };
 }

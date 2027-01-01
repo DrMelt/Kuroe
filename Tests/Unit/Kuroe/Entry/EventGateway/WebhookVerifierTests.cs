@@ -7,7 +7,7 @@ using Kuroe.EventGateway.Errors;
 using Kuroe.EventGateway.Webhook;
 namespace Kuroe.EventGateway.Tests;
 
-/// <summary>两个平台的签名校验：正确签名、错误签名、缺失请求头与格式。</summary>
+/// <summary>各平台的签名校验：正确签名、错误签名、缺失请求头与格式。</summary>
 public sealed class WebhookVerifierTests
 {
     private const string Secret = "top-secret";
@@ -61,6 +61,24 @@ public sealed class WebhookVerifierTests
         Assert.False(valid.IsError);
         Assert.True(invalid.IsError);
         Assert.Equal(GatewayErrorCodes.Signature, invalid.ErrorsOrEmptyList[0].Code);
+    }
+
+    [Fact(DisplayName = "Forgejo 与 Gitea 签名不带前缀且不匹配时拒绝")]
+    public void ForgejoAndGiteaUseRawHexSignature()
+    {
+        byte[] body = Encoding.UTF8.GetBytes("{}");
+        string raw = Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Secret), body)).ToLowerInvariant();
+
+        Assert.False(WebhookVerifier.Forgejo(Secret, body, name => name == "X-Forgejo-Signature" ? raw : null).IsError);
+        Assert.False(WebhookVerifier.Gitea(Secret, body, name => name == "X-Gitea-Signature" ? raw : null).IsError);
+
+        ErrorOr<Success> prefixed = WebhookVerifier.Forgejo(Secret, body, name => name == "X-Forgejo-Signature" ? $"sha256={raw}" : null);
+        ErrorOr<Success> giteaWrong = WebhookVerifier.Gitea(Secret, body, name => name == "X-Gitea-Signature" ? "deadbeef" : null);
+        ErrorOr<Success> missing = WebhookVerifier.Forgejo(Secret, body, _ => null);
+
+        Assert.Equal(GatewayErrorCodes.Signature, prefixed.ErrorsOrEmptyList[0].Code);
+        Assert.Equal(GatewayErrorCodes.Signature, giteaWrong.ErrorsOrEmptyList[0].Code);
+        Assert.Equal(GatewayErrorCodes.HeaderMissing, missing.ErrorsOrEmptyList[0].Code);
     }
 
     private static string Sign(byte[] body) =>

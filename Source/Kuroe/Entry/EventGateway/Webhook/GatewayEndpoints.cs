@@ -9,10 +9,10 @@ using Kuroe.EventGateway.Inbox;
 using Kuroe.EventGateway.Processing;
 namespace Kuroe.EventGateway.Webhook;
 
-/// <summary>事件入口的路由：直接接收 GitHub 与 GitLab Webhook 外部载荷并写入收件箱，不经传输层；响应不等待任务提交。</summary>
+/// <summary>事件入口的路由：直接接收 GitHub、GitLab、Forgejo 与 Gitea Webhook 外部载荷并写入收件箱，不经传输层；响应不等待任务提交。</summary>
 internal static class GatewayEndpoints
 {
-    /// <summary>请求体大小上限，覆盖 GitHub 与 GitLab 的载荷上限。</summary>
+    /// <summary>请求体大小上限，覆盖各平台的载荷上限。</summary>
     public const int MaxPayloadBytes = 25 * 1024 * 1024;
 
     /// <summary>挂上事件入口路由与请求异常处理。</summary>
@@ -37,22 +37,18 @@ internal static class GatewayEndpoints
         });
 
         Func<string, string?> readEnvironment = app.Services.GetRequiredService<Func<string, string?>>();
-        app.MapPost("/api/hooks/github", context => HandleAsync(
-            context,
-            "github",
-            config,
-            inbox,
-            worker,
-            time,
-            readEnvironment));
-        app.MapPost("/api/hooks/gitlab", context => HandleAsync(
-            context,
-            "gitlab",
-            config,
-            inbox,
-            worker,
-            time,
-            readEnvironment));
+        foreach (string source in new[] { "github", "gitlab", "forgejo", "gitea" })
+        {
+            string captured = source;
+            app.MapPost($"/api/hooks/{captured}", context => HandleAsync(
+                context,
+                captured,
+                config,
+                inbox,
+                worker,
+                time,
+                readEnvironment));
+        }
     }
 
     private static async Task HandleAsync(
@@ -88,9 +84,7 @@ internal static class GatewayEndpoints
             return;
         }
 
-        ErrorOr<Success> verified = source == "github"
-            ? WebhookVerifier.GitHub(secret, body.Value, name => Header(context, name))
-            : WebhookVerifier.GitLab(secret, name => Header(context, name));
+        ErrorOr<Success> verified = Verify(source, secret, body.Value, name => Header(context, name));
         if (verified.IsError)
         {
             await WriteErrors(context, verified.ErrorsOrEmptyList);
@@ -98,7 +92,7 @@ internal static class GatewayEndpoints
             return;
         }
 
-        string deliveryHeader = source == "github" ? "X-GitHub-Delivery" : "X-Gitlab-Event-UUID";
+        string deliveryHeader = DeliveryHeader(source);
         string? delivery = Header(context, deliveryHeader);
         if (string.IsNullOrWhiteSpace(delivery))
         {
@@ -114,7 +108,7 @@ internal static class GatewayEndpoints
             return;
         }
 
-        string eventHeader = source == "github" ? "X-GitHub-Event" : "X-Gitlab-Event";
+        string eventHeader = EventHeader(source);
         string? eventName = Header(context, eventHeader);
         if (string.IsNullOrWhiteSpace(eventName) || eventName.Length > 128)
         {
@@ -161,6 +155,37 @@ internal static class GatewayEndpoints
 
     private static string? Header(HttpContext context, string name) =>
         context.Request.Headers[name].FirstOrDefault();
+
+    private static ErrorOr<Success> Verify(
+        string source,
+        string secret,
+        byte[] body,
+        Func<string, string?> header) => source switch
+        {
+            "github" => WebhookVerifier.GitHub(secret, body, header),
+            "gitlab" => WebhookVerifier.GitLab(secret, header),
+            "forgejo" => WebhookVerifier.Forgejo(secret, body, header),
+            "gitea" => WebhookVerifier.Gitea(secret, body, header),
+            _ => throw new InvalidOperationException($"不支持的来源 {source}。"),
+        };
+
+    private static string DeliveryHeader(string source) => source switch
+    {
+        "github" => "X-GitHub-Delivery",
+        "gitlab" => "X-Gitlab-Event-UUID",
+        "forgejo" => "X-Forgejo-Delivery",
+        "gitea" => "X-Gitea-Delivery",
+        _ => throw new InvalidOperationException($"不支持的来源 {source}。"),
+    };
+
+    private static string EventHeader(string source) => source switch
+    {
+        "github" => "X-GitHub-Event",
+        "gitlab" => "X-Gitlab-Event",
+        "forgejo" => "X-Forgejo-Event",
+        "gitea" => "X-Gitea-Event",
+        _ => throw new InvalidOperationException($"不支持的来源 {source}。"),
+    };
 
     private static async Task<ErrorOr<byte[]>> ReadBodyAsync(HttpContext context)
     {

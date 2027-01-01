@@ -26,6 +26,8 @@ public static class ExecutionReportPresentation
             ExecutionReportKinds.Approval => "审批等待",
             ExecutionReportKinds.GitHub => "GitHub 操作",
             ExecutionReportKinds.GitLab => "GitLab 操作",
+            ExecutionReportKinds.Forgejo => "Forgejo 操作",
+            ExecutionReportKinds.Gitea => "Gitea 操作",
             _ => "执行器表现",
         };
         List<(string Label, string Value)> fields = [("阶段", Phase(data.Phase))];

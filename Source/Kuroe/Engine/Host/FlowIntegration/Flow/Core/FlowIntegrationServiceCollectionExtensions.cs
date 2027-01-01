@@ -6,6 +6,8 @@ using Kuroe.Host.Ability.Node.File;
 using Kuroe.Host.Ability.Node.Input;
 using Kuroe.Host.Ability.Node.GitHub;
 using Kuroe.Host.Ability.Node.GitLab;
+using Kuroe.Host.Ability.Node.Forgejo;
+using Kuroe.Host.Ability.Node.Gitea;
 using Kuroe.Host.Ability.Node.Llm;
 using Kuroe.Host.Composition;
 using Kuroe.Host.Composition.CatalogModel;
@@ -17,6 +19,8 @@ using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.Execution.Contract.Runtime;
 using Kuroe.Host.Ability.Runner.GitHub;
 using Kuroe.Host.Ability.Runner.GitLab;
+using Kuroe.Host.Ability.Runner.Forgejo;
+using Kuroe.Host.Ability.Runner.Gitea;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuroe.Host.FlowIntegration.Flow;
@@ -53,6 +57,18 @@ public static class FlowIntegrationServiceCollectionExtensions
         {
             IExecutionRunnerFactory gitLabRunner = new GitLabExecutionRunnerFactory(gitLabClient, composition.Time);
             executions.Register(GitLabNodeTypes.Name, type => GitLabNodeExecution.Bind(type, gitLabRunner, composition.GitLab?.GrantedPermissions));
+        }
+
+        if (composition.ForgejoClient is { } forgejoClient)
+        {
+            IExecutionRunnerFactory forgejoRunner = new ForgejoExecutionRunnerFactory(forgejoClient, composition.Time);
+            executions.Register(ForgejoNodeTypes.Name, type => ForgejoNodeExecution.Bind(type, forgejoRunner, composition.Forgejo?.GrantedPermissions));
+        }
+
+        if (composition.GiteaClient is { } giteaClient)
+        {
+            IExecutionRunnerFactory giteaRunner = new GiteaExecutionRunnerFactory(giteaClient, composition.Time);
+            executions.Register(GiteaNodeTypes.Name, type => GiteaNodeExecution.Bind(type, giteaRunner, composition.Gitea?.GrantedPermissions));
         }
 
         ErrorOr<MafDocumentFlowSource> maf = MafDocumentFlowSource.Create(

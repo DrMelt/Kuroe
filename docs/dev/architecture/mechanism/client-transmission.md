@@ -8,10 +8,10 @@
 - 客户端接口：`Kuroe.Transport.Client.Contract` 的 `IClientSession` 给出统一异步会话、能力端口、连接状态与事件；所有远程可能发生的操作返回任务与错误值，不保留阻塞读法。
 - 本地实现：`Kuroe.Transport.Client.Local` 直接适配代码接口端口，连接时执行恢复并转换启动结果与事件，不引入序列化与重试。
 - 网络实现：`Kuroe.Transport.Http.Client` 在通用传输之上实现客户端会话契约，把能力端口映射为协议操作，解析应答，翻译事件并检测事件序号断档；协议握手校验版本并校准服务端时间。
-- 传输抽象：`Kuroe.Transport.Contract` 只给操作名、正文、内容字节、事件与连接状态；`Kuroe.Transport.Http.Client` 负责 HTTP 请求、二进制内容、SSE 解析与断线重连，不自动重试写操作，并承担客户端方向的会话适配。传输层的内容字节只指 Kuroe 客户端与服务端之间的文件内容，不含 GitHub、GitLab 等外部系统内容。
+- 传输抽象：`Kuroe.Transport.Contract` 只给操作名、正文、内容字节、事件与连接状态；`Kuroe.Transport.Http.Client` 负责 HTTP 请求、二进制内容、SSE 解析与断线重连，不自动重试写操作，并承担客户端方向的会话适配。传输层的内容字节只指 Kuroe 客户端与服务端之间的文件内容，不含 GitHub、GitLab、Forgejo、Gitea 等外部系统内容。
 - 协议：`Kuroe.Transport.Http.Protocol` 集中定义 HTTP 操作路由、JSON 传输形状与解析、错误体、握手与事件体，服务端适配与网络实现共用。
 - 服务端适配：`Kuroe.Transport.Http.Server` 把代码接口会话映射为 HTTP JSON 接口、SSE 事件流与内容上传下载；进程启动、会话装配、恢复与日志导向由 `Kuroe.Server` 宿主入口承担。
-- 外部内容边界：传输层只承载 Kuroe 客户端与服务端之间的协议请求、应答、事件流与文件内容，不接收或转发外部系统内容；GitHub 与 GitLab Webhook 由事件入口直接接收。
+- 外部内容边界：传输层只承载 Kuroe 客户端与服务端之间的协议请求、应答、事件流与文件内容，不接收或转发外部系统内容；GitHub、GitLab、Forgejo 与 Gitea Webhook 由事件入口直接接收。
 
 ## 同步与重同步
 

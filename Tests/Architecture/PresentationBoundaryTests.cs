@@ -111,7 +111,7 @@ public sealed class PresentationBoundaryTests
         Assert.DoesNotContain("JsonTypeInfo", readText, StringComparison.Ordinal);
     }
 
-    [Fact(DisplayName = "八种执行器各随执行器项目提供报告解码器")]
+    [Fact(DisplayName = "十种执行器各随执行器项目提供报告解码器")]
     public void EveryExecutorShipsItsOwnReportDecoder()
     {
         (string Directory, string File)[] decoders =
@@ -124,6 +124,8 @@ public sealed class PresentationBoundaryTests
             (Path.Combine(AbilityRoot, "Runner", "Approval", "Core"), "ApprovalExecutionReportDecoder.cs"),
             (Path.Combine(AbilityRoot, "Runner", "GitHub", "Core"), "GitHubExecutionReportDecoder.cs"),
             (Path.Combine(AbilityRoot, "Runner", "GitLab", "Core"), "GitLabExecutionReportDecoder.cs"),
+            (Path.Combine(AbilityRoot, "Runner", "Forgejo", "Core"), "ForgejoExecutionReportDecoder.cs"),
+            (Path.Combine(AbilityRoot, "Runner", "Gitea", "Core"), "GiteaExecutionReportDecoder.cs"),
         ];
 
         foreach ((string directory, string name) in decoders)
@@ -148,7 +150,7 @@ public sealed class PresentationBoundaryTests
                 .Where(file => !IsBuildOutput(file)),
         ];
 
-        Assert.Equal(8, files.Length);
+        Assert.Equal(10, files.Length);
         foreach (string file in files)
         {
             string text = File.ReadAllText(file);
