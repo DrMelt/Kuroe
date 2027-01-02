@@ -11,4 +11,7 @@ public static class DialogueErrorCodes
 
     /// <summary>会话模式名不存在。</summary>
     public const string Mode = "Dialogue.Mode";
+
+    /// <summary>会话工具路径不合法。</summary>
+    public const string Tools = "Dialogue.Tools";
 }

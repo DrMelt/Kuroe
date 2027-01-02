@@ -44,6 +44,9 @@ public static class CommandLabels
     /// <summary>切换模式的菜单文案。</summary>
     public const string SwitchMode = "切换模式";
 
+    /// <summary>修改工具清单的菜单文案。</summary>
+    public const string ChangeTools = "修改工具";
+
     /// <summary>重命名会话的菜单文案。</summary>
     public const string RenameSession = "重命名会话";
 
@@ -124,6 +127,12 @@ public static class CommandLabels
 
     /// <summary>切换模式的选择标题。</summary>
     public const string PickMode = "选择模式";
+
+    /// <summary>修改工具清单的勾选提示。</summary>
+    public const string ChangeToolsHint = "空格勾选或取消，Enter 确认，Esc 取消";
+
+    /// <summary>没有可用工具时的修改工具提示。</summary>
+    public const string ChangeToolsEmptyHint = "没有可用工具；确认即保存空清单，Esc 取消";
 
     /// <summary>重命名会话的输入标题。</summary>
     public const string RenameSessionTitle = "输入新的会话标题";
@@ -216,6 +225,7 @@ public static class CommandLabels
         PageCommandKind.SendMessage => Send,
         PageCommandKind.SwitchModel => SwitchModel,
         PageCommandKind.SwitchMode => SwitchMode,
+        PageCommandKind.ChangeTools => ChangeTools,
         PageCommandKind.RenameSession => RenameSession,
         PageCommandKind.DeleteSession => DeleteSession,
         PageCommandKind.NewSession => NewSession,

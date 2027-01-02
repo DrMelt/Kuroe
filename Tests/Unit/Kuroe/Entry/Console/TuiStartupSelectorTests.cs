@@ -93,6 +93,8 @@ public sealed class TuiStartupSelectorTests
 
         public IReadOnlyList<string>? AskFields(string title, IReadOnlyList<FormField> fields) => null;
 
+        public IReadOnlyList<string>? AskChecked(string title, string hint, CheckTree tree) => null;
+
         public string? AskOpenFile(string title) => null;
 
         public string? AskSaveFile(string title) => null;

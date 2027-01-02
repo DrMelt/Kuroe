@@ -227,6 +227,7 @@ public sealed class FlowAndToolPageTests
                 new FlowAttributeView("model", "示例模型"),
                 new FlowAttributeView("language", "zh-CN"),
                 new FlowAttributeView("mode", "read"),
+                new FlowAttributeView("tools", "file/read\nKuroeInfo，source"),
                 new FlowAttributeView("rounds", "2"),
             ],
         };
@@ -236,6 +237,7 @@ public sealed class FlowAndToolPageTests
 
         Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("回复语言：zh-CN", StringComparison.Ordinal));
         Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("模式：只读", StringComparison.Ordinal));
+        Assert.Contains(PageViews.Texts(view), line => line.Text.Contains("工具：file/read、KuroeInfo、source", StringComparison.Ordinal));
         Assert.DoesNotContain(PageViews.Texts(view), line => line.Text.StartsWith("节点属性", StringComparison.Ordinal));
     }
 

@@ -195,7 +195,6 @@ public static class ServiceCollectionExtensions
         ExecutionReportDecoderCatalog reportDecoders = new();
         KuroeComposition composition = new(
             services,
-            configuredTools,
             new KuroeStartup(settings.Value.Current.Runtime.LogLevel),
             files,
             paths,
@@ -424,13 +423,15 @@ public static class ServiceCollectionExtensions
             time,
             reportDecoders);
 
-        ErrorOr<Success> added = composition.AddToolSources([info, new ContractToolSource(), new SchemaToolSource()]);
+        ErrorOr<Success> added = composition.AddToolSources(
+            [info, new ContractToolSource(), new SchemaToolSource(), new AvailableToolsToolSource()]);
         if (added.IsError)
         {
             return added;
         }
 
-        ErrorOr<Success> face = composition.AddToolFaceAdditions([SchemaTool.Definition.Path]);
+        ErrorOr<Success> face = composition.AddToolFaceAdditions(
+            [SchemaTool.Definition.Path, AvailableToolsTool.Definition.Path]);
         if (face.IsError)
         {
             return face;

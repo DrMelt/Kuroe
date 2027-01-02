@@ -10,7 +10,6 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\..\Platform\Kuroe.Host.Platform.csproj" />
         <ProjectReference Include="..\..\..\Surface\Contract\Kuroe.Host.Ability.Tool.Surface.Contract.csproj" />
-        <ProjectReference Include="..\..\..\Json\Kuroe.Host.Ability.Tool.Json.csproj" />
     </ItemGroup>
 
 <ItemGroup>

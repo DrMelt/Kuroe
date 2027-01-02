@@ -3,6 +3,7 @@ using Kuroe.Application.Contract;
 using Kuroe.Application.Model;
 using ApiHub.Contract.Models;
 using Kuroe.Host.Ability.Runner.Llm.Tool;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Config;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Assistant;
 using Kuroe.Host.Assistant.Dialogue;
@@ -65,7 +66,8 @@ internal sealed class KuroeSession : IKuroeSession
         Settings = new ApplicationSettingsPort(provider.GetRequiredService<SettingsProvider>());
         Tools = new ApplicationToolCatalog(
             tools,
-            provider.GetRequiredService<IReadOnlyList<ConfiguredTool>>());
+            provider.GetRequiredService<IReadOnlyList<ConfiguredTool>>(),
+            provider.GetRequiredService<IReadOnlyList<McpServerDefinition>>());
         Tasks = new ApplicationTaskReader(
             provider.GetRequiredService<Kernel.TaskModel.Presentation.Contract.ITaskReader>(),
             _mapper);

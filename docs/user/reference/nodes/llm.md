@@ -50,7 +50,7 @@
 - `Emission: Once` 的节点首次成功发布后冻结，`Repeated` 节点逐次发布；`MaxExecutions` 未写时为 100。
 - 执行上限的计数规则见[流程定义](../flow-definition.md#可达性环与执行上限)。
 - 每次请求都带完整工具面。模型请求工具时，节点在同一执行内执行工具并把结果交回模型，直到模型不再请求工具；工具调用轮次不设上限，终止、停止与暂停仍会中断执行。
-- 模型侧工具声明提供自身的返回 JSON Schema；模型也可调用自动附上的 `GetToolSchema` 按需查询指定工具的返回 JSON Schema。
+- 模型侧工具声明提供自身的返回 JSON Schema；模型也可调用自动附上的 `ListAvailableTools` 查看当前可调用的工具，或用 `GetToolSchema` 按需查询指定工具的返回 JSON Schema。
 - 模型请求以流式进行，思考与回复边到达边写入过程记录，二者使用不同记录格式；服务调用完成且收到完整响应后才把助手消息写入会话历史。
 - 助手页逐字显示回复，并把思考与工具调用以默认折叠的块显示。
 - 节点结束时经契约工具 `SubmitPortValues` 交回契约端口；Context 输出由执行器从 `ContextInputs` 产出，不出现在提交 schema。
@@ -86,7 +86,7 @@
 
 ## 工具
 
-`Tools` 只放行写出的路径子树，未写时不给出白名单内的工具，契约工具与 `GetToolSchema` 仍会附上。被放行且带路径变量的工具必须用 `ToolPorts` 完整映射，否则导入报错。工具分组与函数见[内置工具](../tools/index.md)。MCP 工具的路径为 `mcp/<服务名>/<工具名>`，写 `mcp`、`mcp/<服务名>` 或完整路径放行；每次执行连接白名单涉及的服务并发现工具，执行结束释放连接，见[工具配置](../tool-configuration.md#mcp-服务)。MCP stdio 服务工作目录默认取任务工作目录，可用 `ToolPorts` 映射 `mcp` 或 `mcp/<服务名>` 的 `root` 覆盖；工作目录模板中的其他占位符必须映射。
+`Tools` 只放行写出的路径子树，未写时不给出白名单内的工具，契约工具、`GetToolSchema` 与 `ListAvailableTools` 仍会附上。被放行且带路径变量的工具必须用 `ToolPorts` 完整映射，否则导入报错。工具分组与函数见[内置工具](../tools/index.md)。MCP 工具的路径为 `mcp/<服务名>/<工具名>`，写 `mcp`、`mcp/<服务名>` 或完整路径放行；每次执行连接白名单涉及的服务并发现工具，执行结束释放连接，见[工具配置](../tool-configuration.md#mcp-服务)。MCP stdio 服务工作目录默认取任务工作目录，可用 `ToolPorts` 映射 `mcp` 或 `mcp/<服务名>` 的 `root` 覆盖；工作目录模板中的其他占位符必须映射。
 
 ```json
 "Inputs": [

@@ -4,7 +4,7 @@ namespace Kuroe.Transport.Http.Protocol;
 public static class ProtocolOperations
 {
     /// <summary>当前协议版本。</summary>
-    public const string Version = "1";
+    public const string Version = "2";
 
     /// <summary>由方法与路径组成操作名。</summary>
     public static string Of(string method, string path) => $"{method} {path}";
@@ -78,6 +78,8 @@ public static class ProtocolOperations
     public static string SelectSession(string id) => Of("POST", $"/api/sessions/{id}/select");
     /// <summary>切换模式。</summary>
     public static string SessionMode(string id) => Of("POST", $"/api/sessions/{id}/mode");
+    /// <summary>修改会话工具清单。</summary>
+    public static string SessionTools(string id) => Of("POST", $"/api/sessions/{id}/tools");
     /// <summary>重命名会话。</summary>
     public static string RenameSession(string id) => Of("POST", $"/api/sessions/{id}/rename");
     /// <summary>会话历史。</summary>
@@ -119,6 +121,8 @@ public static class ProtocolOperations
     public static string ClearSetting(string path) => Of("DELETE", $"/api/settings?path={Uri.EscapeDataString(path)}");
     /// <summary>工具。</summary>
     public static string Tools => Of("GET", "/api/tools");
+    /// <summary>工具白名单的可选路径前缀。</summary>
+    public static string ToolPrefixes => Of("GET", "/api/tools/prefixes");
     /// <summary>事件流。</summary>
     public static string Events => Of("GET", "/api/events");
 }

@@ -205,6 +205,9 @@ public sealed class LocalKuroeClientSession : IClientSession
         public Task<ErrorOr<Success>> ChangeModeAsync(TaskId id, string modeKey, CancellationToken cancellationToken = default) =>
             Task.FromResult(assistant.ChangeMode(id, modeKey));
 
+        public Task<ErrorOr<Success>> ChangeToolsAsync(TaskId id, string tools, CancellationToken cancellationToken = default) =>
+            Task.FromResult(assistant.ChangeTools(id, tools));
+
         public Task<ErrorOr<Success>> RenameAsync(TaskId id, string title, CancellationToken cancellationToken = default) =>
             Task.FromResult(assistant.Rename(id, title));
 
@@ -392,5 +395,8 @@ public sealed class LocalKuroeClientSession : IClientSession
     {
         public Task<ErrorOr<IReadOnlyList<ToolCatalogEntry>>> AllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(Ok(tools.All()));
+
+        public Task<ErrorOr<IReadOnlyList<string>>> PrefixesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Ok(tools.Prefixes()));
     }
 }

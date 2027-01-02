@@ -544,6 +544,7 @@ public sealed class TaskCommandRouterTests
                 flows ?? new StubFlowTemplates(),
                 new StubFlowLibrary(),
                 new StubAssistantSessions(),
+                null,
                 new StubCatalogPort(),
                 new StubSettingsPort()),
             interaction,

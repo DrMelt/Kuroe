@@ -75,6 +75,7 @@ public sealed class DialoguePage(IClientDialogue dialogue)
                 new PageCommand(PageCommandKind.SendMessage, session.Id.Value),
                 PageCommand.SwitchModel,
                 new PageCommand(PageCommandKind.SwitchMode, session.Id.Value),
+                new PageCommand(PageCommandKind.ChangeTools, session.Id.Value),
                 new PageCommand(PageCommandKind.RenameSession, session.Id.Value),
                 new PageCommand(PageCommandKind.DeleteSession, session.Id.Value),
             ],

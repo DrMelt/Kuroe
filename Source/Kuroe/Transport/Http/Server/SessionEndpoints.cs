@@ -6,7 +6,7 @@ using Kuroe.Transport.Http.Protocol;
 
 namespace Kuroe.Transport.Http.Server;
 
-/// <summary>内置助手会话路由：列表、模式、当前会话、创建、切换、模式切换、改名、历史、发送与删除。</summary>
+/// <summary>内置助手会话路由：列表、模式、当前会话、创建、切换、模式切换、工具清单修改、改名、历史、发送与删除。</summary>
 internal static class SessionEndpoints
 {
     /// <summary>挂上会话路由。</summary>
@@ -55,6 +55,21 @@ internal static class SessionEndpoints
             await ServerHttp.WriteSuccess(
                 context,
                 session.Assistant.ChangeMode(sessionId.Value, ServerHttp.RequiredString(body.RootElement, "mode")));
+        });
+        app.MapPost("/api/sessions/{id}/tools", async (HttpContext context, string id) =>
+        {
+            ErrorOr<TaskId> sessionId = ServerHttp.TaskOf(id);
+            if (sessionId.IsError)
+            {
+                await ServerHttp.WriteErrors(context, sessionId.ErrorsOrEmptyList);
+
+                return;
+            }
+
+            using JsonDocument body = await ServerHttp.ReadBody(context);
+            await ServerHttp.WriteSuccess(
+                context,
+                session.Assistant.ChangeTools(sessionId.Value, ServerHttp.RequiredString(body.RootElement, "tools")));
         });
         app.MapPost("/api/sessions/{id}/rename", async (HttpContext context, string id) =>
         {

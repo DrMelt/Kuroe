@@ -1,6 +1,7 @@
 using ErrorOr;
 using Kuroe.Application.Contract;
 using Kuroe.Application.Model;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant.Dialogue;
 using CoreRecordChange = Kuroe.Kernel.TaskModel.Presentation.Contract.ProcessRecordChange;
 
@@ -49,6 +50,16 @@ internal sealed class ApplicationAssistantSessions : IAssistantSessions, IDispos
         return mode.IsError
             ? mode.ErrorsOrEmptyList
             : _dialogue.SelectMode(new Kernel.TaskModel.Contract.TaskId(id.Value), mode.Value);
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> ChangeTools(TaskId id, string tools)
+    {
+        ErrorOr<IReadOnlyList<ToolPath>> parsed = DialogueTools.Parse(tools);
+
+        return parsed.IsError
+            ? parsed.ErrorsOrEmptyList
+            : _dialogue.SelectTools(new Kernel.TaskModel.Contract.TaskId(id.Value), parsed.Value);
     }
 
     /// <summary>按模式键取模式：必须是可切换的模式，未知键返回错误而不回退默认模式。</summary>
@@ -123,6 +134,7 @@ internal sealed class ApplicationAssistantSessions : IAssistantSessions, IDispos
             session.Language,
             session.Mode.Key,
             session.Mode.DisplayName,
+            DialogueTools.Format(session.Tools),
             ViewStates.Of(session.State),
             session.Busy,
             session.Rounds,

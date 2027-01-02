@@ -301,6 +301,27 @@ public sealed class KuroeNetworkClientTests
         Assert.Equal(FlowErrorCodes.FlowWrite, Assert.Single(exported.Errors).Code);
     }
 
+    [Fact(DisplayName = "工具可选前缀经协议读取")]
+    public async Task ToolPrefixesAreRead()
+    {
+        FakeTransport transport = new();
+        transport.Replies[ProtocolOperations.Handshake] = TransportJson.Handshake(
+            ProtocolOperations.Version,
+            DateTimeOffset.UnixEpoch,
+            new StartupSummary(null, 0, 0, 0, 0),
+            [],
+            []);
+        transport.Replies[ProtocolOperations.ToolPrefixes] = TransportJson.ToolPrefixes(["mcp/files", "mcp/remote"]);
+        await using KuroeNetworkClientSession client = new(transport);
+        await client.ConnectAsync(TestContext.Current.CancellationToken);
+
+        ErrorOr<IReadOnlyList<string>> prefixes = await client.Tools.PrefixesAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.False(prefixes.IsError);
+        Assert.Equal(["mcp/files", "mcp/remote"], prefixes.Value);
+    }
+
     private static TaskSnapshot Snapshot(TaskId id) =>
         new(
             id,

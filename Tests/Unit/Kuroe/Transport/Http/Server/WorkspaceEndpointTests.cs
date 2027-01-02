@@ -45,7 +45,7 @@ public sealed class WorkspaceEndpointTests
 
         using JsonDocument handshake = await ReadJson(server, "/api/handshake", HttpMethod.Get);
 
-        Assert.Equal("1", handshake.RootElement.GetProperty("version").GetString());
+        Assert.Equal("2", handshake.RootElement.GetProperty("version").GetString());
         Assert.Equal(session.Now.ToUnixTimeMilliseconds(), handshake.RootElement.GetProperty("serverTime").GetInt64());
         Assert.Equal("示例模型", handshake.RootElement.GetProperty("model").GetString());
         Assert.Equal(1, handshake.RootElement.GetProperty("providers").GetInt32());
@@ -202,6 +202,7 @@ public sealed class WorkspaceEndpointTests
 
         Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/select", Body("{}"))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/mode", Body("""{"mode":"edit"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/tools", Body("""{"tools":"file/read\nKuroeInfo"}"""))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/rename", Body("""{"title":"新名"}"""))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await server.PostAsync($"/api/sessions/{id}/send", Body("""{"input":"你好"}"""))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await server.DeleteAsync($"/api/sessions/{id}")).StatusCode);
@@ -209,10 +210,32 @@ public sealed class WorkspaceEndpointTests
 
         Assert.Equal(new TaskId(1), assistant.LastTask);
         Assert.Equal("edit", assistant.Mode);
+        Assert.Equal("file/read\nKuroeInfo", assistant.Tools);
         Assert.Equal("新名", assistant.Renamed);
         Assert.Equal("你好", assistant.Sent);
-        Assert.Equal(["create", "select", "selectMode", "rename", "send", "delete", "history"], assistant.Calls);
+        Assert.Equal(["create", "select", "selectMode", "changeTools", "rename", "send", "delete", "history"], assistant.Calls);
         Assert.True(history.RootElement.TryGetProperty("messages", out _));
+    }
+
+    [Fact(DisplayName = "会话工具清单不合法时按错误种类折算状态码")]
+    public async Task SessionToolsFailureMapsByErrorType()
+    {
+        StubSession session = Session();
+        StubAssistantSessions assistant = new()
+        {
+            CurrentSession = ServerSnapshots.Session(),
+        };
+        assistant.Results.Enqueue([Error.Validation("Dialogue.Tools", "工具路径 /bad 不合法。")]);
+        session.Assistant = assistant;
+        await using ServerHarness server = await ServerHarness.StartAsync(session);
+        string id = new TaskId(1).Value;
+
+        HttpResponseMessage response = await server.PostAsync(
+            $"/api/sessions/{id}/tools",
+            Body("""{"tools":"/bad"}"""));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Dialogue.Tools", await ErrorCode(response));
     }
 
     [Fact(DisplayName = "会话路由的任务号格式不合法返回 400")]
@@ -404,13 +427,18 @@ public sealed class WorkspaceEndpointTests
     public async Task ToolsAreListed()
     {
         StubSession session = Session();
-        session.Tools = new StubToolCatalog(new ToolCatalogEntry("file/ReadFile", "ReadFile", "读取文件", "path*", null));
+        session.Tools = new StubToolCatalog(new ToolCatalogEntry("file/ReadFile", "ReadFile", "读取文件", "path*", null))
+        {
+            PrefixList = ["mcp/files"],
+        };
         await using ServerHarness server = await ServerHarness.StartAsync(session);
 
         using JsonDocument tools = await ReadJson(server, "/api/tools", HttpMethod.Get);
+        using JsonDocument prefixes = await ReadJson(server, "/api/tools/prefixes", HttpMethod.Get);
 
         Assert.Equal("file/ReadFile", tools.RootElement[0].GetProperty("path").GetString());
         Assert.Equal("path*", tools.RootElement[0].GetProperty("parameters").GetString());
+        Assert.Equal("mcp/files", prefixes.RootElement[0].GetString());
     }
 
     private static StubSession Session() => new(ServerSnapshots.EmptyReport, []);

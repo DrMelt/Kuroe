@@ -94,12 +94,15 @@ Kuroe.Server 的 HTTP JSON 接口与 SSE 事件流。运行方式与日志见 [K
 | `GET /api/sessions/active` | | 当前会话，没有时为 204 |
 | `POST /api/sessions/{id}/select` | | 204 |
 | `POST /api/sessions/{id}/mode` | `mode` | 204 |
+| `POST /api/sessions/{id}/tools` | `tools` | 204 |
 | `POST /api/sessions/{id}/rename` | `title` | 204 |
 | `GET /api/sessions/{id}/history` | | 会话历史 |
 | `POST /api/sessions/{id}/send` | `input` | 204 |
 | `DELETE /api/sessions/{id}` | | 204 |
 
-- `mode` 必须是 `GET /api/sessions/modes` 给出的键。
+- `mode` 必须是 `GET /api/sessions/modes` 给出的键；切换模式把该会话的工具清单重置为模式默认白名单。
+- `tools` 是每行或逗号分隔的工具路径文本，空串表示不放行任何自定义工具；非法路径返回 400 `Dialogue.Tools`。Console 的勾选树最终以同一文本形态提交，HTTP 客户端直接提交文本。
+- 会话视图的 `tools` 字段是该会话当前工具清单的换行分隔文本。
 - `send` 立即返回，本轮在后台继续，进度与结果经事件流给出。
 - 会话正在执行一轮时 `send` 返回 409 `Dialogue.Busy`。
 
@@ -146,6 +149,9 @@ Kuroe.Server 的 HTTP JSON 接口与 SSE 事件流。运行方式与日志见 [K
 | 方法与路径 | 成功响应 |
 | --- | --- |
 | `GET /api/tools` | 工具条目列表 |
+| `GET /api/tools/prefixes` | 可写入工具白名单的路径前缀列表 |
+
+`/api/tools` 只列出静态注册的工具条目；`/api/tools/prefixes` 给出没有静态定义但可写入白名单的前缀，即已配置 MCP 服务的 `mcp/<服务名>`。两类列表分开，工具页不显示 MCP 动态工具。
 
 ## 事件流
 

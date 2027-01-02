@@ -47,6 +47,9 @@ public sealed record PageCommand(PageCommandKind Kind, string? Subject = null)
     /// <summary>切换会话模式的命令。</summary>
     public static PageCommand SwitchMode { get; } = new(PageCommandKind.SwitchMode);
 
+    /// <summary>修改会话工具清单的命令。</summary>
+    public static PageCommand ChangeTools { get; } = new(PageCommandKind.ChangeTools);
+
     /// <summary>重命名会话的命令。</summary>
     public static PageCommand RenameSession { get; } = new(PageCommandKind.RenameSession);
 

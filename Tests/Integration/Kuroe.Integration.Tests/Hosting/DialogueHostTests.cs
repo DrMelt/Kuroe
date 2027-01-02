@@ -85,6 +85,134 @@ public sealed class DialogueHostTests
         Assert.Contains("更改模式", edit.SystemPrompt[1], StringComparison.Ordinal);
     }
 
+    [Fact(DisplayName = "会话修改工具清单后下一轮按新清单建立工具面并保留任务")]
+    public async Task ChangingSessionToolsAppliesToTheNextRound()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+
+        await environment.SayAsync("第一问", null);
+        environment.Dialogue.SelectTools(environment.Session.Id, [new ToolPath("file"), new ToolPath("GetLocalTime")]).ThrowIfError();
+        await environment.SayAsync("第二问", null);
+
+        Assert.Equal(
+            environment.Runner.StartedCode[0].Request.Owner.Value,
+            environment.Runner.StartedCode[1].Request.Owner.Value);
+        LlmParameters second = Parameters(environment, 1);
+        Assert.Equal([new ToolPath("file"), new ToolPath("GetLocalTime")], second.Tools);
+        Assert.Equal(
+            ["file", "GetLocalTime"],
+            environment.Dialogue.Sessions.Single(session => session.Id == environment.Session.Id).Tools.Select(tool => tool.Value));
+    }
+
+    [Fact(DisplayName = "不同会话的工具清单相互独立")]
+    public async Task SessionsKeepSeparateToolLists()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo first = environment.Dialogue.Create().ThrowIfError();
+        DialogueSessionInfo second = environment.Dialogue.Create().ThrowIfError();
+
+        environment.Dialogue.SelectTools(first.Id, [new ToolPath("file/read")]).ThrowIfError();
+
+        await environment.Dialogue.SendAsync(first.Id, "第一问");
+        await environment.Dialogue.SendAsync(second.Id, "第二问");
+
+        Assert.Equal(
+            ["file/read"],
+            environment.Dialogue.Sessions.Single(session => session.Id == first.Id).Tools.Select(tool => tool.Value));
+        Assert.Equal(
+            DialogueMode.Read.Tools,
+            environment.Dialogue.Sessions.Single(session => session.Id == second.Id).Tools);
+        Assert.Equal([new ToolPath("file/read")], Parameters(environment, 0).Tools);
+        Assert.Equal(DialogueMode.Read.Tools, Parameters(environment, 1).Tools);
+    }
+
+    [Fact(DisplayName = "切换模式把该会话的工具清单重置为模式默认白名单")]
+    public async Task SwitchingModeResetsThatSessionsTools()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+        environment.Dialogue.SelectTools(session.Id, [new ToolPath("file/read")]).ThrowIfError();
+
+        environment.Dialogue.SelectMode(session.Id, DialogueMode.Edit).ThrowIfError();
+        await environment.Dialogue.SendAsync(session.Id, "你好");
+
+        Assert.Equal(DialogueMode.Edit.Tools, environment.Session.Tools);
+        Assert.Equal(DialogueMode.Edit.Tools, Parameters(environment, 0).Tools);
+    }
+
+    [Fact(DisplayName = "空工具清单的会话不向模型放行任何白名单工具")]
+    public async Task AnEmptyToolListGrantsNoWhitelistedTools()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+
+        environment.Dialogue.SelectTools(session.Id, []).ThrowIfError();
+        await environment.Dialogue.SendAsync(session.Id, "你好");
+
+        LlmParameters parameters = Parameters(environment, 0);
+        Assert.Empty(parameters.Tools);
+        Assert.Contains("只读模式", parameters.SystemPrompt[1], StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "旧存档缺工具清单时恢复为模式默认白名单")]
+    public async Task RestoringAnOldRecordFallsBackToTheModeWhitelist()
+    {
+        using TestEnvironment first = TestEnvironment.Create(persistTasks: true);
+        first.Runner.CodeReply = _ => "回复";
+        DialogueSessionInfo session = first.Dialogue.Create(mode: DialogueMode.Edit).ThrowIfError();
+        await first.Dialogue.SendAsync(session.Id, "第一问");
+        await first.Tasks.ShutdownAsync();
+        await first.Dialogue.CloseAsync();
+        string record = Path.Combine(
+            KuroePaths.At(first.Root).AssistantRecordsDirectory,
+            $"{session.Id.Value}.json");
+        string text = first.Files.ReadText(record);
+
+        // 从存档里去掉 tools 键，模拟旧版本存档（Task.Flow.State.Values）
+        System.Text.Json.Nodes.JsonObject saved = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.Nodes.JsonObject>(text)!;
+        System.Text.Json.Nodes.JsonObject values = saved["Task"]!.AsObject()["Flow"]!.AsObject()["State"]!.AsObject()["Values"]!.AsObject();
+        Assert.True(values.Remove("tools"), $"存档应包含 tools 键：{text}");
+        first.WriteFile(record, saved.ToJsonString());
+
+        using TestEnvironment second = TestEnvironment.Create(
+            seedCatalog: false,
+            persistTasks: true,
+            root: first.Root,
+            files: first.Files,
+            leases: first.Leases);
+        var report = second.Dialogue.Restore();
+
+        Assert.Empty(report.Failures);
+        DialogueSessionInfo restored = Assert.Single(second.Dialogue.Sessions);
+        Assert.Equal(DialogueMode.Edit, restored.Mode);
+        Assert.Equal(DialogueMode.Edit.Tools, restored.Tools);
+    }
+
+    [Fact(DisplayName = "修改工具清单不重建任务也不影响当前轮次")]
+    public async Task ChangingToolsDuringARunningRoundDoesNotInterruptIt()
+    {
+        using TestEnvironment environment = TestEnvironment.Create();
+        environment.Runner.CodeReply = _ => "回复";
+        environment.Runner.Gate.Hold(NodePath.Of("回话"));
+        DialogueSessionInfo session = environment.Dialogue.Create().ThrowIfError();
+
+        Task<ErrorOr<Success>> running = environment.Dialogue.SendAsync(session.Id, "第一问");
+        await environment.Runner.Gate.Entered(NodePath.Of("回话"));
+
+        environment.Dialogue.SelectTools(session.Id, [new ToolPath("source")]).ThrowIfError();
+
+        environment.Runner.Gate.ClearHolds();
+        ErrorOr<Success> first = await running.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.False(first.IsError, first.ErrorsText());
+
+        await environment.Dialogue.SendAsync(session.Id, "第二问");
+        Assert.Equal([new ToolPath("source")], Parameters(environment, 1).Tools);
+    }
+
     [Fact(DisplayName = "建立会话时给出的模式作用于首轮")]
     public async Task TheModeGivenAtCreationAppliesToTheFirstRound()
     {

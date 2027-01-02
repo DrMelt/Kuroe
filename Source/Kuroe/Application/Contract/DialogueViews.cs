@@ -21,8 +21,11 @@ public interface IAssistantSessions
     /// <summary>选择当前会话。</summary>
     ErrorOr<Success> SwitchSession(TaskId id);
 
-    /// <summary>切换指定会话的模式，下一轮生效。</summary>
+    /// <summary>切换指定会话的模式，并把工具清单重置为该模式的默认白名单，下一轮生效。</summary>
     ErrorOr<Success> ChangeMode(TaskId id, string modeKey);
+
+    /// <summary>修改指定会话的工具清单，下一轮生效；非法路径返回错误。</summary>
+    ErrorOr<Success> ChangeTools(TaskId id, string tools);
 
     /// <summary>改会话标题。</summary>
     ErrorOr<Success> Rename(TaskId id, string title);

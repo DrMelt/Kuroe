@@ -83,6 +83,7 @@ internal static class DialogueFlowView
                 new FlowAttributeView("model", state.Model),
                 new FlowAttributeView("language", state.Language),
                 new FlowAttributeView("mode", state.Mode.Key),
+                new FlowAttributeView("tools", DialogueTools.Format(state.Tools)),
                 new FlowAttributeView("rounds", step.ExecutionCount.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             ],
         };

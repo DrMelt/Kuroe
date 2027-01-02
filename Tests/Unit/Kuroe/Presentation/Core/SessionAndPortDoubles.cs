@@ -287,6 +287,9 @@ internal sealed class StubAssistantSessions : IAssistantSessions
     /// <summary>切换模式时收到的键。</summary>
     public string? Mode { get; private set; }
 
+    /// <summary>修改工具清单时收到的文本。</summary>
+    public string? Tools { get; private set; }
+
     /// <summary>改名时收到的标题。</summary>
     public string? Renamed { get; private set; }
 
@@ -347,6 +350,15 @@ internal sealed class StubAssistantSessions : IAssistantSessions
     }
 
     /// <inheritdoc/>
+    public ErrorOr<Success> ChangeTools(TaskId id, string tools)
+    {
+        Calls.Add("changeTools");
+        Tools = tools;
+
+        return Outcome();
+    }
+
+    /// <inheritdoc/>
     public ErrorOr<Success> Rename(TaskId id, string title)
     {
         Calls.Add("rename");
@@ -395,6 +407,7 @@ internal sealed class StubAssistantSessions : IAssistantSessions
             "zh-CN",
             "read",
             "只读",
+            "GetLocalTime\nKuroeInfo\nfile/read\nsource\ngit/read\ndotnet/read",
             TaskState.Running,
             busy,
             1,
@@ -605,11 +618,17 @@ internal sealed class StubSettingsPort : ISettingsPort
     private IReadOnlyList<Error>? Next() => Results.TryDequeue(out IReadOnlyList<Error>? errors) ? errors : null;
 }
 
-/// <summary>工具目录替身：按用例给出的条目返回。</summary>
+/// <summary>工具目录替身：按用例给出的条目与可选前缀返回。</summary>
 internal sealed class StubToolCatalog(params ToolCatalogEntry[] entries) : IToolCatalog
 {
+    /// <summary>可写路径前缀，按声明顺序。</summary>
+    public IReadOnlyList<string> PrefixList { get; init; } = [];
+
     /// <inheritdoc/>
     public IReadOnlyList<ToolCatalogEntry> All() => entries;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Prefixes() => PrefixList;
 }
 
 /// <summary>页命令替身：记下每次执行的页面路径、命令标识、快照与表单取值，按用例给出的动作改页面内容并返回给定的去向。</summary>

@@ -170,6 +170,7 @@ public sealed class LocalClientTests
         public ErrorOr<SessionView> Create() => throw new NotSupportedException();
         public ErrorOr<Success> SwitchSession(TaskId id) => Result.Success;
         public ErrorOr<Success> ChangeMode(TaskId id, string modeKey) => Result.Success;
+        public ErrorOr<Success> ChangeTools(TaskId id, string tools) => Result.Success;
         public ErrorOr<Success> Rename(TaskId id, string title) => Result.Success;
         public Task<ErrorOr<DialogueHistoryView>> HistoryAsync(TaskId id) => Task.FromResult<ErrorOr<DialogueHistoryView>>(new DialogueHistoryView([], [], []));
         public Task<ErrorOr<Success>> Send(TaskId id, string input) => Task.FromResult<ErrorOr<Success>>(Result.Success);
@@ -210,5 +211,7 @@ public sealed class LocalClientTests
     private sealed class StubTools : IToolCatalog
     {
         public IReadOnlyList<ToolCatalogEntry> All() => [];
+
+        public IReadOnlyList<string> Prefixes() => [];
     }
 }

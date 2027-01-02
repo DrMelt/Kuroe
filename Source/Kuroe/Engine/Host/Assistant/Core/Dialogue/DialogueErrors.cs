@@ -13,4 +13,8 @@ internal static class DialogueErrors
     /// <summary>会话没有停止执行，不能删除。</summary>
     public static Error DeleteBusy(TaskId id) =>
         Error.Conflict(DialogueErrorCodes.Delete, $"{id} 还有执行没有收口，稍后再试。");
+
+    /// <summary>会话工具路径不合法。</summary>
+    public static Error ToolPath(string path, string reason) =>
+        Error.Validation(DialogueErrorCodes.Tools, $"工具路径 {path} 不合法：{reason}");
 }

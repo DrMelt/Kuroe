@@ -49,25 +49,6 @@ public sealed record SettingsSectionData(string Name, IReadOnlyList<SettingsEntr
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SettingsEntryData(string Name, string Path, string Value, bool FromUserLayer);
 
-/// <summary>工具面。</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ToolboxData(
-    IReadOnlyList<DialogueGroupData> DialogueGroups,
-    IReadOnlyList<ConfiguredToolData> ConfiguredTools) : IToolData;
-
-/// <summary>对话工具组。</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record DialogueGroupData(string Name, IReadOnlyList<string> Tools);
-
-/// <summary>配置工具。</summary>
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ConfiguredToolData(
-    string CallName,
-    string Path,
-    string Description,
-    string Configuration,
-    IReadOnlyList<string> Parameters);
-
 /// <summary>流程详情。</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FlowData(IReadOnlyList<FlowDetailData> Flows) : IToolData;
@@ -224,7 +205,6 @@ public sealed record ExecutionProcessRecordData(
 [JsonSerializable(typeof(CatalogData))]
 [JsonSerializable(typeof(FlowsData))]
 [JsonSerializable(typeof(SettingsData))]
-[JsonSerializable(typeof(ToolboxData))]
 [JsonSerializable(typeof(FlowData))]
 [JsonSerializable(typeof(TasksData))]
 [JsonSerializable(typeof(TaskDetailData))]

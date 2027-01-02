@@ -176,4 +176,14 @@ public sealed class ProtocolParserTests
         Assert.Equal("/api/tasks", path);
         Assert.NotEmpty(ProtocolOperations.Version);
     }
+
+    [Fact(DisplayName = "工具可选前缀写出后可读回")]
+    public void ToolPrefixesRoundTrip()
+    {
+        ErrorOr<IReadOnlyList<string>> parsed = ProtocolParser.ToolPrefixes(
+            TransportJson.ToolPrefixes(["mcp/files", "mcp/remote"]));
+
+        Assert.False(parsed.IsError);
+        Assert.Equal(["mcp/files", "mcp/remote"], parsed.Value);
+    }
 }

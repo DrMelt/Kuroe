@@ -42,6 +42,7 @@ internal static class TestClient
         IFlowTemplates? flows = null,
         IFlowLibraryPort? library = null,
         IAssistantSessions? assistant = null,
+        IToolCatalog? tools = null,
         ICatalogPort? catalog = null,
         ISettingsPort? settings = null)
     {
@@ -51,6 +52,7 @@ internal static class TestClient
         if (flows is not null) session.Flows = flows;
         if (library is not null) session.Library = library;
         if (assistant is not null) session.Assistant = assistant;
+        if (tools is not null) session.Tools = tools;
         if (catalog is not null) session.Catalog = catalog;
         if (settings is not null) session.Settings = settings;
 

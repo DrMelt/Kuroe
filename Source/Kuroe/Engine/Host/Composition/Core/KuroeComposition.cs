@@ -36,7 +36,6 @@ public sealed class KuroeComposition
 
     internal KuroeComposition(
         IServiceCollection services,
-        IReadOnlyList<ConfiguredTool> configuredTools,
         KuroeStartup startup,
         IWorkspaceFiles files,
         KuroePaths paths,
@@ -56,7 +55,6 @@ public sealed class KuroeComposition
         IGiteaApiClient? giteaClient = null)
     {
         _services = services;
-        ConfiguredTools = configuredTools;
         Startup = startup;
         Files = files;
         Paths = paths;
@@ -143,9 +141,6 @@ public sealed class KuroeComposition
     /// <summary>Llm 执行运行器工厂。</summary>
     public IExecutionRunnerFactory LlmRunner =>
         _llmRunner ?? throw new InvalidOperationException("装配尚未建立 Llm 执行运行器工厂。");
-
-    /// <summary>已装载的配置命令工具。</summary>
-    public IReadOnlyList<ConfiguredTool> ConfiguredTools { get; }
 
     /// <summary>记下 Llm 执行运行器工厂，只在装配内调用。</summary>
     internal void AttachLlmRunner(IExecutionRunnerFactory runner) => _llmRunner = runner;

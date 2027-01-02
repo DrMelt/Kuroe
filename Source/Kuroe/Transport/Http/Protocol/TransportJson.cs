@@ -261,6 +261,19 @@ public static class TransportJson
             writer.WriteEndArray();
         });
 
+    /// <summary>传输协议 JSON 文本写出或读取。</summary>
+    public static string ToolPrefixes(IReadOnlyList<string> prefixes) =>
+        Write(writer =>
+        {
+            writer.WriteStartArray();
+            foreach (string prefix in prefixes)
+            {
+                writer.WriteStringValue(prefix);
+            }
+
+            writer.WriteEndArray();
+        });
+
     private static void WriteTaskSummary(Utf8JsonWriter writer, TaskSummary task)
     {
         writer.WriteStartObject();
@@ -735,6 +748,7 @@ public static class TransportJson
         writer.WriteString("language", session.Language);
         writer.WriteString("modeKey", session.ModeKey);
         writer.WriteString("modeLabel", session.ModeLabel);
+        writer.WriteString("tools", session.Tools);
         writer.WriteString("state", session.State.ToString());
         writer.WriteBoolean("busy", session.Busy);
         writer.WriteNumber("rounds", session.Rounds);

@@ -4,7 +4,7 @@ using Kuroe.Application.Model;
 namespace Kuroe.Presentation;
 
 /// <summary>流程表现段的展示装配：从流程视图的属性、步骤与分组读出节点属性、端口绑定、实例、
-/// 容器发布、恢复标记；MAF 流程读分组、步骤、发布次数与检查点；对话流程读模型、语言、模式与轮次。
+/// 容器发布、恢复标记；MAF 流程读分组、步骤、发布次数与检查点；对话流程读模型、语言、模式、工具与轮次。
 /// 流程实现与本层无关，全部事实由代码接口视图给出。</summary>
 public static class FlowSections
 {
@@ -92,20 +92,35 @@ public static class FlowSections
         string? model = attributes.FirstOrDefault(attribute => attribute.Name == "model")?.Value;
         string? language = attributes.FirstOrDefault(attribute => attribute.Name == "language")?.Value;
         string? mode = attributes.FirstOrDefault(attribute => attribute.Name == "mode")?.Value;
+        string? tools = attributes.FirstOrDefault(attribute => attribute.Name == "tools")?.Value;
         string? rounds = attributes.FirstOrDefault(attribute => attribute.Name == "rounds")?.Value;
         if (model is not null && language is not null && mode is not null && rounds is not null)
         {
-            sections.Add(new PresentationSection(
-                "对话",
-                [
-                    new PresentationElement.Field("模型", model),
-                    new PresentationElement.Field("回复语言", language),
-                    new PresentationElement.Field("模式", ModeName(mode)),
-                    new PresentationElement.Field("轮次", rounds),
-                ]));
+            List<PresentationElement> fields =
+            [
+                new PresentationElement.Field("模型", model),
+                new PresentationElement.Field("回复语言", language),
+                new PresentationElement.Field("模式", ModeName(mode)),
+            ];
+            if (tools is not null)
+            {
+                fields.Add(new PresentationElement.Field("工具", ToolsText(tools)));
+            }
+
+            fields.Add(new PresentationElement.Field("轮次", rounds));
+            sections.Add(new PresentationSection("对话", fields));
         }
 
         return sections;
+    }
+
+    private static string ToolsText(string tools)
+    {
+        string[] items = [.. tools.Split(
+            ['\n', '\r', ',', '，'],
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+        return items.Length == 0 ? "无" : string.Join("、", items);
     }
 
     private static string ModeName(string key) => key switch

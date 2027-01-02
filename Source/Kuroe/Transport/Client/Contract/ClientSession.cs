@@ -159,8 +159,11 @@ public interface IClientDialogue
     /// <summary>选择当前会话。</summary>
     Task<ErrorOr<Success>> SwitchSessionAsync(TaskId id, CancellationToken cancellationToken = default);
 
-    /// <summary>切换会话模式。</summary>
+    /// <summary>切换会话模式，并把工具清单重置为该模式的默认白名单。</summary>
     Task<ErrorOr<Success>> ChangeModeAsync(TaskId id, string modeKey, CancellationToken cancellationToken = default);
+
+    /// <summary>修改会话的工具清单，每行或逗号分隔一个工具路径，下一轮生效。</summary>
+    Task<ErrorOr<Success>> ChangeToolsAsync(TaskId id, string tools, CancellationToken cancellationToken = default);
 
     /// <summary>改会话标题。</summary>
     Task<ErrorOr<Success>> RenameAsync(TaskId id, string title, CancellationToken cancellationToken = default);
@@ -255,4 +258,7 @@ public interface IClientTools
 {
     /// <summary>全部工具条目。</summary>
     Task<ErrorOr<IReadOnlyList<ToolCatalogEntry>>> AllAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>没有静态定义但可写入白名单的路径前缀，按声明顺序（已配置 MCP 服务）。</summary>
+    Task<ErrorOr<IReadOnlyList<string>>> PrefixesAsync(CancellationToken cancellationToken = default);
 }

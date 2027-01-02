@@ -142,6 +142,114 @@ public sealed class MaintenanceCommandTests
         Assert.Equal((AssistantResults.ModeSwitched("更改"), Tone.Success), Assert.Single(output.Lines));
     }
 
+    [Fact(DisplayName = "修改工具以勾选树给出当前清单、工具目录与可选前缀，确认后交给会话端口并说明条目数")]
+    public void ChangingToolsDelegatesTheTreeSelection()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        StubToolCatalog tools = new(
+            new ToolCatalogEntry("file/read/ReadFile", "ReadFile", "读取文件", "路径*", null),
+            new ToolCatalogEntry("file/write/WriteFile", "WriteFile", "写入文件", "内容*", null),
+            new ToolCatalogEntry("GetLocalTime", "GetLocalTime", "查询时间", string.Empty, null))
+        {
+            PrefixList = ["mcp/files"],
+        };
+        ScriptedInteraction interaction = new();
+        interaction.CheckedSelections.Enqueue(["file/read/ReadFile", "GetLocalTime", "mcp/files"]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant, tools: tools);
+
+        router.Execute(PageCommandKind.ChangeTools, new PageCommandContext { Page = AssistantPage });
+
+        Assert.Equal("GetLocalTime\nfile/read/ReadFile\nmcp/files", assistant.Tools);
+        Assert.Contains("changeTools", assistant.Calls);
+        Assert.Equal([CommandLabels.ChangeTools], interaction.Asked);
+        (string title, string hint, CheckTree tree) = Assert.Single(interaction.CheckedAsks);
+        Assert.Equal(CommandLabels.ChangeTools, title);
+        Assert.Equal(CommandLabels.ChangeToolsHint, hint);
+        Assert.Contains(tree.Roots, root => root.Path == "file");
+        Assert.Contains(tree.Roots, root => root.Path == "GetLocalTime" && root.Checked);
+        Assert.Contains(tree.Roots, root => root.Path == "file" && !root.Checked);
+        Assert.Contains(tree.Roots, root => root.Path == "mcp" && root.Children.Any(child => child.Path == "mcp/files"));
+        Assert.Equal((AssistantResults.ToolsChanged(3), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "修改工具取消即不调用会话端口，失败写错误行")]
+    public void ChangingToolsCoversCancelAndFailure()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(new ScriptedInteraction(), output, assistant: assistant);
+
+        router.Execute(PageCommandKind.ChangeTools, new PageCommandContext { Page = AssistantPage });
+
+        Assert.DoesNotContain("changeTools", assistant.Calls);
+        Assert.Empty(output.Lines);
+
+        StubAssistantSessions rejecting = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        rejecting.Results.Enqueue([Error.Validation("Dialogue.Tools", "工具路径 /bad 不合法。")]);
+        ScriptedInteraction selected = new();
+        selected.CheckedSelections.Enqueue(["/bad"]);
+        RecordingOutput failed = new();
+        TaskCommandRouter refusing = Router(selected, failed, assistant: rejecting);
+
+        refusing.Execute(PageCommandKind.ChangeTools, new PageCommandContext { Page = AssistantPage });
+
+        Assert.Contains("changeTools", rejecting.Calls);
+        Assert.Equal(Tone.Error, failed.Lines[0].Tone);
+    }
+
+    [Fact(DisplayName = "修改工具确认空勾选合法，表示会话不放行任何工具")]
+    public void ChangingToolsAcceptsAnEmptyList()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new();
+        interaction.CheckedSelections.Enqueue([]);
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(PageCommandKind.ChangeTools, new PageCommandContext { Page = AssistantPage });
+
+        Assert.Equal(string.Empty, assistant.Tools);
+        Assert.Contains("changeTools", assistant.Calls);
+        Assert.Equal((AssistantResults.ToolsChanged(0), Tone.Success), Assert.Single(output.Lines));
+    }
+
+    [Fact(DisplayName = "修改工具读不到工具目录时写错误行，不打开勾选树")]
+    public void ChangingToolsReportsACatalogFailureWithoutOpeningTheTree()
+    {
+        StubAssistantSessions assistant = new() { CurrentSession = StubAssistantSessions.Session("第一次对话") };
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        IClientSession session = new PartialClientSession(TestClient.Of(assistant: assistant))
+        {
+            ToolsPort = new FailingClientPorts
+            {
+                ToolsErrors = [Error.Failure("Stub.Tools", "工具表不可用。")],
+            }.Tools,
+        };
+        TaskCommandRouter router = new(session, interaction, new DiagnosticsReport(output));
+
+        router.Execute(PageCommandKind.ChangeTools, new PageCommandContext { Page = AssistantPage });
+
+        Assert.Empty(interaction.CheckedAsks);
+        Assert.DoesNotContain("changeTools", assistant.Calls);
+        Assert.Contains(output.Lines, line => line.Tone == Tone.Error && line.Text.Contains("工具表不可用。", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "没有当前会话时修改工具什么都不做")]
+    public void ChangingToolsWithoutASessionDoesNothing()
+    {
+        StubAssistantSessions assistant = new();
+        ScriptedInteraction interaction = new();
+        RecordingOutput output = new();
+        TaskCommandRouter router = Router(interaction, output, assistant: assistant);
+
+        router.Execute(PageCommandKind.ChangeTools, new PageCommandContext { Page = AssistantPage });
+
+        Assert.Empty(interaction.Asked);
+        Assert.Empty(output.Lines);
+    }
+
     [Fact(DisplayName = "重命名会话读入新标题后交给会话端口")]
     public void RenamingASessionDelegatesTheTitle()
     {
@@ -971,6 +1079,7 @@ public sealed class MaintenanceCommandTests
         RecordingOutput output,
         StubFlowLibrary? library = null,
         StubAssistantSessions? assistant = null,
+        StubToolCatalog? tools = null,
         StubCatalogPort? catalog = null,
         StubSettingsPort? settings = null) =>
         new(
@@ -980,6 +1089,7 @@ public sealed class MaintenanceCommandTests
                 new StubFlowTemplates(),
                 library ?? new StubFlowLibrary(),
                 assistant ?? new StubAssistantSessions(),
+                tools,
                 catalog ?? new StubCatalogPort(),
                 settings ?? new StubSettingsPort()),
             interaction,

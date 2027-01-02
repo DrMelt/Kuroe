@@ -154,6 +154,7 @@ public static class AssistantLines
                 Field("模型", session.Model, Tone.Normal),
                 Field("回复语言", session.Language, Tone.Normal),
                 Field("模式", session.ModeLabel, Tone.Normal),
+                Field("工具", $"{session.ToolCount} 项", Tone.Normal),
                 new PageLine($"状态：{Status(session)}", StatusTone(session)),
             ];
         IReadOnlyList<ChatMessage> messages = session is null || history is null
@@ -401,6 +402,10 @@ public static class AssistantResults
     /// <summary>切换模式成功，下一轮生效。</summary>
     /// <param name="mode">模式显示名。</param>
     public static string ModeSwitched(string mode) => $"模式已切换为{mode}，下一轮生效。";
+
+    /// <summary>修改工具清单成功，下一轮生效。</summary>
+    /// <param name="count">工具路径条目数。</param>
+    public static string ToolsChanged(int count) => $"工具已更新为 {count} 项，下一轮生效。";
 
     /// <summary>选择会话成功。</summary>
     /// <param name="session">选中的会话。</param>

@@ -13,7 +13,6 @@
 | `KuroeInfo/ListFlows` | 无 | 列出全部已注册流程模板：流程名、引擎、执行节点标签与说明 |
 | `KuroeInfo/GetFlow` | `flowName` 必填，`engine` 可选 | 查看指定流程的展开节点表：开始端口、分组与步骤（含模型、节点类型、属性、来源绑定与输入输出）；未给 `engine` 时列出全部实现 |
 | `KuroeInfo/GetConfig` | 无 | 查看生效配置：各节设置项的生效值与来源标记 |
-| `KuroeInfo/ListTools` | 无 | 列出内置助手各模式放行的路径前缀与配置的命令工具 |
 
 ## 行为
 
@@ -35,5 +34,3 @@
 | 过程记录 | `dropped` 给出未返回的较早条目数 |
 
 每条过程记录给出 `format` 与 `payload`，载荷可能包含敏感数据。
-
-`ListTools` 随内置助手装配加入工具注册表，Console 与 Server 都装配内置助手，CLI 不装配。它列出助手各模式的白名单与 `.kuroe/config/tools.json` 声明的命令工具；MCP 服务声明的工具只在执行时动态发现，不在列表中显示。工具注册后，任何放行 `KuroeInfo` 路径的执行都可能调用它，不只限助手会话。见[内置助手](../../console/built-in-assistant.md#工具白名单)与[工具配置](../tool-configuration.md#mcp-服务)。

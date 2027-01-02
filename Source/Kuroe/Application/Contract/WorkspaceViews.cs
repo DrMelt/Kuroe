@@ -81,6 +81,9 @@ public interface IToolCatalog
 {
     /// <summary>全部工具条目，按声明顺序。</summary>
     IReadOnlyList<ToolCatalogEntry> All();
+
+    /// <summary>没有静态工具定义但可写入工具白名单的路径前缀，按声明顺序（已配置 MCP 服务）；不进入工具页。</summary>
+    IReadOnlyList<string> Prefixes();
 }
 
 /// <summary>等待型节点的交付端口。</summary>

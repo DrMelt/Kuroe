@@ -4,6 +4,7 @@ using ErrorOr;
 using Kuroe.Application.Contract;
 using Kuroe.Application.Model;
 using Kuroe.Host.Ability.Runner.Llm.Tool;
+using Kuroe.Host.Ability.Tool.Implementation.Mcp.Config;
 using Kuroe.Host.Ability.Tool.Json;
 using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration;
@@ -110,10 +111,11 @@ internal sealed class ApplicationFlowLibrary(IFlowLibrary library) : IFlowLibrar
     public ErrorOr<Success> Reload() => library.Reload();
 }
 
-/// <summary>工具目录端口的实现。</summary>
+/// <summary>工具目录端口的实现：静态工具条目来自工具集，可写前缀来自已配置的 MCP 服务。</summary>
 internal sealed class ApplicationToolCatalog(
     ToolSet tools,
-    IReadOnlyList<ConfiguredTool> configured) : IToolCatalog
+    IReadOnlyList<ConfiguredTool> configured,
+    IReadOnlyList<McpServerDefinition> mcpServers) : IToolCatalog
 {
     /// <inheritdoc/>
     public IReadOnlyList<ToolCatalogEntry> All() =>
@@ -125,6 +127,10 @@ internal sealed class ApplicationToolCatalog(
             Labels(definition.InputSchema.Json),
             configured.FirstOrDefault(tool => tool.Definition.Path == definition.Path)?.Configuration)),
     ];
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Prefixes() =>
+        [.. mcpServers.Select(server => $"mcp/{server.Name}")];
 
     /// <summary>参数表的展示：列表参数加 []，必填参数加 *，参数之间用、分隔。</summary>
     internal static string Labels(JsonElement schema)

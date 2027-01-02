@@ -1,3 +1,4 @@
+using Kuroe.Transport.Http.Protocol;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -37,7 +38,7 @@ internal sealed class TestServer : IAsyncDisposable
         {
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsync(
-                "{\"version\":\"1\",\"serverTime\":0,\"model\":\"示例模型\",\"providers\":1,\"models\":1,\"flows\":1,\"tools\":1,\"warnings\":[],\"recoveryFailures\":[]}");
+                $"{{\"version\":\"{ProtocolOperations.Version}\",\"serverTime\":0,\"model\":\"示例模型\",\"providers\":1,\"models\":1,\"flows\":1,\"tools\":1,\"warnings\":[],\"recoveryFailures\":[]}}");
         });
         app.MapGet("/api/tasks", async context =>
         {

@@ -45,7 +45,7 @@ public static class ToolLines
     }
 
     /// <summary>叶节点的文本：函数名、说明、配置形态与参数，空片段不参与。</summary>
-    private static string Leaf(ToolCatalogEntry tool)
+    internal static string Leaf(ToolCatalogEntry tool)
     {
         List<string> parts = [tool.Name, tool.Description];
         if (tool.Configuration is { Length: > 0 } configuration)

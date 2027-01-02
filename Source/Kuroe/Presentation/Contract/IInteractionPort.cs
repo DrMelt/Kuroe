@@ -1,6 +1,6 @@
 namespace Kuroe.Presentation.Contract;
 
-/// <summary>交互端口：单行、可留空单行、凭据、多行、多字段表单、打开文件、保存文件、选择目录、带框选择与确认十种读入，
+/// <summary>交互端口：单行、可留空单行、凭据、多行、多字段表单、勾选树、打开文件、保存文件、选择目录、带框选择与确认十一种读入，
 /// 全部阻塞返回。逻辑层只经此取输入，按键级行为由实现承担。</summary>
 public interface IInteractionPort
 {
@@ -20,6 +20,13 @@ public interface IInteractionPort
     /// <summary>读一张多字段表单，字段按给出顺序同时呈现，整张表一次提交；多行字段回车换行，Tab 切换字段，
     /// F2 或 Ctrl+Enter 提交整张表；Esc 或取消返回 null。</summary>
     IReadOnlyList<string>? AskFields(string title, IReadOnlyList<FormField> fields);
+
+    /// <summary>用勾选树选择若干节点：空格切换勾选，Enter 确认，Esc 或取消返回 null；
+    /// 返回勾选节点的路径集合，确认空勾选返回空集合。</summary>
+    /// <param name="title">对话框标题。</param>
+    /// <param name="hint">标题下方的操作提示。</param>
+    /// <param name="tree">勾选树的根节点与初始勾选状态。</param>
+    IReadOnlyList<string>? AskChecked(string title, string hint, CheckTree tree);
 
     /// <summary>用文件选择对话框选择一个已有文件，取消返回 null。</summary>
     string? AskOpenFile(string title);

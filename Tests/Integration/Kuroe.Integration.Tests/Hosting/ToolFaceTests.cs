@@ -52,8 +52,8 @@ public sealed class ToolFaceTests
         Assert.Contains(new ToolName("GetCatalog"), tools.Names);
         Assert.Contains(new ToolName("ListFlows"), tools.Names);
         Assert.Contains(new ToolName("GetConfig"), tools.Names);
-        Assert.Contains(new ToolName("ListTools"), tools.Names);
         Assert.Contains(new ToolName("GetToolSchema"), tools.Names);
+        Assert.Contains(new ToolName("ListAvailableTools"), tools.Names);
     }
 
     [Fact(DisplayName = "工具面附加路径必须指向已注册工具")]

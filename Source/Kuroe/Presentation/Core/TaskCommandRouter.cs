@@ -127,6 +127,11 @@ public sealed class TaskCommandRouter(
 
                 return PageCommandOutcome.Stay;
 
+            case PageCommandKind.ChangeTools:
+                await ChangeToolsAsync(subject, cancellationToken).ConfigureAwait(false);
+
+                return PageCommandOutcome.Stay;
+
             case PageCommandKind.RenameSession:
                 await RenameSessionAsync(subject, cancellationToken).ConfigureAwait(false);
 
@@ -521,6 +526,61 @@ public sealed class TaskCommandRouter(
         Result(
             await session.Dialogue.ChangeModeAsync(active.Id, picked.Value.Key, cancellationToken).ConfigureAwait(false),
             AssistantResults.ModeSwitched(picked.Value.Label));
+    }
+
+    private async Task ChangeToolsAsync(string? subject, CancellationToken cancellationToken)
+    {
+        ErrorOr<SessionView?> found = await ActiveAsync(subject, cancellationToken).ConfigureAwait(false);
+        if (found.IsError)
+        {
+            diagnostics.Failed(found.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        if (found.Value is not { } active)
+        {
+            return;
+        }
+
+        ErrorOr<IReadOnlyList<ToolCatalogEntry>> read = await session.Tools.AllAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (read.IsError)
+        {
+            diagnostics.Failed(read.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        ErrorOr<IReadOnlyList<string>> prefixes = await session.Tools.PrefixesAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (prefixes.IsError)
+        {
+            diagnostics.Failed(prefixes.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        CheckTree tree = ToolChoices.Build(read.Value, active.Tools, prefixes.Value);
+        string hint = tree.Roots.Count == 0
+            ? CommandLabels.ChangeToolsEmptyHint
+            : CommandLabels.ChangeToolsHint;
+        if (interaction.AskChecked(CommandLabels.ChangeTools, hint, tree) is not { } selected)
+        {
+            return;
+        }
+
+        string text = ToolChoices.Format(active.Tools, selected);
+        ErrorOr<Success> changed = await session.Dialogue.ChangeToolsAsync(active.Id, text, cancellationToken)
+            .ConfigureAwait(false);
+        if (changed.IsError)
+        {
+            diagnostics.Failed(changed.ErrorsOrEmptyList);
+
+            return;
+        }
+
+        diagnostics.Result(AssistantResults.ToolsChanged(SessionView.CountTools(text)));
     }
 
     private async Task RenameSessionAsync(string? subject, CancellationToken cancellationToken)

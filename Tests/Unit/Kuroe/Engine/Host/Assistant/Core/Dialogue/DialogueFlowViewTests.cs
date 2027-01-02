@@ -26,7 +26,7 @@ public sealed class DialogueFlowViewTests
         FlowView view = DialogueFlowView.Build(new StubTask());
         Dictionary<string, string> attributes = view.Attributes.ToDictionary(attribute => attribute.Name, attribute => attribute.Value);
 
-        Assert.Equal(["model", "language", "mode", "rounds"], attributes.Keys);
+        Assert.Equal(["model", "language", "mode", "tools", "rounds"], attributes.Keys);
         Assert.Contains("示例模型", attributes["model"], StringComparison.Ordinal);
         Assert.Equal(DialogueMode.Read.Key, attributes["mode"]);
         Assert.Equal("0", attributes["rounds"]);

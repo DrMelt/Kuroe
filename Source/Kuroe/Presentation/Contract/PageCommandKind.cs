@@ -42,6 +42,9 @@ public enum PageCommandKind
     /// <summary>切换会话模式。</summary>
     SwitchMode,
 
+    /// <summary>修改会话的工具清单。</summary>
+    ChangeTools,
+
     /// <summary>重命名会话。</summary>
     RenameSession,
 

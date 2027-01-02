@@ -125,6 +125,10 @@ public static class ProtocolParser
             Text(item, "parameters") ?? string.Empty,
             NullableText(item, "configuration")));
 
+    /// <summary>工具白名单的可选路径前缀。</summary>
+    public static ErrorOr<IReadOnlyList<string>> ToolPrefixes(string json) =>
+        ReadList(json, item => item.GetString() ?? string.Empty);
+
     /// <summary>清理任务结果。</summary>
     public static ErrorOr<IReadOnlyList<TaskId>> Cleared(string json) =>
         ReadDocument(json, root => (IReadOnlyList<TaskId>)[.. ArrayProperty(root, "cleared").Select(item => new TaskId(item.GetString() ?? string.Empty))]);
@@ -393,6 +397,7 @@ public static class ProtocolParser
             Text(root, "language") ?? string.Empty,
             Text(root, "modeKey") ?? string.Empty,
             Text(root, "modeLabel") ?? string.Empty,
+            Text(root, "tools") ?? string.Empty,
             Enum.TryParse(Text(root, "state"), true, out TaskState state) ? state : TaskState.Running,
             Bool(root, "busy"),
             Int(root, "rounds"),

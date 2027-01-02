@@ -1,7 +1,6 @@
 using ErrorOr;
 using Kuroe.Host.Assistant.Dialogue;
 using Kuroe.Host.Composition;
-using Kuroe.Host.Assistant.Tool;
 using Kuroe.CodeFlow.Persistence;
 using Kuroe.Host.Ability.Tool.Implementation.Source;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +23,6 @@ public static class AssistantServiceCollectionExtensions
         ErrorOr<Success> tools = composition.AddToolSources(
         [
             new SourceToolSource(sourceDirectory, composition.Files),
-            new ToolboxToolSource(DialogueMode.All, composition.ConfiguredTools),
         ]);
         if (tools.IsError)
         {

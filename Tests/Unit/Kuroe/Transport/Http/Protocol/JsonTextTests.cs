@@ -129,6 +129,26 @@ public sealed class JsonTextTests
             TransportJson.SessionModes([new SessionModeView("read", "只读")]));
         Assert.Equal("read", modes.RootElement[0].GetProperty("key").GetString());
 
+        using JsonDocument session = JsonDocument.Parse(
+            TransportJson.Session(new SessionView(
+                new TaskId(1),
+                "会话",
+                "模型",
+                "zh-CN",
+                "read",
+                "只读",
+                "file/read\nKuroeInfo",
+                TaskState.Running,
+                false,
+                1,
+                DateTimeOffset.UnixEpoch,
+                DateTimeOffset.UnixEpoch)));
+        Assert.Equal("file/read\nKuroeInfo", session.RootElement.GetProperty("tools").GetString());
+
+        using JsonDocument prefixes = JsonDocument.Parse(TransportJson.ToolPrefixes(["mcp/files", "mcp/remote"]));
+        Assert.Equal("mcp/files", prefixes.RootElement[0].GetString());
+        Assert.Equal("mcp/remote", prefixes.RootElement[1].GetString());
+
         using JsonDocument removal = JsonDocument.Parse(
             TransportJson.Removal(new ModelRemovalView(
                 new ChangeEffectView(true, false, true),

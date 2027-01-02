@@ -533,6 +533,12 @@ public sealed class KuroeNetworkClientSession : IClientSession
                 Json(writer => { writer.WriteStartObject(); writer.WriteString("mode", modeKey); writer.WriteEndObject(); }),
                 cancellationToken: cancellationToken);
 
+        public Task<ErrorOr<Success>> ChangeToolsAsync(TaskId id, string tools, CancellationToken cancellationToken = default) =>
+            owner.SendActionAsync(
+                ProtocolOperations.SessionTools(id.Value),
+                Json(writer => { writer.WriteStartObject(); writer.WriteString("tools", tools); writer.WriteEndObject(); }),
+                cancellationToken: cancellationToken);
+
         public Task<ErrorOr<Success>> RenameAsync(TaskId id, string title, CancellationToken cancellationToken = default) =>
             owner.SendActionAsync(
                 ProtocolOperations.RenameSession(id.Value),
@@ -781,5 +787,8 @@ public sealed class KuroeNetworkClientSession : IClientSession
     {
         public Task<ErrorOr<IReadOnlyList<ToolCatalogEntry>>> AllAsync(CancellationToken cancellationToken = default) =>
             owner.SendAsync(ProtocolOperations.Tools, ProtocolParser.Tools, cancellationToken: cancellationToken);
+
+        public Task<ErrorOr<IReadOnlyList<string>>> PrefixesAsync(CancellationToken cancellationToken = default) =>
+            owner.SendAsync(ProtocolOperations.ToolPrefixes, ProtocolParser.ToolPrefixes, cancellationToken: cancellationToken);
     }
 }

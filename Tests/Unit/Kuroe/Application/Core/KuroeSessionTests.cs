@@ -199,6 +199,51 @@ public sealed class KuroeSessionTests
         Assert.Equal("Dialogue.Mode", changed.FirstError.Code);
     }
 
+    [Fact(DisplayName = "非法会话工具路径返回工具错误而不查找会话")]
+    public async Task InvalidSessionToolsAreRejectedBeforeLookup()
+    {
+        TestWorkspace workspace = TestWorkspace.Create(InputFlow);
+        KuroeSessionStartup.Started started = Assert.IsType<KuroeSessionStartup.Started>(workspace.Assemble());
+        await using IKuroeSession session = started.Session;
+
+        ErrorOr<Success> changed = session.Assistant.ChangeTools(new TaskId(1), "/bad\nfile/read");
+
+        Assert.True(changed.IsError);
+        Assert.Equal("Dialogue.Tools", changed.FirstError.Code);
+    }
+
+    [Fact(DisplayName = "合法会话工具路径通过端口转交，未知会话按任务不存在拒绝")]
+    public async Task ValidSessionToolsAreForwardedToTheHost()
+    {
+        TestWorkspace workspace = TestWorkspace.Create(InputFlow);
+        KuroeSessionStartup.Started started = Assert.IsType<KuroeSessionStartup.Started>(workspace.Assemble());
+        await using IKuroeSession session = started.Session;
+
+        ErrorOr<Success> missing = session.Assistant.ChangeTools(new TaskId(1), "file/read");
+
+        Assert.True(missing.IsError);
+        Assert.Equal(FlowErrorCodes.TaskNotFound, missing.FirstError.Code);
+    }
+
+    [Fact(DisplayName = "工具目录把已配置 MCP 服务暴露为可写前缀但不加入工具条目")]
+    public async Task ToolCatalogExposesMcpPrefixes()
+    {
+        TestWorkspace workspace = TestWorkspace.Create(InputFlow);
+        workspace.Files.AddFile(Path.Combine(workspace.Paths.ConfigDirectory, "mcp.json"), """
+            {
+              "Servers": [
+                { "Name": "files", "Transport": "stdio", "Command": "npx" },
+                { "Name": "remote", "Transport": "http", "Endpoint": "https://example.invalid/mcp" }
+              ]
+            }
+            """);
+        KuroeSessionStartup.Started started = Assert.IsType<KuroeSessionStartup.Started>(workspace.Assemble());
+        await using IKuroeSession session = started.Session;
+
+        Assert.Equal(["mcp/files", "mcp/remote"], session.Tools.Prefixes());
+        Assert.DoesNotContain(session.Tools.All(), entry => entry.Path.StartsWith("mcp", StringComparison.Ordinal));
+    }
+
     /// <summary>一套内存文件访问与内存租约组成的工作目录。</summary>
     private sealed class TestWorkspace
     {

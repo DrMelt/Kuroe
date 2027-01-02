@@ -2,7 +2,8 @@ using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 
-/// <summary>内置对话的能力模式：决定回话执行可用的工具与恒定指令。</summary>
+/// <summary>内置对话的能力模式：给出默认放行的工具白名单与恒定指令。
+/// 每个会话另外持有自己的工具清单，建立时取模式白名单，可由用户在会话中单独修改。</summary>
 public sealed class DialogueMode
 {
     private DialogueMode(
@@ -58,8 +59,8 @@ public sealed class DialogueMode
     /// <summary>显示名。</summary>
     public string DisplayName { get; }
 
-    /// <summary>回话执行的工具白名单。</summary>
-    internal IReadOnlyList<ToolPath> Tools { get; }
+    /// <summary>模式默认放行的工具白名单，新建会话与切换模式时使用。</summary>
+    public IReadOnlyList<ToolPath> Tools { get; }
 
     /// <summary>回话执行的模式指令。</summary>
     internal string Instruction { get; }

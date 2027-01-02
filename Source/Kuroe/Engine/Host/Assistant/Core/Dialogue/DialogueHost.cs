@@ -1,4 +1,5 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Kernel.TaskModel.Persistence.Restoring.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Runtime;
@@ -88,8 +89,12 @@ public sealed class DialogueHost : IDisposable, IAsyncDisposable
     /// <summary>选择当前会话。</summary>
     public ErrorOr<Success> Select(TaskId id) => _sessions.Select(id);
 
-    /// <summary>切换指定会话的模式。下一轮执行按新模式建立工具面，不重建任务。</summary>
+    /// <summary>切换指定会话的模式，并把工具清单重置为该模式的默认白名单。下一轮执行按新工具面建立，不重建任务。</summary>
     public ErrorOr<Success> SelectMode(TaskId id, DialogueMode mode) => _sessions.SelectMode(id, mode);
+
+    /// <summary>修改指定会话的工具清单。下一轮执行按新清单建立工具面，不重建任务，不同会话各自独立。</summary>
+    public ErrorOr<Success> SelectTools(TaskId id, IReadOnlyList<ToolPath> tools) =>
+        _sessions.SelectTools(id, tools);
 
     /// <summary>改会话标题。</summary>
     public ErrorOr<Success> Rename(TaskId id, string title) => _sessions.Rename(id, title);

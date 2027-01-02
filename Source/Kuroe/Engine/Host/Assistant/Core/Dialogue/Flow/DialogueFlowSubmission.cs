@@ -72,7 +72,13 @@ internal sealed class DialogueFlowSubmission(
         string language = saved.Values.GetValueOrDefault(DialogueFlow.LanguageKey) ?? settings.AssistantLanguage;
         string model = saved.Values.GetValueOrDefault(DialogueFlow.ModelKey) ?? models.Current?.Value ?? string.Empty;
         string workspace = saved.Values.GetValueOrDefault(DialogueFlow.WorkspaceKey) ?? paths.WorkingDirectory;
-        DialogueFlowState state = DialogueFlowState.From(saved, language, model, workspace);
+        ErrorOr<DialogueFlowState> parsed = DialogueFlowState.From(saved, language, model, workspace);
+        if (parsed.IsError)
+        {
+            return parsed.ErrorsOrEmptyList;
+        }
+
+        DialogueFlowState state = parsed.Value;
         List<IExecution> restored = [];
         foreach (ExecutionRecord execution in record.Executions)
         {

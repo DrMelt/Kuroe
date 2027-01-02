@@ -434,6 +434,9 @@ internal sealed class StubAssistantSessions : IAssistantSessions
     /// <summary>切换模式时收到的键。</summary>
     public string? Mode { get; private set; }
 
+    /// <summary>修改工具清单时收到的文本。</summary>
+    public string? Tools { get; private set; }
+
     /// <summary>改名时收到的标题。</summary>
     public string? Renamed { get; private set; }
 
@@ -477,6 +480,14 @@ internal sealed class StubAssistantSessions : IAssistantSessions
         Mode = modeKey;
 
         return Record("selectMode", id);
+    }
+
+    /// <inheritdoc/>
+    public ErrorOr<Success> ChangeTools(TaskId id, string tools)
+    {
+        Tools = tools;
+
+        return Record("changeTools", id);
     }
 
     /// <inheritdoc/>
@@ -733,8 +744,14 @@ internal sealed class StubSettingsPort : ISettingsPort
 /// <summary>工具目录替身：按用例给出的条目返回。</summary>
 internal sealed class StubToolCatalog(params ToolCatalogEntry[] entries) : IToolCatalog
 {
+    /// <summary>可写路径前缀，按声明顺序。</summary>
+    public IReadOnlyList<string> PrefixList { get; init; } = [];
+
     /// <inheritdoc/>
     public IReadOnlyList<ToolCatalogEntry> All() => entries;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Prefixes() => PrefixList;
 }
 
 /// <summary>任务查询替身：按用例给出的任务快照与错误返回。</summary>

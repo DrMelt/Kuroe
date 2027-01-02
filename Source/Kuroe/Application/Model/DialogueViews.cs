@@ -2,7 +2,7 @@ using ErrorOr;
 
 namespace Kuroe.Application.Model;
 
-/// <summary>一个内置助手会话的只读视图。</summary>
+/// <summary>一个内置助手会话的只读视图。工具清单按换行分隔的工具路径原文给出。</summary>
 public sealed record SessionView(
     TaskId Id,
     string Title,
@@ -10,11 +10,25 @@ public sealed record SessionView(
     string Language,
     string ModeKey,
     string ModeLabel,
+    string Tools,
     TaskState State,
     bool Busy,
     int Rounds,
     DateTimeOffset CreatedAt,
-    DateTimeOffset LastActivityAt);
+    DateTimeOffset LastActivityAt)
+{
+    /// <summary>会话当前放行的工具路径条目数。</summary>
+    public int ToolCount => CountTools(Tools);
+
+    /// <summary>工具清单文本的条目数：换行与逗号都作为分隔符，忽略空白项。</summary>
+    /// <param name="tools">工具清单文本。</param>
+    public static int CountTools(string? tools) =>
+        string.IsNullOrWhiteSpace(tools)
+            ? 0
+            : tools.Split(
+                ['\n', '\r', ',', '，'],
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
+}
 
 /// <summary>一种可切换的会话模式：键与显示名。</summary>
 public sealed record SessionModeView(string Key, string Label);

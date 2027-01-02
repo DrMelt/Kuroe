@@ -1,13 +1,14 @@
 using ErrorOr;
+using Kuroe.Host.Ability.Runner.Contract;
+using Kuroe.Host.Ability.Tool.Surface.Contract.PathModel;
 using Kuroe.Host.Assistant.Dialogue.Flow;
 using Kuroe.Host.Composition.CatalogModel;
 using Kuroe.Host.Composition.Configuration;
 using Kuroe.Kernel.Control.Contract;
-using Kuroe.Host.Ability.Runner.Contract;
+using Kuroe.Kernel.Execution.Contract.State;
+using Kuroe.Kernel.TaskModel.Contract;
 using Kuroe.Kernel.TaskModel.Presentation.Contract;
 using Kuroe.Kernel.TaskModel.Runtime;
-using Kuroe.Kernel.TaskModel.Contract;
-using Kuroe.Kernel.Execution.Contract.State;
 
 namespace Kuroe.Host.Assistant.Dialogue;
 
@@ -123,7 +124,7 @@ internal sealed class DialogueSessions(
         }
     }
 
-    /// <summary>切换指定会话的模式。下一轮执行按新模式建立工具面，不重建任务。</summary>
+    /// <summary>切换指定会话的模式，并把工具清单重置为该模式的默认白名单。下一轮执行按新工具面建立，不重建任务。</summary>
     internal ErrorOr<Success> SelectMode(TaskId id, DialogueMode mode)
     {
         ErrorOr<WorkTask> found = registry.Find(id);
@@ -136,6 +137,27 @@ internal sealed class DialogueSessions(
         task.UnderLock(() =>
         {
             DialogueFlowState.Of(task).SelectMode(mode);
+
+            return true;
+        });
+        ((ITaskFlowContext)task).NotifyChanged();
+
+        return Result.Success;
+    }
+
+    /// <summary>修改指定会话的工具清单。下一轮执行按新清单建立工具面，不重建任务，不影响其他会话。</summary>
+    internal ErrorOr<Success> SelectTools(TaskId id, IReadOnlyList<ToolPath> tools)
+    {
+        ErrorOr<WorkTask> found = registry.Find(id);
+        if (found.IsError)
+        {
+            return found.ErrorsOrEmptyList;
+        }
+
+        WorkTask task = found.Value;
+        task.UnderLock(() =>
+        {
+            DialogueFlowState.Of(task).SelectTools(tools);
 
             return true;
         });
@@ -233,6 +255,7 @@ internal sealed class DialogueSessions(
                 state.Model,
                 state.Language,
                 state.Mode,
+                state.Tools,
                 task.State,
                 running || task.Executions.Any(execution => execution.IsLive),
                 task.Executions.Count,

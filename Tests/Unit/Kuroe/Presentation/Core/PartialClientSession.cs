@@ -198,6 +198,11 @@ internal sealed class FailingClientPorts
             Task.FromResult(errors is { Count: > 0 }
                 ? (ErrorOr<IReadOnlyList<ToolCatalogEntry>>)[.. errors]
                 : new List<ToolCatalogEntry>());
+
+        public Task<ErrorOr<IReadOnlyList<string>>> PrefixesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(errors is { Count: > 0 }
+                ? (ErrorOr<IReadOnlyList<string>>)[.. errors]
+                : new List<string>());
     }
 
     private sealed class TasksPort(IReadOnlyList<Error>? errors) : IClientTasks
@@ -273,7 +278,19 @@ internal sealed class FailingClientDialogue : IClientDialogue
 
     /// <inheritdoc/>
     public Task<ErrorOr<SessionView>> CreateAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<ErrorOr<SessionView>>(new SessionView(new TaskId(1), "新对话", "示例模型", "zh-CN", "read", "只读", TaskState.Running, false, 0, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch));
+        Task.FromResult<ErrorOr<SessionView>>(new SessionView(
+            new TaskId(1),
+            "新对话",
+            "示例模型",
+            "zh-CN",
+            "read",
+            "只读",
+            "GetLocalTime\nKuroeInfo\nfile/read\nsource\ngit/read\ndotnet/read",
+            TaskState.Running,
+            false,
+            0,
+            DateTimeOffset.UnixEpoch,
+            DateTimeOffset.UnixEpoch));
 
     /// <inheritdoc/>
     public Task<ErrorOr<Success>> SwitchSessionAsync(TaskId id, CancellationToken cancellationToken = default) =>
@@ -281,6 +298,10 @@ internal sealed class FailingClientDialogue : IClientDialogue
 
     /// <inheritdoc/>
     public Task<ErrorOr<Success>> ChangeModeAsync(TaskId id, string modeKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult<ErrorOr<Success>>(Result.Success);
+
+    /// <inheritdoc/>
+    public Task<ErrorOr<Success>> ChangeToolsAsync(TaskId id, string tools, CancellationToken cancellationToken = default) =>
         Task.FromResult<ErrorOr<Success>>(Result.Success);
 
     /// <inheritdoc/>

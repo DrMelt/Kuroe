@@ -89,6 +89,7 @@ public static class ServerSnapshots
             "zh-CN",
             "read",
             "只读",
+            "GetLocalTime\nKuroeInfo\nfile/read\nsource\ngit/read\ndotnet/read",
             TaskState.Running,
             busy,
             1,

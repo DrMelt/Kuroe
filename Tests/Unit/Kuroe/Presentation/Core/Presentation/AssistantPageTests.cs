@@ -26,6 +26,7 @@ public sealed class AssistantPageTests
         Assert.Contains(PageViews.Texts(view), line => line.Text == "模型：示例模型");
         Assert.Contains(PageViews.Texts(view), line => line.Text == "回复语言：zh-CN");
         Assert.Contains(PageViews.Texts(view), line => line.Text == "模式：只读");
+        Assert.Contains(PageViews.Texts(view), line => line.Text == "工具：6 项");
         Assert.Contains(PageViews.Texts(view), line => line.Text == $"状态：{AssistantLines.WaitingInput}");
         Assert.Equal(assistant.CurrentSession.Title, view.Name);
     }
@@ -42,6 +43,7 @@ public sealed class AssistantPageTests
                 new PageCommand(PageCommandKind.SendMessage, assistant.CurrentSession.Id.Value),
                 PageCommand.SwitchModel,
                 new PageCommand(PageCommandKind.SwitchMode, assistant.CurrentSession.Id.Value),
+                new PageCommand(PageCommandKind.ChangeTools, assistant.CurrentSession.Id.Value),
                 new PageCommand(PageCommandKind.RenameSession, assistant.CurrentSession.Id.Value),
                 new PageCommand(PageCommandKind.DeleteSession, assistant.CurrentSession.Id.Value),
             ],
@@ -471,6 +473,7 @@ public sealed class AssistantPageTests
                 CommandLabels.Send,
                 CommandLabels.SwitchModel,
                 CommandLabels.SwitchMode,
+                CommandLabels.ChangeTools,
                 CommandLabels.RenameSession,
                 CommandLabels.DeleteSession,
                 PageNames.Back,
